@@ -1,7 +1,7 @@
 {
 	"id": "vapor-ui",
 	"displayName": "vapor-ui 蒸汽模式组件库",
-	"version": "1.0.14",
+	"version": "1.1.0",
 	"description": "面向 uni-app x 蒸汽模式的组件库示例，包含表单项、图标等组件，并提供 axios 风格网络请求、Pinia 持久化等工具。",
 	"keywords": [
         "uni-app-x",

@@ -1,3 +1,17 @@
+## 1.1.0 (2026-12-07)
+- **Breaking Change**: 所有组件前缀从 `vapor-` 重命名为 `vp-`，规避 Vue 内置指令冲突风险。
+  - 组件目录：`vapor-button/` → `vp-button/`（共 16 个组件目录）
+  - 组件文件：`vapor-button.uvue` → `vp-button.uvue`
+  - 组件标签：`<vapor-button>` → `<vp-button>`
+  - BEM class：`.vapor-button__text--primary` → `.vp-button__text--primary`
+  - CSS 变量：`--vapor-button-primary-bg` → `--vp-button-primary-bg`
+  - SCSS 变量：`$vapor-color-primary` → `$vp-color-primary`
+  - 组件注册名：`VaporButton` → `VpButton`
+  - 使用方式：easycom 自动扫描 `uni_modules/*/components/vp-*`，无需手动注册
+  - **迁移指南**：升级后需全局替换模板中的 `<vapor-` 为 `<vp-`，并检查自定义样式是否引用了 `.vapor-*` 或 `--vapor-*`
+
+- 移除配色中参考 uView Pro 的注释说明（配色取值未变）。
+
 ## 1.0.14 (2026-12-07)
 - `vp-input` 补齐原生 `input` 属性透传：`name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed`、`safePassword*` 系列；`type` 增加 `none` / `safe-password`。
 - `vp-input` 新增 `keyboardheightchange` 事件（`event.detail = { height, duration }`），与 `vp-textarea` 对齐；`change` 保持「每次输入触发」语义，与原生失焦触发的 `change` 不同。
