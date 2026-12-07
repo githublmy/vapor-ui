@@ -2,14 +2,12 @@
  * vapor-tag 样式
  * 说明：蒸汽模式仅支持 class 选择器，朴素/实心两种风格通过复合 class 组合，
  * 保证各端（App 单 class 按书写顺序定优先级）表现一致。
- * 配色统一来自 ../../theme.scss，朴素风格对齐 uView Pro 的 light 模式：
- * 浅色底 + 禁用色描边 + 文字色文字。
+ * 配色统一来自 ../../theme.scss，朴素风格：浅色底 + 禁用色描边 + 文字色文字。
  */
 @import '../../theme.scss';
 
 /* 类型配色：(朴素底色, 朴素边框色, 朴素文字色, 实心底色, 实心文字色)
-   朴素风格对应 uView 的 --u-type-*-light / --u-type-*-disabled / 文字色：
-   浅底 + 禁用色描边 + 文字色文字（对浅底 ≥ 4.5:1）；
+   朴素风格：浅底 + 禁用色描边 + 文字色文字（对浅底 ≥ 4.5:1）；
    实心风格用品牌色配白字。 */
 $vapor-tag-colors: (
 	primary: ($vapor-color-primary-light, $vapor-color-primary-disabled, $vapor-color-primary-text, $vapor-color-primary, #ffffff),

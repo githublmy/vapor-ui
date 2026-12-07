@@ -2,15 +2,14 @@
  * vapor-button 样式
  * 说明：蒸汽模式仅支持 class 选择器，SCSS 嵌套产物必须为独立或复合 class，
  * 因此这里不使用 `& .child` 形式，尺寸/状态均通过复合 class 显式组合。
- * 配色统一来自 ../../theme.scss，soft 变体底色取品牌色的浅色底档（uView Pro 观感）。
+ * 配色统一来自 ../../theme.scss，soft 变体底色取品牌色的浅色底档。
  */
 @import '../../theme.scss';
 
 /* 类型配色：(品牌色, 浅色底, 文字色, 按下态色)
    品牌色作实心底（配白字）；浅色底用于 soft 变体；
-   文字色（uView 同色相加深档）用于 plain / dashed / text / soft 的功能色文字，
-   白底 ≥ 4.6:1、浅色底 ≥ 4.5:1，均满足 AA；
-   按下态色对齐 uView Pro 的 --u-type-*-dark。 */
+   文字色用于 plain / dashed / text / soft 的功能色文字，
+   白底 ≥ 4.6:1、浅色底 ≥ 4.5:1，均满足 AA。 */
 $vapor-button-colors: (
 	primary: ($vapor-color-primary, $vapor-color-primary-light, $vapor-color-primary-text, $vapor-color-primary-active),
 	success: ($vapor-color-success, $vapor-color-success-light, $vapor-color-success-text, $vapor-color-success-active),
@@ -231,7 +230,7 @@ $vapor-button-sizes: (
 		border-color: #{$text-fg};
 	}
 
-	/* 按下态：实心按钮切到 uView 的 --u-type-*-dark 色，其余变体沿用透明度反馈 */
+	/* 按下态：实心按钮切到按下态色，其余变体沿用透明度反馈 */
 	.vapor-button--pressing.vapor-button--solid {
 		opacity: 1;
 	}

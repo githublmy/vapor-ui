@@ -7,7 +7,7 @@
 @import '../../theme.scss';
 
 /* 类型配色：文字组件所有颜色都用作文字，且直接压在白底上，
-   因此使用文字色档（uView 同色相加深档），对白 4.67~7.09:1，均达 AA */
+   因此使用文字色档，对白 4.67~7.09:1，均达 AA */
 $vapor-text-colors: (
 	default: $vapor-text-primary,
 	primary: $vapor-color-primary-text,

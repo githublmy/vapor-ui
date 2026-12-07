@@ -1,24 +1,21 @@
 /**
  * vapor-ui 统一主题色板（唯一色源）
  *
- * 设计思路：配色参考 uView Pro（https://gitee.com/anyup/uView-Pro）的成熟色板，
  * 功能色按档位组织，职责互不重叠：
- *   - 品牌色（$vapor-color-*）：对应 uView 的 --u-type-*，用于实心底色、描边、loading 指示器。
- *   - 浅色底（$vapor-color-*-light）：对应 --u-type-*-light，用于 soft 变体与朴素标签的底色。
- *   - 按下态（$vapor-color-*-active）：对应 --u-type-*-dark，用于实心按钮的点击反馈。
- *   - 禁用态（$vapor-color-*-disabled）：对应 --u-type-*-disabled，用于朴素标签的描边。
- *   - 文字色（$vapor-color-*-text）：uView 原色直接当文字偏浅（success 仅 2.44:1），
- *     这里保持同色相加深到 ≥ 4.5:1，用于一切「文字压在背景上」的场景。
- * 中性色沿用 uView Pro 的灰阶；深色模式为独立的一套亮色。
+ *   - 品牌色（$vapor-color-*）：用于实心底色、描边、loading 指示器。
+ *   - 浅色底（$vapor-color-*-light）：用于 soft 变体与朴素标签的底色。
+ *   - 按下态（$vapor-color-*-active）：用于实心按钮的点击反馈。
+ *   - 禁用态（$vapor-color-*-disabled）：用于朴素标签的描边。
+ *   - 文字色（$vapor-color-*-text）：同色相加深到 ≥ 4.5:1，用于一切「文字压在背景上」的场景。
+ * 中性色为独立的一套灰阶；深色模式为独立的一套亮色。
  *
  * 浅色背景（soft）与边框不写死，由 mix() 从品牌色派生，保证改一处全组件联动。
  * 使用：各组件 index.scss 通过 `@import '../../theme.scss';` 引入后派生各自配色 map。
  */
 
 /* ===================== 功能色（品牌色）=====================
-   对应 uView Pro 的 --u-type-*：实心底色、描边、loading 指示器。
    实心按钮白字对比度 primary 3.98 / success 2.44 / warning 2.14 / danger 3.73 / info 3.08，
-   success / warning 低于 3:1，与 uView Pro 保持一致（详见 readme 的「对比度」一节）。 */
+   success / warning 低于 3:1（详见 readme 的「对比度」一节）。 */
 $vapor-color-primary: #2979ff;
 $vapor-color-success: #19be6b;
 $vapor-color-warning: #ff9900;
@@ -27,7 +24,7 @@ $vapor-color-error: #fa3534;
 $vapor-color-info: #909399;
 
 /* ===================== 功能色浅色底 =====================
-   对应 --u-type-*-light：soft 变体与朴素标签的底色。 */
+   soft 变体与朴素标签的底色。 */
 $vapor-color-primary-light: #ecf5ff;
 $vapor-color-success-light: #dbf1e1;
 $vapor-color-warning-light: #fdf6ec;
@@ -35,7 +32,7 @@ $vapor-color-danger-light: #fef0f0;
 $vapor-color-info-light: #f4f4f5;
 
 /* ===================== 功能色按下态 =====================
-   对应 --u-type-*-dark：实心按钮按下时的底色。 */
+   实心按钮按下时的底色。 */
 $vapor-color-primary-active: #2b85e4;
 $vapor-color-success-active: #18b566;
 $vapor-color-warning-active: #f29100;
@@ -43,7 +40,7 @@ $vapor-color-danger-active: #dd6161;
 $vapor-color-info-active: #82848a;
 
 /* ===================== 功能色禁用态 =====================
-   对应 --u-type-*-disabled：朴素标签的描边色。 */
+   朴素标签的描边色。 */
 $vapor-color-primary-disabled: #a0cfff;
 $vapor-color-success-disabled: #71d5a1;
 $vapor-color-warning-disabled: #fcbd71;
@@ -51,7 +48,7 @@ $vapor-color-danger-disabled: #fab6b6;
 $vapor-color-info-disabled: #c8c9cc;
 
 /* ===================== 功能色文字色 =====================
-   保持 uView 原色相、加深明度，保证压在白底 / 浅色底上时 ≥ 4.5:1（AA）。 */
+   保持原色相、加深明度，保证压在白底 / 浅色底上时 ≥ 4.5:1（AA）。 */
 $vapor-color-primary-text: #2563eb;
 $vapor-color-success-text: #107a45;
 $vapor-color-warning-text: #c2410c;
@@ -97,30 +94,26 @@ $vapor-divider-dark: #1f252d;
 /* ===================== 尺寸 Token =====================
    公用原子尺寸，各组件（button / tag 等）由此派生各自的尺寸 map，
    保证同名档位（medium 等）的字号 / 行高 / 内边距跨组件一致，改这里即可全局联动。
-   档位：mini / small / medium / large；无 mini 需求的组件可只取后三档。
-   取值对齐 uView Pro（375pt 设计宽下 1rpx = 0.5px）：
-   按钮 mini 50rpx / small 60rpx / default 80rpx / large 100rpx。 */
+   档位：mini / small / medium / large；无 mini 需求的组件可只取后三档。 */
 $vapor-size-height: (mini: 25px, small: 30px, medium: 40px, large: 50px);
 $vapor-size-font: (mini: 11px, small: 12px, medium: 15px, large: 18px);
 $vapor-size-line-height: (mini: 16px, small: 18px, medium: 22px, large: 26px);
 $vapor-size-radius: (mini: 4px, small: 4px, medium: 5px, large: 6px);
 
-/* 水平内边距：控件类（button）比标签类（tag）留白更大
-   对齐 uView：mini 20rpx / small 30rpx / default 40rpx */
+/* 水平内边距：控件类（button）比标签类（tag）留白更大 */
 $vapor-size-padding-x-control: (mini: 10px, small: 15px, medium: 20px, large: 20px);
 $vapor-size-padding-x-tag: (mini: 6px, small: 8px, medium: 11px, large: 13px);
 
 /* 水平内边距：输入框（input）单独一档，比按钮控件更紧凑
-   输入框是「有边框的文本区」，留白过大会让文字离边框过远；
-   取值对齐 uView Pro 的 u-input（默认左右 10px）。 */
+   输入框是「有边框的文本区」，留白过大会让文字离边框过远。 */
 $vapor-size-padding-x-input: (mini: 6px, small: 8px, medium: 10px, large: 12px);
 
 /* 垂直内边距（tag 等由 padding 撑高的组件） */
 $vapor-size-padding-y-tag: (mini: 3px, small: 4px, medium: 6px, large: 7px);
 
-/* 标签字号与行高独立一档：uView 标签 default 22rpx / mini 20rpx，比按钮更紧凑 */
+/* 标签字号与行高独立一档：比按钮更紧凑 */
 $vapor-size-font-tag: (mini: 10px, small: 11px, medium: 11px, large: 12px);
 $vapor-size-line-height-tag: (mini: 14px, small: 15px, medium: 16px, large: 18px);
 
-/* 标签圆角：uView 统一 6rpx */
+/* 标签圆角：统一 6rpx */
 $vapor-size-radius-tag: (mini: 3px, small: 3px, medium: 3px, large: 3px);
