@@ -51,79 +51,79 @@
 		{
 			"path": "pages/component/button/button",
 			"style": {
-				"navigationBarTitleText": "vapor-button"
+				"navigationBarTitleText": "vp-button"
 			}
 		},
 		{
 			"path": "pages/component/text/text",
 			"style": {
-				"navigationBarTitleText": "vapor-text"
+				"navigationBarTitleText": "vp-text"
 			}
 		},
 		{
 			"path": "pages/component/tag/tag",
 			"style": {
-				"navigationBarTitleText": "vapor-tag"
+				"navigationBarTitleText": "vp-tag"
 			}
 		},
 		{
 			"path": "pages/component/card/card",
 			"style": {
-				"navigationBarTitleText": "vapor-card"
+				"navigationBarTitleText": "vp-card"
 			}
 		},
 		{
 			"path": "pages/component/cell/cell",
 			"style": {
-				"navigationBarTitleText": "vapor-cell"
+				"navigationBarTitleText": "vp-cell"
 			}
 		},
 		{
 			"path": "pages/component/tree/tree",
 			"style": {
-				"navigationBarTitleText": "vapor-tree"
+				"navigationBarTitleText": "vp-tree"
 			}
 		},
 		{
 			"path": "pages/component/input/input",
 			"style": {
-				"navigationBarTitleText": "vapor-input"
+				"navigationBarTitleText": "vp-input"
 			}
 		},
 		{
 			"path": "pages/component/textarea/textarea",
 			"style": {
-				"navigationBarTitleText": "vapor-textarea"
+				"navigationBarTitleText": "vp-textarea"
 			}
 		},
 		{
 			"path": "pages/component/checkbox/checkbox",
 			"style": {
-				"navigationBarTitleText": "vapor-checkbox"
+				"navigationBarTitleText": "vp-checkbox"
 			}
 		},
 		{
 			"path": "pages/component/radio/radio",
 			"style": {
-				"navigationBarTitleText": "vapor-radio"
+				"navigationBarTitleText": "vp-radio"
 			}
 		},
 		{
 			"path": "pages/component/switch/switch",
 			"style": {
-				"navigationBarTitleText": "vapor-switch"
+				"navigationBarTitleText": "vp-switch"
 			}
 		},
 		{
 			"path": "pages/component/form/form",
 			"style": {
-				"navigationBarTitleText": "vapor-form"
+				"navigationBarTitleText": "vp-form"
 			}
 		},
 		{
 			"path": "pages/component/icon/icon",
 			"style": {
-				"navigationBarTitleText": "vapor-icon"
+				"navigationBarTitleText": "vp-icon"
 			}
 		}
 	],

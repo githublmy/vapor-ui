@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="cloud" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="cloud" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">网络请求</text>
@@ -20,27 +20,27 @@
 			</view>
 
 			<text class="tool-label">接口地址（真机改成电脑局域网 IP）</text>
-			<vapor-input v-model="baseUrlInput" placeholder="http://192.168.1.10:3000" clearable></vapor-input>
+			<vp-input v-model="baseUrlInput" placeholder="http://192.168.1.10:3000" clearable></vp-input>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="applyBaseURL">应用地址</vapor-button>
+					<vp-button size="small" @click="applyBaseURL">应用地址</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="checkHealth">测试连通</vapor-button>
+					<vp-button size="small" variant="plain" @click="checkHealth">测试连通</vp-button>
 				</view>
 			</view>
 
 			<text class="tool-label">登录（获取 token 后全局拦截器自动携带）</text>
 			<view class="tool-row">
-				<vapor-input v-model="username" placeholder="用户名"></vapor-input>
-				<vapor-input v-model="password" placeholder="密码"></vapor-input>
+				<vp-input v-model="username" placeholder="用户名"></vp-input>
+				<vp-input v-model="password" placeholder="密码"></vp-input>
 			</view>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="doLogin">登录</vapor-button>
+					<vp-button size="small" @click="doLogin">登录</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="doClearToken">清除 token</vapor-button>
+					<vp-button size="small" variant="plain" @click="doClearToken">清除 token</vp-button>
 				</view>
 			</view>
 		</view>
@@ -53,20 +53,20 @@
 			</view>
 
 			<text class="tool-label">用户列表关键字（作为 params 发送）</text>
-			<vapor-input v-model="keyword" placeholder="例如 vapor" clearable></vapor-input>
+			<vp-input v-model="keyword" placeholder="例如 vapor" clearable></vp-input>
 
 			<text class="tool-label">POST 请求体内容</text>
-			<vapor-input v-model="payload" placeholder="任意文本" clearable></vapor-input>
+			<vp-input v-model="payload" placeholder="任意文本" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="doHello">GET hello</vapor-button>
+					<vp-button size="small" @click="doHello">GET hello</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" @click="doUsers">GET users + params</vapor-button>
+					<vp-button size="small" @click="doUsers">GET users + params</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" @click="doEcho">POST echo（对象格式）</vapor-button>
+					<vp-button size="small" @click="doEcho">POST echo（对象格式）</vp-button>
 				</view>
 			</view>
 		</view>
@@ -80,20 +80,20 @@
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" type="warning" variant="plain" @click="doHttpError">HTTP 404</vapor-button>
+					<vp-button size="small" type="warning" variant="plain" @click="doHttpError">HTTP 404</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="warning" variant="plain" @click="doBusinessError">业务码错误</vapor-button>
+					<vp-button size="small" type="warning" variant="plain" @click="doBusinessError">业务码错误</vp-button>
 				</view>
 			</view>
 
 			<text class="tool-label">慢请求（默认 5 秒，可中断）</text>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" type="danger" @click="doSlow">发起慢请求</vapor-button>
+					<vp-button size="small" type="danger" @click="doSlow">发起慢请求</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="danger" variant="plain" @click="abortSlow">abort 中断</vapor-button>
+					<vp-button size="small" type="danger" variant="plain" @click="abortSlow">abort 中断</vp-button>
 				</view>
 			</view>
 		</view>

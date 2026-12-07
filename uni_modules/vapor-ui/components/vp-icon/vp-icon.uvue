@@ -1,0 +1,119 @@
+<template>
+	<text class="vp-icon" :class="rootClass" :style="iconStyle" @click="onClick">{{ glyph }}</text>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-icon 图标
+	 * @description 字体图标组件，基于 iconfont 字体（unicode 直显），支持尺寸、配色与自定义样式类
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { iconGlyphs } from './icons'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+
+	type IconType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+
+	type Props = {
+		/**
+		 * @description 图标名称，取值为图标映射表中的键名（如 search、close、home）；名称不存在时不渲染图标
+		 * @default ""
+		 */
+		name : string
+		/**
+		 * @description 图标尺寸，数字按 px 处理，纯数字字符串同样按 px 处理，带单位（如 20px、2rem、30rpx）的字符串原样透传给 CSS
+		 * @default 16
+		 */
+		size? : number | string
+		/**
+		 * @description 图标类型（配色），与组件库主题色板一致
+		 * @default "default"
+		 */
+		type? : IconType
+		/**
+		 * @description 自定义图标颜色，优先级高于 type 配色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 是否使用「压在色块上的前景色」：浅色模式白字、深色模式深底文字，
+		 * 用于实心按钮里的图标、复选框里的对勾这类压在品牌色块上的图标
+		 * @default false
+		 */
+		onBg? : boolean
+		/**
+		 * @description 图标根节点样式类，可用于定制图标外观
+		 * @default ""
+		 */
+		customClass? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		size: 16,
+		type: 'default',
+		color: '',
+		onBg: false,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpIcon',
+		externalClasses: ['custom-class']
+	})
+
+	const emit = defineEmits<{
+		click: [event: UniPointerEvent]
+	}>()
+
+	/**
+	 * unicode 直显：蒸汽模式（App 平台）不支持伪元素，
+	 * 字体图标只能把码点直接渲染进 text 节点，
+	 * 因此这里不能沿用 iconfont 默认的 Font Class 写法（.vp-xxx::before { content }）。
+	 */
+	const glyph = computed<string>(() => {
+		return iconGlyphs[props.name] ?? ''
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = [
+			`vp-icon--${props.type}`
+		]
+		if (props.onBg) {
+			// 压在色块上的前景色：语义色由组件自己挂载，
+			// 不依赖外部样式类通道（蒸汽模式样式隔离 2.0 下外部 class 传不进来）
+			classes.push('vp-icon--on-bg')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	// 尺寸归一化见 utils/style.ts 的 normalizeSize：
+	// 数字与纯数字字符串按 px 处理，带单位的字符串原样透传。
+
+	// 尺寸与自定义颜色走内联样式：
+	// 蒸汽模式下 text 的 font-size 与 color 不继承父级，必须落在 text 节点自身；
+	// 内联样式优先级高于类型配色类，因此 color 可覆盖 type 的配色。
+	const iconStyle = computed<string>(() => {
+		const fontSize = normalizeSize(props.size)
+		let style = fontSize != '' ? `font-size: ${fontSize};` : ''
+		if (props.color != '') {
+			style += ` color: ${props.color};`
+		}
+		return style
+	})
+
+	function onClick(event : UniPointerEvent) {
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

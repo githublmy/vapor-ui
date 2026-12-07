@@ -17,8 +17,8 @@
  *   code = 0 成功，data 为业务数据；code != 0 失败，message 为错误文案。
  */
 
-import { createId, createVaporRequest, VaporRequestError } from '../uni_modules/vapor-ui/utils';
-import type { VaporAxiosInstance, VaporRequestConfig, VaporResponse } from '../uni_modules/vapor-ui/utils';
+import { createId, createVpRequest, VpRequestError } from '../uni_modules/vapor-ui/utils';
+import type { VpAxiosInstance, VpRequestConfig, VpResponse } from '../uni_modules/vapor-ui/utils';
 
 /** 后端统一响应包 */
 export type ApiResult<T = any> = {
@@ -38,7 +38,7 @@ const DEFAULT_HOST = 'http://192.168.1.10:3000';
 const TOKEN_KEY = 'vapor_demo_token';
 
 /** 业务实例：所有请求都经过下面的全局拦截器 */
-export const http: VaporAxiosInstance = createVaporRequest({
+export const http: VpAxiosInstance = createVpRequest({
 	baseURL: DEFAULT_HOST,
 	timeout: 15000,
 	headers: { 'X-Client': 'vapor-ui-demo' }
@@ -73,7 +73,7 @@ export function clearToken(): void {
 
 // ============ 全局请求拦截器 ============
 // 只干一件事：往 header 里补公共字段（请求 id + token）
-http.interceptors.request.use(function (config: VaporRequestConfig) {
+http.interceptors.request.use(function (config: VpRequestConfig) {
 	const headers = config.headers != null ? config.headers : {};
 
 	headers['X-Request-Id'] = createId('req-', 12);
@@ -97,13 +97,13 @@ http.interceptors.request.use(function (config: VaporRequestConfig) {
 // 错误统一用 Promise.reject 返回：拦截器返回值会进下一个 then，reject 与 throw 等价，
 // 且在 uni-app x 里以值的形式传递错误对象，比 throw 自定义对象更稳
 http.interceptors.response.use(
-	function (response: VaporResponse) {
+	function (response: VpResponse) {
 		console.log('[response interceptor]', response);
 
 		const body = response.data as ApiResult | null;
 		if (body != null && typeof body == 'object' && 'code' in body && body.code != 0) {
 			console.error('[response interceptor] 业务错误', body);
-			return Promise.reject(new VaporRequestError(body.message, response.config, response, 'BUSINESS_' + body.code));
+			return Promise.reject(new VpRequestError(body.message, response.config, response, 'BUSINESS_' + body.code));
 		}
 		return response;
 	},
@@ -114,16 +114,16 @@ http.interceptors.response.use(
 );
 
 /** 请求入口：返回响应体，业务码错误已由拦截器转成 reject */
-export function request<T = any>(config: VaporRequestConfig): Promise<T> {
-	return http.request<T>(config).then(function (res: VaporResponse<T>): T {
+export function request<T = any>(config: VpRequestConfig): Promise<T> {
+	return http.request<T>(config).then(function (res: VpResponse<T>): T {
 		return res.data;
 	});
 }
 
 /** 带中断能力的请求：返回的 Promise 额外带 abort() / getTask() */
-export function requestWithAbort<T = any>(config: VaporRequestConfig): ApiPromise<T> {
+export function requestWithAbort<T = any>(config: VpRequestConfig): ApiPromise<T> {
 	const promise = http.request<T>(config);
-	const wrapped: any = promise.then(function (res: VaporResponse<T>): T {
+	const wrapped: any = promise.then(function (res: VpResponse<T>): T {
 		return res.data;
 	});
 	wrapped.abort = function (reason?: string): void {

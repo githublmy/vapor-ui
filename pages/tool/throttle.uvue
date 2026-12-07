@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="thunderbolt" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="thunderbolt" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">throttle</text>
@@ -33,16 +33,16 @@
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="onThrottleClick">连续点击试试</vapor-button>
+					<vp-button size="small" @click="onThrottleClick">连续点击试试</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="flushThrottle">立即执行 flush()</vapor-button>
+					<vp-button size="small" variant="plain" @click="flushThrottle">立即执行 flush()</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="danger" variant="plain" @click="cancelThrottle">取消 cancel()</vapor-button>
+					<vp-button size="small" type="danger" variant="plain" @click="cancelThrottle">取消 cancel()</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="info" variant="plain" @click="resetThrottle">重置</vapor-button>
+					<vp-button size="small" type="info" variant="plain" @click="resetThrottle">重置</vp-button>
 				</view>
 			</view>
 

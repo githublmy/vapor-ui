@@ -3,69 +3,69 @@
 		<text class="db-card-title">标题与副标题</text>
 
 		<view class="db-card-block">
-			<vapor-card title="卡片标题" subtitle="这是副标题">
+			<vp-card title="卡片标题" subtitle="这是副标题">
 				<text class="db-card-text">卡片内容区域，使用默认插槽。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">阴影 shadow</text>
 
 		<view class="db-card-block">
-			<vapor-card title="带阴影的卡片" :shadow="true">
+			<vp-card title="带阴影的卡片" :shadow="true">
 				<text class="db-card-text">通过 shadow 属性开启阴影。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">边框 border</text>
 
 		<view class="db-card-block">
-			<vapor-card title="无边框卡片" :border="false">
+			<vp-card title="无边框卡片" :border="false">
 				<text class="db-card-text">通过 border 属性关闭边框。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">页头插槽 header</text>
 
 		<view class="db-card-block">
-			<vapor-card :border="true">
+			<vp-card :border="true">
 				<template #header>
 					<view class="db-card-custom-header">
 						<text class="db-card-custom-header-text">自定义页头</text>
 					</view>
 				</template>
 				<text class="db-card-text">通过 header 插槽完全自定义页头区域。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">页尾插槽 footer</text>
 
 		<view class="db-card-block">
-			<vapor-card title="带页尾的卡片">
+			<vp-card title="带页尾的卡片">
 				<text class="db-card-text">通过 footer 插槽追加页尾区域。</text>
 				<template #footer>
 					<text class="db-card-text">页尾插槽内容</text>
 				</template>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">点击事件 click</text>
 
 		<view class="db-card-block">
-			<vapor-card title="可点击卡片" :hover="true" @click="onCardClick">
+			<vp-card title="可点击卡片" :hover="true" @click="onCardClick">
 				<text class="db-card-text">点击后触发 click 事件，当前点击次数：{{ clickCount }}</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<text class="db-card-title">自定义样式类</text>
 
 		<view class="db-card-block">
-			<vapor-card title="自定义样式类" custom-class="db-card-custom">
+			<vp-card title="自定义样式类" custom-class="db-card-custom">
 				<text class="db-card-text">通过 customClass 指定根节点样式类。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 
 		<view class="db-card-block">
-			<vapor-card
+			<vp-card
 				title="自定义标题样式"
 				subtitle="自定义副标题样式"
 				custom-title-class="db-card-custom-title"
@@ -73,7 +73,7 @@
 				custom-body-class="db-card-custom-body"
 			>
 				<text class="db-card-text">通过 customTitleClass / customSubtitleClass / customBodyClass 指定内部区域样式类。</text>
-			</vapor-card>
+			</vp-card>
 		</view>
 	</view>
 </template>

@@ -1,0 +1,327 @@
+/**
+ * vp-button 样式
+ * 说明：蒸汽模式仅支持 class 选择器，SCSS 嵌套产物必须为独立或复合 class，
+ * 因此这里不使用 `& .child` 形式，尺寸/状态均通过复合 class 显式组合。
+ * 配色统一来自 ../../theme.scss，soft 变体底色取品牌色的浅色底档。
+ */
+@import '../../theme.scss';
+
+/* 类型配色：(品牌色, 浅色底, 文字色, 按下态色)
+   品牌色作实心底（配白字）；浅色底用于 soft 变体；
+   文字色用于 plain / dashed / text / soft 的功能色文字，
+   白底 ≥ 4.6:1、浅色底 ≥ 4.5:1，均满足 AA。 */
+$vp-button-colors: (
+	primary: ($vp-color-primary, $vp-color-primary-light, $vp-color-primary-text, $vp-color-primary-active),
+	success: ($vp-color-success, $vp-color-success-light, $vp-color-success-text, $vp-color-success-active),
+	warning: ($vp-color-warning, $vp-color-warning-light, $vp-color-warning-text, $vp-color-warning-active),
+	danger: ($vp-color-danger, $vp-color-danger-light, $vp-color-danger-text, $vp-color-danger-active),
+	info: ($vp-color-info, $vp-color-info-light, $vp-color-info-text, $vp-color-info-active)
+);
+
+/* 类型配色（深色模式）：(亮色, 浅色底, 亮色)
+   深色模式下 soft 底色叠加在深色背景上，功能色文字用深色亮字 */
+$vp-button-colors-dark: (
+	primary: ($vp-color-primary-dark, mix($vp-color-primary-dark, $vp-bg-dark, 18%), $vp-color-primary-dark),
+	success: ($vp-color-success-dark, mix($vp-color-success-dark, $vp-bg-dark, 18%), $vp-color-success-dark),
+	warning: ($vp-color-warning-dark, mix($vp-color-warning-dark, $vp-bg-dark, 18%), $vp-color-warning-dark),
+	danger: ($vp-color-danger-dark, mix($vp-color-danger-dark, $vp-bg-dark, 18%), $vp-color-danger-dark),
+	info: ($vp-color-info-dark, mix($vp-color-info-dark, $vp-bg-dark, 18%), $vp-color-info-dark)
+);
+
+/* 深色模式实心底色：改用深色亮色作底 + 深底文字（与浅色模式「深底 + 白字」相反），
+   对比度 6.78~11.25:1，深色模式下更醒目也更好读。 */
+$vp-button-solid-bg-dark: (
+	primary: $vp-color-primary-dark,
+	success: $vp-color-success-dark,
+	warning: $vp-color-warning-dark,
+	danger: $vp-color-danger-dark,
+	info: $vp-color-info-dark
+);
+
+/* 深色模式按下态：亮底切回品牌色，文字仍为深底色 */
+$vp-button-active-dark: (
+	primary: $vp-color-primary,
+	success: $vp-color-success,
+	warning: $vp-color-warning,
+	danger: $vp-color-danger,
+	info: $vp-color-info
+);
+
+/* 尺寸：(高度, 字号, 行高, 水平内边距, 圆角)，取值来自 theme.scss 公用尺寸 token */
+$vp-button-sizes: (
+	mini: (map-get($vp-size-height, mini), map-get($vp-size-font, mini), map-get($vp-size-line-height, mini), map-get($vp-size-padding-x-control, mini), map-get($vp-size-radius, mini)),
+	small: (map-get($vp-size-height, small), map-get($vp-size-font, small), map-get($vp-size-line-height, small), map-get($vp-size-padding-x-control, small), map-get($vp-size-radius, small)),
+	medium: (map-get($vp-size-height, medium), map-get($vp-size-font, medium), map-get($vp-size-line-height, medium), map-get($vp-size-padding-x-control, medium), map-get($vp-size-radius, medium)),
+	large: (map-get($vp-size-height, large), map-get($vp-size-font, large), map-get($vp-size-line-height, large), map-get($vp-size-padding-x-control, large), map-get($vp-size-radius, large))
+);
+
+/* 基础样式取 medium 档 token，与 .vp-button--medium 的取值同源，改一处即全局联动 */
+.vp-button {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: map-get($vp-size-height, medium);
+	padding-left: map-get($vp-size-padding-x-control, medium);
+	padding-right: map-get($vp-size-padding-x-control, medium);
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-radius: map-get($vp-size-radius, medium);
+	background-color: transparent;
+}
+
+/* 按钮图标：字体图标（vp-icon），只负责留白与对齐，颜色由图标自身配色决定 */
+.vp-button__icon-wrap {
+	flex-direction: row;
+	align-items: center;
+	margin-right: 6px;
+}
+
+/*
+ * 图标与文字的光学对齐：
+ * App 端图标字形比文字低约 1px —— 图标字体 ascent 0.875em / descent 0.125em，
+ * 字形在 em 框内居中；而文字字形偏 em 框上方，两者差约 0.09em。
+ * 这里把图标整体上移 1px 抵消；Web 端两者本身基本对齐，不做修正。
+ * 修正加在包裹 view 上而不是图标 text 节点上：App 端 text 节点上的 transform
+ * 几乎不改变字形的实际位置。
+ */
+/* #ifdef APP */
+.vp-button__icon-wrap {
+	transform: translateY(-1px);
+}
+/* #endif */
+
+.vp-button__text {
+	font-size: 15px;
+	line-height: 22px;
+	color: $vp-text-primary;
+	text-align: center;
+}
+
+.vp-button__label {
+	font-size: 15px;
+	line-height: 22px;
+}
+
+.vp-button__loading-wrap {
+	flex-direction: row;
+	align-items: center;
+	margin-right: 6px;
+}
+
+/* loading 组件仅支持 width / height / border-color / color，
+   且不支持通过 CSS 变量设置颜色，因此这里使用固定色值 */
+.vp-button__loading {
+	width: 14px;
+	height: 14px;
+}
+
+.vp-button--round {
+	border-radius: 999px;
+}
+
+.vp-button--block {
+	width: 100%;
+}
+
+.vp-button--disabled {
+	opacity: 0.5;
+}
+
+.vp-button--pressing {
+	opacity: 0.8;
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-button-sizes {
+	$height: nth($cfg, 1);
+	$font-size: nth($cfg, 2);
+	$line-height: nth($cfg, 3);
+	$padding-x: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+
+	.vp-button--#{$size} {
+		height: $height;
+		padding-left: $padding-x;
+		padding-right: $padding-x;
+		border-radius: $radius;
+	}
+
+	.vp-button__text--#{$size} {
+		font-size: $font-size;
+	}
+
+	.vp-button__label--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/* 类型 × 变体 */
+@each $type, $cfg in $vp-button-colors {
+	$main: nth($cfg, 1);
+	$light-bg: nth($cfg, 2);
+	$text-fg: nth($cfg, 3);
+	$active: nth($cfg, 4);
+
+	.vp-button--solid.vp-button--#{$type} {
+		background-color: var(--vp-button-#{$type}-bg, #{$main});
+		border-color: var(--vp-button-#{$type}-bg, #{$main});
+	}
+
+	.vp-button__text--solid.vp-button__text--#{$type} {
+		color: var(--vp-button-#{$type}-on-bg, #ffffff);
+	}
+
+	/* 内部 text 不继承父级样式，label 需独立携带配色类 */
+	.vp-button__label--solid.vp-button__label--#{$type} {
+		color: var(--vp-button-#{$type}-on-bg, #ffffff);
+	}
+
+	.vp-button--plain.vp-button--#{$type},
+	.vp-button--dashed.vp-button--#{$type} {
+		background-color: var(--vp-button-plain-bg, #ffffff);
+		border-color: var(--vp-button-#{$type}-border, #{$main});
+	}
+
+	.vp-button--soft.vp-button--#{$type} {
+		background-color: var(--vp-button-#{$type}-soft-bg, #{$light-bg});
+		border-color: transparent;
+	}
+
+	.vp-button--text.vp-button--#{$type} {
+		background-color: transparent;
+		border-width: 0px;
+	}
+
+	.vp-button__text--plain.vp-button__text--#{$type},
+	.vp-button__text--dashed.vp-button__text--#{$type},
+	.vp-button__text--text.vp-button__text--#{$type} {
+		color: var(--vp-button-#{$type}-fg, #{$text-fg});
+	}
+
+	.vp-button__label--plain.vp-button__label--#{$type},
+	.vp-button__label--dashed.vp-button__label--#{$type},
+	.vp-button__label--text.vp-button__label--#{$type} {
+		color: var(--vp-button-#{$type}-fg, #{$text-fg});
+	}
+
+	.vp-button__text--soft.vp-button__text--#{$type} {
+		color: var(--vp-button-#{$type}-soft-fg, #{$text-fg});
+	}
+
+	.vp-button__label--soft.vp-button__label--#{$type} {
+		color: var(--vp-button-#{$type}-soft-fg, #{$text-fg});
+	}
+
+	/* loading 指示器：实心变体用白色，其余变体用功能色文字色（白底上 ≥ 4.9:1） */
+	.vp-button__loading--plain.vp-button__loading--#{$type},
+	.vp-button__loading--dashed.vp-button__loading--#{$type},
+	.vp-button__loading--text.vp-button__loading--#{$type} {
+		border-color: #{$text-fg};
+	}
+
+	.vp-button__loading--solid.vp-button__loading--#{$type} {
+		border-color: #ffffff;
+	}
+
+	.vp-button__loading--soft.vp-button__loading--#{$type} {
+		border-color: #{$text-fg};
+	}
+
+	/* 按下态：实心按钮切到按下态色，其余变体沿用透明度反馈 */
+	.vp-button--pressing.vp-button--solid {
+		opacity: 1;
+	}
+
+	.vp-button--pressing.vp-button--solid.vp-button--#{$type} {
+		background-color: var(--vp-button-#{$type}-bg-active, #{$active});
+		border-color: var(--vp-button-#{$type}-bg-active, #{$active});
+	}
+}
+
+.vp-button--dashed {
+	border-style: dashed;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	@each $type, $cfg in $vp-button-colors-dark {
+		$main: nth($cfg, 1);
+		$soft-bg: nth($cfg, 2);
+		$text-fg: nth($cfg, 3);
+
+		.vp-button--solid.vp-button--#{$type} {
+			$solid-bg: map-get($vp-button-solid-bg-dark, $type);
+			background-color: var(--vp-button-#{$type}-bg-dark, #{$solid-bg});
+			border-color: var(--vp-button-#{$type}-bg-dark, #{$solid-bg});
+		}
+
+		/* 深色模式实心按钮是「亮底 + 深字」，文字取深色模式页面底色 */
+		.vp-button__text--solid.vp-button__text--#{$type} {
+			color: var(--vp-button-#{$type}-on-bg-dark, #{$vp-bg-dark});
+		}
+
+		.vp-button__label--solid.vp-button__label--#{$type} {
+			color: var(--vp-button-#{$type}-on-bg-dark, #{$vp-bg-dark});
+		}
+
+		.vp-button--plain.vp-button--#{$type},
+		.vp-button--dashed.vp-button--#{$type} {
+			background-color: var(--vp-button-plain-bg-dark, #{$vp-bg-dark});
+			border-color: var(--vp-button-#{$type}-border-dark, #{$main});
+		}
+
+		.vp-button--soft.vp-button--#{$type} {
+			background-color: var(--vp-button-#{$type}-soft-bg-dark, #{$soft-bg});
+			border-color: transparent;
+		}
+
+		.vp-button--text.vp-button--#{$type} {
+			background-color: transparent;
+			border-width: 0px;
+		}
+
+		.vp-button__text--plain.vp-button__text--#{$type},
+		.vp-button__text--dashed.vp-button__text--#{$type},
+		.vp-button__text--text.vp-button__text--#{$type} {
+			color: var(--vp-button-#{$type}-fg-dark, #{$main});
+		}
+
+		.vp-button__label--plain.vp-button__label--#{$type},
+		.vp-button__label--dashed.vp-button__label--#{$type},
+		.vp-button__label--text.vp-button__label--#{$type} {
+			color: var(--vp-button-#{$type}-fg-dark, #{$main});
+		}
+
+		.vp-button__text--soft.vp-button__text--#{$type} {
+			color: var(--vp-button-#{$type}-soft-fg-dark, #{$text-fg});
+		}
+
+		.vp-button__label--soft.vp-button__label--#{$type} {
+			color: var(--vp-button-#{$type}-soft-fg-dark, #{$text-fg});
+		}
+
+		.vp-button__loading--plain.vp-button__loading--#{$type},
+		.vp-button__loading--dashed.vp-button__loading--#{$type},
+		.vp-button__loading--text.vp-button__loading--#{$type} {
+			border-color: #{$main};
+		}
+
+		.vp-button__loading--solid.vp-button__loading--#{$type} {
+			border-color: #{$vp-bg-dark};
+		}
+
+		.vp-button__loading--soft.vp-button__loading--#{$type} {
+			border-color: #{$text-fg};
+		}
+
+		/* 深色模式按下态：亮底切回品牌色，文字仍为深底色 */
+		.vp-button--pressing.vp-button--solid.vp-button--#{$type} {
+			$active-dark: map-get($vp-button-active-dark, $type);
+			background-color: var(--vp-button-#{$type}-bg-active-dark, #{$active-dark});
+			border-color: var(--vp-button-#{$type}-bg-active-dark, #{$active-dark});
+		}
+	}
+}

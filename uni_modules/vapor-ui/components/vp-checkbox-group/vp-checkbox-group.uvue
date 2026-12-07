@@ -1,0 +1,170 @@
+<template>
+	<view class="vp-checkbox-group" :class="rootClass" :style="rootStyle">
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-checkbox-group 多选框组
+	 * @description 收集组内多个 vp-checkbox 的选中值，配合 v-model 输出已选项的值数组；
+	 * 组与单项之间通过 provide / inject 通信，组内单项无需再各自绑定 v-model
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { FieldValue, VAPOR_CHECKBOX_GROUP_KEY, isSameFieldValue, useFormGroup } from '../../utils/form-field'
+	import { joinClasses } from '../../utils/style'
+
+	/** 排列方向 */
+	type VpGroupDirection = 'row' | 'column'
+
+	type Props = {
+		/**
+		 * @description 已选项的值数组，配合 v-model 使用
+		 * @default []
+		 */
+		modelValue? : FieldValue[]
+		/**
+		 * @description 是否禁用组内全部复选框
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 排列方向，可选 row（横向）/ column（纵向）
+		 * @default "column"
+		 */
+		direction? : VpGroupDirection
+		/**
+		 * @description 横向排列时是否允许换行
+		 * @default true
+		 */
+		wrap? : boolean
+		/**
+		 * @description 组容器样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: () => ([] as FieldValue[]),
+		disabled: false,
+		direction: 'column',
+		wrap: true,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: FieldValue[]]
+		/** 组内任一复选框选中状态变化时触发，参数为最新已选项的值数组 */
+		change: [value: FieldValue[]]
+	}>()
+
+	defineOptions({
+		name: 'VpCheckboxGroup',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，放置组内的 vp-checkbox
+		 */
+		default(): void
+	}>()
+
+	const rootClass = computed<string>(() => {
+		return joinClasses(['vp-checkbox-group--' + props.direction], props.customClass)
+	})
+
+	/**
+	 * 换行走内联样式：蒸汽模式仅支持 class 选择器，无法用后代选择器给子项补 margin，
+	 * 只能由容器自己声明换行。蒸汽模式不支持 gap，子项间距由使用方给单项补 margin。
+	 */
+	const rootStyle = computed<string>(() => {
+		if (props.direction != 'row') {
+			return ''
+		}
+		return `flex-wrap: ${props.wrap ? 'wrap' : 'nowrap'};`
+	})
+
+	/** 已选项：内部统一按数组处理，单项据此推导选中态 */
+	const selectedValues = computed<FieldValue[]>(() => {
+		const raw = props.modelValue
+		const list : FieldValue[] = []
+		if (Array.isArray(raw)) {
+			for (let i = 0; i < raw.length; i++) {
+				list.push(raw[i])
+			}
+		}
+		return list
+	})
+
+	// 组不另存状态：选中值即 modelValue，避免受控 / 非受控两套来源
+	// provide 在 setup 阶段完成，早于任一子组件 setup，单项登记顺序即模板书写顺序
+	// direction 下发：横向排列的单项不需要纵向行距
+	const formGroup = useFormGroup(VAPOR_CHECKBOX_GROUP_KEY, () => selectedValues.value, onToggle, () => props.disabled, () => '', () => props.direction as string)
+
+	/**
+	 * 单项点击后的取值：已选则移除，未选则追加。
+	 * 结果按模板书写顺序输出，不随交互顺序漂移。
+	 */
+	function onToggle(value : FieldValue) : void {
+		if (value == null) {
+			return
+		}
+		const list = selectedValues.value
+		const next : FieldValue[] = []
+		let removed = false
+		for (let i = 0; i < list.length; i++) {
+			if (isSameFieldValue(list[i], value)) {
+				removed = true
+			} else {
+				next.push(list[i])
+			}
+		}
+		if (!removed) {
+			next.push(value)
+		}
+		emit('update:modelValue', sortByTemplateOrder(next))
+		emit('change', sortByTemplateOrder(next))
+	}
+
+	/** 按登记顺序重排已选值；未登记的（组外程序化塞入的值）排在末尾 */
+	function sortByTemplateOrder(values : FieldValue[]) : FieldValue[] {
+		const order = formGroup.orderedValues()
+		const sorted : FieldValue[] = []
+		for (let i = 0; i < order.length; i++) {
+			for (let j = 0; j < values.length; j++) {
+				if (isSameFieldValue(values[j], order[i])) {
+					sorted.push(values[j])
+				}
+			}
+		}
+		for (let j = 0; j < values.length; j++) {
+			let hit = false
+			for (let i = 0; i < sorted.length; i++) {
+				if (isSameFieldValue(sorted[i], values[j])) {
+					hit = true
+					break
+				}
+			}
+			if (!hit) {
+				sorted.push(values[j])
+			}
+		}
+		return sorted
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

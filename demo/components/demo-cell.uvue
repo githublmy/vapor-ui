@@ -3,65 +3,65 @@
 		<text class="db-cell-title">标题与内容值</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="单元格标题" value="内容值"></vapor-cell>
+			<vp-cell title="单元格标题" value="内容值"></vp-cell>
 		</view>
 
 		<text class="db-cell-title">说明文字 label</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="带说明的单元格" value="内容值" label="这是标题下方的说明文字"></vapor-cell>
+			<vp-cell title="带说明的单元格" value="内容值" label="这是标题下方的说明文字"></vp-cell>
 		</view>
 
 		<text class="db-cell-title">右侧箭头 isLink</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="可跳转单元格" value="查看详情" :is-link="true"></vapor-cell>
+			<vp-cell title="可跳转单元格" value="查看详情" :is-link="true"></vp-cell>
 		</view>
 
 		<text class="db-cell-title">点击事件 click</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="可点击单元格" :value="'点击次数：' + clickCount" :hover="true" :is-link="true" @click="onCellClick">
-			</vapor-cell>
+			<vp-cell title="可点击单元格" :value="'点击次数：' + clickCount" :hover="true" :is-link="true" @click="onCellClick">
+			</vp-cell>
 		</view>
 
 		<text class="db-cell-title">标题插槽 title</text>
 
 		<view class="db-cell-block">
-			<vapor-cell value="内容值" :is-link="true">
+			<vp-cell value="内容值" :is-link="true">
 				<template #title>
 					<view class="db-cell-custom-title">
 						<text class="db-cell-custom-title-text">自定义标题</text>
 					</view>
 				</template>
-			</vapor-cell>
+			</vp-cell>
 		</view>
 
 		<text class="db-cell-title">内容值插槽 value</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="开关单元格">
+			<vp-cell title="开关单元格">
 				<template #value>
 					<text class="db-cell-custom-value">已开启</text>
 				</template>
-			</vapor-cell>
+			</vp-cell>
 		</view>
 
 		<text class="db-cell-title">自定义样式类</text>
 
 		<view class="db-cell-block">
-			<vapor-cell title="自定义样式类" value="内容值" custom-class="db-cell-custom"></vapor-cell>
+			<vp-cell title="自定义样式类" value="内容值" custom-class="db-cell-custom"></vp-cell>
 		</view>
 
 		<view class="db-cell-block">
-			<vapor-cell
+			<vp-cell
 				title="自定义内部样式"
 				value="内容值"
 				label="自定义说明文字"
 				custom-title-class="db-cell-custom-title-color"
 				custom-value-class="db-cell-custom-value-color"
 				custom-label-class="db-cell-custom-label-color"
-			></vapor-cell>
+			></vp-cell>
 		</view>
 	</view>
 </template>

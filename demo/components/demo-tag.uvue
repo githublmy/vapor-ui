@@ -4,19 +4,19 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag type="primary">主要</vapor-tag>
+				<vp-tag type="primary">主要</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="success">成功</vapor-tag>
+				<vp-tag type="success">成功</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="warning">警告</vapor-tag>
+				<vp-tag type="warning">警告</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="danger">危险</vapor-tag>
+				<vp-tag type="danger">危险</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="info">信息</vapor-tag>
+				<vp-tag type="info">信息</vp-tag>
 			</view>
 		</view>
 
@@ -24,16 +24,16 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag type="primary">朴素</vapor-tag>
+				<vp-tag type="primary">朴素</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="primary" :plain="false">实心</vapor-tag>
+				<vp-tag type="primary" :plain="false">实心</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="success" :plain="false">实心</vapor-tag>
+				<vp-tag type="success" :plain="false">实心</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="danger" :plain="false">实心</vapor-tag>
+				<vp-tag type="danger" :plain="false">实心</vp-tag>
 			</view>
 		</view>
 
@@ -41,16 +41,16 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag type="primary" size="mini">极小</vapor-tag>
+				<vp-tag type="primary" size="mini">极小</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="primary" size="small">小</vapor-tag>
+				<vp-tag type="primary" size="small">小</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="primary" size="medium">中</vapor-tag>
+				<vp-tag type="primary" size="medium">中</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="primary" size="large">大</vapor-tag>
+				<vp-tag type="primary" size="large">大</vp-tag>
 			</view>
 		</view>
 
@@ -58,10 +58,10 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag type="primary" round>胶囊</vapor-tag>
+				<vp-tag type="primary" round>胶囊</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag type="success" :plain="false" round>实心胶囊</vapor-tag>
+				<vp-tag type="success" :plain="false" round>实心胶囊</vp-tag>
 			</view>
 		</view>
 
@@ -69,10 +69,10 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag text="text 属性传入"></vapor-tag>
+				<vp-tag text="text 属性传入"></vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vapor-tag>插槽传入</vapor-tag>
+				<vp-tag>插槽传入</vp-tag>
 			</view>
 		</view>
 
@@ -80,7 +80,7 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vapor-tag custom-class="db-tag-custom">自定义标签</vapor-tag>
+				<vp-tag custom-class="db-tag-custom">自定义标签</vp-tag>
 			</view>
 		</view>
 	</view>

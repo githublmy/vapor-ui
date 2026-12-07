@@ -4,7 +4,7 @@
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">消息推送</text>
-			<vapor-switch v-model="pushChecked" @change="onChange" />
+			<vp-switch v-model="pushChecked" @change="onChange" />
 		</view>
 
 		<text class="db-switch-info">当前状态：{{ pushChecked ? '开启' : '关闭' }}</text>
@@ -14,65 +14,65 @@
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用开启态</text>
-			<vapor-switch :model-value="true" disabled />
+			<vp-switch :model-value="true" disabled />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用关闭态</text>
-			<vapor-switch :model-value="false" disabled />
+			<vp-switch :model-value="false" disabled />
 		</view>
 
 		<text class="db-switch-title">轨道内文案（on-text / off-text）</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">夜间模式</text>
-			<vapor-switch v-model="textChecked" on-text="开" off-text="关" />
+			<vp-switch v-model="textChecked" on-text="开" off-text="关" />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">仅开启显示</text>
-			<vapor-switch v-model="textOnChecked" on-text="ON" />
+			<vp-switch v-model="textOnChecked" on-text="ON" />
 		</view>
 
 		<text class="db-switch-title">尺寸（size）</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">mini</text>
-			<vapor-switch v-model="sizeChecked" size="mini" />
+			<vp-switch v-model="sizeChecked" size="mini" />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">small</text>
-			<vapor-switch v-model="sizeChecked" size="small" />
+			<vp-switch v-model="sizeChecked" size="small" />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">medium（默认）</text>
-			<vapor-switch v-model="sizeChecked" size="medium" />
+			<vp-switch v-model="sizeChecked" size="medium" />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">large</text>
-			<vapor-switch v-model="sizeChecked" size="large" />
+			<vp-switch v-model="sizeChecked" size="large" />
 		</view>
 
 		<text class="db-switch-title">自定义颜色</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">开启色</text>
-			<vapor-switch v-model="colorChecked" on-color="#19be6b" />
+			<vp-switch v-model="colorChecked" on-color="#19be6b" />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">双色定制</text>
-			<vapor-switch v-model="colorChecked" on-color="#ff9900" off-color="#c0c4cc" thumb-color="#fdf6ec" />
+			<vp-switch v-model="colorChecked" on-color="#ff9900" off-color="#c0c4cc" thumb-color="#fdf6ec" />
 		</view>
 
 		<text class="db-switch-title">外部样式类</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">定制轨道与滑块</text>
-			<vapor-switch v-model="customChecked"
+			<vp-switch v-model="customChecked"
 				custom-track-class="db-switch-custom-track"
 				custom-thumb-class="db-switch-custom-thumb" />
 		</view>

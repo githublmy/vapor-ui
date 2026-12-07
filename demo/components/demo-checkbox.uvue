@@ -3,11 +3,11 @@
 		<text class="db-checkbox-title">基础用法（checkbox-group + v-model）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox-group v-model="groupValue">
-				<vapor-checkbox value="apple" label="苹果" />
-				<vapor-checkbox value="banana" label="香蕉" />
-				<vapor-checkbox value="orange" label="橙子" />
-			</vapor-checkbox-group>
+			<vp-checkbox-group v-model="groupValue">
+				<vp-checkbox value="apple" label="苹果" />
+				<vp-checkbox value="banana" label="香蕉" />
+				<vp-checkbox value="orange" label="橙子" />
+			</vp-checkbox-group>
 		</view>
 
 		<text class="db-checkbox-info">已选：{{ formatValues(groupValue) }}</text>
@@ -16,12 +16,12 @@
 		<text class="db-checkbox-title">横向排列（direction="row"）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox-group v-model="rowValue" direction="row">
-				<vapor-checkbox custom-class="db-checkbox-item" value="wifi" label="Wi-Fi" />
-				<vapor-checkbox custom-class="db-checkbox-item" value="bluetooth" label="蓝牙" />
-				<vapor-checkbox custom-class="db-checkbox-item" value="nfc" label="NFC" />
-				<vapor-checkbox value="4g" label="移动数据" />
-			</vapor-checkbox-group>
+			<vp-checkbox-group v-model="rowValue" direction="row">
+				<vp-checkbox custom-class="db-checkbox-item" value="wifi" label="Wi-Fi" />
+				<vp-checkbox custom-class="db-checkbox-item" value="bluetooth" label="蓝牙" />
+				<vp-checkbox custom-class="db-checkbox-item" value="nfc" label="NFC" />
+				<vp-checkbox value="4g" label="移动数据" />
+			</vp-checkbox-group>
 		</view>
 
 		<text class="db-checkbox-hint">蒸汽模式不支持 gap，横向排列时给单项补 margin（这里用 customClass 补 margin-right）</text>
@@ -29,7 +29,7 @@
 		<text class="db-checkbox-title">独立使用（不在组内，v-model 为 boolean）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="standaloneChecked" label="同意《用户协议》与《隐私政策》" />
+			<vp-checkbox v-model="standaloneChecked" label="同意《用户协议》与《隐私政策》" />
 		</view>
 
 		<text class="db-checkbox-info">当前状态：{{ standaloneChecked ? '已勾选' : '未勾选' }}</text>
@@ -37,62 +37,62 @@
 		<text class="db-checkbox-title">圆形形状（shape="circle"）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox-group v-model="circleValue" direction="row">
-				<vapor-checkbox value="a" label="圆形已选" shape="circle" />
-				<vapor-checkbox value="b" label="圆形未选" shape="circle" />
-			</vapor-checkbox-group>
+			<vp-checkbox-group v-model="circleValue" direction="row">
+				<vp-checkbox value="a" label="圆形已选" shape="circle" />
+				<vp-checkbox value="b" label="圆形未选" shape="circle" />
+			</vp-checkbox-group>
 		</view>
 
 		<text class="db-checkbox-title">禁用</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox-group v-model="disabledValue">
-				<vapor-checkbox value="one" label="禁用未选" disabled />
-				<vapor-checkbox value="two" label="禁用已选" disabled />
-			</vapor-checkbox-group>
+			<vp-checkbox-group v-model="disabledValue">
+				<vp-checkbox value="one" label="禁用未选" disabled />
+				<vp-checkbox value="two" label="禁用已选" disabled />
+			</vp-checkbox-group>
 		</view>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox-group v-model="groupDisabledValue" disabled>
-				<vapor-checkbox value="x" label="整组禁用（组级 disabled）" />
-				<vapor-checkbox value="y" label="整组禁用第二项" />
-			</vapor-checkbox-group>
+			<vp-checkbox-group v-model="groupDisabledValue" disabled>
+				<vp-checkbox value="x" label="整组禁用（组级 disabled）" />
+				<vp-checkbox value="y" label="整组禁用第二项" />
+			</vp-checkbox-group>
 		</view>
 
 		<text class="db-checkbox-title">尺寸（size）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="sizeChecked" label="mini" size="mini" />
+			<vp-checkbox v-model="sizeChecked" label="mini" size="mini" />
 		</view>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="sizeChecked" label="small" size="small" />
+			<vp-checkbox v-model="sizeChecked" label="small" size="small" />
 		</view>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="sizeChecked" label="medium（默认）" size="medium" />
+			<vp-checkbox v-model="sizeChecked" label="medium（默认）" size="medium" />
 		</view>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="sizeChecked" label="large" size="large" />
+			<vp-checkbox v-model="sizeChecked" label="large" size="large" />
 		</view>
 
 		<text class="db-checkbox-title">自定义颜色与样式类</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="themeChecked" label="自定义选中色" theme-color="#19be6b" />
+			<vp-checkbox v-model="themeChecked" label="自定义选中色" theme-color="#19be6b" />
 		</view>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="customChecked" label="外部样式类定制方框" custom-box-class="db-checkbox-custom-box" />
+			<vp-checkbox v-model="customChecked" label="外部样式类定制方框" custom-box-class="db-checkbox-custom-box" />
 		</view>
 
 		<text class="db-checkbox-title">默认插槽（自定义内容）</text>
 
 		<view class="db-checkbox-block">
-			<vapor-checkbox v-model="slotChecked">
+			<vp-checkbox v-model="slotChecked">
 				<text class="db-checkbox-slot-text">插槽内容可放任意节点</text>
-			</vapor-checkbox>
+			</vp-checkbox>
 		</view>
 	</view>
 </template>

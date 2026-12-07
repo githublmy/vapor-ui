@@ -3,7 +3,7 @@
 		<!-- 品牌头部 -->
 		<view class="hero">
 			<view class="hero-logo">
-				<vapor-icon name="thunderbolt" :size="18" type="primary"></vapor-icon>
+				<vp-icon name="thunderbolt" :size="18" type="primary"></vp-icon>
 			</view>
 			<text class="hero-title">vapor-ui</text>
 			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
@@ -26,14 +26,14 @@
 			<view class="entry" hover-class="entry--hover" :hover-stay-time="100" v-for="item in group.items"
 				:key="item.url" @click="goPage(item.url)">
 				<view class="entry-icon">
-					<vapor-icon :name="item.icon" :size="20" type="primary"></vapor-icon>
+					<vp-icon :name="item.icon" :size="20" type="primary"></vp-icon>
 				</view>
 				<view class="entry-main">
 					<text class="entry-title">{{ item.name }}</text>
 					<text class="entry-desc">{{ item.desc }}</text>
 				</view>
 				<view class="entry-arrow">
-					<vapor-icon name="right" :size="16" type="info"></vapor-icon>
+					<vp-icon name="right" :size="16" type="info"></vp-icon>
 				</view>
 			</view>
 		</view>
@@ -60,31 +60,31 @@
 			title: '基础组件',
 			desc: '通用交互与图标',
 			items: [
-				{ name: 'vapor-button 按钮', desc: '实心 / 朴素 / 虚线等变体与图标', icon: 'thunderbolt', url: '/pages/component/button/button' },
-				{ name: 'vapor-icon 图标', desc: '字体图标字形、尺寸与配色', icon: 'appstore', url: '/pages/component/icon/icon' }
+				{ name: 'vp-button 按钮', desc: '实心 / 朴素 / 虚线等变体与图标', icon: 'thunderbolt', url: '/pages/component/button/button' },
+				{ name: 'vp-icon 图标', desc: '字体图标字形、尺寸与配色', icon: 'appstore', url: '/pages/component/icon/icon' }
 			]
 		},
 		{
 			title: '数据展示',
 			desc: '文本、标签、卡片、单元格与树形视图',
 			items: [
-				{ name: 'vapor-text 文本', desc: '字号、颜色、加粗与超长省略', icon: 'read', url: '/pages/component/text/text' },
-				{ name: 'vapor-tag 标签', desc: '多色状态标记与朴素样式', icon: 'tag', url: '/pages/component/tag/tag' },
-				{ name: 'vapor-card 卡片', desc: '带标题、副标题与自定义内容', icon: 'idcard', url: '/pages/component/card/card' },
-				{ name: 'vapor-cell 单元格', desc: '列表项、说明文字与跳转箭头', icon: 'menu', url: '/pages/component/cell/cell' },
-				{ name: 'vapor-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' }
+				{ name: 'vp-text 文本', desc: '字号、颜色、加粗与超长省略', icon: 'read', url: '/pages/component/text/text' },
+				{ name: 'vp-tag 标签', desc: '多色状态标记与朴素样式', icon: 'tag', url: '/pages/component/tag/tag' },
+				{ name: 'vp-card 卡片', desc: '带标题、副标题与自定义内容', icon: 'idcard', url: '/pages/component/card/card' },
+				{ name: 'vp-cell 单元格', desc: '列表项、说明文字与跳转箭头', icon: 'menu', url: '/pages/component/cell/cell' },
+				{ name: 'vp-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' }
 			]
 		},
 		{
 			title: '表单组件',
 			desc: '输入框、选择控件与表单校验',
 			items: [
-				{ name: 'vapor-form 表单', desc: '字段收集、规则校验与错误提示', icon: 'edit-square', url: '/pages/component/form/form' },
-				{ name: 'vapor-input 输入框', desc: '标签、前后缀、密码与清除', icon: 'edit', url: '/pages/component/input/input' },
-				{ name: 'vapor-textarea 文本域', desc: '多行输入、字数统计与自动增高', icon: 'file-text', url: '/pages/component/textarea/textarea' },
-				{ name: 'vapor-checkbox 多选框', desc: '多项选择、方形 / 圆形与禁用', icon: 'check-square', url: '/pages/component/checkbox/checkbox' },
-				{ name: 'vapor-radio 单选框', desc: '单项选择，配合组统一取值', icon: 'aim', url: '/pages/component/radio/radio' },
-				{ name: 'vapor-switch 开关', desc: '两项状态切换与轨道内文案', icon: 'sliders', url: '/pages/component/switch/switch' }
+				{ name: 'vp-form 表单', desc: '字段收集、规则校验与错误提示', icon: 'edit-square', url: '/pages/component/form/form' },
+				{ name: 'vp-input 输入框', desc: '标签、前后缀、密码与清除', icon: 'edit', url: '/pages/component/input/input' },
+				{ name: 'vp-textarea 文本域', desc: '多行输入、字数统计与自动增高', icon: 'file-text', url: '/pages/component/textarea/textarea' },
+				{ name: 'vp-checkbox 多选框', desc: '多项选择、方形 / 圆形与禁用', icon: 'check-square', url: '/pages/component/checkbox/checkbox' },
+				{ name: 'vp-radio 单选框', desc: '单项选择，配合组统一取值', icon: 'aim', url: '/pages/component/radio/radio' },
+				{ name: 'vp-switch 开关', desc: '两项状态切换与轨道内文案', icon: 'sliders', url: '/pages/component/switch/switch' }
 			]
 		}
 	]

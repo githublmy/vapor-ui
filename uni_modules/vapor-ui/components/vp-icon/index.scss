@@ -1,0 +1,67 @@
+/**
+ * vp-icon 样式
+ * 说明：蒸汽模式仅支持 class 选择器，样式不继承，
+ * 因此字体族名、字号、配色都直接落在承载字形的 text 节点自身。
+ * 字体族名来自 fonts.scss（自动生成），与 @font-face 声明同源。
+ * 配色统一来自 ../../theme.scss，默认色取中性文字色，
+ * 功能色取各色板的「文字色档」（保证与浅色底对比度 ≥ 4.5:1）。
+ */
+@import './fonts.scss';
+@import '../../theme.scss';
+
+/* 类型配色：(浅色模式文字色, 深色模式文字色)
+   图标属于图形内容，WCAG 1.4.11 的非文本对比度阈值为 3:1，
+   这里统一沿用色板的文字色档（≥ 4.5:1），比最低要求更宽松。 */
+$vp-icon-colors: (
+	default: ($vp-text-regular, $vp-text-regular-dark),
+	primary: ($vp-color-primary-text, $vp-color-primary-dark),
+	success: ($vp-color-success-text, $vp-color-success-dark),
+	warning: ($vp-color-warning-text, $vp-color-warning-dark),
+	danger: ($vp-color-danger-text, $vp-color-danger-dark),
+	info: ($vp-color-info-text, $vp-color-info-dark)
+);
+
+.vp-icon {
+	font-family: $vp-icon-font-family;
+	font-style: normal;
+	font-weight: normal;
+	text-align: center;
+	/* App 原生 text 会按行高裁剪字形，大尺寸下顶部会缺失，这里交给字体自身度量 */
+	line-height: normal;
+}
+
+/* 类型配色 */
+@each $type, $cfg in $vp-icon-colors {
+	$fg: nth($cfg, 1);
+
+	.vp-icon--#{$type} {
+		color: var(--vp-icon-#{$type}-color, #{$fg});
+	}
+}
+
+/*
+ * 实心底上的前景色：用于「压在品牌色块上」的图标
+ * （实心按钮的图标、树形视图复选框里的对勾等）。
+ * 这类图标不能跟着 type 走 —— 实心按钮的底色是品牌色，前景色固定为白字；
+ * 深色模式下实心底色变成亮色，前景色随之反转为深底文字。
+ * 放在类型配色之后：同权重下后写的规则生效，保证覆盖 type 配色。
+ * 用复合选择器再提一档权重：无论规则顺序如何，都能盖过 type 配色。
+ */
+.vp-icon.vp-icon--on-bg {
+	color: var(--vp-icon-on-bg-color, #ffffff);
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	@each $type, $cfg in $vp-icon-colors {
+		$fg: nth($cfg, 2);
+
+		.vp-icon--#{$type} {
+			color: var(--vp-icon-#{$type}-color-dark, #{$fg});
+		}
+	}
+
+	.vp-icon.vp-icon--on-bg {
+		color: var(--vp-icon-on-bg-color-dark, #{$vp-bg-dark});
+	}
+}

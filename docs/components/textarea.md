@@ -17,7 +17,7 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-textarea v-model="value" placeholder="请输入内容"></vapor-textarea>
+<vp-textarea v-model="value" placeholder="请输入内容"></vp-textarea>
 ```
 
 ## 字数统计与长度限制
@@ -25,8 +25,8 @@ pageClass: has-phone-preview
 `maxlength` 限制最大输入长度（`-1` 不限制），`showCount` 显示计数。有上限时显示「当前/上限」，无上限只显示当前字数；超出上限（如粘贴 / 程序化赋值绕过原生限制）时计数字标红。
 
 ```html
-<vapor-textarea v-model="value" :maxlength="20" show-count></vapor-textarea>
-<vapor-textarea v-model="value" show-count></vapor-textarea>
+<vp-textarea v-model="value" :maxlength="20" show-count></vp-textarea>
+<vp-textarea v-model="value" show-count></vp-textarea>
 ```
 
 ## 自动增高
@@ -34,8 +34,8 @@ pageClass: has-phone-preview
 `autoHeight` 为 `true` 时输入框随内容增高，固定 `height` 不生效，用 `minHeight` / `maxHeight` 控制范围：
 
 ```html
-<vapor-textarea v-model="value" auto-height></vapor-textarea>
-<vapor-textarea v-model="value" auto-height :min-height="60" :max-height="140"></vapor-textarea>
+<vp-textarea v-model="value" auto-height></vp-textarea>
+<vp-textarea v-model="value" auto-height :min-height="60" :max-height="140"></vp-textarea>
 ```
 
 ## 外观样式

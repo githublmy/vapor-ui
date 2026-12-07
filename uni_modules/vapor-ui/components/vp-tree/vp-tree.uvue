@@ -1,0 +1,1328 @@
+<template>
+	<view class="vp-tree" :class="props.customClass">
+		<!-- 搜索栏 -->
+		<view class="vp-tree__search-bar" :class="props.customSearchClass" v-if="searchable && !isLoading">
+			<input class="vp-tree__search-input" type="text" v-model="searchKeyword" placeholder="输入关键字搜索" />
+			<text class="vp-tree__search-clear" :style="themeTextStyle" @click="clearSearch">清除</text>
+		</view>
+
+		<!-- 树列表：list-view + list-item 必须在同一个文件内，否则 list-item 不复用 -->
+		<list-view class="vp-tree__list" direction="vertical" v-if="!isLoading">
+			<list-item class="vp-tree__item" type="1" v-for="row in visibleRows" :key="row.key">
+				<view class="vp-tree__row"
+					:class="[props.customNodeClass, (!props.checkable && row.selected) ? 'vp-tree__row--selected' : '']"
+					:style="row.rowStyle"
+					@click="onRowClick(row)">
+					<!--
+						展开箭头：字体图标（vp-icon）。
+						只用 caret-right 一个字形，展开时把图标容器整体旋转 90°，
+						这样才有旋转过渡；换成 caret-right / caret-down 两个字形直接切换就没有动画了。
+					-->
+					<view class="vp-tree__arrow-hit" @click.stop="onArrowClick(row)">
+						<view class="vp-tree__arrow-icon" v-if="row.hasChildren"
+							:class="row.expanded ? 'vp-tree__arrow-icon--open' : 'vp-tree__arrow-icon--close'">
+							<vp-icon name="caret-right" :size="arrowIconSize" type="info" />
+						</view>
+						<view class="vp-tree__arrow-placeholder" v-else></view>
+					</view>
+
+					<!-- 复选框：方框用 CSS 绘制，框内的对勾 / 半选线用字体图标 -->
+					<view class="vp-tree__check-hit" v-if="checkable" @click.stop="onCheckClick(row)">
+						<view class="vp-tree__check-box" :style="checkBoxStyle(row)"
+							:class="row.disabled ? 'vp-tree__check-box--disabled'
+								: (!row.selectable ? 'vp-tree__check-box--unselectable'
+									: ((row.checked || row.indeterminate) ? 'vp-tree__check-box--active' : ''))">
+							<!-- 对勾 / 半选：压在品牌色块上，用 on-bg 前景色（浅色模式白字，深色模式深底文字） -->
+							<vp-icon v-if="row.checked" name="check" :size="checkIconSize" on-bg />
+							<vp-icon v-else-if="row.indeterminate" name="minus" :size="checkIconSize" on-bg />
+						</view>
+					</view>
+
+					<!-- 标签（命中关键字高亮；禁用 / 不可选节点置灰） -->
+					<view class="vp-tree__label-wrap">
+						<text class="vp-tree__label" :class="[row.disabled ? 'vp-tree__label--disabled' : '', props.customLabelClass ?? '']">{{ row.before }}</text>
+						<text class="vp-tree__label-match" v-if="row.match" :style="themeTextStyle">{{ row.match }}</text>
+						<text class="vp-tree__label" :class="[row.disabled ? 'vp-tree__label--disabled' : '', props.customLabelClass ?? '']">{{ row.after }}</text>
+					</view>
+				</view>
+			</list-item>
+		</list-view>
+
+		<!-- 加载中 -->
+		<view class="vp-tree__loading" v-if="isLoading">
+			<view class="vp-tree__spinner-ring" :style="themeFillStyle"></view>
+			<text class="vp-tree__loading-text">{{ loadingText }}</text>
+		</view>
+
+		<!-- 空态 -->
+		<view class="vp-tree__empty" v-if="!isLoading && visibleRows.length === 0">
+			<text class="vp-tree__empty-text">{{ emptyText }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-tree 树形视图
+	 * @description 通用树形组件，支持展开/收起、单选高亮、复选框多选与半选态、搜索定位、节点禁用、主题色与加载态。基于 list-view 虚拟列表实现，大数据量下只渲染可见行
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 *
+	 * 平台范围：组件基于 App 内置 list-view / list-item（虚拟列表）与 input（uni-form 模块）
+	 * 实现，目前仅在 App-Android 端实测通过；iOS / HarmonyOS 使用同一套原生 list-view，
+	 * 尚未实测；Web 端已适配验证，声明支持；小程序端暂未适配验证，不声明支持。
+	 *
+	 * 实现要点：
+	 * 1. 逻辑层按展开状态把树拍平成 visibleRows（每行带 level），视图层用 list-view 渲染。
+	 *    展开/收起只改变数组，不销毁子树，蒸汽模式下 list-view 对 vue 实例与渲染层同时复用。
+	 * 2. list-item 与 list-view 必须写在同一个 uvue 文件内，否则 list-item 不会复用。
+	 * 3. 蒸汽模式只支持 class 选择器，且 display:flex 必须显式声明 flex-direction。
+	 * 4. 搜索态下自动展开命中路径，未命中的分支会被整体裁剪。
+	 *
+	 * 事件：
+	 * - check      勾选状态变化，payload 见下方「路径与父级字段」
+	 * - node-click 节点被点击，payload 见下方「路径与父级字段」
+	 * - expand     展开状态变化，payload 见下方「路径与父级字段」
+	 * - change     选中值变化（单选为节点原始 key，多选为完全勾选的 key 数组），
+	 *              与 update:modelValue 同步派发，供不使用 v-model 的场景监听
+	 *
+	 * 路径与父级字段（用于知道当前节点的上级是谁）：
+	 * - label       当前节点的 label，如 "产品一组"
+	 * - level       当前节点所在层级，根节点为 1，子节点依次递增
+	 * - path        完整层级路径（label 拼接），如 "总部 / 技术中心 / 前端组"
+	 * - pathLabels  逐级 label 数组，如 ['总部', '技术中心', '前端组']
+	 * - pathKeys    逐级 id 数组，如 ['1', '1-1', '1-1-1']
+	 * - parentKey   直接父级 id，根节点为空串
+	 * - parentKeys  全部祖先 id 数组（根 → 直接父级）
+	 * - parentLabel 直接父级 label，根节点为空串
+	 * - parentPath  父级路径（label 拼接，不含当前节点），根节点为空串
+	 * - parentNode  直接父级的原始节点对象，根节点为 null
+	 *
+	 * 节点可选性由两个独立维度决定：
+	 * - disabled（节点数据上的 disabled: true）：节点被彻底禁用，不可勾选、不可选中
+	 * - selectableType（组件级配置）：
+	 *     'all'  —— 全部节点可选
+	 *     'leaf' —— 只能选中子节点（叶子节点）；父节点不可勾选、不可选中，
+	 *            但箭头展开仍可用，且点击父节点文本等同于切换展开 / 收起
+	 *
+	 * 点击文本区域的行为：
+	 * - 单选模式（未开启 checkable）：选中该节点并高亮整行，派发 node-click 事件
+	 * - 多选模式（开启 checkable）：不选中，改为切换展开 / 收起
+	 *   （多选状态由复选框表达，node-click 事件不会触发）
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import {
+		TreeItem,
+		TreeParentCtx,
+		buildCheckStateMap,
+		buildPathInfo,
+		collectParentKeys,
+		collectSelfAndDescendantKeys,
+		computeDefaultExpandKeys,
+		filterItems,
+		splitLabelByKeyword,
+		toItems,
+		withAlpha
+	} from './tree-utils'
+
+	defineOptions({
+		name: 'VpTree',
+		externalClasses: ['custom-class', 'custom-node-class', 'custom-label-class', 'custom-search-class']
+	})
+
+	/* ------------------------------------------------------------------ */
+	/* 图标尺寸                                                            */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 展开箭头尺寸。
+	 * 字体图标的字形墨迹只占 em 框的一部分：caret-down 为 0.69 × 0.41，
+	 * caret-right 为 0.41 × 0.69（两者互为旋转）。
+	 * 12px 时箭头墨迹只有 10 × 5px，比 14px 的节点文字（墨迹高约 13px）明显偏小；
+	 * 这里让三角形的最长边与文字墨迹高齐平：19px 时长边 13.1px。
+	 */
+	const arrowIconSize = 19
+
+	/**
+	 * 复选框内对勾 / 半选线尺寸。
+	 * 复选框 18px、边框 2px，内部可用 14px；
+	 * 12px 时对勾墨迹仅 7.5 × 9.6px，占不满方框，13px 时为 8.2 × 10.4px，更饱满。
+	 */
+	const checkIconSize = 13
+
+	/* ------------------------------------------------------------------ */
+	/* 类型定义                                                            */
+	/* ------------------------------------------------------------------ */
+
+	/** 树节点原始对象，节点结构由使用方决定（默认 { id, label, children, disabled }） */
+	type TreeNode = any
+
+	/** 节点字段映射：字符串为属性名，函数为取值逻辑 */
+	type TreePropsConfig = {
+		key?: string | ((node: TreeNode) => any)
+		label?: string | ((node: TreeNode) => string)
+		children?: string | ((node: TreeNode) => any[])
+		disabled?: string | ((node: TreeNode) => boolean)
+	}
+
+	/** 节点完整信息：事件参数与查询方法返回结构一致 */
+	type TreeNodeInfo = {
+		key: string
+		rawKey?: any
+		label: string
+		node: TreeNode
+		level: number
+		path: string
+		pathLabels: string[]
+		pathKeys: string[]
+		parentKey: string
+		parentKeys: string[]
+		parentLabel: string
+		parentPath: string
+		parentNode: TreeNode
+	}
+
+	/** 勾选事件参数；checkedKeys 为对外输出的 key 列表（还原节点原始 key 类型，与 v-model 一致） */
+	type TreeCheckEvent = TreeNodeInfo & {
+		checked: boolean
+		checkedKeys: any[]
+	}
+
+	/** 展开事件参数（expandAll / collapseAll 时仅包含 key、expanded、expandedKeys） */
+	type TreeExpandEvent = {
+		key: string
+		expanded: boolean
+		/** 对外输出的已展开 key 列表（还原节点原始 key 类型） */
+		expandedKeys: any[]
+		label?: string
+		level?: number
+		path?: string
+		pathLabels?: string[]
+		pathKeys?: string[]
+		parentKey?: string
+		parentKeys?: string[]
+		parentLabel?: string
+		parentPath?: string
+		parentNode?: TreeNode
+	}
+
+	/** v-model 绑定值：单选为节点 key，多选为 key 数组 */
+	type TreeModelValue = string | number | (string | number)[] | null
+
+	/** 节点可选策略：全部节点可选 / 只可选叶子节点 */
+	type VpTreeSelectableType = 'all' | 'leaf'
+
+	/** 拍平后的可见行 */
+	type TreeRow = {
+		key: string
+		label: string
+		node: TreeNode
+		level: number
+		hasChildren: boolean
+		expanded: boolean
+		checked: boolean
+		indeterminate: boolean
+		selected: boolean
+		disabled: boolean
+		selectable: boolean
+		path: string
+		pathLabels: string[]
+		pathKeys: string[]
+		parentKey: string
+		parentKeys: string[]
+		parentLabel: string
+		parentPath: string
+		parentNode: TreeNode
+		before: string
+		match: string
+		after: string
+		rowStyle: any
+	}
+
+	type Props = {
+		/**
+		 * @description 树数据，节点结构 { id, label, children: [], disabled: false }；默认值为空数组
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		data?: TreeNode[],
+		/**
+		 * @description 是否处于加载中；加载中会隐藏列表与搜索框，显示加载指示器，避免接口慢时页面空白，也可通过组件方法 setLoading(true/false) 控制；默认值为 false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		loading?: boolean,
+		/**
+		 * @description 加载中提示文案；默认值为"加载中..."
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		loadingText?: string,
+		/**
+		 * @description 节点字段映射配置（对齐 el-tree 的 props）；每个字段都支持两种写法，字符串为节点对象上的属性名（如 { label: 'title' }），函数为取值逻辑（如 { label: (node) => node.title }）；支持 key、label、children、disabled 四个字段，默认值分别为 'id'、'label'、'children'、'disabled'；默认值为空对象
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		treeProps?: TreePropsConfig,
+		/**
+		 * @description v-model 绑定值；单选模式（未开启 checkable）为当前选中节点的 key，多选模式（开启 checkable）为已勾选的节点 key 数组；组件内部统一用字符串做索引比对，对外输出时会还原成节点原始的 key 类型；默认值为 null
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		modelValue?: TreeModelValue,
+		/**
+		 * @description 节点可选策略；'all' 表示所有节点都可被选中/勾选，'leaf' 表示只能选中叶子节点，有子节点的父节点不可被选中/勾选但箭头展开始终可用；默认值为 "all"
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		selectableType?: VpTreeSelectableType,
+		/**
+		 * @description 主题色，覆盖组件库主色，影响复选框选中态底色与边框、选中行背景、搜索命中文字高亮、搜索清除按钮与加载指示器；支持 #RRGGBB 与 #RGB 两种写法，留空则使用组件库主题色；默认值为空字符串
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		themeColor?: string,
+		/**
+		 * @description 是否显示复选框（多选 + 半选态）；默认值为 false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		checkable?: boolean,
+		/**
+		 * @description 是否显示搜索框；默认值为 false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		searchable?: boolean,
+		/**
+		 * @description 是否默认展开全部节点；设为 true 时首次加载（以及树数据异步加载完成后）自动展开所有父节点，与 defaultExpandLevel 同时存在时以 defaultExpandLevel 的层级限制为准；默认值为 false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		defaultExpandAll?: boolean,
+		/**
+		 * @description 默认展开的层级上限；0 表示不限制层级（配合 defaultExpandAll 展开全部），1 表示只展开第一层，2 表示展开前两层；大数据量场景建议配合 defaultExpandAll 使用，避免一次性渲染过多节点；默认值为 0
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		defaultExpandLevel?: number,
+		/**
+		 * @description 已展开的节点 key 列表（受控）；传入即同时作为初始展开状态，父组件后续修改该值会同步到组件内部；默认值为空数组
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		expandedKeys?: (string | number)[],
+		/**
+		 * @description 每级缩进像素；默认值为 18
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		indentWidth?: number,
+		/**
+		 * @description 行高像素；默认值为 44
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		rowHeight?: number,
+		/**
+		 * @description 空数据提示文案；默认值为 "暂无数据"
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		emptyText?: string,
+		/**
+		 * @description 组件根节点的自定义样式类（外部样式类）；默认值为空字符串
+		 */
+		customClass?: string.ClassString,
+		/**
+		 * @description 节点行的自定义样式类；默认值为空字符串
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		customNodeClass?: string.ClassString,
+		/**
+		 * @description 节点文本的自定义样式类；默认值为空字符串
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		customLabelClass?: string.ClassString,
+		/**
+		 * @description 搜索栏的自定义样式类；默认值为空字符串
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		customSearchClass?: string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		data: (): TreeNode[] => [],
+		loading: false,
+		loadingText: '加载中...',
+		treeProps: (): TreePropsConfig => ({}),
+		modelValue: null,
+		selectableType: 'all',
+		themeColor: '',
+		checkable: false,
+		searchable: false,
+		defaultExpandAll: false,
+		defaultExpandLevel: 0,
+		expandedKeys: (): (string | number)[] => [],
+		indentWidth: 18,
+		rowHeight: 44,
+		emptyText: '暂无数据',
+		customClass: '',
+		customNodeClass: '',
+		customLabelClass: '',
+		customSearchClass: ''
+	})
+
+	const emit = defineEmits<{
+		/**
+		 * @description v-model 绑定值变化事件；单选模式参数为选中节点的 key，多选模式参数为已勾选的节点 key 数组
+		 * @param value 绑定值，单选为节点 key，多选为 key 数组
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'update:modelValue': [value: TreeModelValue],
+		/**
+		 * @description 选中值变化事件；单选模式下选中节点、多选模式下勾选状态变化时触发，参数与 v-model 绑定值一致
+		 * @param value 选中值，单选为节点原始 key，多选为完全勾选的节点 key 数组（不含半选态节点）
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'change': [value: TreeModelValue],
+		/**
+		 * @description 节点被点击事件；单选模式下点击节点文本触发，选中该节点并高亮整行
+		 * @param event 节点信息，包含 key、label、node、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'node-click': [event: TreeNodeInfo],
+		/**
+		 * @description 勾选状态变化事件；多选模式下点击复选框触发
+		 * @param event 勾选信息，包含 key、label、checked、checkedKeys、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'check': [event: TreeCheckEvent],
+		/**
+		 * @description 展开状态变化事件；点击箭头或调用 expandAll/collapseAll 方法触发
+		 * @param event 展开信息，包含 key、expanded、expandedKeys、level（所在层级，根节点为 1），以及路径与父级信息
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'expand': [event: TreeExpandEvent]
+	}>()
+
+	const searchKeyword = ref<string>('')
+
+	/** 组件内部维护的加载状态（可由 setLoading 方法控制） */
+	const innerLoading = ref<boolean>(false)
+
+	/** 实际生效的加载状态：外部 loading prop 或内部状态任一为真 */
+	const isLoading = computed<boolean>(() => props.loading || innerLoading.value)
+
+	/** 设置加载状态（等价于 loading prop，但无需父组件维护） */
+	function setLoading(visible: boolean): void {
+		innerLoading.value = visible
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 字段映射：treeProps > xxxKey 简写 > 内置默认值                        */
+	/* ------------------------------------------------------------------ */
+
+	const fieldConfig = computed(() => {
+		const custom = props.treeProps || {}
+		return {
+			key: custom.key != null ? custom.key : 'id',
+			label: custom.label != null ? custom.label : 'label',
+			children: custom.children != null ? custom.children : 'children',
+			disabled: custom.disabled != null ? custom.disabled : 'disabled'
+		}
+	})
+
+	/** 按配置解析节点标识，支持字段名与函数两种形式 */
+	function getNodeKey(node: TreeNode): string {
+		const k = fieldConfig.value.key
+		if (typeof k == 'function') {
+			return String(k(node))
+		}
+		return String(node[k])
+	}
+
+	/** 取节点原始的 key 值（保留数字等原始类型），用于对外输出 */
+	function getRawKey(node: TreeNode): any {
+		const k = fieldConfig.value.key
+		if (typeof k == 'function') {
+			return k(node)
+		}
+		return node[k]
+	}
+
+	/** 按配置解析子节点数组，支持字段名与函数两种形式 */
+	function getChildren(node: TreeNode): TreeNode[] {
+		const c = fieldConfig.value.children
+		let children: any = null
+		if (typeof c == 'function') {
+			children = c(node)
+		} else {
+			children = node[c]
+		}
+		return Array.isArray(children) ? children : []
+	}
+
+	/** 按配置解析节点显示文本，支持字段名与函数两种形式 */
+	function getLabel(node: TreeNode): string {
+		const l = fieldConfig.value.label
+		let label: any = null
+		if (typeof l == 'function') {
+			label = l(node)
+		} else {
+			label = node[l]
+		}
+		return label == null ? '' : String(label)
+	}
+
+	/** 按配置解析节点禁用状态，支持字段名与函数两种形式 */
+	function isDisabled(node: TreeNode): boolean {
+		const d = fieldConfig.value.disabled
+		if (typeof d == 'function') {
+			return d(node) === true
+		}
+		return node[d] === true
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 树结构：整棵树的中间形态                                            */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 整棵树的 { node, children } 中间形态
+	 *
+	 * 索引、拍平、勾选推导都基于同一份结果，避免在多个 computed 里重复递归。
+	 * 纯逻辑（拍平、收集、勾选推导、搜索裁剪）见 tree-utils.ts。
+	 */
+	const treeItems = computed<TreeItem[]>(() => {
+		return toItems(props.data, getChildren)
+	})
+
+	/* ------------------------------------------------------------------ */
+	/* 主题色                                                              */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 行的动态样式
+	 *
+	 * 缩进与行高随层级 / 配置变化，用内联样式表达；
+	 * 选中行底色默认交给样式类（vp-tree__row--selected），
+	 * 这样深色模式与组件库色板都能生效；
+	 * 只有显式指定 themeColor 时，才用内联样式覆盖为该主题色的浅色底。
+	 */
+	function buildRowStyle(level: number, selected: boolean): any {
+		const style: any = {
+			paddingLeft: ((level - 1) * props.indentWidth) + 'px',
+			height: props.rowHeight + 'px'
+		}
+		// 仅单选模式（未开启复选框）高亮选中行；多选模式下不做行高亮
+		if (props.themeColor != '' && !props.checkable && selected) {
+			const background = withAlpha(props.themeColor, 0.12)
+			if (background != '') {
+				style.backgroundColor = background
+			}
+		}
+		return style
+	}
+
+	/**
+	 * 自定义主题色的文字样式
+	 *
+	 * 未指定 themeColor 时返回空对象，颜色完全交给样式类与 CSS 变量，
+	 * 这样深色模式才能按 --vp-tree-primary-text-dark 正常切换。
+	 */
+	const themeTextStyle = computed<any>(() => {
+		return props.themeColor != '' ? { color: props.themeColor } : {}
+	})
+
+	/** 自定义主题色的填充样式（加载指示器顶边） */
+	const themeFillStyle = computed<any>(() => {
+		return props.themeColor != '' ? { borderTopColor: props.themeColor } : {}
+	})
+
+	/** 复选框选中态的动态样式（仅 themeColor 显式指定时覆盖 class 默认色） */
+	function checkBoxStyle(row: TreeRow) {
+		if (props.themeColor == '' || row.disabled || !row.selectable) {
+			return {}
+		}
+		if (row.checked || row.indeterminate) {
+			return {
+				backgroundColor: props.themeColor,
+				borderColor: props.themeColor
+			}
+		}
+		return {}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 全树索引：供对外方法查询（不受折叠 / 搜索裁剪影响）                  */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 遍历完整树，建立 key -> 节点信息 的索引，并收集半选节点
+	 *
+	 * 与 visibleRows 的区别：
+	 * - visibleRows 只包含「当前可见」的行（受展开状态与搜索裁剪影响）
+	 * - treeIndex 覆盖整棵树，因此折叠起来的节点、半选节点都能查到
+	 */
+	const treeIndex = computed(() => {
+		const infoMap = new Map<string, TreeNodeInfo>()
+		const indeterminateKeys: string[] = []
+		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, infoMap, indeterminateKeys, 1)
+		return {
+			infoMap: infoMap,
+			indeterminateKeys: indeterminateKeys
+		}
+	})
+
+	function buildIndex(items: TreeItem[], parentCtx: TreeParentCtx, infoMap: Map<string, TreeNodeInfo>, indeterminateKeys: string[], level: number): void {
+		for (const item of items) {
+			const node = item.node
+			const key = getNodeKey(node)
+			const label = getLabel(node)
+			const pathInfo = buildPathInfo(parentCtx, key, label)
+
+			infoMap.set(key, {
+				key: key,
+				// 节点原始的 key 值（保留数字等原始类型），用于 v-model 输出时还原类型
+				rawKey: getRawKey(node),
+				label: label,
+				node: node,
+				// 节点所在层级，根节点为 1
+				level: level,
+				path: pathInfo.path,
+				pathLabels: pathInfo.pathLabels,
+				pathKeys: pathInfo.pathKeys,
+				parentKey: pathInfo.parentKey,
+				parentKeys: pathInfo.parentKeys,
+				parentLabel: pathInfo.parentLabel,
+				parentPath: pathInfo.parentPath,
+				parentNode: parentCtx.node
+			})
+
+			const state = checkStateMap.value.get(key)
+			if (state != null && state.indeterminate) {
+				indeterminateKeys.push(key)
+			}
+
+			buildIndex(item.children, {
+				labels: pathInfo.pathLabels,
+				keys: pathInfo.pathKeys,
+				node: node
+			}, infoMap, indeterminateKeys, level + 1)
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 状态：内部维护 + props 同步（开箱即用，也可受控）                     */
+	/* ------------------------------------------------------------------ */
+
+	const innerExpandedKeys = ref<string[]>([])
+	const innerCheckedKeys = ref<string[]>([])
+	const innerSelectedKey = ref<string>('')
+
+	function initFromProps(): void {
+		// 展开：defaultExpandAll > 受控 expandedKeys > 默认 expandedKeys
+		if (props.defaultExpandAll) {
+			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
+		} else if (props.expandedKeys.length > 0) {
+			innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
+		}
+
+		if (props.checkable) {
+			// 多选：v-model 绑定数组
+			if (Array.isArray(props.modelValue)) {
+				innerCheckedKeys.value = props.modelValue.map((key) => String(key))
+			} else {
+				innerCheckedKeys.value = []
+			}
+		} else {
+			// 单选：v-model 绑定 key
+			innerSelectedKey.value = props.modelValue == null || props.modelValue === ''
+				? ''
+				: String(props.modelValue)
+		}
+	}
+
+	initFromProps()
+
+	// props 变化时同步回内部状态（外部受控时以 props 为准）
+	watch(() => props.expandedKeys, (value: (string | number)[]) => {
+		innerExpandedKeys.value = value.map((key) => String(key))
+	}, { deep: true })
+
+	// v-model 同步
+	watch(() => props.modelValue, (value: TreeModelValue) => {
+		if (props.checkable) {
+			// 多选：仅在传入数组时同步；未绑定 v-model（保持 null）时保留内部状态
+			if (Array.isArray(value)) {
+				innerCheckedKeys.value = value.map((key) => String(key))
+			}
+			return
+		}
+		// 单选
+		innerSelectedKey.value = value == null || value === '' ? '' : String(value)
+	}, { deep: true })
+
+	/** 收集整棵树所有节点 key（字符串索引） */
+	function collectAllKeys(items: TreeItem[]): Set<string> {
+		const set = new Set<string>()
+		function visit(nodes: TreeItem[]): void {
+			for (const item of nodes) {
+				set.add(getNodeKey(item.node))
+				visit(item.children)
+			}
+		}
+		visit(items)
+		return set
+	}
+
+	/**
+	 * 树数据变化时（含异步加载完成）调和内部状态：
+	 * - defaultExpandAll 开启：重新按 defaultExpandAll 推导展开状态；
+	 * - 受控 expandedKeys / v-model（数组）存在：以 props 为准重新应用；
+	 * - 否则：只保留仍存在于新树中的选中 / 勾选 / 展开 key，
+	 *   避免 data 整体替换后内部残留失效 key（getCheckedKeys 等返回已不存在的节点）。
+	 */
+	function reconcileStateWithData(): void {
+		const keys = collectAllKeys(treeItems.value)
+
+		if (props.defaultExpandAll) {
+			// 默认展开：重新按 defaultExpandAll 推导展开状态
+			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
+		} else if (props.expandedKeys.length > 0) {
+			// 受控展开：以 props 为准，避免异步数据加载后丢失父组件预设的展开状态
+			innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
+		} else if (innerExpandedKeys.value.length > 0) {
+			innerExpandedKeys.value = innerExpandedKeys.value.filter((key) => keys.has(key))
+		}
+
+		// 选中 / 勾选 key 清理与 defaultExpandAll 无关：数据刷新后必须丢弃已不存在的节点 key，
+		// 避免旧数据里已删除的节点残留在 checkedKeys / selectedKey（getCheckedKeys 等返回失效节点）
+		if (Array.isArray(props.modelValue)) {
+			// 受控多选：以 v-model 为准
+			innerCheckedKeys.value = props.modelValue.map((key) => String(key))
+			innerSelectedKey.value = ''
+		} else {
+			if (innerSelectedKey.value !== '' && !keys.has(innerSelectedKey.value)) {
+				innerSelectedKey.value = ''
+			}
+			if (innerCheckedKeys.value.length > 0) {
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => keys.has(key))
+			}
+		}
+	}
+
+	// 树数据变化（含异步加载完成）：重新推导展开状态，并丢弃已不存在的选中 / 勾选 key
+	watch(() => props.data, () => {
+		reconcileStateWithData()
+	}, { deep: true })
+
+	// checkable 动态切换：在单选 / 多选两种状态模型之间迁移绑定值
+	watch(() => props.checkable, (checkable: boolean) => {
+		if (checkable) {
+			// 切到多选：v-model 传数组则作为初始勾选，否则清空
+			innerCheckedKeys.value = Array.isArray(props.modelValue)
+				? props.modelValue.map((key) => String(key))
+				: []
+			innerSelectedKey.value = ''
+		} else {
+			// 切回单选：v-model 作为选中 key，清空勾选
+			innerSelectedKey.value = props.modelValue == null || props.modelValue === ''
+				? ''
+				: String(props.modelValue)
+			innerCheckedKeys.value = []
+		}
+	})
+
+	// defaultExpandAll 动态开启：立即展开全部（含层级上限）
+	watch(() => props.defaultExpandAll, (on: boolean) => {
+		if (on) {
+			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
+		}
+	})
+
+	function currentExpandedKeys(): string[] {
+		return innerExpandedKeys.value
+	}
+
+	function currentCheckedKeys(): string[] {
+		return innerCheckedKeys.value
+	}
+
+	/**
+	 * 计算「对外输出」的已勾选 key 列表
+	 *
+	 * = 显式勾选的节点 ∩ 当前状态为「完全勾选」的节点
+	 *
+	 * 这样可以排除掉半选态的节点：
+	 * 例如父节点 P 曾被勾选（连带子节点），之后取消了其中一个子节点，
+	 * 此时 P 处于半选态，就不会出现在对外输出的列表里。
+	 */
+	function getFullyCheckedKeys(): string[] {
+		const result: string[] = []
+		const stateMap = checkStateMap.value
+		for (const key of currentCheckedKeys()) {
+			const state = stateMap.get(key)
+			if (state != null && state.checked) {
+				result.push(key)
+			}
+		}
+		return result
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 勾选状态：纯逻辑见 tree-utils.buildCheckStateMap                     */
+	/* ------------------------------------------------------------------ */
+
+	const checkStateMap = computed(() => {
+		return buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, currentCheckedKeys())
+	})
+
+	/* ------------------------------------------------------------------ */
+	/* 拍平为可见行                                                        */
+	/* ------------------------------------------------------------------ */
+
+	const visibleRows = computed(() => {
+		const keyword = searchKeyword.value.trim().toLowerCase()
+		const items = keyword === '' ?
+			treeItems.value :
+			filterItems(treeItems.value, getLabel, keyword)
+
+		// 用 Set 做存在性查找，避免逐节点 indexOf 造成的 O(n²)
+		const expanded = new Set<string>(currentExpandedKeys())
+		const result: TreeRow[] = []
+		walk(items, 1, keyword, expanded, { labels: [], keys: [], node: null }, result)
+		return result
+	})
+
+	/**
+	 * 递归拍平
+	 *
+	 * @param expanded 已展开节点 key 的 Set
+	 * @param parentCtx 父级上下文 { labels: 祖先 label 数组, keys: 祖先 id 数组, node: 直接父级节点 }
+	 */
+	function walk(items: TreeItem[], level: number, keyword: string, expanded: Set<string>, parentCtx: TreeParentCtx, result: TreeRow[]): void {
+		for (const item of items) {
+			const node = item.node
+			const key = getNodeKey(node)
+			const hasChildren = item.children.length > 0
+			const label = getLabel(node)
+			const disabled = isDisabled(node)
+
+			// 层级路径与直接父级信息由 tree-utils.buildPathInfo 统一推导
+			const pathInfo = buildPathInfo(parentCtx, key, label)
+			const pathLabels = pathInfo.pathLabels
+			const pathKeys = pathInfo.pathKeys
+
+			// 关键字命中：拆成「命中前 / 命中 / 命中后」三段，供高亮渲染
+			const labelMatch = splitLabelByKeyword(label, keyword)
+			const before = labelMatch.before
+			const match = labelMatch.match
+			const after = labelMatch.after
+
+			// 搜索态下自动展开全部路径，手动状态按 expandedKeys 展开
+			const isExpanded = keyword !== '' ? true : expanded.has(key)
+			const state = checkStateMap.value.get(key)
+			const checked = state != null ? state.checked : false
+			const indeterminate = state != null ? state.indeterminate : false
+			const selected = innerSelectedKey.value === key
+			// 'leaf' 策略下，父节点不可被选中 / 勾选
+			const selectable = props.selectableType !== 'leaf' || !hasChildren
+
+			result.push({
+				key: key,
+				label: label,
+				node: node,
+				level: level,
+				hasChildren: hasChildren,
+				expanded: isExpanded,
+				checked: checked,
+				indeterminate: indeterminate,
+				selected: selected,
+				disabled: disabled,
+				selectable: selectable,
+				// 层级路径
+				path: pathInfo.path,
+				pathLabels: pathLabels,
+				pathKeys: pathKeys,
+				// 直接父级信息
+				parentKey: pathInfo.parentKey,
+				parentKeys: pathInfo.parentKeys,
+				parentLabel: pathInfo.parentLabel,
+				parentPath: pathInfo.parentPath,
+				parentNode: parentCtx.node,
+				before: before,
+				match: match,
+				after: after,
+				rowStyle: buildRowStyle(level, selected)
+			})
+
+			if (hasChildren && isExpanded) {
+				walk(item.children, level + 1, keyword, expanded, {
+					labels: pathLabels,
+					keys: pathKeys,
+					node: node
+				}, result)
+			}
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 交互                                                                */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 切换展开状态
+	 *
+	 * 由两处触发：
+	 * - 点击箭头
+	 * - selectableType='leaf' 时点击不可选中的父节点文本（此时父节点不能被选中，
+	 *   点击文本改为切换展开/收起）
+	 */
+	function toggleExpand(row: TreeRow): void {
+		if (!row.hasChildren) {
+			return
+		}
+		const set = new Set<string>(currentExpandedKeys())
+		if (set.has(row.key)) {
+			set.delete(row.key)
+		} else {
+			set.add(row.key)
+		}
+		const expanded = set.has(row.key)
+		innerExpandedKeys.value = Array.from(set)
+		emit('expand', {
+			key: row.key,
+			label: row.label,
+			expanded: expanded,
+			// 对外输出还原节点原始 key 类型，与 v-model / 受控 expandedKeys 保持一致
+			expandedKeys: toRawKeys(innerExpandedKeys.value),
+			level: row.level,
+			path: row.path,
+			pathLabels: row.pathLabels,
+			pathKeys: row.pathKeys,
+			parentKey: row.parentKey,
+			parentKeys: row.parentKeys,
+			parentLabel: row.parentLabel,
+			parentPath: row.parentPath,
+			parentNode: row.parentNode
+		})
+	}
+
+	/** 点击箭头：展开 / 收起 */
+	function onArrowClick(row: TreeRow): void {
+		toggleExpand(row)
+	}
+
+	/** 点击复选框：级联勾选 / 取消 */
+	function onCheckClick(row: TreeRow): void {
+		if (!props.checkable) {
+			return
+		}
+		if (row.disabled) {
+			return
+		}
+		if (!row.selectable) {
+			return
+		}
+		// 半选态与未勾选都视为「勾选」，已勾选则取消
+		const next = !row.checked
+		const keys: string[] = []
+		collectSelfAndDescendantKeys(row.node, getNodeKey, getChildren, isDisabled, keys)
+		const set = new Set<string>(currentCheckedKeys())
+		for (const key of keys) {
+			if (next) {
+				set.add(key)
+			} else {
+				set.delete(key)
+			}
+		}
+		innerCheckedKeys.value = Array.from(set)
+		// 完全勾选的 key 列表（不含半选态节点）
+		const fullyCheckedKeys = getFullyCheckedKeys()
+		// v-model：多选模式输出「完全勾选」的 key 数组（不含半选态节点），还原原始类型
+		const rawCheckedKeys = toRawKeys(fullyCheckedKeys)
+		emit('update:modelValue', rawCheckedKeys)
+		emit('change', rawCheckedKeys)
+		emit('check', {
+			key: row.key,
+			label: row.label,
+			checked: next,
+			checkedKeys: rawCheckedKeys,
+			level: row.level,
+			path: row.path,
+			pathLabels: row.pathLabels,
+			pathKeys: row.pathKeys,
+			parentKey: row.parentKey,
+			parentKeys: row.parentKeys,
+			parentLabel: row.parentLabel,
+			parentPath: row.parentPath,
+			parentNode: row.parentNode
+		})
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* v-model 输出：还原节点原始 key 类型                                  */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 把内部使用的字符串 key 还原成节点原始的 key 值
+	 *
+	 * 组件内部统一用字符串做索引比对，但对外输出时保持用户数据里的原始类型
+	 * （例如节点 id 是数字 123，v-model 拿到的也是数字 123 而不是 '123'）。
+	 */
+	function toRawKey(key: string): any {
+		if (key == null || key === '') {
+			return null
+		}
+		const info = treeIndex.value.infoMap.get(key)
+		if (info != null && info.rawKey != null) {
+			return info.rawKey
+		}
+		return key
+	}
+
+	/** 批量还原 */
+	function toRawKeys(keys: string[]): any[] {
+		const result: any[] = []
+		for (const key of keys) {
+			result.push(toRawKey(key))
+		}
+		return result
+	}
+
+	/**
+	 * 点击行
+	 *
+	 * - 单选模式（未开启 checkable）：选中该节点并高亮
+	 * - 多选模式（开启 checkable）：不选中，改为切换展开 / 收起
+	 *   （多选的状态由复选框表达，行本身不需要选中态）
+	 * - 节点不可选中时（如 selectableType='leaf' 的父节点）：同样切换展开 / 收起
+	 */
+	function onRowClick(row: TreeRow): void {
+		if (row.disabled) {
+			return
+		}
+		if (props.checkable || !row.selectable) {
+			toggleExpand(row)
+			return
+		}
+		innerSelectedKey.value = row.key
+		// v-model：单选模式输出选中的 key
+		emit('update:modelValue', toRawKey(row.key))
+		emit('change', toRawKey(row.key))
+		emit('node-click', {
+			key: row.key,
+			label: row.label,
+			node: row.node,
+			level: row.level,
+			path: row.path,
+			pathLabels: row.pathLabels,
+			pathKeys: row.pathKeys,
+			parentKey: row.parentKey,
+			parentKeys: row.parentKeys,
+			parentLabel: row.parentLabel,
+			parentPath: row.parentPath,
+			parentNode: row.parentNode
+		})
+	}
+
+	function clearSearch(): void {
+		searchKeyword.value = ''
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* 对外查询方法                                                        */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * 获取当前选中节点
+	 *
+	 * @return 选中节点的完整信息（含 key / label / node / 路径 / 父级信息），
+	 *         未选中时返回 null
+	 */
+	function getSelectedNode(): TreeNodeInfo | null {
+		const key = innerSelectedKey.value
+		if (key == null || key == '') {
+			return null
+		}
+		const info = treeIndex.value.infoMap.get(key)
+		return info != null ? info : null
+	}
+
+	/**
+	 * 获取半选节点的 key 列表（对外输出还原节点原始 key 类型，与 v-model 一致）
+	 *
+	 * 半选 = 该节点自身未勾选，但存在被勾选的后代（自底向上推导）。
+	 * 折叠起来的节点同样会被统计。
+	 */
+	function getIndeterminateKeys(): any[] {
+		return toRawKeys(treeIndex.value.indeterminateKeys)
+	}
+
+	/**
+	 * 获取半选节点的完整信息列表
+	 */
+	function getIndeterminateNodes(): TreeNodeInfo[] {
+		const infoMap = treeIndex.value.infoMap
+		const result: TreeNodeInfo[] = []
+		for (const key of treeIndex.value.indeterminateKeys) {
+			const info = infoMap.get(key)
+			if (info != null) {
+				result.push(info)
+			}
+		}
+		return result
+	}
+
+	/**
+	 * 获取已勾选节点的完整信息列表
+	 */
+	function getCheckedNodes(): TreeNodeInfo[] {
+		const infoMap = treeIndex.value.infoMap
+		const result: TreeNodeInfo[] = []
+		for (const key of getFullyCheckedKeys()) {
+			const info = infoMap.get(key)
+			if (info != null) {
+				result.push(info)
+			}
+		}
+		return result
+	}
+
+	/** 展开全部节点 */
+	function expandAll(): void {
+		const keys = collectParentKeys(props.data, getNodeKey, getChildren)
+		innerExpandedKeys.value = keys
+		emit('expand', {
+			key: '',
+			expanded: true,
+			expandedKeys: toRawKeys(keys)
+		})
+	}
+
+	/** 收起全部节点 */
+	function collapseAll(): void {
+		innerExpandedKeys.value = []
+		emit('expand', {
+			key: '',
+			expanded: false,
+			expandedKeys: []
+		})
+	}
+
+	/**
+	 * 获取当前选中的 key（对外输出还原节点原始 key 类型，与 v-model 一致）
+	 *
+	 * 树数据刷新后若原选中节点已不存在，返回 null，避免残留失效 key。
+	 */
+	function getSelectedKey(): any {
+		const key = innerSelectedKey.value
+		if (key == null || key === '') {
+			return null
+		}
+		// 数据整体替换后节点可能已不在树中
+		if (!treeIndex.value.infoMap.has(key)) {
+			return null
+		}
+		return toRawKey(key)
+	}
+
+	/** 对外暴露的方法，父组件通过 ref 调用 */
+	defineExpose({
+		// 加载状态
+		setLoading,
+		isLoading: () => isLoading.value,
+		expandAll,
+		collapseAll,
+		// key 类方法统一输出节点原始 key 类型，与 v-model / change 事件保持一致
+		getCheckedKeys: () => toRawKeys(getFullyCheckedKeys()),
+		getSelectedKey: () => getSelectedKey(),
+		getIndeterminateKeys: () => getIndeterminateKeys(),
+		// 查询方法
+		getSelectedNode: () => getSelectedNode(),
+		getIndeterminateNodes: () => getIndeterminateNodes(),
+		getCheckedNodes: () => getCheckedNodes()
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -1,6 +1,6 @@
 # vapor-ui
 
-面向 uni-app x **蒸汽（Vapor）模式**的组件库示例。
+面向 uni-app x **蒸汽（Vp）模式**的组件库示例。
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/> —— 各组件的属性、事件、插槽与主题变量速查。
 
@@ -17,20 +17,20 @@
 
 ```html
 <template>
-	<vapor-button>按钮</vapor-button>
-	<vapor-text type="success">文本</vapor-text>
-	<vapor-tag type="success">已完成</vapor-tag>
-	<vapor-card title="标题">
+	<vp-button>按钮</vp-button>
+	<vp-text type="success">文本</vp-text>
+	<vp-tag type="success">已完成</vp-tag>
+	<vp-card title="标题">
 		自定义内容
-	</vapor-card>
-	<vapor-cell title="单元格" value="内容值" is-link></vapor-cell>
-	<vapor-input v-model="value" placeholder="请输入内容" clearable></vapor-input>
+	</vp-card>
+	<vp-cell title="单元格" value="内容值" is-link></vp-cell>
+	<vp-input v-model="value" placeholder="请输入内容" clearable></vp-input>
 </template>
 ```
 
 ## 组件清单
 
-共 14 个组件：`vapor-button`、`vapor-text`、`vapor-tag`、`vapor-card`、`vapor-cell`、`vapor-tree`、`vapor-input`、`vapor-textarea`、`vapor-checkbox`、`vapor-radio`、`vapor-switch`、`vapor-icon`、`vapor-form`、`vapor-form-item`（另有 `vapor-checkbox-group`、`vapor-radio-group` 两个组组件，与单项配套使用）。
+共 14 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-card`、`vp-cell`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
 
 各组件的属性、事件、插槽与主题变量速查见在线文档。
 
@@ -46,17 +46,17 @@ import { vaporDate, debounce, throttle, createId, createPersistedState } from '@
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
-| `vaporRequest` / `createVaporRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
+| `vaporRequest` / `createVpRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
 
 ### 网络请求
 
 请求模块按职责拆分在 `utils/request/`：`types.ts` 类型、`validate.ts` 校验、`error.ts` 错误类型、`interceptors.ts` 拦截器管理器、`utils.ts` 内部工具、`request.ts` 实现、`index.ts` 统一出口。
 
 ```ts
-import { vaporRequest, createVaporRequest, isVaporRequestError, createAbortSource, isAbortError } from '@/uni_modules/vapor-ui/utils'
+import { vaporRequest, createVpRequest, isVpRequestError, createAbortSource, isAbortError } from '@/uni_modules/vapor-ui/utils'
 
 // 多实例：各实例的 defaults 与拦截器互不影响
-const http = createVaporRequest({ baseURL: 'https://api.example.com', timeout: 10000 })
+const http = createVpRequest({ baseURL: 'https://api.example.com', timeout: 10000 })
 
 http.interceptors.request.use((config) => {
   config.headers = config.headers || {}
@@ -68,7 +68,7 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (isVaporRequestError(error) && error.status === 401) {
+    if (isVpRequestError(error) && error.status === 401) {
       // 统一处理登录失效
     }
     return Promise.reject(error)
@@ -111,7 +111,7 @@ await http.post<LoginResult>({
 await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 ```
 
-- 默认仅 2xx 视为成功，其余走 `reject`，错误对象为 `VaporRequestError`，包含 `code` / `status` / `response` / `config`；`response.config` 与 `error.config` 都不含内部字段，可直接 `JSON.stringify`；
+- 默认仅 2xx 视为成功，其余走 `reject`，错误对象为 `VpRequestError`，包含 `code` / `status` / `response` / `config`；`response.config` 与 `error.config` 都不含内部字段，可直接 `JSON.stringify`；
 - 快捷方法对象入参时，**第二个参数永远是请求体**，配置请放第三个参数；`method` 以快捷方法为准（`http.post({ url, method: 'get' })` 仍发 POST）；
 - `abort()` 可重复调用：中断后 `getTask()` 返回 `null`，即使原生 `task.abort()` 抛异常，Promise 也一定会以 `ERR_ABORTED` 结束，不会挂住；
 - 中断时机：**在请求发出前 `abort()`，全部请求拦截器都不会执行**（链头有检查点，与 axios 的 `throwIfCancellationRequested` 等价），因此不会出现 `loading++` 或刷新 token 之类的副作用；但中断错误仍会流过响应拦截器的 `rejected` 分支，需要在里面收尾的写法（如 `if (isAbortError(e)) loading--`）照旧有效；
@@ -133,7 +133,7 @@ await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 
 项目根目录提供了可直接参考的完整示例：
 
-- `utils/request.ts`：单文件封装请求实例与全局拦截器（注入 `X-Request-Id` / `X-Token` / `Authorization`，业务码非 0 转 `VaporRequestError`，日志就地打印），默认导出 `request(config)`，另给 `requestWithAbort(config)`；
+- `utils/request.ts`：单文件封装请求实例与全局拦截器（注入 `X-Request-Id` / `X-Token` / `Authorization`，业务码非 0 转 `VpRequestError`，日志就地打印），默认导出 `request(config)`，另给 `requestWithAbort(config)`；
 - `api/http.ts`：只写接口函数，`import request from '@/utils/request'`，形如 `export function getHello() { return request({ url: '/api/hello', method: 'get' }) }`；
 - `pages/tool/request.uvue`：示例页，覆盖 GET/POST、对象格式调用、params、登录 token 注入、非 2xx、业务码错误、`abort()` 中断；页面只放操作控件，各请求处与拦截器内直接就地 `console.log` / `console.error` 打印原始对象；
 - `scripts/mock-api.js`：零依赖 Node 测试接口，运行 `node scripts/mock-api.js` 后监听 `0.0.0.0:3000` 并打印电脑可用的局域网地址（示例默认 `http://192.168.1.10:3000`），手机与电脑同一 Wi-Fi 即可真机联调；
@@ -145,13 +145,13 @@ await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 
 ```html
 <!-- 正确 -->
-<vapor-input :label-width="64" :maxlength="20"></vapor-input>
+<vp-input :label-width="64" :maxlength="20"></vp-input>
 
 <!-- 错误：字符串入参 -->
-<vapor-input label-width="64" maxlength="20"></vapor-input>
+<vp-input label-width="64" maxlength="20"></vp-input>
 ```
 
-`vapor-input` 的 `labelWidth` 已兼容数字字符串（内部统一转成数字），其余数值属性（`hoverStayTime` / `maxlength` / `indentWidth` / `rowHeight` / `defaultExpandLevel` 等）仍需按上面的方式用 `:` 绑定。
+`vp-input` 的 `labelWidth` 已兼容数字字符串（内部统一转成数字），其余数值属性（`hoverStayTime` / `maxlength` / `indentWidth` / `rowHeight` / `defaultExpandLevel` 等）仍需按上面的方式用 `:` 绑定。
 
 **布尔属性为 `true` 时用简写**：`clearable` 而不是 `clearable="true"` / `:clearable="true"`；需要显式 `false` 时用 `:plain="false"`。组件的默认值无需重复传（例如 `type` 默认 `primary`、`size` 默认 `medium`、`variant` 默认 `solid` / `outlined`、`border` 默认开启）。
 
@@ -159,14 +159,14 @@ await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 
 ### 尺寸类属性与单位
 
-`vapor-input` 的 `labelWidth` 支持带单位的写法，数字按像素处理、带单位的字符串原样透传给 CSS：
+`vp-input` 的 `labelWidth` 支持带单位的写法，数字按像素处理、带单位的字符串原样透传给 CSS：
 
 ```html
 <!-- 四种写法都可用 -->
-<vapor-input label="用户名" :label-width="64" />    <!-- 64px -->
-<vapor-input label="用户名" label-width="64px" />    <!-- 64px -->
-<vapor-input label="用户名" label-width="30%" />      <!-- 百分比 -->
-<vapor-input label="用户名" label-width="300rpx" />   <!-- rpx -->
+<vp-input label="用户名" :label-width="64" />    <!-- 64px -->
+<vp-input label="用户名" label-width="64px" />    <!-- 64px -->
+<vp-input label="用户名" label-width="30%" />      <!-- 百分比 -->
+<vp-input label="用户名" label-width="300rpx" />   <!-- rpx -->
 ```
 
 单位支持取决于平台 CSS 实现。App 端实测：`px` / `%` / `rpx` 均生效（`300rpx` 在 360px 逻辑宽度的设备上等于 144px，符合「750rpx = 屏幕宽度」）；`em` / `rem` 等相对单位在 App 端未验证。百分比宽度相对输入框容器的可用宽度计算。

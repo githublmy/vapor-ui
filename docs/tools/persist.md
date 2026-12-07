@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Pinia 状态持久化
 
-`createPersistedState()` 是一个 Pinia 插件，基于 `uni.getStorageSync` / `uni.setStorageSync` 保存 store 状态，应用重启后自动恢复。适配 **uni-app x（Vapor）** 与 **uni-app Vue3**。
+`createPersistedState()` 是一个 Pinia 插件，基于 `uni.getStorageSync` / `uni.setStorageSync` 保存 store 状态，应用重启后自动恢复。适配 **uni-app x（Vp）** 与 **uni-app Vue3**。
 
 ## 引入
 
@@ -136,7 +136,7 @@ declare module 'pinia' {
 
 插件只依赖 `uni.getStorageSync` / `uni.setStorageSync`，全端可用：
 
-- uni-app x（Vapor 模式）：HBuilderX 5.25+ 内置 Pinia 3.0.4，直接使用标准 Pinia
+- uni-app x（Vp 模式）：HBuilderX 5.25+ 内置 Pinia 3.0.4，直接使用标准 Pinia
 - uni-app Vue3：App（Android / iOS）、H5、各家小程序、HarmonyOS
 - **不兼容** uni-app Vue2（Pinia 本身不支持 Vue2）
 

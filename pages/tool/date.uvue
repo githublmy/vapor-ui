@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="calendar" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="calendar" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">时间工具</text>
@@ -33,17 +33,17 @@
 			</view>
 
 			<text class="tool-label">自定义格式模板（分隔符任意）</text>
-			<vapor-input v-model="activePattern" placeholder="例如 YYYY年MM月DD日_HH:mm" clearable></vapor-input>
+			<vp-input v-model="activePattern" placeholder="例如 YYYY年MM月DD日_HH:mm" clearable></vp-input>
 			<text class="tool-note">模板里除 token 外的字符都会原样输出，所以年月、年月日时分、任意分隔符都能拼；日期和时间之间的分隔符也可以随便换。</text>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="refreshNow">刷新当前时间</vapor-button>
+					<vp-button size="small" @click="refreshNow">刷新当前时间</vp-button>
 				</view>
 			</view>
 
 			<text class="tool-label">自定义日期字符串</text>
-			<vapor-input v-model="customDate" placeholder="例如 2026-12-06 08:30:00" clearable></vapor-input>
+			<vp-input v-model="customDate" placeholder="例如 2026-12-06 08:30:00" clearable></vp-input>
 			<text class="tool-result">格式化结果：{{ customDateResult }}</text>
 
 			<text class="tool-label">输入与输出示例</text>
@@ -66,11 +66,11 @@
 			</view>
 
 			<text class="tool-label">基准时间</text>
-			<vapor-input v-model="boundaryDate" placeholder="例如 2026-02-03 12:32:45" clearable></vapor-input>
+			<vp-input v-model="boundaryDate" placeholder="例如 2026-02-03 12:32:45" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="useCurrentTime">使用当前时间</vapor-button>
+					<vp-button size="small" @click="useCurrentTime">使用当前时间</vp-button>
 				</view>
 			</view>
 
@@ -120,16 +120,16 @@
 			</view>
 
 			<text class="tool-label">基准时间</text>
-			<vapor-input v-model="shiftBase" placeholder="例如 2026-02-03 12:32:45" clearable></vapor-input>
+			<vp-input v-model="shiftBase" placeholder="例如 2026-02-03 12:32:45" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="useShiftCurrentTime">使用当前时间</vapor-button>
+					<vp-button size="small" @click="useShiftCurrentTime">使用当前时间</vp-button>
 				</view>
 			</view>
 
 			<text class="tool-label">偏移数量</text>
-			<vapor-input v-model="shiftAmount" type="number" placeholder="例如 7"></vapor-input>
+			<vp-input v-model="shiftAmount" type="number" placeholder="例如 7"></vp-input>
 
 			<text class="tool-label">偏移单位</text>
 			<view class="tool-chip-row">
@@ -159,7 +159,7 @@
 
 <script setup lang="ts">
 	import { vaporDate } from '@/uni_modules/vapor-ui/utils'
-	import type { VaporDate, DateAddUnit } from '@/uni_modules/vapor-ui/utils'
+	import type { VpDate, DateAddUnit } from '@/uni_modules/vapor-ui/utils'
 
 	type DateExample = {
 		label : string
@@ -221,7 +221,7 @@
 	// ============ 时间边界 ============
 	const boundaryDate = ref<string>(vaporDate().format('YYYY-MM-DD HH:mm:ss'))
 
-	function formatBoundary(value : VaporDate) : string {
+	function formatBoundary(value : VpDate) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss.SSS')
 		return text == '' ? '（无法解析）' : text
 	}
@@ -282,7 +282,7 @@
 		return isFinite(value) ? value : 0
 	})
 
-	function formatShift(value : VaporDate) : string {
+	function formatShift(value : VpDate) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss')
 		return text == '' ? '（无法解析）' : text
 	}

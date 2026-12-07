@@ -17,22 +17,22 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-card title="标题">
+<vp-card title="标题">
 	自定义内容
-</vapor-card>
+</vp-card>
 ```
 
 ## 自定义页头 / 页尾
 
 ```html
-<vapor-card title="标题">
+<vp-card title="标题">
 	<template #header>
 		<text>自定义页头</text>
 	</template>
 	<template #footer>
 		<text>自定义页尾</text>
 	</template>
-</vapor-card>
+</vp-card>
 ```
 
 ## 属性

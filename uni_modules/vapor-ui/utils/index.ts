@@ -5,7 +5,7 @@
  *   import { vaporDate, debounce, throttle, createId, vaporRequest } from '@/uni_modules/vapor-ui/utils'
  *
  * 请求模块也可单独导入：
- *   import { createVaporRequest } from '@/uni_modules/vapor-ui/utils/request'
+ *   import { createVpRequest } from '@/uni_modules/vapor-ui/utils/request'
  *
  * Pinia 持久化插件在 main.ts / main.js 中注册：
  *   import { createPersistedState } from '@/uni_modules/vapor-ui/utils'
@@ -14,7 +14,7 @@
  */
 
 export { vaporDate } from './date'
-export type { VaporDate, DateInput, DateUnit, DateAddUnit } from './date'
+export type { VpDate, DateInput, DateUnit, DateAddUnit } from './date'
 export { debounce, throttle } from './function'
 export type { AnyFunction, ControlledFunction, DebounceOptions, ThrottleOptions } from './function'
 export { createId } from './id'
@@ -25,9 +25,9 @@ export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin
 // 请求模块：实现、类型与校验集中在 ./request 目录
 export {
 	vaporRequest,
-	createVaporRequest,
+	createVpRequest,
 	create,
-	VaporRequestError,
+	VpRequestError,
 	createAbortSource,
 	isAbortError,
 	toAbortError,
@@ -35,25 +35,25 @@ export {
 	defaultValidateStatus,
 	isAbsoluteURL,
 	isBinaryData,
-	isVaporRequestError,
+	isVpRequestError,
 	getRequestErrorText
 } from './request'
 export type {
-	VaporMethod,
-	VaporRequestHeaders,
-	VaporRequestParams,
-	VaporParamsSerializer,
-	VaporValidateStatus,
-	VaporTransformRequest,
-	VaporTransformResponse,
-	VaporRequestConfig,
-	VaporTaskHolder,
-	VaporResponse,
-	VaporRequestPromise,
-	VaporInterceptor,
-	VaporInterceptorChainItem,
-	VaporInterceptorManager,
-	VaporAxiosInstance,
-	VaporAbortToken,
-	VaporAbortSource
+	VpMethod,
+	VpRequestHeaders,
+	VpRequestParams,
+	VpParamsSerializer,
+	VpValidateStatus,
+	VpTransformRequest,
+	VpTransformResponse,
+	VpRequestConfig,
+	VpTaskHolder,
+	VpResponse,
+	VpRequestPromise,
+	VpInterceptor,
+	VpInterceptorChainItem,
+	VpInterceptorManager,
+	VpAxiosInstance,
+	VpAbortToken,
+	VpAbortSource
 } from './request'

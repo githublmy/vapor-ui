@@ -74,7 +74,7 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 
 安装后不需要手动把整份文档粘进对话：
 
-1. **自动发现**：OpenCode 会把 skill 的 `name` 与 `description` 放进可用列表。当问题涉及 uni-app x、`vapor-*` 组件、蒸汽模式样式或工具方法时，AI 会自动加载。
+1. **自动发现**：OpenCode 会把 skill 的 `name` 与 `description` 放进可用列表。当问题涉及 uni-app x、`vp-*` 组件、蒸汽模式样式或工具方法时，AI 会自动加载。
 2. **显式调用**：在 OpenCode 输入框里用 `@vapor-ui` 提及该 skill，或直接说「用 vapor-ui 的 skill 写一个登录页」。
 3. **工具调用**：AI 通过 `skill` 工具加载，参数为 skill ID：
 
@@ -93,10 +93,10 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 预期行为：
 
 - 先读 `references/components.md` 再写代码；
-- 使用 `vapor-input`、`vapor-checkbox`、`vapor-button` 等真实组件；
+- 使用 `vp-input`、`vp-checkbox`、`vp-button` 等真实组件；
 - 数值属性用 `:` 绑定，例如 `:maxlength="20"`；
 - 不写后代选择器、`gap` 或 `:active`；
-- 不出现 `vapor-list` 之类不存在的组件。
+- 不出现 `vp-list` 之类不存在的组件。
 
 再问一个请求相关的：
 
@@ -104,10 +104,10 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 
 预期行为：
 
-- 用 `createVaporRequest()` 建实例，而不是直接拼 `uni.request`；
+- 用 `createVpRequest()` 建实例，而不是直接拼 `uni.request`；
 - token 从 `uni.getStorageSync` 取，写在请求拦截器的 `headers` 里；
-- 业务码错误用 `return Promise.reject(new VaporRequestError(...))`，不用 `throw`；
-- 判断错误类型用 `isVaporRequestError()`，不用 `instanceof`。
+- 业务码错误用 `return Promise.reject(new VpRequestError(...))`，不用 `throw`；
+- 判断错误类型用 `isVpRequestError()`，不用 `instanceof`。
 
 ## 内容说明
 

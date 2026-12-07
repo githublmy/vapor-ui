@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Radio 单选框
 
-单项选择：单项可独立受控，多个放在 `vapor-radio-group` 内由组统一收集为单个值，支持禁用、四档尺寸与自定义颜色。与多选框共用一套组通信机制，区别只在取值是单值而非数组。
+单项选择：单项可独立受控，多个放在 `vp-radio-group` 内由组统一收集为单个值，支持禁用、四档尺寸与自定义颜色。与多选框共用一套组通信机制，区别只在取值是单值而非数组。
 
 ## 平台支持
 
@@ -16,13 +16,13 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-组内每个 `vapor-radio` 用 `value` 标识自身，组的 `v-model` 绑定被选项的值：
+组内每个 `vp-radio` 用 `value` 标识自身，组的 `v-model` 绑定被选项的值：
 
 ```html
-<vapor-radio-group v-model="value">
-  <vapor-radio value="daily" label="日报" />
-  <vapor-radio value="weekly" label="周报" />
-</vapor-radio-group>
+<vp-radio-group v-model="value">
+  <vp-radio value="daily" label="日报" />
+  <vp-radio value="weekly" label="周报" />
+</vp-radio-group>
 ```
 
 ## 横向排列
@@ -30,10 +30,10 @@ pageClass: has-phone-preview
 组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。蒸汽模式不支持 `gap`，横向时子项间距同样由使用方给单项补 `margin`：
 
 ```html
-<vapor-radio-group v-model="value" direction="row">
-  <vapor-radio value="0" label="女" custom-class="my-item-gap" />
-  <vapor-radio value="1" label="男" />
-</vapor-radio-group>
+<vp-radio-group v-model="value" direction="row">
+  <vp-radio value="0" label="女" custom-class="my-item-gap" />
+  <vp-radio value="1" label="男" />
+</vp-radio-group>
 ```
 
 ## 独立使用
@@ -41,7 +41,7 @@ pageClass: has-phone-preview
 不在组内时，`v-model` 直接绑定 `boolean`，选中态由自身绑定值决定。与内置 `radio` 一致：单选只能通过点击另一项切换，**点击已选中的项不会取消选中**，避免出现「单选里没有任何项被选」的状态。
 
 ```html
-<vapor-radio v-model="checked" label="独立单选"></vapor-radio>
+<vp-radio v-model="checked" label="独立单选"></vp-radio>
 ```
 
 ## 按钮形态
@@ -51,26 +51,26 @@ pageClass: has-phone-preview
 形态可以设在组上，组内单项自动跟随：
 
 ```html
-<vapor-radio-group v-model="value" direction="row" type="button">
-  <vapor-radio value="daily" label="日报" />
-  <vapor-radio value="weekly" label="周报" />
-  <vapor-radio value="monthly" label="月报" />
-</vapor-radio-group>
+<vp-radio-group v-model="value" direction="row" type="button">
+  <vp-radio value="daily" label="日报" />
+  <vp-radio value="weekly" label="周报" />
+  <vp-radio value="monthly" label="月报" />
+</vp-radio-group>
 ```
 
 单项也可以只写在自己身上：
 
 ```html
-<vapor-radio value="daily" label="日报" type="button" />
+<vp-radio value="daily" label="日报" type="button" />
 ```
 
 **单项的 `type` 优先于组**：某一项自己写了 `type`，就以它为准，组上的设置只对没写的项生效。因此「整组按钮形态、其中一项保持圆环」直接写就行：
 
 ```html
-<vapor-radio-group v-model="value" direction="row" type="button">
-  <vapor-radio value="daily" label="日报" type="default" />
-  <vapor-radio value="weekly" label="周报" />
-</vapor-radio-group>
+<vp-radio-group v-model="value" direction="row" type="button">
+  <vp-radio value="daily" label="日报" type="default" />
+  <vp-radio value="weekly" label="周报" />
+</vp-radio-group>
 ```
 
 连体效果靠每段自带的 `-1px` 外边距实现，因此**段必须直接作为组的插槽子项**；若把某一段用外层 `view` 包起来，那一段就退出连体、恢复 1px 间距。
@@ -84,10 +84,10 @@ pageClass: has-phone-preview
 单项用 `disabled`，整组禁用用组上的 `disabled`（两者取或）：
 
 ```html
-<vapor-radio value="a" label="禁用未选" disabled />
-<vapor-radio-group v-model="value" disabled>
-  <vapor-radio value="b" label="整组禁用" />
-</vapor-radio-group>
+<vp-radio value="a" label="禁用未选" disabled />
+<vp-radio-group v-model="value" disabled>
+  <vp-radio value="b" label="整组禁用" />
+</vp-radio-group>
 ```
 
 ## 尺寸与颜色
@@ -95,7 +95,7 @@ pageClass: has-phone-preview
 `size` 支持 `mini` / `small` / `medium` / `large` 四档，圆环、圆点与文案字号同步变化；`themeColor` 覆盖选中时的圆环与圆点颜色：
 
 ```html
-<vapor-radio v-model="checked" label="自定义选中色" theme-color="#19be6b" size="large" />
+<vp-radio v-model="checked" label="自定义选中色" theme-color="#19be6b" size="large" />
 ```
 
 ## 自定义内容
@@ -103,12 +103,12 @@ pageClass: has-phone-preview
 不传 `label` 时使用默认插槽放任意节点，插槽内容优先于 `label`：
 
 ```html
-<vapor-radio v-model="checked">
+<vp-radio v-model="checked">
   <text class="my-text">插槽内容可放任意节点</text>
-</vapor-radio>
+</vp-radio>
 ```
 
-## vapor-radio 属性
+## vp-radio 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ pageClass: has-phone-preview
 | `customBoxClass` | `string` | `''` | 圆环样式类（按钮形态无圆环，不生效） |
 | `customLabelClass` | `string` | `''` | 文案样式类 |
 
-## vapor-radio 事件
+## vp-radio 事件
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
@@ -134,16 +134,16 @@ pageClass: has-phone-preview
 
 `default`（自定义选项内容，优先级高于 `label`）。
 
-## 单选框组（vapor-radio-group）
+## 单选框组（vp-radio-group）
 
 组负责收集组内多个单选框的值，并向下提供选中判断与开关能力。
 
 ### 基础用法
 
 ```html
-<vapor-radio-group v-model="value">
-  <vapor-radio value="daily" label="日报" />
-</vapor-radio-group>
+<vp-radio-group v-model="value">
+  <vp-radio value="daily" label="日报" />
+</vp-radio-group>
 ```
 
 ### 属性
@@ -165,11 +165,11 @@ pageClass: has-phone-preview
 
 ### 插槽
 
-`default`（放置组内的 `vapor-radio`）。
+`default`（放置组内的 `vp-radio`）。
 
 ## 说明
 
-- **取值按原始值比对**：组内判断「是否被选」按 `value` 的原始类型与值比对，不做字符串化，因此 `1` 与 `'1'` 视为两项，与 `vapor-tree` 对外输出节点原始 key 类型的约定一致。
+- **取值按原始值比对**：组内判断「是否被选」按 `value` 的原始类型与值比对，不做字符串化，因此 `1` 与 `'1'` 视为两项，与 `vp-tree` 对外输出节点原始 key 类型的约定一致。
 - **选中态只有一份来源**：单项的选中态一律由组的绑定值推导，组件内部不另存状态。外部改绑定值会立刻反映到界面，不存在受控 / 非受控两套来源打架。
 - **组与单项的通信**：组通过 `provide` 暴露选中判断、开关回调与组级禁用，单项通过 `inject` 找到所属组；通道名用字符串而非 `Symbol`，因为 uni_modules 插件与宿主工程是两个模块实例，同一个 `.ts` 会被各自解析一份，`Symbol` 身份不通用。
 - **与多选框的差异**：两者共用 `utils/form-field.ts` 的组上下文，单选组只保存单值、点击即覆盖，多选组维护数组、点击按「已选则移除，否则追加」更新。

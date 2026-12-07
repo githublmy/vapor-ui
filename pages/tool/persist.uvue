@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="database" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="database" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">Pinia 持久化</text>
@@ -32,17 +32,17 @@
 			</view>
 
 			<text class="tool-label">昵称（修改后自动持久化）</text>
-			<vapor-input v-model="store.nickname" placeholder="输入昵称" clearable @change="onNicknameChange"></vapor-input>
+			<vp-input v-model="store.nickname" placeholder="输入昵称" clearable @change="onNicknameChange"></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="increment">计数 +1</vapor-button>
+					<vp-button size="small" @click="increment">计数 +1</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="resetStore">重置状态</vapor-button>
+					<vp-button size="small" variant="plain" @click="resetStore">重置状态</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="danger" variant="plain" @click="clearStorage">清空 storage</vapor-button>
+					<vp-button size="small" type="danger" variant="plain" @click="clearStorage">清空 storage</vp-button>
 				</view>
 			</view>
 

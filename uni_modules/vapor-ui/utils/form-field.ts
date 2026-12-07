@@ -16,10 +16,10 @@
  *     就是模板书写顺序，多选组据此把输出数组排成模板顺序。
  */
 
-/** 多选组（vapor-checkbox-group）向下提供的通道名 */
+/** 多选组（vp-checkbox-group）向下提供的通道名 */
 export const VAPOR_CHECKBOX_GROUP_KEY = 'vaporCheckboxGroup'
 
-/** 单选组（vapor-radio-group）向下提供的通道名 */
+/** 单选组（vp-radio-group）向下提供的通道名 */
 export const VAPOR_RADIO_GROUP_KEY = 'vaporRadioGroup'
 
 /** 单项与组约定的字段值类型：表单里常见的 string / number / boolean */
@@ -96,7 +96,7 @@ export function isSameFieldValue(a : FieldValue, b : FieldValue) : boolean {
 /**
  * 判断某个值是否命中已选集合。
  * 按原始值比对（string / number / boolean 各按类型相等），不做字符串化，
- * 与 vapor-tree 对外输出节点原始 key 类型的约定一致。
+ * 与 vp-tree 对外输出节点原始 key 类型的约定一致。
  *
  * @param selected 已选值：多选为数组，单选为单值
  * @param target   待判断的值

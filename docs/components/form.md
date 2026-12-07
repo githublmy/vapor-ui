@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Form 表单
 
-表单容器与表单项：`vapor-form` 通过 `v-model` 收集整份表单数据，`vapor-form-item` 负责字段路径、标签布局与错误展示。规则由表单项自行解析执行，支持必填、格式、范围、长度、正则与自定义校验函数。
+表单容器与表单项：`vp-form` 通过 `v-model` 收集整份表单数据，`vp-form-item` 负责字段路径、标签布局与错误展示。规则由表单项自行解析执行，支持必填、格式、范围、长度、正则与自定义校验函数。
 
 ## 平台支持
 
@@ -16,20 +16,20 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-`v-model` 绑定整份表单数据，`vapor-form-item` 的 `prop` 对应数据里的字段路径。控件自身照常使用 `v-model` 绑定到同一个字段：
+`v-model` 绑定整份表单数据，`vp-form-item` 的 `prop` 对应数据里的字段路径。控件自身照常使用 `v-model` 绑定到同一个字段：
 
 ```html
-<vapor-form ref="formRef" v-model="formData" :rules="rules" label-width="76" border>
-  <vapor-form-item label="姓名" prop="name" required>
-    <vapor-input v-model="formData.name" placeholder="请输入姓名" />
-  </vapor-form-item>
+<vp-form ref="formRef" v-model="formData" :rules="rules" label-width="76" border>
+  <vp-form-item label="姓名" prop="name" required>
+    <vp-input v-model="formData.name" placeholder="请输入姓名" />
+  </vp-form-item>
 
-  <vapor-form-item label="邮箱" prop="email" required>
-    <vapor-input v-model="formData.email" placeholder="请输入邮箱" />
-  </vapor-form-item>
-</vapor-form>
+  <vp-form-item label="邮箱" prop="email" required>
+    <vp-input v-model="formData.email" placeholder="请输入邮箱" />
+  </vp-form-item>
+</vp-form>
 
-<vapor-button type="primary" @click="submit">提交</vapor-button>
+<vp-button type="primary" @click="submit">提交</vp-button>
 ```
 
 ```ts
@@ -68,9 +68,9 @@ function submit() {
 `prop` 与 `rules` 的键支持三种写法，内部会归一化成同一路径：
 
 ```html
-<vapor-form-item prop="nickname" label="昵称" />
-<vapor-form-item prop="profile.nickname" label="昵称" />
-<vapor-form-item prop="users[0].name" label="成员姓名" />
+<vp-form-item prop="nickname" label="昵称" />
+<vp-form-item prop="profile.nickname" label="昵称" />
+<vp-form-item prop="users[0].name" label="成员姓名" />
 ```
 
 路径数组写法（`['users', 0, 'name']`）可用于 `validateField`、`clearValidate`、`resetFields` 等方法的入参。
@@ -81,31 +81,31 @@ function submit() {
 
 ```html
 <!-- 标签在左，统一 76px 宽 -->
-<vapor-form v-model="formData" label-width="76" border>
+<vp-form v-model="formData" label-width="76" border>
   ...
-</vapor-form>
+</vp-form>
 
 <!-- 标签在上 -->
-<vapor-form v-model="formData" label-position="top">
+<vp-form v-model="formData" label-position="top">
   ...
-</vapor-form>
+</vp-form>
 ```
 
 `label-width` 支持数字（按 px）与带单位的字符串（`"76px"` / `"30%"` / `"160rpx"`）。`description` 用于在标签下方补充说明，`show-arrow` 在左布局的行尾显示箭头：
 
 ```html
-<vapor-form-item label="简介" prop="bio" description="选填，最多 60 字">
-  <vapor-textarea v-model="formData.bio" />
-</vapor-form-item>
+<vp-form-item label="简介" prop="bio" description="选填，最多 60 字">
+  <vp-textarea v-model="formData.bio" />
+</vp-form-item>
 
-<vapor-form-item label="所在城市" prop="city" show-arrow>
+<vp-form-item label="所在城市" prop="city" show-arrow>
   ...
-</vapor-form-item>
+</vp-form-item>
 ```
 
 ## 校验规则
 
-规则可以写在 `vapor-form` 的 `rules` 上，也可以写在 `vapor-form-item` 的 `rules` 上。表单项的规则会替换表单上同名字段的规则列表，但保留规则组里的 `label`。
+规则可以写在 `vp-form` 的 `rules` 上，也可以写在 `vp-form-item` 的 `rules` 上。表单项的规则会替换表单上同名字段的规则列表，但保留规则组里的 `label`。
 
 ### 规则组写法
 
@@ -222,12 +222,12 @@ const rules = {
 - `submit`：只有调用 `validate` / `validateField` / `submit` 时才校验。
 
 ```html
-<vapor-form v-model="formData" :rules="rules" validate-trigger="blur">
+<vp-form v-model="formData" :rules="rules" validate-trigger="blur">
   ...
-</vapor-form>
+</vp-form>
 ```
 
-`vapor-input` / `vapor-textarea` 放在表单项内会自动在失焦时通知表单项；其他控件（开关、单选、多选等）没有失焦概念，值变化时由表单项监听数据变化完成 `bind` 校验。自定义控件可注入表单项上下文后手动通知：
+`vp-input` / `vp-textarea` 放在表单项内会自动在失焦时通知表单项；其他控件（开关、单选、多选等）没有失焦概念，值变化时由表单项监听数据变化完成 `bind` 校验。自定义控件可注入表单项上下文后手动通知：
 
 ```ts
 import { VAPOR_FORM_FIELD_KEY } from '@/uni_modules/vapor-ui/utils/form'
@@ -254,26 +254,26 @@ function onCustomBlur(value: string) {
 
 ```html
 <!-- 字符串：单一方式 -->
-<vapor-form v-model="formData" :rules="rules" error-type="message">
+<vp-form v-model="formData" :rules="rules" error-type="message">
   ...
-</vapor-form>
+</vp-form>
 
 <!-- 数组：红字 + toast 同时触发 -->
-<vapor-form v-model="formData" :rules="rules" :error-type="['message', 'toast']">
+<vp-form v-model="formData" :rules="rules" :error-type="['message', 'toast']">
   ...
-</vapor-form>
+</vp-form>
 ```
 
-`vapor-form-item` 的 `errorMessage` 可手动覆盖错误文案，传 `false` 时不显示错误文字。
+`vp-form-item` 的 `errorMessage` 可手动覆盖错误文案，传 `false` 时不显示错误文字。
 
 ## 表单方法
 
 通过 `ref` 调用：
 
 ```html
-<vapor-form ref="formRef" v-model="formData" :rules="rules">
+<vp-form ref="formRef" v-model="formData" :rules="rules">
   ...
-</vapor-form>
+</vp-form>
 ```
 
 | 方法 | 说明 |
@@ -294,7 +294,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 })
 ```
 
-## vapor-form 属性
+## vp-form 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -308,7 +308,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 | `border` | `boolean` | `false` | 是否显示字段分隔线 |
 | `customClass` | `string` | `''` | 根节点样式类 |
 
-## vapor-form 事件
+## vp-form 事件
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
@@ -316,7 +316,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 | `validate` | 校验结果变化 | `result: 错误数组 \| null` |
 | `submit` | 调用 `submit` 方法完成校验 | `{ detail: { value, errors } }` |
 
-## vapor-form-item 属性
+## vp-form-item 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -339,7 +339,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 | `customErrorMessageClass` | `string` | `''` | 错误文字样式类 |
 | `customErrorClass` | `string` | `''` | `border-bottom` 错误下划线样式类（作用于表单项根节点） |
 
-## vapor-form-item 插槽
+## vp-form-item 插槽
 
 | 插槽 | 说明 |
 | --- | --- |
@@ -349,6 +349,6 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 ## 说明
 
 - 控件需要在表单项内通过 `v-model` 绑定到表单数据的同一字段，表单项才能读到最新值；只传 `prop` 而不绑定 `v-model` 时无法自动同步控件显示值。
-- `bind` 触发由表单项监听数据变化完成，不依赖具体控件；`blur` 触发需要控件主动通知，内置的 `vapor-input` / `vapor-textarea` 已自动处理。
+- `bind` 触发由表单项监听数据变化完成，不依赖具体控件；`blur` 触发需要控件主动通知，内置的 `vp-input` / `vp-textarea` 已自动处理。
 - 错误文案里的 `{label}` 取表单项的 `label`，没有标签时退回字段路径。
 - 蒸汽模式仅支持 class 选择器，表单项之间的间距由组件内部 class 控制，不使用 `gap`。

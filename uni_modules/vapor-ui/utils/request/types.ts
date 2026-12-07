@@ -5,13 +5,13 @@
  */
 
 /** 请求方法：任意大小写均可（get / Get / GET / post ...），内部统一转大写后传给 uni.request */
-export type VaporMethod = string
+export type VpMethod = string
 
 /** 请求头 */
-export type VaporRequestHeaders = Record<string, any>
+export type VpRequestHeaders = Record<string, any>
 
 /** URL 查询参数 */
-export type VaporRequestParams = Record<string, any>
+export type VpRequestParams = Record<string, any>
 
 /**
  * 平台专属字段说明
@@ -23,19 +23,19 @@ export type VaporRequestParams = Record<string, any>
  * 需要新平台字段时应在 request.ts 的 options 里显式增补，并同步官方 interface.uts。
 
 /** 查询参数序列化器，返回的字符串不再带 ? */
-export type VaporParamsSerializer = (params : VaporRequestParams) => string
+export type VpParamsSerializer = (params : VpRequestParams) => string
 
 /** 状态码校验函数，返回 false 时按错误处理 */
-export type VaporValidateStatus = (status : number) => boolean
+export type VpValidateStatus = (status : number) => boolean
 
 /** 转换器：处理请求数据 */
-export type VaporTransformRequest = (data : any, headers : VaporRequestHeaders) => any
+export type VpTransformRequest = (data : any, headers : VpRequestHeaders) => any
 
 /** 转换器：处理响应数据 */
-export type VaporTransformResponse = (data : any, response : VaporResponse) => any
+export type VpTransformResponse = (data : any, response : VpResponse) => any
 
 /** 中断令牌：由 createAbortSource() 创建 */
-export type VaporAbortToken = {
+export type VpAbortToken = {
 	/** 中断时 resolve 出中断原因的 Promise */
 	promise : Promise<any>
 	/** 当前中断原因，未中断时为 null */
@@ -49,35 +49,35 @@ export type VaporAbortToken = {
 }
 
 /** 中断令牌来源 */
-export type VaporAbortSource = {
-	token : VaporAbortToken
+export type VpAbortSource = {
+	token : VpAbortToken
 	/** 中断请求，可传自定义原因；与 RequestTask.abort() 同名 */
 	abort(reason? : string) : void
 }
 
 /** 请求配置 */
-export type VaporRequestConfig = {
+export type VpRequestConfig = {
 	/** 请求地址，可为相对路径（配合 baseURL）或完整 URL */
 	url? : string
 	/** 基础地址，与相对 url 拼接 */
 	baseURL? : string
 	/** 请求方法，任意大小写，默认 GET */
-	method? : VaporMethod
+	method? : VpMethod
 	/** 请求体数据；GET 请改用 params（App 端 data 会被官方拼到 query，格式与 params 不同） */
 	data? : any
 	/** URL 查询参数，默认按 key=value&key=value 序列化，数组使用 key[]=value */
-	params? : VaporRequestParams | null
+	params? : VpRequestParams | null
 	/** 自定义查询参数序列化，返回的字符串不再带 ? */
-	paramsSerializer? : VaporParamsSerializer | null
+	paramsSerializer? : VpParamsSerializer | null
 	/** 请求头，合并时按大小写不敏感处理 */
-	headers? : VaporRequestHeaders | null
+	headers? : VpRequestHeaders | null
 	/**
 	 * `headers` 的兼容别名，等价写法
 	 *
 	 * 官方 uni.request 的字段名是 `header`（单数），从官方示例里直接粘贴配置时很容易照抄。
 	 * 两者同时存在时以 `headers` 为准，合并后只保留 `headers`，`config.header` 不会出现在响应里。
 	 */
-	header? : VaporRequestHeaders | null
+	header? : VpRequestHeaders | null
 	/** 超时毫秒数，默认 60000 */
 	timeout? : number
 	/** uni.request 的 dataType，默认 json；DELETE / 204 等空响应体接口建议设为 text，否则 App 端 JSON 解析会失败 */
@@ -99,20 +99,20 @@ export type VaporRequestConfig = {
 	/** 是否开启 QUIC / HTTP3 */
 	enableQuic? : boolean
 	/** 请求数据转换，数组按顺序执行；传 null 或空数组可关闭默认转换 */
-	transformRequest? : VaporTransformRequest[] | null
+	transformRequest? : VpTransformRequest[] | null
 	/** 响应数据转换，数组按顺序执行；传 null 可关闭 */
-	transformResponse? : VaporTransformResponse[] | null
+	transformResponse? : VpTransformResponse[] | null
 	/** 状态码校验，返回 false 时按错误处理；默认仅 2xx 通过，传 null 表示不校验（全部视为成功） */
-	validateStatus? : VaporValidateStatus | null
+	validateStatus? : VpValidateStatus | null
 	/** 中断令牌，配合 createAbortSource() 使用 */
-	abortToken? : VaporAbortToken | null
+	abortToken? : VpAbortToken | null
 }
 
 /** 内部任务状态：保存 RequestTask 与中断状态，使 abort() 在 Task 创建前调用也生效 */
-export type VaporTaskHolder = {
+export type VpTaskHolder = {
 	task : any
 	/** 本次请求的最终配置（不含内部字段，可直接序列化） */
-	config : VaporRequestConfig | null
+	config : VpRequestConfig | null
 	abortRequested : boolean
 	abortReason : any
 	reject : ((error : any) => void) | null
@@ -121,7 +121,7 @@ export type VaporTaskHolder = {
 }
 
 /** 统一响应结构 */
-export type VaporResponse<T = any> = {
+export type VpResponse<T = any> = {
 	/** 响应数据，已应用 transformResponse */
 	data : T
 	/** HTTP 状态码 */
@@ -129,7 +129,7 @@ export type VaporResponse<T = any> = {
 	/** 状态码文本 */
 	statusText : string
 	/** 响应头 */
-	headers : VaporRequestHeaders
+	headers : VpRequestHeaders
 	/** 服务端 cookies，uni.request 原样返回 */
 	cookies : string[] | null
 	/**
@@ -142,11 +142,11 @@ export type VaporResponse<T = any> = {
 	/** 性能调试信息，无则为 null（同上，仅微信小程序有值） */
 	profile? : any
 	/** 本次请求最终使用的配置（已剔除内部字段，可直接 JSON.stringify） */
-	config : VaporRequestConfig
+	config : VpRequestConfig
 }
 
 /** 带中断能力的 Promise */
-export type VaporRequestPromise<T = any> = Promise<VaporResponse<T>> & {
+export type VpRequestPromise<T = any> = Promise<VpResponse<T>> & {
 	/** 中断请求，与 RequestTask.abort() 同名；可传自定义原因，发起前调用同样有效 */
 	abort(reason? : string) : void
 	/** 获取当前 RequestTask；请求发起前或完成后返回 null */
@@ -154,20 +154,20 @@ export type VaporRequestPromise<T = any> = Promise<VaporResponse<T>> & {
 }
 
 /** 单个拦截器 */
-export type VaporInterceptor<T> = {
+export type VpInterceptor<T> = {
 	id : number
 	fulfilled : (value : T) => any
 	rejected : ((error : any) => any) | null
 }
 
 /** 拦截器链节点（请求/响应拦截器与真正发起请求按此顺序串成 Promise 链） */
-export type VaporInterceptorChainItem = {
+export type VpInterceptorChainItem = {
 	fulfilled : (value : any) => any
 	rejected : ((error : any) => any) | null
 }
 
 /** 拦截器管理器 */
-export type VaporInterceptorManager<T> = {
+export type VpInterceptorManager<T> = {
 	/** 注册拦截器，返回 id，可用于 eject */
 	use(fulfilled : (value : T) => any, rejected? : ((error : any) => any) | null) : number
 	/** 按 id 移除拦截器 */
@@ -175,37 +175,37 @@ export type VaporInterceptorManager<T> = {
 	/** 清空全部拦截器 */
 	clear() : void
 	/** 遍历当前拦截器（按注册顺序） */
-	forEach(callback : (handler : VaporInterceptor<T>) => void) : void
+	forEach(callback : (handler : VpInterceptor<T>) => void) : void
 }
 
 /** axios 风格实例 */
-export type VaporAxiosInstance = {
+export type VpAxiosInstance = {
 	/** 直接传配置对象发起请求：http({ method, url, data, params }) */
-	<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
+	<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
 	/** 实例默认配置，可直接修改 */
-	defaults : VaporRequestConfig
+	defaults : VpRequestConfig
 	/** 请求与响应拦截器 */
 	interceptors : {
-		request : VaporInterceptorManager<VaporRequestConfig>
-		response : VaporInterceptorManager<VaporResponse>
+		request : VpInterceptorManager<VpRequestConfig>
+		response : VpInterceptorManager<VpResponse>
 	}
-	request<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	get<T = any>(url : string, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	get<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	delete<T = any>(url : string, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	delete<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	head<T = any>(url : string, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	head<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	options<T = any>(url : string, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	options<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	post<T = any>(url : string, data? : any, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	post<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	put<T = any>(url : string, data? : any, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	put<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
-	patch<T = any>(url : string, data? : any, config? : VaporRequestConfig) : VaporRequestPromise<T>
-	patch<T = any>(config : VaporRequestConfig) : VaporRequestPromise<T>
+	request<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	get<T = any>(url : string, config? : VpRequestConfig) : VpRequestPromise<T>
+	get<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	delete<T = any>(url : string, config? : VpRequestConfig) : VpRequestPromise<T>
+	delete<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	head<T = any>(url : string, config? : VpRequestConfig) : VpRequestPromise<T>
+	head<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	options<T = any>(url : string, config? : VpRequestConfig) : VpRequestPromise<T>
+	options<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	post<T = any>(url : string, data? : any, config? : VpRequestConfig) : VpRequestPromise<T>
+	post<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	put<T = any>(url : string, data? : any, config? : VpRequestConfig) : VpRequestPromise<T>
+	put<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
+	patch<T = any>(url : string, data? : any, config? : VpRequestConfig) : VpRequestPromise<T>
+	patch<T = any>(config : VpRequestConfig) : VpRequestPromise<T>
 	/** 基于当前实例 defaults 创建一个新实例（拦截器不继承） */
-	create(config? : VaporRequestConfig) : VaporAxiosInstance
+	create(config? : VpRequestConfig) : VpAxiosInstance
 	/** 与 Promise.all 相同 */
 	all<T>(promises : Array<Promise<T>>) : Promise<T[]>
 	/** 把 Promise.all 的结果展开传给回调 */

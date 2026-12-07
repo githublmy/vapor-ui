@@ -1,12 +1,12 @@
 # 蒸汽模式约束
 
-vapor-ui 面向 uni-app x **蒸汽（Vapor）模式**。生成代码时必须遵守以下限制，否则样式在 App 端会失效或报错。
+vapor-ui 面向 uni-app x **蒸汽（Vp）模式**。生成代码时必须遵守以下限制，否则样式在 App 端会失效或报错。
 
 ## 选择器
 
 - 只支持 **class 选择器**。
 - 不支持后代选择器 `.parent .child`、子代选择器 `.parent > .child`、标签选择器、ID 选择器、属性选择器。
-- 需要提高权重时不能用嵌套，改用复合 class（如 `.vapor-button--solid.vapor-button--primary`）或内联 `style`。
+- 需要提高权重时不能用嵌套，改用复合 class（如 `.vp-button--solid.vp-button--primary`）或内联 `style`。
 
 ## 样式继承
 
@@ -27,7 +27,7 @@ vapor-ui 面向 uni-app x **蒸汽（Vapor）模式**。生成代码时必须遵
 ## 伪元素与字体图标
 
 - App 平台不支持 `::before` / `::after`。
-- 图标统一用 `vapor-icon`，不要用 iconfont 的 Font Class 写法或伪元素。
+- 图标统一用 `vp-icon`，不要用 iconfont 的 Font Class 写法或伪元素。
 - 组件内字体图标以 unicode 直显；`@font-face` 的 `src` 按平台条件编译。
 
 ## 样式隔离
@@ -44,12 +44,12 @@ vapor-ui 面向 uni-app x **蒸汽（Vapor）模式**。生成代码时必须遵
 
 ## 组件使用
 
-- 组件名统一 `vapor-*`，easycom 自动注册，不要手写 import 与注册。
+- 组件名统一 `vp-*`，easycom 自动注册，不要手写 import 与注册。
 - 数值型属性用 `:` 绑定：`:maxlength="20"`，不要写 `maxlength="20"`。
 - 不要自造不存在的组件或属性；先查 `references/components.md`。
 
 ## 平台与基座
 
-- 输入类组件（`vapor-input`、`vapor-textarea`、`vapor-tree` 的搜索框）基于内置 `input` / `textarea`，App 端依赖 `uni-form` 模块。
+- 输入类组件（`vp-input`、`vp-textarea`、`vp-tree` 的搜索框）基于内置 `input` / `textarea`，App 端依赖 `uni-form` 模块。
 - 若提示「uni-form 模块不存在」，需重新制作包含该模块的自定义调试基座。
-- `vapor-tree` 目前仅 App-Android 实测通过，其他平台未验证。
+- `vp-tree` 目前仅 App-Android 实测通过，其他平台未验证。

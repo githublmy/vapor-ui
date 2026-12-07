@@ -230,7 +230,7 @@
   content: "\e8f1";
 }
 
-.vapor-Batchfolding:before {
+.vp-Batchfolding:before {
   content: "\e7f2";
 }
 
@@ -334,7 +334,7 @@
   content: "\e8fe";
 }
 
-.vapor-USB:before {
+.vp-USB:before {
   content: "\e7ff";
 }
 
@@ -634,7 +634,7 @@
   content: "\e824";
 }
 
-.vapor-USB-fill:before {
+.vp-USB-fill:before {
   content: "\e924";
 }
 
@@ -730,7 +730,7 @@
   content: "\e830";
 }
 
-.vapor-IE:before {
+.vp-IE:before {
   content: "\e930";
 }
 
@@ -778,7 +778,7 @@
   content: "\e836";
 }
 
-.vapor-HTML:before {
+.vp-HTML:before {
   content: "\e936";
 }
 
@@ -818,7 +818,7 @@
   content: "\e83b";
 }
 
-.vapor-CodeSandbox:before {
+.vp-CodeSandbox:before {
   content: "\e93b";
 }
 
@@ -874,7 +874,7 @@
   content: "\e842";
 }
 
-.vapor-Gitlab:before {
+.vp-Gitlab:before {
   content: "\e942";
 }
 
@@ -922,7 +922,7 @@
   content: "\e848";
 }
 
-.vapor-Youtube:before {
+.vp-Youtube:before {
   content: "\e948";
 }
 
@@ -930,7 +930,7 @@
   content: "\e849";
 }
 
-.vapor-Gitlab-fill:before {
+.vp-Gitlab-fill:before {
   content: "\e949";
 }
 
@@ -970,7 +970,7 @@
   content: "\e84e";
 }
 
-.vapor-HTML-fill:before {
+.vp-HTML-fill:before {
   content: "\e94e";
 }
 
@@ -986,7 +986,7 @@
   content: "\e850";
 }
 
-.vapor-QQ:before {
+.vp-QQ:before {
   content: "\e950";
 }
 
@@ -1026,7 +1026,7 @@
   content: "\e855";
 }
 
-.vapor-Youtube-fill:before {
+.vp-Youtube-fill:before {
   content: "\e955";
 }
 
@@ -1098,7 +1098,7 @@
   content: "\e85e";
 }
 
-.vapor-CodeSandbox-circle-f:before {
+.vp-CodeSandbox-circle-f:before {
   content: "\e95e";
 }
 
@@ -1146,7 +1146,7 @@
   content: "\e864";
 }
 
-.vapor-QQ-circle-fill:before {
+.vp-QQ-circle-fill:before {
   content: "\e964";
 }
 
@@ -1154,7 +1154,7 @@
   content: "\e865";
 }
 
-.vapor-IE-circle-fill:before {
+.vp-IE-circle-fill:before {
   content: "\e965";
 }
 
@@ -1250,7 +1250,7 @@
   content: "\e871";
 }
 
-.vapor-CodeSandbox-square-f:before {
+.vp-CodeSandbox-square-f:before {
   content: "\e971";
 }
 
@@ -1330,7 +1330,7 @@
   content: "\e87b";
 }
 
-.vapor-IE-square-fill:before {
+.vp-IE-square-fill:before {
   content: "\e97b";
 }
 
@@ -1354,7 +1354,7 @@
   content: "\e97d";
 }
 
-.vapor-CI:before {
+.vp-CI:before {
   content: "\e77e";
 }
 
@@ -1362,11 +1362,11 @@
   content: "\e87e";
 }
 
-.vapor-QQ-square-fill:before {
+.vp-QQ-square-fill:before {
   content: "\e97e";
 }
 
-.vapor-Dollar:before {
+.vp-Dollar:before {
   content: "\e77f";
 }
 
@@ -1450,7 +1450,7 @@
   content: "\e985";
 }
 
-.vapor-EURO:before {
+.vp-EURO:before {
   content: "\e786";
 }
 
@@ -1534,7 +1534,7 @@
   content: "\e98c";
 }
 
-.vapor-Pound:before {
+.vp-Pound:before {
   content: "\e78d";
 }
 
@@ -1618,7 +1618,7 @@
   content: "\e993";
 }
 
-.vapor-YUAN:before {
+.vp-YUAN:before {
   content: "\e794";
 }
 
@@ -1802,7 +1802,7 @@
   content: "\e7a3";
 }
 
-.vapor-EURO-circle-fill:before {
+.vp-EURO-circle-fill:before {
   content: "\e8a3";
 }
 
@@ -1838,7 +1838,7 @@
   content: "\e7a6";
 }
 
-.vapor-CI-circle-fill:before {
+.vp-CI-circle-fill:before {
   content: "\e8a6";
 }
 
@@ -1862,7 +1862,7 @@
   content: "\e7a8";
 }
 
-.vapor-Dollar-circle-fill:before {
+.vp-Dollar-circle-fill:before {
   content: "\e8a8";
 }
 
@@ -1870,7 +1870,7 @@
   content: "\e9a8";
 }
 
-.vapor-Import:before {
+.vp-Import:before {
   content: "\e7a9";
 }
 
@@ -1910,7 +1910,7 @@
   content: "\e7ac";
 }
 
-.vapor-Pound-circle-fill:before {
+.vp-Pound-circle-fill:before {
   content: "\e8ac";
 }
 
@@ -1982,7 +1982,7 @@
   content: "\e7b2";
 }
 
-.vapor-YUAN-circle-fill:before {
+.vp-YUAN-circle-fill:before {
   content: "\e8b2";
 }
 
@@ -2130,7 +2130,7 @@
   content: "\e8be";
 }
 
-.vapor-Field-number:before {
+.vp-Field-number:before {
   content: "\e9be";
 }
 
@@ -2142,7 +2142,7 @@
   content: "\e8bf";
 }
 
-.vapor-Field-String:before {
+.vp-Field-String:before {
   content: "\e9bf";
 }
 
@@ -2154,7 +2154,7 @@
   content: "\e8c0";
 }
 
-.vapor-Function:before {
+.vp-Function:before {
   content: "\e9c0";
 }
 
@@ -2166,7 +2166,7 @@
   content: "\e8c1";
 }
 
-.vapor-Field-time:before {
+.vp-Field-time:before {
   content: "\e9c1";
 }
 
@@ -2178,7 +2178,7 @@
   content: "\e8c2";
 }
 
-.vapor-GIF:before {
+.vp-GIF:before {
   content: "\e9c2";
 }
 
@@ -2190,7 +2190,7 @@
   content: "\e8c3";
 }
 
-.vapor-Partition:before {
+.vp-Partition:before {
   content: "\e9c3";
 }
 
@@ -2214,7 +2214,7 @@
   content: "\e8c5";
 }
 
-.vapor-Storedprocedure:before {
+.vp-Storedprocedure:before {
   content: "\e9c5";
 }
 
@@ -2226,7 +2226,7 @@
   content: "\e8c6";
 }
 
-.vapor-Field-Binary:before {
+.vp-Field-Binary:before {
   content: "\e9c6";
 }
 
@@ -2238,7 +2238,7 @@
   content: "\e8c7";
 }
 
-.vapor-Console-SQL:before {
+.vp-Console-SQL:before {
   content: "\e9c7";
 }
 
@@ -2310,7 +2310,7 @@
   content: "\e8cd";
 }
 
-.vapor-file-GIF:before {
+.vp-file-GIF:before {
   content: "\e9cd";
 }
 
@@ -2346,7 +2346,7 @@
   content: "\e8d0";
 }
 
-.vapor-Report:before {
+.vp-Report:before {
   content: "\e9d0";
 }
 
@@ -2358,7 +2358,7 @@
   content: "\e8d1";
 }
 
-.vapor-View:before {
+.vp-View:before {
   content: "\e9d1";
 }
 

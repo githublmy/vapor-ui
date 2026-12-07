@@ -57,7 +57,7 @@ vaporDate().format('YYYYMMDDHHmmss')             // 20261206083000
 
 ## 时间边界与日期计算
 
-边界方法返回新的 `VaporDate`，不会修改原对象，可以继续链式调用。`startOf` / `endOf` 支持 `day`、`month`、`year`，也提供了语义化的快捷方法。
+边界方法返回新的 `VpDate`，不会修改原对象，可以继续链式调用。`startOf` / `endOf` 支持 `day`、`month`、`year`，也提供了语义化的快捷方法。
 
 | 方法 | 说明 |
 | --- | --- |

@@ -3,7 +3,7 @@
 		<text class="db-textarea-title">基础用法（v-model 双向绑定）</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="text" placeholder="请输入内容"></vapor-textarea>
+			<vp-textarea v-model="text" placeholder="请输入内容"></vp-textarea>
 		</view>
 
 		<text class="db-textarea-info">当前值：{{ text || '（空）' }}</text>
@@ -11,11 +11,11 @@
 		<text class="db-textarea-title">字数统计与长度限制</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="countText" placeholder="最多输入 20 字" :maxlength="20" show-count></vapor-textarea>
+			<vp-textarea v-model="countText" placeholder="最多输入 20 字" :maxlength="20" show-count></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="countOnlyText" placeholder="仅统计字数（不限长度）" show-count></vapor-textarea>
+			<vp-textarea v-model="countOnlyText" placeholder="仅统计字数（不限长度）" show-count></vp-textarea>
 		</view>
 
 		<text class="db-textarea-hint">超出上限（如粘贴 / 程序化赋值）时计数字标红</text>
@@ -23,69 +23,69 @@
 		<text class="db-textarea-title">自动增高（autoHeight）</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="autoHeightText" placeholder="内容增多时自动增高" auto-height></vapor-textarea>
+			<vp-textarea v-model="autoHeightText" placeholder="内容增多时自动增高" auto-height></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="autoHeightLimitText" placeholder="最小 2 行、最多 6 行" auto-height
-				:min-height="60" :max-height="140"></vapor-textarea>
+			<vp-textarea v-model="autoHeightLimitText" placeholder="最小 2 行、最多 6 行" auto-height
+				:min-height="60" :max-height="140"></vp-textarea>
 		</view>
 
 		<text class="db-textarea-title">禁用与只读</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="disabledText" placeholder="禁用状态" disabled></vapor-textarea>
+			<vp-textarea v-model="disabledText" placeholder="禁用状态" disabled></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="readonlyText" placeholder="只读状态" readonly></vapor-textarea>
+			<vp-textarea v-model="readonlyText" placeholder="只读状态" readonly></vp-textarea>
 		</view>
 
 		<text class="db-textarea-title">外观（variant）</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="variantText" placeholder="描边 outlined（默认）"></vapor-textarea>
+			<vp-textarea v-model="variantText" placeholder="描边 outlined（默认）"></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="variantText" placeholder="浅灰底 filled" variant="filled"></vapor-textarea>
+			<vp-textarea v-model="variantText" placeholder="浅灰底 filled" variant="filled"></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="variantText" placeholder="下划线 underline" variant="underline"></vapor-textarea>
+			<vp-textarea v-model="variantText" placeholder="下划线 underline" variant="underline"></vp-textarea>
 		</view>
 
 		<text class="db-textarea-title">尺寸（size）</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="sizeText" placeholder="mini" size="mini"></vapor-textarea>
+			<vp-textarea v-model="sizeText" placeholder="mini" size="mini"></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="sizeText" placeholder="small" size="small"></vapor-textarea>
+			<vp-textarea v-model="sizeText" placeholder="small" size="small"></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="sizeText" placeholder="medium（默认）" size="medium"></vapor-textarea>
+			<vp-textarea v-model="sizeText" placeholder="medium（默认）" size="medium"></vp-textarea>
 		</view>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="sizeText" placeholder="large" size="large"></vapor-textarea>
+			<vp-textarea v-model="sizeText" placeholder="large" size="large"></vp-textarea>
 		</view>
 
 		<text class="db-textarea-title">自定义样式类</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="customText" placeholder="自定义描边与底色"
+			<vp-textarea v-model="customText" placeholder="自定义描边与底色"
 				custom-class="db-textarea-custom" custom-input-class="db-textarea-custom-field"
-				:maxlength="50" show-count></vapor-textarea>
+				:maxlength="50" show-count></vp-textarea>
 		</view>
 
 		<text class="db-textarea-title">事件</text>
 
 		<view class="db-textarea-block">
-			<vapor-textarea v-model="eventText" placeholder="输入 / 聚焦 / 确认 / 行数变化"
-				@focus="onFocus" @blur="onBlur" @confirm="onConfirm" @linechange="onLinechange"></vapor-textarea>
+			<vp-textarea v-model="eventText" placeholder="输入 / 聚焦 / 确认 / 行数变化"
+				@focus="onFocus" @blur="onBlur" @confirm="onConfirm" @linechange="onLinechange"></vp-textarea>
 		</view>
 
 		<text class="db-textarea-info">最近事件：{{ lastEvent || '（无）' }}</text>

@@ -1,0 +1,285 @@
+/**
+ * vp-radio 样式
+ * 说明：蒸汽模式仅支持 class 选择器，且文字样式不继承，
+ * 因此圆环、圆点、文案各自独立携带尺寸与配色类。
+ * 配色统一来自 ../../theme.scss，深色模式另有一套取值。
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-radio-bg             圆环底色
+ *   --vp-radio-border         圆环描边色
+ *   --vp-radio-primary        选中色（圆环描边与圆点）
+ *   --vp-radio-disabled-bg    禁用时圆环底色
+ *   --vp-radio-disabled-border 禁用时圆环描边色
+ *   --vp-radio-text           文案颜色
+ *   --vp-radio-text-disabled  禁用时文案颜色
+ *   --vp-radio-on-text        按钮形态选中时的文案颜色
+ */
+@import '../../theme.scss';
+
+/* 文案字号随尺寸档变化，与 vp-checkbox 取同一档，保证两者并排时对齐 */
+$vp-radio-sizes: (
+	mini: map-get($vp-size-font, mini),
+	small: map-get($vp-size-font, small),
+	medium: 14px,
+	large: map-get($vp-size-font, large)
+);
+
+/* 行高按字号 +6px 取值，字号随档位联动 */
+$vp-radio-lines: (
+	mini: map-get($vp-size-line-height, mini),
+	small: map-get($vp-size-line-height, small),
+	medium: 20px,
+	large: map-get($vp-size-line-height, large)
+);
+
+.vp-radio {
+	flex-direction: row;
+	align-items: center;
+	/* 根节点不定宽：横向排列时按内容自适应，纵向排列时由父容器决定占位 */
+	flex-shrink: 0;
+	min-height: 24px;
+	/* 组内纵向排列的默认行距：蒸汽模式下组容器无法给插槽子项补间距，
+	 * 行距只能落在单项自身。横向排列时由 --row 归零，避免底部多出 8px 把单项顶高、
+	 * 与表单标签不同中线 */
+	margin-bottom: 8px;
+}
+
+/* 横向组：去掉纵向行距，让单项与同行元素同中线 */
+.vp-radio--row {
+	margin-bottom: 0;
+}
+
+/* 圆环：固定尺寸由内联样式给出（随尺寸档），这里只负责形状与配色 */
+.vp-radio__box {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border-width: 2px;
+	border-style: solid;
+	border-color: var(--vp-radio-border, #{$vp-border});
+	border-radius: 100%;
+	background-color: var(--vp-radio-bg, #{$vp-bg});
+	box-sizing: border-box;
+}
+
+.vp-radio__box--checked {
+	border-color: var(--vp-radio-primary, #{$vp-color-primary});
+}
+
+/* 禁用态：灰底灰边 */
+.vp-radio__box--disabled {
+	border-color: var(--vp-radio-disabled-border, #{$vp-border-lighter});
+	background-color: var(--vp-radio-disabled-bg, #{$vp-fill});
+}
+
+.vp-radio__box--checked.vp-radio__box--disabled {
+	border-color: var(--vp-radio-disabled-border, #{$vp-border-lighter});
+}
+
+/* 圆点：未选中时不占位（透明），选中后填色 */
+.vp-radio__dot {
+	border-radius: 100%;
+	background-color: transparent;
+}
+
+.vp-radio__dot--checked {
+	background-color: var(--vp-radio-primary, #{$vp-color-primary});
+}
+
+.vp-radio__dot--disabled {
+	background-color: var(--vp-radio-disabled-border, #{$vp-border-lighter});
+}
+
+/* 文案：蒸汽模式文字样式不继承，字号与行高各自声明 */
+.vp-radio__label {
+	margin-left: 8px;
+	line-height: 20px;
+	color: var(--vp-radio-text, #{$vp-text-primary});
+}
+
+.vp-radio__label--disabled {
+	color: var(--vp-radio-text-disabled, #{$vp-text-muted});
+}
+
+@each $size, $font-size in $vp-radio-sizes {
+	.vp-radio__label--#{$size} {
+		font-size: $font-size;
+		line-height: map-get($vp-radio-lines, $size);
+	}
+}
+
+/* 自定义内容插槽的包裹层，与文案保持同一对齐基线 */
+.vp-radio__slot {
+	flex-direction: row;
+	align-items: center;
+	flex: 1;
+	margin-left: 8px;
+}
+
+/* 按钮形态（type="button"）：整项是一段连体按钮，选中项填主题色、文案反白。
+ * 蒸汽模式无法用父子选择器，段与段之间「共用一条描边」只能落在单项自身：
+ * 相邻段各留 1px 描边，再用 -1px 外边距叠回去，接缝处就是一条线 */
+$vp-radio-button-py: (
+	mini: 3px,
+	small: 4px,
+	medium: 5px,
+	large: 6px
+);
+
+$vp-radio-button-px: (
+	mini: 8px,
+	small: 10px,
+	medium: 15px,
+	large: 18px
+);
+
+/* 连体分段的圆角：只圆组的外侧两角，首段左圆、末段右圆；只有一段时两侧都圆 */
+$vp-radio-button-radius: 4px;
+
+.vp-radio--button {
+	justify-content: center;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-radio-border, #{$vp-border});
+	background-color: var(--vp-radio-bg, #{$vp-bg});
+	box-sizing: border-box;
+	/* 清掉常规形态为组内行距预留的下边距，换成负边距去合并相邻段的描边 */
+	margin-top: -1px;
+	margin-bottom: 0;
+	margin-left: -1px;
+	transition-property: background-color;
+	transition-duration: 180ms;
+	transition-timing-function: ease-out;
+}
+
+@each $size, $pad-y in $vp-radio-button-py {
+	.vp-radio--button--#{$size} {
+		padding-top: $pad-y;
+		padding-bottom: $pad-y;
+		padding-left: map-get($vp-radio-button-px, $size);
+		padding-right: map-get($vp-radio-button-px, $size);
+	}
+}
+
+/* 选中段填主题色；禁用段由 --disabled 置灰。
+ * 各段自带的 1px 描边保留，在相邻段之间充当分隔线。 */
+.vp-radio--button--checked {
+	/* 选中只以背景色表达，不改描边色：描边保留作分段线。
+	 * 若同时把描边换成主题色，切换瞬间会先出现外框再填色，看起来闪一下 */
+	background-color: var(--vp-radio-primary, #{$vp-color-primary});
+}
+
+/* 禁用态：底色与描边同时置灰，排在选中填色之后以覆盖它 */
+.vp-radio--button--disabled {
+	border-color: var(--vp-radio-disabled-border, #{$vp-border-lighter});
+	background-color: var(--vp-radio-disabled-bg, #{$vp-fill});
+}
+
+/* 首段：圆在左侧两角（独立使用时首末同时命中，四个角都圆） */
+.vp-radio--button--first {
+	border-top-left-radius: $vp-radio-button-radius;
+	border-bottom-left-radius: $vp-radio-button-radius;
+}
+
+/* 末段：圆在右侧两角 */
+.vp-radio--button--last {
+	border-top-right-radius: $vp-radio-button-radius;
+	border-bottom-right-radius: $vp-radio-button-radius;
+}
+
+/* 按钮组内被单项改回圆环的项：与紧邻的按钮分段拉开间距，避免圆环贴着分段描边。
+ * 纵向（默认）留上下间距，横向（--row）改留左右间距，与组容器方向一致。 */
+.vp-radio--button-gap-before {
+	margin-top: 8px;
+}
+
+.vp-radio--button-gap-after {
+	margin-bottom: 8px;
+}
+
+.vp-radio--button-gap-before.vp-radio--row {
+	margin-top: 0;
+	margin-left: 10px;
+}
+
+.vp-radio--button-gap-after.vp-radio--row {
+	margin-bottom: 0;
+	margin-right: 10px;
+}
+
+/* 按钮形态的文案：取消常规形态里与圆环之间的间距 */
+.vp-radio__label--button {
+	margin-left: 0;
+	margin-right: 0;
+}
+
+.vp-radio__label--button-checked {
+	color: var(--vp-radio-on-text, #{$vp-bg});
+}
+
+/* 「选中 + 禁用」同时命中：复合 class 特异性更高，文案以禁用色为准 */
+.vp-radio__label--button-checked.vp-radio__label--disabled {
+	color: var(--vp-radio-text-disabled, #{$vp-text-muted});
+}
+
+/* 按钮形态下插槽内容的包裹层，与文案保持同一基线 */
+.vp-radio__button-slot {
+	flex-direction: row;
+	align-items: center;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-radio__box {
+		border-color: var(--vp-radio-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-radio-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-radio__box--checked {
+		border-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-radio__box--disabled {
+		border-color: var(--vp-radio-disabled-border-dark, #{$vp-border-lighter-dark});
+		background-color: var(--vp-radio-disabled-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-radio__box--checked.vp-radio__box--disabled {
+		border-color: var(--vp-radio-disabled-border-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-radio__dot--checked {
+		background-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-radio__dot--disabled {
+		background-color: var(--vp-radio-disabled-border-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-radio__label {
+		color: var(--vp-radio-text-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-radio__label--disabled {
+		color: var(--vp-radio-text-disabled-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-radio--button {
+		border-color: var(--vp-radio-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-radio-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-radio--button--checked {
+		background-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-radio--button--disabled {
+		border-color: var(--vp-radio-disabled-border-dark, #{$vp-border-lighter-dark});
+		background-color: var(--vp-radio-disabled-bg-dark, #{$vp-fill-dark});
+	}
+
+	/* 选中态的文案压在浅色主题色上，深色模式跟着反成深色 */
+	.vp-radio__label--button-checked {
+		color: var(--vp-radio-on-text-dark, #{$vp-bg-dark});
+	}
+}

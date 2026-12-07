@@ -17,20 +17,20 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-cell title="单元格" value="内容值" is-link></vapor-cell>
+<vp-cell title="单元格" value="内容值" is-link></vp-cell>
 ```
 
 ## 自定义标题与内容
 
 ```html
-<vapor-cell title="标题" value="内容值" is-link>
+<vp-cell title="标题" value="内容值" is-link>
 	<template #title>
 		<text>自定义标题</text>
 	</template>
 	<template #value>
 		<text>自定义内容</text>
 	</template>
-</vapor-cell>
+</vp-cell>
 ```
 
 ## 属性
@@ -62,4 +62,4 @@ pageClass: has-phone-preview
 - `label`（说明文字，作用域 props：`label`）
 - `value`（内容值，作用域 props：`value`）
 
-右侧箭头默认色取 `$vapor-text-secondary`（对白 4.96:1），可用 `--vapor-cell-arrow-color` 覆盖。
+右侧箭头默认色取 `$vp-text-secondary`（对白 4.96:1），可用 `--vp-cell-arrow-color` 覆盖。

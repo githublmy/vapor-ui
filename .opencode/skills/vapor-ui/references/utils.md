@@ -13,7 +13,7 @@ import { vaporDate, debounce, throttle, createId, createPersistedState } from '@
 链式日期工具，不传参数取当前时间。
 
 ```ts
-vaporDate(input?: number | string | Date | null): VaporDate
+vaporDate(input?: number | string | Date | null): VpDate
 ```
 
 入参：毫秒时间戳、10 位秒级时间戳、日期字符串（`YYYY-MM-DD` / `YYYY/MM/DD`，可带 `HH:mm[:ss[.SSS]]`，日期与时间用空格或 `T`）、`Date`。纯数字字符串少于 10 位视为非法。未传取当前时间，显式 `null` 非法。

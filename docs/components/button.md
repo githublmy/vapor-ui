@@ -17,21 +17,21 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-button type="primary">按钮</vapor-button>
-<vapor-button type="success">按钮</vapor-button>
-<vapor-button type="warning">按钮</vapor-button>
-<vapor-button type="danger">按钮</vapor-button>
-<vapor-button type="info">按钮</vapor-button>
+<vp-button type="primary">按钮</vp-button>
+<vp-button type="success">按钮</vp-button>
+<vp-button type="warning">按钮</vp-button>
+<vp-button type="danger">按钮</vp-button>
+<vp-button type="info">按钮</vp-button>
 ```
 
 ## 带图标
 
-图标取 `vapor-icon` 的图标名，配图配色自动跟随按钮变体：`plain` / `dashed` / `text` / `soft` 变体用类型色（与文字同色），`solid` 变体用「压在品牌色块上的前景色」。
+图标取 `vp-icon` 的图标名，配图配色自动跟随按钮变体：`plain` / `dashed` / `text` / `soft` 变体用类型色（与文字同色），`solid` 变体用「压在品牌色块上的前景色」。
 
 ```html
-<vapor-button icon="search">搜索</vapor-button>
-<vapor-button icon="delete" type="danger" variant="soft">删除</vapor-button>
-<vapor-button icon="bell" :icon-size="24">自定义尺寸</vapor-button>
+<vp-button icon="search">搜索</vp-button>
+<vp-button icon="delete" type="danger" variant="soft">删除</vp-button>
+<vp-button icon="bell" :icon-size="24">自定义尺寸</vp-button>
 ```
 
 图标尺寸默认跟随按钮字号档位，但比同档文字大一档（mini 14 / small 15 / medium 19 / large 22）。需要另定时用 `iconSize`。
@@ -39,11 +39,11 @@ pageClass: has-phone-preview
 ## 变体
 
 ```html
-<vapor-button variant="solid">实心</vapor-button>
-<vapor-button variant="plain">朴素</vapor-button>
-<vapor-button variant="dashed">虚线</vapor-button>
-<vapor-button variant="soft">柔和</vapor-button>
-<vapor-button variant="text">文字</vapor-button>
+<vp-button variant="solid">实心</vp-button>
+<vp-button variant="plain">朴素</vp-button>
+<vp-button variant="dashed">虚线</vp-button>
+<vp-button variant="soft">柔和</vp-button>
+<vp-button variant="text">文字</vp-button>
 ```
 
 ## 属性
@@ -58,7 +58,7 @@ pageClass: has-phone-preview
 | `block` | `boolean` | `false` | 是否宽度撑满父容器 |
 | `disabled` | `boolean` | `false` | 是否禁用（不触发 `click`，无点击态） |
 | `loading` | `boolean` | `false` | 是否展示加载态（不触发 `click`） |
-| `icon` | `string` | `''` | 按钮图标名，取值为 `vapor-icon` 的图标名；加载态下不显示 |
+| `icon` | `string` | `''` | 按钮图标名，取值为 `vp-icon` 的图标名；加载态下不显示 |
 | `iconSize` | `number \| string` | `''` | 图标尺寸，留空跟随按钮字号档位；数字按 px，带单位原样透传 |
 | `customClass` | `string` | `''` | 根节点附加样式类 |
 | `hover` | `boolean` | `true` | 是否展示点击按压态反馈 |
@@ -76,4 +76,4 @@ pageClass: has-phone-preview
 
 ## 覆盖配色
 
-`customClass` 覆盖背景/文字配色的注意点：组件的变体配色由复合类（如 `.vapor-button--solid.vapor-button--primary`）控制，CSS 权重高于单个自定义类，直接在自定义类里写 `background-color` 会被压过。蒸汽模式禁用后代选择器，也无法靠 `.parent .custom` 提权重。改背景/文字色请覆盖对应主题变量（如 `--vapor-button-primary-bg`），见[主题定制](/guide/theming)。
+`customClass` 覆盖背景/文字配色的注意点：组件的变体配色由复合类（如 `.vp-button--solid.vp-button--primary`）控制，CSS 权重高于单个自定义类，直接在自定义类里写 `background-color` 会被压过。蒸汽模式禁用后代选择器，也无法靠 `.parent .custom` 提权重。改背景/文字色请覆盖对应主题变量（如 `--vp-button-primary-bg`），见[主题定制](/guide/theming)。

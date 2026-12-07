@@ -3,10 +3,10 @@
 axios 形态的 `uni.request` 封装，适配 uni-app x（蒸汽 / VDOM）与 uni-app Vue3。
 
 ```ts
-import { createVaporRequest, isVaporRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest, isVpRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
 ```
 
-`vaporRequest` 是默认实例；业务里用 `createVaporRequest(config)` 自建实例。也可从 `@/uni_modules/vapor-ui/utils/request` 导入。
+`vaporRequest` 是默认实例；业务里用 `createVpRequest(config)` 自建实例。也可从 `@/uni_modules/vapor-ui/utils/request` 导入。
 
 ## 调用
 
@@ -19,7 +19,7 @@ import { createVaporRequest, isVaporRequestError, isAbortError, createAbortSourc
 | `interceptors.request` / `.response` | `use()` 返回 id，`eject(id)`、`clear()` |
 
 ```ts
-const http = createVaporRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
+const http = createVpRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
 
 await http.get<User>('/user', { params: { id: 1 } })
 await http.post('/login', { username: 'a', password: 'b' })
@@ -49,17 +49,17 @@ await http({ method: 'get', url: '/user', params: { id: 1 } })
 
 成功：`{ data, status, statusText, headers, cookies, config }`，`data` 已应用 `transformResponse`。
 
-失败 `reject` 一个 `VaporRequestError`：`message` / `code` / `status` / `response` / `config` / `cause`。`code` 为官方 `errCode`，或 `ERR_ABORTED` / `INVALID_URL` / `TRANSFORM_REQUEST_FAILED` / `TRANSFORM_RESPONSE_FAILED` / `REQUEST_INIT_FAILED` / `HTTP_STATUS_xxx`。
+失败 `reject` 一个 `VpRequestError`：`message` / `code` / `status` / `response` / `config` / `cause`。`code` 为官方 `errCode`，或 `ERR_ABORTED` / `INVALID_URL` / `TRANSFORM_REQUEST_FAILED` / `TRANSFORM_RESPONSE_FAILED` / `REQUEST_INIT_FAILED` / `HTTP_STATUS_xxx`。
 
 ```ts
 try {
 	await http.post('/login', payload)
 } catch (error : any) {
-	if (isVaporRequestError(error)) console.log(error.code, error.status, error.message)
+	if (isVpRequestError(error)) console.log(error.code, error.status, error.message)
 }
 ```
 
-错误对象不继承 `Error`，不要用 `instanceof`，用 `isVaporRequestError()`。
+错误对象不继承 `Error`，不要用 `instanceof`，用 `isVpRequestError()`。
 
 ## 拦截器
 
@@ -79,14 +79,14 @@ http.interceptors.response.use(
 		const body = response.data as { code : number, message : string, data : any } | null
 		if (body != null && typeof body == 'object' && 'code' in body) {
 			if (body.code != 0) {
-				return Promise.reject(new VaporRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
+				return Promise.reject(new VpRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
 			}
 			response.data = body.data
 		}
 		return response
 	},
 	(error) => {
-		if (isVaporRequestError(error) && error.status == 401) {
+		if (isVpRequestError(error) && error.status == 401) {
 			uni.removeStorageSync('token')
 			uni.reLaunch({ url: '/pages/login/login' })
 		}
@@ -117,8 +117,8 @@ if (isAbortError(error)) { /* 已中断 */ }
 
 ```ts
 // 一个后端一个实例，defaults 与拦截器互相独立
-const api = createVaporRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
-const cdn = createVaporRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
+const api = createVpRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
+const cdn = createVpRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
 
 // 运行时换域名：改 defaults 立即生效；vaporRequest 是单例，改它会影响全项目
 api.defaults.baseURL = 'https://api-test.example.com'
@@ -130,7 +130,7 @@ await api.get('/user', { baseURL: 'https://api-backup.example.com' })
 await api.get('/report', { timeout: 60000 })
 ```
 
-优先级：库默认 → `createVaporRequest` 配置 → 实例 `create` / 运行时 `defaults` → 单次 config。`headers` 是**合并**（同名覆盖、其余保留），`transform*` 传数组是**整组替换**，`timeout` / `baseURL` / `dataType` 等是单值覆盖。`instance.create()` 复用当前 defaults，但**不继承拦截器**。
+优先级：库默认 → `createVpRequest` 配置 → 实例 `create` / 运行时 `defaults` → 单次 config。`headers` 是**合并**（同名覆盖、其余保留），`transform*` 传数组是**整组替换**，`timeout` / `baseURL` / `dataType` 等是单值覆盖。`instance.create()` 复用当前 defaults，但**不继承拦截器**。
 
 ## 业务封装（推荐）
 
@@ -138,17 +138,17 @@ await api.get('/report', { timeout: 60000 })
 
 ```ts
 // utils/http.ts
-export const http = createVaporRequest({ baseURL, timeout: 15000 })
+export const http = createVpRequest({ baseURL, timeout: 15000 })
 http.interceptors.request.use(/* 注入 token */)
 http.interceptors.response.use(/* 拆业务包 + 401 */)
 
-export function request<T = any>(config : VaporRequestConfig) : Promise<T> {
-	return http.request<T>(config).then((res : VaporResponse<T>) : T => res.data)
+export function request<T = any>(config : VpRequestConfig) : Promise<T> {
+	return http.request<T>(config).then((res : VpResponse<T>) : T => res.data)
 }
 
-export function requestWithAbort<T = any>(config : VaporRequestConfig) : ApiPromise<T> {
+export function requestWithAbort<T = any>(config : VpRequestConfig) : ApiPromise<T> {
 	const task = http.request<T>(config)
-	const promise : any = task.then((res : VaporResponse<T>) : T => res.data)
+	const promise : any = task.then((res : VpResponse<T>) : T => res.data)
 	promise.abort = (reason? : string) : void => task.abort(reason)
 	promise.getTask = () : any => task.getTask()
 	return promise as ApiPromise<T>
@@ -162,7 +162,7 @@ export function getUser(id : number) {
 }
 ```
 
-JS 版把泛型与类型标注去掉即可，其余写法相同；`isAbortError` / `isVaporRequestError` 同样适用。
+JS 版把泛型与类型标注去掉即可，其余写法相同；`isAbortError` / `isVpRequestError` 同样适用。
 
 ## 常见错误
 
@@ -170,9 +170,9 @@ JS 版把泛型与类型标注去掉即可，其余写法相同；`isAbortError`
 | --- | --- |
 | GET 用 `data` 传参 | 用 `params`（官方会把 `data` 拼进 query，格式还不同） |
 | DELETE / 204 用默认 `dataType` | 显式 `dataType: 'text'`，否则 App 端 100001 |
-| `instanceof VaporRequestError` | `isVaporRequestError(error)` / `isAbortError(error)` |
+| `instanceof VpRequestError` | `isVpRequestError(error)` / `isAbortError(error)` |
 | 在 config 里塞 `loading` / `retry` 等自定义字段 | 运行时可用，但 TS 类型报错；放到封装函数的第二个参数 |
 | 传 `enableHttp2` / `redirect` 等「原生字段」 | 官方 `RequestOptions` 没有，传了无效；封装也不提供 `native` |
 | 以为 `create()` 继承拦截器 | 需在新实例上重新注册 |
-| 用 `throw new VaporRequestError(...)` | `return Promise.reject(error)` |
+| 用 `throw new VpRequestError(...)` | `return Promise.reject(error)` |
 | 开启了 `enableChunked` 但没设 `responseType` | 同时设 `responseType: 'arraybuffer'`，否则最终响应体按 `dataType` 解析会失败 |

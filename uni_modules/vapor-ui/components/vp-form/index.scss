@@ -1,0 +1,11 @@
+/**
+ * vp-form 样式
+ * 说明：表单容器只负责纵向排列与宽度，字段的标签 / 错误样式由 vp-form-item 负责。
+ * 蒸汽模式仅支持 class 选择器，不使用后代选择器。
+ */
+@import '../../theme.scss';
+
+.vp-form {
+	width: 100%;
+	flex-direction: column;
+}

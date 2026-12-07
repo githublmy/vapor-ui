@@ -1,0 +1,376 @@
+<template>
+	<view class="vp-textarea" :class="rootClass" :style="borderStyle">
+		<!--
+			多行输入框：蒸汽模式下为内置原生组件，App 端属 uni-form 模块，
+			自定义调试基座需包含该模块（否则运行时报「uni-form 模块不存在」）。
+			样式隔离 2.0 下组件自身样式可作用于内部节点，但父页面样式不生效。
+		-->
+		<textarea
+			ref="textareaRef"
+			class="vp-textarea__field"
+			:class="fieldClass"
+			:style="fieldStyle"
+			:value="props.modelValue"
+			:placeholder="props.placeholder"
+			placeholder-class="vp-textarea--placeholder"
+			:disabled="isDisabled"
+			:maxlength="props.maxlength"
+			:focus="props.focus"
+			:auto-height="props.autoHeight"
+			:confirm-type="props.confirmType"
+			:cursor-color="props.cursorColor"
+			:cursor-spacing="props.cursorSpacing"
+			:adjust-position="props.adjustPosition"
+			@input="onInput"
+			@focus="onFocus"
+			@blur="onBlur"
+			@confirm="onConfirm"
+			@linechange="onLinechange"
+			@keyboardheightchange="onKeyboardheightchange"
+		/>
+
+		<!-- 字数统计：maxlength > 0 时显示「当前/上限」，否则只显示当前字数 -->
+		<text class="vp-textarea__count" :class="countClass" v-if="showCount">{{ countText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-textarea 多行文本域
+	 * @description 多行输入框，支持字数统计、长度限制、自动增高、禁用 / 只读、三种外观与四档尺寸
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 *
+	 * 实现要点：
+	 * 1. 多行输入基于内置 textarea，App 端属 uni-form 模块（同 input）。
+	 * 2. 计数由 modelValue 长度驱动，不监听键盘事件，粘贴 / 清空 / 程序化赋值都能覆盖。
+	 * 3. 高度交给样式类 + 内联 style：固定高度用 height；auto-height 时用 min-height / max-height，
+	 *    --auto 类把 height 重置为 auto，让内容撑开。
+	 */
+
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { VAPOR_FORM_FIELD_KEY, VpFormFieldContext } from '../../utils/form'
+
+	/** 键盘右下角按钮文案 */
+	type VpTextareaConfirmType = 'return' | 'send' | 'search' | 'next' | 'go' | 'done'
+	/** 尺寸档 */
+	type VpTextareaSize = 'mini' | 'small' | 'medium' | 'large'
+	/** 外观样式 */
+	type VpTextareaVariant = 'outlined' | 'filled' | 'underline'
+
+	type Props = {
+		/**
+		 * @description 绑定值，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 占位文案
+		 * @default ""
+		 */
+		placeholder? : string
+		/**
+		 * @description 最大输入长度，-1 表示不限制；0 和正数为合法值，非法值不限制
+		 * @default -1
+		 */
+		maxlength? : number
+		/**
+		 * @description 是否显示字数统计（maxlength > 0 时显示「当前/上限」，否则只显示当前字数）
+		 * @default false
+		 */
+		showCount? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读：不可编辑，外观保持正常（与 disabled 的区别是不置灰）；内置 textarea 无 readonly 属性，用 disabled 实现
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否自动聚焦
+		 * @default false
+		 */
+		focus? : boolean
+		/**
+		 * @description 是否自动增高，设置后 height 不生效，由内容撑开；用 minHeight / maxHeight 控制范围
+		 * @default false
+		 */
+		autoHeight? : boolean
+		/**
+		 * @description 固定高度（非自动增高时生效）：数字按 px 处理，带单位的字符串原样透传；0 表示按 size 档位默认高度（约 3 行）
+		 * @default 0
+		 */
+		height? : number | string
+		/**
+		 * @description 自动增高时的最小高度：数字按 px 处理，带单位的字符串原样透传；0 表示按 size 档位默认（约 2 行）
+		 * @default 0
+		 */
+		minHeight? : number | string
+		/**
+		 * @description 自动增高时的最大高度：数字按 px 处理，带单位的字符串原样透传；0 表示不限制
+		 * @default 0
+		 */
+		maxHeight? : number | string
+		/**
+		 * @description 键盘右下角按钮文案，可选 return / send / search / next / go / done
+		 * @default "return"
+		 */
+		confirmType? : VpTextareaConfirmType
+		/**
+		 * @description 光标颜色，留空使用系统默认
+		 * @default ""
+		 */
+		cursorColor? : string
+		/**
+		 * @description 光标与键盘的距离，单位 px
+		 * @default 0
+		 */
+		cursorSpacing? : number
+		/**
+		 * @description 软键盘弹出时是否自动上推页面
+		 * @default true
+		 */
+		adjustPosition? : boolean
+		/**
+		 * @description 尺寸档，可选 mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : VpTextareaSize
+		/**
+		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）
+		 * @default "outlined"
+		 */
+		variant? : VpTextareaVariant
+		/**
+		 * @description 常态边框颜色（下划线变体为底边颜色），留空使用组件库默认边框色；聚焦时不换色
+		 * @default ""
+		 */
+		themeColor? : string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 输入框样式类
+		 * @default ""
+		 */
+		customInputClass? : string.ClassString
+		/**
+		 * @description 字数统计样式类
+		 * @default ""
+		 */
+		customCountClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		placeholder: '',
+		maxlength: -1,
+		showCount: false,
+		disabled: false,
+		readonly: false,
+		focus: false,
+		autoHeight: false,
+		height: 0,
+		minHeight: 0,
+		maxHeight: 0,
+		confirmType: 'return',
+		cursorColor: '',
+		cursorSpacing: 0,
+		adjustPosition: true,
+		size: 'medium',
+		variant: 'outlined',
+		themeColor: '',
+		customClass: '',
+		customInputClass: '',
+		customCountClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: string]
+		/** 输入时触发 */
+		input: [event: UniInputEvent]
+		/** 获得焦点时触发 */
+		focus: [event: UniTextareaFocusEvent]
+		/** 失去焦点时触发 */
+		blur: [event: UniTextareaBlurEvent]
+		/** 点击键盘确认按钮时触发 */
+		confirm: [event: UniInputConfirmEvent]
+		/** 输入框行数变化时触发 */
+		linechange: [event: UniTextareaLineChangeEvent]
+		/** 键盘高度变化时触发 */
+		keyboardheightchange: [event: UniInputKeyboardHeightChangeEvent]
+		/** 值变化（与 update:modelValue 同步派发，供不使用 v-model 的场景监听） */
+		change: [value: string]
+	}>()
+
+	defineOptions({
+		name: 'VpTextarea',
+		externalClasses: ['custom-class', 'custom-input-class', 'custom-count-class']
+	})
+
+	const textareaRef = ref<UniTextareaElement | null>(null)
+
+	/** 所属表单项：放在 vp-form-item 内时自动接上失焦校验 */
+	const formField = inject<VpFormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	/** 原生输入框是否处于不可编辑状态（内置 textarea 无 readonly 属性，用 disabled 实现） */
+	const isDisabled = computed<boolean>(() => {
+		return props.disabled || props.readonly
+	})
+
+	/* ---------------- 字数统计 ---------------- */
+
+	/** 当前输入长度 */
+	const currentLength = computed<number>(() => {
+		return props.modelValue.length
+	})
+
+	/** 是否超出上限（程序化赋值可能绕过原生 maxlength，超限时计数字标红） */
+	const isOver = computed<boolean>(() => {
+		return props.maxlength > 0 && currentLength.value > props.maxlength
+	})
+
+	/** 计数文案：有上限显示「当前/上限」，无上限只显示当前字数 */
+	const countText = computed<string>(() => {
+		if (props.maxlength > 0) {
+			return currentLength.value + '/' + props.maxlength
+		}
+		return String(currentLength.value)
+	})
+
+	const countClass = computed<string>(() => {
+		const classes: string[] = []
+		if (isOver.value) {
+			classes.push('vp-textarea__count--over')
+		}
+		return joinClasses(classes, props.customCountClass)
+	})
+
+	/* ---------------- 样式类 ---------------- */
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = ['vp-textarea--' + props.variant, 'vp-textarea--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-textarea--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-textarea--readonly')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const fieldClass = computed<string>(() => {
+		const classes: string[] = ['vp-textarea__field--' + props.size]
+		if (props.autoHeight) {
+			// 自动增高：用 --auto 类把固定 height 重置为 auto，由 min-height 控制初始高度
+			classes.push('vp-textarea__field--auto')
+		}
+		if (props.disabled) {
+			classes.push('vp-textarea__field--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-textarea__field--readonly')
+		}
+		return joinClasses(classes, props.customInputClass)
+	})
+
+	/**
+	 * 显式高度通过内联 style 覆盖样式类：
+	 * 自动增高时只用 min-height / max-height；固定高度时用 height。
+	 * 未显式指定时完全交给样式类的尺寸档默认值。
+	 */
+	const fieldStyle = computed(() => {
+		const style: any = {}
+		if (props.autoHeight) {
+			const minH = normalizeSize(props.minHeight)
+			const maxH = normalizeSize(props.maxHeight)
+			if (minH != '') {
+				style.minHeight = minH
+			}
+			if (maxH != '') {
+				style.maxHeight = maxH
+			}
+		} else {
+			const h = normalizeSize(props.height)
+			if (h != '') {
+				style.height = h
+			}
+		}
+		return style
+	})
+
+	/** 常态边框色：内联覆盖，避免依赖 CSS 变量注入 */
+	const borderStyle = computed(() => {
+		if (props.themeColor == '') {
+			return {}
+		}
+		if (props.variant == 'underline') {
+			return { borderBottomColor: props.themeColor }
+		}
+		return { borderColor: props.themeColor }
+	})
+
+	/* ---------------- 事件 ---------------- */
+
+	function onInput(event: UniInputEvent) {
+		emit('update:modelValue', event.detail.value)
+		emit('change', event.detail.value)
+		emit('input', event)
+	}
+
+	function onFocus(event: UniTextareaFocusEvent) {
+		emit('focus', event)
+	}
+
+	function onBlur(event: UniTextareaBlurEvent) {
+		emit('blur', event)
+		// 失焦时把最新值交给表单项，按 blur 触发时机校验
+		if (formField != null) {
+			formField.onFieldBlur(event.detail.value)
+		}
+	}
+
+	function onConfirm(event: UniInputConfirmEvent) {
+		emit('confirm', event)
+	}
+
+	function onLinechange(event: UniTextareaLineChangeEvent) {
+		emit('linechange', event)
+	}
+
+	function onKeyboardheightchange(event: UniInputKeyboardHeightChangeEvent) {
+		emit('keyboardheightchange', event)
+	}
+
+	/* ---------------- 对外方法 ---------------- */
+
+	/** 获取焦点 */
+	function focus() {
+		textareaRef.value?.focus()
+	}
+
+	/** 失去焦点 */
+	function blur() {
+		textareaRef.value?.blur()
+	}
+
+	defineExpose({
+		focus,
+		blur
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

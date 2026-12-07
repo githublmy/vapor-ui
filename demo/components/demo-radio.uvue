@@ -3,11 +3,11 @@
 		<text class="db-radio-title">基础用法（radio-group + v-model）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="groupValue">
-				<vapor-radio value="daily" label="日报" />
-				<vapor-radio value="weekly" label="周报" />
-				<vapor-radio value="monthly" label="月报" />
-			</vapor-radio-group>
+			<vp-radio-group v-model="groupValue">
+				<vp-radio value="daily" label="日报" />
+				<vp-radio value="weekly" label="周报" />
+				<vp-radio value="monthly" label="月报" />
+			</vp-radio-group>
 		</view>
 
 		<text class="db-radio-info">当前值：{{ groupValue || '（空）' }}</text>
@@ -15,50 +15,50 @@
 		<text class="db-radio-title">横向排列（direction="row"）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="rowValue" direction="row">
-				<vapor-radio custom-class="db-radio-item" value="0" label="女" />
-				<vapor-radio custom-class="db-radio-item" value="1" label="男" />
-				<vapor-radio value="2" label="保密" />
-			</vapor-radio-group>
+			<vp-radio-group v-model="rowValue" direction="row">
+				<vp-radio custom-class="db-radio-item" value="0" label="女" />
+				<vp-radio custom-class="db-radio-item" value="1" label="男" />
+				<vp-radio value="2" label="保密" />
+			</vp-radio-group>
 		</view>
 
 		<text class="db-radio-title">按钮形态（组级 type="button"，连体分段）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="buttonValue" direction="row" type="button">
-				<vapor-radio value="daily" label="日报" />
-				<vapor-radio value="weekly" label="周报" />
-				<vapor-radio value="monthly" label="月报" />
-			</vapor-radio-group>
+			<vp-radio-group v-model="buttonValue" direction="row" type="button">
+				<vp-radio value="daily" label="日报" />
+				<vp-radio value="weekly" label="周报" />
+				<vp-radio value="monthly" label="月报" />
+			</vp-radio-group>
 		</view>
 
 		<text class="db-radio-info">当前值：{{ buttonValue || '（空）' }}</text>
 		<text class="db-radio-hint">组级 type 下发，组内单项自动跟随；首段左圆、末段右圆</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="buttonMixedValue" direction="row" type="button">
-				<vapor-radio value="a" label="保持按钮" />
-				<vapor-radio value="b" label="单项改回圆环" type="default" />
-			</vapor-radio-group>
+			<vp-radio-group v-model="buttonMixedValue" direction="row" type="button">
+				<vp-radio value="a" label="保持按钮" />
+				<vp-radio value="b" label="单项改回圆环" type="default" />
+			</vp-radio-group>
 		</view>
 
 		<text class="db-radio-hint">单项 type 优先：第二项自身设了 default，组上的 button 对它不生效</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="buttonDisabledValue" direction="row" type="button">
-				<vapor-radio value="on" label="进行中" />
-				<vapor-radio value="off" label="已停用" disabled />
-			</vapor-radio-group>
+			<vp-radio-group v-model="buttonDisabledValue" direction="row" type="button">
+				<vp-radio value="on" label="进行中" />
+				<vp-radio value="off" label="已停用" disabled />
+			</vp-radio-group>
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="singleButtonChecked" label="独立一段（四个角都圆）" type="button" />
+			<vp-radio v-model="singleButtonChecked" label="独立一段（四个角都圆）" type="button" />
 		</view>
 
 		<text class="db-radio-title">独立使用（不在组内，v-model 为 boolean）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="standaloneChecked" label="独立单选" />
+			<vp-radio v-model="standaloneChecked" label="独立单选" />
 		</view>
 
 		<text class="db-radio-info">当前状态：{{ standaloneChecked ? '已选中' : '未选中' }}</text>
@@ -66,54 +66,54 @@
 		<text class="db-radio-title">禁用</text>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="disabledValue">
-				<vapor-radio value="a" label="禁用未选" disabled />
-				<vapor-radio value="b" label="禁用已选" disabled />
-			</vapor-radio-group>
+			<vp-radio-group v-model="disabledValue">
+				<vp-radio value="a" label="禁用未选" disabled />
+				<vp-radio value="b" label="禁用已选" disabled />
+			</vp-radio-group>
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio-group v-model="groupDisabledValue" disabled>
-				<vapor-radio value="x" label="整组禁用（组级 disabled）" />
-				<vapor-radio value="y" label="整组禁用第二项" />
-			</vapor-radio-group>
+			<vp-radio-group v-model="groupDisabledValue" disabled>
+				<vp-radio value="x" label="整组禁用（组级 disabled）" />
+				<vp-radio value="y" label="整组禁用第二项" />
+			</vp-radio-group>
 		</view>
 
 		<text class="db-radio-title">尺寸（size）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="sizeChecked" label="mini" size="mini" />
+			<vp-radio v-model="sizeChecked" label="mini" size="mini" />
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="sizeChecked" label="small" size="small" />
+			<vp-radio v-model="sizeChecked" label="small" size="small" />
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="sizeChecked" label="medium（默认）" size="medium" />
+			<vp-radio v-model="sizeChecked" label="medium（默认）" size="medium" />
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="sizeChecked" label="large" size="large" />
+			<vp-radio v-model="sizeChecked" label="large" size="large" />
 		</view>
 
 		<text class="db-radio-title">自定义颜色与样式类</text>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="themeChecked" label="自定义选中色" theme-color="#19be6b" />
+			<vp-radio v-model="themeChecked" label="自定义选中色" theme-color="#19be6b" />
 		</view>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="customChecked" label="外部样式类定制圆环"
+			<vp-radio v-model="customChecked" label="外部样式类定制圆环"
 				custom-box-class="db-radio-custom-box" />
 		</view>
 
 		<text class="db-radio-title">默认插槽（自定义内容）</text>
 
 		<view class="db-radio-block">
-			<vapor-radio v-model="slotChecked">
+			<vp-radio v-model="slotChecked">
 				<text class="db-radio-slot-text">插槽内容可放任意节点</text>
-			</vapor-radio>
+			</vp-radio>
 		</view>
 	</view>
 </template>

@@ -17,11 +17,11 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-tag type="primary">标签</vapor-tag>
-<vapor-tag type="success">已完成</vapor-tag>
-<vapor-tag type="warning">待处理</vapor-tag>
-<vapor-tag type="danger">已驳回</vapor-tag>
-<vapor-tag type="info">草稿</vapor-tag>
+<vp-tag type="primary">标签</vp-tag>
+<vp-tag type="success">已完成</vp-tag>
+<vp-tag type="warning">待处理</vp-tag>
+<vp-tag type="danger">已驳回</vp-tag>
+<vp-tag type="info">草稿</vp-tag>
 ```
 
 ## 实心风格
@@ -29,7 +29,7 @@ pageClass: has-phone-preview
 `plain` 为 `true`（默认）时是浅底彩字的朴素风格，设为 `false` 切换为实心填充风格：
 
 ```html
-<vapor-tag type="primary" :plain="false">实心标签</vapor-tag>
+<vp-tag type="primary" :plain="false">实心标签</vp-tag>
 ```
 
 ## 属性

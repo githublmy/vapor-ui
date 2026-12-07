@@ -2,31 +2,31 @@
 
 ## 1.0.14 (2026-12-07)
 
-新增 `vapor-input` 原生能力透传，并修复选择类组件的内存泄漏与按钮形态问题：
+新增 `vp-input` 原生能力透传，并修复选择类组件的内存泄漏与按钮形态问题：
 
-- **`vapor-input` 原生属性透传**：补齐 `name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed` 与 `safePassword*` 系列；`type` 增加 `none`（聚焦不弹键盘）与 `safe-password`（安全键盘）。`placeholder-class` / `selection-class` 同时加入 externalClasses，可在页面样式中定制。
-- **`vapor-input` 新增 `keyboardheightchange` 事件**：`event.detail = { height, duration }`，与 `vapor-textarea` 对齐；`change` 仍保持「每次输入触发」语义，与原生失焦触发的 `change` 不同。
-- **组内单项登记泄漏**：`vapor-checkbox` / `vapor-radio` 动态增删（`v-if` / 列表渲染）时，组内登记表与数量变化回调只增不减，造成内存驻留，且末段判断会停在已卸载的项上。现在 `onCountChanged()` 返回退订函数，并新增 `untrack()` 注销单项，两个组件在卸载时完成退订与注销。
+- **`vp-input` 原生属性透传**：补齐 `name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed` 与 `safePassword*` 系列；`type` 增加 `none`（聚焦不弹键盘）与 `safe-password`（安全键盘）。`placeholder-class` / `selection-class` 同时加入 externalClasses，可在页面样式中定制。
+- **`vp-input` 新增 `keyboardheightchange` 事件**：`event.detail = { height, duration }`，与 `vp-textarea` 对齐；`change` 仍保持「每次输入触发」语义，与原生失焦触发的 `change` 不同。
+- **组内单项登记泄漏**：`vp-checkbox` / `vp-radio` 动态增删（`v-if` / 列表渲染）时，组内登记表与数量变化回调只增不减，造成内存驻留，且末段判断会停在已卸载的项上。现在 `onCountChanged()` 返回退订函数，并新增 `untrack()` 注销单项，两个组件在卸载时完成退订与注销。
 - **radio 按钮形态混合项错乱**：组设 `type="button"`、单项设 `type="default"` 时，首末段按「全部登记项的序号」计算，圆环项既渲染成圆环又被当作轨道中的一段，相邻按钮拖着半截方形边缘。首末段改为按「紧邻的分段」判断，圆环项会把两侧按钮隔断成各自独立的首末段；按钮组内的圆环项补充与相邻分段的间距（横向留左右、纵向留上下）。
-- **组级按钮形态不再垫轨道**：`vapor-radio-group` 的按钮形态去掉组容器垫底的浅色轨道，分段各自保留自带底色与描边，只有选中段填主题色。
-- **冗余清理**：删除 `vapor-checkbox` / `vapor-radio` 中未被样式消费的 `--vapor-*-primary-text` 内联变量、`vapor-cell` 空壳的根节点 class 计算，以及组通信中已无调用方的 `count()`；`vapor-switch` 文案 class 改用统一的 `joinClasses` 合并。
+- **组级按钮形态不再垫轨道**：`vp-radio-group` 的按钮形态去掉组容器垫底的浅色轨道，分段各自保留自带底色与描边，只有选中段填主题色。
+- **冗余清理**：删除 `vp-checkbox` / `vp-radio` 中未被样式消费的 `--vp-*-primary-text` 内联变量、`vp-cell` 空壳的根节点 class 计算，以及组通信中已无调用方的 `count()`；`vp-switch` 文案 class 改用统一的 `joinClasses` 合并。
 
 ## 1.0.13 (2026-12-07)
 
 新增 axios 风格网络请求模块 `utils/request/`：
 
-- 支持多实例：`createVaporRequest()` 派生独立实例（默认导出 `vaporRequest`），各自维护 `baseURL` / 超时 / 默认请求头与拦截器。
+- 支持多实例：`createVpRequest()` 派生独立实例（默认导出 `vaporRequest`），各自维护 `baseURL` / 超时 / 默认请求头与拦截器。
 - 请求与响应拦截器：`interceptors.request.use()` / `interceptors.response.use()`，按注册顺序组成链，可统一注入 token、改写返回值或处理错误。
 - 支持 `baseURL` / `params`（自动拼接到 query）/ `transformRequest` / `transformResponse` / `validateStatus`（默认仅 2xx 视为成功）。
 - `uni.request` Promise 化，调用形态同时支持 `http.get('/user', { params })` 与 `http({ method, url, data })`；请求头统一用 `headers`，官方字段名 `header` 作为别名兼容。
-- 失败统一为 `VaporRequestError`（含 `status` / `code` / `config` / `response` / `cause`），可用 `isVaporRequestError()` 判定。
+- 失败统一为 `VpRequestError`（含 `status` / `code` / `config` / `response` / `cause`），可用 `isVpRequestError()` 判定。
 - 支持 `abort()` 中断进行中的请求与 `createAbortSource()` 令牌中断；中断令牌以 id 判等而非比较闭包，并支持退订，避免回调累积。
 
 ## 1.0.12 (2026-12-06)
 
 修复表单项必填星号的可读性：
 
-- `vapor-form-item` 必填 `*` 的颜色由亮红 `#fa3534` 调整为错误文案同色 `#d0271f`，浅色页面上的文字对比度由 3.52:1 提升到 4.95:1，达到 WCAG AA（4.5:1）；自定义 `--vapor-form-item-required-color` 仍可覆盖。
+- `vp-form-item` 必填 `*` 的颜色由亮红 `#fa3534` 调整为错误文案同色 `#d0271f`，浅色页面上的文字对比度由 3.52:1 提升到 4.95:1，达到 WCAG AA（4.5:1）；自定义 `--vp-form-item-required-color` 仍可覆盖。
 
 ## 1.0.11 (2026-12-06)
 
@@ -44,22 +44,22 @@
 
 ## 1.0.9 (2026-12-06)
 
-新增 `vapor-form` 表单与 `vapor-form-item` 表单项：
+新增 `vp-form` 表单与 `vp-form-item` 表单项：
 
 - `v-model` 绑定整份表单数据，表单项通过 `prop` 对应字段路径，支持嵌套对象与数组下标路径（如 `profile.nickname`、`users[0].name`）。
 - 支持 `required`、`format` / `arrayType`、`range`、`pattern`、数值范围、长度范围、自定义表达式与校验函数，失败文案支持 `{label}` 等占位符。
 - 支持左标签 / 顶部标签布局、`label-width` / `label-align` / `border` / `show-arrow`，以及 `validate-trigger`（bind / blur / submit）与 `error-type`（message / border-bottom / toast / none，支持字符串或数组）。
 - 提供 `validate` / `validateField` / `clearValidate` / `resetFields` / `setRules` / `setValue` / `submit` 方法。
-- `vapor-input` / `vapor-textarea` 在表单项内失焦会自动触发 blur 校验；其余控件由表单项监听数据变化完成 bind 校验。
+- `vp-input` / `vp-textarea` 在表单项内失焦会自动触发 blur 校验；其余控件由表单项监听数据变化完成 bind 校验。
 
 ## 1.0.8 (2026-12-06)
 
 优化组件属性的代码提示：
 
-- `vapor-input` 的 `type` / `confirmType` / `size` / `variant`
-- `vapor-textarea` 的 `confirmType` / `size` / `variant`
-- `vapor-checkbox-group` / `vapor-radio-group` 的 `direction`，`vapor-radio-group` 的 `type`
-- `vapor-tree` 的 `selectableType`
+- `vp-input` 的 `type` / `confirmType` / `size` / `variant`
+- `vp-textarea` 的 `confirmType` / `size` / `variant`
+- `vp-checkbox-group` / `vp-radio-group` 的 `direction`，`vp-radio-group` 的 `type`
+- `vp-tree` 的 `selectableType`
 
 以上属性由普通字符串改为字面量联合类型，在 HBuilderX 中输入属性值时可直接提示可选值。
 
@@ -84,7 +84,7 @@
 | `throttle()` | 节流：支持 `leading` / `trailing` 与间隔配置，返回最后一次调用结果，并暴露 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度（1–128）与大小写，同一毫秒内连续生成也不重复 |
 
-修复 `vapor-checkbox-group` / `vapor-radio-group` 的值判等：改为先比较类型再比较值，`1` 与 `'1'`、`true` 与 `1` 不再被误判为同一项，与文档中的「按原始值比对」约定一致。
+修复 `vp-checkbox-group` / `vp-radio-group` 的值判等：改为先比较类型再比较值，`1` 与 `'1'`、`true` 与 `1` 不再被误判为同一项，与文档中的「按原始值比对」约定一致。
 
 ## 1.0.5 (2026-12-06)
 
@@ -92,11 +92,11 @@
 
 | 组件 | 说明 |
 | --- | --- |
-| `vapor-checkbox` | 多选框：方形 / 圆形两种形状、禁用 / 组级禁用、4 档尺寸、主题色定制与默认插槽 |
-| `vapor-checkbox-group` | 多选框组：收集组内多个复选框的值数组，`direction` / `wrap` 控制排列；值数组按模板书写顺序输出 |
-| `vapor-radio` | 单选框：组内单选单值、独立使用时 `v-model` 绑定 boolean、禁用 / 组级禁用、4 档尺寸，`type="button"` 支持按钮形态（连体分段、首末段圆角，形态可设在组上由单项跟随） |
-| `vapor-radio-group` | 单选框组：收集组内多个单选框的被选值，`direction` / `wrap` 控制排列 |
-| `vapor-switch` | 开关：两项状态切换、轨道内文案（`onText` / `offText`）、4 档尺寸、轨道与滑块颜色定制 |
+| `vp-checkbox` | 多选框：方形 / 圆形两种形状、禁用 / 组级禁用、4 档尺寸、主题色定制与默认插槽 |
+| `vp-checkbox-group` | 多选框组：收集组内多个复选框的值数组，`direction` / `wrap` 控制排列；值数组按模板书写顺序输出 |
+| `vp-radio` | 单选框：组内单选单值、独立使用时 `v-model` 绑定 boolean、禁用 / 组级禁用、4 档尺寸，`type="button"` 支持按钮形态（连体分段、首末段圆角，形态可设在组上由单项跟随） |
+| `vp-radio-group` | 单选框组：收集组内多个单选框的被选值，`direction` / `wrap` 控制排列 |
+| `vp-switch` | 开关：两项状态切换、轨道内文案（`onText` / `offText`）、4 档尺寸、轨道与滑块颜色定制 |
 
 行为约定（与 uni-app x 内置 `checkbox` / `checkbox-group` / `radio` / `radio-group` 源码对齐）：
 
@@ -107,7 +107,7 @@
 
 ## 1.0.4 (2026-12-05)
 
-- 新增 vapor-textarea 文本域：多行输入，支持字数统计（`showCount`，超出 `maxlength` 上限时标红）、长度限制（`maxlength`，`-1` 不限制）、自动增高（`autoHeight` + `minHeight` / `maxHeight`）、禁用 / 只读、3 种外观（描边 / 浅灰底 / 下划线）× 4 档尺寸，以及 `focus` / `blur` / `confirm` / `linechange` / `keyboardheightchange` 等事件与 `focus()` / `blur()` 组件方法。
+- 新增 vp-textarea 文本域：多行输入，支持字数统计（`showCount`，超出 `maxlength` 上限时标红）、长度限制（`maxlength`，`-1` 不限制）、自动增高（`autoHeight` + `minHeight` / `maxHeight`）、禁用 / 只读、3 种外观（描边 / 浅灰底 / 下划线）× 4 档尺寸，以及 `focus` / `blur` / `confirm` / `linechange` / `keyboardheightchange` 等事件与 `focus()` / `blur()` 组件方法。
 
 ## 1.0.3 (2026-12-05)
 
@@ -130,13 +130,13 @@
 
 | 组件 | 说明 |
 | --- | --- |
-| `vapor-button` | 按钮：5 档语义色 × 5 种变体（实心 / 朴素 / 虚线 / 柔和 / 文字）× 4 档尺寸，支持图标与自定义图标尺寸、胶囊圆角、宽度撑满、禁用、加载态与按压态反馈 |
-| `vapor-text` | 文本：5 档语义色 × 4 档字号，支持加粗、装饰线、自定义颜色、超行省略、文本选择，以及前缀 / 后缀文本 |
-| `vapor-tag` | 标签：5 档语义色，朴素（浅底彩字）与实心两种风格，支持胶囊圆角与 4 档尺寸 |
-| `vapor-card` | 卡片：标题、副标题、边框、阴影与点击态，提供页头 / 内容区 / 页尾三个插槽 |
-| `vapor-cell` | 单元格：标题、内容值、说明文字、跳转箭头与点击态，提供标题 / 说明 / 内容值三个具名插槽 |
-| `vapor-tree` | 树形视图：展开 / 收起、单选高亮、复选框多选与半选态、搜索定位、节点禁用、加载态与空态，基于 `list-view` 虚拟列表实现，大数据量下只渲染可见行 |
-| `vapor-input` | 输入框：左侧标签、前后缀文本与图标、密码明文切换、清除按钮、禁用 / 只读、聚焦态、3 种外观（描边 / 浅灰底 / 下划线）× 4 档尺寸、10 种输入类型 |
-| `vapor-icon` | 图标：内置 599 个 iconfont 字形，支持尺寸、6 档语义色、自定义颜色，以及压在品牌色块上的前景色 |
+| `vp-button` | 按钮：5 档语义色 × 5 种变体（实心 / 朴素 / 虚线 / 柔和 / 文字）× 4 档尺寸，支持图标与自定义图标尺寸、胶囊圆角、宽度撑满、禁用、加载态与按压态反馈 |
+| `vp-text` | 文本：5 档语义色 × 4 档字号，支持加粗、装饰线、自定义颜色、超行省略、文本选择，以及前缀 / 后缀文本 |
+| `vp-tag` | 标签：5 档语义色，朴素（浅底彩字）与实心两种风格，支持胶囊圆角与 4 档尺寸 |
+| `vp-card` | 卡片：标题、副标题、边框、阴影与点击态，提供页头 / 内容区 / 页尾三个插槽 |
+| `vp-cell` | 单元格：标题、内容值、说明文字、跳转箭头与点击态，提供标题 / 说明 / 内容值三个具名插槽 |
+| `vp-tree` | 树形视图：展开 / 收起、单选高亮、复选框多选与半选态、搜索定位、节点禁用、加载态与空态，基于 `list-view` 虚拟列表实现，大数据量下只渲染可见行 |
+| `vp-input` | 输入框：左侧标签、前后缀文本与图标、密码明文切换、清除按钮、禁用 / 只读、聚焦态、3 种外观（描边 / 浅灰底 / 下划线）× 4 档尺寸、10 种输入类型 |
+| `vp-icon` | 图标：内置 599 个 iconfont 字形，支持尺寸、6 档语义色、自定义颜色，以及压在品牌色块上的前景色 |
 
-组件库内的图标统一走 `vapor-icon`；配色与尺寸 token 来自 `theme.scss`，深色模式随系统主题切换。
+组件库内的图标统一走 `vp-icon`；配色与尺寸 token 来自 `theme.scss`，深色模式随系统主题切换。

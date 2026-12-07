@@ -38,6 +38,6 @@ export function isBinaryData(data : any) : boolean {
 }
 
 /** 判断是否为请求模块抛出的错误 */
-export function isVaporRequestError(error : any) : boolean {
-	return error != null && error.name == 'VaporRequestError'
+export function isVpRequestError(error : any) : boolean {
+	return error != null && error.name == 'VpRequestError'
 }

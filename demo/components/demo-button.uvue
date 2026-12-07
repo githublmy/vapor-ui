@@ -4,19 +4,19 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button type="primary">主要</vapor-button>
+				<vp-button type="primary">主要</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button type="success">成功</vapor-button>
+				<vp-button type="success">成功</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button type="info">信息</vapor-button>
+				<vp-button type="info">信息</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button type="warning">警告</vapor-button>
+				<vp-button type="warning">警告</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button type="danger">危险</vapor-button>
+				<vp-button type="danger">危险</vp-button>
 			</view>
 		</view>
 
@@ -24,19 +24,19 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button variant="solid">实心</vapor-button>
+				<vp-button variant="solid">实心</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="plain">朴素</vapor-button>
+				<vp-button variant="plain">朴素</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="dashed">虚线</vapor-button>
+				<vp-button variant="dashed">虚线</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="soft">柔和</vapor-button>
+				<vp-button variant="soft">柔和</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="text">文字</vapor-button>
+				<vp-button variant="text">文字</vp-button>
 			</view>
 		</view>
 
@@ -44,16 +44,16 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button icon="search">搜索</vapor-button>
+				<vp-button icon="search">搜索</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button icon="star" variant="plain">收藏</vapor-button>
+				<vp-button icon="star" variant="plain">收藏</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button icon="delete" type="danger" variant="soft">删除</vapor-button>
+				<vp-button icon="delete" type="danger" variant="soft">删除</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button icon="bell" :icon-size="24">自定义尺寸</vapor-button>
+				<vp-button icon="bell" :icon-size="24">自定义尺寸</vp-button>
 			</view>
 		</view>
 
@@ -61,16 +61,16 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button size="mini">mini</vapor-button>
+				<vp-button size="mini">mini</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button size="small">small</vapor-button>
+				<vp-button size="small">small</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button size="medium">medium</vapor-button>
+				<vp-button size="medium">medium</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button size="large">large</vapor-button>
+				<vp-button size="large">large</vp-button>
 			</view>
 		</view>
 
@@ -78,28 +78,28 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button round>胶囊按钮</vapor-button>
+				<vp-button round>胶囊按钮</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="soft" round>柔和胶囊</vapor-button>
+				<vp-button variant="soft" round>柔和胶囊</vp-button>
 			</view>
 		</view>
 
 		<view class="db-btn-row">
-			<vapor-button block>块级按钮，宽度撑满父容器</vapor-button>
+			<vp-button block>块级按钮，宽度撑满父容器</vp-button>
 		</view>
 
 		<text class="db-btn-title">状态：禁用 / 加载</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button disabled>禁用</vapor-button>
+				<vp-button disabled>禁用</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button loading>加载中</vapor-button>
+				<vp-button loading>加载中</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="plain" disabled>禁用朴素</vapor-button>
+				<vp-button variant="plain" disabled>禁用朴素</vp-button>
 			</view>
 		</view>
 
@@ -107,24 +107,24 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button text="text 属性传入"></vapor-button>
+				<vp-button text="text 属性传入"></vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button variant="plain">默认插槽传入</vapor-button>
+				<vp-button variant="plain">默认插槽传入</vp-button>
 			</view>
 		</view>
 
 		<text class="db-btn-title">点击事件</text>
 
 		<view class="db-btn-row">
-			<vapor-button @click="onButtonClick">点击我，当前次数：{{ clickCount }}</vapor-button>
+			<vp-button @click="onButtonClick">点击我，当前次数：{{ clickCount }}</vp-button>
 		</view>
 
 		<text class="db-btn-title">自定义样式类 customClass</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button custom-class="db-btn-custom">自定义背景色</vapor-button>
+				<vp-button custom-class="db-btn-custom">自定义背景色</vp-button>
 			</view>
 		</view>
 
@@ -132,13 +132,13 @@
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
-				<vapor-button :hover="true">开启按压态</vapor-button>
+				<vp-button :hover="true">开启按压态</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button :hover="false">关闭按压态</vapor-button>
+				<vp-button :hover="false">关闭按压态</vp-button>
 			</view>
 			<view class="db-btn-item">
-				<vapor-button :hover="false" size="medium" variant="dashed">关闭按压态</vapor-button>
+				<vp-button :hover="false" size="medium" variant="dashed">关闭按压态</vp-button>
 			</view>
 		</view>
 	</view>
@@ -187,9 +187,9 @@
 		margin-bottom: 8px;
 	}
 
-	/* 通过主题变量改背景色：组件背景读 var(--vapor-button-primary-bg, ...)，
+	/* 通过主题变量改背景色：组件背景读 var(--vp-button-primary-bg, ...)，
 	   自定义类只需覆盖该变量即可生效，无需与复合类比 CSS 权重 */
 	.db-btn-custom {
-		--vapor-button-primary-bg: #7c4dff;
+		--vp-button-primary-bg: #7c4dff;
 	}
 </style>

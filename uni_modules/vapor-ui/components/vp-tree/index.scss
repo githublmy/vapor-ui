@@ -1,0 +1,281 @@
+/**
+ * vp-tree 样式
+ * 说明：蒸汽模式仅支持 class 选择器，不使用 `& .child` 形式；
+ * 配色统一来自 ../../theme.scss，深色模式另有一套取值。
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-tree-row-bg            节点行底色
+ *   --vp-tree-selected-bg       单选选中行底色
+ *   --vp-tree-primary           主题色（复选框等填充）
+ *   --vp-tree-primary-text      主题色文字档（命中高亮、清除按钮）
+ */
+@import '../../theme.scss';
+
+.vp-tree {
+	flex-direction: column;
+	flex: 1;
+	overflow: hidden;
+}
+
+/* 搜索栏 */
+.vp-tree__search-bar {
+	flex-direction: row;
+	align-items: center;
+	padding: 8px;
+	background-color: var(--vp-tree-search-bg, #{$vp-bg});
+}
+
+.vp-tree__search-input {
+	flex: 1;
+	height: 34px;
+	font-size: 13px;
+	padding-left: 8px;
+	padding-right: 8px;
+	border-radius: 6px;
+	background-color: var(--vp-tree-search-input-bg, #{$vp-fill});
+}
+
+.vp-tree__search-clear {
+	font-size: 13px;
+	color: var(--vp-tree-primary-text, #{$vp-color-primary-text});
+	padding-left: 10px;
+}
+
+.vp-tree__list {
+	flex: 1;
+}
+
+/* 加载中：居中的旋转圆环 + 文案 */
+.vp-tree__loading {
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+}
+
+.vp-tree__spinner-ring {
+	width: 26px;
+	height: 26px;
+	border-radius: 13px;
+	border-width: 2px;
+	border-style: solid;
+	border-color: var(--vp-tree-loading-track, #{$vp-border});
+	border-top-color: var(--vp-tree-primary, #{$vp-color-primary});
+	animation-name: vp-tree-loading-spin;
+	animation-duration: 0.8s;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+}
+
+.vp-tree__loading-text {
+	font-size: 13px;
+	color: var(--vp-tree-loading-text-color, #{$vp-text-secondary});
+	margin-top: 12px;
+}
+
+@keyframes vp-tree-loading-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.vp-tree__item {
+	flex-direction: column;
+}
+
+.vp-tree__row {
+	flex-direction: row;
+	align-items: center;
+	background-color: var(--vp-tree-row-bg, #{$vp-bg});
+}
+
+/* 单选选中行：仅单选模式（未开启复选框）会命中 */
+.vp-tree__row--selected {
+	background-color: var(--vp-tree-selected-bg, #{$vp-color-primary-light});
+}
+
+/*
+ * 箭头点击热区（宽度收紧，避免与复选框距离过远）
+ * 右侧留 5px：三角箭头展开后（旋转 90°）墨迹宽 13px，比收起态（8.8px）宽，
+ * 不留间距时展开态几乎顶到标签文字（实测仅剩 2~3px）。
+ * 间距加在热区上，箭头自身位置不动，父子层级的缩进不受影响。
+ */
+.vp-tree__arrow-hit {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 32px;
+	margin-right: 5px;
+}
+
+/*
+ * 展开箭头：字体图标放在固定尺寸的容器里，由容器整体旋转实现展开 / 收起动画。
+ * 旋转必须落在 view 容器上 —— App 端 text 节点上的 transform 几乎不改变字形的实际位置。
+ * 180ms / ease-out 与改用字体图标前 CSS chevron 的手感保持一致。
+ * 容器尺寸取图标字号（advance width 为整 em，图标盒子正好铺满容器，旋转后仍居中）。
+ */
+.vp-tree__arrow-icon {
+	width: 19px;
+	height: 19px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	transition-property: transform;
+	transition-duration: 180ms;
+	transition-timing-function: ease-out;
+}
+
+/* 收起：指向右 */
+.vp-tree__arrow-icon--close {
+	transform: rotate(0deg);
+}
+
+/* 展开：整体旋转 90°，caret-right 变成朝下的三角 */
+.vp-tree__arrow-icon--open {
+	transform: rotate(90deg);
+}
+
+/* 叶子节点占位：与展开箭头图标同宽（箭头字号 19px），保证复选框纵向对齐 */
+.vp-tree__arrow-placeholder {
+	width: 19px;
+	height: 19px;
+}
+
+/* 复选框点击热区：比视觉方框大，便于手指点击 */
+.vp-tree__check-hit {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 32px;
+	margin-right: 4px;
+}
+
+.vp-tree__check-box {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	border-width: 2px;
+	border-style: solid;
+	border-color: var(--vp-tree-check-border, #{$vp-border});
+	background-color: var(--vp-tree-check-bg, #{$vp-bg});
+}
+
+.vp-tree__check-box--active {
+	border-color: var(--vp-tree-primary, #{$vp-color-primary});
+	background-color: var(--vp-tree-primary, #{$vp-color-primary});
+}
+
+/* 禁用态：灰底灰边 */
+.vp-tree__check-box--disabled {
+	border-color: var(--vp-tree-check-border, #{$vp-border});
+	background-color: var(--vp-tree-check-disabled-bg, #{$vp-fill});
+}
+
+/* 不可选态（selectableType=leaf 的父节点）：淡边框，可看清但不可点 */
+.vp-tree__check-box--unselectable {
+	border-color: var(--vp-tree-check-disabled-border, #{$vp-divider});
+	background-color: var(--vp-tree-check-bg, #{$vp-bg});
+}
+
+.vp-tree__label-wrap {
+	flex: 1;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-tree__label {
+	font-size: 14px;
+	color: var(--vp-tree-label-color, #{$vp-text-primary});
+}
+
+/* 禁用节点文字置灰：失效控件文字按 WCAG 1.4.3 不作对比度要求 */
+.vp-tree__label--disabled {
+	color: var(--vp-tree-label-disabled-color, #{$vp-text-muted});
+}
+
+.vp-tree__label-match {
+	font-size: 14px;
+	color: var(--vp-tree-primary-text, #{$vp-color-primary-text});
+	font-weight: bold;
+}
+
+.vp-tree__empty {
+	padding: 20px;
+	align-items: center;
+}
+
+.vp-tree__empty-text {
+	font-size: 13px;
+	color: var(--vp-tree-empty-color, #{$vp-text-secondary});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-tree__search-bar {
+		background-color: var(--vp-tree-search-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-tree__search-input {
+		background-color: var(--vp-tree-search-input-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-tree__row {
+		background-color: var(--vp-tree-row-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-tree__row--selected {
+		background-color: var(--vp-tree-selected-bg-dark, #{mix($vp-color-primary-dark, $vp-bg-dark, 18%)});
+	}
+
+	.vp-tree__check-box {
+		border-color: var(--vp-tree-check-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-tree-check-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-tree__check-box--active {
+		border-color: var(--vp-tree-primary-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-tree-primary-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tree__check-box--disabled {
+		border-color: var(--vp-tree-check-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-tree-check-disabled-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-tree__check-box--unselectable {
+		border-color: var(--vp-tree-check-disabled-border-dark, #{$vp-border-lighter-dark});
+		background-color: var(--vp-tree-check-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-tree__label {
+		color: var(--vp-tree-label-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-tree__label--disabled {
+		color: var(--vp-tree-label-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-tree__label-match {
+		color: var(--vp-tree-primary-text-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tree__loading-text {
+		color: var(--vp-tree-loading-text-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-tree__spinner-ring {
+		border-color: var(--vp-tree-loading-track-dark, #{$vp-border-dark});
+		border-top-color: var(--vp-tree-primary-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tree__empty-text {
+		color: var(--vp-tree-empty-color-dark, #{$vp-text-secondary-dark});
+	}
+}

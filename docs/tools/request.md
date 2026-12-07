@@ -11,28 +11,28 @@ pageClass: has-phone-preview
 ## 特性
 
 - **Promise 化**：`await http.get('/user')` 直接拿响应，不写 `success` / `fail`。
-- **多实例**：`createVaporRequest()` 或实例 `create()` 派生，`defaults` 与拦截器互不影响。
+- **多实例**：`createVpRequest()` 或实例 `create()` 派生，`defaults` 与拦截器互不影响。
 - **拦截器**：请求 / 响应双向，`use` / `eject` / `clear`，顺序与 axios 一致，支持返回 Promise。
 - **默认只认 2xx**：其余 `reject`，可用 `validateStatus` 改成自定义口径。
 - **可中断**：Promise 上带 `abort()` / `getTask()`，或 `createAbortSource()` 令牌，一个 token 可管多个请求。
 - **数据转换**：普通对象自动转 JSON 并补 `Content-Type`，表单自动编码成 `k=v&k=v`。
-- **统一错误**：`VaporRequestError` 带 `code` / `status` / `response` / `config` / `cause`。
+- **统一错误**：`VpRequestError` 带 `code` / `status` / `response` / `config` / `cause`。
 
 ## 引入
 
 ::: code-group
 
 ```ts [TypeScript]
-import { vaporRequest, createVaporRequest, isVaporRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
+import { vaporRequest, createVpRequest, isVpRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
 ```
 
 ```js [JavaScript]
-import { vaporRequest, createVaporRequest, isVaporRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
+import { vaporRequest, createVpRequest, isVpRequestError, isAbortError, createAbortSource } from '@/uni_modules/vapor-ui/utils'
 ```
 
 :::
 
-> `vaporRequest` 是已创建好的默认实例，`createVaporRequest()` 用来建自己的实例。也可以只从请求模块导入：`@/uni_modules/vapor-ui/utils/request`。
+> `vaporRequest` 是已创建好的默认实例，`createVpRequest()` 用来建自己的实例。也可以只从请求模块导入：`@/uni_modules/vapor-ui/utils/request`。
 
 <PhonePreview name="request" title="网络请求" path="pages/tool/request" />
 
@@ -41,15 +41,15 @@ import { vaporRequest, createVaporRequest, isVaporRequestError, isAbortError, cr
 ::: code-group
 
 ```ts [TypeScript]
-import { createVaporRequest } from '@/uni_modules/vapor-ui/utils'
-import type { VaporAxiosInstance, VaporResponse } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest } from '@/uni_modules/vapor-ui/utils'
+import type { VpAxiosInstance, VpResponse } from '@/uni_modules/vapor-ui/utils'
 
 type User = { id : number, name : string, avatar : string }
 
-const http : VaporAxiosInstance = createVaporRequest({
+const http : VpAxiosInstance = createVpRequest({
 	baseURL: 'https://api.example.com',
 	timeout: 15000,
-	headers: { 'X-Client': 'vapor-app' }
+	headers: { 'X-Client': 'vp-app' }
 })
 
 // 快捷方法：GET 参数用 params
@@ -60,16 +60,16 @@ console.log(res.data.name, res.status)
 await http.post('/login', { username: 'admin', password: '123456' })
 
 // 需要完整响应时直接用 request
-const detail : VaporResponse<User> = await http.request({ url: '/user/1', method: 'get' })
+const detail : VpResponse<User> = await http.request({ url: '/user/1', method: 'get' })
 ```
 
 ```js [JavaScript]
-import { createVaporRequest } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest } from '@/uni_modules/vapor-ui/utils'
 
-const http = createVaporRequest({
+const http = createVpRequest({
 	baseURL: 'https://api.example.com',
 	timeout: 15000,
-	headers: { 'X-Client': 'vapor-app' }
+	headers: { 'X-Client': 'vp-app' }
 })
 
 // 快捷方法：GET 参数用 params
@@ -152,7 +152,7 @@ await http.post({ url: '/login', data: { username: 'a' }, params: { from: 'app' 
 | `transformRequest` | `fn[] \| null` | 内置一个 | 请求数据转换，`null` / `[]` 关闭 |
 | `transformResponse` | `fn[] \| null` | `[]` | 响应数据转换，`null` 关闭 |
 | `validateStatus` | `(status) => boolean \| null` | 仅 2xx | 返回 `false` 按错误处理；`null` 不校验 |
-| `abortToken` | `VaporAbortToken \| null` | - | 中断令牌 |
+| `abortToken` | `VpAbortToken \| null` | - | 中断令牌 |
 
 ## 响应结构
 
@@ -178,9 +178,9 @@ await http.post({ url: '/login', data: { username: 'a' }, params: { from: 'app' 
 
 ```ts [TypeScript]
 import { createId } from '@/uni_modules/vapor-ui/utils'
-import type { VaporRequestConfig } from '@/uni_modules/vapor-ui/utils'
+import type { VpRequestConfig } from '@/uni_modules/vapor-ui/utils'
 
-http.interceptors.request.use((config : VaporRequestConfig) => {
+http.interceptors.request.use((config : VpRequestConfig) => {
 	const headers = config.headers != null ? config.headers : {}
 
 	// 链路追踪 id
@@ -238,12 +238,12 @@ function refreshToken() : Promise<string> {
 	return refreshing
 }
 
-http.interceptors.request.use((config : VaporRequestConfig) => {
+http.interceptors.request.use((config : VpRequestConfig) => {
 	const token = uni.getStorageSync('token')
 	// 已过期：先刷新再继续，注意跳过 refresh 接口本身
 	const url = config.url != null ? config.url : ''
 	if (token == '' && url.indexOf('/auth/refresh') != 0) {
-		return refreshToken().then((fresh : string) : VaporRequestConfig => {
+		return refreshToken().then((fresh : string) : VpRequestConfig => {
 			const headers = config.headers != null ? config.headers : {}
 			headers['Authorization'] = 'Bearer ' + fresh
 			config.headers = headers
@@ -291,17 +291,17 @@ http.interceptors.request.use((config) => {
 ::: code-group
 
 ```ts [TypeScript]
-import { VaporRequestError, isVaporRequestError } from '@/uni_modules/vapor-ui/utils'
-import type { VaporResponse } from '@/uni_modules/vapor-ui/utils'
+import { VpRequestError, isVpRequestError } from '@/uni_modules/vapor-ui/utils'
+import type { VpResponse } from '@/uni_modules/vapor-ui/utils'
 
 type ApiResult<T = any> = { code : number, message : string, data : T }
 
 http.interceptors.response.use(
-	(response : VaporResponse) => {
+	(response : VpResponse) => {
 		const body = response.data as ApiResult | null
 		if (body != null && typeof body == 'object' && 'code' in body) {
 			if (body.code != 0) {
-				return Promise.reject(new VaporRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
+				return Promise.reject(new VpRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
 			}
 			// 直接换成业务数据，页面里拿到的就是 data
 			response.data = body.data
@@ -309,7 +309,7 @@ http.interceptors.response.use(
 		return response
 	},
 	(error : any) => {
-		if (isVaporRequestError(error)) {
+		if (isVpRequestError(error)) {
 			if (error.status == 401) {
 				uni.removeStorageSync('token')
 				uni.reLaunch({ url: '/pages/login/login' })
@@ -323,21 +323,21 @@ http.interceptors.response.use(
 ```
 
 ```js [JavaScript]
-import { VaporRequestError, isVaporRequestError } from '@/uni_modules/vapor-ui/utils'
+import { VpRequestError, isVpRequestError } from '@/uni_modules/vapor-ui/utils'
 
 http.interceptors.response.use(
 	(response) => {
 		const body = response.data
 		if (body != null && typeof body == 'object' && 'code' in body) {
 			if (body.code != 0) {
-				return Promise.reject(new VaporRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
+				return Promise.reject(new VpRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
 			}
 			response.data = body.data
 		}
 		return response
 	},
 	(error) => {
-		if (isVaporRequestError(error)) {
+		if (isVpRequestError(error)) {
 			if (error.status == 401) {
 				uni.removeStorageSync('token')
 				uni.reLaunch({ url: '/pages/login/login' })
@@ -352,7 +352,7 @@ http.interceptors.response.use(
 
 :::
 
-> `isVaporRequestError(error)` 在这里只起两个作用：说明「拿到的是本库错误」，以及挡住 `error` 为 `null` 时访问 `.status` 直接抛 `TypeError`。若不关心非本库错误，可简化为 `error != null && error.status == 401`。
+> `isVpRequestError(error)` 在这里只起两个作用：说明「拿到的是本库错误」，以及挡住 `error` 为 `null` 时访问 `.status` 直接抛 `TypeError`。若不关心非本库错误，可简化为 `error != null && error.status == 401`。
 
 ### 移除与清空
 
@@ -381,12 +381,12 @@ http.interceptors.request.clear()
 ```
 
 - 请求拦截器里改 `config` 必须 `return config`，忘了返回会让后续拿到 `undefined`。
-- 拦截器里出错请 `return Promise.reject(error)`；UTS 下 `throw` 自定义对象不成立（`VaporRequestError` 不继承 `Error`）。
+- 拦截器里出错请 `return Promise.reject(error)`；UTS 下 `throw` 自定义对象不成立（`VpRequestError` 不继承 `Error`）。
 - 中断错误也会流过响应拦截器的 `rejected` 分支，收尾逻辑（`loading--`）照旧有效；但**发出前中断不会执行任何请求拦截器**，所以不会出现 `loading++`。
 
 ## 错误处理
 
-失败统一 `reject` 一个 `VaporRequestError`：
+失败统一 `reject` 一个 `VpRequestError`：
 
 | 字段 | 说明 |
 | --- | --- |
@@ -400,24 +400,24 @@ http.interceptors.request.clear()
 ::: code-group
 
 ```ts [TypeScript]
-import { isVaporRequestError } from '@/uni_modules/vapor-ui/utils'
+import { isVpRequestError } from '@/uni_modules/vapor-ui/utils'
 
 try {
 	await http.post('/login', payload)
 } catch (error : any) {
-	if (isVaporRequestError(error)) {
+	if (isVpRequestError(error)) {
 		console.log(error.code, error.status, error.message)
 	}
 }
 ```
 
 ```js [JavaScript]
-import { isVaporRequestError } from '@/uni_modules/vapor-ui/utils'
+import { isVpRequestError } from '@/uni_modules/vapor-ui/utils'
 
 try {
 	await http.post('/login', payload)
 } catch (error) {
-	if (isVaporRequestError(error)) {
+	if (isVpRequestError(error)) {
 		console.log(error.code, error.status, error.message)
 	}
 }
@@ -425,7 +425,7 @@ try {
 
 :::
 
-`VaporRequestError` 不继承 `Error`（跨端妥协），判断请用 `isVaporRequestError()` 或 `error.name`，不要用 `instanceof Error`。错误文案优先取官方错误码的中文映射（`getRequestErrorText()`），未收录的才回退原始 `errMsg`（官方恒为英文）。
+`VpRequestError` 不继承 `Error`（跨端妥协），判断请用 `isVpRequestError()` 或 `error.name`，不要用 `instanceof Error`。错误文案优先取官方错误码的中文映射（`getRequestErrorText()`），未收录的才回退原始 `errMsg`（官方恒为英文）。
 
 ## 中断请求
 
@@ -525,8 +525,8 @@ pages/
 **`utils/http.ts`**
 
 ```ts
-import { createVaporRequest, VaporRequestError, isVaporRequestError, isAbortError } from '@/uni_modules/vapor-ui/utils'
-import type { VaporAxiosInstance, VaporRequestConfig, VaporResponse } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest, VpRequestError, isVpRequestError, isAbortError } from '@/uni_modules/vapor-ui/utils'
+import type { VpAxiosInstance, VpRequestConfig, VpResponse } from '@/uni_modules/vapor-ui/utils'
 
 /** 后端统一响应包 */
 export type ApiResult<T = any> = {
@@ -549,11 +549,11 @@ export type ApiPromise<T = any> = Promise<T> & {
 
 const TOKEN_KEY = 'token'
 
-export const http : VaporAxiosInstance = createVaporRequest({
+export const http : VpAxiosInstance = createVpRequest({
 	// 真机调试用局域网 IP，上线换成正式域名
 	baseURL: 'https://api.example.com',
 	timeout: 15000,
-	headers: { 'X-Client': 'vapor-app' }
+	headers: { 'X-Client': 'vp-app' }
 })
 
 /** 供登录页 / 运行时切换环境使用 */
@@ -562,7 +562,7 @@ export function setBaseURL(url : string) : void {
 }
 
 // ---------- 请求拦截：公共头 ----------
-http.interceptors.request.use((config : VaporRequestConfig) => {
+http.interceptors.request.use((config : VpRequestConfig) => {
 	const headers = config.headers != null ? config.headers : {}
 	const token = uni.getStorageSync(TOKEN_KEY)
 	if (token != null && token != '') {
@@ -574,11 +574,11 @@ http.interceptors.request.use((config : VaporRequestConfig) => {
 
 // ---------- 响应拦截：拆包 + 统一错误 ----------
 http.interceptors.response.use(
-	(response : VaporResponse) => {
+	(response : VpResponse) => {
 		const body = response.data as ApiResult | null
 		if (body != null && typeof body == 'object' && 'code' in body) {
 			if (body.code != 0) {
-				return Promise.reject(new VaporRequestError(
+				return Promise.reject(new VpRequestError(
 					body.message,
 					response.config,
 					response,
@@ -591,7 +591,7 @@ http.interceptors.response.use(
 	},
 	(error : any) => {
 		// 若不关心非本库错误，可简化为 error != null && error.status == 401
-		if (isVaporRequestError(error) && error.status == 401) {
+		if (isVpRequestError(error) && error.status == 401) {
 			uni.removeStorageSync(TOKEN_KEY)
 			uni.reLaunch({ url: '/pages/login/login' })
 		}
@@ -599,11 +599,11 @@ http.interceptors.response.use(
 	}
 )
 
-/** 业务入口：直接返回 data，失败统一抛出 VaporRequestError */
-export function request<T = any>(config : VaporRequestConfig, options? : RequestOptions) : Promise<T> {
+/** 业务入口：直接返回 data，失败统一抛出 VpRequestError */
+export function request<T = any>(config : VpRequestConfig, options? : RequestOptions) : Promise<T> {
 	const silent = options != null && options.silent === true
 	return http.request<T>(config).then(
-		(res : VaporResponse<T>) : T => res.data,
+		(res : VpResponse<T>) : T => res.data,
 		(error : any) : any => {
 			if (!silent && !isAbortError(error)) {
 				uni.showToast({ title: error.message != null ? error.message : '请求失败', icon: 'none' })
@@ -614,11 +614,11 @@ export function request<T = any>(config : VaporRequestConfig, options? : Request
 }
 
 /** 需要中断时用这个，返回的 Promise 额外带 abort() / getTask() */
-export function requestWithAbort<T = any>(config : VaporRequestConfig, options? : RequestOptions) : ApiPromise<T> {
+export function requestWithAbort<T = any>(config : VpRequestConfig, options? : RequestOptions) : ApiPromise<T> {
 	const task = http.request<T>(config)
 	const silent = options != null && options.silent === true
 	const promise : any = task.then(
-		(res : VaporResponse<T>) : T => res.data,
+		(res : VpResponse<T>) : T => res.data,
 		(error : any) : any => {
 			if (!silent && !isAbortError(error)) {
 				uni.showToast({ title: error.message != null ? error.message : '请求失败', icon: 'none' })
@@ -678,7 +678,7 @@ export function loadUser(id : number) {
 	<view class="page">
 		<text v-if="loading">加载中…</text>
 		<text v-else-if="user != null">{{ user.name }}</text>
-		<vapor-button @click="load">重新加载</vapor-button>
+		<vp-button @click="load">重新加载</vp-button>
 	</view>
 </template>
 
@@ -729,14 +729,14 @@ onUnmounted(() => {
 **`utils/http.js`**
 
 ```js
-import { createVaporRequest, VaporRequestError, isVaporRequestError, isAbortError } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest, VpRequestError, isVpRequestError, isAbortError } from '@/uni_modules/vapor-ui/utils'
 
 const TOKEN_KEY = 'token'
 
-export const http = createVaporRequest({
+export const http = createVpRequest({
 	baseURL: 'https://api.example.com',
 	timeout: 15000,
-	headers: { 'X-Client': 'vapor-app' }
+	headers: { 'X-Client': 'vp-app' }
 })
 
 export function setBaseURL(url) {
@@ -760,7 +760,7 @@ http.interceptors.response.use(
 		const body = response.data
 		if (body != null && typeof body == 'object' && 'code' in body) {
 			if (body.code != 0) {
-				return Promise.reject(new VaporRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
+				return Promise.reject(new VpRequestError(body.message, response.config, response, 'BUSINESS_' + body.code))
 			}
 			response.data = body.data
 		}
@@ -768,7 +768,7 @@ http.interceptors.response.use(
 	},
 	(error) => {
 		// 若不关心非本库错误，可简化为 error != null && error.status == 401
-		if (isVaporRequestError(error) && error.status == 401) {
+		if (isVpRequestError(error) && error.status == 401) {
 			uni.removeStorageSync(TOKEN_KEY)
 			uni.reLaunch({ url: '/pages/login/login' })
 		}
@@ -846,7 +846,7 @@ export function loadUser(id) {
 	<view class="page">
 		<text v-if="loading">加载中…</text>
 		<text v-else-if="user != null">{{ user.name }}</text>
-		<vapor-button @click="load">重新加载</vapor-button>
+		<vp-button @click="load">重新加载</vp-button>
 	</view>
 </template>
 
@@ -881,22 +881,22 @@ onUnmounted(() => {
 
 ## 多实例与运行时配置
 
-`createVaporRequest()` 每次调用都得到独立实例：`defaults` 各自一份，拦截器各自一套。适合「一个后端一个实例」「普通接口与上传接口超时不同」这类场景。
+`createVpRequest()` 每次调用都得到独立实例：`defaults` 各自一份，拦截器各自一套。适合「一个后端一个实例」「普通接口与上传接口超时不同」这类场景。
 
 ### 多实例
 
 ::: code-group
 
 ```ts [TypeScript]
-import { createVaporRequest } from '@/uni_modules/vapor-ui/utils'
-import type { VaporRequestConfig } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest } from '@/uni_modules/vapor-ui/utils'
+import type { VpRequestConfig } from '@/uni_modules/vapor-ui/utils'
 
 // 主接口：15s，请求拦截器统一注入 token
-const api = createVaporRequest({
+const api = createVpRequest({
 	baseURL: 'https://api.example.com',
 	timeout: 15000
 })
-api.interceptors.request.use((config : VaporRequestConfig) => {
+api.interceptors.request.use((config : VpRequestConfig) => {
 	const token = uni.getStorageSync('token')
 	if (token != null && token != '') {
 		const headers = config.headers != null ? config.headers : {}
@@ -907,20 +907,20 @@ api.interceptors.request.use((config : VaporRequestConfig) => {
 })
 
 // 静态资源：不需要 token，超时也短
-const cdn = createVaporRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
+const cdn = createVpRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
 
 // 上传：体积大，超时放宽
-const upload = createVaporRequest({ baseURL: 'https://upload.example.com', timeout: 60000 })
+const upload = createVpRequest({ baseURL: 'https://upload.example.com', timeout: 60000 })
 
 await api.get('/user')
 await cdn.get('/config.json')
 ```
 
 ```js [JavaScript]
-import { createVaporRequest } from '@/uni_modules/vapor-ui/utils'
+import { createVpRequest } from '@/uni_modules/vapor-ui/utils'
 
 // 主接口：15s，请求拦截器统一注入 token
-const api = createVaporRequest({
+const api = createVpRequest({
 	baseURL: 'https://api.example.com',
 	timeout: 15000
 })
@@ -935,10 +935,10 @@ api.interceptors.request.use((config) => {
 })
 
 // 静态资源：不需要 token，超时也短
-const cdn = createVaporRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
+const cdn = createVpRequest({ baseURL: 'https://cdn.example.com', timeout: 5000 })
 
 // 上传：体积大，超时放宽
-const upload = createVaporRequest({ baseURL: 'https://upload.example.com', timeout: 60000 })
+const upload = createVpRequest({ baseURL: 'https://upload.example.com', timeout: 60000 })
 
 await api.get('/user')
 await cdn.get('/config.json')
@@ -1034,7 +1034,7 @@ await api.get('/user', { baseURL: 'https://api-backup.example.com' })   // 只�
 ::: code-group
 
 ```ts [TypeScript]
-const api = createVaporRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
+const api = createVpRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
 
 await api.get('/list')                                  // 15000
 await api.get('/report', { timeout: 60000 })            // 60000，导出慢接口
@@ -1042,7 +1042,7 @@ await api.post('/upload', file, { timeout: 120000 })    // 120000
 ```
 
 ```js [JavaScript]
-const api = createVaporRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
+const api = createVpRequest({ baseURL: 'https://api.example.com', timeout: 15000 })
 
 await api.get('/list')                                  // 15000
 await api.get('/report', { timeout: 60000 })            // 60000，导出慢接口
@@ -1062,12 +1062,12 @@ await api.post('/upload', file, { timeout: 120000 })    // 120000
 | 优先级 | 来源 | 示例 |
 | --- | --- | --- |
 | 1 | 库默认 | `timeout: 60000`、`validateStatus` 仅 2xx |
-| 2 | `createVaporRequest(config)` | `{ baseURL, timeout: 15000 }` |
+| 2 | `createVpRequest(config)` | `{ baseURL, timeout: 15000 }` |
 | 3 | 实例 `create(config)` / 运行时改 `defaults` | `api.create({ timeout: 30000 })` |
 | 4 | 快捷方法参数 / 单次 `config` | `api.get('/x', { timeout: 3000 })` |
 
 ```ts
-const base = createVaporRequest({ baseURL: 'https://a.example.com', timeout: 15000 })
+const base = createVpRequest({ baseURL: 'https://a.example.com', timeout: 15000 })
 const child = base.create({ timeout: 30000 })
 
 await child.get('/x')                            // baseURL=a，timeout=30000
@@ -1085,7 +1085,7 @@ await child.get('/x', { baseURL: 'https://b.example.com' })   // 只这一次走
 | `params` | 整体替换，`params: null` 表示不传查询参数 |
 
 ```ts
-const http = createVaporRequest({
+const http = createVpRequest({
 	headers: { 'X-Client': 'app', 'Accept': 'application/json' }
 })
 
@@ -1121,7 +1121,7 @@ await http.get('/x', { headers: { 'X-Client': 'web' } })
 
 1. **GET / HEAD 不要带 `data`**：官方会把它拼进 query，数组还会被编码成 JSON 文本，与 `params` 的 `key[]=v` 不一致。带了会在控制台提示。
 2. **空响应体接口**（`DELETE`、204）建议 `dataType: 'text'`，默认 `json` 在 App 端解析空串会以 `100001` 失败。
-3. **自定义字段**：`loading` / `retry` 等在运行时会被合并进 `config`，但 `VaporRequestConfig` 没有索引签名，TS 下直接写在配置对象里会类型报错。业务侧建议像上面的封装那样，把此类选项放到封装的第二个参数，而不是塞进 config。
+3. **自定义字段**：`loading` / `retry` 等在运行时会被合并进 `config`，但 `VpRequestConfig` 没有索引签名，TS 下直接写在配置对象里会类型报错。业务侧建议像上面的封装那样，把此类选项放到封装的第二个参数，而不是塞进 config。
 4. **不提供 `native` 透传**：`enableHttp2` / `enableHttpDNS` / `redirect` 不在 uni-app x 的 `RequestOptions` 里，传了会被忽略，VDOM 强类型模式下还会编译失败。
 5. **`create()` 不继承拦截器**，新实例需要重新注册。
-6. **判断错误类型**用 `isVaporRequestError()` / `isAbortError()`，不要用 `instanceof`。
+6. **判断错误类型**用 `isVpRequestError()` / `isAbortError()`，不要用 `instanceof`。

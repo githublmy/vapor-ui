@@ -17,7 +17,7 @@ pageClass: has-phone-preview
 ## 单选
 
 ```html
-<vapor-tree :data="treeData" v-model="selectedKey" @node-click="onNodeClick"></vapor-tree>
+<vp-tree :data="treeData" v-model="selectedKey" @node-click="onNodeClick"></vp-tree>
 ```
 
 ## 多选
@@ -25,7 +25,7 @@ pageClass: has-phone-preview
 `checkable` 为 `true` 显示复选框，`v-model` 为已完全勾选的 key 数组（不含半选态）：
 
 ```html
-<vapor-tree :data="treeData" v-model="checkedKeys" checkable @check="onCheck"></vapor-tree>
+<vp-tree :data="treeData" v-model="checkedKeys" checkable @check="onCheck"></vp-tree>
 ```
 
 ## 节点结构
@@ -84,6 +84,6 @@ const treeData = [
 
 ## 说明
 
-> `vapor-tree` 目前仅在 App-Android 端实测通过；iOS / HarmonyOS 基于同一套原生 `list-view` / `list-item`，尚未实测；Web 端已适配验证；小程序端暂未适配验证。组件基于内置 `list-view` / `list-item` 实现，二者必须写在同一个 `.uvue` 文件内，否则 `list-item` 不会复用。
+> `vp-tree` 目前仅在 App-Android 端实测通过；iOS / HarmonyOS 基于同一套原生 `list-view` / `list-item`，尚未实测；Web 端已适配验证；小程序端暂未适配验证。组件基于内置 `list-view` / `list-item` 实现，二者必须写在同一个 `.uvue` 文件内，否则 `list-item` 不会复用。
 
 > **基座依赖**：`searchable` 搜索框使用内置 `input` 组件，App 端属 `uni-form` 模块。App 端若提示「uni-form 模块不存在，请重新打自定义基座」，说明当前基座是在引入本组件之前制作的、不含该模块，需要重新制作包含 `uni-form` 的自定义调试基座；不开启 `searchable` 时组件不渲染 `input`，不依赖该模块。

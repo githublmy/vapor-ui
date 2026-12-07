@@ -6,34 +6,34 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="search" @click="copyIconName('search')"></vapor-icon>
+				<vp-icon name="search" @click="copyIconName('search')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="close" @click="copyIconName('close')"></vapor-icon>
+				<vp-icon name="close" @click="copyIconName('close')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="home" @click="copyIconName('home')"></vapor-icon>
+				<vp-icon name="home" @click="copyIconName('home')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="user" @click="copyIconName('user')"></vapor-icon>
+				<vp-icon name="user" @click="copyIconName('user')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="setting" @click="copyIconName('setting')"></vapor-icon>
+				<vp-icon name="setting" @click="copyIconName('setting')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="heart" @click="copyIconName('heart')"></vapor-icon>
+				<vp-icon name="heart" @click="copyIconName('heart')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="bell" @click="copyIconName('bell')"></vapor-icon>
+				<vp-icon name="bell" @click="copyIconName('bell')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="camera" @click="copyIconName('camera')"></vapor-icon>
+				<vp-icon name="camera" @click="copyIconName('camera')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="calendar" @click="copyIconName('calendar')"></vapor-icon>
+				<vp-icon name="calendar" @click="copyIconName('calendar')"></vp-icon>
 			</view>
 		</view>
 
@@ -41,16 +41,16 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="star" :size="14" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" :size="14" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" :size="20" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" :size="20" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" :size="28" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" :size="28" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" :size="36" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" :size="36" @click="copyIconName('star')"></vp-icon>
 			</view>
 		</view>
 
@@ -59,16 +59,16 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="star" size="24" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" size="24" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" size="24px" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" size="24px" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" size="40rpx" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" size="40rpx" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" size="1.5rem" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" size="1.5rem" @click="copyIconName('star')"></vp-icon>
 			</view>
 		</view>
 
@@ -76,22 +76,22 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="default" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="default" @click="copyIconName('alert')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="primary" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="primary" @click="copyIconName('alert')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="success" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="success" @click="copyIconName('alert')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="warning" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="warning" @click="copyIconName('alert')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="danger" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="danger" @click="copyIconName('alert')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="alert" type="info" @click="copyIconName('alert')"></vapor-icon>
+				<vp-icon name="alert" type="info" @click="copyIconName('alert')"></vp-icon>
 			</view>
 		</view>
 
@@ -99,13 +99,13 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="heart" color="#fa3534" :size="24" @click="copyIconName('heart')"></vapor-icon>
+				<vp-icon name="heart" color="#fa3534" :size="24" @click="copyIconName('heart')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="star" color="#ff9900" :size="24" @click="copyIconName('star')"></vapor-icon>
+				<vp-icon name="star" color="#ff9900" :size="24" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vapor-icon name="like" color="#19be6b" :size="24" @click="copyIconName('like')"></vapor-icon>
+				<vp-icon name="like" color="#19be6b" :size="24" @click="copyIconName('like')"></vp-icon>
 			</view>
 		</view>
 
@@ -113,7 +113,7 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="rocket" custom-class="db-icon-custom" @click="copyIconName('rocket')"></vapor-icon>
+				<vp-icon name="rocket" custom-class="db-icon-custom" @click="copyIconName('rocket')"></vp-icon>
 			</view>
 		</view>
 
@@ -121,7 +121,7 @@
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
-				<vapor-icon name="search" :size="24" @click="onIconClick"></vapor-icon>
+				<vp-icon name="search" :size="24" @click="onIconClick"></vp-icon>
 			</view>
 			<text class="db-icon-hint">点击放大镜图标触发 click</text>
 		</view>
@@ -131,7 +131,7 @@
 
 		<view class="db-icon-grid">
 			<view class="db-icon-grid-item" v-for="item in iconNames" :key="item" @click="copyIconName(item)">
-				<vapor-icon :name="item" :size="22"></vapor-icon>
+				<vp-icon :name="item" :size="22"></vp-icon>
 				<text class="db-icon-grid-label">{{ item }}</text>
 			</view>
 		</view>
@@ -140,7 +140,7 @@
 
 <script setup lang="ts">
 	// 图标清单来自组件库内自动生成的映射表，路径与官方组件库保持一致写法
-	import { iconNames } from '../../uni_modules/vapor-ui/components/vapor-icon/icons'
+	import { iconNames } from '../../uni_modules/vapor-ui/components/vp-icon/icons'
 
 	function onIconClick() {
 		uni.showToast({ title: '图标被点击', icon: 'none' })

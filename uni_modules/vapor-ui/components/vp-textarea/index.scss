@@ -1,0 +1,204 @@
+/**
+ * vp-textarea 样式
+ * 说明：蒸汽模式仅支持 class 选择器，且文字样式不继承，
+ * 因此计数文字独立携带字号与配色类。
+ * 配色统一来自 ../../theme.scss，尺寸取自公用尺寸 token。
+ */
+@import '../../theme.scss';
+
+/*
+ * 尺寸：(字号, 行高, 水平内边距, 垂直内边距, 圆角, 固定高度, 自动增高最小高度)
+ * 固定高度默认约 3 行（3 * 行高 + 2 * 垂直内边距），避免空态占用过多首屏；
+ * 自动增高最小高度默认约 2 行，保证首屏不至于太矮。
+ * 取值来自 theme.scss 公用尺寸 token。
+ */
+$vp-textarea-sizes: (
+	mini: (map-get($vp-size-font, mini), map-get($vp-size-line-height, mini), map-get($vp-size-padding-x-input, mini), 6px, map-get($vp-size-radius, mini), 60px, 44px),
+	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small), map-get($vp-size-padding-x-input, small), 6px, map-get($vp-size-radius, small), 66px, 48px),
+	medium: (map-get($vp-size-font, medium), map-get($vp-size-line-height, medium), map-get($vp-size-padding-x-input, medium), 8px, map-get($vp-size-radius, medium), 82px, 60px),
+	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large), map-get($vp-size-padding-x-input, large), 8px, map-get($vp-size-radius, large), 94px, 68px)
+);
+
+/* 基础样式取 medium 档 token，与 .vp-textarea--medium 同源，改一处即全局联动 */
+.vp-textarea {
+	flex-direction: column;
+	padding: 8px map-get($vp-size-padding-x-input, medium);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-textarea-border-color, #{$vp-border});
+	border-radius: map-get($vp-size-radius, medium);
+	background-color: var(--vp-textarea-bg, #{$vp-bg});
+}
+
+/*
+ * 多行输入框：内置原生组件，样式隔离 2.0 下父页面样式不作用于内部，
+ * 因此这里显式给出文字色与去掉原生边框、背景，保持与容器一致。
+ * 底色必须显式设为透明：Web 端原生 textarea 自带白底（appearance 默认值），
+ * 不覆盖的话会把容器底色整块盖住 —— filled 变体的浅灰底失效，
+ * customClass 设的底色也只在右侧内边距露出一条竖带。
+ */
+.vp-textarea__field {
+	background-color: transparent;
+	border-width: 0px;
+	padding-left: 0px;
+	padding-right: 0px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-textarea-color, #{$vp-text-primary});
+}
+
+/* 占位文案：WCAG 1.4.3 失效 / 占位内容无对比度要求，颜色偏浅为常规观感 */
+.vp-textarea--placeholder {
+	color: var(--vp-textarea-placeholder-color, #{$vp-text-placeholder});
+}
+
+/* 只读：文字保持可读（与禁用的置灰区分），仅去掉输入光标 */
+.vp-textarea__field--readonly {
+	color: var(--vp-textarea-color-readonly, #{$vp-text-regular});
+}
+
+/* 禁用：底色与文字同时置灰 */
+.vp-textarea__field--disabled {
+	color: var(--vp-textarea-color-disabled, #{$vp-text-muted});
+}
+
+/* 字数统计：右对齐，置灰 */
+.vp-textarea__count {
+	align-self: flex-end;
+	margin-top: 4px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--vp-textarea-count-color, #{$vp-text-secondary});
+}
+
+/* 超出上限（程序化赋值绕过原生 maxlength 时）标红提示 */
+.vp-textarea__count--over {
+	color: var(--vp-textarea-count-over-color, #{$vp-color-danger-text});
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-textarea-sizes {
+	$font-size: nth($cfg, 1);
+	$line-height: nth($cfg, 2);
+	$padding-x: nth($cfg, 3);
+	$padding-y: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+	$height: nth($cfg, 6);
+	$min-height: nth($cfg, 7);
+
+	.vp-textarea--#{$size} {
+		padding: $padding-y $padding-x;
+		border-radius: $radius;
+	}
+
+	.vp-textarea__field--#{$size} {
+		height: $height;
+		min-height: $min-height;
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/*
+ * 自动增高：把尺寸档里的固定 height 重置为 auto，由内容撑开。
+ * 放在 @each 之后（同特异性按源码顺序后者胜），确保覆盖固定高度。
+ */
+.vp-textarea__field--auto {
+	height: auto;
+}
+
+/* 外观：描边（默认） */
+.vp-textarea--outlined {
+	background-color: var(--vp-textarea-bg, #{$vp-bg});
+	border-color: var(--vp-textarea-border-color, #{$vp-border});
+}
+
+/* 外观：浅灰底。保留 1px 透明边框，与描边变体保持同样的边框盒模型 */
+.vp-textarea--filled {
+	background-color: var(--vp-textarea-bg-filled, #{$vp-fill});
+	border-color: transparent;
+}
+
+/* 外观：下划线
+   复合选择器提高权重，确保圆角与边框一定被覆盖（尺寸档里也设置了 border-radius）；
+   三边透明 + 底边实色，保证只出现一条直线。 */
+.vp-textarea.vp-textarea--underline {
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-bottom-color: var(--vp-textarea-border-underline, #{$vp-border});
+	border-radius: 0px;
+	background-color: transparent;
+}
+
+/* 禁用态 */
+.vp-textarea--disabled {
+	background-color: var(--vp-textarea-bg-disabled, #{$vp-fill});
+	border-color: var(--vp-textarea-border-disabled, #{$vp-border-lighter});
+}
+
+/* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
+.vp-textarea--readonly {
+	background-color: var(--vp-textarea-bg-readonly, #{$vp-bg});
+}
+
+/* 聚焦态：边框保持常态颜色，不换色，聚焦反馈由原生光标承担 */
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-textarea {
+		background-color: var(--vp-textarea-bg-dark, #{$vp-bg-dark});
+		border-color: var(--vp-textarea-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-textarea--outlined {
+		background-color: var(--vp-textarea-bg-dark, #{$vp-bg-dark});
+		border-color: var(--vp-textarea-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-textarea--filled {
+		background-color: var(--vp-textarea-bg-filled-dark, #{$vp-fill-dark});
+		border-color: transparent;
+	}
+
+	.vp-textarea.vp-textarea--underline {
+		border-color: transparent;
+		border-bottom-color: var(--vp-textarea-border-underline-dark, #{$vp-border-dark});
+		background-color: transparent;
+	}
+
+	.vp-textarea--disabled {
+		background-color: var(--vp-textarea-bg-disabled-dark, #{$vp-fill-2-dark});
+		border-color: var(--vp-textarea-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-textarea--readonly {
+		background-color: var(--vp-textarea-bg-readonly-dark, #{$vp-bg-dark});
+	}
+
+	.vp-textarea__field {
+		color: var(--vp-textarea-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-textarea__field--readonly {
+		color: var(--vp-textarea-color-readonly-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-textarea__field--disabled {
+		color: var(--vp-textarea-color-disabled-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-textarea--placeholder {
+		color: var(--vp-textarea-placeholder-color-dark, #{$vp-text-placeholder-dark});
+	}
+
+	.vp-textarea__count {
+		color: var(--vp-textarea-count-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-textarea__count--over {
+		color: var(--vp-textarea-count-over-color-dark, #{$vp-color-danger-dark});
+	}
+}

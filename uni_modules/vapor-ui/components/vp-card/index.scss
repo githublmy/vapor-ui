@@ -1,0 +1,98 @@
+/**
+ * vp-card 样式
+ * 说明：蒸汽模式仅支持 class 选择器，无边框/阴影/点击态均以独立 class 表达。
+ * 中性配色统一来自 ../../theme.scss。
+ */
+@import '../../theme.scss';
+
+.vp-card {
+	flex-direction: column;
+	background-color: var(--vp-card-bg, #{$vp-bg});
+	border-radius: 10px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-card-border-color, #{$vp-border});
+	overflow: hidden;
+}
+
+.vp-card--borderless {
+	border-width: 0px;
+}
+
+.vp-card--shadow {
+	box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.vp-card--hover {
+	background-color: var(--vp-card-hover-bg, #{$vp-fill});
+}
+
+.vp-card__header {
+	flex-direction: column;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 14px;
+	padding-bottom: 14px;
+}
+
+.vp-card__header-inner {
+	flex-direction: column;
+}
+
+.vp-card__title {
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 24px;
+	color: var(--vp-card-title-color, #{$vp-text-primary});
+}
+
+.vp-card__subtitle {
+	margin-top: 4px;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--vp-card-subtitle-color, #{$vp-text-secondary});
+}
+
+.vp-card__body {
+	flex-direction: column;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 14px;
+	padding-bottom: 14px;
+}
+
+.vp-card__footer {
+	flex-direction: row;
+	align-items: center;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 12px;
+	padding-bottom: 12px;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-card-divider-color, #{$vp-divider});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-card {
+		background-color: var(--vp-card-bg-dark, #{$vp-bg-dark});
+		border-color: var(--vp-card-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-card--hover {
+		background-color: var(--vp-card-hover-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-card__title {
+		color: var(--vp-card-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-card__subtitle {
+		color: var(--vp-card-subtitle-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-card__footer {
+		border-top-color: var(--vp-card-divider-color-dark, #{$vp-divider-dark});
+	}
+}

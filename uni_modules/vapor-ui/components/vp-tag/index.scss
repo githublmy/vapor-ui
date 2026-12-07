@@ -1,0 +1,146 @@
+/**
+ * vp-tag 样式
+ * 说明：蒸汽模式仅支持 class 选择器，朴素/实心两种风格通过复合 class 组合，
+ * 保证各端（App 单 class 按书写顺序定优先级）表现一致。
+ * 配色统一来自 ../../theme.scss，朴素风格：浅色底 + 禁用色描边 + 文字色文字。
+ */
+@import '../../theme.scss';
+
+/* 类型配色：(朴素底色, 朴素边框色, 朴素文字色, 实心底色, 实心文字色)
+   朴素风格：浅底 + 禁用色描边 + 文字色文字（对浅底 ≥ 4.5:1）；
+   实心风格用品牌色配白字。 */
+$vp-tag-colors: (
+	primary: ($vp-color-primary-light, $vp-color-primary-disabled, $vp-color-primary-text, $vp-color-primary, #ffffff),
+	success: ($vp-color-success-light, $vp-color-success-disabled, $vp-color-success-text, $vp-color-success, #ffffff),
+	warning: ($vp-color-warning-light, $vp-color-warning-disabled, $vp-color-warning-text, $vp-color-warning, #ffffff),
+	danger: ($vp-color-danger-light, $vp-color-danger-disabled, $vp-color-danger-text, $vp-color-danger, #ffffff),
+	info: ($vp-color-info-light, $vp-color-info-disabled, $vp-color-info-text, $vp-color-info, #ffffff)
+);
+
+/* 类型配色（深色模式）：朴素风格用亮色叠深底，实心风格用亮色底 + 深底文字
+   （暗色亮色配白字只有 1.7~2.8，几乎不可见）。 */
+$vp-tag-colors-dark: (
+	primary: (mix($vp-color-primary-dark, $vp-bg-dark, 18%), mix($vp-color-primary-dark, $vp-bg-dark, 45%), $vp-color-primary-dark, $vp-color-primary-dark, $vp-bg-dark),
+	success: (mix($vp-color-success-dark, $vp-bg-dark, 18%), mix($vp-color-success-dark, $vp-bg-dark, 45%), $vp-color-success-dark, $vp-color-success-dark, $vp-bg-dark),
+	warning: (mix($vp-color-warning-dark, $vp-bg-dark, 18%), mix($vp-color-warning-dark, $vp-bg-dark, 45%), $vp-color-warning-dark, $vp-color-warning-dark, $vp-bg-dark),
+	danger: (mix($vp-color-danger-dark, $vp-bg-dark, 18%), mix($vp-color-danger-dark, $vp-bg-dark, 45%), $vp-color-danger-dark, $vp-color-danger-dark, $vp-bg-dark),
+	info: (mix($vp-color-info-dark, $vp-bg-dark, 18%), mix($vp-color-info-dark, $vp-bg-dark, 45%), $vp-color-info-dark, $vp-color-info-dark, $vp-bg-dark)
+);
+
+/* 尺寸：(内边距X, 内边距Y, 字号, 行高, 圆角)，取值来自 theme.scss 公用尺寸 token */
+$vp-tag-sizes: (
+	mini: (map-get($vp-size-padding-x-tag, mini), map-get($vp-size-padding-y-tag, mini), map-get($vp-size-font-tag, mini), map-get($vp-size-line-height-tag, mini), map-get($vp-size-radius-tag, mini)),
+	small: (map-get($vp-size-padding-x-tag, small), map-get($vp-size-padding-y-tag, small), map-get($vp-size-font-tag, small), map-get($vp-size-line-height-tag, small), map-get($vp-size-radius-tag, small)),
+	medium: (map-get($vp-size-padding-x-tag, medium), map-get($vp-size-padding-y-tag, medium), map-get($vp-size-font-tag, medium), map-get($vp-size-line-height-tag, medium), map-get($vp-size-radius-tag, medium)),
+	large: (map-get($vp-size-padding-x-tag, large), map-get($vp-size-padding-y-tag, large), map-get($vp-size-font-tag, large), map-get($vp-size-line-height-tag, large), map-get($vp-size-radius-tag, large))
+);
+
+/* 基础样式取 medium 档 token，与 .vp-tag--medium 的取值同源，改一处即全局联动 */
+.vp-tag {
+	padding-left: map-get($vp-size-padding-x-tag, medium);
+	padding-right: map-get($vp-size-padding-x-tag, medium);
+	padding-top: map-get($vp-size-padding-y-tag, medium);
+	padding-bottom: map-get($vp-size-padding-y-tag, medium);
+	border-width: 1px;
+	border-style: solid;
+	border-radius: map-get($vp-size-radius-tag, medium);
+	font-size: map-get($vp-size-font-tag, medium);
+	line-height: map-get($vp-size-line-height-tag, medium);
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* 内部 text 不继承父级样式，inner 需独立携带尺寸与配色类 */
+.vp-tag__inner {
+	color: $vp-text-primary;
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-tag-sizes {
+	$padding-x: nth($cfg, 1);
+	$padding-y: nth($cfg, 2);
+	$font-size: nth($cfg, 3);
+	$line-height: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+
+	.vp-tag--#{$size} {
+		padding-left: $padding-x;
+		padding-right: $padding-x;
+		padding-top: $padding-y;
+		padding-bottom: $padding-y;
+		border-radius: $radius;
+	}
+
+	.vp-tag__inner--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/* 类型：朴素风格 */
+@each $type, $cfg in $vp-tag-colors {
+	$bg: nth($cfg, 1);
+	$border: nth($cfg, 2);
+	$fg: nth($cfg, 3);
+
+	.vp-tag--#{$type} {
+		background-color: var(--vp-tag-#{$type}-bg, #{$bg});
+		border-color: var(--vp-tag-#{$type}-border, #{$border});
+		color: var(--vp-tag-#{$type}-text, #{$fg});
+	}
+
+	.vp-tag__inner--#{$type} {
+		color: var(--vp-tag-#{$type}-text, #{$fg});
+	}
+}
+
+/* 类型：实心风格（复合 class 保证优先级在各端一致） */
+@each $type, $cfg in $vp-tag-colors {
+	$solid: nth($cfg, 4);
+	$on-solid: nth($cfg, 5);
+
+	.vp-tag--filled.vp-tag--#{$type} {
+		background-color: var(--vp-tag-#{$type}-solid, #{$solid});
+		border-color: var(--vp-tag-#{$type}-solid, #{$solid});
+		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
+	}
+
+	.vp-tag__inner--filled.vp-tag__inner--#{$type} {
+		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
+	}
+}
+
+.vp-tag--round {
+	border-radius: 999px;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	@each $type, $cfg in $vp-tag-colors-dark {
+		$bg: nth($cfg, 1);
+		$border: nth($cfg, 2);
+		$fg: nth($cfg, 3);
+		$solid: nth($cfg, 4);
+		$on-solid: nth($cfg, 5);
+
+		.vp-tag--#{$type} {
+			background-color: var(--vp-tag-#{$type}-bg-dark, #{$bg});
+			border-color: var(--vp-tag-#{$type}-border-dark, #{$border});
+			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-tag__inner--#{$type} {
+			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-tag--filled.vp-tag--#{$type} {
+			background-color: var(--vp-tag-#{$type}-solid-dark, #{$solid});
+			border-color: var(--vp-tag-#{$type}-solid-dark, #{$solid});
+			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
+		}
+
+		.vp-tag__inner--filled.vp-tag__inner--#{$type} {
+			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
+		}
+	}
+}

@@ -1,8 +1,8 @@
 # 组件 API 速查
 
-所有组件通过 easycom 自动注册，模板中直接写 `<vapor-*>`，不要手写 import。数值型属性用 `:` 绑定；布尔属性为 `true` 时用简写（`clearable`），默认值不用显式传。
+所有组件通过 easycom 自动注册，模板中直接写 `<vp-*>`，不要手写 import。数值型属性用 `:` 绑定；布尔属性为 `true` 时用简写（`clearable`），默认值不用显式传。
 
-## vapor-button
+## vp-button
 
 按钮：5 类型 × 5 变体 × 4 尺寸。
 
@@ -16,7 +16,7 @@
 | `block` | boolean | `false` | 宽度撑满 |
 | `disabled` | boolean | `false` | 禁用，不派发 click |
 | `loading` | boolean | `false` | 加载态，不派发 click |
-| `icon` | string | `''` | 图标名，取 vapor-icon 名称 |
+| `icon` | string | `''` | 图标名，取 vp-icon 名称 |
 | `iconSize` | number \| string | `''` | 图标尺寸，留空跟随字号档 |
 | `hover` | boolean | `true` | 按压态 |
 | `hoverStayTime` | number | `60` | 按压态保留毫秒 |
@@ -24,7 +24,7 @@
 
 事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/variant/size/disabled/loading`。
 
-## vapor-icon
+## vp-icon
 
 图标：599 个内置字形，6 档配色。
 
@@ -39,7 +39,7 @@
 
 事件：`click(UniPointerEvent)`。
 
-## vapor-text
+## vp-text
 
 文本：5 类型 × 4 字号。
 
@@ -58,7 +58,7 @@
 
 插槽：`default`，作用域 `text/type/size`。
 
-## vapor-tag
+## vp-tag
 
 标签：朴素 / 实心，胶囊圆角，4 档尺寸。
 
@@ -73,7 +73,7 @@
 
 插槽：`default`，作用域 `text/type/plain/round/size`。
 
-## vapor-card
+## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。
 
@@ -91,7 +91,7 @@
 事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
 插槽：`default`（作用域 `title/subtitle`）、`header`（`title/subtitle`）、`footer`（`title`）。
 
-## vapor-cell
+## vp-cell
 
 单元格：标题 / 内容值 / 说明 / 箭头 / 点击态。
 
@@ -109,7 +109,7 @@
 事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
 插槽：`title`、`label`、`value`（各自带同名作用域 prop）。
 
-## vapor-input
+## vp-input
 
 单行输入框：标签、前后缀、密码、清除、三种外观、四档尺寸。
 
@@ -155,7 +155,7 @@
 事件：`change(value: string)`（每次输入触发，区别于原生失焦触发）、`input`、`focus`、`blur`、`confirm`、`keyboardheightchange`、`clear`。
 插槽：`prefix`、`suffix`。方法：`focus()`、`blur()`、`clear()`。
 
-## vapor-textarea
+## vp-textarea
 
 多行输入框：字数统计、自动增高、三种外观、四档尺寸。
 
@@ -184,7 +184,7 @@
 事件：`change(value: string)`、`input`、`focus`、`blur`、`confirm`、`linechange`、`keyboardheightchange`。
 方法：`focus()`、`blur()`。
 
-## vapor-checkbox / vapor-checkbox-group
+## vp-checkbox / vp-checkbox-group
 
 多选：组内收集为数组，单项也可独立使用。
 
@@ -215,7 +215,7 @@
 
 组事件：`change(value: FieldValue[])`，按模板顺序输出。
 
-## vapor-radio / vapor-radio-group
+## vp-radio / vp-radio-group
 
 单选：组内收集为单值，单项也可独立使用。
 
@@ -247,7 +247,7 @@
 
 组事件：`change(value: FieldValue)`。
 
-## vapor-switch
+## vp-switch
 
 开关：boolean 绑定，轨道文案，四档尺寸，颜色定制。
 
@@ -263,7 +263,7 @@
 
 事件：`change(value: boolean)`、`click(value: boolean)`。
 
-## vapor-tree
+## vp-tree
 
 树形视图：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表。
 
@@ -289,13 +289,13 @@
 事件：`node-click`、`check`、`expand`、`change`，回调对象含 `key/label/node/level/path/pathLabels/pathKeys/parentKey/parentKeys/parentLabel/parentPath/parentNode`。
 方法：`setLoading`、`isLoading`、`expandAll`、`collapseAll`、`getCheckedKeys`、`getCheckedNodes`、`getIndeterminateKeys`、`getIndeterminateNodes`、`getSelectedKey`、`getSelectedNode`。
 
-> `vapor-tree` 仅在 App-Android 实测通过，iOS / HarmonyOS / 小程序未验证；搜索框依赖 `uni-form` 模块。
+> `vp-tree` 仅在 App-Android 实测通过，iOS / HarmonyOS / 小程序未验证；搜索框依赖 `uni-form` 模块。
 
-## vapor-form / vapor-form-item
+## vp-form / vp-form-item
 
 表单容器 + 表单项：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）。控件照常用 `v-model` 绑定到同一字段。
 
-### vapor-form 属性
+### vp-form 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -313,7 +313,7 @@
 
 方法：`validate(keepItem?, callback?)`、`validateField(names?, callback?)`、`clearValidate(names?)`、`resetFields(names?)`、`reset(names?)`、`setRules(rules | null)`、`setValue(prop, value)`、`submit(keepItem?, callback?)`。
 
-### vapor-form-item 属性
+### vp-form-item 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -330,4 +330,4 @@
 
 规则字段：`required`、`format`、`arrayType`、`range`、`pattern`、`minimum` / `maximum`、`exclusiveMinimum` / `exclusiveMaximum`、`minLength` / `maxLength`、`errorMessage` / `message`、`trigger` / `validateTrigger`、`validateExpression`、`validateFunction`。`format` 支持 `string` / `number` / `int` / `float` / `boolean` / `array` / `object` / `email` / `url` / `idcard` / `date` / `timestamp` 等。
 
-> `vapor-input` / `vapor-textarea` 在表单项内失焦会自动触发 blur 校验；其他控件由表单项监听绑定数据变化完成 bind 校验。自定义控件可 `inject(VAPOR_FORM_FIELD_KEY)` 后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
+> `vp-input` / `vp-textarea` 在表单项内失焦会自动触发 blur 校验；其他控件由表单项监听绑定数据变化完成 bind 校验。自定义控件可 `inject(VAPOR_FORM_FIELD_KEY)` 后调用 `onFieldChange(value)` / `onFieldBlur(value)`。

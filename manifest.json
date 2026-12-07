@@ -7,8 +7,8 @@
 	"uni-app-x": {
 		"vapor": true,
 		"styleIsolationVersion": "2",
-		"vapor-render-target": "bytecode",
-		"vapor-default-script-lang": "ts"
+		"vp-render-target": "bytecode",
+		"vp-default-script-lang": "ts"
 	},
 	/* 快应用特有相关 */
 	"quickapp": {},

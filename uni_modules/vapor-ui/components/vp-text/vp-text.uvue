@@ -1,0 +1,175 @@
+<template>
+	<text class="vp-text" :class="rootClass" :style="colorStyle" :max-lines="props.lines" :user-select="props.userSelect">
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="props.prefix != ''">{{ props.prefix }}</text>
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="hasDefaultSlot">
+			<slot :text="props.text" :type="props.type" :size="props.size"></slot>
+		</text>
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-else>{{ props.text }}</text>
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="props.suffix != ''">{{ props.suffix }}</text>
+	</text>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-text 文本
+	 * @description 统一文本排版组件，支持类型、字号、加粗、装饰线与前后缀
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+
+	type TextType = 'default' | 'primary' | 'success' | 'warning' | 'error'
+	type TextSize = 'mini' | 'small' | 'medium' | 'large'
+	type TextDecoration = 'none' | 'underline' | 'line-through'
+
+	type Props = {
+		/**
+		 * @description 文本内容（未传入默认插槽内容时生效）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 文本类型（配色）
+		 * @default "default"
+		 */
+		type? : TextType
+		/**
+		 * @description 字号
+		 * @default "medium"
+		 */
+		size? : TextSize
+		/**
+		 * @description 是否加粗
+		 * @default false
+		 */
+		bold? : boolean
+		/**
+		 * @description 文字装饰线
+		 * @default "none"
+		 */
+		decoration? : TextDecoration
+		/**
+		 * @description 自定义文字颜色，优先级高于 type 配色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 最大显示行数，超出部分省略（对应 text 组件 max-lines 属性）
+		 * @default -1
+		 */
+		lines? : number
+		/**
+		 * @description 是否可选中文本；Web 平台会使文本节点显示为 inline-block，App 平台弹出"复制"菜单
+		 * @default false
+		 */
+		userSelect? : boolean
+		/**
+		 * @description 前缀文本
+		 * @default ""
+		 */
+		prefix? : string
+		/**
+		 * @description 后缀文本
+		 * @default ""
+		 */
+		suffix? : string
+		/**
+		 * @description 文本根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		type: 'default',
+		size: 'medium',
+		bold: false,
+		decoration: 'none',
+		color: '',
+		lines: -1,
+		userSelect: false,
+		prefix: '',
+		suffix: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpText',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，文本内容
+		 */
+		default(props : {
+			/**
+			 * @description 文本内容
+			 */
+			text : string
+			/**
+			 * @description 文本类型（配色）
+			 */
+			type : TextType
+			/**
+			 * @description 字号
+			 */
+			size : TextSize
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasDefaultSlot = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
+	// 内部 text 需要独立携带排版类（蒸汽模式样式不继承）
+	// 前缀 / 正文 / 后缀三处结构一致，共用同一个类列表
+	const innerClass = computed<string>(() => {
+		const classes: string[] = [
+			`vp-text__inner--${props.type}`,
+			`vp-text__inner--${props.size}`
+		]
+		if (props.bold) {
+			classes.push('vp-text__inner--bold')
+		}
+		if (props.decoration != 'none') {
+			classes.push(`vp-text__inner--${props.decoration}`)
+		}
+		// 蒸汽模式样式不继承：customClass 需合并进内部文字节点，自定义配色才会作用于实际文字
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = [
+			`vp-text--${props.type}`,
+			`vp-text--${props.size}`
+		]
+		if (props.bold) {
+			classes.push('vp-text--bold')
+		}
+		if (props.decoration != 'none') {
+			classes.push(`vp-text--${props.decoration}`)
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	// 自定义颜色优先级高于 type 配色，使用内联 style 保证生效
+	const colorStyle = computed<string>(() => {
+		return props.color != '' ? `color: ${props.color};` : ''
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

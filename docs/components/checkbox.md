@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Checkbox 多选框
 
-多项选择：单项可独立受控，多个放在 `vapor-checkbox-group` 内由组统一收集为值数组，支持方形 / 圆形两种形状、禁用、四档尺寸与自定义颜色。
+多项选择：单项可独立受控，多个放在 `vp-checkbox-group` 内由组统一收集为值数组，支持方形 / 圆形两种形状、禁用、四档尺寸与自定义颜色。
 
 ## 平台支持
 
@@ -16,13 +16,13 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-组内每个 `vapor-checkbox` 用 `value` 标识自身，组的 `v-model` 绑定已选项的值数组：
+组内每个 `vp-checkbox` 用 `value` 标识自身，组的 `v-model` 绑定已选项的值数组：
 
 ```html
-<vapor-checkbox-group v-model="values">
-  <vapor-checkbox value="apple" label="苹果" />
-  <vapor-checkbox value="banana" label="香蕉" />
-</vapor-checkbox-group>
+<vp-checkbox-group v-model="values">
+  <vp-checkbox value="apple" label="苹果" />
+  <vp-checkbox value="banana" label="香蕉" />
+</vp-checkbox-group>
 ```
 
 ## 横向排列
@@ -30,10 +30,10 @@ pageClass: has-phone-preview
 组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。蒸汽模式不支持 `gap`，子项间距由使用方给单项补 `margin`（`customClass` 落在组件根节点上，宿主工程的同名 class 即可生效）：
 
 ```html
-<vapor-checkbox-group v-model="values" direction="row">
-  <vapor-checkbox value="wifi" label="Wi-Fi" custom-class="my-item-gap" />
-  <vapor-checkbox value="bluetooth" label="蓝牙" />
-</vapor-checkbox-group>
+<vp-checkbox-group v-model="values" direction="row">
+  <vp-checkbox value="wifi" label="Wi-Fi" custom-class="my-item-gap" />
+  <vp-checkbox value="bluetooth" label="蓝牙" />
+</vp-checkbox-group>
 ```
 
 ```css
@@ -48,7 +48,7 @@ pageClass: has-phone-preview
 不在组内时，`v-model` 直接绑定 `boolean`，选中态由自身绑定值决定：
 
 ```html
-<vapor-checkbox v-model="agreed" label="同意《用户协议》与《隐私政策》"></vapor-checkbox>
+<vp-checkbox v-model="agreed" label="同意《用户协议》与《隐私政策》"></vp-checkbox>
 ```
 
 ## 形状
@@ -56,7 +56,7 @@ pageClass: has-phone-preview
 `shape` 支持 `square`（方形，默认）/ `circle`（圆形）：
 
 ```html
-<vapor-checkbox value="a" label="圆形" shape="circle"></vapor-checkbox>
+<vp-checkbox value="a" label="圆形" shape="circle"></vp-checkbox>
 ```
 
 ## 禁用
@@ -64,10 +64,10 @@ pageClass: has-phone-preview
 单项用 `disabled`，整组禁用用组上的 `disabled`（两者取或）：
 
 ```html
-<vapor-checkbox value="one" label="禁用未选" disabled />
-<vapor-checkbox-group v-model="values" disabled>
-  <vapor-checkbox value="two" label="整组禁用" />
-</vapor-checkbox-group>
+<vp-checkbox value="one" label="禁用未选" disabled />
+<vp-checkbox-group v-model="values" disabled>
+  <vp-checkbox value="two" label="整组禁用" />
+</vp-checkbox-group>
 ```
 
 ## 尺寸与颜色
@@ -75,7 +75,7 @@ pageClass: has-phone-preview
 `size` 支持 `mini` / `small` / `medium` / `large` 四档，方框、对勾与文案字号同步变化；`themeColor` 覆盖选中时的填充色：
 
 ```html
-<vapor-checkbox v-model="checked" label="自定义选中色" theme-color="#19be6b" size="large" />
+<vp-checkbox v-model="checked" label="自定义选中色" theme-color="#19be6b" size="large" />
 ```
 
 ## 自定义内容
@@ -83,12 +83,12 @@ pageClass: has-phone-preview
 不传 `label` 时使用默认插槽放任意节点，插槽内容优先于 `label`：
 
 ```html
-<vapor-checkbox v-model="checked">
+<vp-checkbox v-model="checked">
   <text class="my-text">插槽内容可放任意节点</text>
-</vapor-checkbox>
+</vp-checkbox>
 ```
 
-## vapor-checkbox 属性
+## vp-checkbox 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ pageClass: has-phone-preview
 | `customBoxClass` | `string` | `''` | 方框样式类 |
 | `customLabelClass` | `string` | `''` | 文案样式类 |
 
-## vapor-checkbox 事件
+## vp-checkbox 事件
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
@@ -114,16 +114,16 @@ pageClass: has-phone-preview
 
 `default`（自定义选项内容，优先级高于 `label`）。
 
-## 多选框组（vapor-checkbox-group）
+## 多选框组（vp-checkbox-group）
 
 组负责收集组内多个复选框的值，并向下提供选中判断与开关能力。
 
 ### 基础用法
 
 ```html
-<vapor-checkbox-group v-model="values">
-  <vapor-checkbox value="apple" label="苹果" />
-</vapor-checkbox-group>
+<vp-checkbox-group v-model="values">
+  <vp-checkbox value="apple" label="苹果" />
+</vp-checkbox-group>
 ```
 
 ### 属性
@@ -144,11 +144,11 @@ pageClass: has-phone-preview
 
 ### 插槽
 
-`default`（放置组内的 `vapor-checkbox`）。
+`default`（放置组内的 `vp-checkbox`）。
 
 ## 说明
 
-- **取值按原始值比对**：组内判断「是否已选」按 `value` 的原始类型与值比对，不做字符串化，因此 `1` 与 `'1'` 视为两项，与 `vapor-tree` 对外输出节点原始 key 类型的约定一致。
+- **取值按原始值比对**：组内判断「是否已选」按 `value` 的原始类型与值比对，不做字符串化，因此 `1` 与 `'1'` 视为两项，与 `vp-tree` 对外输出节点原始 key 类型的约定一致。
 - **选中态只有一份来源**：单项的选中态一律由组的绑定值推导，组件内部不另存状态。外部改数组（含程序化替换）会立刻反映到界面，不存在受控 / 非受控两套来源打架。
 - **组与单项的通信**：组通过 `provide` 暴露选中判断、开关回调与组级禁用，单项通过 `inject` 找到所属组；通道名用字符串而非 `Symbol`，因为 uni_modules 插件与宿主工程是两个模块实例，同一个 `.ts` 会被各自解析一份，`Symbol` 身份不通用。
 - **组不另存状态**：组的已选项即 `modelValue`，卸载、重建单项都不会残留脏数据。

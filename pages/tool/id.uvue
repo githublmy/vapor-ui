@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="key" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="key" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">createId</text>
@@ -24,7 +24,7 @@
 			</view>
 
 			<text class="tool-label">ID 位数（不含前缀）</text>
-			<vapor-input v-model="idLength" type="number" placeholder="输入位数，例如 16"></vapor-input>
+			<vp-input v-model="idLength" type="number" placeholder="输入位数，例如 16"></vp-input>
 
 			<text class="tool-label">ID 大小写</text>
 			<view class="tool-chip-row">
@@ -38,16 +38,16 @@
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" @click="addId('', resolveIdLength())">生成 ID</vapor-button>
+					<vp-button size="small" @click="addId('', resolveIdLength())">生成 ID</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="addId('user-', resolveIdLength())">带前缀</vapor-button>
+					<vp-button size="small" variant="plain" @click="addId('user-', resolveIdLength())">带前缀</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="addId('row-', 6)">6 位短 ID</vapor-button>
+					<vp-button size="small" variant="plain" @click="addId('row-', 6)">6 位短 ID</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="info" variant="plain" @click="batchIds">批量 10 个</vapor-button>
+					<vp-button size="small" type="info" variant="plain" @click="batchIds">批量 10 个</vp-button>
 				</view>
 			</view>
 

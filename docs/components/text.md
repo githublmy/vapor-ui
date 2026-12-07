@@ -19,11 +19,11 @@ pageClass: has-phone-preview
 `type` 提供 5 档语义色（`default` / `primary` / `success` / `warning` / `error`），默认 `default`：
 
 ```html
-<vapor-text>默认文本</vapor-text>
-<vapor-text type="primary">主要文本</vapor-text>
-<vapor-text type="success">成功文本</vapor-text>
-<vapor-text type="warning">警告文本</vapor-text>
-<vapor-text type="error">错误文本</vapor-text>
+<vp-text>默认文本</vp-text>
+<vp-text type="primary">主要文本</vp-text>
+<vp-text type="success">成功文本</vp-text>
+<vp-text type="warning">警告文本</vp-text>
+<vp-text type="error">错误文本</vp-text>
 ```
 
 ## 字号
@@ -31,10 +31,10 @@ pageClass: has-phone-preview
 `size` 支持 `mini` / `small` / `medium` / `large`，默认 `medium`：
 
 ```html
-<vapor-text size="mini">mini 字号</vapor-text>
-<vapor-text size="small">small 字号</vapor-text>
-<vapor-text size="medium">medium 字号</vapor-text>
-<vapor-text size="large">large 字号</vapor-text>
+<vp-text size="mini">mini 字号</vp-text>
+<vp-text size="small">small 字号</vp-text>
+<vp-text size="medium">medium 字号</vp-text>
+<vp-text size="large">large 字号</vp-text>
 ```
 
 ## 加粗与装饰线
@@ -42,9 +42,9 @@ pageClass: has-phone-preview
 `bold` 控制加粗，`decoration` 支持 `underline`（下划线）/ `line-through`（删除线）：
 
 ```html
-<vapor-text bold>加粗文本</vapor-text>
-<vapor-text decoration="underline">下划线文本</vapor-text>
-<vapor-text decoration="line-through">删除线文本</vapor-text>
+<vp-text bold>加粗文本</vp-text>
+<vp-text decoration="underline">下划线文本</vp-text>
+<vp-text decoration="line-through">删除线文本</vp-text>
 ```
 
 ## 自定义颜色
@@ -52,7 +52,7 @@ pageClass: has-phone-preview
 `color` 接受任意颜色值，优先级高于 `type` 配色：
 
 ```html
-<vapor-text color="#7c4dff">紫色自定义文本</vapor-text>
+<vp-text color="#7c4dff">紫色自定义文本</vp-text>
 ```
 
 ## 前后缀
@@ -60,7 +60,7 @@ pageClass: has-phone-preview
 `prefix` / `suffix` 在文本前后追加内容：
 
 ```html
-<vapor-text prefix="前缀：" suffix="（后缀）">主体内容</vapor-text>
+<vp-text prefix="前缀：" suffix="（后缀）">主体内容</vp-text>
 ```
 
 ## 文本与插槽
@@ -68,8 +68,8 @@ pageClass: has-phone-preview
 内容可通过 `text` 属性或默认插槽传入，默认插槽优先级更高：
 
 ```html
-<vapor-text text="text 属性传入"></vapor-text>
-<vapor-text>默认插槽传入</vapor-text>
+<vp-text text="text 属性传入"></vp-text>
+<vp-text>默认插槽传入</vp-text>
 ```
 
 ## 超行省略
@@ -77,9 +77,9 @@ pageClass: has-phone-preview
 `lines` 设置最大显示行数（对应内置 `text` 的 `max-lines`），超出部分省略。截断宽度取决于容器，必要时用内联 `style` 限制宽度：
 
 ```html
-<vapor-text style="max-width: 280px;" :lines="2">
+<vp-text style="max-width: 280px;" :lines="2">
 	这是一段用于演示最大行数限制的长文本内容，超出两行之后会被截断并显示省略号。
-</vapor-text>
+</vp-text>
 ```
 
 ## 文本选择
@@ -87,7 +87,7 @@ pageClass: has-phone-preview
 `user-select` 开启文本可选中；Web 平台会使文本节点显示为 inline-block，App 平台长按弹出「复制」菜单：
 
 ```html
-<vapor-text user-select>长按可复制这段文字内容</vapor-text>
+<vp-text user-select>长按可复制这段文字内容</vp-text>
 ```
 
 ## 自定义样式类
@@ -95,7 +95,7 @@ pageClass: has-phone-preview
 `custom-class` 给根节点追加样式类；蒸汽模式样式不继承，自定义配色需作用于实际文字节点：
 
 ```html
-<vapor-text custom-class="my-text">自定义样式类文本</vapor-text>
+<vp-text custom-class="my-text">自定义样式类文本</vp-text>
 ```
 
 ## 属性
@@ -120,4 +120,4 @@ pageClass: has-phone-preview
 
 ## 说明
 
-`vapor-text` 为纯展示组件，无事件与组件方法。
+`vp-text` 为纯展示组件，无事件与组件方法。

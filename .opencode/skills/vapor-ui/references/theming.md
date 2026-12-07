@@ -14,16 +14,16 @@
 
 中性色：文字 `#303133` / `#606266` / `#6d7077`，边框 `#dcdfe6`，分割线 `#e4e7ed`，浅底 `#f3f4f6`。
 
-尺寸 token：`$vapor-size-*` 派生 `mini` / `small` / `medium` / `large`，跨组件同名档位一致。
+尺寸 token：`$vp-size-*` 派生 `mini` / `small` / `medium` / `large`，跨组件同名档位一致。
 
 ## 覆盖 CSS 变量
 
 变量定义在组件根 class 上，业务侧同名覆盖即可：
 
 ```css
-.vapor-tag {
-  --vapor-tag-primary-bg: #e5ecfd;
-  --vapor-tag-primary-text: #2563eb;
+.vp-tag {
+  --vp-tag-primary-bg: #e5ecfd;
+  --vp-tag-primary-text: #2563eb;
 }
 ```
 
@@ -31,7 +31,7 @@
 
 ## 按钮
 
-`--vapor-button-{type}-bg` / `-bg-dark`、`-on-bg` / `-on-bg-dark`、`-border` / `-border-dark`、`-fg` / `-fg-dark`、`-soft-bg` / `-soft-bg-dark`、`-soft-fg` / `-soft-fg-dark`、`--vapor-button-plain-bg` / `-plain-bg-dark`。
+`--vp-button-{type}-bg` / `-bg-dark`、`-on-bg` / `-on-bg-dark`、`-border` / `-border-dark`、`-fg` / `-fg-dark`、`-soft-bg` / `-soft-bg-dark`、`-soft-fg` / `-soft-fg-dark`、`--vp-button-plain-bg` / `-plain-bg-dark`。
 
 `{type}`：`primary` / `success` / `info` / `warning` / `danger`。
 
@@ -39,45 +39,45 @@
 
 ## 文本
 
-`--vapor-text-{type}-color`、`--vapor-text-{type}-color-dark`。
+`--vp-text-{type}-color`、`--vp-text-{type}-color-dark`。
 
 `{type}`：`default` / `primary` / `success` / `warning` / `error`。
 
 ## 标签
 
-`--vapor-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`，以及对应 `-dark` 版本。
+`--vp-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`，以及对应 `-dark` 版本。
 
 `{type}`：`primary` / `success` / `warning` / `danger` / `info`。
 
 ## 卡片
 
-`--vapor-card-bg`、`-border-color`、`-hover-bg`、`-title-color`、`-subtitle-color`、`-divider-color`，以及 `-dark` 版本。
+`--vp-card-bg`、`-border-color`、`-hover-bg`、`-title-color`、`-subtitle-color`、`-divider-color`，以及 `-dark` 版本。
 
 ## 单元格
 
-`--vapor-cell-bg`、`-hover-bg`、`-title-color`、`-value-color`、`-label-color`、`-arrow-color`，以及 `-dark` 版本。
+`--vp-cell-bg`、`-hover-bg`、`-title-color`、`-value-color`、`-label-color`、`-arrow-color`，以及 `-dark` 版本。
 
 ## 输入框
 
-`--vapor-input-bg`、`-bg-filled`、`-border-color`、`-border-underline`、`-color`、`-label-color`、`-prefix-color`、`-suffix-color`、`-placeholder-color`、`-clear-hover-bg`，以及 `-dark` 版本。
+`--vp-input-bg`、`-bg-filled`、`-border-color`、`-border-underline`、`-color`、`-label-color`、`-prefix-color`、`-suffix-color`、`-placeholder-color`、`-clear-hover-bg`，以及 `-dark` 版本。
 
 ## 多选框 / 单选框
 
-多选：`--vapor-checkbox-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`，以及 `-dark`。
+多选：`--vp-checkbox-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`，以及 `-dark`。
 
-单选：`--vapor-radio-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`、`-on-text`（按钮形态选中文字），以及 `-dark`。
+单选：`--vp-radio-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`、`-on-text`（按钮形态选中文字），以及 `-dark`。
 
 ## 开关
 
-`--vapor-switch-off-bg`、`-on-bg`、`-disabled-bg`、`-thumb-bg`、`-thumb-disabled-bg`、`-text-on`、`-text-off`，以及 `-dark`。
+`--vp-switch-off-bg`、`-on-bg`、`-disabled-bg`、`-thumb-bg`、`-thumb-disabled-bg`、`-text-on`、`-text-off`，以及 `-dark`。
 
 ## 树形视图
 
-`--vapor-tree-row-bg`、`-selected-bg`、`-primary`、`-primary-text`、`-label-color`、`-label-disabled-color`、`-arrow-color`、`-check-border`、`-check-bg`、`-check-disabled-bg`、`-check-disabled-border`、`-search-bg`、`-search-input-bg`、`-loading-track`、`-loading-text-color`、`-empty-color`，以及 `-dark`。
+`--vp-tree-row-bg`、`-selected-bg`、`-primary`、`-primary-text`、`-label-color`、`-label-disabled-color`、`-arrow-color`、`-check-border`、`-check-bg`、`-check-disabled-bg`、`-check-disabled-border`、`-search-bg`、`-search-input-bg`、`-loading-track`、`-loading-text-color`、`-empty-color`，以及 `-dark`。
 
 ## 图标
 
-`--vapor-icon-{default|primary|success|warning|danger|info}-color`、`--vapor-icon-on-bg-color`，以及 `-dark` 版本。
+`--vp-icon-{default|primary|success|warning|danger|info}-color`、`--vp-icon-on-bg-color`，以及 `-dark` 版本。
 
 ## 宿主深色模式配置
 

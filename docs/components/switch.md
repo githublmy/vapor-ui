@@ -17,14 +17,14 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-switch v-model="checked" @change="onChange"></vapor-switch>
+<vp-switch v-model="checked" @change="onChange"></vp-switch>
 ```
 
 ## 禁用
 
 ```html
-<vapor-switch :model-value="true" disabled />
-<vapor-switch :model-value="false" disabled />
+<vp-switch :model-value="true" disabled />
+<vp-switch :model-value="false" disabled />
 ```
 
 禁用态下点击不触发事件，轨道与滑块同时置灰。
@@ -34,7 +34,7 @@ pageClass: has-phone-preview
 `onText` / `offText` 在轨道内显示文案，适合需要直接说明当前状态的场景：
 
 ```html
-<vapor-switch v-model="checked" on-text="开" off-text="关" />
+<vp-switch v-model="checked" on-text="开" off-text="关" />
 ```
 
 ## 尺寸
@@ -42,7 +42,7 @@ pageClass: has-phone-preview
 `size` 支持 `mini` / `small` / `medium` / `large` 四档，轨道、滑块与文案字号同步变化：
 
 ```html
-<vapor-switch v-model="checked" size="large" />
+<vp-switch v-model="checked" size="large" />
 ```
 
 ## 颜色定制
@@ -50,7 +50,7 @@ pageClass: has-phone-preview
 `onColor` / `offColor` 定制开启与关闭时的轨道底色，`thumbColor` 定制滑块底色，均留空时走组件库默认色：
 
 ```html
-<vapor-switch v-model="checked" on-color="#19be6b" off-color="#c0c4cc" thumb-color="#fdf6ec" />
+<vp-switch v-model="checked" on-color="#19be6b" off-color="#c0c4cc" thumb-color="#fdf6ec" />
 ```
 
 ## 属性
@@ -80,7 +80,7 @@ pageClass: has-phone-preview
 
 - **滑块位置不依赖绝对定位**：蒸汽模式的布局模型下绝对定位不可靠。这里按状态输出两段子树——关闭时「滑块在前」，开启时「文案在前」，滑块始终落在该状态应在的一侧（关闭靠左、开启靠右，与内置 `switch` 一致），文案落在另一侧，两者互不重叠。
 - **轨道底色有过渡**：轨道声明了 `background-color` 的 transition，切换时颜色渐变；滑块本身不做位移动画（两种状态用的是不同子树顺序，没有可供动画的同一节点）。
-- **颜色走内联样式**：`onColor` / `offColor` / `thumbColor` 以内联样式写入，优先级高于 CSS 变量，便于按项定制；未指定时回落到 `--vapor-switch-*` 变量。
+- **颜色走内联样式**：`onColor` / `offColor` / `thumbColor` 以内联样式写入，优先级高于 CSS 变量，便于按项定制；未指定时回落到 `--vp-switch-*` 变量。
 - **尺寸走内联样式**：轨道宽高、滑块边距随 `size` 档位变化，同样以内联样式给出，避免每档一套 class。
 - **点击不产生半程态**：状态直接取反并立即派发事件，组件内部不另存状态，与 `v-model` 绑定值始终一致。
 - **样式定制**：颜色通过 CSS 变量覆盖，见 [主题定制](/guide/theming)。

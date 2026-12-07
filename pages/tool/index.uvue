@@ -4,7 +4,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="setting" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="setting" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">工具方法</text>
@@ -17,14 +17,14 @@
 		<view class="tool-entry" hover-class="tool-entry--hover" :hover-stay-time="100" v-for="item in tools"
 			:key="item.url" @click="goPage(item.url)">
 			<view class="tool-entry-icon">
-				<vapor-icon :name="item.icon" :size="20" type="primary"></vapor-icon>
+				<vp-icon :name="item.icon" :size="20" type="primary"></vp-icon>
 			</view>
 			<view class="tool-entry-main">
 				<text class="tool-entry-title">{{ item.name }}</text>
 				<text class="tool-entry-desc">{{ item.desc }}</text>
 			</view>
 			<view class="tool-entry-arrow">
-				<vapor-icon name="right" :size="16" type="info"></vapor-icon>
+				<vp-icon name="right" :size="16" type="info"></vp-icon>
 			</view>
 		</view>
 	</view>

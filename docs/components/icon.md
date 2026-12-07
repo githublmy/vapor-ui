@@ -17,9 +17,9 @@ pageClass: has-phone-preview
 ## 基础用法
 
 ```html
-<vapor-icon name="search"></vapor-icon>
-<vapor-icon name="heart" type="danger" :size="24"></vapor-icon>
-<vapor-icon name="close" color="#909399" @click="onClose"></vapor-icon>
+<vp-icon name="search"></vp-icon>
+<vp-icon name="heart" type="danger" :size="24"></vp-icon>
+<vp-icon name="close" color="#909399" @click="onClose"></vp-icon>
 ```
 
 ## 前景色（压在色块上）
@@ -27,7 +27,7 @@ pageClass: has-phone-preview
 除 6 档 `type` 配色外，还有一个「压在品牌色块上」的前景色（浅色模式白字、深色模式深底文字），用于实心按钮里的图标、复选框里的对勾这类场景，通过 `on-bg` 属性开启：
 
 ```html
-<vapor-icon name="check" :size="12" on-bg></vapor-icon>
+<vp-icon name="check" :size="12" on-bg></vp-icon>
 ```
 
 ## 尺寸写法
@@ -35,11 +35,11 @@ pageClass: has-phone-preview
 数字与纯数字字符串按 px 处理，带单位的字符串原样透传给 CSS：
 
 ```html
-<vapor-icon name="star" :size="24" />     <!-- 24px -->
-<vapor-icon name="star" size="24" />       <!-- 24px -->
-<vapor-icon name="star" size="24px" />     <!-- 24px -->
-<vapor-icon name="star" size="40rpx" />    <!-- rpx -->
-<vapor-icon name="star" size="1.5rem" />   <!-- rem -->
+<vp-icon name="star" :size="24" />     <!-- 24px -->
+<vp-icon name="star" size="24" />       <!-- 24px -->
+<vp-icon name="star" size="24px" />     <!-- 24px -->
+<vp-icon name="star" size="40rpx" />    <!-- rpx -->
+<vp-icon name="star" size="1.5rem" />   <!-- rem -->
 ```
 
 ## 属性
@@ -61,10 +61,10 @@ pageClass: has-phone-preview
 
 ## 图标来源
 
-图标集来自 iconfont.cn 项目「vapor-ui」，共 599 个字形，字体族名 `vapor`。完整清单见 `components/vapor-icon/icons.ts`，名称取自 iconfont 的 `font_class`。
+图标集来自 iconfont.cn 项目「vapor-ui」，共 599 个字形，字体族名 `vapor`。完整清单见 `components/vp-icon/icons.ts`，名称取自 iconfont 的 `font_class`。
 
 > **实现说明**：蒸汽模式（App 平台）不支持伪元素，字体图标必须 unicode 直显，因此组件不沿用 iconfont 默认的 Font Class 写法，而是由 `icons.ts` 维护「名称 → 码点」映射后直接渲染进 `text` 节点。
 >
-> **字体加载**：App 三端使用插件自带的 `static/vapor-icons.ttf`（Android 不支持 woff/woff2），Web 使用 `static/vapor-icons.woff2`，小程序端因 `@font-face` 无法引用本地字体文件，改用 base64 内嵌 woff2（自包含，不依赖网络）。
+> **字体加载**：App 三端使用插件自带的 `static/vp-icons.ttf`（Android 不支持 woff/woff2），Web 使用 `static/vp-icons.woff2`，小程序端因 `@font-face` 无法引用本地字体文件，改用 base64 内嵌 woff2（自包含，不依赖网络）。
 >
 > **行高**：App 原生 `text` 会按行高裁剪字形，组件在 App 端使用 `line-height: normal`，避免大尺寸图标顶部缺失。

@@ -1,0 +1,142 @@
+<template>
+	<text class="vp-tag" :class="rootClass">
+		<text class="vp-tag__inner" :class="innerClass" v-if="hasDefaultSlot">
+			<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
+		</text>
+		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
+	</text>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-tag 标签
+	 * @description 轻量标签组件，用于状态、分类等短文本标记
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+
+	type TagType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+	type TagSize = 'mini' | 'small' | 'medium' | 'large'
+
+	type Props = {
+		/**
+		 * @description 标签文字内容（未传入默认插槽内容时生效）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 标签类型
+		 * @default "primary"
+		 */
+		type? : TagType
+		/**
+		 * @description 是否为朴素风格（浅色背景 + 彩色边框文字），false 时为实心填充风格
+		 * @default true
+		 */
+		plain? : boolean
+		/**
+		 * @description 是否为圆角胶囊风格
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 标签尺寸
+		 * @default "medium"
+		 */
+		size? : TagSize
+		/**
+		 * @description 标签根节点样式类，可用于定制标签外观
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		type: 'primary',
+		plain: true,
+		round: false,
+		size: 'medium',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpTag',
+		externalClasses: ['custom-class']
+	})
+
+	// 默认插槽透传标签自身状态，便于插槽内容跟随标签样式
+	defineSlots<{
+		/**
+		 * @description 默认插槽，标签内容
+		 */
+		default(props : {
+			/**
+			 * @description 标签文字内容
+			 */
+			text : string
+			/**
+			 * @description 标签类型
+			 */
+			type : TagType
+			/**
+			 * @description 是否为朴素风格
+			 */
+			plain : boolean
+			/**
+			 * @description 是否为圆角胶囊风格
+			 */
+			round : boolean
+			/**
+			 * @description 标签尺寸
+			 */
+			size : TagSize
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasDefaultSlot = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = [
+			`vp-tag--${props.type}`,
+			`vp-tag--${props.size}`
+		]
+		if (!props.plain) {
+			classes.push('vp-tag--filled')
+		}
+		if (props.round) {
+			classes.push('vp-tag--round')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	// 内部 text 不继承父级样式，需独立携带尺寸与配色类；
+	// customClass 同时挂到内部文本，便于外部样式定制可见文字的外观
+	const innerClass = computed<string>(() => {
+		const classes: string[] = [
+			`vp-tag__inner--${props.type}`,
+			`vp-tag__inner--${props.size}`
+		]
+		if (!props.plain) {
+			classes.push('vp-tag__inner--filled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

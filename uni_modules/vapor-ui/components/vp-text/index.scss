@@ -1,0 +1,108 @@
+/**
+ * vp-text 样式
+ * 说明：蒸汽模式样式不继承，父级字号/颜色不会传递到子级 text，
+ * 因此内部 text 需要独立携带 type / size / decoration / bold 类。
+ * 配色统一来自 ../../theme.scss，此处仅派生文字组件的语义 map。
+ */
+@import '../../theme.scss';
+
+/* 类型配色：文字组件所有颜色都用作文字，且直接压在白底上，
+   因此使用文字色档，对白 4.67~7.09:1，均达 AA */
+$vp-text-colors: (
+	default: $vp-text-primary,
+	primary: $vp-color-primary-text,
+	success: $vp-color-success-text,
+	warning: $vp-color-warning-text,
+	error: $vp-color-danger-text
+);
+
+/* 类型配色（深色模式） */
+$vp-text-colors-dark: (
+	default: $vp-text-primary-dark,
+	primary: $vp-color-primary-dark,
+	success: $vp-color-success-dark,
+	warning: $vp-color-warning-dark,
+	error: $vp-color-danger-dark
+);
+
+/* 尺寸：(字号, 行高)，取值来自 theme.scss 公用尺寸 token */
+$vp-text-sizes: (
+	mini: (map-get($vp-size-font, mini), map-get($vp-size-line-height, mini)),
+	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small)),
+	medium: (map-get($vp-size-font, medium), map-get($vp-size-line-height, medium)),
+	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large))
+);
+
+.vp-text {
+	color: $vp-text-primary;
+}
+
+.vp-text__inner {
+	color: $vp-text-primary;
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-text-sizes {
+	$font-size: nth($cfg, 1);
+	$line-height: nth($cfg, 2);
+
+	.vp-text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-text__inner--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/* 类型 */
+@each $type, $color in $vp-text-colors {
+	.vp-text--#{$type} {
+		color: var(--vp-text-#{$type}-color, #{$color});
+	}
+
+	.vp-text__inner--#{$type} {
+		color: var(--vp-text-#{$type}-color, #{$color});
+	}
+}
+
+/* 加粗 */
+.vp-text--bold {
+	font-weight: bold;
+}
+
+.vp-text__inner--bold {
+	font-weight: bold;
+}
+
+/* 装饰线 */
+.vp-text--underline {
+	text-decoration-line: underline;
+}
+
+.vp-text--line-through {
+	text-decoration-line: line-through;
+}
+
+.vp-text__inner--underline {
+	text-decoration-line: underline;
+}
+
+.vp-text__inner--line-through {
+	text-decoration-line: line-through;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	@each $type, $color in $vp-text-colors-dark {
+		.vp-text--#{$type} {
+			color: var(--vp-text-#{$type}-color-dark, #{$color});
+		}
+
+		.vp-text__inner--#{$type} {
+			color: var(--vp-text-#{$type}-color-dark, #{$color});
+		}
+	}
+}

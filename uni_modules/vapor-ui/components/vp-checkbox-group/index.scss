@@ -1,0 +1,16 @@
+/**
+ * vp-checkbox-group 样式
+ * 说明：蒸汽模式仅支持 class 选择器，不使用 `& .child` 形式；
+ * 配色统一来自 ../../theme.scss。
+ * 组容器只负责排列方向，不裁切、不设背景，
+ * 让组内单项的间距与对齐由外部（或单项自身的 margin）控制。
+ */
+@import '../../theme.scss';
+
+.vp-checkbox-group {
+	flex-direction: column;
+}
+
+.vp-checkbox-group--row {
+	flex-direction: row;
+}

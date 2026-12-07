@@ -3,7 +3,7 @@
 		<text class="db-input-title">基础用法（v-model 双向绑定）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="text" placeholder="请输入内容"></vapor-input>
+			<vp-input v-model="text" placeholder="请输入内容"></vp-input>
 		</view>
 
 		<text class="db-input-info">当前值：{{ text || '（空）' }}</text>
@@ -11,120 +11,120 @@
 		<text class="db-input-title">可清除（clearable）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="clearText" placeholder="输入后出现清除按钮" clearable></vapor-input>
+			<vp-input v-model="clearText" placeholder="输入后出现清除按钮" clearable></vp-input>
 		</view>
 
 		<text class="db-input-title">密码输入（password）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="passwordText" password placeholder="请输入密码"></vapor-input>
+			<vp-input v-model="passwordText" password placeholder="请输入密码"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="passwordLabelText" password label="密码" :label-width="64" clearable
-				placeholder="带标签与清除按钮"></vapor-input>
+			<vp-input v-model="passwordLabelText" password label="密码" :label-width="64" clearable
+				placeholder="带标签与清除按钮"></vp-input>
 		</view>
 
 		<text class="db-input-hint">密码框右侧的眼睛图标可点击切换明文 / 密文，用 password-toggle 关闭</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="passwordToggleText" password :password-toggle="false"
-				placeholder="不显示眼睛图标（password-toggle=false）"></vapor-input>
+			<vp-input v-model="passwordToggleText" password :password-toggle="false"
+				placeholder="不显示眼睛图标（password-toggle=false）"></vp-input>
 		</view>
 
 		<text class="db-input-title">禁用与只读</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="disabledText" placeholder="禁用状态" disabled></vapor-input>
+			<vp-input v-model="disabledText" placeholder="禁用状态" disabled></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="readonlyText" placeholder="只读状态" readonly></vapor-input>
+			<vp-input v-model="readonlyText" placeholder="只读状态" readonly></vp-input>
 		</view>
 
 		<text class="db-input-title">类型（type）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="typeNumberText" type="number" placeholder="数字类型（type=number）"></vapor-input>
+			<vp-input v-model="typeNumberText" type="number" placeholder="数字类型（type=number）"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="typeDigitText" type="digit" placeholder="小数类型（type=digit）"></vapor-input>
+			<vp-input v-model="typeDigitText" type="digit" placeholder="小数类型（type=digit）"></vp-input>
 		</view>
 
 		<text class="db-input-title">外观（variant）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="variantText" placeholder="描边 outlined（默认）"></vapor-input>
+			<vp-input v-model="variantText" placeholder="描边 outlined（默认）"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="variantText" placeholder="浅灰底 filled" variant="filled"></vapor-input>
+			<vp-input v-model="variantText" placeholder="浅灰底 filled" variant="filled"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="variantText" placeholder="下划线 underline" variant="underline"></vapor-input>
+			<vp-input v-model="variantText" placeholder="下划线 underline" variant="underline"></vp-input>
 		</view>
 
 		<text class="db-input-title">尺寸（size）</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="sizeText" placeholder="mini" size="mini"></vapor-input>
+			<vp-input v-model="sizeText" placeholder="mini" size="mini"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="sizeText" placeholder="small" size="small"></vapor-input>
+			<vp-input v-model="sizeText" placeholder="small" size="small"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="sizeText" placeholder="medium（默认）" size="medium"></vapor-input>
+			<vp-input v-model="sizeText" placeholder="medium（默认）" size="medium"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="sizeText" placeholder="large" size="large"></vapor-input>
+			<vp-input v-model="sizeText" placeholder="large" size="large"></vp-input>
 		</view>
 
 		<text class="db-input-title">标签与前后缀</text>
 		<view class="db-input-block">
-			<vapor-input v-model="labelText" label="用户名" :label-width="64" placeholder="请输入用户名"></vapor-input>
+			<vp-input v-model="labelText" label="用户名" :label-width="64" placeholder="请输入用户名"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="labelText" label="带单位" label-width="64px" placeholder="label-width 支持带单位"></vapor-input>
+			<vp-input v-model="labelText" label="带单位" label-width="64px" placeholder="label-width 支持带单位"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="labelText" label="百分比" label-width="30%" placeholder="label-width 支持百分比"></vapor-input>
+			<vp-input v-model="labelText" label="百分比" label-width="30%" placeholder="label-width 支持百分比"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="labelText" label="rpx" label-width="300rpx" placeholder="label-width 支持 rpx"></vapor-input>
+			<vp-input v-model="labelText" label="rpx" label-width="300rpx" placeholder="label-width 支持 rpx"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="labelText" prefix="¥" suffix="元" placeholder="金额"></vapor-input>
+			<vp-input v-model="labelText" prefix="¥" suffix="元" placeholder="金额"></vp-input>
 		</view>
 
 		<text class="db-input-title">前后缀图标</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="iconText" prefix-icon="search" placeholder="带前缀图标"></vapor-input>
+			<vp-input v-model="iconText" prefix-icon="search" placeholder="带前缀图标"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="iconText" suffix-icon="eye" placeholder="带后缀图标"></vapor-input>
+			<vp-input v-model="iconText" suffix-icon="eye" placeholder="带后缀图标"></vp-input>
 		</view>
 
 		<view class="db-input-block">
-			<vapor-input v-model="iconText" prefix-icon="user" prefix="账号" suffix-icon="close" clearable
-				placeholder="图标 + 文本"></vapor-input>
+			<vp-input v-model="iconText" prefix-icon="user" prefix="账号" suffix-icon="close" clearable
+				placeholder="图标 + 文本"></vp-input>
 		</view>
 
 		<text class="db-input-title">自定义样式类</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="customText" placeholder="自定义描边与底色" custom-class="db-input-custom"
-				custom-input-class="db-input-custom-field"></vapor-input>
+			<vp-input v-model="customText" placeholder="自定义描边与底色" custom-class="db-input-custom"
+				custom-input-class="db-input-custom-field"></vp-input>
 		</view>
 
 		<text class="db-input-title">事件</text>
@@ -133,8 +133,8 @@
 		<text class="db-input-info">键盘高度：{{ keyboardInfo || '（无）' }}</text>
 
 		<view class="db-input-block">
-			<vapor-input v-model="eventText" placeholder="输入 / 聚焦 / 确认 / 键盘高度" @focus="onFocus" @blur="onBlur"
-				@confirm="onConfirm" @clear="onClear" @keyboardheightchange="onKeyboardHeightChange"></vapor-input>
+			<vp-input v-model="eventText" placeholder="输入 / 聚焦 / 确认 / 键盘高度" @focus="onFocus" @blur="onBlur"
+				@confirm="onConfirm" @clear="onClear" @keyboardheightchange="onKeyboardHeightChange"></vp-input>
 		</view>
 	</view>
 </template>

@@ -1,0 +1,291 @@
+/**
+ * vp-input 样式
+ * 说明：蒸汽模式仅支持 class 选择器，且文字样式不继承，
+ * 因此标签 / 前缀 / 后缀各自独立携带字号与配色类。
+ * 配色统一来自 ../../theme.scss，尺寸取自公用尺寸 token。
+ */
+@import '../../theme.scss';
+
+/* 尺寸：(高度, 字号, 行高, 水平内边距, 圆角)，取值来自 theme.scss 公用尺寸 token */
+$vp-input-sizes: (
+	mini: (map-get($vp-size-height, mini), map-get($vp-size-font, mini), map-get($vp-size-line-height, mini), map-get($vp-size-padding-x-input, mini), map-get($vp-size-radius, mini)),
+	small: (map-get($vp-size-height, small), map-get($vp-size-font, small), map-get($vp-size-line-height, small), map-get($vp-size-padding-x-input, small), map-get($vp-size-radius, small)),
+	medium: (map-get($vp-size-height, medium), map-get($vp-size-font, medium), map-get($vp-size-line-height, medium), map-get($vp-size-padding-x-input, medium), map-get($vp-size-radius, medium)),
+	large: (map-get($vp-size-height, large), map-get($vp-size-font, large), map-get($vp-size-line-height, large), map-get($vp-size-padding-x-input, large), map-get($vp-size-radius, large))
+);
+
+/* 基础样式取 medium 档 token，与 .vp-input--medium 同源，改一处即全局联动 */
+.vp-input {
+	flex-direction: row;
+	align-items: center;
+	height: map-get($vp-size-height, medium);
+	padding-left: map-get($vp-size-padding-x-input, medium);
+	padding-right: map-get($vp-size-padding-x-input, medium);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-input-border-color, #{$vp-border});
+	border-radius: map-get($vp-size-radius, medium);
+	background-color: var(--vp-input-bg, #{$vp-bg});
+}
+
+/* 左侧标签 */
+.vp-input__label {
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-input-label-color, #{$vp-text-regular});
+	margin-right: 8px;
+}
+
+/* 前缀 */
+.vp-input__prefix {
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-input-prefix-color, #{$vp-text-secondary});
+	margin-right: 6px;
+}
+
+/* 前缀图标：字体图标（vp-icon），只负责留白与对齐，颜色由图标自身配色决定 */
+.vp-input__prefix-icon {
+	flex-direction: row;
+	align-items: center;
+	margin-right: 4px;
+}
+
+/* 后缀 */
+.vp-input__suffix {
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-input-suffix-color, #{$vp-text-secondary});
+	margin-left: 6px;
+}
+
+/* 后缀图标 */
+.vp-input__suffix-icon {
+	flex-direction: row;
+	align-items: center;
+	margin-left: 4px;
+}
+
+/*
+ * 图标与输入框文字的光学对齐（仅 App 端）：
+ * 图标字体 ascent 0.875em / descent 0.125em，字形在 em 框内居中；
+ * 文字字形偏 em 框上方，两者差约 0.09em，App 端图标会低约 1px。
+ * 修正加在包裹 view 上而不是图标 text 节点上：App 端 text 节点上的 transform
+ * 几乎不改变字形的实际位置；Web 端两者本身基本对齐，不做修正。
+ */
+/* #ifdef APP */
+.vp-input__prefix-icon,
+.vp-input__suffix-icon,
+.vp-input__clear {
+	transform: translateY(-1px);
+}
+/* #endif */
+
+/*
+ * 输入框：内置原生组件，蒸汽模式样式隔离 2.0 下父页面样式不作用于组件内部，
+ * 因此这里显式给出文字色与去掉原生边框、背景，保持与容器一致。
+ * 底色必须显式设为透明：Web 端原生 input 自带白底（appearance 默认值），
+ * 不覆盖的话会把容器底色整块盖住 —— filled 变体的浅灰底失效，
+ * customClass 设的底色也只在右侧内边距露出一条竖带。
+ */
+.vp-input__field {
+	flex: 1;
+	height: map-get($vp-size-height, medium) - 2px;
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-input-color, #{$vp-text-primary});
+	background-color: transparent;
+	border-width: 0px;
+	padding-left: 0px;
+	padding-right: 0px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+}
+
+/* 占位文案：WCAG 1.4.3 失效 / 占位内容无对比度要求，颜色偏浅为常规观感 */
+.vp-input--placeholder {
+	color: var(--vp-input-placeholder-color, #{$vp-text-placeholder});
+}
+
+/* 只读：文字保持可读（与禁用的置灰区分），仅去掉输入光标 */
+.vp-input__field--readonly {
+	color: var(--vp-input-color-readonly, #{$vp-text-regular});
+}
+
+/* 禁用：底色与文字同时置灰 */
+.vp-input__field--disabled {
+	color: var(--vp-input-color-disabled, #{$vp-text-muted});
+}
+
+/* 清除按钮：点击热区比叉号大，便于手指点击 */
+.vp-input__clear {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin-left: 6px;
+	border-radius: 11px;
+}
+
+.vp-input__clear--hover {
+	background-color: var(--vp-input-clear-hover-bg, #{$vp-fill});
+}
+
+/* 密码明文切换：眼睛图标，点击热区与清除按钮一致，便于手指点击 */
+.vp-input__password-toggle {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin-left: 6px;
+	border-radius: 11px;
+}
+
+.vp-input__password-toggle--hover {
+	background-color: var(--vp-input-clear-hover-bg, #{$vp-fill});
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-input-sizes {
+	$height: nth($cfg, 1);
+	$font-size: nth($cfg, 2);
+	$line-height: nth($cfg, 3);
+	$padding-x: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+
+	.vp-input--#{$size} {
+		height: $height;
+		padding-left: $padding-x;
+		padding-right: $padding-x;
+		border-radius: $radius;
+	}
+
+	.vp-input__field--#{$size} {
+		height: $height - 2px;
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-input__label--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-input__prefix--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-input__suffix--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/* 外观：描边（默认） */
+.vp-input--outlined {
+	background-color: var(--vp-input-bg, #{$vp-bg});
+	border-color: var(--vp-input-border-color, #{$vp-border});
+}
+
+/* 外观：浅灰底。保留 1px 透明边框，与描边变体保持同样的边框盒模型 */
+.vp-input--filled {
+	background-color: var(--vp-input-bg-filled, #{$vp-fill});
+	border-color: transparent;
+}
+
+/* 外观：下划线
+   复合选择器提高权重，确保圆角与边框一定被覆盖（尺寸档里也设置了 border-radius）；
+   三边透明 + 底边实色，保证只出现一条直线。 */
+.vp-input.vp-input--underline {
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-bottom-color: var(--vp-input-border-underline, #{$vp-border});
+	border-radius: 0px;
+	background-color: transparent;
+}
+
+/* 禁用态 */
+.vp-input--disabled {
+	background-color: var(--vp-input-bg-disabled, #{$vp-fill});
+	border-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
+}
+
+/* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
+.vp-input--readonly {
+	background-color: var(--vp-input-bg-readonly, #{$vp-bg});
+}
+
+/* 聚焦态：边框保持常态颜色，不换色。
+   这样边框颜色全程不变，既没有「等原生 focus 事件才变色」的延迟，
+   也没有滑动时的误亮闪烁；聚焦反馈由原生光标承担。 */
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-input {
+		background-color: var(--vp-input-bg-dark, #{$vp-bg-dark});
+		border-color: var(--vp-input-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-input--outlined {
+		background-color: var(--vp-input-bg-dark, #{$vp-bg-dark});
+		border-color: var(--vp-input-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-input--filled {
+		background-color: var(--vp-input-bg-filled-dark, #{$vp-fill-dark});
+		border-color: transparent;
+	}
+
+	.vp-input.vp-input--underline {
+		border-color: transparent;
+		border-bottom-color: var(--vp-input-border-underline-dark, #{$vp-border-dark});
+		background-color: transparent;
+	}
+
+	.vp-input--disabled {
+		background-color: var(--vp-input-bg-disabled-dark, #{$vp-fill-2-dark});
+		border-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-input--readonly {
+		background-color: var(--vp-input-bg-readonly-dark, #{$vp-bg-dark});
+	}
+
+
+	.vp-input__field {
+		color: var(--vp-input-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-input__field--readonly {
+		color: var(--vp-input-color-readonly-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-input__field--disabled {
+		color: var(--vp-input-color-disabled-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-input__label {
+		color: var(--vp-input-label-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-input__prefix {
+		color: var(--vp-input-prefix-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-input__suffix {
+		color: var(--vp-input-suffix-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-input--placeholder {
+		color: var(--vp-input-placeholder-color-dark, #{$vp-text-placeholder-dark});
+	}
+
+	.vp-input__clear--hover {
+		background-color: var(--vp-input-clear-hover-bg-dark, #{$vp-fill-2-dark});
+	}
+}
+

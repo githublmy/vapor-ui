@@ -186,7 +186,7 @@ function invalidDate() : Date {
  *
  * 由 `vaporDate()` 创建，所有边界方法返回新的实例，不会修改原对象，因此可以自由链式调用。
  */
-export class VaporDate {
+export class VpDate {
 	/** 内部保存的 Date；null 表示入参无法解析 */
 	private date : Date | null
 
@@ -226,76 +226,76 @@ export class VaporDate {
 	 * 时间单位开始
 	 *
 	 * @param unit day / month / year
-	 * @returns 新的 VaporDate；非法时间或未知单位返回非法实例
+	 * @returns 新的 VpDate；非法时间或未知单位返回非法实例
 	 */
-	startOf(unit : DateUnit) : VaporDate {
+	startOf(unit : DateUnit) : VpDate {
 		const date = this.date
 		if (date == null) {
-			return new VaporDate(invalidDate())
+			return new VpDate(invalidDate())
 		}
 		if (unit == 'month') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0))
 		}
 		if (unit == 'year') {
-			return new VaporDate(makeDate(date.getFullYear(), 0, 1, 0, 0, 0, 0))
+			return new VpDate(makeDate(date.getFullYear(), 0, 1, 0, 0, 0, 0))
 		}
 		if (unit == 'day') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0))
 		}
-		return new VaporDate(invalidDate())
+		return new VpDate(invalidDate())
 	}
 
 	/**
 	 * 时间单位结束
 	 *
 	 * @param unit day / month / year
-	 * @returns 新的 VaporDate；非法时间或未知单位返回非法实例
+	 * @returns 新的 VpDate；非法时间或未知单位返回非法实例
 	 */
-	endOf(unit : DateUnit) : VaporDate {
+	endOf(unit : DateUnit) : VpDate {
 		const date = this.date
 		if (date == null) {
-			return new VaporDate(invalidDate())
+			return new VpDate(invalidDate())
 		}
 		if (unit == 'month') {
 			// 下个月第 0 天即当月最后一天，自动处理闰年与大小月
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999))
 		}
 		if (unit == 'year') {
-			return new VaporDate(makeDate(date.getFullYear(), 11, 31, 23, 59, 59, 999))
+			return new VpDate(makeDate(date.getFullYear(), 11, 31, 23, 59, 59, 999))
 		}
 		if (unit == 'day') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999))
 		}
-		return new VaporDate(invalidDate())
+		return new VpDate(invalidDate())
 	}
 
 	/** 当天开始（00:00:00.000） */
-	startOfDay() : VaporDate {
+	startOfDay() : VpDate {
 		return this.startOf('day')
 	}
 
 	/** 当天结束（23:59:59.999） */
-	endOfDay() : VaporDate {
+	endOfDay() : VpDate {
 		return this.endOf('day')
 	}
 
 	/** 当月第一天（00:00:00.000） */
-	startOfMonth() : VaporDate {
+	startOfMonth() : VpDate {
 		return this.startOf('month')
 	}
 
 	/** 当月最后一天（23:59:59.999） */
-	endOfMonth() : VaporDate {
+	endOfMonth() : VpDate {
 		return this.endOf('month')
 	}
 
 	/** 当年第一天（00:00:00.000） */
-	startOfYear() : VaporDate {
+	startOfYear() : VpDate {
 		return this.startOf('year')
 	}
 
 	/** 当年最后一天（23:59:59.999） */
-	endOfYear() : VaporDate {
+	endOfYear() : VpDate {
 		return this.endOf('year')
 	}
 
@@ -307,12 +307,12 @@ export class VaporDate {
 	 *
 	 * @param amount 数量，可为负数；小数会向 0 取整
 	 * @param unit year / month / day / hour / minute / second
-	 * @returns 新的 VaporDate；非法时间、非法数量或未知单位返回非法实例
+	 * @returns 新的 VpDate；非法时间、非法数量或未知单位返回非法实例
 	 */
-	add(amount : number, unit : DateAddUnit) : VaporDate {
+	add(amount : number, unit : DateAddUnit) : VpDate {
 		const date = this.date
 		if (date == null || !isFinite(amount)) {
-			return new VaporDate(invalidDate())
+			return new VpDate(invalidDate())
 		}
 		const value = amount < 0 ? Math.ceil(amount) : Math.floor(amount)
 
@@ -324,22 +324,22 @@ export class VaporDate {
 			const month = base.getMonth()
 			const daysInTarget = makeDate(year, month + 1, 0, 0, 0, 0, 0).getDate()
 			const day = Math.min(date.getDate(), daysInTarget)
-			return new VaporDate(makeDate(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
+			return new VpDate(makeDate(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
 		}
 
 		if (unit == 'day') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate() + value, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate() + value, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
 		}
 		if (unit == 'hour') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours() + value, date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours() + value, date.getMinutes(), date.getSeconds(), date.getMilliseconds()))
 		}
 		if (unit == 'minute') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes() + value, date.getSeconds(), date.getMilliseconds()))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes() + value, date.getSeconds(), date.getMilliseconds()))
 		}
 		if (unit == 'second') {
-			return new VaporDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds() + value, date.getMilliseconds()))
+			return new VpDate(makeDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds() + value, date.getMilliseconds()))
 		}
-		return new VaporDate(invalidDate())
+		return new VpDate(invalidDate())
 	}
 
 	/**
@@ -347,9 +347,9 @@ export class VaporDate {
 	 *
 	 * @param amount 数量，可为负数（等价于 add）
 	 * @param unit year / month / day / hour / minute / second
-	 * @returns 新的 VaporDate；非法时间、非法数量或未知单位返回非法实例
+	 * @returns 新的 VpDate；非法时间、非法数量或未知单位返回非法实例
 	 */
-	subtract(amount : number, unit : DateAddUnit) : VaporDate {
+	subtract(amount : number, unit : DateAddUnit) : VpDate {
 		return this.add(-amount, unit)
 	}
 
@@ -394,8 +394,8 @@ export class VaporDate {
  * 时间入口方法
  *
  * @param input 毫秒时间戳 / 秒级时间戳 / 日期字符串 / Date；不传时取当前时间
- * @returns VaporDate 实例，可链式调用 format / startOfMonth / endOfMonth 等方法
+ * @returns VpDate 实例，可链式调用 format / startOfMonth / endOfMonth 等方法
  */
-export function vaporDate(input? : DateInput | null) : VaporDate {
-	return new VaporDate(input)
+export function vaporDate(input? : DateInput | null) : VpDate {
+	return new VpDate(input)
 }

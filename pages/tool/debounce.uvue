@@ -3,7 +3,7 @@
 		<view class="tool-hero">
 			<view class="tool-hero-row">
 				<view class="tool-hero-logo">
-					<vapor-icon name="search" :size="22" type="primary"></vapor-icon>
+					<vp-icon name="search" :size="22" type="primary"></vp-icon>
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">debounce</text>
@@ -18,8 +18,8 @@
 				<text class="tool-desc">停止输入 600ms 后执行</text>
 			</view>
 
-			<vapor-input v-model="searchKeyword" placeholder="输入关键词，停止 600ms 后搜索" clearable
-				@change="onSearchChange"></vapor-input>
+			<vp-input v-model="searchKeyword" placeholder="输入关键词，停止 600ms 后搜索" clearable
+				@change="onSearchChange"></vp-input>
 
 			<view class="tool-status">
 				<text class="tool-status-label">输入内容</text>
@@ -36,10 +36,10 @@
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vapor-button size="small" variant="plain" @click="flushSearch">立即执行 flush()</vapor-button>
+					<vp-button size="small" variant="plain" @click="flushSearch">立即执行 flush()</vp-button>
 				</view>
 				<view class="tool-action">
-					<vapor-button size="small" type="danger" variant="plain" @click="cancelSearch">取消 cancel()</vapor-button>
+					<vp-button size="small" type="danger" variant="plain" @click="cancelSearch">取消 cancel()</vp-button>
 				</view>
 			</view>
 

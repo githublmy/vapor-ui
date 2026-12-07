@@ -1,0 +1,651 @@
+<template>
+	<view class="vp-input" :class="rootClass" :style="borderStyle">
+		<!-- 左侧标签 -->
+		<text class="vp-input__label" :class="props.customLabelClass" :style="labelStyle" v-if="props.label != ''">{{ props.label }}</text>
+
+		<!-- 前缀内容 -->
+		<slot name="prefix">
+			<view class="vp-input__prefix-icon" v-if="props.prefixIcon != ''">
+				<vp-icon :name="props.prefixIcon" :size="prefixIconSize" type="info" />
+			</view>
+			<text class="vp-input__prefix" :class="props.customPrefixClass" v-if="props.prefix != ''">{{ props.prefix }}</text>
+		</slot>
+
+		<!--
+			输入框：蒸汽模式下为内置原生组件，App 端属 uni-form 模块，
+			自定义调试基座需包含该模块（否则运行时报「uni-form 模块不存在」）。
+			样式隔离 2.0 下组件自身样式可作用于内部节点，但父页面样式不生效。
+		-->
+		<input
+			ref="inputRef"
+			class="vp-input__field"
+			:class="fieldClass"
+			:name="props.name"
+			:value="props.modelValue"
+			:type="props.type"
+			:password="isMasked"
+			:placeholder="props.placeholder"
+			:placeholder-style="props.placeholderStyle"
+			:placeholder-class="placeholderClass"
+			:disabled="isDisabled"
+			:maxlength="props.maxlength"
+			:auto-focus="props.autoFocus"
+			:focus="props.focus"
+			:confirm-type="props.confirmType"
+			:confirm-hold="props.confirmHold"
+			:cursor="props.cursor"
+			:cursor-spacing="props.cursorSpacing"
+			:selection-start="props.selectionStart"
+			:selection-end="props.selectionEnd"
+			:adjust-position="props.adjustPosition"
+			:hold-keyboard="props.holdKeyboard"
+			:cursor-color="props.cursorColor"
+			:selection-class="props.selectionClass"
+			:text-content-type="props.textContentType"
+			:random-number="props.randomNumber"
+			:controlled="props.controlled"
+			:always-system="props.alwaysSystem"
+			:always-embed="props.alwaysEmbed"
+			:safe-password-cert-path="props.safePasswordCertPath"
+			:safe-password-length="props.safePasswordLength"
+			:safe-password-time-stamp="props.safePasswordTimeStamp"
+			:safe-password-nonce="props.safePasswordNonce"
+			:safe-password-salt="props.safePasswordSalt"
+			:safe-password-custom-hash="props.safePasswordCustomHash"
+			@input="onInput"
+			@focus="onFocus"
+			@blur="onBlur"
+			@confirm="onConfirm"
+			@keyboardheightchange="onKeyboardheightchange"
+		/>
+
+		<!-- 清除按钮：叉号改用字体图标（vp-icon），各端字形一致，不再用 CSS 画线 -->
+		<view class="vp-input__clear" :class="props.customClearClass"
+			:hover-class="props.clearable ? 'vp-input__clear--hover' : 'none'"
+			@touchstart.stop
+			v-if="showClear" @click="onClear">
+			<vp-icon name="close" :size="clearIconSize" type="info" />
+		</view>
+
+		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换 -->
+		<view class="vp-input__password-toggle" v-if="showPasswordToggle"
+			:hover-class="props.disabled || props.readonly ? 'none' : 'vp-input__password-toggle--hover'"
+			@touchstart.stop @click="onTogglePassword">
+			<!-- 密文时显示睁开的眼睛（点击可见），明文时显示闭眼（点击隐藏） -->
+			<vp-icon :name="showPassword ? 'eye-close' : 'eye'" :size="passwordIconSize" type="info" />
+		</view>
+
+		<!-- 后缀内容 -->
+		<slot name="suffix">
+			<text class="vp-input__suffix" :class="props.customSuffixClass" v-if="props.suffix != ''">{{ props.suffix }}</text>
+			<view class="vp-input__suffix-icon" v-if="props.suffixIcon != ''">
+				<vp-icon :name="props.suffixIcon" :size="suffixIconSize" type="info" />
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-input 输入框
+	 * @description 单行输入框，支持标签、前后缀、清除按钮、禁用 / 只读、聚焦态与三种外观
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { VAPOR_FORM_FIELD_KEY, VpFormFieldContext } from '../../utils/form'
+
+	/** 输入类型 */
+	type VpInputType = 'text' | 'number' | 'digit' | 'idcard' | 'tel' | 'email' | 'url' | 'search' | 'nickname' | 'none' | 'safe-password'
+	/** 键盘右下角按钮文案 */
+	type VpInputConfirmType = 'done' | 'go' | 'next' | 'search' | 'send' | 'return'
+	/** 尺寸档 */
+	type VpInputSize = 'mini' | 'small' | 'medium' | 'large'
+	/** 外观样式 */
+	type VpInputVariant = 'outlined' | 'filled' | 'underline'
+	/** 文本区域语义 */
+	type VpInputTextContentType = '' | 'oneTimeCode'
+
+	type Props = {
+		/**
+		 * @description 表单的控件名称，作为键值对的一部分与表单一同提交
+		 * @default ""
+		 */
+		name? : string
+		/**
+		 * @description 绑定值，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 输入类型，可选 text / number / digit / idcard / tel / email / url / search / nickname / none（聚焦不弹键盘）/ safe-password（安全键盘）
+		 * @default "text"
+		 */
+		type? : VpInputType
+		/**
+		 * @description 是否为密码类型：输入内容以掩码显示（内置 input 的 password 属性，type 的合法值不含 password）
+		 * @default false
+		 */
+		password? : boolean
+		/**
+		 * @description 密码输入框是否显示「明文 / 密文」切换图标（仅 password 为 true 时生效）：显示时右侧有眼睛图标，点击在密文与明文之间切换
+		 * @default true
+		 */
+		passwordToggle? : boolean
+		/**
+		 * @description 占位文案
+		 * @default ""
+		 */
+		placeholder? : string
+		/**
+		 * @description 占位文案的内联样式，留空使用组件库默认样式
+		 * @default ""
+		 */
+		placeholderStyle? : string
+		/**
+		 * @description 占位文案的样式类，与组件默认样式叠加；外部样式类可在页面中定制占位文案外观
+		 * @default ""
+		 */
+		placeholderClass? : string.ClassString
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读：不可编辑，外观保持正常（与 disabled 的区别是不置灰）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否显示清除按钮（有值且非禁用 / 只读时显示）
+		 * @default false
+		 */
+		clearable? : boolean
+		/**
+		 * @description 最大输入长度，-1 表示不限制
+		 * @default -1
+		 */
+		maxlength? : number
+		/**
+		 * @description 是否自动获取焦点，只在首次生效（与 focus 属性的区别：focus 每次变化都会生效）
+		 * @default false
+		 */
+		autoFocus? : boolean
+		/**
+		 * @description 是否自动聚焦
+		 * @default false
+		 */
+		focus? : boolean
+		/**
+		 * @description 键盘右下角按钮文案，可选 done / go / next / search / send / return
+		 * @default "done"
+		 */
+		confirmType? : VpInputConfirmType
+		/**
+		 * @description 点击键盘右下角按钮时是否保持键盘不收起
+		 * @default false
+		 */
+		confirmHold? : boolean
+		/**
+		 * @description 聚焦时的光标位置，-1 表示不指定
+		 * @default -1
+		 */
+		cursor? : number
+		/**
+		 * @description 光标与键盘的距离，单位 px；取输入框距离底部的距离与该值的最小值作为光标与键盘的距离
+		 * @default 0
+		 */
+		cursorSpacing? : number
+		/**
+		 * @description 光标起始位置，自动聚焦时有效，需与 selectionEnd 搭配使用；-1 表示不指定
+		 * @default -1
+		 */
+		selectionStart? : number
+		/**
+		 * @description 光标结束位置，自动聚焦时有效，需与 selectionStart 搭配使用；-1 表示不指定
+		 * @default -1
+		 */
+		selectionEnd? : number
+		/**
+		 * @description 软键盘弹出时是否自动上推页面
+		 * @default true
+		 */
+		adjustPosition? : boolean
+		/**
+		 * @description 聚焦后点击页面时是否保持键盘不收起
+		 * @default false
+		 */
+		holdKeyboard? : boolean
+		/**
+		 * @description 光标颜色，留空使用系统默认
+		 * @default ""
+		 */
+		cursorColor? : string
+		/**
+		 * @description 选区背景色样式类
+		 * @default ""
+		 */
+		selectionClass? : string.ClassString
+		/**
+		 * @description 文本区域的语义，根据类型自动填充，可选 oneTimeCode（一次性验证码）
+		 * @default ""
+		 */
+		textContentType? : VpInputTextContentType
+		/**
+		 * @description type 为 number / digit / idcard 时，数字键盘是否随机排列
+		 * @default false
+		 */
+		randomNumber? : boolean
+		/**
+		 * @description 是否为受控组件：为 true 时内容完全受 setData 控制
+		 * @default false
+		 */
+		controlled? : boolean
+		/**
+		 * @description 是否强制使用系统键盘和 WebView 创建的 input 元素（为 true 时 confirmType / confirmHold 可能失效）
+		 * @default false
+		 */
+		alwaysSystem? : boolean
+		/**
+		 * @description 是否强制 input 处于同层状态（默认聚焦时 input 会切到非同层状态，仅 iOS 生效）
+		 * @default false
+		 */
+		alwaysEmbed? : boolean
+		/**
+		 * @description 安全键盘加密公钥的路径，只支持包内路径（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordCertPath? : string
+		/**
+		 * @description 安全键盘输入密码长度（配合 type="safe-password" 使用）
+		 * @default 0
+		 */
+		safePasswordLength? : number
+		/**
+		 * @description 安全键盘加密时间戳（配合 type="safe-password" 使用）
+		 * @default 0
+		 */
+		safePasswordTimeStamp? : number
+		/**
+		 * @description 安全键盘加密盐值（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordNonce? : string
+		/**
+		 * @description 安全键盘计算 hash 的盐值（配合 type="safe-password" 使用，指定 safePasswordCustomHash 时无效）
+		 * @default ""
+		 */
+		safePasswordSalt? : string
+		/**
+		 * @description 安全键盘计算 hash 的算法表达式（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordCustomHash? : string
+		/**
+		 * @description 尺寸档，可选 mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : VpInputSize
+		/**
+		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）
+		 * @default "outlined"
+		 */
+		variant? : VpInputVariant
+		/**
+		 * @description 左侧标签文案
+		 * @default ""
+		 */
+		label? : string
+		/**
+		 * @description 左侧标签固定宽度：数字按 px 处理（64 → 64px），带单位的字符串原样透传（"64px" / "50%" / "2rem"）；0 或空表示自适应
+		 * @default 0
+		 */
+		labelWidth? : number | string
+		/**
+		 * @description 前缀文本（配合 prefix 插槽使用）
+		 * @default ""
+		 */
+		prefix? : string
+		/**
+		 * @description 前缀图标名，取值为 vp-icon 的图标名（如 search、user）；与 prefix 文本同时存在时图标在前
+		 * @default ""
+		 */
+		prefixIcon? : string
+		/**
+		 * @description 后缀文本（配合 suffix 插槽使用）
+		 * @default ""
+		 */
+		suffix? : string
+		/**
+		 * @description 后缀图标名，取值为 vp-icon 的图标名（如 close、eye）；与 suffix 文本同时存在时图标在后
+		 * @default ""
+		 */
+		suffixIcon? : string
+		/**
+		 * @description 常态边框颜色（下划线变体为底边颜色），留空使用组件库默认边框色；聚焦时不换色
+		 * @default ""
+		 */
+		themeColor? : string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 输入框样式类
+		 * @default ""
+		 */
+		customInputClass? : string.ClassString
+		/**
+		 * @description 标签样式类
+		 * @default ""
+		 */
+		customLabelClass? : string.ClassString
+		/**
+		 * @description 前缀样式类
+		 * @default ""
+		 */
+		customPrefixClass? : string.ClassString
+		/**
+		 * @description 后缀样式类
+		 * @default ""
+		 */
+		customSuffixClass? : string.ClassString
+		/**
+		 * @description 清除按钮样式类
+		 * @default ""
+		 */
+		customClearClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		name: '',
+		modelValue: '',
+		type: 'text',
+		password: false,
+		passwordToggle: true,
+		placeholder: '',
+		placeholderStyle: '',
+		placeholderClass: '',
+		disabled: false,
+		readonly: false,
+		clearable: false,
+		maxlength: -1,
+		autoFocus: false,
+		focus: false,
+		confirmType: 'done',
+		confirmHold: false,
+		cursor: -1,
+		cursorSpacing: 0,
+		selectionStart: -1,
+		selectionEnd: -1,
+		adjustPosition: true,
+		holdKeyboard: false,
+		cursorColor: '',
+		selectionClass: '',
+		textContentType: '',
+		randomNumber: false,
+		controlled: false,
+		alwaysSystem: false,
+		alwaysEmbed: false,
+		safePasswordCertPath: '',
+		safePasswordLength: 0,
+		safePasswordTimeStamp: 0,
+		safePasswordNonce: '',
+		safePasswordSalt: '',
+		safePasswordCustomHash: '',
+		size: 'medium',
+		variant: 'outlined',
+		label: '',
+		labelWidth: 0,
+		prefix: '',
+		prefixIcon: '',
+		suffix: '',
+		suffixIcon: '',
+		themeColor: '',
+		customClass: '',
+		customInputClass: '',
+		customLabelClass: '',
+		customPrefixClass: '',
+		customSuffixClass: '',
+		customClearClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: string]
+		/** 值变化（与 update:modelValue 同步派发，供不使用 v-model 的场景监听） */
+		change: [value: string]
+		/** 输入时触发 */
+		input: [event: UniInputEvent]
+		/** 获得焦点时触发 */
+		focus: [event: UniInputFocusEvent]
+		/** 失去焦点时触发 */
+		blur: [event: UniInputBlurEvent]
+		/** 点击键盘确认按钮时触发 */
+		confirm: [event: UniInputConfirmEvent]
+		/** 键盘高度变化时触发 */
+		keyboardheightchange: [event: UniInputKeyboardHeightChangeEvent]
+		/** 点击清除按钮时触发 */
+		clear: []
+	}>()
+
+	defineOptions({
+		name: 'VpInput',
+		externalClasses: [
+			'custom-class',
+			'custom-input-class',
+			'custom-label-class',
+			'custom-prefix-class',
+			'custom-suffix-class',
+			'custom-clear-class',
+			'placeholder-class',
+			'selection-class'
+		]
+	})
+
+	defineSlots<{
+		/**
+		 * @description 前缀插槽，可完全自定义输入框左侧内容
+		 */
+		prefix(): void
+		/**
+		 * @description 后缀插槽，可完全自定义输入框右侧内容
+		 */
+		suffix(): void
+	}>()
+
+	const inputRef = ref<UniInputElement | null>(null)
+
+	/**
+	 * 所属表单项：放在 vp-form-item 内时自动接上失焦校验，
+	 * 不在表单里时为 null，组件行为与原来完全一致。
+	 */
+	const formField = inject<VpFormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	/**
+	 * 图标尺寸：跟随输入框字号档位。
+	 * 字体图标的字形只占 em 框的 0.78 左右，与文字同字号会显得偏小，
+	 * 因此前后缀图标取文字字号的 1.15 倍左右，清除叉号再略大一档。
+	 */
+	function iconSizeOf(size : VpInputSize, mini : number, small : number, medium : number, large : number) : number {
+		if (size == 'mini') {
+			return mini
+		}
+		if (size == 'small') {
+			return small
+		}
+		if (size == 'large') {
+			return large
+		}
+		return medium
+	}
+
+	/** 前后缀图标尺寸 */
+	const prefixIconSize = computed<number>(() => {
+		return iconSizeOf(props.size, 13, 14, 17, 20)
+	})
+
+	const suffixIconSize = computed<number>(() => {
+		return iconSizeOf(props.size, 13, 14, 17, 20)
+	})
+
+	/** 清除叉号尺寸（独立图形，比前后缀图标略大） */
+	const clearIconSize = computed<number>(() => {
+		return iconSizeOf(props.size, 14, 15, 18, 20)
+	})
+
+	/** 密码明文切换的眼睛图标尺寸（eye 字形墨迹宽 0.85em、高 0.64em，与清除叉号取同一档） */
+	const passwordIconSize = computed<number>(() => {
+		return iconSizeOf(props.size, 14, 15, 18, 20)
+	})
+
+	/** 原生输入框是否处于不可编辑状态（内置 input 无 readonly 属性，用 disabled 实现） */
+	const isDisabled = computed<boolean>(() => {
+		return props.disabled || props.readonly
+	})
+
+	/** 清除按钮是否展示 */
+	const showClear = computed<boolean>(() => {
+		return props.clearable && !props.disabled && !props.readonly && props.modelValue != ''
+	})
+
+	/** 当前是否以明文显示（密码框点击眼睛后为 true） */
+	const showPassword = ref<boolean>(false)
+
+	/** 是否按掩码显示：密码框且未切到明文 */
+	const isMasked = computed<boolean>(() => {
+		return props.password && !showPassword.value
+	})
+
+	/** 明文切换图标是否展示：仅密码框、开启切换、且可编辑 */
+	const showPasswordToggle = computed<boolean>(() => {
+		return props.password && props.passwordToggle && !props.disabled && !props.readonly
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = ['vp-input--' + props.variant, 'vp-input--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-input--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-input--readonly')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	/**
+	 * 占位文案样式类：组件默认类 + 外部传入的类。
+	 * 外部类走 externalClasses 通道，蒸汽模式样式隔离 2.0 下由页面样式表提供。
+	 */
+	const placeholderClass = computed<string>(() => {
+		return joinClasses(['vp-input--placeholder'], props.placeholderClass)
+	})
+
+	const fieldClass = computed<string>(() => {
+		const classes: string[] = ['vp-input__field--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-input__field--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-input__field--readonly')
+		}
+		return joinClasses(classes, props.customInputClass)
+	})
+
+	/**
+	 * 标签固定宽度：数字按 px 处理，纯数字字符串同样按 px 处理，
+	 * 带单位的字符串（"64px" / "50%" / "2rem"）原样透传给 CSS。
+	 */
+	const labelStyle = computed(() => {
+		const width = normalizeSize(props.labelWidth)
+		return width != '' ? { width: width } : {}
+	})
+
+	/** 常态边框色：内联覆盖，避免依赖 CSS 变量注入 */
+	const borderStyle = computed(() => {
+		if (props.themeColor == '') {
+			return {}
+		}
+		if (props.variant == 'underline') {
+			return { borderBottomColor: props.themeColor }
+		}
+		return { borderColor: props.themeColor }
+	})
+
+	function onInput(event: UniInputEvent) {
+		emit('update:modelValue', event.detail.value)
+		emit('change', event.detail.value)
+		emit('input', event)
+	}
+
+	function onFocus(event: UniInputFocusEvent) {
+		emit('focus', event)
+	}
+
+	function onBlur(event: UniInputBlurEvent) {
+		emit('blur', event)
+		// 失焦时把最新值交给表单项，按 blur 触发时机校验
+		if (formField != null) {
+			formField.onFieldBlur(event.detail.value)
+		}
+	}
+
+	function onConfirm(event: UniInputConfirmEvent) {
+		emit('confirm', event)
+	}
+
+	function onKeyboardheightchange(event: UniInputKeyboardHeightChangeEvent) {
+		emit('keyboardheightchange', event)
+	}
+
+	function onClear() {
+		if (props.disabled || props.readonly) {
+			return
+		}
+		emit('update:modelValue', '')
+		emit('change', '')
+		emit('clear')
+	}
+
+	/** 点击眼睛图标：在密文 / 明文之间切换 */
+	function onTogglePassword() {
+		if (!showPasswordToggle.value) {
+			return
+		}
+		showPassword.value = !showPassword.value
+	}
+
+	/** 获取焦点 */
+	function focus() {
+		inputRef.value?.focus()
+	}
+
+	/** 失去焦点 */
+	function blur() {
+		inputRef.value?.blur()
+	}
+
+	/** 清空输入值 */
+	function clear() {
+		onClear()
+	}
+
+	defineExpose({
+		focus,
+		blur,
+		clear
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

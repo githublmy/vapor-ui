@@ -1,0 +1,179 @@
+<template>
+	<view
+		class="vp-cell"
+		:class="props.customClass"
+		:hover-class="props.hover ? 'vp-cell--hover' : 'none'"
+		:hover-stay-time="props.hoverStayTime"
+		@click="onClick"
+	>
+		<view class="vp-cell__left" :class="props.customLeftClass">
+			<view class="vp-cell__title-area">
+				<slot name="title" :title="props.title">
+					<text class="vp-cell__title" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
+				</slot>
+			</view>
+			<view class="vp-cell__label-area" v-if="props.label != '' || slots['label'] != null">
+				<slot name="label" :label="props.label">
+					<text class="vp-cell__label" :class="props.customLabelClass">{{ props.label }}</text>
+				</slot>
+			</view>
+		</view>
+
+		<view class="vp-cell__right" :class="props.customRightClass">
+			<slot name="value" :value="props.value">
+				<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
+			</slot>
+			<view class="vp-cell__arrow" v-if="props.isLink">
+				<vp-icon name="arrowright" :size="18" type="info" />
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-cell 单元格
+	 * @description 列表单元格，支持标题、内容值、说明文字、右侧箭头与点击态
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+
+	type Props = {
+		/**
+		 * @description 左侧标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 右侧内容值
+		 * @default ""
+		 */
+		value? : string
+		/**
+		 * @description 标题下方的说明文字
+		 * @default ""
+		 */
+		label? : string
+		/**
+		 * @description 是否展示右侧箭头
+		 * @default false
+		 */
+		isLink? : boolean
+		/**
+		 * @description 是否可点击（点击时展示点击态并触发 click 事件）
+		 * @default false
+		 */
+		hover? : boolean
+		/**
+		 * @description 单元格根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 左侧区域样式类
+		 * @default ""
+		 */
+		customLeftClass? : string.ClassString
+		/**
+		 * @description 右侧区域样式类
+		 * @default ""
+		 */
+		customRightClass? : string.ClassString
+		/**
+		 * @description 标题样式类
+		 * @default ""
+		 */
+		customTitleClass? : string.ClassString
+		/**
+		 * @description 内容值样式类
+		 * @default ""
+		 */
+		customValueClass? : string.ClassString
+		/**
+		 * @description 说明文字样式类
+		 * @default ""
+		 */
+		customLabelClass? : string.ClassString
+		/**
+		 * @description 手指松开后点击态保留时间，单位毫秒
+		 * @default 100
+		 */
+		hoverStayTime? : number
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		value: '',
+		label: '',
+		isLink: false,
+		hover: false,
+		customClass: '',
+		customLeftClass: '',
+		customRightClass: '',
+		customTitleClass: '',
+		customValueClass: '',
+		customLabelClass: '',
+		hoverStayTime: 100
+	})
+
+	const emit = defineEmits<{
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpCell',
+		externalClasses: ['custom-class', 'custom-left-class', 'custom-right-class', 'custom-title-class', 'custom-value-class', 'custom-label-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 标题插槽，可完全自定义标题区域
+		 */
+		title(props : {
+			/**
+			 * @description 单元格标题
+			 */
+			title : string
+		}) : void
+		/**
+		 * @description 说明文字插槽
+		 */
+		label(props : {
+			/**
+			 * @description 说明文字
+			 */
+			label : string
+		}) : void
+		/**
+		 * @description 内容值插槽，可完全自定义右侧内容
+		 */
+		value(props : {
+			/**
+			 * @description 内容值
+			 */
+			value : string
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	function onClick(event : UniPointerEvent) {
+		if (!props.hover) {
+			return
+		}
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
