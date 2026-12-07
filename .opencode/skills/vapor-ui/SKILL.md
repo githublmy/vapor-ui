@@ -6,7 +6,7 @@ license: MIT
 
 # vapor-ui
 
-面向 uni-app x **蒸汽（Vp）模式**的组件库。组件通过 easycom 自动注册，模板里直接写 `<vp-*>`，不需要 import 与注册。
+面向 uni-app x **蒸汽（Vapor）模式**的组件库。组件通过 easycom 自动注册，模板里直接写 `<vp-*>`，不需要 import 与注册。
 
 ## 何时使用
 

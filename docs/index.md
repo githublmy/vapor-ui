@@ -4,7 +4,7 @@ layout: home
 hero:
   name: vapor-ui
   text: uni-app x 蒸汽模式组件库
-  tagline: 为 uni-app x 蒸汽（Vp）模式打造，14 个开箱即用的组件，内置 599 个图标，深色模式随系统切换。
+  tagline: 为 uni-app x 蒸汽（Vapor）模式打造，14 个开箱即用的组件，内置 599 个图标，深色模式随系统切换。
   actions:
     - theme: brand
       text: 快速开始
