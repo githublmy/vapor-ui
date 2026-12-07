@@ -129,12 +129,13 @@
 
 		<text class="db-input-title">事件</text>
 
-		<view class="db-input-block">
-			<vapor-input v-model="eventText" placeholder="输入 / 聚焦 / 确认" @focus="onFocus" @blur="onBlur" @confirm="onConfirm"
-				@clear="onClear"></vapor-input>
-		</view>
-
 		<text class="db-input-info">最近事件：{{ lastEvent || '（无）' }}</text>
+		<text class="db-input-info">键盘高度：{{ keyboardInfo || '（无）' }}</text>
+
+		<view class="db-input-block">
+			<vapor-input v-model="eventText" placeholder="输入 / 聚焦 / 确认 / 键盘高度" @focus="onFocus" @blur="onBlur"
+				@confirm="onConfirm" @clear="onClear" @keyboardheightchange="onKeyboardHeightChange"></vapor-input>
+		</view>
 	</view>
 </template>
 
@@ -159,6 +160,7 @@
 	const eventText = ref<string>('')
 
 	const lastEvent = ref<string>('')
+	const keyboardInfo = ref<string>('')
 
 	function onFocus() {
 		lastEvent.value = 'focus'
@@ -174,6 +176,10 @@
 
 	function onClear() {
 		lastEvent.value = 'clear'
+	}
+
+	function onKeyboardHeightChange(event: UniInputKeyboardHeightChangeEvent) {
+		keyboardInfo.value = 'height=' + event.detail.height + ', duration=' + event.detail.duration
 	}
 </script>
 

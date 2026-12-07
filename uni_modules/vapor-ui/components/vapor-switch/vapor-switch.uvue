@@ -167,7 +167,7 @@
 		if (isOn.value) {
 			classes.push('vapor-switch__text--on')
 		}
-		return classes.join(' ')
+		return joinClasses(classes)
 	})
 
 	/** 是否显示轨道内文案：任一端提供了文案即显示 */

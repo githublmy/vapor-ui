@@ -4,7 +4,7 @@
 		<view class="vapor-radio__box" :class="boxClass" :style="boxStyle">
 			<view class="vapor-radio__dot" :class="dotClass" :style="dotStyle"></view>
 		</view>
-		<text class="vapor-radio__label" :class="labelClass" :style="labelStyle" v-if="hasLabel">{{ labelText }}</text>
+		<text class="vapor-radio__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
 		<view class="vapor-radio__slot" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
@@ -140,24 +140,35 @@
 	/** 找到所属组；不在组内时为 null，组件退化为独立的受控组件 */
 	const group = inject<FormGroupContext | null>(VAPOR_RADIO_GROUP_KEY, null)
 
-	// 登记自身到组：登记顺序即模板书写顺序，组据此排序输出、判断首末段。
-	// 组内数量会随着后面的单项登记而增长，因此「是不是末段」由 count 回调驱动重算。
-	const itemIndex = group != null ? group.track(props.value) : 0
-	const groupCount = ref<number>(group != null ? group.count() : 1)
+	// 登记自身到组：登记顺序即模板书写顺序，组据此判断连体分段的首末位置。
+	// 带上自身显式 type：组内混合形态（部分项改回圆环）时，
+	// 圆环项会把两侧的按钮隔断成各自独立的首段 / 末段。
 	if (group != null) {
-		group.onCountChanged(() => {
-			groupCount.value = group.count()
-		})
+		group.track(props.value, props.type)
 	}
 
-	/** 是否是组内的首段（独立使用时视为唯一一段） */
+	/** 组内登记变化的版本号：单项增删时递增，驱动首末段重算 */
+	const groupVersion = ref<number>(0)
+	/** 登记变化回调的退订函数，卸载时调用，避免回调在组内越积越多 */
+	let stopCountListen = group != null ? group.onCountChanged(() => {
+		groupVersion.value += 1
+	}) : null
+
+	/** 是否是连体分段的首段：前面没有紧邻的按钮分段；独立使用时视为唯一一段 */
 	const isFirstItem = computed<boolean>(() => {
-		return group == null || itemIndex == 0
+		if (group == null) {
+			return true
+		}
+		// 读取版本号建立响应式依赖：组内单项增删后重新判断相邻段
+		return groupVersion.value >= 0 && !group.hasSegmentBefore(props.value)
 	})
 
-	/** 是否是组内的末段（独立使用时视为唯一一段） */
+	/** 是否是连体分段的末段：后面没有紧邻的按钮分段；独立使用时视为唯一一段 */
 	const isLastItem = computed<boolean>(() => {
-		return group == null || itemIndex == groupCount.value - 1
+		if (group == null) {
+			return true
+		}
+		return groupVersion.value >= 0 && !group.hasSegmentAfter(props.value)
 	})
 
 	const hasDefaultSlot = computed<boolean>(() => {
@@ -205,13 +216,14 @@
 		return effectiveType.value == 'button'
 	})
 
-	/**
-	 * 是否位于组级按钮轨道的内部：组 type="button" 时组容器会垫一层浅色轨道，
-	 * 段落在轨道内改透明底（露出轨道色），只有选中段才填主题色；
-	 * 不在轨道内（独立使用 / 组未设 type）时保持自带底色，避免透明后看不见。
-	 */
-	const inTrack = computed<boolean>(() => {
+	/** 所在组是否为按钮形态（组级 type="button"） */
+	const isButtonGroup = computed<boolean>(() => {
 		return group != null && group.groupType() == 'button'
+	})
+
+	/** 按钮组内被单项改回圆环的项：渲染为圆环，但需要与相邻分段拉开间距 */
+	const isCircleInButtonGroup = computed<boolean>(() => {
+		return isButtonGroup.value && !isButton.value
 	})
 
 	/**
@@ -260,6 +272,15 @@
 		if (isDisabled.value) {
 			classes.push('vapor-radio--disabled')
 		}
+		// 按钮组里的圆环项：与紧邻的按钮分段之间补间距，避免圆环贴着分段描边
+		if (isCircleInButtonGroup.value && group != null && groupVersion.value >= 0) {
+			if (group.hasSegmentBefore(props.value)) {
+				classes.push('vapor-radio--button-gap-before')
+			}
+			if (group.hasSegmentAfter(props.value)) {
+				classes.push('vapor-radio--button-gap-after')
+			}
+		}
 		return joinClasses(classes, props.customClass)
 	})
 
@@ -275,10 +296,6 @@
 		}
 		if (isLastItem.value) {
 			classes.push('vapor-radio--button--last')
-		}
-		// 组级按钮轨道内：分段改透明底露出轨道色，选中段再填主题色
-		if (inTrack.value) {
-			classes.push('vapor-radio--button--in-track')
 		}
 		if (isChecked.value) {
 			classes.push('vapor-radio--button--checked')
@@ -348,13 +365,6 @@
 		return `width: ${dotSize.value}px; height: ${dotSize.value}px;`
 	})
 
-	const labelStyle = computed<string>(() => {
-		if (props.themeColor == '') {
-			return ''
-		}
-		return `--vapor-radio-primary-text: ${props.themeColor};`
-	})
-
 	/**
 	 * 点击取值：与内置 radio 一致，已选中的单选点一次不取消，
 	 * 只能换到另一项，避免出现「单选里没有任何项被选」的状态。
@@ -372,6 +382,17 @@
 		emit('change', true)
 		emit('click', props.value)
 	}
+
+	onUnmounted(() => {
+		// 先退订回调再注销登记：退订防止回调列表越积越多，注销让其余单项重算首末段
+		if (stopCountListen != null) {
+			stopCountListen()
+			stopCountListen = null
+		}
+		if (group != null) {
+			group.untrack(props.value)
+		}
+	})
 </script>
 
 <style lang="scss">

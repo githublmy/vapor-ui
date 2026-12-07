@@ -20,21 +20,43 @@
 			ref="inputRef"
 			class="vapor-input__field"
 			:class="fieldClass"
+			:name="props.name"
 			:value="props.modelValue"
 			:type="props.type"
 			:password="isMasked"
 			:placeholder="props.placeholder"
-			placeholder-class="vapor-input--placeholder"
+			:placeholder-style="props.placeholderStyle"
+			:placeholder-class="placeholderClass"
 			:disabled="isDisabled"
 			:maxlength="props.maxlength"
+			:auto-focus="props.autoFocus"
 			:focus="props.focus"
 			:confirm-type="props.confirmType"
+			:confirm-hold="props.confirmHold"
+			:cursor="props.cursor"
+			:cursor-spacing="props.cursorSpacing"
+			:selection-start="props.selectionStart"
+			:selection-end="props.selectionEnd"
 			:adjust-position="props.adjustPosition"
+			:hold-keyboard="props.holdKeyboard"
 			:cursor-color="props.cursorColor"
+			:selection-class="props.selectionClass"
+			:text-content-type="props.textContentType"
+			:random-number="props.randomNumber"
+			:controlled="props.controlled"
+			:always-system="props.alwaysSystem"
+			:always-embed="props.alwaysEmbed"
+			:safe-password-cert-path="props.safePasswordCertPath"
+			:safe-password-length="props.safePasswordLength"
+			:safe-password-time-stamp="props.safePasswordTimeStamp"
+			:safe-password-nonce="props.safePasswordNonce"
+			:safe-password-salt="props.safePasswordSalt"
+			:safe-password-custom-hash="props.safePasswordCustomHash"
 			@input="onInput"
 			@focus="onFocus"
 			@blur="onBlur"
 			@confirm="onConfirm"
+			@keyboardheightchange="onKeyboardheightchange"
 		/>
 
 		<!-- 清除按钮：叉号改用字体图标（vapor-icon），各端字形一致，不再用 CSS 画线 -->
@@ -83,22 +105,29 @@
 	import { VAPOR_FORM_FIELD_KEY, VaporFormFieldContext } from '../../utils/form'
 
 	/** 输入类型 */
-	type VaporInputType = 'text' | 'number' | 'digit' | 'idcard' | 'tel' | 'email' | 'url' | 'search' | 'nickname'
+	type VaporInputType = 'text' | 'number' | 'digit' | 'idcard' | 'tel' | 'email' | 'url' | 'search' | 'nickname' | 'none' | 'safe-password'
 	/** 键盘右下角按钮文案 */
 	type VaporInputConfirmType = 'done' | 'go' | 'next' | 'search' | 'send' | 'return'
 	/** 尺寸档 */
 	type VaporInputSize = 'mini' | 'small' | 'medium' | 'large'
 	/** 外观样式 */
 	type VaporInputVariant = 'outlined' | 'filled' | 'underline'
+	/** 文本区域语义 */
+	type VaporInputTextContentType = '' | 'oneTimeCode'
 
 	type Props = {
+		/**
+		 * @description 表单的控件名称，作为键值对的一部分与表单一同提交
+		 * @default ""
+		 */
+		name? : string
 		/**
 		 * @description 绑定值，配合 v-model 使用
 		 * @default ""
 		 */
 		modelValue? : string
 		/**
-		 * @description 输入类型，可选 text / number / digit / idcard / tel / email / url / search / nickname
+		 * @description 输入类型，可选 text / number / digit / idcard / tel / email / url / search / nickname / none（聚焦不弹键盘）/ safe-password（安全键盘）
 		 * @default "text"
 		 */
 		type? : VaporInputType
@@ -117,6 +146,16 @@
 		 * @default ""
 		 */
 		placeholder? : string
+		/**
+		 * @description 占位文案的内联样式，留空使用组件库默认样式
+		 * @default ""
+		 */
+		placeholderStyle? : string
+		/**
+		 * @description 占位文案的样式类，与组件默认样式叠加；外部样式类可在页面中定制占位文案外观
+		 * @default ""
+		 */
+		placeholderClass? : string.ClassString
 		/**
 		 * @description 是否禁用
 		 * @default false
@@ -138,6 +177,11 @@
 		 */
 		maxlength? : number
 		/**
+		 * @description 是否自动获取焦点，只在首次生效（与 focus 属性的区别：focus 每次变化都会生效）
+		 * @default false
+		 */
+		autoFocus? : boolean
+		/**
 		 * @description 是否自动聚焦
 		 * @default false
 		 */
@@ -148,15 +192,105 @@
 		 */
 		confirmType? : VaporInputConfirmType
 		/**
+		 * @description 点击键盘右下角按钮时是否保持键盘不收起
+		 * @default false
+		 */
+		confirmHold? : boolean
+		/**
+		 * @description 聚焦时的光标位置，-1 表示不指定
+		 * @default -1
+		 */
+		cursor? : number
+		/**
+		 * @description 光标与键盘的距离，单位 px；取输入框距离底部的距离与该值的最小值作为光标与键盘的距离
+		 * @default 0
+		 */
+		cursorSpacing? : number
+		/**
+		 * @description 光标起始位置，自动聚焦时有效，需与 selectionEnd 搭配使用；-1 表示不指定
+		 * @default -1
+		 */
+		selectionStart? : number
+		/**
+		 * @description 光标结束位置，自动聚焦时有效，需与 selectionStart 搭配使用；-1 表示不指定
+		 * @default -1
+		 */
+		selectionEnd? : number
+		/**
 		 * @description 软键盘弹出时是否自动上推页面
 		 * @default true
 		 */
 		adjustPosition? : boolean
 		/**
+		 * @description 聚焦后点击页面时是否保持键盘不收起
+		 * @default false
+		 */
+		holdKeyboard? : boolean
+		/**
 		 * @description 光标颜色，留空使用系统默认
 		 * @default ""
 		 */
 		cursorColor? : string
+		/**
+		 * @description 选区背景色样式类
+		 * @default ""
+		 */
+		selectionClass? : string.ClassString
+		/**
+		 * @description 文本区域的语义，根据类型自动填充，可选 oneTimeCode（一次性验证码）
+		 * @default ""
+		 */
+		textContentType? : VaporInputTextContentType
+		/**
+		 * @description type 为 number / digit / idcard 时，数字键盘是否随机排列
+		 * @default false
+		 */
+		randomNumber? : boolean
+		/**
+		 * @description 是否为受控组件：为 true 时内容完全受 setData 控制
+		 * @default false
+		 */
+		controlled? : boolean
+		/**
+		 * @description 是否强制使用系统键盘和 WebView 创建的 input 元素（为 true 时 confirmType / confirmHold 可能失效）
+		 * @default false
+		 */
+		alwaysSystem? : boolean
+		/**
+		 * @description 是否强制 input 处于同层状态（默认聚焦时 input 会切到非同层状态，仅 iOS 生效）
+		 * @default false
+		 */
+		alwaysEmbed? : boolean
+		/**
+		 * @description 安全键盘加密公钥的路径，只支持包内路径（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordCertPath? : string
+		/**
+		 * @description 安全键盘输入密码长度（配合 type="safe-password" 使用）
+		 * @default 0
+		 */
+		safePasswordLength? : number
+		/**
+		 * @description 安全键盘加密时间戳（配合 type="safe-password" 使用）
+		 * @default 0
+		 */
+		safePasswordTimeStamp? : number
+		/**
+		 * @description 安全键盘加密盐值（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordNonce? : string
+		/**
+		 * @description 安全键盘计算 hash 的盐值（配合 type="safe-password" 使用，指定 safePasswordCustomHash 时无效）
+		 * @default ""
+		 */
+		safePasswordSalt? : string
+		/**
+		 * @description 安全键盘计算 hash 的算法表达式（配合 type="safe-password" 使用）
+		 * @default ""
+		 */
+		safePasswordCustomHash? : string
 		/**
 		 * @description 尺寸档，可选 mini / small / medium / large
 		 * @default "medium"
@@ -235,19 +369,41 @@
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
+		name: '',
 		modelValue: '',
 		type: 'text',
 		password: false,
 		passwordToggle: true,
 		placeholder: '',
+		placeholderStyle: '',
+		placeholderClass: '',
 		disabled: false,
 		readonly: false,
 		clearable: false,
 		maxlength: -1,
+		autoFocus: false,
 		focus: false,
 		confirmType: 'done',
+		confirmHold: false,
+		cursor: -1,
+		cursorSpacing: 0,
+		selectionStart: -1,
+		selectionEnd: -1,
 		adjustPosition: true,
+		holdKeyboard: false,
 		cursorColor: '',
+		selectionClass: '',
+		textContentType: '',
+		randomNumber: false,
+		controlled: false,
+		alwaysSystem: false,
+		alwaysEmbed: false,
+		safePasswordCertPath: '',
+		safePasswordLength: 0,
+		safePasswordTimeStamp: 0,
+		safePasswordNonce: '',
+		safePasswordSalt: '',
+		safePasswordCustomHash: '',
 		size: 'medium',
 		variant: 'outlined',
 		label: '',
@@ -278,13 +434,24 @@
 		blur: [event: UniInputBlurEvent]
 		/** 点击键盘确认按钮时触发 */
 		confirm: [event: UniInputConfirmEvent]
+		/** 键盘高度变化时触发 */
+		keyboardheightchange: [event: UniInputKeyboardHeightChangeEvent]
 		/** 点击清除按钮时触发 */
 		clear: []
 	}>()
 
 	defineOptions({
 		name: 'VaporInput',
-		externalClasses: ['custom-class', 'custom-input-class', 'custom-label-class', 'custom-prefix-class', 'custom-suffix-class', 'custom-clear-class']
+		externalClasses: [
+			'custom-class',
+			'custom-input-class',
+			'custom-label-class',
+			'custom-prefix-class',
+			'custom-suffix-class',
+			'custom-clear-class',
+			'placeholder-class',
+			'selection-class'
+		]
 	})
 
 	defineSlots<{
@@ -376,6 +543,14 @@
 		return joinClasses(classes, props.customClass)
 	})
 
+	/**
+	 * 占位文案样式类：组件默认类 + 外部传入的类。
+	 * 外部类走 externalClasses 通道，蒸汽模式样式隔离 2.0 下由页面样式表提供。
+	 */
+	const placeholderClass = computed<string>(() => {
+		return joinClasses(['vapor-input--placeholder'], props.placeholderClass)
+	})
+
 	const fieldClass = computed<string>(() => {
 		const classes: string[] = ['vapor-input__field--' + props.size]
 		if (props.disabled) {
@@ -426,6 +601,10 @@
 
 	function onConfirm(event: UniInputConfirmEvent) {
 		emit('confirm', event)
+	}
+
+	function onKeyboardheightchange(event: UniInputKeyboardHeightChangeEvent) {
+		emit('keyboardheightchange', event)
 	}
 
 	function onClear() {

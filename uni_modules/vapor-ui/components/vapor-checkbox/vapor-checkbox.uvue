@@ -3,7 +3,7 @@
 		<view class="vapor-checkbox__box" :class="boxClass" :style="boxStyle">
 			<vapor-icon v-if="isChecked" class="vapor-checkbox__icon" name="check" :size="iconSize" on-bg />
 		</view>
-		<text class="vapor-checkbox__label" :class="labelClass" :style="labelStyle" v-if="hasLabel">{{ labelText }}</text>
+		<text class="vapor-checkbox__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
 		<view class="vapor-checkbox__slot" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
@@ -233,13 +233,6 @@
 		return style.join('')
 	})
 
-	const labelStyle = computed<string>(() => {
-		if (props.themeColor == '') {
-			return ''
-		}
-		return `--vapor-checkbox-primary-text: ${props.themeColor};`
-	})
-
 	function onTap() : void {
 		if (isDisabled.value) {
 			return
@@ -254,6 +247,13 @@
 		emit('change', next)
 		emit('click', props.value)
 	}
+
+	onUnmounted(() => {
+		// 注销登记：不注销会让组的登记表随列表增删无限增长
+		if (group != null) {
+			group.untrack(props.value)
+		}
+	})
 </script>
 
 <style lang="scss">

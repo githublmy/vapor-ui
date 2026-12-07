@@ -25,6 +25,12 @@ export const VAPOR_RADIO_GROUP_KEY = 'vaporRadioGroup'
 /** 单项与组约定的字段值类型：表单里常见的 string / number / boolean */
 export type FieldValue = string | number | boolean
 
+/** 组内已登记的单项：值 + 该项显式设置的 type（空串表示跟随组） */
+type FormGroupEntry = {
+	value : FieldValue
+	explicitType : string
+}
+
 /** 组向单项暴露的能力 */
 export type FormGroupContext = {
 	/** 某个值当前是否处于选中态 */
@@ -48,15 +54,26 @@ export type FormGroupContext = {
 	/**
 	 * 登记单项并返回它在组内的序号（登记顺序即模板书写顺序）。
 	 * 按钮形态的单选项据此判断自己是不是首段 / 末段，好把圆角补在组的外侧。
+	 * @param value 单项的值
+	 * @param explicitType 单项显式设置的形态，空串表示跟随组；
+	 * 组内混合形态（部分项改回圆环）时，圆环项会把两侧的按钮隔断成独立的首末段
 	 */
-	track(value: FieldValue) : number
-	/** 组内已登记的单项数量 */
-	count() : number
+	track(value : FieldValue, explicitType? : string) : number
 	/**
-	 * 登记数量变化时的回调：有新单项登记时逐个触发，
-	 * 已登记的单项据此重算首末位置（自己是不是末段会变）。
+	 * 注销单项：组件卸载时调用。
+	 * 不注销会让登记表随列表增删无限增长，并把末段判断停在已卸载的项上。
 	 */
-	onCountChanged(callback: () => void) : void
+	untrack(value : FieldValue) : void
+	/** 紧邻的前一项是否是按钮分段（相邻判断，不是「前面存在任意分段」） */
+	hasSegmentBefore(value : FieldValue) : boolean
+	/** 紧邻的后一项是否是按钮分段 */
+	hasSegmentAfter(value : FieldValue) : boolean
+	/**
+	 * 登记数量变化时的回调：有新单项登记 / 注销时逐个触发，
+	 * 已登记的单项据此重算首末位置。
+	 * 返回退订函数，组件卸载时必须调用，否则回调会越积越多。
+	 */
+	onCountChanged(callback : () => void) : () => void
 }
 
 /**
@@ -116,24 +133,59 @@ export function hasFieldValue(selected : FieldValue[] | FieldValue | null, targe
  */
 export function useFormGroup(key: string, selected: () => FieldValue[] | FieldValue | null, onToggle: (value: FieldValue) => void, isDisabled: () => boolean, groupType: () => string, groupDirection: () => string) : { context: FormGroupContext, orderedValues: () => FieldValue[] } {
 	/**
-	 * 单项登记顺序：值保留原始类型，判等用 isSameFieldValue（类型 + 值），
+	 * 单项登记表：保留原始值类型与显式 type，判等用 isSameFieldValue（类型 + 值），
 	 * 与 hasFieldValue 同一套规则。
 	 * 组组件在 setup 阶段 provide，早于任一子组件 setup，
 	 * 因此这里的登记顺序就是模板书写顺序。
 	 */
-	const orderValues : FieldValue[] = []
+	const entries : FormGroupEntry[] = []
 	const countListeners : Array<() => void> = []
 
 	/** 登记顺序的副本，组组件据此把输出数组排成模板顺序 */
 	function orderedValues() : FieldValue[] {
-		return orderValues.slice()
+		const list : FieldValue[] = []
+		for (let i = 0; i < entries.length; i++) {
+			list.push(entries[i].value)
+		}
+		return list
 	}
 
-	/** 有新单项登记时逐个通知，已登记的单项据此重算首末位置 */
+	/** 有新单项登记 / 注销时逐个通知，已登记的单项据此重算首末位置 */
 	function notifyCount() : void {
-		for (let i = 0; i < countListeners.length; i++) {
-			countListeners[i]()
+		// 复制一份再遍历：回调里可能继续登记 / 注销，直接遍历原数组会漏项
+		const listeners = countListeners.slice()
+		for (let i = 0; i < listeners.length; i++) {
+			listeners[i]()
 		}
+	}
+
+	/** 按值与类型查找登记项，未登记返回 -1 */
+	function indexOfValue(value : FieldValue) : number {
+		for (let i = 0; i < entries.length; i++) {
+			if (isSameFieldValue(entries[i].value, value)) {
+				return i
+			}
+		}
+		return -1
+	}
+
+	/** 该项在当前组配置下是否按按钮分段渲染（显式 type 优先，空串跟随组） */
+	function isSegmentEntry(entry : FormGroupEntry) : boolean {
+		const type = entry.explicitType != '' ? entry.explicitType : groupType()
+		return type == 'button'
+	}
+
+	/** 前后紧邻项是否是按钮分段 */
+	function neighborIsSegment(value : FieldValue, offset : number) : boolean {
+		const index = indexOfValue(value)
+		if (index == -1) {
+			return false
+		}
+		const target = index + offset
+		if (target < 0 || target >= entries.length) {
+			return false
+		}
+		return isSegmentEntry(entries[target])
 	}
 
 	const context : FormGroupContext = {
@@ -152,28 +204,46 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		direction() : string {
 			return groupDirection()
 		},
-		track(value: FieldValue) : number {
-			let hit = false
-			let index = -1
-			for (let i = 0; i < orderValues.length; i++) {
-				if (isSameFieldValue(orderValues[i], value)) {
-					hit = true
-					index = i
-					break
+		track(value : FieldValue, explicitType : string = '') : number {
+			const index = indexOfValue(value)
+			if (index != -1) {
+				// 重复登记（重新挂载等场景）：更新显式 type，保持原位置
+				entries[index].explicitType = explicitType
+				notifyCount()
+				return index
+			}
+			entries.push({ value : value, explicitType : explicitType })
+			notifyCount()
+			return entries.length - 1
+		},
+		untrack(value : FieldValue) : void {
+			const index = indexOfValue(value)
+			if (index == -1) {
+				return
+			}
+			entries.splice(index, 1)
+			notifyCount()
+		},
+		hasSegmentBefore(value : FieldValue) : boolean {
+			return neighborIsSegment(value, -1)
+		},
+		hasSegmentAfter(value : FieldValue) : boolean {
+			return neighborIsSegment(value, 1)
+		},
+		onCountChanged(callback : () => void) : () => void {
+			countListeners.push(callback)
+			// 退订必须幂等：重复调用不能误删其他单项的回调
+			let active = true
+			return function() : void {
+				if (!active) {
+					return
+				}
+				active = false
+				const index = countListeners.indexOf(callback)
+				if (index != -1) {
+					countListeners.splice(index, 1)
 				}
 			}
-			if (!hit) {
-				orderValues.push(value)
-				index = orderValues.length - 1
-				notifyCount()
-			}
-			return index
-		},
-		count() : number {
-			return orderValues.length
-		},
-		onCountChanged(callback: () => void) : void {
-			countListeners.push(callback)
 		}
 	}
 

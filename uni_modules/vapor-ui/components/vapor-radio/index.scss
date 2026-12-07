@@ -161,13 +161,8 @@ $vapor-radio-button-radius: 4px;
 	}
 }
 
-/* 轨道内的分段改透明底，露出组容器的浅色轨道；选中段由 --checked 填主题色、
- * 禁用段由 --disabled 置灰，两者都排在本条之后以覆盖透明底。
+/* 选中段填主题色；禁用段由 --disabled 置灰。
  * 各段自带的 1px 描边保留，在相邻段之间充当分隔线。 */
-.vapor-radio--button--in-track {
-	background-color: transparent;
-}
-
 .vapor-radio--button--checked {
 	/* 选中只以背景色表达，不改描边色：描边保留作分段线。
 	 * 若同时把描边换成主题色，切换瞬间会先出现外框再填色，看起来闪一下 */
@@ -190,6 +185,26 @@ $vapor-radio-button-radius: 4px;
 .vapor-radio--button--last {
 	border-top-right-radius: $vapor-radio-button-radius;
 	border-bottom-right-radius: $vapor-radio-button-radius;
+}
+
+/* 按钮组内被单项改回圆环的项：与紧邻的按钮分段拉开间距，避免圆环贴着分段描边。
+ * 纵向（默认）留上下间距，横向（--row）改留左右间距，与组容器方向一致。 */
+.vapor-radio--button-gap-before {
+	margin-top: 8px;
+}
+
+.vapor-radio--button-gap-after {
+	margin-bottom: 8px;
+}
+
+.vapor-radio--button-gap-before.vapor-radio--row {
+	margin-top: 0;
+	margin-left: 10px;
+}
+
+.vapor-radio--button-gap-after.vapor-radio--row {
+	margin-bottom: 0;
+	margin-right: 10px;
 }
 
 /* 按钮形态的文案：取消常规形态里与圆环之间的间距 */

@@ -37,7 +37,7 @@ pageClass: has-phone-preview
 
 ## 输入类型
 
-`type` 支持 `text` / `number` / `digit` / `idcard` / `tel` / `email` / `url` / `search` / `nickname`。`number` 只允许数字，`digit` 允许小数点（Web 端自动带 `inputmode="decimal"` 小数键盘）。
+`type` 支持 `text` / `number` / `digit` / `idcard` / `tel` / `email` / `url` / `search` / `nickname` / `none` / `safe-password`。`number` 只允许数字，`digit` 允许小数点（Web 端自动带 `inputmode="decimal"` 小数键盘）；`none` 聚焦时不弹键盘；`safe-password` 为安全键盘，需配合 `safePassword*` 系列属性。
 
 ## 密码框
 
@@ -56,18 +56,40 @@ pageClass: has-phone-preview
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `modelValue` | `string` | `''` | 绑定值，配合 `v-model` 使用 |
+| `name` | `string` | `''` | 表单控件名称，随表单一同提交 |
 | `type` | `string` | `'text'` | 输入类型 |
 | `password` | `boolean` | `false` | 是否为密码类型（掩码显示） |
 | `passwordToggle` | `boolean` | `true` | 是否显示「明文 / 密文」切换眼睛图标 |
 | `placeholder` | `string` | `''` | 占位文案 |
+| `placeholderStyle` | `string` | `''` | 占位文案内联样式 |
+| `placeholderClass` | `string` | `''` | 占位文案样式类（外部样式类） |
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `readonly` | `boolean` | `false` | 是否只读：不可编辑，外观保持正常（与 `disabled` 的区别是不置灰） |
 | `clearable` | `boolean` | `false` | 是否显示清除按钮（有值且非禁用 / 只读时显示） |
 | `maxlength` | `number` | `-1` | 最大输入长度，`-1` 表示不限制 |
-| `focus` | `boolean` | `false` | 是否自动聚焦 |
+| `autoFocus` | `boolean` | `false` | 是否自动获取焦点，只在首次生效 |
+| `focus` | `boolean` | `false` | 是否自动聚焦（每次变化都生效） |
 | `confirmType` | `string` | `'done'` | 键盘确认按钮文案 |
+| `confirmHold` | `boolean` | `false` | 点击键盘确认按钮时是否保持键盘不收起 |
+| `cursor` | `number` | `-1` | 聚焦时的光标位置，`-1` 表示不指定 |
+| `cursorSpacing` | `number` | `0` | 光标与键盘的距离（px） |
+| `selectionStart` | `number` | `-1` | 光标起始位置，自动聚焦时有效 |
+| `selectionEnd` | `number` | `-1` | 光标结束位置，自动聚焦时有效 |
 | `adjustPosition` | `boolean` | `true` | 软键盘弹出时是否自动上推页面 |
+| `holdKeyboard` | `boolean` | `false` | 聚焦后点击页面时是否保持键盘不收起 |
 | `cursorColor` | `string` | `''` | 光标颜色，留空使用系统默认 |
+| `selectionClass` | `string` | `''` | 选区背景色样式类（外部样式类） |
+| `textContentType` | `string` | `''` | 文本区域语义，可选 `oneTimeCode`（一次性验证码） |
+| `randomNumber` | `boolean` | `false` | `number` / `digit` / `idcard` 时数字键盘是否随机排列 |
+| `controlled` | `boolean` | `false` | 是否为受控组件（内容完全受 `setData` 控制） |
+| `alwaysSystem` | `boolean` | `false` | 是否强制使用系统键盘与 WebView input |
+| `alwaysEmbed` | `boolean` | `false` | 是否强制 input 保持同层状态（仅 iOS） |
+| `safePasswordCertPath` | `string` | `''` | 安全键盘加密公钥路径（仅包内路径） |
+| `safePasswordLength` | `number` | `0` | 安全键盘输入密码长度 |
+| `safePasswordTimeStamp` | `number` | `0` | 安全键盘加密时间戳 |
+| `safePasswordNonce` | `string` | `''` | 安全键盘加密盐值 |
+| `safePasswordSalt` | `string` | `''` | 安全键盘计算 hash 的盐值 |
+| `safePasswordCustomHash` | `string` | `''` | 安全键盘计算 hash 的算法表达式 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
 | `variant` | `'outlined' \| 'filled' \| 'underline'` | `'outlined'` | 外观样式：描边 / 浅灰底 / 下划线 |
 | `label` | `string` | `''` | 左侧标签文案 |
@@ -93,7 +115,10 @@ pageClass: has-phone-preview
 | `focus` | 获得焦点 | `UniInputFocusEvent` |
 | `blur` | 失去焦点 | `UniInputBlurEvent` |
 | `confirm` | 点击键盘确认按钮 | `UniInputConfirmEvent` |
+| `keyboardheightchange` | 键盘高度变化（弹出 / 收起），`event.detail = { height, duration }` | `UniInputKeyboardHeightChangeEvent` |
 | `clear` | 点击清除按钮 | - |
+
+> 组件的 `change` 与原生 `input` 的 `change` 语义不同：原生 `change` 仅在失焦（或确认）时触发，本组件的 `change` 每次输入即触发，便于不使用 `v-model` 时同步取到最新值。
 
 ## 插槽
 

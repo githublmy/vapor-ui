@@ -156,10 +156,9 @@
 | `--vapor-radio-disabled-bg` / `-disabled-border` | 禁用时圆环底色与描边色（按钮形态为禁用段底色与描边色） |
 | `--vapor-radio-text` / `-text-disabled` | 文案颜色与禁用时文案颜色 |
 | `--vapor-radio-on-text` | 按钮形态选中段上的文案颜色 |
-| `--vapor-radio-track` | 按钮形态组级轨道底色（未选中段同色） |
 | `--vapor-radio-*-dark` | 上述变量的深色模式取值 |
 
-组容器（`vapor-checkbox-group` / `vapor-radio-group`）默认只有排列方向与换行；`vapor-radio-group` 在按钮形态（`type="button"`）下多一层轨道底色（`--vapor-radio-track`，深色模式 `--vapor-radio-track-dark`）。
+组容器（`vapor-checkbox-group` / `vapor-radio-group`）只有排列方向与换行；`vapor-radio-group` 在按钮形态（`type="button"`）下同样不垫轨道背景，分段各自保留自带底色与描边。
 
 ## 开关变量
 

@@ -1,5 +1,27 @@
 # 更新日志
 
+## 1.0.14 (2026-12-07)
+
+新增 `vapor-input` 原生能力透传，并修复选择类组件的内存泄漏与按钮形态问题：
+
+- **`vapor-input` 原生属性透传**：补齐 `name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed` 与 `safePassword*` 系列；`type` 增加 `none`（聚焦不弹键盘）与 `safe-password`（安全键盘）。`placeholder-class` / `selection-class` 同时加入 externalClasses，可在页面样式中定制。
+- **`vapor-input` 新增 `keyboardheightchange` 事件**：`event.detail = { height, duration }`，与 `vapor-textarea` 对齐；`change` 仍保持「每次输入触发」语义，与原生失焦触发的 `change` 不同。
+- **组内单项登记泄漏**：`vapor-checkbox` / `vapor-radio` 动态增删（`v-if` / 列表渲染）时，组内登记表与数量变化回调只增不减，造成内存驻留，且末段判断会停在已卸载的项上。现在 `onCountChanged()` 返回退订函数，并新增 `untrack()` 注销单项，两个组件在卸载时完成退订与注销。
+- **radio 按钮形态混合项错乱**：组设 `type="button"`、单项设 `type="default"` 时，首末段按「全部登记项的序号」计算，圆环项既渲染成圆环又被当作轨道中的一段，相邻按钮拖着半截方形边缘。首末段改为按「紧邻的分段」判断，圆环项会把两侧按钮隔断成各自独立的首末段；按钮组内的圆环项补充与相邻分段的间距（横向留左右、纵向留上下）。
+- **组级按钮形态不再垫轨道**：`vapor-radio-group` 的按钮形态去掉组容器垫底的浅色轨道，分段各自保留自带底色与描边，只有选中段填主题色。
+- **冗余清理**：删除 `vapor-checkbox` / `vapor-radio` 中未被样式消费的 `--vapor-*-primary-text` 内联变量、`vapor-cell` 空壳的根节点 class 计算，以及组通信中已无调用方的 `count()`；`vapor-switch` 文案 class 改用统一的 `joinClasses` 合并。
+
+## 1.0.13 (2026-12-07)
+
+新增 axios 风格网络请求模块 `utils/request/`：
+
+- 支持多实例：`createVaporRequest()` 派生独立实例（默认导出 `vaporRequest`），各自维护 `baseURL` / 超时 / 默认请求头与拦截器。
+- 请求与响应拦截器：`interceptors.request.use()` / `interceptors.response.use()`，按注册顺序组成链，可统一注入 token、改写返回值或处理错误。
+- 支持 `baseURL` / `params`（自动拼接到 query）/ `transformRequest` / `transformResponse` / `validateStatus`（默认仅 2xx 视为成功）。
+- `uni.request` Promise 化，调用形态同时支持 `http.get('/user', { params })` 与 `http({ method, url, data })`；请求头统一用 `headers`，官方字段名 `header` 作为别名兼容。
+- 失败统一为 `VaporRequestError`（含 `status` / `code` / `config` / `response` / `cause`），可用 `isVaporRequestError()` 判定。
+- 支持 `abort()` 中断进行中的请求与 `createAbortSource()` 令牌中断；中断令牌以 id 判等而非比较闭包，并支持退订，避免回调累积。
+
 ## 1.0.12 (2026-12-06)
 
 修复表单项必填星号的可读性：
@@ -72,7 +94,7 @@
 | --- | --- |
 | `vapor-checkbox` | 多选框：方形 / 圆形两种形状、禁用 / 组级禁用、4 档尺寸、主题色定制与默认插槽 |
 | `vapor-checkbox-group` | 多选框组：收集组内多个复选框的值数组，`direction` / `wrap` 控制排列；值数组按模板书写顺序输出 |
-| `vapor-radio` | 单选框：组内单选单值、独立使用时 `v-model` 绑定 boolean、禁用 / 组级禁用、4 档尺寸，`type="button"` 支持按钮形态（连体分段、首末段圆角、组级轨道垫底，形态可设在组上由单项跟随） |
+| `vapor-radio` | 单选框：组内单选单值、独立使用时 `v-model` 绑定 boolean、禁用 / 组级禁用、4 档尺寸，`type="button"` 支持按钮形态（连体分段、首末段圆角，形态可设在组上由单项跟随） |
 | `vapor-radio-group` | 单选框组：收集组内多个单选框的被选值，`direction` / `wrap` 控制排列 |
 | `vapor-switch` | 开关：两项状态切换、轨道内文案（`onText` / `offText`）、4 档尺寸、轨道与滑块颜色定制 |
 

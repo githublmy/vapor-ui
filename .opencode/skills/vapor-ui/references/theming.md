@@ -65,7 +65,7 @@
 
 多选：`--vapor-checkbox-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`，以及 `-dark`。
 
-单选：`--vapor-radio-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`、`-on-text`（按钮形态选中文字）、`-track`（按钮形态轨道），以及 `-dark`。
+单选：`--vapor-radio-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`、`-on-text`（按钮形态选中文字），以及 `-dark`。
 
 ## 开关
 

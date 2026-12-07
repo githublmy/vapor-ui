@@ -1,7 +1,7 @@
 <template>
 	<view
 		class="vapor-cell"
-		:class="rootClass"
+		:class="props.customClass"
 		:hover-class="props.hover ? 'vapor-cell--hover' : 'none'"
 		:hover-stay-time="props.hoverStayTime"
 		@click="onClick"
@@ -46,7 +46,6 @@
 	 */
 
 	import VaporIcon from '../vapor-icon/vapor-icon.uvue'
-	import { joinClasses } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -166,10 +165,6 @@
 	}>()
 
 	const slots = useSlots()
-
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
 
 	function onClick(event : UniPointerEvent) {
 		if (!props.hover) {

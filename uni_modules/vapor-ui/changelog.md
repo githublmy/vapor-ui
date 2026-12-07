@@ -1,3 +1,10 @@
+## 1.0.14 (2026-12-07)
+- `vapor-input` 补齐原生 `input` 属性透传：`name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed`、`safePassword*` 系列；`type` 增加 `none` / `safe-password`。
+- `vapor-input` 新增 `keyboardheightchange` 事件（`event.detail = { height, duration }`），与 `vapor-textarea` 对齐；`change` 保持「每次输入触发」语义，与原生失焦触发的 `change` 不同。
+- 修复多选框组 / 单选框组的内存泄漏：`utils/form-field.ts` 的 `onCountChanged` 改为返回退订函数，并新增 `untrack()` 注销单项；`vapor-checkbox` / `vapor-radio` 卸载时退订回调并注销登记，动态增删（`v-if` / 列表渲染）不再残留回调与登记项，末段判断也不会停在已卸载的项上。
+- 修复 `vapor-radio` 按钮形态在组内混合 `type="default"` 单项时的错乱：首末段判断由「全部登记项的序号」改为「紧邻的分段」，圆环项会把两侧按钮隔断成各自独立的首末段，按钮不再拖着半截方形边缘；按钮组内的圆环项补充与相邻分段的间距（横向留左右、纵向留上下）。
+- 调整 `vapor-radio-group` 组级按钮形态：去掉组容器垫底的浅色轨道，分段各自保留自带底色与描边，只有选中段填主题色（与 `docs/components/radio.md` 描述同步）。
+- 清理冗余实现：删除 `vapor-checkbox` / `vapor-radio` 中未被样式消费的 `--vapor-*-primary-text` 内联变量、`vapor-cell` 空壳的根节点 class 计算，以及组通信中已无调用方的 `count()`；`vapor-switch` 文案 class 改用统一的 `joinClasses` 合并。
 ## 1.0.13 (2026-12-07)
 - 新增 axios 风格网络请求模块 `utils/request/`：多实例、请求与响应拦截器、`baseURL` / `params` / `transform*` / `validateStatus`，Promise 化 `uni.request`，支持 `abort()` 与 `createAbortSource()` 令牌中断，失败统一为 `VaporRequestError`（默认仅 2xx 成功）。
 - 调用形态：`http.get('/user', { params })`、`http({ method, url, data })` 均可；请求头统一用 `headers`，官方字段名 `header` 作为别名兼容。

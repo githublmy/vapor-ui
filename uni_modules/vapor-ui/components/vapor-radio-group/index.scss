@@ -13,18 +13,10 @@
 	flex-direction: row;
 }
 
-/* 组级按钮形态：垫一层与未选中段同色的圆角轨道，分段在轨道内改透明底。
- * 选中段的圆角处露出的是轨道色，而不是页面/卡片底色，看起来像分段控件。
- * 1px 内衬正好吸收分段自带的 -1px 外边距，让首末段与轨道边缘对齐不凸出。 */
+/* 组级按钮形态：只负责排列，不垫轨道背景。
+ * 分段各自保留自带底色与描边，选中段填主题色。
+ * 1px 内衬保留：正好吸收分段自带的 -1px 外边距，让首段不溢出组容器左边缘。 */
 .vapor-radio-group--button {
-	background-color: var(--vapor-radio-track, #{$vapor-fill});
 	border-radius: 4px;
 	padding: 1px;
-}
-
-/* 深色模式 */
-@media (prefers-color-scheme: dark) {
-	.vapor-radio-group--button {
-		background-color: var(--vapor-radio-track-dark, #{$vapor-fill-dark});
-	}
 }

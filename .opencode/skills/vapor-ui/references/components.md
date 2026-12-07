@@ -116,18 +116,32 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `modelValue` | string | `''` | 绑定值，配合 `v-model` |
-| `type` | `text \| number \| digit \| idcard \| tel \| email \| url \| search \| nickname` | `text` | 输入类型 |
+| `name` | string | `''` | 表单控件名 |
+| `type` | `text \| number \| digit \| idcard \| tel \| email \| url \| search \| nickname \| none \| safe-password` | `text` | 输入类型 |
 | `password` | boolean | `false` | 密码掩码 |
 | `passwordToggle` | boolean | `true` | 明文 / 密文切换 |
-| `placeholder` | string | `''` | 占位文案 |
+| `placeholder` / `placeholderStyle` / `placeholderClass` | string | `''` | 占位文案 / 内联样式 / 样式类 |
 | `disabled` | boolean | `false` | 禁用 |
 | `readonly` | boolean | `false` | 只读，外观不置灰 |
 | `clearable` | boolean | `false` | 清除按钮 |
 | `maxlength` | number | `-1` | 最大长度，-1 不限 |
-| `focus` | boolean | `false` | 自动聚焦 |
+| `autoFocus` | boolean | `false` | 首次自动聚焦 |
+| `focus` | boolean | `false` | 自动聚焦（每次变化生效） |
 | `confirmType` | string | `done` | 键盘确认文案 |
+| `confirmHold` | boolean | `false` | 确认后保持键盘 |
+| `cursor` / `selectionStart` / `selectionEnd` | number | `-1` | 光标位置 / 选区起止 |
+| `cursorSpacing` | number | `0` | 光标与键盘距离（px） |
 | `adjustPosition` | boolean | `true` | 键盘弹出上推页面 |
+| `holdKeyboard` | boolean | `false` | 点击页面保持键盘 |
 | `cursorColor` | string | `''` | 光标颜色 |
+| `selectionClass` | string | `''` | 选区背景样式类 |
+| `textContentType` | `'' \| oneTimeCode` | `''` | 文本区域语义 |
+| `randomNumber` | boolean | `false` | 数字键盘随机排列 |
+| `controlled` | boolean | `false` | 受控组件 |
+| `alwaysSystem` | boolean | `false` | 强制系统键盘与 WebView input |
+| `alwaysEmbed` | boolean | `false` | input 同层（仅 iOS） |
+| `safePasswordCertPath` / `safePasswordNonce` / `safePasswordSalt` / `safePasswordCustomHash` | string | `''` | 安全键盘公钥 / 盐值 / 算法 |
+| `safePasswordLength` / `safePasswordTimeStamp` | number | `0` | 安全键盘密码长度 / 时间戳 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
 | `variant` | `outlined \| filled \| underline` | `outlined` | 外观 |
 | `label` | string | `''` | 左侧标签 |
@@ -138,7 +152,7 @@
 | `customClass` | string | `''` | 根节点样式类 |
 | `customInputClass` / `customLabelClass` / `customPrefixClass` / `customSuffixClass` / `customClearClass` | string | `''` | 局部样式类 |
 
-事件：`change(value: string)`、`input`、`focus`、`blur`、`confirm`、`clear`。
+事件：`change(value: string)`（每次输入触发，区别于原生失焦触发）、`input`、`focus`、`blur`、`confirm`、`keyboardheightchange`、`clear`。
 插槽：`prefix`、`suffix`。方法：`focus()`、`blur()`、`clear()`。
 
 ## vapor-textarea
