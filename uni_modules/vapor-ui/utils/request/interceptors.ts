@@ -7,11 +7,11 @@
  * 具体执行顺序由 request.ts 组装 Promise 链时决定。
  */
 
-import type { VpInterceptor, VpInterceptorManager } from './types'
+import type { Interceptor, InterceptorManager } from './types'
 
 /** 创建拦截器管理器 */
-export function createInterceptorManager<T>() : VpInterceptorManager<T> {
-	let handlers : Array<VpInterceptor<T>> = []
+export function createInterceptorManager<T>() : InterceptorManager<T> {
+	let handlers : Array<Interceptor<T>> = []
 	let nextId = 1
 
 	function use(fulfilled : (value : T) => any, rejected : ((error : any) => any) | null = null) : number {
@@ -33,7 +33,7 @@ export function createInterceptorManager<T>() : VpInterceptorManager<T> {
 		handlers = []
 	}
 
-	function forEach(callback : (handler : VpInterceptor<T>) => void) : void {
+	function forEach(callback : (handler : Interceptor<T>) => void) : void {
 		for (let i = 0; i < handlers.length; i++) {
 			callback(handlers[i])
 		}

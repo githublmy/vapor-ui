@@ -37,26 +37,26 @@
 ## 工具方法
 
 ```ts
-import { vaporDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
 ```
 
 | 方法 | 说明 |
 | --- | --- |
-| `vaporDate()` | 链式日期：格式化、时间边界、日期加减 |
+| `createDate()` | 链式日期：格式化、时间边界、日期加减 |
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
-| `vaporRequest` / `createVpRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
+| `request` / `createRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
 
 ### 网络请求
 
 请求模块按职责拆分在 `utils/request/`：`types.ts` 类型、`validate.ts` 校验、`error.ts` 错误类型、`interceptors.ts` 拦截器管理器、`utils.ts` 内部工具、`request.ts` 实现、`index.ts` 统一出口。
 
 ```ts
-import { vaporRequest, createVpRequest, isVpRequestError, createAbortSource, isAbortError } from '@/uni_modules/vapor-ui/utils'
+import { request, createRequest, isRequestError, createAbortSource, isAbortError } from '@/uni_modules/vapor-ui/utils'
 
 // 多实例：各实例的 defaults 与拦截器互不影响
-const http = createVpRequest({ baseURL: 'https://api.example.com', timeout: 10000 })
+const http = createRequest({ baseURL: 'https://api.example.com', timeout: 10000 })
 
 http.interceptors.request.use((config) => {
   config.headers = config.headers || {}
@@ -68,7 +68,7 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (isVpRequestError(error) && error.status === 401) {
+    if (isRequestError(error) && error.status === 401) {
       // 统一处理登录失效
     }
     return Promise.reject(error)
@@ -111,7 +111,7 @@ await http.post<LoginResult>({
 await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 ```
 
-- 默认仅 2xx 视为成功，其余走 `reject`，错误对象为 `VpRequestError`，包含 `code` / `status` / `response` / `config`；`response.config` 与 `error.config` 都不含内部字段，可直接 `JSON.stringify`；
+- 默认仅 2xx 视为成功，其余走 `reject`，错误对象为 `RequestError`，包含 `code` / `status` / `response` / `config`；`response.config` 与 `error.config` 都不含内部字段，可直接 `JSON.stringify`；
 - 快捷方法对象入参时，**第二个参数永远是请求体**，配置请放第三个参数；`method` 以快捷方法为准（`http.post({ url, method: 'get' })` 仍发 POST）；
 - `abort()` 可重复调用：中断后 `getTask()` 返回 `null`，即使原生 `task.abort()` 抛异常，Promise 也一定会以 `ERR_ABORTED` 结束，不会挂住；
 - 中断时机：**在请求发出前 `abort()`，全部请求拦截器都不会执行**（链头有检查点，与 axios 的 `throwIfCancellationRequested` 等价），因此不会出现 `loading++` 或刷新 token 之类的副作用；但中断错误仍会流过响应拦截器的 `rejected` 分支，需要在里面收尾的写法（如 `if (isAbortError(e)) loading--`）照旧有效；
@@ -133,7 +133,7 @@ await http.post('/login', { username: 'a', password: 'b' }, { timeout: 5000 })
 
 项目根目录提供了可直接参考的完整示例：
 
-- `utils/request.ts`：单文件封装请求实例与全局拦截器（注入 `X-Request-Id` / `X-Token` / `Authorization`，业务码非 0 转 `VpRequestError`，日志就地打印），默认导出 `request(config)`，另给 `requestWithAbort(config)`；
+- `utils/request.ts`：单文件封装请求实例与全局拦截器（注入 `X-Request-Id` / `X-Token` / `Authorization`，业务码非 0 转 `RequestError`，日志就地打印），默认导出 `request(config)`，另给 `requestWithAbort(config)`；
 - `api/http.ts`：只写接口函数，`import request from '@/utils/request'`，形如 `export function getHello() { return request({ url: '/api/hello', method: 'get' }) }`；
 - `pages/tool/request.uvue`：示例页，覆盖 GET/POST、对象格式调用、params、登录 token 注入、非 2xx、业务码错误、`abort()` 中断；页面只放操作控件，各请求处与拦截器内直接就地 `console.log` / `console.error` 打印原始对象；
 - `scripts/mock-api.js`：零依赖 Node 测试接口，运行 `node scripts/mock-api.js` 后监听 `0.0.0.0:3000` 并打印电脑可用的局域网地址（示例默认 `http://192.168.1.10:3000`），手机与电脑同一 Wi-Fi 即可真机联调；

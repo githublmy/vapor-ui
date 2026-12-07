@@ -1,21 +1,21 @@
 /**
  * 请求模块统一出口
  *
- *   import { vaporRequest, createVpRequest } from '@/uni_modules/vapor-ui/utils/request'
+ *   import { request, createRequest } from '@/uni_modules/vapor-ui/utils/request'
  *   // 也可从 utils 统一入口导入
- *   import { vaporRequest } from '@/uni_modules/vapor-ui/utils'
+ *   import { request } from '@/uni_modules/vapor-ui/utils'
  */
 
-export { createVpRequest, create, vaporRequest } from './request'
+export { createRequest, create, request } from './request'
 export { default } from './request'
-export { VpRequestError } from './error'
+export { RequestError } from './error'
 export { createAbortSource, isAbortError, toAbortError } from './abort'
 export { createInterceptorManager } from './interceptors'
 export {
 	defaultValidateStatus,
 	isAbsoluteURL,
 	isBinaryData,
-	isVpRequestError
+	isRequestError
 } from './validate'
 export {
 	getStatusText,
@@ -33,21 +33,21 @@ export {
 	normalizeHeaderValues
 } from './utils'
 export type {
-	VpMethod,
-	VpRequestHeaders,
-	VpRequestParams,
-	VpParamsSerializer,
-	VpValidateStatus,
-	VpTransformRequest,
-	VpTransformResponse,
-	VpRequestConfig,
-	VpTaskHolder,
-	VpResponse,
-	VpRequestPromise,
-	VpInterceptor,
-	VpInterceptorChainItem,
-	VpInterceptorManager,
-	VpAxiosInstance,
-	VpAbortToken,
-	VpAbortSource
+	HttpMethod,
+	HttpHeaders,
+	HttpParams,
+	ParamsSerializer,
+	ValidateStatus,
+	TransformRequest,
+	TransformResponse,
+	RequestConfig,
+	TaskHolder,
+	HttpResponse,
+	RequestPromise,
+	Interceptor,
+	InterceptorChainItem,
+	InterceptorManager,
+	HttpClient,
+	AbortToken,
+	AbortSource
 } from './types'

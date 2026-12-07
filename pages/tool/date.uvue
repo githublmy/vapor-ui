@@ -158,8 +158,8 @@
 </template>
 
 <script setup lang="ts">
-	import { vaporDate } from '@/uni_modules/vapor-ui/utils'
-	import type { VpDate, DateAddUnit } from '@/uni_modules/vapor-ui/utils'
+	import { createDate } from '@/uni_modules/vapor-ui/utils'
+	import type { DateTime, DateAddUnit } from '@/uni_modules/vapor-ui/utils'
 
 	type DateExample = {
 		label : string
@@ -179,33 +179,33 @@
 		{ label: '带毫秒', pattern: 'YYYY-MM-DD HH:mm:ss.SSS' }
 	]
 	const formattedNow = computed<string>(() => {
-		const result = vaporDate(now.value).format(activePattern.value)
+		const result = createDate(now.value).format(activePattern.value)
 		return result == '' ? '（请输入格式模板）' : result
 	})
 	const customDate = ref<string>('2026-12-06 08:30:00')
 	const customDateResult = computed<string>(() => {
-		const result = vaporDate(customDate.value).format('YYYY年MM月DD日 HH:mm:ss')
+		const result = createDate(customDate.value).format('YYYY年MM月DD日 HH:mm:ss')
 		return result == '' ? '（无法解析）' : result
 	})
 	const dateExamples = computed<DateExample[]>(() => {
-		const current = vaporDate(now.value)
+		const current = createDate(now.value)
 		const currentText = current.format('YYYY-MM-DD HH:mm:ss')
 		const currentIso = current.format('YYYY-MM-DDTHH:mm:ss')
-		const invalidText = vaporDate('2026-02-30').format()
+		const invalidText = createDate('2026-02-30').format()
 		return [
-			{ label: '当前时间', input: 'vaporDate()', output: current.format() },
+			{ label: '当前时间', input: 'createDate()', output: current.format() },
 			{ label: '毫秒时间戳', input: `${now.value}`, output: current.format('YYYY-MM-DD HH:mm') },
 			{ label: '秒级时间戳', input: `${Math.floor(now.value / 1000)}`, output: current.format('YYYY-MM-DD HH:mm') },
-			{ label: '日期字符串', input: `'${currentText}'`, output: vaporDate(currentText).format('YYYY年MM月DD日 HH:mm') },
-			{ label: 'ISO T 字符串', input: `'${currentIso}'`, output: vaporDate(currentIso).format('YYYY年MM月DD日 HH:mm:ss') },
+			{ label: '日期字符串', input: `'${currentText}'`, output: createDate(currentText).format('YYYY年MM月DD日 HH:mm') },
+			{ label: 'ISO T 字符串', input: `'${currentIso}'`, output: createDate(currentIso).format('YYYY年MM月DD日 HH:mm:ss') },
 			{ label: '非法日期', input: "'2026-02-30'", output: invalidText == '' ? '（空字符串）' : invalidText }
 		]
 	})
 	const formatCode = [
-		"vaporDate().format('YYYY年MM月')",
-		"vaporDate().format('YYYY年MM月DD日_HH:mm')",
-		"vaporDate().format('YYYY.MM.DD | HH时mm分ss秒')",
-		"vaporDate('2026-12-06').format('YYYY/MM/DD HH:mm')"
+		"createDate().format('YYYY年MM月')",
+		"createDate().format('YYYY年MM月DD日_HH:mm')",
+		"createDate().format('YYYY.MM.DD | HH时mm分ss秒')",
+		"createDate('2026-12-06').format('YYYY/MM/DD HH:mm')"
 	]
 
 	function selectPattern(pattern : string) {
@@ -219,25 +219,25 @@
 	}
 
 	// ============ 时间边界 ============
-	const boundaryDate = ref<string>(vaporDate().format('YYYY-MM-DD HH:mm:ss'))
+	const boundaryDate = ref<string>(createDate().format('YYYY-MM-DD HH:mm:ss'))
 
-	function formatBoundary(value : VpDate) : string {
+	function formatBoundary(value : DateTime) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss.SSS')
 		return text == '' ? '（无法解析）' : text
 	}
 
-	const dayStart = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).startOfDay()))
-	const dayEnd = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).endOfDay()))
-	const monthStart = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).startOfMonth()))
-	const monthEnd = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).endOfMonth()))
-	const yearStart = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).startOfYear()))
-	const yearEnd = computed<string>(() => formatBoundary(vaporDate(boundaryDate.value).endOfYear()))
+	const dayStart = computed<string>(() => formatBoundary(createDate(boundaryDate.value).startOfDay()))
+	const dayEnd = computed<string>(() => formatBoundary(createDate(boundaryDate.value).endOfDay()))
+	const monthStart = computed<string>(() => formatBoundary(createDate(boundaryDate.value).startOfMonth()))
+	const monthEnd = computed<string>(() => formatBoundary(createDate(boundaryDate.value).endOfMonth()))
+	const yearStart = computed<string>(() => formatBoundary(createDate(boundaryDate.value).startOfYear()))
+	const yearEnd = computed<string>(() => formatBoundary(createDate(boundaryDate.value).endOfYear()))
 	const monthDaysText = computed<string>(() => {
-		const days = vaporDate(boundaryDate.value).daysInMonth()
+		const days = createDate(boundaryDate.value).daysInMonth()
 		return days > 0 ? `${days} 天` : '（无法解析）'
 	})
 	const leapYearText = computed<string>(() => {
-		const value = vaporDate(boundaryDate.value)
+		const value = createDate(boundaryDate.value)
 		if (!value.isValid()) {
 			return '（无法解析）'
 		}
@@ -245,18 +245,18 @@
 	})
 
 	const boundaryCode = [
-		"vaporDate().startOfDay().format('YYYY-MM-DD HH:mm:ss')",
-		"vaporDate().endOfDay().format('YYYY-MM-DD HH:mm:ss.SSS')",
-		"vaporDate('2026-02-03').startOfMonth().format('YYYY-MM-DD')",
-		"vaporDate('2026-02-03').endOfMonth().format('YYYY-MM-DD')",
-		"vaporDate().startOfYear().format('YYYY-MM-DD')",
-		"vaporDate().endOfYear().format('YYYY-MM-DD')",
-		"vaporDate('2026-02-01').daysInMonth()    // 28",
-		"vaporDate('2024-01-01').isLeapYear()  // true"
+		"createDate().startOfDay().format('YYYY-MM-DD HH:mm:ss')",
+		"createDate().endOfDay().format('YYYY-MM-DD HH:mm:ss.SSS')",
+		"createDate('2026-02-03').startOfMonth().format('YYYY-MM-DD')",
+		"createDate('2026-02-03').endOfMonth().format('YYYY-MM-DD')",
+		"createDate().startOfYear().format('YYYY-MM-DD')",
+		"createDate().endOfYear().format('YYYY-MM-DD')",
+		"createDate('2026-02-01').daysInMonth()    // 28",
+		"createDate('2024-01-01').isLeapYear()  // true"
 	]
 
 	function useCurrentTime() {
-		boundaryDate.value = vaporDate().format('YYYY-MM-DD HH:mm:ss')
+		boundaryDate.value = createDate().format('YYYY-MM-DD HH:mm:ss')
 	}
 
 	// ============ 时间加减 ============
@@ -265,7 +265,7 @@
 		value : DateAddUnit
 	}
 
-	const shiftBase = ref<string>(vaporDate().format('YYYY-MM-DD HH:mm:ss'))
+	const shiftBase = ref<string>(createDate().format('YYYY-MM-DD HH:mm:ss'))
 	const shiftAmount = ref<string>('7')
 	const shiftUnit = ref<DateAddUnit>('day')
 	const shiftUnits : ShiftUnitItem[] = [
@@ -282,13 +282,13 @@
 		return isFinite(value) ? value : 0
 	})
 
-	function formatShift(value : VpDate) : string {
+	function formatShift(value : DateTime) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss')
 		return text == '' ? '（无法解析）' : text
 	}
 
-	const shiftBefore = computed<string>(() => formatShift(vaporDate(shiftBase.value).subtract(shiftAmountValue.value, shiftUnit.value)))
-	const shiftAfter = computed<string>(() => formatShift(vaporDate(shiftBase.value).add(shiftAmountValue.value, shiftUnit.value)))
+	const shiftBefore = computed<string>(() => formatShift(createDate(shiftBase.value).subtract(shiftAmountValue.value, shiftUnit.value)))
+	const shiftAfter = computed<string>(() => formatShift(createDate(shiftBase.value).add(shiftAmountValue.value, shiftUnit.value)))
 
 	function selectShiftUnit(unit : DateAddUnit) {
 		// 再次点击当前单位时刷新基准时间，方便反复取最新时间
@@ -300,18 +300,18 @@
 	}
 
 	function useShiftCurrentTime() {
-		shiftBase.value = vaporDate().format('YYYY-MM-DD HH:mm:ss')
+		shiftBase.value = createDate().format('YYYY-MM-DD HH:mm:ss')
 	}
 
 	const shiftCode = computed<string[]>(() => {
 		const amount = shiftAmountValue.value
 		const unit = shiftUnit.value
 		return [
-			`vaporDate('${shiftBase.value}').subtract(${amount}, '${unit}').format('YYYY-MM-DD HH:mm:ss')`,
-			`vaporDate('${shiftBase.value}').add(${amount}, '${unit}').format('YYYY-MM-DD HH:mm:ss')`,
-			"vaporDate('2026-01-31').add(1, 'month').format('YYYY-MM-DD')",
-			"vaporDate().add(2, 'hour').format('YYYY-MM-DD HH:mm')",
-			"vaporDate().subtract(90, 'minute').format('HH:mm')"
+			`createDate('${shiftBase.value}').subtract(${amount}, '${unit}').format('YYYY-MM-DD HH:mm:ss')`,
+			`createDate('${shiftBase.value}').add(${amount}, '${unit}').format('YYYY-MM-DD HH:mm:ss')`,
+			"createDate('2026-01-31').add(1, 'month').format('YYYY-MM-DD')",
+			"createDate().add(2, 'hour').format('YYYY-MM-DD HH:mm')",
+			"createDate().subtract(90, 'minute').format('HH:mm')"
 		]
 	})
 </script>

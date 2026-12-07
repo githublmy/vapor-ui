@@ -13,8 +13,8 @@ vapor-ui/
     ├── components.md         # 14 个组件的属性 / 事件 / 插槽 / 方法
     ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
     ├── theming.md            # 主题色板与各组件 CSS 变量
-    ├── utils.md              # vaporDate / debounce / throttle / createId / createPersistedState
-    └── request.md            # vaporRequest：调用方式、配置、拦截器、中断、业务封装
+    ├── utils.md              # createDate / debounce / throttle / createId / createPersistedState
+    └── request.md            # request：调用方式、配置、拦截器、中断、业务封装
 ```
 
 > 包内只包含组件库自身的用法，不含更新日志、演示页说明或项目构建脚本。
@@ -100,14 +100,14 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 
 再问一个请求相关的：
 
-> 用 vapor-ui 的 vaporRequest 封装一个 request，自动带 token，业务码非 0 转成错误。
+> 用 vapor-ui 的 request 封装一个 request，自动带 token，业务码非 0 转成错误。
 
 预期行为：
 
-- 用 `createVpRequest()` 建实例，而不是直接拼 `uni.request`；
+- 用 `createRequest()` 建实例，而不是直接拼 `uni.request`；
 - token 从 `uni.getStorageSync` 取，写在请求拦截器的 `headers` 里；
-- 业务码错误用 `return Promise.reject(new VpRequestError(...))`，不用 `throw`；
-- 判断错误类型用 `isVpRequestError()`，不用 `instanceof`。
+- 业务码错误用 `return Promise.reject(new RequestError(...))`，不用 `throw`；
+- 判断错误类型用 `isRequestError()`，不用 `instanceof`。
 
 ## 内容说明
 

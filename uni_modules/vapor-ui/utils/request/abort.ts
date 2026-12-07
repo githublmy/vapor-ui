@@ -5,42 +5,42 @@
  *   1. const p = http.get('/x'); p.abort() —— 直接中断单次请求；
  *   2. const source = createAbortSource(); http.get('/x', { abortToken: source.token }); source.abort() —— 令牌方式。
  *
- * 中断后统一以 VpRequestError 拒绝，code 为 ERR_ABORTED，可用 isAbortError() 判断。
+ * 中断后统一以 RequestError 拒绝，code 为 ERR_ABORTED，可用 isAbortError() 判断。
  */
 
-import { VpRequestError } from './error'
-import type { VpAbortSource, VpAbortToken, VpRequestConfig } from './types'
-import { isVpRequestError } from './validate'
+import { RequestError } from './error'
+import type { AbortSource, AbortToken, RequestConfig } from './types'
+import { isRequestError } from './validate'
 
 /** 判断错误是否为请求中断 */
 export function isAbortError(error : any) : boolean {
-	return isVpRequestError(error) && error.code == 'ERR_ABORTED'
+	return isRequestError(error) && error.code == 'ERR_ABORTED'
 }
 
 /** 把任意中断原因转成统一的错误对象；传入 config 时一并记到 error.config 上 */
-export function toAbortError(reason : any, config : VpRequestConfig | null = null) : VpRequestError {
-	if (isVpRequestError(reason)) return reason as VpRequestError
+export function toAbortError(reason : any, config : RequestConfig | null = null) : RequestError {
+	if (isRequestError(reason)) return reason as RequestError
 	let message = 'Request aborted'
 	if (typeof reason == 'string' && reason != '') {
 		message = reason
 	} else if (reason != null && typeof reason == 'object' && reason.message != null) {
 		message = String(reason.message)
 	}
-	return new VpRequestError(message, config != null ? config : ({} as VpRequestConfig), null, 'ERR_ABORTED', reason)
+	return new RequestError(message, config != null ? config : ({} as RequestConfig), null, 'ERR_ABORTED', reason)
 }
 
 /** 中断监听（用 id 判等而不是比较闭包本身：Swift 侧闭包没有 Equatable） */
-type VpAbortListener = {
+type AbortListener = {
 	id : number
 	callback : (reason : any) => void
 }
 
 /** 创建中断令牌 */
-export function createAbortSource() : VpAbortSource {
+export function createAbortSource() : AbortSource {
 	let reason : any = null
 	let resolvePromise : ((value : any) => void) | null = null
 	let nextListenerId = 1
-	let listeners : VpAbortListener[] = []
+	let listeners : AbortListener[] = []
 	const promise = new Promise<any>(function(resolve) {
 		resolvePromise = resolve
 	})
@@ -74,7 +74,7 @@ export function createAbortSource() : VpAbortSource {
 		}
 	}
 
-	const token : VpAbortToken = {
+	const token : AbortToken = {
 		promise : promise,
 		reason : null,
 		subscribe : subscribe

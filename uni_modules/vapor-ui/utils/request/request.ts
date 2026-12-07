@@ -21,15 +21,15 @@
  *   - index.ts       统一出口
  */
 
-import type { VpAxiosInstance, VpInterceptor, VpInterceptorChainItem, VpRequestConfig, VpRequestPromise, VpResponse, VpTaskHolder } from './types'
+import type { HttpClient, Interceptor, InterceptorChainItem, RequestConfig, RequestPromise, HttpResponse, TaskHolder } from './types'
 import { toAbortError } from './abort'
-import { VpRequestError } from './error'
+import { RequestError } from './error'
 import { defaultValidateStatus, isBinaryData } from './validate'
 import { createInterceptorManager } from './interceptors'
 import { buildURL, defaultTransformRequest, getHeader, getRequestErrorText, getStatusText, mergeConfig, mergeHeaders, normalizeHeaderValues, setHeader } from './utils'
 
 /** 默认配置（每个实例会复制一份） */
-const DEFAULT_CONFIG : VpRequestConfig = {
+const DEFAULT_CONFIG : RequestConfig = {
 	method : 'GET',
 	headers : {},
 	timeout : 60000,
@@ -68,7 +68,7 @@ function normalizeMethod(method : string | null) : RequestMethod {
 }
 
 /** 执行一次中断：先结算 Promise，再调用 RequestTask.abort()，并以 ERR_ABORTED 拒绝 */
-function applyAbort(holder : VpTaskHolder, reason : any) : void {
+function applyAbort(holder : TaskHolder, reason : any) : void {
 	holder.abortRequested = true
 	holder.abortReason = reason
 	const error = toAbortError(reason, holder.config)
@@ -90,7 +90,7 @@ function applyAbort(holder : VpTaskHolder, reason : any) : void {
 }
 
 /** 创建空的 TaskHolder */
-function createTaskHolder() : VpTaskHolder {
+function createTaskHolder() : TaskHolder {
 	return {
 		task : null,
 		config : null,
@@ -109,7 +109,7 @@ function createTaskHolder() : VpTaskHolder {
  * config、reject 以及 reject 内部捕获的整条响应都会陪跑到 Promise 被回收为止。
  * 清空之后 abort() 自然变成空操作（applyAbort 里每个分支都带 null 判断），不会误伤已完成或已销毁的请求。
  */
-function releaseHolder(holder : VpTaskHolder) : void {
+function releaseHolder(holder : TaskHolder) : void {
 	holder.task = null
 	holder.config = null
 	holder.reject = null
@@ -118,7 +118,7 @@ function releaseHolder(holder : VpTaskHolder) : void {
 }
 
 /** 把中断能力挂到 Promise 上（与 RequestTask 同名 abort） */
-function attachControls<T>(promise : Promise<VpResponse<T>>, holder : VpTaskHolder) : VpRequestPromise<T> {
+function attachControls<T>(promise : Promise<HttpResponse<T>>, holder : TaskHolder) : RequestPromise<T> {
 	const wrapped : any = promise
 	wrapped.abort = function(customReason? : string) : void {
 		applyAbort(holder, customReason != null ? customReason : 'Request aborted')
@@ -126,7 +126,7 @@ function attachControls<T>(promise : Promise<VpResponse<T>>, holder : VpTaskHold
 	wrapped.getTask = function() : any {
 		return holder.task
 	}
-	return wrapped as VpRequestPromise<T>
+	return wrapped as RequestPromise<T>
 }
 
 /**
@@ -134,14 +134,14 @@ function attachControls<T>(promise : Promise<VpResponse<T>>, holder : VpTaskHold
  *
  * @param config 实例默认配置，后续单次请求的配置会覆盖它
  */
-export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance {
-	const defaults : VpRequestConfig = mergeConfig(DEFAULT_CONFIG, config)
-	const requestInterceptors = createInterceptorManager<VpRequestConfig>()
-	const responseInterceptors = createInterceptorManager<VpResponse>()
+export function createRequest(config : RequestConfig = {}) : HttpClient {
+	const defaults : RequestConfig = mergeConfig(DEFAULT_CONFIG, config)
+	const requestInterceptors = createInterceptorManager<RequestConfig>()
+	const responseInterceptors = createInterceptorManager<HttpResponse>()
 
 	/** 真正发起请求：调用 uni.request 并把回调转成 Promise */
-	function dispatchRequest<T>(config : VpRequestConfig, holder : VpTaskHolder) : Promise<VpResponse<T>> {
-		return new Promise<VpResponse<T>>((resolve, reject) => {
+	function dispatchRequest<T>(config : RequestConfig, holder : TaskHolder) : Promise<HttpResponse<T>> {
+		return new Promise<HttpResponse<T>>((resolve, reject) => {
 			let settled = false
 			let task : any = null
 
@@ -167,7 +167,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 			// 且 INVALID_URL 也会正常流过响应拦截器的 rejected 分支
 			if (config.url == null || config.url == '') {
 				settled = true
-				reject(new VpRequestError('url is required', config, null, 'INVALID_URL'))
+				reject(new RequestError('url is required', config, null, 'INVALID_URL'))
 				return
 			}
 
@@ -191,7 +191,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 					}
 				} catch (e) {
 					settled = true
-					reject(new VpRequestError('Request transform failed: ' + String(e), config, null, 'TRANSFORM_REQUEST_FAILED', e))
+					reject(new RequestError('Request transform failed: ' + String(e), config, null, 'TRANSFORM_REQUEST_FAILED', e))
 					return
 				}
 			}
@@ -209,7 +209,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 				if (settled) return
 				settled = true
 				const status = res.statusCode != null ? res.statusCode : 0
-				const response : VpResponse<T> = {
+				const response : HttpResponse<T> = {
 					data : res.data as T,
 					status : status,
 					statusText : getStatusText(status),
@@ -231,14 +231,14 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 						}
 						response.data = value
 					} catch (e) {
-						reject(new VpRequestError('Response transform failed: ' + String(e), config, response, 'TRANSFORM_RESPONSE_FAILED', e))
+						reject(new RequestError('Response transform failed: ' + String(e), config, response, 'TRANSFORM_RESPONSE_FAILED', e))
 						return
 					}
 				}
 
 				const validate = config.validateStatus
 				if (validate != null && !validate(status)) {
-					reject(new VpRequestError('Request failed with status code ' + status, config, response, 'HTTP_STATUS_' + status))
+					reject(new RequestError('Request failed with status code ' + status, config, response, 'HTTP_STATUS_' + status))
 					return
 				}
 				resolve(response)
@@ -260,7 +260,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 				} else if (code != '') {
 					message = 'Request failed: ' + code
 				}
-				reject(new VpRequestError(message, config, null, code, err))
+				reject(new RequestError(message, config, null, code, err))
 			}
 
 			const onComplete = function() : void {
@@ -337,14 +337,14 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 					settled = true
 					const detail = e != null ? String(e) : ''
 					const message = detail != '' ? 'Request init failed: ' + detail : 'Request init failed'
-					reject(new VpRequestError(message, config, null, 'REQUEST_INIT_FAILED', e))
+					reject(new RequestError(message, config, null, 'REQUEST_INIT_FAILED', e))
 				}
 			}
 		})
 	}
 
 	/** 统一请求入口 */
-	function request<T = any>(config : VpRequestConfig) : VpRequestPromise<T> {
+	function request<T = any>(config : RequestConfig) : RequestPromise<T> {
 		const finalConfig = mergeConfig(defaults, config != null ? config : {})
 		const holder = createTaskHolder()
 		// holder 由闭包直接传给 dispatchRequest，不再挂到 config 上：
@@ -379,10 +379,10 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 		}
 
 		// 请求拦截器后加先执行（与 axios 一致），响应拦截器按注册顺序执行
-		const chain : VpInterceptorChainItem[] = []
+		const chain : InterceptorChainItem[] = []
 		// 链头守卫：链的第一跳就检查中断，提前 abort() 时直接跳过全部请求拦截器。
 		// 用 return Promise.reject 而不是 throw：UTS 的 throw 只接受 Error 类型，
-		// VpRequestError 不继承 Error（跨端妥协），throw 会编译不过。
+		// RequestError 不继承 Error（跨端妥协），throw 会编译不过。
 		// 返回 rejected promise 与 axios 的 throwIfCancellationRequested 等价，中断错误同样会流过响应拦截器。
 		chain.push({
 			fulfilled : function(value : any) : any {
@@ -393,7 +393,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 			},
 			rejected : null
 		})
-		const reqHandlers : Array<VpInterceptor<VpRequestConfig>> = []
+		const reqHandlers : Array<Interceptor<RequestConfig>> = []
 		requestInterceptors.forEach(function(handler) {
 			reqHandlers.push(handler)
 		})
@@ -406,7 +406,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 			},
 			rejected : null
 		})
-		const resHandlers : Array<VpInterceptor<VpResponse>> = []
+		const resHandlers : Array<Interceptor<HttpResponse>> = []
 		responseInterceptors.forEach(function(handler) {
 			resHandlers.push(handler)
 		})
@@ -437,11 +437,11 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 			)
 		}
 
-		return attachControls(promise as Promise<VpResponse<T>>, holder)
+		return attachControls(promise as Promise<HttpResponse<T>>, holder)
 	}
 
 	/** 快捷方法统一入口：同时兼容 (url, data, config) 与 (config, data?, config?) 两种写法 */
-	function methodRequest<T = any>(method : string, urlOrConfig : string | VpRequestConfig, data? : any, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function methodRequest<T = any>(method : string, urlOrConfig : string | RequestConfig, data? : any, config? : RequestConfig) : RequestPromise<T> {
 		if (typeof urlOrConfig == 'string') {
 			return request<T>(mergeConfig({ url : urlOrConfig, method : method, data : data }, config != null ? config : {}))
 		}
@@ -457,31 +457,31 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 		return request<T>(merged)
 	}
 
-	function get<T = any>(urlOrConfig : string | VpRequestConfig, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function get<T = any>(urlOrConfig : string | RequestConfig, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('GET', urlOrConfig, undefined, config)
 	}
 
-	function deleteRequest<T = any>(urlOrConfig : string | VpRequestConfig, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function deleteRequest<T = any>(urlOrConfig : string | RequestConfig, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('DELETE', urlOrConfig, undefined, config)
 	}
 
-	function head<T = any>(urlOrConfig : string | VpRequestConfig, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function head<T = any>(urlOrConfig : string | RequestConfig, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('HEAD', urlOrConfig, undefined, config)
 	}
 
-	function options<T = any>(urlOrConfig : string | VpRequestConfig, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function options<T = any>(urlOrConfig : string | RequestConfig, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('OPTIONS', urlOrConfig, undefined, config)
 	}
 
-	function post<T = any>(urlOrConfig : string | VpRequestConfig, data? : any, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function post<T = any>(urlOrConfig : string | RequestConfig, data? : any, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('POST', urlOrConfig, data, config)
 	}
 
-	function put<T = any>(urlOrConfig : string | VpRequestConfig, data? : any, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function put<T = any>(urlOrConfig : string | RequestConfig, data? : any, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('PUT', urlOrConfig, data, config)
 	}
 
-	function patch<T = any>(urlOrConfig : string | VpRequestConfig, data? : any, config? : VpRequestConfig) : VpRequestPromise<T> {
+	function patch<T = any>(urlOrConfig : string | RequestConfig, data? : any, config? : RequestConfig) : RequestPromise<T> {
 		return methodRequest<T>('PATCH', urlOrConfig, data, config)
 	}
 
@@ -496,7 +496,7 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 	}
 
 	// 实例本身可调用：http({ method, url, data, params })
-	const instance : any = function(config : VpRequestConfig) : VpRequestPromise {
+	const instance : any = function(config : RequestConfig) : RequestPromise {
 		return request(config)
 	}
 	instance.defaults = defaults
@@ -512,19 +512,19 @@ export function createVpRequest(config : VpRequestConfig = {}) : VpAxiosInstance
 	instance.post = post
 	instance.put = put
 	instance.patch = patch
-	instance.create = function(newConfig : VpRequestConfig = {}) : VpAxiosInstance {
-		return createVpRequest(mergeConfig(defaults, newConfig))
+	instance.create = function(newConfig : RequestConfig = {}) : HttpClient {
+		return createRequest(mergeConfig(defaults, newConfig))
 	}
 	instance.all = all
 	instance.spread = spread
 
-	return instance as VpAxiosInstance
+	return instance as HttpClient
 }
 
 /** 默认实例 */
-export const vaporRequest : VpAxiosInstance = createVpRequest()
+export const request : HttpClient = createRequest()
 
 /** axios 风格的 create 别名 */
-export const create = createVpRequest
+export const create = createRequest
 
-export default vaporRequest
+export default request

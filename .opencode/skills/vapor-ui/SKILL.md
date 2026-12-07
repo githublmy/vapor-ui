@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/textarea/checkbox/radio/switch/tree/icon），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 vaporRequest 发请求、写拦截器、中断请求、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/textarea/checkbox/radio/switch/tree/icon），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、封装 request 时使用。
 license: MIT
 ---
 
@@ -105,4 +105,4 @@ function save() : void {}
 - `references/constraints.md`：蒸汽模式约束
 - `references/theming.md`：主题变量
 - `references/utils.md`：工具方法与 Pinia 持久化
-- `references/request.md`：网络请求 vaporRequest（拦截器、中断、业务封装）
+- `references/request.md`：网络请求 request（拦截器、中断、业务封装）

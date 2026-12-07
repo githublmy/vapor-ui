@@ -87,18 +87,18 @@
 	import {
 		VAPOR_FORM_CONTEXT_KEY,
 		VAPOR_FORM_FIELD_KEY,
-		VpFormContext,
-		VpFormFieldContext,
-		VpFormIssue,
-		VpFormRule,
-		VpFormTrigger,
+		FormContext,
+		FormFieldContext,
+		FormIssue,
+		FormRule,
+		FormTrigger,
 		formPathKey,
 		hasFormRulesForTrigger
 	} from '../../utils/form'
 
-	type VpFormTriggerProp = '' | VpFormTrigger
-	type VpFormLabelPositionProp = '' | 'left' | 'top'
-	type VpFormLabelAlignProp = '' | 'left' | 'center' | 'right'
+	type FormTriggerProp = '' | FormTrigger
+	type FormLabelPositionProp = '' | 'left' | 'top'
+	type FormLabelAlignProp = '' | 'left' | 'center' | 'right'
 
 	type Props = {
 		/**
@@ -110,7 +110,7 @@
 		 * @description 当前字段的校验规则，覆盖 vp-form 上同名字段的规则列表
 		 * @default null
 		 */
-		rules? : VpFormRule[] | null
+		rules? : FormRule[] | null
 		/**
 		 * @description 是否显示红色必填标记；字段是否必填由 rules 里的 required 决定
 		 * @default false
@@ -140,17 +140,17 @@
 		 * @description 当前项的标签文字对齐方式；不设置时跟随 vp-form
 		 * @default ""
 		 */
-		labelAlign? : VpFormLabelAlignProp
+		labelAlign? : FormLabelAlignProp
 		/**
 		 * @description 当前项的标签位置；不设置时跟随 vp-form
 		 * @default ""
 		 */
-		labelPosition? : VpFormLabelPositionProp
+		labelPosition? : FormLabelPositionProp
 		/**
 		 * @description 当前字段的校验触发时机；不设置时跟随 vp-form
 		 * @default ""
 		 */
-		validateTrigger? : VpFormTriggerProp
+		validateTrigger? : FormTriggerProp
 		/**
 		 * @description 覆盖组件内部错误信息；传入 false 时不显示错误文字
 		 * @default ""
@@ -238,11 +238,11 @@
 		label(): void
 	}>()
 
-	const form = inject<VpFormContext | null>(VAPOR_FORM_CONTEXT_KEY, null)
+	const form = inject<FormContext | null>(VAPOR_FORM_CONTEXT_KEY, null)
 	const slots = useSlots()
 
 	/** 运行时规则，setRules 写入后覆盖 props.rules */
-	const localRules = ref<VpFormRule[] | null>(null)
+	const localRules = ref<FormRule[] | null>(null)
 	/** 内部错误文案，是否展示由 error-type 决定 */
 	const localErrorMessage = ref<string>('')
 	/** 校验状态：untouched / validating / success / error */
@@ -250,14 +250,14 @@
 	/** 校验序号：字段值变化或新一次校验时递增，用于丢弃过期结果 */
 	let validationSequence = 0
 	/** 正在进行的校验触发时机，用于避免提交时的 blur 打断 submit 校验 */
-	let activeValidationTrigger : VpFormTrigger | null = null
+	let activeValidationTrigger : FormTrigger | null = null
 	/** setValue 写入模型时跳过下一次 watcher 触发的 bind 校验 */
 	let skipNextModelChange = false
 
 	const fieldProp = computed<string>(() : string => props.prop)
 	const fieldKey = computed<string>(() : string => formPathKey(fieldProp.value))
 	const fieldValue = computed<any>(() : any => form == null ? undefined : form.getFieldValue(fieldProp.value))
-	const effectiveRules = computed<VpFormRule[] | null>(() : VpFormRule[] | null => localRules.value ?? props.rules)
+	const effectiveRules = computed<FormRule[] | null>(() : FormRule[] | null => localRules.value ?? props.rules)
 	const hasLabelSlot = computed<boolean>(() : boolean => slots['label'] != null)
 
 	/** 错误文案：errorMessage 优先；message 方式时才展示内部校验文案 */
@@ -400,7 +400,7 @@
 	 * @param force 是否忽略触发时机配置并强制校验
 	 * @param notify 是否向表单发送 validate 事件
 	 */
-	async function validate(trigger : VpFormTrigger = 'submit', force : boolean = false, notify : boolean = true) : Promise<VpFormIssue | null> {
+	async function validate(trigger : FormTrigger = 'submit', force : boolean = false, notify : boolean = true) : Promise<FormIssue | null> {
 		if (form == null || fieldKey.value == '') {
 			return null
 		}
@@ -438,7 +438,7 @@
 	}
 
 	/** 写入错误状态；只有 message 方式时在控件下方展示红字 */
-	function setError(issue : VpFormIssue | null) : void {
+	function setError(issue : FormIssue | null) : void {
 		localErrorMessage.value = issue != null && showMessageError.value ? issue.errorMessage : ''
 		validateState.value = issue == null ? 'success' : 'error'
 	}
@@ -462,7 +462,7 @@
 	 * @param value 新字段值；不传时使用表单模型中的当前值
 	 * @param force 是否强制执行校验
 	 */
-	async function onFieldChange(value? : any, force : boolean = false) : Promise<VpFormIssue | null> {
+	async function onFieldChange(value? : any, force : boolean = false) : Promise<FormIssue | null> {
 		if (value !== undefined) {
 			setValue(value)
 		}
@@ -473,7 +473,7 @@
 	 * 通知表单字段已失焦，并按 blur 触发时机执行校验
 	 * @param value 新字段值；不传时使用表单模型中的当前值
 	 */
-	async function onFieldBlur(value? : any) : Promise<VpFormIssue | null> {
+	async function onFieldBlur(value? : any) : Promise<FormIssue | null> {
 		if (value !== undefined) {
 			setValue(value)
 		}
@@ -489,7 +489,7 @@
 	}
 
 	/** 当前字段向表单注册的上下文，同时通过 provide 提供给插槽里的控件 */
-	const fieldContext : VpFormFieldContext = {
+	const fieldContext : FormFieldContext = {
 		prop: fieldProp.value,
 		key: fieldKey.value,
 		getValue: () : any => fieldValue.value,
@@ -499,7 +499,7 @@
 		validate,
 		clearValidate,
 		setError,
-		getRules: () : VpFormRule[] | null => effectiveRules.value,
+		getRules: () : FormRule[] | null => effectiveRules.value,
 		getLabel: () : string => props.label,
 		skipNextChange
 	}
@@ -545,7 +545,7 @@
 	})
 
 	/** 设置当前项规则；传入 null 时恢复 rules 属性 */
-	function setRules(rules : VpFormRule[] | null) : void {
+	function setRules(rules : FormRule[] | null) : void {
 		localRules.value = rules
 		clearValidate()
 	}

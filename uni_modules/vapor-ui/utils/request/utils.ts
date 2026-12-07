@@ -5,7 +5,7 @@
  * 不直接调用 uni.request，便于复用与单独测试。
  */
 
-import type { VpParamsSerializer, VpRequestConfig, VpRequestHeaders, VpRequestParams, VpValidateStatus } from './types'
+import type { ParamsSerializer, RequestConfig, HttpHeaders, HttpParams, ValidateStatus } from './types'
 import { isAbsoluteURL, isBinaryData } from './validate'
 
 /**
@@ -115,7 +115,7 @@ export function joinURL(base : string, url : string) : string {
 }
 
 /** 读取请求头（大小写不敏感） */
-export function getHeader(headers : VpRequestHeaders | null, name : string) : any {
+export function getHeader(headers : HttpHeaders | null, name : string) : any {
 	if (headers == null) return null
 	const lower = name.toLowerCase()
 	for (const key in headers) {
@@ -125,7 +125,7 @@ export function getHeader(headers : VpRequestHeaders | null, name : string) : an
 }
 
 /** 写入请求头：同名（忽略大小写）覆盖，否则新增 */
-export function setHeader(headers : VpRequestHeaders, name : string, value : any) : void {
+export function setHeader(headers : HttpHeaders, name : string, value : any) : void {
 	const lower = name.toLowerCase()
 	for (const key in headers) {
 		if (key.toLowerCase() == lower) {
@@ -137,8 +137,8 @@ export function setHeader(headers : VpRequestHeaders, name : string, value : any
 }
 
 /** 合并多个 header 对象，后者覆盖前者；返回新对象（null / undefined 源直接跳过） */
-export function mergeHeaders(...sources : Array<VpRequestHeaders | null | undefined>) : VpRequestHeaders {
-	const result : VpRequestHeaders = {}
+export function mergeHeaders(...sources : Array<HttpHeaders | null | undefined>) : HttpHeaders {
+	const result : HttpHeaders = {}
 	for (let i = 0; i < sources.length; i++) {
 		const source = sources[i]
 		if (source == null) continue
@@ -181,13 +181,13 @@ function isConfigKey(key : string) : boolean {
 }
 
 /** 从 override 取值，空值回退到 base */
-export function pick<T>(base : VpRequestConfig, override : VpRequestConfig, key : string) : T {
+export function pick<T>(base : RequestConfig, override : RequestConfig, key : string) : T {
 	const value = (override as any)[key]
 	return (value != null ? value : (base as any)[key]) as T
 }
 
 /** 只有 undefined 才回退 base：null 是显式语义（关闭默认转换 / 关闭状态校验） */
-export function pickExplicit<T>(base : VpRequestConfig, override : VpRequestConfig, key : string) : T {
+export function pickExplicit<T>(base : RequestConfig, override : RequestConfig, key : string) : T {
 	const value = (override as any)[key]
 	if (value !== undefined) return value as T
 	return (base as any)[key] as T
@@ -202,14 +202,14 @@ let headerAliasWarned = false
  * 官方 uni.request 的字段名是 `header`（单数），本封装统一用 `headers`。直接丢弃会让
  * 「按官方示例粘贴」的配置静默失效（请求头一个都不发），所以这里按别名合并，并提示一次。
  */
-function pickHeaderAlias(config : VpRequestConfig) : VpRequestHeaders | null {
+function pickHeaderAlias(config : RequestConfig) : HttpHeaders | null {
 	const alias = config.header
 	if (alias == null) return null
 	if (!headerAliasWarned) {
 		headerAliasWarned = true
 		console.warn('[request] 检测到 header 字段：本封装统一用 headers（复数），已按别名合并，请改用 headers')
 	}
-	return alias as VpRequestHeaders
+	return alias as HttpHeaders
 }
 
 /**
@@ -229,7 +229,7 @@ function cloneList<T>(list : T[] | null | undefined) : T[] | null | undefined {
 }
 
 /** 复制自定义字段，供请求/响应拦截器消费 */
-function copyExtraFields(source : VpRequestConfig, target : VpRequestConfig) : void {
+function copyExtraFields(source : RequestConfig, target : RequestConfig) : void {
 	for (const key in source) {
 		if (isConfigKey(key)) continue
 		;(target as any)[key] = (source as any)[key]
@@ -247,14 +247,14 @@ function copyExtraFields(source : VpRequestConfig, target : VpRequestConfig) : v
  *
  * 历史坑：早先全部用 pick()，导致单次请求无法用 `data: null` / `params: null` 覆盖实例 defaults。
  */
-export function mergeConfig(base : VpRequestConfig, override : VpRequestConfig) : VpRequestConfig {
-	const result : VpRequestConfig = {
+export function mergeConfig(base : RequestConfig, override : RequestConfig) : RequestConfig {
+	const result : RequestConfig = {
 		url : pick<string>(base, override, 'url'),
 		baseURL : pick<string>(base, override, 'baseURL'),
 		method : pick<any>(base, override, 'method'),
 		data : pickExplicit<any>(base, override, 'data'),
-		params : pickExplicit<VpRequestParams | null>(base, override, 'params'),
-		paramsSerializer : pickExplicit<VpParamsSerializer | null>(base, override, 'paramsSerializer'),
+		params : pickExplicit<HttpParams | null>(base, override, 'params'),
+		paramsSerializer : pickExplicit<ParamsSerializer | null>(base, override, 'paramsSerializer'),
 		// header 是 headers 的别名：同层以 headers 为准，override 层整体覆盖 base 层
 		headers : mergeHeaders(base.headers, pickHeaderAlias(base), pickHeaderAlias(override), override.headers),
 		timeout : pick<number>(base, override, 'timeout'),
@@ -269,7 +269,7 @@ export function mergeConfig(base : VpRequestConfig, override : VpRequestConfig) 
 		enableQuic : pick<boolean>(base, override, 'enableQuic'),
 		transformRequest : null,
 		transformResponse : null,
-		validateStatus : pickExplicit<VpValidateStatus | null>(base, override, 'validateStatus'),
+		validateStatus : pickExplicit<ValidateStatus | null>(base, override, 'validateStatus'),
 		abortToken : pickExplicit<any>(base, override, 'abortToken')
 	}
 	// transform 数组单独处理：既保留 null 语义，又做一次拷贝
@@ -281,7 +281,7 @@ export function mergeConfig(base : VpRequestConfig, override : VpRequestConfig) 
 }
 
 /** 默认查询参数序列化：数组用 key[]=，普通对象按 JSON 序列化，避免出现 [object Object] */
-export function serializeParams(params : VpRequestParams | null) : string {
+export function serializeParams(params : HttpParams | null) : string {
 	if (params == null) return ''
 	const parts : string[] = []
 	for (const key in params) {
@@ -306,7 +306,7 @@ export function serializeParams(params : VpRequestParams | null) : string {
 }
 
 /** 拼接 baseURL 与查询参数 */
-export function buildURL(config : VpRequestConfig) : string {
+export function buildURL(config : RequestConfig) : string {
 	let url = config.url != null ? config.url : ''
 	const base = config.baseURL
 	if (base != null && base != '' && !isAbsoluteURL(url)) {
@@ -346,7 +346,7 @@ export function isContentType(contentType : any, type : string) : boolean {
 export function serializeFormData(data : any) : string {
 	if (data == null) return ''
 	if (typeof data != 'object') return String(data)
-	const source = data as VpRequestParams
+	const source = data as HttpParams
 	const parts : string[] = []
 	for (const key in source) {
 		const value = source[key]
@@ -374,7 +374,7 @@ export function serializeFormData(data : any) : string {
  * app-android 的 data 只接受 UTSJSONObject / string / ArrayBuffer，普通对象必须转成字符串，
  * 否则原生侧会直接以 600008（data 参数类型不合法）失败。
  */
-export function defaultTransformRequest(data : any, headers : VpRequestHeaders) : any {
+export function defaultTransformRequest(data : any, headers : HttpHeaders) : any {
 	if (data == null) return data
 	if (typeof data == 'string') return data
 	if (isBinaryData(data)) return data
@@ -390,8 +390,8 @@ export function defaultTransformRequest(data : any, headers : VpRequestHeaders) 
 }
 
 /** header 值归一为字符串：uni.request 的 header 是 UTSJSONObject，值必须是字符串 */
-export function normalizeHeaderValues(headers : VpRequestHeaders) : VpRequestHeaders {
-	const result : VpRequestHeaders = {}
+export function normalizeHeaderValues(headers : HttpHeaders) : HttpHeaders {
+	const result : HttpHeaders = {}
 	for (const key in headers) {
 		const value = headers[key]
 		if (value != null) result[key] = String(value)

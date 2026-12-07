@@ -21,22 +21,22 @@
  */
 
 /** 字段路径中的一段：对象属性名或数组下标 */
-export type VpFormPathToken = string | number
+export type FormPathToken = string | number
 
 /** 字段路径：点号字符串、数组下标字符串或路径数组 */
-export type VpFormPath = string | VpFormPathToken[]
+export type FormPath = string | FormPathToken[]
 
 /** 校验触发时机 */
-export type VpFormTrigger = 'bind' | 'blur' | 'submit'
+export type FormTrigger = 'bind' | 'blur' | 'submit'
 
 /** 表单模型，按字段路径读写 */
-export type VpFormModel = any
+export type FormModel = any
 
 /** 表单规则表，键为字段路径 */
-export type VpFormRules = any
+export type FormRules = any
 
 /** 单条校验规则（DB Schema 风格） */
-export type VpFormRule = {
+export type FormRule = {
 	required?: boolean
 	range?: any[]
 	format?: string
@@ -50,60 +50,60 @@ export type VpFormRule = {
 	maxLength?: number
 	errorMessage?: string
 	message?: string
-	trigger?: VpFormTrigger
-	validateTrigger?: VpFormTrigger
+	trigger?: FormTrigger
+	validateTrigger?: FormTrigger
 	validateExpression?: any
 	validateFunction?: any
 }
 
 /** 一个字段的规则组：规则数组 + 可选的标签与触发时机 */
-export type VpFormRuleGroup = {
-	rules?: VpFormRule[]
+export type FormRuleGroup = {
+	rules?: FormRule[]
 	label?: string
-	trigger?: VpFormTrigger
-	validateTrigger?: VpFormTrigger
+	trigger?: FormTrigger
+	validateTrigger?: FormTrigger
 }
 
 /** 校验失败项 */
-export type VpFormIssue = {
+export type FormIssue = {
 	key: string
-	path: VpFormPathToken[]
+	path: FormPathToken[]
 	errorMessage: string
 }
 
 /** 表单项向表单注册的字段上下文，同时通过 provide 提供给插槽里的控件 */
-export type VpFormFieldContext = {
-	prop: VpFormPath
+export type FormFieldContext = {
+	prop: FormPath
 	key: string
 	getValue: () => any
 	setValue: (value: any) => void
-	onFieldChange: (value?: any, force?: boolean) => Promise<VpFormIssue | null>
-	onFieldBlur: (value?: any) => Promise<VpFormIssue | null>
-	validate: (trigger?: VpFormTrigger, force?: boolean, notify?: boolean) => Promise<VpFormIssue | null>
+	onFieldChange: (value?: any, force?: boolean) => Promise<FormIssue | null>
+	onFieldBlur: (value?: any) => Promise<FormIssue | null>
+	validate: (trigger?: FormTrigger, force?: boolean, notify?: boolean) => Promise<FormIssue | null>
 	clearValidate: () => void
-	setError: (issue: VpFormIssue | null) => void
-	getRules: () => VpFormRule[] | null
+	setError: (issue: FormIssue | null) => void
+	getRules: () => FormRule[] | null
 	getLabel: () => string
 	skipNextChange: () => void
 }
 
 /** 表单向下提供的上下文 */
-export type VpFormContext = {
-	registerField: (field: VpFormFieldContext) => void
-	unregisterField: (field: VpFormFieldContext) => void
-	getFieldValue: (prop: VpFormPath) => any
-	setFieldValue: (prop: VpFormPath, value: any) => void
-	getFieldRules: (prop: VpFormPath, itemRules?: VpFormRule[] | null) => VpFormRuleGroup
-	shouldValidateField: (trigger: VpFormTrigger, prop: VpFormPath, itemTrigger?: string, itemRules?: VpFormRule[] | null) => boolean
-	validateFieldValue: (prop: VpFormPath, value: any, itemRules?: VpFormRule[] | null, itemTrigger?: string, trigger?: VpFormTrigger) => Promise<VpFormIssue | null>
-	notifyValidation: (issue: VpFormIssue | null, emitEvent?: boolean) => void
+export type FormContext = {
+	registerField: (field: FormFieldContext) => void
+	unregisterField: (field: FormFieldContext) => void
+	getFieldValue: (prop: FormPath) => any
+	setFieldValue: (prop: FormPath, value: any) => void
+	getFieldRules: (prop: FormPath, itemRules?: FormRule[] | null) => FormRuleGroup
+	shouldValidateField: (trigger: FormTrigger, prop: FormPath, itemTrigger?: string, itemRules?: FormRule[] | null) => boolean
+	validateFieldValue: (prop: FormPath, value: any, itemRules?: FormRule[] | null, itemTrigger?: string, trigger?: FormTrigger) => Promise<FormIssue | null>
+	notifyValidation: (issue: FormIssue | null, emitEvent?: boolean) => void
 	notifyModelChange: () => void
 	getBorder: () => boolean
 	getLabelWidth: () => number | string
 	getLabelPosition: () => string
 	getLabelAlign: () => string
 	getErrorTypes: () => string[]
-	getModel: () => VpFormModel
+	getModel: () => FormModel
 }
 
 /** vp-form 向下提供的通道名 */
@@ -120,7 +120,7 @@ export const VAPOR_FORM_FIELD_KEY = 'vaporFormItem'
  * 判断路径段是否可能污染对象原型。
  * @param token 路径段
  */
-function isUnsafeToken(token: VpFormPathToken): boolean {
+function isUnsafeToken(token: FormPathToken): boolean {
 	return token == '__proto__' || token == 'prototype' || token == 'constructor'
 }
 
@@ -140,9 +140,9 @@ export function formObjectKeys(value: any): string[] {
  * 支持 `users[0].name`、`users.0.name`、`['users', 0, 'name']` 三种写法。
  * @param path 字段路径
  */
-export function normalizeFormPath(path: VpFormPath): VpFormPathToken[] {
+export function normalizeFormPath(path: FormPath): FormPathToken[] {
 	if (Array.isArray(path)) {
-		const result: VpFormPathToken[] = []
+		const result: FormPathToken[] = []
 		for (const item of path) {
 			if (typeof item == 'number') {
 				result.push(item)
@@ -158,7 +158,7 @@ export function normalizeFormPath(path: VpFormPath): VpFormPathToken[] {
 	if (path == null || path == '') {
 		return []
 	}
-	const tokens: VpFormPathToken[] = []
+	const tokens: FormPathToken[] = []
 	const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
 	for (const part of parts) {
 		if (part == '') {
@@ -173,7 +173,7 @@ export function normalizeFormPath(path: VpFormPath): VpFormPathToken[] {
  * 把路径归一化为用于比较 / 索引的字符串键。
  * @param path 字段路径
  */
-export function formPathKey(path: VpFormPath): string {
+export function formPathKey(path: FormPath): string {
 	const tokens = normalizeFormPath(path)
 	const parts: string[] = []
 	for (const token of tokens) {
@@ -190,7 +190,7 @@ export function formPathKey(path: VpFormPath): string {
  * @param source 数据源
  * @param path 字段路径
  */
-export function getFormPath(source: any, path: VpFormPath): any {
+export function getFormPath(source: any, path: FormPath): any {
 	const tokens = normalizeFormPath(path)
 	for (const token of tokens) {
 		if (isUnsafeToken(token)) {
@@ -210,7 +210,7 @@ export function getFormPath(source: any, path: VpFormPath): any {
  * @param path 字段路径
  * @param value 要写入的值
  */
-export function setFormPath(source: any, path: VpFormPath, value: any): void {
+export function setFormPath(source: any, path: FormPath, value: any): void {
 	const tokens = normalizeFormPath(path)
 	if (tokens.length == 0 || source == null) {
 		return
@@ -257,7 +257,7 @@ function copyFormContainer(value: any, array: boolean): any {
  * @param path 字段路径
  * @param value 要写入的值
  */
-export function updateFormPath(source: any, path: VpFormPath, value: any): any {
+export function updateFormPath(source: any, path: FormPath, value: any): any {
 	const tokens = normalizeFormPath(path)
 	if (tokens.length == 0 || source == null) {
 		return source
@@ -289,7 +289,7 @@ export function updateFormPath(source: any, path: VpFormPath, value: any): any {
  * @param source 数据源
  * @param path 字段路径
  */
-export function deleteFormPath(source: any, path: VpFormPath): void {
+export function deleteFormPath(source: any, path: FormPath): void {
 	const tokens = normalizeFormPath(path)
 	if (tokens.length == 0 || source == null) {
 		return
@@ -374,7 +374,7 @@ export function isSameFormValue(a: any, b: any): boolean {
 /* ------------------------------------------------------------------ */
 
 /** 从规则组 / 规则数组里取出规则列表 */
-export function formGroupRules(group: VpFormRuleGroup | VpFormRule[] | null | undefined): VpFormRule[] {
+export function formGroupRules(group: FormRuleGroup | FormRule[] | null | undefined): FormRule[] {
 	if (group == null) {
 		return []
 	}
@@ -389,8 +389,8 @@ export function formGroupRules(group: VpFormRuleGroup | VpFormRule[] | null | un
  * @param formGroup 表单 rules 里该字段的规则组
  * @param itemRules 表单项自己的规则；null 表示沿用表单规则
  */
-export function resolveFormRuleGroup(formGroup: VpFormRuleGroup | VpFormRule[] | null | undefined, itemRules: VpFormRule[] | null | undefined): VpFormRuleGroup {
-	const normalized: VpFormRuleGroup = Array.isArray(formGroup) ? { rules: formGroup } : (formGroup ?? { rules: [] })
+export function resolveFormRuleGroup(formGroup: FormRuleGroup | FormRule[] | null | undefined, itemRules: FormRule[] | null | undefined): FormRuleGroup {
+	const normalized: FormRuleGroup = Array.isArray(formGroup) ? { rules: formGroup } : (formGroup ?? { rules: [] })
 	if (itemRules == null) {
 		return normalized
 	}
@@ -401,12 +401,12 @@ export function resolveFormRuleGroup(formGroup: VpFormRuleGroup | VpFormRule[] |
 }
 
 /** 按触发时机筛选规则：submit 取全部，bind / blur 取未设置或匹配的规则 */
-export function formRulesForTrigger(group: VpFormRuleGroup | VpFormRule[] | null | undefined, trigger: VpFormTrigger): VpFormRule[] {
+export function formRulesForTrigger(group: FormRuleGroup | FormRule[] | null | undefined, trigger: FormTrigger): FormRule[] {
 	const rules = formGroupRules(group)
 	if (trigger == 'submit') {
 		return rules
 	}
-	const filtered: VpFormRule[] = []
+	const filtered: FormRule[] = []
 	for (const rule of rules) {
 		const configured = rule.validateTrigger ?? rule.trigger
 		if (configured == null || configured == trigger) {
@@ -417,7 +417,7 @@ export function formRulesForTrigger(group: VpFormRuleGroup | VpFormRule[] | null
 }
 
 /** 当前字段在指定触发时机下是否有可执行的规则 */
-export function hasFormRulesForTrigger(group: VpFormRuleGroup | VpFormRule[] | null | undefined, trigger: VpFormTrigger): boolean {
+export function hasFormRulesForTrigger(group: FormRuleGroup | FormRule[] | null | undefined, trigger: FormTrigger): boolean {
 	return formRulesForTrigger(group, trigger).length > 0
 }
 
@@ -435,7 +435,7 @@ const URL_PATTERN = /^(?!mailto:)(?:(?:http|https|ftp):\/\/|\/\/)(?:\S+(?::\S*)?
  * @param rule 当前规则
  * @param label 字段标签
  */
-function formatFormRuleMessage(template: string, rule: VpFormRule, label: string): string {
+function formatFormRuleMessage(template: string, rule: FormRule, label: string): string {
 	let text = template
 	text = text.replace(/\{label\}/g, label)
 	if (rule.minLength != null) {
@@ -454,7 +454,7 @@ function formatFormRuleMessage(template: string, rule: VpFormRule, label: string
 }
 
 /** 规则未写 errorMessage 时的兜底文案 */
-function defaultFormRuleMessage(rule: VpFormRule, label: string): string {
+function defaultFormRuleMessage(rule: FormRule, label: string): string {
 	if (rule.required == true) {
 		return label + '必填'
 	}
@@ -495,7 +495,7 @@ function defaultFormRuleMessage(rule: VpFormRule, label: string): string {
  * 取规则的失败文案：override > errorMessage > message > 兜底文案。
  * override 用于自定义校验函数返回的文案，避免在 UTS 里做对象展开。
  */
-function formRuleMessage(rule: VpFormRule, label: string, override?: string): string {
+function formRuleMessage(rule: FormRule, label: string, override?: string): string {
 	const template = override ?? rule.errorMessage ?? rule.message ?? defaultFormRuleMessage(rule, label)
 	return formatFormRuleMessage(template, rule, label)
 }
@@ -628,7 +628,7 @@ function isFormValueInRange(value: any, range: any[]): boolean {
 }
 
 /** 判断一条规则是否命中，命中时返回失败文案，未命中返回空串 */
-async function checkFormRule(rule: VpFormRule, value: any, allData: any, label: string): Promise<string> {
+async function checkFormRule(rule: FormRule, value: any, allData: any, label: string): Promise<string> {
 	// 与官方一致：同一时刻只按一种类型校验，优先级 required > format > arrayType > range > number > length > pattern
 	if (rule.required == true && isEmptyFormValue(value, rule.format)) {
 		return formRuleMessage(rule, label)
@@ -747,12 +747,12 @@ async function checkFormRule(rule: VpFormRule, value: any, allData: any, label: 
  */
 export async function validateFormRules(
 	value: any,
-	group: VpFormRuleGroup | VpFormRule[] | null | undefined,
-	trigger: VpFormTrigger,
+	group: FormRuleGroup | FormRule[] | null | undefined,
+	trigger: FormTrigger,
 	allData: any,
 	defaultLabel: string,
-	prop: VpFormPath
-): Promise<VpFormIssue | null> {
+	prop: FormPath
+): Promise<FormIssue | null> {
 	const key = formPathKey(prop)
 	if (key == '') {
 		return null

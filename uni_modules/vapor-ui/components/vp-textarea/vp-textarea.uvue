@@ -56,7 +56,7 @@
 	 */
 
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { VAPOR_FORM_FIELD_KEY, VpFormFieldContext } from '../../utils/form'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 
 	/** 键盘右下角按钮文案 */
 	type VpTextareaConfirmType = 'return' | 'send' | 'search' | 'next' | 'go' | 'done'
@@ -224,7 +224,7 @@
 	const textareaRef = ref<UniTextareaElement | null>(null)
 
 	/** 所属表单项：放在 vp-form-item 内时自动接上失焦校验 */
-	const formField = inject<VpFormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 
 	/** 原生输入框是否处于不可编辑状态（内置 textarea 无 readonly 属性，用 disabled 实现） */
 	const isDisabled = computed<boolean>(() => {

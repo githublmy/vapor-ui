@@ -1,3 +1,13 @@
+## 1.1.1 (2026-12-07)
+- **Breaking Change**: `utils/` 通用方法与类型去掉品牌前缀，采用语义化命名。
+  - `vaporDate()` → `createDate()`，`VpDate` → `DateTime`
+  - `vaporRequest` → `request`，`createVpRequest()` → `createRequest()`，`VpRequestError` → `RequestError`
+  - `isVpRequestError()` → `isRequestError()`
+  - 请求类型 `VpMethod` / `VpResponse` / `VpRequestConfig` / `VpAxiosInstance` 等 → `HttpMethod` / `HttpResponse` / `RequestConfig` / `HttpClient` 等
+  - 表单类型 `VpFormPath` / `VpFormContext` / `VpFormRule` 等 → `FormPath` / `FormContext` / `FormRule` 等
+- 修复重命名后 `utils/date.ts` 内部校验函数与导出入口 `createDate()` 同名导致的编译报错，内部函数改为 `buildDate()`。
+- 重建 AI 技能包 `docs/public/skills/vapor-ui.zip` 为新命名版本，zip 条目改用正斜杠分隔，兼容 macOS / Linux 的 `unzip`。
+
 ## 1.1.0 (2026-12-07)
 - **Breaking Change**: 所有组件前缀从 `vapor-` 重命名为 `vp-`，规避 Vue 内置指令冲突风险。
   - 组件目录：`vapor-button/` → `vp-button/`（共 16 个组件目录）

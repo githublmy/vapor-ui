@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-	import { throttle, vaporDate } from '@/uni_modules/vapor-ui/utils'
+	import { throttle, createDate } from '@/uni_modules/vapor-ui/utils'
 
 	const throttleClicks = ref<number>(0)
 	const throttleRuns = ref<number>(0)
@@ -67,7 +67,7 @@
 
 	const runThrottle = () => {
 		throttleRuns.value += 1
-		throttleLast.value = vaporDate().format('HH:mm:ss.SSS')
+		throttleLast.value = createDate().format('HH:mm:ss.SSS')
 	}
 	const throttled = throttle(runThrottle, 800)
 

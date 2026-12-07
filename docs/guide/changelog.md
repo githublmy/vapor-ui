@@ -1,5 +1,21 @@
 # 更新日志
 
+## 1.1.1 (2026-12-07)
+
+`utils/` 通用方法与类型去掉品牌前缀：
+
+- **Breaking：方法与入口**：`vaporDate()` → `createDate()`、`vaporRequest` → `request`、`createVpRequest()` → `createRequest()`。
+- **Breaking：类型命名**：`VpDate` → `DateTime`、`VpRequestError` → `RequestError`、`isVpRequestError()` → `isRequestError()`；请求类型 `VpMethod` / `VpResponse` / `VpRequestConfig` / `VpAxiosInstance` 等改为 `HttpMethod` / `HttpResponse` / `RequestConfig` / `HttpClient` 等；表单类型 `VpForm*` 改为 `Form*`。
+- 修复重命名后 `utils/date.ts` 内部校验函数与导出入口 `createDate()` 同名导致的编译报错（内部函数改为 `buildDate()`）。
+- 同步重建 AI 技能包 `docs/public/skills/vapor-ui.zip`，zip 条目改用正斜杠分隔，兼容 macOS / Linux 的 `unzip`。
+
+## 1.1.0 (2026-12-07)
+
+组件前缀 `vapor-` → `vp-`：
+
+- **Breaking：组件改名**：16 个组件目录、组件标签、BEM class、CSS 变量、SCSS 变量与组件注册名（`VaporButton` → `VpButton`）全部改名，easycom 自动扫描新目录。升级需全局替换模板中的 `<vapor-` 为 `<vp-`，并检查自定义样式是否引用 `.vapor-*` / `--vapor-*`。
+- 移除配色注释中参考 uView Pro 的说明，配色取值未变。
+
 ## 1.0.14 (2026-12-07)
 
 新增 `vp-input` 原生能力透传，并修复选择类组件的内存泄漏与按钮形态问题：
@@ -15,11 +31,11 @@
 
 新增 axios 风格网络请求模块 `utils/request/`：
 
-- 支持多实例：`createVpRequest()` 派生独立实例（默认导出 `vaporRequest`），各自维护 `baseURL` / 超时 / 默认请求头与拦截器。
+- 支持多实例：`createRequest()` 派生独立实例（默认导出 `request`），各自维护 `baseURL` / 超时 / 默认请求头与拦截器。
 - 请求与响应拦截器：`interceptors.request.use()` / `interceptors.response.use()`，按注册顺序组成链，可统一注入 token、改写返回值或处理错误。
 - 支持 `baseURL` / `params`（自动拼接到 query）/ `transformRequest` / `transformResponse` / `validateStatus`（默认仅 2xx 视为成功）。
 - `uni.request` Promise 化，调用形态同时支持 `http.get('/user', { params })` 与 `http({ method, url, data })`；请求头统一用 `headers`，官方字段名 `header` 作为别名兼容。
-- 失败统一为 `VpRequestError`（含 `status` / `code` / `config` / `response` / `cause`），可用 `isVpRequestError()` 判定。
+- 失败统一为 `RequestError`（含 `status` / `code` / `config` / `response` / `cause`），可用 `isRequestError()` 判定。
 - 支持 `abort()` 中断进行中的请求与 `createAbortSource()` 令牌中断；中断令牌以 id 判等而非比较闭包，并支持退订，避免回调累积。
 
 ## 1.0.12 (2026-12-06)
@@ -79,7 +95,7 @@
 
 | 方法 | 说明 |
 | --- | --- |
-| `vaporDate()` | 链式日期：不传参取当前时间，支持任意格式模板与年 / 月 / 日 / 时 / 分 / 秒单位，提供 `startOf` / `endOf` / `add` / `subtract` / `daysInMonth` / `isLeapYear` / `isValid` / `toDate` / `timestamp` 等能力 |
+| `createDate()` | 链式日期：不传参取当前时间，支持任意格式模板与年 / 月 / 日 / 时 / 分 / 秒单位，提供 `startOf` / `endOf` / `add` / `subtract` / `daysInMonth` / `isLeapYear` / `isValid` / `toDate` / `timestamp` 等能力 |
 | `debounce()` | 防抖：支持 `leading` / `trailing` 与等待时间配置，返回最后一次调用结果，并暴露 `cancel()` / `flush()` / `pending()` |
 | `throttle()` | 节流：支持 `leading` / `trailing` 与间隔配置，返回最后一次调用结果，并暴露 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度（1–128）与大小写，同一毫秒内连续生成也不重复 |

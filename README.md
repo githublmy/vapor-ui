@@ -30,12 +30,12 @@
 ## 工具方法
 
 ```ts
-import { vaporDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
 ```
 
 | 方法 | 说明 |
 | --- | --- |
-| `vaporDate()` | 链式日期：格式化、时间边界、日期加减 |
+| `createDate()` | 链式日期：格式化、时间边界、日期加减 |
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |

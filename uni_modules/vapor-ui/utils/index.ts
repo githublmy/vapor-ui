@@ -1,11 +1,11 @@
 /**
- * vapor-ui 工具方法统一出口
+ * 工具方法统一出口
  *
  * 页面 / 组件按需导入：
- *   import { vaporDate, debounce, throttle, createId, vaporRequest } from '@/uni_modules/vapor-ui/utils'
+ *   import { createDate, debounce, throttle, createId, request } from '@/uni_modules/vapor-ui/utils'
  *
  * 请求模块也可单独导入：
- *   import { createVpRequest } from '@/uni_modules/vapor-ui/utils/request'
+ *   import { createRequest } from '@/uni_modules/vapor-ui/utils/request'
  *
  * Pinia 持久化插件在 main.ts / main.js 中注册：
  *   import { createPersistedState } from '@/uni_modules/vapor-ui/utils'
@@ -13,8 +13,8 @@
  *   pinia.use(createPersistedState())
  */
 
-export { vaporDate } from './date'
-export type { VpDate, DateInput, DateUnit, DateAddUnit } from './date'
+export { createDate } from './date'
+export type { DateTime, DateInput, DateUnit, DateAddUnit } from './date'
 export { debounce, throttle } from './function'
 export type { AnyFunction, ControlledFunction, DebounceOptions, ThrottleOptions } from './function'
 export { createId } from './id'
@@ -24,10 +24,10 @@ export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin
 
 // 请求模块：实现、类型与校验集中在 ./request 目录
 export {
-	vaporRequest,
-	createVpRequest,
+	request,
+	createRequest,
 	create,
-	VpRequestError,
+	RequestError,
 	createAbortSource,
 	isAbortError,
 	toAbortError,
@@ -35,25 +35,25 @@ export {
 	defaultValidateStatus,
 	isAbsoluteURL,
 	isBinaryData,
-	isVpRequestError,
+	isRequestError,
 	getRequestErrorText
 } from './request'
 export type {
-	VpMethod,
-	VpRequestHeaders,
-	VpRequestParams,
-	VpParamsSerializer,
-	VpValidateStatus,
-	VpTransformRequest,
-	VpTransformResponse,
-	VpRequestConfig,
-	VpTaskHolder,
-	VpResponse,
-	VpRequestPromise,
-	VpInterceptor,
-	VpInterceptorChainItem,
-	VpInterceptorManager,
-	VpAxiosInstance,
-	VpAbortToken,
-	VpAbortSource
+	HttpMethod,
+	HttpHeaders,
+	HttpParams,
+	ParamsSerializer,
+	ValidateStatus,
+	TransformRequest,
+	TransformResponse,
+	RequestConfig,
+	TaskHolder,
+	HttpResponse,
+	RequestPromise,
+	Interceptor,
+	InterceptorChainItem,
+	InterceptorManager,
+	HttpClient,
+	AbortToken,
+	AbortSource
 } from './request'

@@ -102,7 +102,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { VAPOR_FORM_FIELD_KEY, VpFormFieldContext } from '../../utils/form'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 
 	/** 输入类型 */
 	type VpInputType = 'text' | 'number' | 'digit' | 'idcard' | 'tel' | 'email' | 'url' | 'search' | 'nickname' | 'none' | 'safe-password'
@@ -471,7 +471,7 @@
 	 * 所属表单项：放在 vp-form-item 内时自动接上失焦校验，
 	 * 不在表单里时为 null，组件行为与原来完全一致。
 	 */
-	const formField = inject<VpFormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 
 	/**
 	 * 图标尺寸：跟随输入框字号档位。

@@ -22,15 +22,15 @@
 
 	import {
 		VAPOR_FORM_CONTEXT_KEY,
-		VpFormContext,
-		VpFormFieldContext,
-		VpFormIssue,
-		VpFormModel,
-		VpFormPath,
-		VpFormRule,
-		VpFormRuleGroup,
-		VpFormRules,
-		VpFormTrigger,
+		FormContext,
+		FormFieldContext,
+		FormIssue,
+		FormModel,
+		FormPath,
+		FormRule,
+		FormRuleGroup,
+		FormRules,
+		FormTrigger,
 		cloneFormModel,
 		deleteFormPath,
 		formGroupRules,
@@ -44,37 +44,37 @@
 		validateFormRules
 	} from '../../utils/form'
 
-	type VpFormErrorType = 'message' | 'border-bottom' | 'toast' | 'none'
-	type VpFormLabelPosition = 'left' | 'top'
-	type VpFormLabelAlign = 'left' | 'center' | 'right'
+	type FormErrorType = 'message' | 'border-bottom' | 'toast' | 'none'
+	type FormLabelPosition = 'left' | 'top'
+	type FormLabelAlign = 'left' | 'center' | 'right'
 
 	type Props = {
 		/**
 		 * @description 表单数据，配合 v-model 使用；字段路径与 vp-form-item 的 prop 对应
 		 * @default null
 		 */
-		modelValue? : VpFormModel | null
+		modelValue? : FormModel | null
 		/**
 		 * @description DB Schema 风格校验规则，键为字段路径；每项可以是规则数组或 { label, rules, validateTrigger } 规则组
 		 * @default {}
 		 */
-		rules? : VpFormRules
+		rules? : FormRules
 		/**
 		 * @description 错误展示方式，可选 message（控件下方红字）/ border-bottom（控件下方红色下划线）/ toast（弹出提示消息）/ none（不提示）；
 		 * 可传字符串表示单一方式，或传数组同时启用多种方式，如 ["message", "toast"]
 		 * @default "message"
 		 */
-		errorType? : VpFormErrorType | VpFormErrorType[]
+		errorType? : FormErrorType | FormErrorType[]
 		/**
 		 * @description 默认校验触发时机，可选 bind（数据变化时）/ blur（失焦时）/ submit（调用校验方法时）
 		 * @default "submit"
 		 */
-		validateTrigger? : VpFormTrigger
+		validateTrigger? : FormTrigger
 		/**
 		 * @description 标签位置，可选 left（标签在左，控件在右）/ top（标签在上，控件在下）
 		 * @default "left"
 		 */
-		labelPosition? : VpFormLabelPosition
+		labelPosition? : FormLabelPosition
 		/**
 		 * @description 单行横排布局的标签宽度；数字按 px 处理，带单位的字符串原样透传
 		 * @default ""
@@ -84,7 +84,7 @@
 		 * @description 标签文字对齐方式，可选 left / center / right
 		 * @default "left"
 		 */
-		labelAlign? : VpFormLabelAlign
+		labelAlign? : FormLabelAlign
 		/**
 		 * @description 是否显示字段分隔线
 		 * @default false
@@ -99,7 +99,7 @@
 
 	const props = withDefaults(defineProps<Props>(), {
 		modelValue: null,
-		rules: () : VpFormRules => ({}),
+		rules: () : FormRules => ({}),
 		errorType: 'message',
 		validateTrigger: 'submit',
 		labelPosition: 'left',
@@ -111,9 +111,9 @@
 
 	const emit = defineEmits<{
 		/** v-model 双向绑定值变化 */
-		'update:modelValue': [value: VpFormModel]
+		'update:modelValue': [value: FormModel]
 		/** 校验结果变化时触发；通过时为 null，未通过时为错误数组 */
-		validate: [result: VpFormIssue | VpFormIssue[] | null]
+		validate: [result: FormIssue | FormIssue[] | null]
 		/** 调用 submit 方法时触发，detail 中包含 value 与 errors */
 		submit: [event: any]
 	}>()
@@ -131,20 +131,20 @@
 	}>()
 
 	/** 没有外部 v-model 时使用的内部模型 */
-	const fallbackModel = ref<VpFormModel>({})
+	const fallbackModel = ref<FormModel>({})
 	/** 已注册的表单项 */
-	const fields = ref<VpFormFieldContext[]>([])
+	const fields = ref<FormFieldContext[]>([])
 	/** 表单挂载时的初始值，resetFields 据此恢复 */
-	const initialModel = ref<VpFormModel>({})
+	const initialModel = ref<FormModel>({})
 	/** setRules 写入的运行时规则，null 表示只使用 rules 属性 */
-	const localRules = ref<VpFormRules | null>(null)
+	const localRules = ref<FormRules | null>(null)
 	/** 最近一次弹过的错误文案，避免同一次校验重复弹窗 */
 	const lastPopupMessage = ref<string>('')
 	/** 校验序号：新一次校验 / 模型变更时递增，用于丢弃过期结果 */
 	let validationSequence = 0
 
 	/** 合并两份规则表，后者同名字段覆盖前者 */
-	function mergeRuleMaps(base: VpFormRules | null | undefined, overrides: VpFormRules | null | undefined) : VpFormRules {
+	function mergeRuleMaps(base: FormRules | null | undefined, overrides: FormRules | null | undefined) : FormRules {
 		const result : any = {}
 		const sources : any[] = [base, overrides]
 		for (const source of sources) {
@@ -161,7 +161,7 @@
 		return result
 	}
 
-	const effectiveRules = computed<VpFormRules>(() : VpFormRules => {
+	const effectiveRules = computed<FormRules>(() : FormRules => {
 		if (localRules.value == null) {
 			return props.rules ?? {}
 		}
@@ -169,7 +169,7 @@
 	})
 
 	/** 当前表单模型：优先外部 v-model，未提供时用内部模型 */
-	const currentModel = computed<VpFormModel>(() : VpFormModel => {
+	const currentModel = computed<FormModel>(() : FormModel => {
 		if (props.modelValue != null) {
 			return props.modelValue
 		}
@@ -177,7 +177,7 @@
 	})
 
 	/** 从指定规则表里按字段路径找出规则组（lookupFormRuleGroup 的底层实现） */
-	function lookupRuleGroupFrom(rulesMap : any, prop : VpFormPath) : VpFormRuleGroup {
+	function lookupRuleGroupFrom(rulesMap : any, prop : FormPath) : FormRuleGroup {
 		const key = formPathKey(prop)
 		let source : any = null
 		if (rulesMap[key] !== undefined) {
@@ -204,7 +204,7 @@
 	}
 
 	/** 从表单规则表里找出字段的规则组 */
-	function lookupFormRuleGroup(prop : VpFormPath) : VpFormRuleGroup {
+	function lookupFormRuleGroup(prop : FormPath) : FormRuleGroup {
 		return lookupRuleGroupFrom(effectiveRules.value, prop)
 	}
 
@@ -253,22 +253,22 @@
 	}
 
 	/** 两份规则组是否等价（用于判断字段规则是否真正变化） */
-	function ruleGroupEqual(left : VpFormRuleGroup, right : VpFormRuleGroup) : boolean {
+	function ruleGroupEqual(left : FormRuleGroup, right : FormRuleGroup) : boolean {
 		return rulesValueEqual(left, right)
 	}
 
 	/** 取字段实际使用的规则组；表单项自己的规则会替换规则列表但保留 label */
-	function getFieldRules(prop : VpFormPath, itemRules? : VpFormRule[] | null) : VpFormRuleGroup {
+	function getFieldRules(prop : FormPath, itemRules? : FormRule[] | null) : FormRuleGroup {
 		return resolveFormRuleGroup(lookupFormRuleGroup(prop), itemRules)
 	}
 
 	/** 读取字段值 */
-	function getFieldValue(prop : VpFormPath) : any {
+	function getFieldValue(prop : FormPath) : any {
 		return getFormPath(currentModel.value, prop)
 	}
 
 	/** 写入字段值并派发 v-model 更新 */
-	function setFieldValue(prop : VpFormPath, value : any) : void {
+	function setFieldValue(prop : FormPath, value : any) : void {
 		notifyModelChange()
 		const source = currentModel.value
 		const next = updateFormPath(source ?? {}, prop, value)
@@ -282,9 +282,9 @@
 	}
 
 	/** 取字段的校验触发时机：表单项 > 规则组 > 表单默认 */
-	function getFieldTrigger(prop : VpFormPath, itemTrigger? : string, itemRules? : VpFormRule[] | null) : VpFormTrigger {
+	function getFieldTrigger(prop : FormPath, itemTrigger? : string, itemRules? : FormRule[] | null) : FormTrigger {
 		if (itemTrigger != null && itemTrigger != '') {
-			return itemTrigger as VpFormTrigger
+			return itemTrigger as FormTrigger
 		}
 		const group = getFieldRules(prop, itemRules)
 		const groupTrigger = group.validateTrigger ?? group.trigger
@@ -292,7 +292,7 @@
 	}
 
 	/** 当前字段在指定时机是否需要校验 */
-	function shouldValidateField(trigger : VpFormTrigger, prop : VpFormPath, itemTrigger? : string, itemRules? : VpFormRule[] | null) : boolean {
+	function shouldValidateField(trigger : FormTrigger, prop : FormPath, itemTrigger? : string, itemRules? : FormRule[] | null) : boolean {
 		if (trigger == 'submit') {
 			return true
 		}
@@ -310,7 +310,7 @@
 	}
 
 	/** 错误文案里的标签：优先表单项标签，没有时退回字段路径 */
-	function labelForField(prop : VpFormPath) : string {
+	function labelForField(prop : FormPath) : string {
 		const key = formPathKey(prop)
 		for (const field of fields.value) {
 			if (field.key == key) {
@@ -325,7 +325,7 @@
 	}
 
 	/** 校验单个字段，返回失败项或 null */
-	async function validateFieldValue(prop : VpFormPath, value : any, itemRules? : VpFormRule[] | null, itemTrigger? : string, trigger : VpFormTrigger = 'submit') : Promise<VpFormIssue | null> {
+	async function validateFieldValue(prop : FormPath, value : any, itemRules? : FormRule[] | null, itemTrigger? : string, trigger : FormTrigger = 'submit') : Promise<FormIssue | null> {
 		const group = getFieldRules(prop, itemRules)
 		return validateFormRules(value, group, trigger, currentModel.value, labelForField(prop), prop)
 	}
@@ -336,8 +336,8 @@
 	}
 
 	/** 归一化 errorType 为数组，过滤非法值；空时回落为 message */
-	function normalizeErrorTypes(value : VpFormErrorType | VpFormErrorType[]) : VpFormErrorType[] {
-		const list : VpFormErrorType[] = []
+	function normalizeErrorTypes(value : FormErrorType | FormErrorType[]) : FormErrorType[] {
+		const list : FormErrorType[] = []
 		const source : any = Array.isArray(value) ? value : [value]
 		for (const item of source) {
 			if (item == 'message' || item == 'border-bottom' || item == 'toast' || item == 'none') {
@@ -350,7 +350,7 @@
 	}
 
 	/** 当前表单的错误展示方式 */
-	const errorTypes = computed<VpFormErrorType[]>(() : VpFormErrorType[] => normalizeErrorTypes(props.errorType))
+	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => normalizeErrorTypes(props.errorType))
 
 	/** 弹出第一条错误；只有 toast 方式时弹，已经弹过的不再重复 */
 	function showValidationPopup(message : string) : void {
@@ -365,7 +365,7 @@
 	}
 
 	/** 把校验结果告诉外部；整表校验时 emitEvent 传 false，最后统一发一次 */
-	function notifyValidation(issue : VpFormIssue | null, emitEvent : boolean = true) : void {
+	function notifyValidation(issue : FormIssue | null, emitEvent : boolean = true) : void {
 		if (emitEvent) {
 			emit('validate', issue)
 		}
@@ -379,7 +379,7 @@
 	}
 
 	/** 注册表单项 */
-	function registerField(field : VpFormFieldContext) : void {
+	function registerField(field : FormFieldContext) : void {
 		validationSequence += 1
 		let existingIndex = -1
 		for (let index = 0; index < fields.value.length; index++) {
@@ -402,9 +402,9 @@
 	}
 
 	/** 注销表单项 */
-	function unregisterField(field : VpFormFieldContext) : void {
+	function unregisterField(field : FormFieldContext) : void {
 		validationSequence += 1
-		const nextFields : VpFormFieldContext[] = []
+		const nextFields : FormFieldContext[] = []
 		for (const item of fields.value) {
 			if (item != field) {
 				nextFields.push(item)
@@ -424,13 +424,13 @@
 	}
 
 	/** 取当前表单模型 */
-	function getModel() : VpFormModel {
+	function getModel() : FormModel {
 		return currentModel.value
 	}
 
 	/** 把 keepItem 参数归一化为路径数组 */
-	function resolveNameList(value : any) : VpFormPath[] {
-		const list : VpFormPath[] = []
+	function resolveNameList(value : any) : FormPath[] {
+		const list : FormPath[] = []
 		if (value == null || value == '') {
 			return list
 		}
@@ -447,8 +447,8 @@
 	}
 
 	/** 组装校验通过后的表单数据 */
-	function buildResult(selectedFields : VpFormFieldContext[], keepItem : any) : VpFormModel {
-		const result : VpFormModel = {}
+	function buildResult(selectedFields : FormFieldContext[], keepItem : any) : FormModel {
+		const result : FormModel = {}
 		for (const field of selectedFields) {
 			const value = getFieldValue(field.prop)
 			// 跳过无值的字段：动态增删数组项时可能残留越界路径的字段（如 members[2] 已被删除），
@@ -468,7 +468,7 @@
 	}
 
 	/** 合并错误项，避免同一字段同一文案重复 */
-	function mergeIssue(list : VpFormIssue[], issue : VpFormIssue) : void {
+	function mergeIssue(list : FormIssue[], issue : FormIssue) : void {
 		for (const item of list) {
 			if (item.key == issue.key && item.errorMessage == issue.errorMessage) {
 				return
@@ -478,8 +478,8 @@
 	}
 
 	type ValidationResult = {
-		issues : VpFormIssue[]
-		data : VpFormModel
+		issues : FormIssue[]
+		data : FormModel
 		stale? : boolean
 	}
 
@@ -493,7 +493,7 @@
 		const runId = ++validationSequence
 		lastPopupMessage.value = ''
 		const names = resolveNameList(onlyNames)
-		const selectedFields : VpFormFieldContext[] = []
+		const selectedFields : FormFieldContext[] = []
 		for (const field of fields.value) {
 			if (names.length == 0) {
 				if (validateAllWhenEmpty) {
@@ -508,10 +508,10 @@
 				}
 			}
 		}
-		const issues : VpFormIssue[] = []
+		const issues : FormIssue[] = []
 		for (const field of selectedFields) {
 			if (runId != validationSequence) {
-				return { issues: [], data: cloneFormModel(currentModel.value) as VpFormModel, stale: true }
+				return { issues: [], data: cloneFormModel(currentModel.value) as FormModel, stale: true }
 			}
 			const issue = await field.validate('submit', true, false)
 			if (issue != null) {
@@ -519,7 +519,7 @@
 			}
 		}
 		if (runId != validationSequence) {
-			return { issues: [], data: cloneFormModel(currentModel.value) as VpFormModel, stale: true }
+			return { issues: [], data: cloneFormModel(currentModel.value) as FormModel, stale: true }
 		}
 		return {
 			issues: issues,
@@ -626,7 +626,7 @@
 	}
 
 	/** 把字段值写回模型并派发 v-model 更新 */
-	function applyModelUpdate(next : VpFormModel, changedProps : VpFormPath[]) : void {
+	function applyModelUpdate(next : FormModel, changedProps : FormPath[]) : void {
 		notifyModelChange()
 		const source = currentModel.value
 		if (source != null) {
@@ -651,7 +651,7 @@
 	 */
 	function resetFields(names? : any) : void {
 		const requested = resolveNameList(names)
-		const selected : VpFormFieldContext[] = []
+		const selected : FormFieldContext[] = []
 		for (const field of fields.value) {
 			if (requested.length == 0) {
 				selected.push(field)
@@ -664,8 +664,8 @@
 				}
 			}
 		}
-		const next = cloneFormModel(currentModel.value ?? {}) as VpFormModel
-		const changedProps : VpFormPath[] = []
+		const next = cloneFormModel(currentModel.value ?? {}) as FormModel
+		const changedProps : FormPath[] = []
 		for (const field of selected) {
 			const initialValue = getFormPath(initialModel.value, field.prop)
 			if (initialValue === undefined) {
@@ -698,7 +698,7 @@
 	 * @description 动态合并表单规则；传入 null 时清除 setRules 写入的规则并恢复 rules 属性
 	 * @param rules 要合并进去的规则表；null 表示清空本地覆盖
 	 */
-	function setRules(rules : VpFormRules | null) : void {
+	function setRules(rules : FormRules | null) : void {
 		validationSequence += 1
 		const prevEffective = mergeRuleMaps(props.rules, localRules.value)
 		if (rules == null) {
@@ -722,7 +722,7 @@
 	 * @param prop 字段路径
 	 * @param value 字段值
 	 */
-	function setValue(prop : VpFormPath, value : any) : any {
+	function setValue(prop : FormPath, value : any) : any {
 		const key = formPathKey(prop)
 		for (const field of fields.value) {
 			if (field.key == key) {
@@ -760,7 +760,7 @@
 		})
 	}
 
-	const formContext : VpFormContext = {
+	const formContext : FormContext = {
 		registerField,
 		unregisterField,
 		getFieldValue,
@@ -774,7 +774,7 @@
 		getLabelWidth: () : number | string => props.labelWidth,
 		getLabelPosition: () : string => props.labelPosition,
 		getLabelAlign: () : string => props.labelAlign,
-		getErrorTypes: () : VpFormErrorType[] => errorTypes.value,
+		getErrorTypes: () : FormErrorType[] => errorTypes.value,
 		getModel
 	}
 
@@ -801,7 +801,7 @@
 	}, { deep: true })
 
 	onMounted(() => {
-		initialModel.value = cloneFormModel(currentModel.value ?? {}) as VpFormModel
+		initialModel.value = cloneFormModel(currentModel.value ?? {}) as FormModel
 	})
 
 	defineExpose({

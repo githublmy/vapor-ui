@@ -3,17 +3,17 @@
 从 `@/uni_modules/vapor-ui/utils` 导入：
 
 ```ts
-import { vaporDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
 ```
 
 `@` 指向项目根目录，也可用相对路径。
 
-## vaporDate
+## createDate
 
 链式日期工具，不传参数取当前时间。
 
 ```ts
-vaporDate(input?: number | string | Date | null): VpDate
+createDate(input?: number | string | Date | null): DateTime
 ```
 
 入参：毫秒时间戳、10 位秒级时间戳、日期字符串（`YYYY-MM-DD` / `YYYY/MM/DD`，可带 `HH:mm[:ss[.SSS]]`，日期与时间用空格或 `T`）、`Date`。纯数字字符串少于 10 位视为非法。未传取当前时间，显式 `null` 非法。
@@ -21,7 +21,7 @@ vaporDate(input?: number | string | Date | null): VpDate
 格式化：
 
 ```ts
-vaporDate().format('YYYY-MM-DD HH:mm:ss')
+createDate().format('YYYY-MM-DD HH:mm:ss')
 ```
 
 | token | 含义 | 示例 |
