@@ -4,3 +4,5 @@ unpackage/
 .hbuilderv/
 node_modules/
 .workbuddy/
+
+.screenshots/
