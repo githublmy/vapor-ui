@@ -30,7 +30,7 @@ $vp-input-sizes: (
 
 /* 左侧标签 */
 .vp-input__label {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: var(--vp-input-label-color, #{$vp-text-regular});
 	margin-right: 8px;
@@ -38,7 +38,7 @@ $vp-input-sizes: (
 
 /* 前缀 */
 .vp-input__prefix {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: var(--vp-input-prefix-color, #{$vp-text-secondary});
 	margin-right: 6px;
@@ -53,7 +53,7 @@ $vp-input-sizes: (
 
 /* 后缀 */
 .vp-input__suffix {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: var(--vp-input-suffix-color, #{$vp-text-secondary});
 	margin-left: 6px;
@@ -91,7 +91,7 @@ $vp-input-sizes: (
 .vp-input__field {
 	flex: 1;
 	height: map-get($vp-size-height, medium) - 2px;
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: var(--vp-input-color, #{$vp-text-primary});
 	background-color: transparent;

@@ -93,14 +93,14 @@ $vp-button-sizes: (
 /* #endif */
 
 .vp-button__text {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: $vp-text-primary;
 	text-align: center;
 }
 
 .vp-button__label {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 }
 

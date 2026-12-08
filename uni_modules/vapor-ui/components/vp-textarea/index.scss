@@ -68,7 +68,7 @@ $vp-textarea-sizes: (
 .vp-textarea__count {
 	align-self: flex-end;
 	margin-top: 4px;
-	font-size: 12px;
+	font-size: map-get($vp-size-font, small);
 	line-height: 16px;
 	color: var(--vp-textarea-count-color, #{$vp-text-secondary});
 }
