@@ -67,6 +67,12 @@
 			}
 		},
 		{
+			"path": "pages/component/badge/badge",
+			"style": {
+				"navigationBarTitleText": "vp-badge"
+			}
+		},
+		{
 			"path": "pages/component/card/card",
 			"style": {
 				"navigationBarTitleText": "vp-card"

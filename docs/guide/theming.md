@@ -79,6 +79,16 @@
 
 `{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
 
+## 徽标变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-badge-{type}-bg` | 徽标背景色 |
+| `--vp-badge-{type}-text` | 徽标文字色 |
+| `--vp-badge-{type}-bg-dark` / `--vp-badge-{type}-text-dark` | 深色模式配色 |
+
+`{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
+
 ## 卡片变量
 
 | 变量 | 用途 |

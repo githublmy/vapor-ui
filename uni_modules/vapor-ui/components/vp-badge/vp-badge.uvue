@@ -1,0 +1,136 @@
+<template>
+	<view class="vp-badge" :class="rootClass">
+		<slot></slot>
+		<view v-if="visible && props.dot" class="vp-badge__dot" :class="dotClass"></view>
+		<text v-else-if="visible" class="vp-badge__bubble" :class="bubbleClass">{{ displayText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-badge 徽标
+	 * @description 数字 / 文字 / 圆点角标，可独立展示，也可包裹内容定位到右上角
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+
+	type BadgeType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+
+	type Props = {
+		/**
+		 * @description 徽标内容，数字超过 max 时显示「max+」
+		 * @default ""
+		 */
+		text? : string | number
+		/**
+		 * @description 是否为圆点模式（忽略 text 内容）
+		 * @default false
+		 */
+		dot? : boolean
+		/**
+		 * @description 数字上限，text 为纯数字且超过该值时显示「max+」，传 0 表示不限制
+		 * @default 99
+		 */
+		max? : number
+		/**
+		 * @description 是否显示徽标
+		 * @default true
+		 */
+		show? : boolean
+		/**
+		 * @description 徽标类型（配色）
+		 * @default "danger"
+		 */
+		type? : BadgeType
+		/**
+		 * @description 徽标气泡样式类，可用于定制背景与文字配色
+		 * @default ""
+		 */
+		customClass? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		dot: false,
+		max: 99,
+		show: true,
+		type: 'danger',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpBadge',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，被标记的内容；传入后徽标定位到内容右上角
+		 */
+		default() : void
+	}>()
+
+	const slots = useSlots()
+
+	// 有默认插槽时进入「包裹」模式：根节点相对定位，徽标绝对定位到右上角
+	const hasDefaultSlot = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
+	// 纯数字（number 或纯数字字符串）才参与上限截断，其余文本原样展示
+	const displayText = computed<string>(() => {
+		const raw = props.text
+		let numeric = -1
+		let text = ''
+		if (typeof raw == 'number') {
+			numeric = raw
+			text = `${raw}`
+		} else {
+			text = raw
+			if (/^[0-9]+$/.test(raw)) {
+				numeric = parseFloat(raw)
+			}
+		}
+		if (numeric >= 0 && props.max > 0 && numeric > props.max) {
+			return `${props.max}+`
+		}
+		return text
+	})
+
+	const visible = computed<boolean>(() => {
+		return props.show && (props.dot || displayText.value != '')
+	})
+
+	const rootClass = computed<string>(() => {
+		return hasDefaultSlot.value ? 'vp-badge--wrapper' : ''
+	})
+
+	const bubbleClass = computed<string>(() => {
+		const classes: string[] = [`vp-badge__bubble--${props.type}`]
+		if (hasDefaultSlot.value) {
+			classes.push('vp-badge__bubble--float')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const dotClass = computed<string>(() => {
+		const classes: string[] = [`vp-badge__dot--${props.type}`]
+		if (hasDefaultSlot.value) {
+			classes.push('vp-badge__dot--float')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

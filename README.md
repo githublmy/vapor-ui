@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 15 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 17 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -15,6 +15,7 @@
 | `vp-icon` | 图标：内置 iconfont 字形库，`name` / `size` / `type` / `color` / `on-bg` |
 | `vp-text` | 文本：`type` / `size` / `bold` / `decoration` / `color` / `lines` / `userSelect` |
 | `vp-tag` | 标签：`type` / `plain` / `round` / `size` |
+| `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
@@ -63,7 +64,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 15 个组件 + checkbox-group / radio-group
+    ├── components/          # 17 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档

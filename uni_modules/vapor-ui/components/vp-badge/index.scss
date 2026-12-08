@@ -1,0 +1,83 @@
+/**
+ * vp-badge 样式
+ * 说明：蒸汽模式仅支持 class 选择器，包裹模式通过根节点相对定位 + 徽标绝对定位实现。
+ * 配色统一来自 ../../theme.scss：浅色模式品牌色底 + 白字，深色模式亮色底 + 深底文字。
+ */
+@import '../../theme.scss';
+
+$vp-badge-colors: (
+	primary: ($vp-color-primary, $vp-color-primary-dark),
+	success: ($vp-color-success, $vp-color-success-dark),
+	warning: ($vp-color-warning, $vp-color-warning-dark),
+	danger: ($vp-color-danger, $vp-color-danger-dark),
+	info: ($vp-color-info, $vp-color-info-dark)
+);
+
+.vp-badge {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+/* 包裹模式：根节点相对定位，宽度收缩到内容，避免在纵向容器里被拉满；
+   uvue 的 view 默认 overflow: hidden，必须显式放开，否则角标溢出部分会被裁掉 */
+.vp-badge--wrapper {
+	position: relative;
+	align-self: flex-start;
+	overflow: visible;
+}
+
+/* 数字 / 文字气泡：16px 高，单字符时 min-width 撑成圆形 */
+.vp-badge__bubble {
+	box-sizing: border-box;
+	min-width: 16px;
+	height: 16px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: 8px;
+	font-size: 10px;
+	line-height: 16px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* 圆点 */
+.vp-badge__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 4px;
+}
+
+/* 包裹模式：徽标中心对准内容右上角 */
+.vp-badge__bubble--float,
+.vp-badge__dot--float {
+	position: absolute;
+	top: 0;
+	right: 0;
+	transform: translate(50%, -50%);
+}
+
+@each $type, $cfg in $vp-badge-colors {
+	.vp-badge__bubble--#{$type},
+	.vp-badge__dot--#{$type} {
+		background-color: var(--vp-badge-#{$type}-bg, #{nth($cfg, 1)});
+	}
+
+	.vp-badge__bubble--#{$type} {
+		color: var(--vp-badge-#{$type}-text, #ffffff);
+	}
+}
+
+/* 深色模式：亮色底 + 深底文字 */
+@media (prefers-color-scheme: dark) {
+	@each $type, $cfg in $vp-badge-colors {
+		.vp-badge__bubble--#{$type},
+		.vp-badge__dot--#{$type} {
+			background-color: var(--vp-badge-#{$type}-bg-dark, #{nth($cfg, 2)});
+		}
+
+		.vp-badge__bubble--#{$type} {
+			color: var(--vp-badge-#{$type}-text-dark, #{$vp-bg-dark});
+		}
+	}
+}

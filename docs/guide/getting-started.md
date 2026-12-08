@@ -36,6 +36,7 @@
 | [vp-button](/components/button) | 按钮，5 档语义色 × 5 种变体 × 4 档尺寸，支持图标 |
 | [vp-text](/components/text) | 文本，5 档语义色 × 4 档字号，支持装饰线 / 超行省略 / 前后缀 |
 | [vp-tag](/components/tag) | 标签，朴素与实心两种风格，支持胶囊圆角 |
+| [vp-badge](/components/badge) | 徽标，数字 / 文字 / 圆点角标，支持最大值截断与包裹内容 |
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |
 | [vp-cell](/components/cell) | 单元格，标题 / 内容值 / 说明 / 跳转箭头，三个具名插槽 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |

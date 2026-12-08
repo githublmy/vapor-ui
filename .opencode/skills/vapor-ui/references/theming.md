@@ -49,6 +49,12 @@
 
 `{type}`：`primary` / `success` / `warning` / `danger` / `info`。
 
+## 徽标
+
+`--vp-badge-{type}-bg`、`-text`，以及对应 `-dark` 版本。
+
+`{type}`：`primary` / `success` / `warning` / `danger` / `info`。
+
 ## 卡片
 
 `--vp-card-bg`、`-border-color`、`-hover-bg`、`-title-color`、`-subtitle-color`、`-divider-color`，以及 `-dark` 版本。

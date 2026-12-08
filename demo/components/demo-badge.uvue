@@ -1,0 +1,179 @@
+<template>
+	<view class="demo-badge">
+		<text class="db-badge-title">基础用法</text>
+
+		<view class="db-badge-row">
+			<view class="db-badge-item">
+				<vp-badge text="5"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="12"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="新"></vp-badge>
+			</view>
+		</view>
+
+		<text class="db-badge-title">最大值 max</text>
+
+		<view class="db-badge-row">
+			<view class="db-badge-item">
+				<vp-badge text="120"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="120" :max="9"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="999" :max="999"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="120" :max="0"></vp-badge>
+			</view>
+		</view>
+
+		<text class="db-badge-title">圆点 dot</text>
+
+		<view class="db-badge-row">
+			<view class="db-badge-item">
+				<vp-badge dot></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge dot type="primary"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge dot type="success"></vp-badge>
+			</view>
+		</view>
+
+		<text class="db-badge-title">类型 type</text>
+
+		<view class="db-badge-row">
+			<view class="db-badge-item">
+				<vp-badge text="1" type="primary"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="2" type="success"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="3" type="warning"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="4" type="danger"></vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="5" type="info"></vp-badge>
+			</view>
+		</view>
+
+		<text class="db-badge-title">包裹内容（右上角角标）</text>
+
+		<view class="db-badge-row db-badge-row--wrap">
+			<view class="db-badge-item">
+				<vp-badge text="8">
+					<view class="db-badge-box">
+						<vp-icon name="notification" :size="20" type="primary"></vp-icon>
+					</view>
+				</vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="99+">
+					<view class="db-badge-box">
+						<vp-icon name="message" :size="20" type="primary"></vp-icon>
+					</view>
+				</vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge dot type="success">
+					<view class="db-badge-box">
+						<vp-icon name="menu" :size="20" type="primary"></vp-icon>
+					</view>
+				</vp-badge>
+			</view>
+		</view>
+
+		<view class="db-badge-row db-badge-row--wrap">
+			<view class="db-badge-item">
+				<vp-badge text="3">
+					<vp-button type="primary" size="small">按钮</vp-button>
+				</vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge dot type="warning">
+					<vp-text text="文本示例"></vp-text>
+				</vp-badge>
+			</view>
+			<view class="db-badge-item">
+				<vp-badge text="新" type="success">
+					<vp-tag type="primary">标签</vp-tag>
+				</vp-badge>
+			</view>
+		</view>
+
+		<text class="db-badge-title">显隐 show</text>
+
+		<view class="db-badge-row">
+			<vp-switch v-model="showBadge" on-text="显" off-text="隐"></vp-switch>
+			<view class="db-badge-item db-badge-item--gap">
+				<vp-badge text="6" :show="showBadge"></vp-badge>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	const showBadge = ref<boolean>(true)
+</script>
+
+<style lang="scss">
+	.demo-badge {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-badge-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-badge-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 12px;
+	}
+
+	/* 包裹模式的徽标会溢出内容右上角，行内多留间距避免相互遮挡 */
+	.db-badge-row--wrap {
+		padding-top: 8px;
+	}
+
+	.db-badge-item {
+		flex-direction: row;
+		align-items: center;
+		margin-right: 20px;
+		margin-bottom: 8px;
+		/* 角标会溢出内容右上角，父级默认 overflow: hidden 会裁掉溢出部分 */
+		overflow: visible;
+	}
+
+	.db-badge-item--gap {
+		margin-left: 12px;
+		margin-right: 0;
+	}
+
+	.db-badge-box {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		background-color: #ecf5ff;
+	}
+</style>

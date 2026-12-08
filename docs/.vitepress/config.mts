@@ -57,6 +57,7 @@ export default defineConfig({
           items: [
             { text: 'Text 文本', link: '/components/text' },
             { text: 'Tag 标签', link: '/components/tag' },
+            { text: 'Badge 徽标', link: '/components/badge' },
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'Tree 树形视图', link: '/components/tree' }

@@ -73,6 +73,21 @@
 
 插槽：`default`，作用域 `text/type/plain/round/size`。
 
+## vp-badge
+
+徽标：数字 / 文字 / 圆点，数字超过 `max` 显示「max+」。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | string \| number | `''` | 内容；纯数字超过 `max` 时显示「max+」 |
+| `dot` | boolean | `false` | 圆点模式，忽略 `text` |
+| `max` | number | `99` | 数字上限，`0` 不限制 |
+| `show` | boolean | `true` | 是否显示 |
+| `type` | `primary \| success \| warning \| danger \| info` | `danger` | 配色 |
+| `customClass` | string | `''` | 徽标气泡样式类 |
+
+插槽：`default`，被标记内容；传入后徽标定位到内容右上角。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。
