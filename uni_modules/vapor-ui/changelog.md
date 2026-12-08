@@ -3,6 +3,8 @@
 - 新增 `utils/form-field.ts` 的 `retrack()`：原地改写登记项并保留登记位置，维持「登记顺序即模板书写顺序」的约定（多选组据此排输出数组、按钮形态据此判断紧邻分段）。
 - 修复 `tools/verify-request.mjs` 沿用 1.1.0 旧命名（`createVaporRequest` / `VaporRequestError` / `isVaporRequestError`）导致用例全部失败。
 - 新增 `tools/verify-form-group.mjs`：组通信机制（登记 / 注销 / 改写 / 分段判断 / 退订）回归测试。
+- 调整 `vp-form-item` 字号：label 默认 14px → 15px，必填星号 `*` 14px → 20px；两者行高保持 20px，不影响行距。
+- 字号统一改用主题档位：`$vp-size-font` 新增 `base: 14px`；`vp-card` 标题改为 15px、副标题改为 12px，`vp-tree` 辅助文字改为 12px，`vp-cell`、`vp-form-item` 改为引用档位（视觉不变）。
 ## 1.1.1 (2026-12-07)
 - **Breaking Change**: `utils/` 通用方法与类型去掉品牌前缀，采用语义化命名。
   - `vaporDate()` → `createDate()`，`VpDate` → `DateTime`

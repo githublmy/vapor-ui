@@ -94,9 +94,10 @@ $vp-divider-dark: #1f252d;
 /* ===================== 尺寸 Token =====================
    公用原子尺寸，各组件（button / tag 等）由此派生各自的尺寸 map，
    保证同名档位（medium 等）的字号 / 行高 / 内边距跨组件一致，改这里即可全局联动。
-   档位：mini / small / medium / large；无 mini 需求的组件可只取后三档。 */
+   档位：mini / small / base / medium / large；base 用于次要文字（如 cell 值、树节点），
+   无 mini 需求的组件可只取后几档。 */
 $vp-size-height: (mini: 25px, small: 30px, medium: 40px, large: 50px);
-$vp-size-font: (mini: 11px, small: 12px, medium: 15px, large: 18px);
+$vp-size-font: (mini: 11px, small: 12px, base: 14px, medium: 15px, large: 18px);
 $vp-size-line-height: (mini: 16px, small: 18px, medium: 22px, large: 26px);
 $vp-size-radius: (mini: 4px, small: 4px, medium: 5px, large: 6px);
 

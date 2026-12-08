@@ -94,7 +94,7 @@
 .vp-form-item__required {
 	margin-right: 4px;
 	flex-shrink: 0;
-	font-size: 14px;
+	font-size: 20px;
 	line-height: 20px;
 	color: var(--vp-form-item-required-color, #{$vp-color-danger-text});
 }
@@ -105,7 +105,7 @@
 }
 
 .vp-form-item__label-text {
-	font-size: 14px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 20px;
 	color: var(--vp-form-item-label-color, #{$vp-text-regular});
 }
@@ -123,7 +123,7 @@
 
 .vp-form-item__description {
 	margin-top: 2px;
-	font-size: 12px;
+	font-size: map-get($vp-size-font, small);
 	line-height: 18px;
 	color: var(--vp-form-item-description-color, #{$vp-text-secondary});
 }
@@ -182,7 +182,7 @@
 .vp-form-item__error-message {
 	width: 100%;
 	margin-top: 4px;
-	font-size: 12px;
+	font-size: map-get($vp-size-font, small);
 	line-height: 18px;
 	color: var(--vp-form-item-error-color, #{$vp-color-danger-text});
 }

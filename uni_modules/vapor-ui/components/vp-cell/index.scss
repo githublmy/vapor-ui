@@ -37,7 +37,7 @@
 }
 
 .vp-cell__title {
-	font-size: 15px;
+	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
 	color: var(--vp-cell-title-color, #{$vp-text-primary});
 }
@@ -48,13 +48,13 @@
 }
 
 .vp-cell__label {
-	font-size: 12px;
+	font-size: map-get($vp-size-font, small);
 	line-height: 18px;
 	color: var(--vp-cell-label-color, #{$vp-text-secondary});
 }
 
 .vp-cell__value {
-	font-size: 14px;
+	font-size: map-get($vp-size-font, base);
 	line-height: 22px;
 	color: var(--vp-cell-value-color, #{$vp-text-regular});
 	text-align: right;
