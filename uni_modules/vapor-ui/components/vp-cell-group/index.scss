@@ -1,0 +1,52 @@
+/**
+ * vp-cell-group 样式
+ * 说明：蒸汽模式仅支持 class 选择器，外边框以独立 class 表达。
+ * 中性配色统一来自 ../../theme.scss。
+ */
+@import '../../theme.scss';
+
+.vp-cell-group {
+	flex-direction: column;
+	background-color: var(--vp-cell-group-bg, #{$vp-bg});
+}
+
+.vp-cell-group__title {
+	flex-direction: row;
+	align-items: center;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 16px;
+	padding-bottom: 8px;
+}
+
+.vp-cell-group__title-text {
+	font-size: map-get($vp-size-font, medium);
+	line-height: 20px;
+	color: var(--vp-cell-group-title-color, #{$vp-text-secondary});
+}
+
+.vp-cell-group__body {
+	flex-direction: column;
+}
+
+/* 分组外边框：只画顶部分隔线，底部分隔线由最后一个 vp-cell 的 border 提供 */
+.vp-cell-group__body--border {
+	border-top-width: 0.5px;
+	border-top-style: solid;
+	border-top-color: var(--vp-cell-group-border-color, #{$vp-divider});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-cell-group {
+		background-color: var(--vp-cell-group-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-cell-group__title-text {
+		color: var(--vp-cell-group-title-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-cell-group__body--border {
+		border-top-color: var(--vp-cell-group-border-color-dark, #{$vp-divider-dark});
+	}
+}

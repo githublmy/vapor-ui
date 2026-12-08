@@ -1,0 +1,100 @@
+<template>
+	<view class="vp-cell-group" :class="props.customClass">
+		<view class="vp-cell-group__title" v-if="hasTitle">
+			<slot name="title" :title="props.title">
+				<text class="vp-cell-group__title-text" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
+			</slot>
+		</view>
+		<view class="vp-cell-group__body" :class="bodyClass">
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-cell-group 单元格组
+	 * @description 把多个 vp-cell 组织成一组列表，支持分组标题与外边框；
+	 * 组内单元格的底部分隔线由 vp-cell 的 border 属性提供
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+
+	type Props = {
+		/**
+		 * @description 分组标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 是否显示分组外边框（顶部分隔线；底部分隔线由最后一个 vp-cell 的 border 提供）
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 分组容器样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 分组标题样式类
+		 * @default ""
+		 */
+		customTitleClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		border: true,
+		customClass: '',
+		customTitleClass: ''
+	})
+
+	defineOptions({
+		name: 'VpCellGroup',
+		externalClasses: ['custom-class', 'custom-title-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，放置组内的 vp-cell
+		 */
+		default() : void
+		/**
+		 * @description 分组标题插槽，可完全自定义标题区域
+		 */
+		title(props : {
+			/**
+			 * @description 分组标题
+			 */
+			title : string
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasTitle = computed<boolean>(() : boolean => {
+		return slots['title'] != null || props.title != ''
+	})
+
+	const bodyClass = computed<string>(() : string => {
+		const classes : string[] = []
+		if (props.border) {
+			classes.push('vp-cell-group__body--border')
+		}
+		return joinClasses(classes)
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

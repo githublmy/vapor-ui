@@ -91,9 +91,11 @@
 事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
 插槽：`default`（作用域 `title/subtitle`）、`header`（`title/subtitle`）、`footer`（`title`）。
 
-## vp-cell
+## vp-cell / vp-cell-group
 
-单元格：标题 / 内容值 / 说明 / 箭头 / 点击态。
+单元格：标题 / 内容值 / 说明 / 箭头 / 点击态；`vp-cell-group` 负责分组标题与外边框。
+
+### vp-cell 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -102,12 +104,24 @@
 | `label` | string | `''` | 标题下方说明 |
 | `isLink` | boolean | `false` | 右侧箭头 |
 | `hover` | boolean | `false` | 可点击，派发 click |
+| `border` | boolean | `true` | 底部分隔线 |
 | `hoverStayTime` | number | `100` | 点击态保留毫秒 |
 | `customClass` | string | `''` | 根节点样式类 |
 | `customLeftClass` / `customRightClass` / `customTitleClass` / `customValueClass` / `customLabelClass` | string | `''` | 局部样式类 |
 
 事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
 插槽：`title`、`label`、`value`（各自带同名作用域 prop）。
+
+### vp-cell-group 属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `title` | string | `''` | 分组标题 |
+| `border` | boolean | `true` | 分组顶部外边框 |
+| `customClass` | string | `''` | 分组容器样式类 |
+| `customTitleClass` | string | `''` | 分组标题样式类 |
+
+插槽：`default`（组内单元格）、`title`（作用域 `title`）。
 
 ## vp-input
 

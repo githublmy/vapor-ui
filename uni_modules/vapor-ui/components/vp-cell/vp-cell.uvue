@@ -6,27 +6,30 @@
 		:hover-stay-time="props.hoverStayTime"
 		@click="onClick"
 	>
-		<view class="vp-cell__left" :class="props.customLeftClass">
-			<view class="vp-cell__title-area">
-				<slot name="title" :title="props.title">
-					<text class="vp-cell__title" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
-				</slot>
+		<view class="vp-cell__body">
+			<view class="vp-cell__left" :class="props.customLeftClass">
+				<view class="vp-cell__title-area">
+					<slot name="title" :title="props.title">
+						<text class="vp-cell__title" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
+					</slot>
+				</view>
+				<view class="vp-cell__label-area" v-if="props.label != '' || slots['label'] != null">
+					<slot name="label" :label="props.label">
+						<text class="vp-cell__label" :class="props.customLabelClass">{{ props.label }}</text>
+					</slot>
+				</view>
 			</view>
-			<view class="vp-cell__label-area" v-if="props.label != '' || slots['label'] != null">
-				<slot name="label" :label="props.label">
-					<text class="vp-cell__label" :class="props.customLabelClass">{{ props.label }}</text>
-				</slot>
-			</view>
-		</view>
 
-		<view class="vp-cell__right" :class="props.customRightClass">
-			<slot name="value" :value="props.value">
-				<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
-			</slot>
-			<view class="vp-cell__arrow" v-if="props.isLink">
-				<vp-icon name="arrowright" :size="18" type="info" />
+			<view class="vp-cell__right" :class="props.customRightClass">
+				<slot name="value" :value="props.value">
+					<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
+				</slot>
+				<view class="vp-cell__arrow" v-if="props.isLink">
+					<vp-icon name="arrowright" :size="18" type="info" />
+				</view>
 			</view>
 		</view>
+		<view class="vp-cell__divider" v-if="props.border"></view>
 	</view>
 </template>
 
@@ -74,6 +77,11 @@
 		 */
 		hover? : boolean
 		/**
+		 * @description 是否显示底部分隔线（放在 vp-cell-group 内时用于分隔相邻单元格）
+		 * @default true
+		 */
+		border? : boolean
+		/**
 		 * @description 单元格根节点样式类
 		 * @default ""
 		 */
@@ -116,6 +124,7 @@
 		label: '',
 		isLink: false,
 		hover: false,
+		border: true,
 		customClass: '',
 		customLeftClass: '',
 		customRightClass: '',

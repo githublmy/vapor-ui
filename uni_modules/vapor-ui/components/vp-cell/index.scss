@@ -6,13 +6,23 @@
 @import '../../theme.scss';
 
 .vp-cell {
+	flex-direction: column;
+	background-color: var(--vp-cell-bg, #{$vp-bg});
+}
+
+.vp-cell__body {
 	flex-direction: row;
 	align-items: center;
-	background-color: var(--vp-cell-bg, #{$vp-bg});
 	padding-left: 16px;
 	padding-right: 16px;
 	padding-top: 12px;
 	padding-bottom: 12px;
+}
+
+/* 底部分隔线：放在 vp-cell-group 内时分隔相邻单元格 */
+.vp-cell__divider {
+	height: 0.5px;
+	background-color: var(--vp-cell-divider-color, #{$vp-divider});
 }
 
 .vp-cell--hover {
@@ -74,6 +84,10 @@
 
 	.vp-cell--hover {
 		background-color: var(--vp-cell-hover-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-cell__divider {
+		background-color: var(--vp-cell-divider-color-dark, #{$vp-divider-dark});
 	}
 
 	.vp-cell__title {
