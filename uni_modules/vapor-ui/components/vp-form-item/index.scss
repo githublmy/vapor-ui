@@ -93,6 +93,8 @@
 
 .vp-form-item__required {
 	margin-right: 4px;
+	/* 星号墨迹天然偏上，20px 时与 15px 标签文字视觉中心差约 4px，下移对齐 */
+	margin-top: 4px;
 	flex-shrink: 0;
 	font-size: 20px;
 	line-height: 20px;
