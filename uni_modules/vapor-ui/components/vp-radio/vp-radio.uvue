@@ -147,6 +147,35 @@
 		group.track(props.value, props.type)
 	}
 
+	/**
+	 * 值变化时改写登记项
+	 *
+	 * 不改写的话登记表里仍是旧值：旧值会永远命中 hasValue、新值永远不命中，
+	 * 卸载时按新值 untrack 还会漏掉旧登记项，登记表随列表增删无限增长。
+	 * 用 retrack 而不是「先 untrack 再 track」：后者把该项挪到登记表末尾，
+	 * 破坏「登记顺序即模板书写顺序」的约定（多选组据此排输出数组，
+	 * 按钮形态据此判断紧邻分段的首末位置）。
+	 */
+	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
+		if (group == null) {
+			return
+		}
+		group.retrack(newValue as FieldValue, oldValue as FieldValue, props.type)
+	})
+
+	/**
+	 * 形态变化时更新登记项的显式 type
+	 *
+	 * type 决定该项是否按按钮分段渲染：组内混合形态时首末段判断依赖它，
+	 * 不更新的话该项会按旧形态参与分段切分。
+	 */
+	watch(() : any => props.type, (newType : any) : void => {
+		if (group == null) {
+			return
+		}
+		group.retrack(props.value, props.value, newType as string)
+	})
+
 	/** 组内登记变化的版本号：单项增删时递增，驱动首末段重算 */
 	const groupVersion = ref<number>(0)
 	/** 登记变化回调的退订函数，卸载时调用，避免回调在组内越积越多 */

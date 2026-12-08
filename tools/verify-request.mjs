@@ -255,7 +255,7 @@ test('mergeConfig：transform 数组做拷贝，实例之间不共享', function
 // ============ 完整请求链路 ============
 
 test('POST：对象体转 JSON 字符串、method 大写、响应结构完整', async function() {
-	const http = req.createVaporRequest({ baseURL: 'https://a.test' })
+	const http = req.createRequest({ baseURL: 'https://a.test' })
 	const promise = http.post('/api/echo', { a: 1 })
 	await tick()
 
@@ -276,7 +276,7 @@ test('POST：对象体转 JSON 字符串、method 大写、响应结构完整', 
 })
 
 test('GET：params 拼到 URL，data 不参与', async function() {
-	const http = req.createVaporRequest({ baseURL: 'https://a.test' })
+	const http = req.createRequest({ baseURL: 'https://a.test' })
 	const promise = http.get('/api/users', { params: { page: 2 } })
 	await tick()
 	assert.eq(captured.url, 'https://a.test/api/users?page=2', 'URL 不对')
@@ -285,8 +285,8 @@ test('GET：params 拼到 URL，data 不参与', async function() {
 	await promise
 })
 
-test('非 2xx：reject 成 VaporRequestError 并带 response', async function() {
-	const http = req.createVaporRequest()
+test('非 2xx：reject 成 RequestError 并带 response', async function() {
+	const http = req.createRequest()
 	const promise = http.get('/api/missing')
 	await tick()
 	respond('{"msg":"no"}', 404)
@@ -298,7 +298,7 @@ test('非 2xx：reject 成 VaporRequestError 并带 response', async function() 
 		error = e
 	}
 	assert.ok(error != null, '404 应该 reject')
-	assert.ok(req.isVaporRequestError(error), '错误类型不对')
+	assert.ok(req.isRequestError(error), '错误类型不对')
 	assert.eq(error.code, 'HTTP_STATUS_404', 'code 不对')
 	assert.eq(error.status, 404, 'status 不对')
 	assert.eq(error.response.statusText, 'Not Found', 'statusText 不对')
@@ -306,7 +306,7 @@ test('非 2xx：reject 成 VaporRequestError 并带 response', async function() 
 })
 
 test('validateStatus: null 表示不校验状态码', async function() {
-	const http = req.createVaporRequest({ validateStatus: null })
+	const http = req.createRequest({ validateStatus: null })
 	const promise = http.get('/api/missing')
 	await tick()
 	respond('oops', 500)
@@ -315,7 +315,7 @@ test('validateStatus: null 表示不校验状态码', async function() {
 })
 
 test('网络错误：错误码映射成中文文案', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.get('/api/x')
 	await tick()
 	captured.fail({ errCode: 600003, errMsg: 'network interrupted error' })
@@ -330,7 +330,7 @@ test('网络错误：错误码映射成中文文案', async function() {
 })
 
 test('网络错误：未收录的 errCode 回退 errMsg', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.get('/api/x')
 	await tick()
 	captured.fail({ errCode: 1234, errMsg: 'boom' })
@@ -345,7 +345,7 @@ test('网络错误：未收录的 errCode 回退 errMsg', async function() {
 })
 
 test('拦截器：请求后加先执行，响应先加先执行', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const order = []
 	http.interceptors.request.use(function(config) {
 		order.push('req-1')
@@ -372,7 +372,7 @@ test('拦截器：请求后加先执行，响应先加先执行', async function
 })
 
 test('拦截器：可以补出 url，INVALID_URL 也能流过 rejected 分支', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	http.interceptors.request.use(function(config) {
 		config.url = '/filled'
 		return config
@@ -383,7 +383,7 @@ test('拦截器：可以补出 url，INVALID_URL 也能流过 rejected 分支', 
 	respond('{}')
 	await promise
 
-	const http2 = req.createVaporRequest({ transformRequest: null })
+	const http2 = req.createRequest({ transformRequest: null })
 	let rejected = 0
 	http2.interceptors.response.use(function(res) {
 		return res
@@ -404,7 +404,7 @@ test('拦截器：可以补出 url，INVALID_URL 也能流过 rejected 分支', 
 // ============ 中断 ============
 
 test('abort()：立即 reject，只 abort 原生 Task 一次', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.get('/api/slow')
 	await tick()
 	const task = promise.getTask()
@@ -427,7 +427,7 @@ test('abort()：立即 reject，只 abort 原生 Task 一次', async function() 
 })
 
 test('中断令牌：已中断的令牌不发起请求，但错误仍过响应拦截器', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	let rejected = 0
 	http.interceptors.response.use(function(res) {
 		return res
@@ -468,7 +468,7 @@ test('中断令牌：一次令牌复用到多个请求，结算后自动解绑',
 		}
 	}
 
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const first = http.get('/api/1', { abortToken: token })
 	await tick()
 	respond('{}')
@@ -485,7 +485,7 @@ test('中断令牌：一次令牌复用到多个请求，结算后自动解绑',
 // ============ 护栏告警 ============
 
 test('method：任意大小写可用，TRACE 回退 GET 并告警', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.request({ url: '/api/x', method: 'PoSt' })
 	await tick()
 	assert.eq(captured.method, 'POST', '大小写归一失败')
@@ -501,7 +501,7 @@ test('method：任意大小写可用，TRACE 回退 GET 并告警', async functi
 })
 
 test('GET 带 data 会告警', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.request({ url: '/api/x', method: 'get', data: { a: 1 } })
 	await tick()
 	assert.ok(hasLog(logs.warn, '不应携带 data'), '没有提示改用 params')
@@ -510,7 +510,7 @@ test('GET 带 data 会告警', async function() {
 })
 
 test('enableChunked：未设 responseType 时告警，设了就不告警', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const bad = http.request({
 		url: '/api/stream',
 		method: 'post',
@@ -543,7 +543,7 @@ test('enableChunked：未设 responseType 时告警，设了就不告警', async
 })
 
 test('getTask 生命周期：发起前 null → 请求中 Task → 结束后 null', async function() {
-	const http = req.createVaporRequest()
+	const http = req.createRequest()
 	const promise = http.get('/api/x')
 	assert.eq(promise.getTask(), null, '发起前应为 null')
 	await tick()
@@ -554,7 +554,7 @@ test('getTask 生命周期：发起前 null → 请求中 Task → 结束后 nul
 })
 
 test('header 别名：合并进 headers，同层以 headers 为准并提示一次', async function() {
-	const http = req.createVaporRequest({ baseURL: 'https://a.test' })
+	const http = req.createRequest({ baseURL: 'https://a.test' })
 	const promise = http.post('/api/x', { a: 1 }, {
 		header: { 'X-Alias': 'yes', 'X-Dup': 'alias' },
 		headers: { 'X-Dup': 'real' }
@@ -568,7 +568,7 @@ test('header 别名：合并进 headers，同层以 headers 为准并提示一�
 })
 
 test('header 别名：create 默认配置同样生效，且不再重复提示', async function() {
-	const http = req.createVaporRequest({ baseURL: 'https://a.test', header: { 'X-Init': 'init' } })
+	const http = req.createRequest({ baseURL: 'https://a.test', header: { 'X-Init': 'init' } })
 	const promise = http.get('/api/x')
 	await tick()
 	assert.eq(captured.header['X-Init'], 'init', 'create 默认配置里的别名没生效')
@@ -578,7 +578,7 @@ test('header 别名：create 默认配置同样生效，且不再重复提示', 
 })
 
 test('Content-Type 回写：response.config / error.config 都能看到真正发出的头', async function() {
-	const http = req.createVaporRequest({ baseURL: 'https://a.test' })
+	const http = req.createRequest({ baseURL: 'https://a.test' })
 
 	const okPromise = http.post('/api/x', { a: 1 })
 	await tick()
@@ -600,7 +600,7 @@ test('Content-Type 回写：response.config / error.config 都能看到真正发
 	assert.eq(error.config.headers['Content-Type'], 'application/json;charset=utf-8', 'error.config.headers 缺 Content-Type')
 
 	// 自定义 transform 补的头同样要回写
-	const custom = req.createVaporRequest({
+	const custom = req.createRequest({
 		baseURL: 'https://a.test',
 		transformRequest: [function(data, headers) {
 			headers['X-Trace'] = 'on'

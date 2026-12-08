@@ -60,6 +60,21 @@ export type FormGroupContext = {
 	 */
 	track(value : FieldValue, explicitType? : string) : number
 	/**
+	 * 改写已登记单项的值与显式形态，保留原有登记位置。
+	 *
+	 * 单项的 value / type 在运行时变化时调用：不改写的话登记表里仍是旧值，
+	 * 旧值会永远命中 hasValue、新值永远不命中，卸载时按新值 untrack 还会漏掉旧登记项。
+	 *
+	 * 与「先 untrack 再 track」的区别：后者会把该项挪到登记表末尾，
+	 * 破坏登记顺序即模板书写顺序的约定——多选组据此把输出数组排成模板顺序，
+	 * 按钮形态的单选项据此判断紧邻分段的首末位置。
+	 *
+	 * @param value 单项的新值
+	 * @param oldValue 单项的旧值
+	 * @param explicitType 单项显式设置的形态，空串表示跟随组
+	 */
+	retrack(value : FieldValue, oldValue : FieldValue, explicitType? : string) : void
+	/**
 	 * 注销单项：组件卸载时调用。
 	 * 不注销会让登记表随列表增删无限增长，并把末段判断停在已卸载的项上。
 	 */
@@ -222,6 +237,25 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 				return
 			}
 			entries.splice(index, 1)
+			notifyCount()
+		},
+		retrack(value : FieldValue, oldValue : FieldValue, explicitType : string = '') : void {
+			const oldIndex = indexOfValue(oldValue)
+			if (oldIndex == -1) {
+				// 旧值不在登记表里（首次登记失败等异常场景）：退化成新增
+				const newIndex = indexOfValue(value)
+				if (newIndex != -1) {
+					entries[newIndex].explicitType = explicitType
+				} else {
+					entries.push({ value : value, explicitType : explicitType })
+				}
+				notifyCount()
+				return
+			}
+			// 原地改写，保留登记位置：登记顺序即模板书写顺序，不能因为值变化就挪到末尾。
+			// 登记表与单项保持一一对应，untrack 才能按值准确注销对应项。
+			entries[oldIndex].value = value
+			entries[oldIndex].explicitType = explicitType
 			notifyCount()
 		},
 		hasSegmentBefore(value : FieldValue) : boolean {

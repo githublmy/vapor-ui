@@ -130,6 +130,21 @@
 		group.track(props.value)
 	}
 
+	/**
+	 * 值变化时改写登记项
+	 *
+	 * 不改写的话登记表里仍是旧值：旧值会永远命中 hasValue、新值永远不命中，
+	 * 卸载时按新值 untrack 还会漏掉旧登记项，登记表随列表增删无限增长。
+	 * 用 retrack 而不是「先 untrack 再 track」：后者把该项挪到登记表末尾，
+	 * 破坏「登记顺序即模板书写顺序」的约定（组据此把输出数组排成模板顺序）。
+	 */
+	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
+		if (group == null) {
+			return
+		}
+		group.retrack(newValue as FieldValue, oldValue as FieldValue)
+	})
+
 	const hasDefaultSlot = computed<boolean>(() => {
 		return slots['default'] != null
 	})
