@@ -2558,10 +2558,10 @@ class C {
     - 除非长度单位需要根据父容器大小而变化才使用百分比单位。 其他场景不使用rpx单位。
 
     ## at-rules
-    - 仅支持`@font-face`、`@import`，不使用其他at-rules。
+    - 支持`@font-face`、`@import`、`@keyframes`；`@media` 在 App 蒸汽模式仅支持`prefers-color-scheme`。
     - 如需使用`@media` 适配不同屏幕，改用 uts 代码实现，先通过API `uni.getWindowInfo`获取屏幕宽度，再通过代码进行适配。
     - 如需使用`@media` 适配暗黑模式，改用 uts 代码 和 css变量 实现。
-    - 如需使用`@keyframes`，改为通过UniElement对象的animate方法实现相同逻辑。
+    - `@keyframes` 可直接使用：Web 4.0+，App 蒸汽模式三端（Android / iOS / HarmonyOS）均自 5.31 起支持；仅旧版本用UniElement对象的animate方法兜底。
 
     ## css function
     - 仅支持 url()、rgb()、rgba()、var()、env()，不使用其他css方法。

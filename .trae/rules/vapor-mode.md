@@ -17,7 +17,9 @@
 - 层级关系用 BEM 类名表达：`.parent__child`，不要写 `.parent .child`。
 - scss 为编译时方案，可正常使用；样式统一 scss，写在页面/组件内，非必要不新增全局样式。
 - 样式隔离仅支持 2.0：组件默认 `isolated`，外部同名 class 不生效；需要被外部影响时在 `defineOptions` 中设置 `styleIsolation` 为 `app` 或 `app-and-page`。
-- 保持既有 ucss 约束：仅 flex 与绝对定位；文字样式只写在 `text`/`button`；`z-index` 仅同级生效；长度仅 px/rpx/%；不用 `@media`、`@keyframes`、伪类与伪元素。
+- 保持既有 ucss 约束：仅 flex 与绝对定位；文字样式只写在 `text`/`button`；`z-index` 仅同级生效；长度仅 px/rpx/%；不用伪类与伪元素。
+- `@keyframes` 可直接使用：Web 4.0+，App 蒸汽模式 Android / iOS / HarmonyOS 均自 5.31 起支持。
+- `@media` 在 App 蒸汽模式仅支持 `prefers-color-scheme`（5.25+），尺寸适配仍用 `uni.getWindowInfo`。
 
 ## 组件
 - 不支持 UTS 兼容模式组件，只支持标准模式组件（native-view 方式）。

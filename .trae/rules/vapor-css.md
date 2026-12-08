@@ -29,7 +29,7 @@
 
 ## At-rules 与函数
 - `@font-face`：支持，但只认 `font-family` 和 `src`，字体样式写到具体 text 上。
-- `@keyframes`：官方 5.31+ 支持；本项目约定改用 `UniElement.animate`，不写 `@keyframes`。
+- `@keyframes`：支持。Web 4.0+；App 蒸汽模式 Android / iOS / HarmonyOS 均自 5.31 起支持，可直接使用。旧版本或不支持场景再用 `UniElement.animate` 兜底。
 - `@media`：App 仅支持 `prefers-color-scheme`（5.25+）；尺寸适配用 `uni.getWindowInfo` 或 `<match-media>`。
 - `@supports` 不支持。
 - 函数仅用 `url()`、`rgb()`、`rgba()`、`var()`、`env()`；`calc()` 文档存在但项目约定不使用。
