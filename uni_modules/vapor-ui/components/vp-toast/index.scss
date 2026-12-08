@@ -1,0 +1,123 @@
+/**
+ * vp-toast 样式
+ * 说明：蒸汽模式仅支持 class 选择器，定位/配色/动画全部通过独立 class 组合。
+ * 定位容器只占自身高度（固定 + 水平居中），避免整屏遮挡页面交互。
+ * 配色取自 ../../theme.scss：浅色模式深底白字，深色模式浅底深字。
+ */
+@import '../../theme.scss';
+
+.vp-toast {
+	position: fixed;
+	left: 0;
+	right: 0;
+	z-index: 9999;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-left: 24px;
+	padding-right: 24px;
+}
+
+/* 位置：顶部 / 居中 / 底部 */
+.vp-toast--top {
+	top: 12%;
+}
+
+.vp-toast--center {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.vp-toast--bottom {
+	bottom: 12%;
+}
+
+.vp-toast__body {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 14px;
+	padding-right: 14px;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	border-radius: 6px;
+	background-color: var(--vp-toast-bg, rgba(0, 0, 0, 0.76));
+}
+
+.vp-toast__icon {
+	margin-right: 6px;
+	/* 图标字形在自身 text 内偏下，用下边距把它在行内上提，与 20px 行高文字视觉居中 */
+	margin-bottom: 2px;
+}
+
+.vp-toast__text {
+	flex-shrink: 1;
+	/* App 端 max-width 只支持 px，这里限制单行最长宽度，超出自动换行 */
+	max-width: 240px;
+	font-size: map-get($vp-size-font, base);
+	line-height: 20px;
+	color: var(--vp-toast-text-color, #ffffff);
+}
+
+/* 淡出：由 toastLeaving 切换该 class 触发 */
+.vp-toast__body--leaving {
+	animation: vp-toast-out 150ms ease-in forwards;
+}
+
+/*
+ * 语义类型：使用对应主题色作为背景（浅色模式品牌色，深色模式亮色档），
+ * 文字与图标沿用 on-bg 前景色（浅色模式白、深色模式深底文字）。
+ * none 不挂类型 class，保持上面的深色半透明默认背景。
+ */
+$vp-toast-type-colors: (
+	success: ($vp-color-success, $vp-color-success-dark),
+	error: ($vp-color-danger, $vp-color-danger-dark),
+	warning: ($vp-color-warning, $vp-color-warning-dark),
+	info: ($vp-color-info, $vp-color-info-dark)
+);
+
+@each $type, $cfg in $vp-toast-type-colors {
+	.vp-toast__body--#{$type} {
+		background-color: var(--vp-toast-#{$type}-bg, #{nth($cfg, 1)});
+	}
+}
+
+/* 深色模式：深底换成浅底，文字/图标随 on-bg 规则反转 */
+@media (prefers-color-scheme: dark) {
+	.vp-toast__body {
+		background-color: var(--vp-toast-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-toast__text {
+		color: var(--vp-toast-text-color-dark, #{$vp-text-primary-dark});
+	}
+
+	/* 语义色背景在深色模式是亮色，文字需反转为深色 */
+	@each $type, $cfg in $vp-toast-type-colors {
+		.vp-toast__body--#{$type} {
+			background-color: var(--vp-toast-#{$type}-bg-dark, #{nth($cfg, 2)});
+		}
+
+		.vp-toast__text--#{$type} {
+			color: var(--vp-toast-text-on-color-dark, #{$vp-bg-dark});
+		}
+	}
+}
+
+/*
+ * 只保留淡出动画，不做入场动画：
+ * 元素首次挂载时 animation 会在首帧之后才生效，
+ * 先渲染一帧完整样式再从头播放，视觉上就是「闪两次」。
+ */
+@keyframes vp-toast-out {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}

@@ -14,13 +14,13 @@
  */
 
 /* ===================== 功能色（品牌色）=====================
-   实心按钮白字对比度 primary 3.98 / success 2.44 / warning 2.14 / danger 3.73 / info 3.08，
-   success / warning 低于 3:1（详见 readme 的「对比度」一节）。 */
+   实心按钮白字对比度 primary 3.98 / success 3.69 / warning 3.07 / danger 4.64 / info 3.08，
+   均达到 3:1（详见 readme 的「对比度」一节）。 */
 $vp-color-primary: #2979ff;
-$vp-color-success: #19be6b;
-$vp-color-warning: #ff9900;
-$vp-color-danger: #fa3534;
-$vp-color-error: #fa3534;
+$vp-color-success: #0f9950;
+$vp-color-warning: #cf8200;
+$vp-color-danger: #d93633;
+$vp-color-error: #d93633;
 $vp-color-info: #909399;
 
 /* ===================== 功能色浅色底 =====================
@@ -34,17 +34,17 @@ $vp-color-info-light: #f4f4f5;
 /* ===================== 功能色按下态 =====================
    实心按钮按下时的底色。 */
 $vp-color-primary-active: #2b85e4;
-$vp-color-success-active: #18b566;
-$vp-color-warning-active: #f29100;
-$vp-color-danger-active: #dd6161;
+$vp-color-success-active: #0d8847;
+$vp-color-warning-active: #b87200;
+$vp-color-danger-active: #c22d2b;
 $vp-color-info-active: #82848a;
 
 /* ===================== 功能色禁用态 =====================
    朴素标签的描边色。 */
 $vp-color-primary-disabled: #a0cfff;
-$vp-color-success-disabled: #71d5a1;
-$vp-color-warning-disabled: #fcbd71;
-$vp-color-danger-disabled: #fab6b6;
+$vp-color-success-disabled: #67c295;
+$vp-color-warning-disabled: #e9b96b;
+$vp-color-danger-disabled: #eba8a7;
 $vp-color-info-disabled: #c8c9cc;
 
 /* ===================== 功能色文字色 =====================

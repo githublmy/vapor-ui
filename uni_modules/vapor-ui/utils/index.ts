@@ -21,6 +21,8 @@ export { createId } from './id'
 export type { IdCase } from './id'
 export { createPersistedState } from './persist'
 export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin, PersistPluginContext } from './persist'
+export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION } from './toast'
+export type { ToastType, ToastPosition, ToastOptions } from './toast'
 
 // 请求模块：实现、类型与校验集中在 ./request 目录
 export {

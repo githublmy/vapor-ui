@@ -1,3 +1,11 @@
+## 1.2.1 (2026-12-08)
+- `vp-toast` 新增 `icon` 参数：可传入 `vp-icon` 的图标名，优先级高于 `type` 默认图标；名称不存在时不显示图标。新增 `iconSize` 参数控制图标尺寸（默认 18）。
+- 主题：品牌色 success `#19be6b` → `#0f9950`、warning `#ff9900` → `#cf8200`、danger / error `#fa3534` → `#d93633`，实心底色更沉稳不刺眼，白字对比度分别提升到 3.69:1 / 3.07:1 / 4.64:1；同步调整对应的按下态与禁用态色值，对比度检查脚本取消全部例外登记。
+## 1.2.0 (2026-12-08)
+- 新增 `vp-toast` 轻提示：页面根节点放置一次作为渲染宿主，配合 `utils/toast.ts` 的 `toast` API 使用；支持 `none` / `success` / `error` / `warning` / `info` 五种类型图标、`top` / `center` / `bottom` 三个位置、自定义时长与手动关闭。
+- 新增 `utils/toast.ts`：`toast` / `showToast` / `hideToast` / `TOAST_DEFAULT_DURATION` 及 `ToastType` / `ToastPosition` / `ToastOptions` 类型，状态为模块级 `ref` 单例，多页面共享。
+- 淡出使用 `@keyframes`（蒸汽模式三端 5.31+ 支持），定位容器只占提示自身高度，不遮挡页面交互；入场不做动画，避免首次挂载时动画在首帧后重放造成闪烁。
+- `vp-toast` 传入 `type` 时背景改用对应主题色，默认不传类型保持深色半透明底；图标与文字按 20px 行高做视觉居中对齐。
 ## 1.1.5 (2026-12-08)
 - 新增 `vp-cell-group` 单元格组：支持分组标题、顶部外边框、自定义标题插槽与自定义样式类。
 - `vp-cell` 新增 `border` 属性（默认 `true`）：底部渲染分隔线，放入分组后分隔相邻单元格；独立使用时传 `:border="false"` 关闭。

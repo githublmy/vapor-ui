@@ -176,3 +176,7 @@ JS 版把泛型与类型标注去掉即可，其余写法相同；`isAbortError`
 | 以为 `create()` 继承拦截器 | 需在新实例上重新注册 |
 | 用 `throw new RequestError(...)` | `return Promise.reject(error)` |
 | 开启了 `enableChunked` 但没设 `responseType` | 同时设 `responseType: 'arraybuffer'`，否则最终响应体按 `dataType` 解析会失败 |
+
+## 统一错误提示（推荐）
+
+业务层封装时，在响应拦截器的 rejected 分支统一调用 `toast.show({ message, type: 'error' })`，调用方只处理业务逻辑；`isAbortError(error)` 为真时跳过提示，避免主动中断打扰用户。需要静默的接口在封装函数第二参数上传 `silent`，拦截器里无法区分时可改用 `error.config` 上的自定义标记。页面根节点需放置 `<vp-toast />`。

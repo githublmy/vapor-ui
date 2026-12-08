@@ -30,14 +30,14 @@
 
 ## 组件清单
 
-共 15 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-card`、`vp-cell`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
+共 16 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-card`、`vp-cell`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
 
 各组件的属性、事件、插槽与主题变量速查见在线文档。
 
 ## 工具方法
 
 ```ts
-import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, debounce, throttle, createId, createPersistedState, toast } from '@/uni_modules/vapor-ui/utils'
 ```
 
 | 方法 | 说明 |
@@ -47,6 +47,7 @@ import { createDate, debounce, throttle, createId, createPersistedState } from '
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
 | `request` / `createRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
+| `toast` | 全局轻提示：`toast.show('已保存')` / `toast.show({ message, type, position, duration, icon, iconSize })`，页面根节点需放置 `<vp-toast />` 作为渲染宿主 |
 
 ### 网络请求
 

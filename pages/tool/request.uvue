@@ -97,6 +97,9 @@
 				</view>
 			</view>
 		</view>
+
+		<!-- 请求错误全局提示的渲染宿主 -->
+		<vp-toast />
 	</view>
 </template>
 

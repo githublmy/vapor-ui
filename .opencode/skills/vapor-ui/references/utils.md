@@ -127,3 +127,29 @@ defineStore('user', () => {
 ```
 
 未声明 `persist` 的 store 不处理；只持久化 `ref` state，computed / methods 不会写入；数据走 JSON，`Date` 等值不能原样恢复。key 优先级：`persist.key` > `persist.prefix` > 全局 `prefix`，默认 `${prefix}_${store.$id}`。
+
+## toast 全局轻提示
+
+```ts
+import { toast, showToast, hideToast } from '@/uni_modules/vapor-ui/utils'
+
+toast.show('已保存')
+toast.show({ message: '库存不足', type: 'warning', position: 'top' })
+showToast({ message: '已加入收藏', icon: 'heart', iconSize: 24 })
+hideToast()
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `message` | `string` | — | 提示文字 |
+| `type` | `'none' \| 'success' \| 'error' \| 'warning' \| 'info'` | `'none'` | 决定图标与背景主题色；`none` 为深色半透明底 + 白字 |
+| `position` | `'top' \| 'center' \| 'bottom'` | `'center'` | 距页面边缘 12% |
+| `duration` | `number` | `1500` | 毫秒，`≤0` 不自动关闭 |
+| `icon` | `string` | `''` | `vp-icon` 的 `name`，优先级高于 `type` 默认图标；名称不存在时不显示图标 |
+| `iconSize` | `number \| string` | `18` | 图标尺寸，规则同 `vp-icon` 的 `size` |
+
+要点：
+
+- 状态是模块级 `ref` 单例，任何 `.ts`（含请求封装）都能直接调用，不需要组件实例；但页面必须放置 `<vp-toast />` 才会渲染。
+- 同一时刻只保留一条，重复调用会覆盖并重新计时。
+- 导入路径统一用 `@/uni_modules/vapor-ui/utils`，避免出现多份模块实例导致单例分裂。

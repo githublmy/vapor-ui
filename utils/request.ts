@@ -17,7 +17,7 @@
  *   code = 0 成功，data 为业务数据；code != 0 失败，message 为错误文案。
  */
 
-import { createId, createRequest, RequestError } from '../uni_modules/vapor-ui/utils';
+import { createId, createRequest, RequestError, toast, isAbortError, isRequestError, getRequestErrorText } from '../uni_modules/vapor-ui/utils';
 import type { HttpClient, RequestConfig, HttpResponse } from '../uni_modules/vapor-ui/utils';
 
 /** 后端统一响应包 */
@@ -93,6 +93,28 @@ http.interceptors.request.use(function (config: RequestConfig) {
 	return config;
 });
 
+/**
+ * 统一错误提示：请求层兜底，避免每个调用方都写一遍 toast
+ * - 主动取消（abort）不提示
+ * - 优先用已收录错误码的文案，其次用错误自带文案（业务错误即后端 message）
+ */
+function showRequestErrorTip(error: any): void {
+	if (isAbortError(error)) {
+		return;
+	}
+	let message = '网络异常，请稍后重试';
+	if (isRequestError(error)) {
+		const err = error as RequestError;
+		const text = getRequestErrorText(err.code);
+		if (text != '') {
+			message = text;
+		} else if (err.message != '') {
+			message = err.message;
+		}
+	}
+	toast.show({ message: message, type: 'error' });
+}
+
 // ============ 全局响应拦截器 ============
 // 错误统一用 Promise.reject 返回：拦截器返回值会进下一个 then，reject 与 throw 等价，
 // 且在 uni-app x 里以值的形式传递错误对象，比 throw 自定义对象更稳
@@ -103,12 +125,15 @@ http.interceptors.response.use(
 		const body = response.data as ApiResult | null;
 		if (body != null && typeof body == 'object' && 'code' in body && body.code != 0) {
 			console.error('[response interceptor] 业务错误', body);
-			return Promise.reject(new RequestError(body.message, response.config, response, 'BUSINESS_' + body.code));
+			const businessError = new RequestError(body.message, response.config, response, 'BUSINESS_' + body.code);
+			showRequestErrorTip(businessError);
+			return Promise.reject(businessError);
 		}
 		return response;
 	},
 	function (error: any) {
 		console.error('[error interceptor]', error);
+		showRequestErrorTip(error);
 		return Promise.reject(error);
 	}
 );

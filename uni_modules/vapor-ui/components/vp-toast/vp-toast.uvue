@@ -1,0 +1,91 @@
+<template>
+	<view class="vp-toast" :class="positionClass" v-if="visible">
+		<view class="vp-toast__body" :class="bodyClass">
+			<view class="vp-toast__icon" v-if="iconName != ''">
+				<vp-icon :name="iconName" :size="iconSize" on-bg />
+			</view>
+			<text class="vp-toast__text" :class="textClass">{{ message }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-toast 轻提示
+	 * @description 全局轻提示的渲染宿主，配合 utils/toast.ts 的 toast API 使用；
+	 * 在页面根节点末尾放置一次即可，多个页面可同时挂载并共享同一份状态
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import {
+		toastVisible,
+		toastLeaving,
+		toastMessage,
+		toastType,
+		toastPosition,
+		toastIcon,
+		toastIconSize
+	} from '../../utils/toast'
+	import { iconGlyphs } from '../vp-icon/icons'
+
+	defineOptions({
+		name: 'VpToast'
+	})
+
+	// 模块级 ref 直接在模板里使用时依赖编译器解包行为，
+	// 这里统一包成组件内 computed，保证各平台表现一致
+	const visible = computed<boolean>(() : boolean => toastVisible.value)
+	const message = computed<string>(() : string => toastMessage.value)
+	const positionClass = computed<string>(() : string => `vp-toast--${toastPosition.value}`)
+
+	/** 语义类型挂对应主题色背景 class；none 保持默认深色半透明底 */
+	const bodyClass = computed<string>(() : string => {
+		const classes : string[] = []
+		if (toastType.value != 'none') {
+			classes.push(`vp-toast__body--${toastType.value}`)
+		}
+		if (toastLeaving.value) {
+			classes.push('vp-toast__body--leaving')
+		}
+		return classes.join(' ')
+	})
+
+	const textClass = computed<string>(() : string => {
+		return toastType.value == 'none' ? '' : `vp-toast__text--${toastType.value}`
+	})
+
+	/** 图标尺寸：规则同 vp-icon 的 size，数字按 px，带单位字符串原样透传 */
+	const iconSize = computed<number | string>(() : number | string => toastIconSize.value)
+
+	/** 图标名：自定义 icon 优先；名称不在图标映射表中则不显示图标；未传时按类型取默认图标 */
+	const iconName = computed<string>(() : string => {
+		const custom = toastIcon.value
+		if (custom != '') {
+			return iconGlyphs[custom] == null ? '' : custom
+		}
+		switch (toastType.value) {
+			case 'success':
+				return 'check-circle'
+			case 'error':
+				return 'close-circle'
+			case 'warning':
+				return 'warning-circle'
+			case 'info':
+				return 'info-circle'
+			default:
+				return ''
+		}
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

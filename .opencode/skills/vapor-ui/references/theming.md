@@ -7,9 +7,9 @@
 | 语义 | 品牌色 | 文字色（≥ 4.5:1） |
 | --- | --- | --- |
 | primary | `#2979ff` | `#2563eb` |
-| success | `#19be6b` | `#107a45` |
-| warning | `#ff9900` | `#c2410c` |
-| danger | `#fa3534` | `#d0271f` |
+| success | `#0f9950` | `#107a45` |
+| warning | `#cf8200` | `#c2410c` |
+| danger | `#d93633` | `#d0271f` |
 | info | `#909399` | `#6d7077` |
 
 中性色：文字 `#303133` / `#606266` / `#6d7077`，边框 `#dcdfe6`，分割线 `#e4e7ed`，浅底 `#f3f4f6`。
@@ -78,6 +78,10 @@
 ## 图标
 
 `--vp-icon-{default|primary|success|warning|danger|info}-color`、`--vp-icon-on-bg-color`，以及 `-dark` 版本。
+
+## 轻提示
+
+`--vp-toast-bg` / `--vp-toast-text-color`（默认深色半透明底 + 白字）、`--vp-toast-text-on-color-dark`，以及类型背景 `--vp-toast-{success|error|warning|info}-bg` 与对应 `-dark` 版本。
 
 ## 宿主深色模式配置
 

@@ -345,3 +345,30 @@
 规则字段：`required`、`format`、`arrayType`、`range`、`pattern`、`minimum` / `maximum`、`exclusiveMinimum` / `exclusiveMaximum`、`minLength` / `maxLength`、`errorMessage` / `message`、`trigger` / `validateTrigger`、`validateExpression`、`validateFunction`。`format` 支持 `string` / `number` / `int` / `float` / `boolean` / `array` / `object` / `email` / `url` / `idcard` / `date` / `timestamp` 等。
 
 > `vp-input` / `vp-textarea` 在表单项内失焦会自动触发 blur 校验；其他控件由表单项监听绑定数据变化完成 bind 校验。自定义控件可 `inject(VAPOR_FORM_FIELD_KEY)` 后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
+
+### vp-toast 轻提示
+
+没有 props，全部由 `utils/toast.ts` 的模块级 `ref` 驱动；页面根节点放置一次即可渲染：
+
+```html
+<template>
+	<view class="page">
+		<vp-button @click="save">保存</vp-button>
+		<!-- 渲染宿主：只占提示自身高度，不遮挡页面交互 -->
+		<vp-toast />
+	</view>
+</template>
+```
+
+```ts
+import { toast } from '@/uni_modules/vapor-ui/utils'
+
+toast.show('已保存')                                   // 默认：深色半透明底 + 白字，1500ms
+toast.show({ message: '保存成功', type: 'success' })   // 类型背景 + 类型图标
+toast.show({ message: '已收藏', icon: 'heart', iconSize: 24 })  // 自定义图标
+toast.hide()                                           // 手动关闭（150ms 淡出）
+```
+
+`ToastOptions`：`message`（必填）、`type`（`none` / `success` / `error` / `warning` / `info`）、`position`（`top` / `center` / `bottom`）、`duration`（默认 1500，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示图标）、`iconSize`（默认 18，规则同 `vp-icon` 的 `size`）。
+
+样式变量：`--vp-toast-bg` / `--vp-toast-text-color` / `--vp-toast-{type}-bg` 及对应 `-dark` 深色版。

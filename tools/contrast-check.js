@@ -36,14 +36,9 @@ const FILL_TEXT_MIN = 3.0;
 /* 失效控件的修饰类：WCAG 1.4.3 规定失效组件的文字没有对比度要求，只提示不阻断 */
 const INACTIVE_MODIFIERS = ['disabled', 'placeholder', 'muted'];
 
-/* 已知例外：色板与 uView Pro 保持一致的两个品牌色
-   success #19be6b / warning #ff9900 上的白字对比度为 2.44 / 2.14:1，低于 3:1。
-   这两个色值取自 uView Pro，为保证与主流组件库一致的明亮观感而保留，在此显式登记；
-   除此之外，任何填充色低于 3:1 仍然阻断。 */
-const FILL_TEXT_EXCEPTIONS = [
-	{ fg: '#ffffff', bg: '#19be6b', reason: 'uView Pro 同款 success 色' },
-	{ fg: '#ffffff', bg: '#ff9900', reason: 'uView Pro 同款 warning 色' }
-];
+/* 已知例外：当前色板所有品牌填充上的白字均达到 3:1，无例外。
+   如实测出现低于 3:1 的填充色，默认阻断；确需保留时再在此显式登记。 */
+const FILL_TEXT_EXCEPTIONS = [];
 function findFillException(fg, bg) {
 	return FILL_TEXT_EXCEPTIONS.find((e) => e.fg === fg && e.bg === bg);
 }
@@ -185,7 +180,6 @@ function contrast(a, b) {
    - 文字（color）：必须 ≥ 4.5:1（AA 正文），不达标即阻断
    - 品牌填充上的白字：必须 ≥ 3:1（WCAG 1.4.11 非文本对比度），不达标即阻断
      —— 实心按钮 / 实心标签的底色是品牌色块，白字按非文本门槛判定；
-     uView Pro 同款的 success / warning 两色登记为已知例外（见 FILL_TEXT_EXCEPTIONS），
      文字型场景仍走 4.5:1
    - 功能性图形（loading 组件描边）：必须 ≥ 3:1（WCAG 1.4.11），不达标即阻断
    - 失效控件文字（--disabled / --placeholder / --muted）：仅作提示，不阻断

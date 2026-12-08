@@ -1,0 +1,126 @@
+/**
+ * vapor-ui 全局轻提示
+ *
+ * 用法：
+ *   import { toast } from '@/uni_modules/vapor-ui/utils'
+ *   toast.show('保存成功')
+ *   toast.success('提交成功', 'top')
+ *
+ * 说明：
+ *   - App.uvue 没有 template，无法在应用级挂载组件；
+ *     需要在页面根节点放置一次 <vp-toast /> 作为渲染宿主，所有页面共享下面这份模块级状态。
+ *   - 宿主放在页面根节点末尾即可，组件自身是 fixed 定位，不会占用文档流。
+ */
+
+import { ref } from 'vue'
+
+/** 提示类型，决定左侧图标 */
+export type ToastType = 'none' | 'success' | 'error' | 'warning' | 'info'
+
+/** 展示位置 */
+export type ToastPosition = 'top' | 'center' | 'bottom'
+
+/** 提示参数 */
+export type ToastOptions = {
+	/** 提示文字 */
+	message : string
+	/** 提示类型，默认 none（只显示文字） */
+	type? : ToastType
+	/** 展示位置，默认 center */
+	position? : ToastPosition
+	/** 展示时长（毫秒），≤0 表示不自动关闭，默认 1500 */
+	duration? : number
+	/**
+	 * 自定义图标名称，取值为 vp-icon 的 name（图标映射表中的键名），优先级高于 type 的默认图标；
+	 * 名称不存在时不显示图标
+	 */
+	icon? : string
+	/** 图标尺寸，规则同 vp-icon 的 size：数字按 px，带单位的字符串原样透传，默认 18 */
+	iconSize? : number | string
+}
+
+/** 默认展示时长（毫秒） */
+export const TOAST_DEFAULT_DURATION = 1500
+
+/** 淡出动画时长，需与 vp-toast 的 index.scss 保持一致 */
+const LEAVE_DURATION = 150
+
+/** 默认图标尺寸（px） */
+export const TOAST_DEFAULT_ICON_SIZE = 18
+
+/** 以下状态由 vp-toast 组件消费，业务侧请通过 toast API 操作 */
+export const toastVisible = ref<boolean>(false)
+export const toastLeaving = ref<boolean>(false)
+export const toastMessage = ref<string>('')
+export const toastType = ref<ToastType>('none')
+export const toastPosition = ref<ToastPosition>('center')
+export const toastIcon = ref<string>('')
+export const toastIconSize = ref<number | string>(TOAST_DEFAULT_ICON_SIZE)
+
+let hideTimer : ReturnType<typeof setTimeout> | null = null
+let leaveTimer : ReturnType<typeof setTimeout> | null = null
+
+function clearTimers() : void {
+	if (hideTimer != null) {
+		clearTimeout(hideTimer)
+		hideTimer = null
+	}
+	if (leaveTimer != null) {
+		clearTimeout(leaveTimer)
+		leaveTimer = null
+	}
+}
+
+/** 显示提示：重复调用会立即覆盖上一条并重新计时 */
+export function showToast(options : ToastOptions | string) : void {
+	const opts : ToastOptions = typeof options == 'string' ? { message: options } : options
+	clearTimers()
+	toastMessage.value = opts.message
+	toastType.value = opts.type ?? 'none'
+	toastPosition.value = opts.position ?? 'center'
+	toastIcon.value = opts.icon ?? ''
+	toastIconSize.value = opts.iconSize ?? TOAST_DEFAULT_ICON_SIZE
+	toastLeaving.value = false
+	toastVisible.value = true
+
+	const duration = opts.duration ?? TOAST_DEFAULT_DURATION
+	if (duration > 0) {
+		hideTimer = setTimeout(() => {
+			hideTimer = null
+			hideToast()
+		}, duration)
+	}
+}
+
+/** 关闭提示（带淡出动画）；未显示时调用无副作用 */
+export function hideToast() : void {
+	if (!toastVisible.value) {
+		return
+	}
+	clearTimers()
+	toastLeaving.value = true
+	leaveTimer = setTimeout(() => {
+		leaveTimer = null
+		// 只置隐藏，不回退 leaving：
+		// 回退会让 body 的动画类被移除、入场动画在卸载前重放，出现「消失后又弹一次」
+		toastVisible.value = false
+	}, LEAVE_DURATION)
+}
+
+/** 提示 API：show / hide 以及常用类型快捷方法 */
+export const toast = {
+	show: showToast,
+	hide: hideToast,
+	success(message : string, position? : ToastPosition) : void {
+		showToast({ message, type: 'success', position })
+	},
+	error(message : string, position? : ToastPosition) : void {
+		showToast({ message, type: 'error', position })
+	},
+	warning(message : string, position? : ToastPosition) : void {
+		showToast({ message, type: 'warning', position })
+	},
+	info(message : string, position? : ToastPosition) : void {
+		showToast({ message, type: 'info', position })
+	}
+}

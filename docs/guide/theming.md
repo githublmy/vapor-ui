@@ -6,7 +6,7 @@
 
 色板参考 uView Pro 的成熟体系，功能色分四档，职责互不重叠：
 
-- **品牌色**（`$vp-color-*`）：primary `#2979ff` / success `#19be6b` / warning `#ff9900` / danger `#fa3534` / info `#909399`。用于实心底色、描边、loading 指示器。
+- **品牌色**（`$vp-color-*`）：primary `#2979ff` / success `#0f9950` / warning `#cf8200` / danger `#d93633` / info `#909399`。用于实心底色、描边、loading 指示器。
 - **浅色底**（`$vp-color-*-light`）：用于 soft 变体与朴素标签的底色。
 - **按下态**（`$vp-color-*-active`）：实心按钮按下时的底色。
 - **禁用态**（`$vp-color-*-disabled`）：朴素标签的描边色。
@@ -28,7 +28,7 @@
 | 功能色文字（浅色底：朴素标签、柔和按钮） | 4.51 ~ 4.83:1 |
 | 深色模式功能色（深底） | 5.15 ~ 17.14:1 |
 
-唯一低于 WCAG 门槛的是**实心按钮 / 实心标签上的白字**：success `#19be6b` 为 2.44:1、warning `#ff9900` 为 2.14:1，低于 1.4.11 的 3:1 非文本对比度。这两个色值取自 uView Pro，为保持与主流组件库一致的明亮观感而保留，已在 `tools/contrast-check.js` 中登记为**显式例外**（其它任何填充色低于 3:1 仍会阻断）。需要更高对比度时，用 CSS 变量覆盖即可，例如 `--vp-button-success-bg`、`--vp-tag-success-solid`。
+**实心按钮 / 实心标签上的白字**全部达到 WCAG 1.4.11 的 3:1 非文本对比度：primary 3.98:1、success 3.69:1、warning 3.07:1、danger 4.64:1、info 3.08:1（success / warning / danger 相较 uView Pro 原色已加深，降低大色块的刺眼感）。`tools/contrast-check.js` 中已无例外登记，任何填充色低于 3:1 都会阻断。
 
 ## 覆盖 CSS 变量
 

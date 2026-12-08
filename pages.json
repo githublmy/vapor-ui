@@ -125,6 +125,12 @@
 			"style": {
 				"navigationBarTitleText": "vp-icon"
 			}
+		},
+		{
+			"path": "pages/component/toast/toast",
+			"style": {
+				"navigationBarTitleText": "vp-toast"
+			}
 		}
 	],
 	"globalStyle": {

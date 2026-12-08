@@ -1,0 +1,163 @@
+<template>
+	<view class="demo-toast">
+		<text class="db-toast-title">基础用法</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" @click="showDefault">默认提示</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" type="success" @click="showSuccess">成功</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" type="danger" @click="showError">错误</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" type="warning" @click="showWarning">警告</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" type="info" @click="showInfo">信息</vp-button>
+			</view>
+		</view>
+
+		<text class="db-toast-title">自定义图标 icon</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showCustomIcon">自定义图标</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showInvalidIcon">不存在的图标</vp-button>
+			</view>
+		</view>
+
+		<text class="db-toast-title">展示位置 position</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" variant="plain" @click="showTop">顶部</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="plain" @click="showCenter">居中</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="plain" @click="showBottom">底部</vp-button>
+			</view>
+		</view>
+
+		<text class="db-toast-title">时长与手动关闭</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showLongText">长文本（3 秒）</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showPersistent">常驻不关闭</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="text" @click="hide">手动关闭</vp-button>
+			</view>
+		</view>
+
+		<text class="db-toast-info">toast.show() 支持字符串或配置对象；同一时刻只保留一条，重复调用会覆盖并重新计时。</text>
+
+		<!-- 渲染宿主：组件固定的定位容器，放在页面根节点末尾即可 -->
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { toast } from '@/uni_modules/vapor-ui/utils'
+
+	function showDefault() {
+		toast.show('这是一条默认提示')
+	}
+
+	function showSuccess() {
+		toast.show({ message: '保存成功', type: 'success' })
+	}
+
+	function showError() {
+		toast.show({ message: '网络异常，请稍后重试', type: 'error' })
+	}
+
+	function showWarning() {
+		toast.show({ message: '库存不足', type: 'warning' })
+	}
+
+	function showInfo() {
+		toast.show({ message: '当前为只读模式', type: 'info' })
+	}
+
+	function showCustomIcon() {
+		toast.show({ message: '已加入收藏', icon: 'heart', iconSize: 24 })
+	}
+
+	function showInvalidIcon() {
+		// 图标名不在 vp-icon 映射表中：只显示文字，不显示图标
+		toast.show({ message: '图标名不存在，只显示文字', icon: 'not-exist-icon' })
+	}
+
+	function showTop() {
+		toast.show({ message: '顶部提示', position: 'top' })
+	}
+
+	function showCenter() {
+		toast.show({ message: '居中提示', position: 'center' })
+	}
+
+	function showBottom() {
+		toast.show({ message: '底部提示', position: 'bottom' })
+	}
+
+	function showLongText() {
+		toast.show({
+			message: '这是一条比较长的提示文案，用来验证多行文本在容器内的换行与居中表现',
+			duration: 3000,
+			position: 'top'
+		})
+	}
+
+	function showPersistent() {
+		// 放在顶部，避免居中时遮住下面的「手动关闭」按钮
+		toast.show({ message: '常驻提示，点下方的「手动关闭」', type: 'info', duration: 0, position: 'top' })
+	}
+
+	function hide() {
+		toast.hide()
+	}
+</script>
+
+<style lang="scss">
+	/* 演示块根节点：自带内边距，既可独立成页也可嵌入 playground 右侧预览区 */
+	.demo-toast {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-toast-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-toast-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 12px;
+	}
+
+	.db-toast-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-toast-info {
+		font-size: 12px;
+		line-height: 18px;
+		color: #909399;
+	}
+</style>

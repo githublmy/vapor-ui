@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 14 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 15 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -24,13 +24,14 @@
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
 | `vp-switch` | 开关：`v-model` 绑定 boolean；轨道内文案、4 档尺寸与轨道 / 滑块配色定制 |
+| `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 
 完整 API、主题变量与样式约定见 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 
 ## 工具方法
 
 ```ts
-import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, debounce, throttle, createId, createPersistedState, toast } from '@/uni_modules/vapor-ui/utils'
 ```
 
 | 方法 | 说明 |
@@ -39,6 +40,7 @@ import { createDate, debounce, throttle, createId, createPersistedState } from '
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
+| `toast` | 全局轻提示：`toast.show('已保存')` 或 `toast.show({ message, type, position, duration, icon, iconSize })`，需在页面放置 `<vp-toast />` |
 
 ## 环境要求
 
@@ -61,7 +63,7 @@ import { createDate, debounce, throttle, createId, createPersistedState } from '
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 14 个组件 + checkbox-group / radio-group
+    ├── components/          # 15 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档
@@ -122,7 +124,7 @@ node tools/contrast-check.js
 - **功能性图形**（`loading` 组件描边）：阈值 3:1，不达标则退出码为 1
 - **失效控件文字**（`--disabled` / `--placeholder` / `--muted`）、**品牌填充与页面底色**、**装饰性描边**：仅作提示，不阻断（WCAG 1.4.3 规定失效组件的文字没有对比度要求）
 
-色板中与 uView Pro 同款的 success `#19be6b` / warning `#ff9900`，其填充上的白字低于 3:1，已在脚本的 `FILL_TEXT_EXCEPTIONS` 中登记为**显式例外**（输出中标为「⚠️ 例外」并打印原因），其余任何填充色低于 3:1 仍然阻断。
+色板所有品牌填充上的白字均达到 3:1（WCAG 1.4.11 非文本对比度），`tools/contrast-check.js` 中已无例外登记；任何填充色低于 3:1 会直接阻断。
 
 依赖 `sass`（通过 `npx` 自动获取，无需本地 `node_modules`），因此需要 Node.js 环境。
 
