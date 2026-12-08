@@ -1,3 +1,8 @@
+## 1.1.2 (2026-12-08)
+- 修复 `vp-radio` / `vp-checkbox` 的 `value`（`vp-radio` 另含 `type`）在运行时变化后未重新登记：登记表仍保留旧值，旧值永远命中、新值永不命中，卸载时按新值注销还会漏掉旧登记项，登记表随列表增删无限增长；按钮形态的首末段也会按旧形态切分。
+- 新增 `utils/form-field.ts` 的 `retrack()`：原地改写登记项并保留登记位置，维持「登记顺序即模板书写顺序」的约定（多选组据此排输出数组、按钮形态据此判断紧邻分段）。
+- 修复 `tools/verify-request.mjs` 沿用 1.1.0 旧命名（`createVaporRequest` / `VaporRequestError` / `isVaporRequestError`）导致用例全部失败。
+- 新增 `tools/verify-form-group.mjs`：组通信机制（登记 / 注销 / 改写 / 分段判断 / 退订）回归测试。
 ## 1.1.1 (2026-12-07)
 - **Breaking Change**: `utils/` 通用方法与类型去掉品牌前缀，采用语义化命名。
   - `vaporDate()` → `createDate()`，`VpDate` → `DateTime`
