@@ -60,17 +60,19 @@
 		/>
 
 		<!-- 清除按钮：叉号改用字体图标（vp-icon），各端字形一致，不再用 CSS 画线 -->
+		<!--
+			注意：这里不能写 @touchstart.stop。它会编译成 catchtouchstart，
+			微信基础库有规则「touchstart 被 catch 则对应 tap 不触发」，
+			真机上表现为图标完全点不动（模拟器不复刻该规则，容易漏测）。
+		-->
 		<view class="vp-input__clear" :class="props.customClearClass"
-			:hover-class="props.clearable ? 'vp-input__clear--hover' : 'none'"
-			@touchstart.stop
 			v-if="showClear" @click="onClear">
 			<vp-icon name="close" :size="clearIconSize" type="info" />
 		</view>
 
-		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换 -->
+		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换；同样不能加 @touchstart.stop -->
 		<view class="vp-input__password-toggle" v-if="showPasswordToggle"
-			:hover-class="props.disabled || props.readonly ? 'none' : 'vp-input__password-toggle--hover'"
-			@touchstart.stop @click="onTogglePassword">
+			@click="onTogglePassword">
 			<!-- 密文时显示睁开的眼睛（点击可见），明文时显示闭眼（点击隐藏） -->
 			<vp-icon :name="showPassword ? 'eye-close' : 'eye'" :size="passwordIconSize" type="info" />
 		</view>
@@ -582,8 +584,13 @@
 	})
 
 	function onInput(event: UniInputEvent) {
-		emit('update:modelValue', event.detail.value)
-		emit('change', event.detail.value)
+		// 原生 maxlength 只截断显示：部分输入法 / 快速输入时，事件里的值仍可能超出上限，按上限收敛
+		let value = event.detail.value
+		if (props.maxlength > 0 && value.length > props.maxlength) {
+			value = value.substring(0, props.maxlength)
+		}
+		emit('update:modelValue', value)
+		emit('change', value)
 		emit('input', event)
 	}
 

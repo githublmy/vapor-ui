@@ -48,6 +48,7 @@ $vp-input-sizes: (
 .vp-input__prefix-icon {
 	flex-direction: row;
 	align-items: center;
+	flex-shrink: 0;
 	margin-right: 4px;
 }
 
@@ -63,6 +64,7 @@ $vp-input-sizes: (
 .vp-input__suffix-icon {
 	flex-direction: row;
 	align-items: center;
+	flex-shrink: 0;
 	margin-left: 4px;
 }
 
@@ -90,6 +92,13 @@ $vp-input-sizes: (
  */
 .vp-input__field {
 	flex: 1;
+	/*
+	 * 小程序 / Web 端 flex 子项默认可收缩，而 input 有固有最小宽度（min-width: auto），
+	 * 空间不够时输入框不缩、把右侧图标挤扁或盖住，点击就落在原生 input 上（表现为图标点不动）。
+	 * 显式放开 min-width 并保持 width: auto，让输入框先让位；App 蒸汽模式 flex-shrink 默认 0，不受影响。
+	 */
+	min-width: 0;
+	width: auto;
 	height: map-get($vp-size-height, medium) - 2px;
 	font-size: map-get($vp-size-font, medium);
 	line-height: 22px;
@@ -122,14 +131,11 @@ $vp-input-sizes: (
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	flex-shrink: 0;
 	width: 22px;
 	height: 22px;
 	margin-left: 6px;
 	border-radius: 11px;
-}
-
-.vp-input__clear--hover {
-	background-color: var(--vp-input-clear-hover-bg, #{$vp-fill});
 }
 
 /* 密码明文切换：眼睛图标，点击热区与清除按钮一致，便于手指点击 */
@@ -137,14 +143,11 @@ $vp-input-sizes: (
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	flex-shrink: 0;
 	width: 22px;
 	height: 22px;
 	margin-left: 6px;
 	border-radius: 11px;
-}
-
-.vp-input__password-toggle--hover {
-	background-color: var(--vp-input-clear-hover-bg, #{$vp-fill});
 }
 
 /* 尺寸 */
@@ -282,10 +285,6 @@ $vp-input-sizes: (
 
 	.vp-input--placeholder {
 		color: var(--vp-input-placeholder-color-dark, #{$vp-text-placeholder-dark});
-	}
-
-	.vp-input__clear--hover {
-		background-color: var(--vp-input-clear-hover-bg-dark, #{$vp-fill-2-dark});
 	}
 }
 

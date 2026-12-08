@@ -6,6 +6,12 @@
 		<view class="vp-button__icon-wrap" v-if="hasIcon">
 			<vp-icon :name="props.icon" :size="iconSize" :type="iconType" :on-bg="props.variant == 'solid'" />
 		</view>
+		<!--
+			文字容器：App / Web 用 text 包裹即可应用文字样式；
+			小程序端 slot 放在 text 内时，父级数据变化不会刷新插槽内容，
+			因此小程序改用 view 包裹（文字样式通过继承生效）。
+		-->
+		<!-- #ifndef MP -->
 		<text class="vp-button__text" :class="textClass">
 			<text class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
 				<slot
@@ -19,6 +25,22 @@
 			</text>
 			<text class="vp-button__label" :class="labelClass" v-else>{{ props.text }}</text>
 		</text>
+		<!-- #endif -->
+		<!-- #ifdef MP -->
+		<view class="vp-button__text" :class="textClass">
+			<view class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
+				<slot
+					:text="props.text"
+					:type="props.type"
+					:variant="props.variant"
+					:size="props.size"
+					:disabled="props.disabled"
+					:loading="props.loading"
+				></slot>
+			</view>
+			<text class="vp-button__label" :class="labelClass" v-else>{{ props.text }}</text>
+		</view>
+		<!-- #endif -->
 	</view>
 </template>
 

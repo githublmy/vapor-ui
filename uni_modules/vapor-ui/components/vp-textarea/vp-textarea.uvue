@@ -324,8 +324,14 @@
 	/* ---------------- 事件 ---------------- */
 
 	function onInput(event: UniInputEvent) {
-		emit('update:modelValue', event.detail.value)
-		emit('change', event.detail.value)
+		// 原生 maxlength 只截断显示：部分输入法 / 快速输入时，事件里的值仍可能超出上限，
+		// 直接写入 modelValue 会让字数统计出现「21/20」。这里按上限收敛。
+		let value = event.detail.value
+		if (props.maxlength > 0 && value.length > props.maxlength) {
+			value = value.substring(0, props.maxlength)
+		}
+		emit('update:modelValue', value)
+		emit('change', value)
 		emit('input', event)
 	}
 

@@ -150,7 +150,7 @@
 
 ## 输入框变量
 
-`--vp-input-bg`、`--vp-input-bg-filled`、`--vp-input-border-color`、`--vp-input-border-underline`、`--vp-input-color`、`--vp-input-label-color`、`--vp-input-prefix-color`、`--vp-input-suffix-color`、`--vp-input-placeholder-color`、`--vp-input-clear-hover-bg`，以及深色模式对应的 `-dark` 版本。
+`--vp-input-bg`、`--vp-input-bg-filled`、`--vp-input-border-color`、`--vp-input-border-underline`、`--vp-input-color`、`--vp-input-label-color`、`--vp-input-prefix-color`、`--vp-input-suffix-color`、`--vp-input-placeholder-color`，以及深色模式对应的 `-dark` 版本。
 
 ## 多选框 / 单选框变量
 

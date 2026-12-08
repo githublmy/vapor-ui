@@ -38,6 +38,11 @@ $vp-textarea-sizes: (
  * customClass 设的底色也只在右侧内边距露出一条竖带。
  */
 .vp-textarea__field {
+	/* 小程序 / Web 端 textarea 有固有宽度（默认约 300px），不放开 min-width 会撑破窄容器 */
+	min-width: 0;
+	/* 显式铺满容器：否则按固有宽度渲染，右侧会留出一块空白（未开启字数统计时尤其明显） */
+	width: 100%;
+	box-sizing: border-box;
 	background-color: transparent;
 	border-width: 0px;
 	padding-left: 0px;

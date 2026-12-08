@@ -15,6 +15,18 @@
 	/* 小程序特有相关 */
 	"mp-weixin": {
 		"appid": "wxe491c9bd0c50e3c2",
+		"lazyCodeLoading": "requiredComponents",
+		"agent": {
+			"instruction": "AGENTS.md",
+			"pageMetadata": "page-meta.json",
+			"skills": [
+				{
+					"name": "componentQuery",
+					"description": "查询 vapor-ui 组件库的组件清单与用法概述",
+					"path": "ai-packages/component-query"
+				}
+			]
+		},
 		"setting": {
 			"urlCheck": false,
 			"minified": true
