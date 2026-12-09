@@ -70,6 +70,64 @@ function readBody(req) {
 	})
 }
 
+/**
+ * 慢速读取请求体：每收到一块就暂停 delay 毫秒再继续
+ *
+ * 依赖 TCP 背压让客户端发送变慢，从而在 uni.uploadFile 的进度回调里看到过程；
+ * 小文件可能被系统缓冲区一次性收完，进度依旧很快，属于正常现象。
+ */
+function readThrottledBody(req, delay) {
+	return new Promise((resolve) => {
+		const chunks = []
+		req.on('data', (chunk) => {
+			chunks.push(chunk)
+			if (delay <= 0) return
+			req.pause()
+			setTimeout(() => req.resume(), delay)
+		})
+		req.on('end', () => resolve(Buffer.concat(chunks)))
+	})
+}
+
+/**
+ * 最小 multipart 解析（零依赖）
+ *
+ * 只取字段名 / 文件名 / 文件字节数，够演示上传链路即可；正式项目请用 busboy 等库。
+ */
+function parseMultipart(buffer, contentType) {
+	const match = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType || '')
+	if (match == null) return { fields: {}, files: [] }
+	const boundary = '--' + (match[1] != null ? match[1] : match[2])
+	const parts = buffer.toString('latin1').split(boundary)
+	const fields = {}
+	const files = []
+	for (let i = 0; i < parts.length; i++) {
+		const part = parts[i]
+		if (part.trim() == '' || part.trim() == '--') continue
+		const headerEnd = part.indexOf('\r\n\r\n')
+		if (headerEnd < 0) continue
+		const headerText = part.slice(0, headerEnd)
+		let content = part.slice(headerEnd + 4).replace(/\r\n$/, '')
+		const nameMatch = /name="([^"]*)"/i.exec(headerText)
+		const fileMatch = /filename="([^"]*)"/i.exec(headerText)
+		const name = nameMatch != null ? nameMatch[1] : ''
+		if (fileMatch != null) {
+			files.push({ field: name, filename: fileMatch[1], size: Buffer.byteLength(content, 'latin1') })
+		} else {
+			fields[name] = content
+		}
+	}
+	return { fields: fields, files: files }
+}
+
+/** 查询参数转整数并夹在 [min, max]，非法值取默认值 */
+function clampInt(value, fallback, min, max) {
+	if (value == null || value === '') return fallback
+	const number = Number(value)
+	if (!Number.isFinite(number)) return fallback
+	return Math.min(Math.max(Math.floor(number), min), max)
+}
+
 /** 解析 URL 上的查询参数 */
 function parseQuery(url) {
 	const query = {}
@@ -107,6 +165,55 @@ const server = http.createServer(async (req, res) => {
 	if (req.method == 'OPTIONS') {
 		res.writeHead(204)
 		res.end()
+		return
+	}
+
+	// 上传：必须在 readBody 之前消费请求流，multipart 不能按 JSON 读；delay 控制弱网节奏
+	if (pathname == '/api/upload' && req.method == 'POST') {
+		const delay = clampInt(query.delay, 300, 0, 3000)
+		const raw = await readThrottledBody(req, delay)
+		const contentType = req.headers['content-type'] || ''
+		const parsed = parseMultipart(raw, contentType)
+		const time = new Date().toISOString()
+		console.log('[' + time + '] POST /api/upload  bytes=' + raw.length + '  files=' + parsed.files.length)
+		ok(res, {
+			receivedBytes: raw.length,
+			contentType: contentType,
+			fields: parsed.fields,
+			files: parsed.files
+		})
+		return
+	}
+
+	// 下载：分块慢速返回，方便在 App 上看到下载进度（chunks / delay / chunkSize 可调）
+	if (pathname == '/api/download' && req.method == 'GET') {
+		const name = query.name != null && query.name != '' ? String(query.name) : 'vapor-demo'
+		const chunks = clampInt(query.chunks, 50, 1, 500)
+		const delay = clampInt(query.delay, 250, 0, 3000)
+		const chunkSize = clampInt(query.chunkSize, 4096, 256, 65536)
+		const line = 'vapor-ui download demo / ' + name + ' / ' + new Date().toISOString() + '\n'
+		let unit = line
+		while (unit.length < chunkSize) unit += line
+		const chunk = Buffer.from(unit.slice(0, chunkSize), 'utf8')
+		res.writeHead(200, {
+			'Content-Type': 'text/plain; charset=utf-8',
+			'Content-Disposition': 'attachment; filename="' + name + '.txt"',
+			// 必须给总长度：uni.downloadFile 的进度百分比按已收字节 / 总字节计算
+			'Content-Length': chunk.length * chunks
+		})
+		let sent = 0
+		const timer = setInterval(() => {
+			if (res.writableEnded || res.destroyed) {
+				clearInterval(timer)
+				return
+			}
+			res.write(chunk)
+			sent++
+			if (sent >= chunks) {
+				clearInterval(timer)
+				res.end()
+			}
+		}, delay)
 		return
 	}
 
@@ -197,7 +304,7 @@ server.listen(PORT, HOST, () => {
 		console.log('没找到局域网地址，真机调试请确认电脑已连 Wi-Fi / 网线')
 	}
 	console.log('真机/模拟器把 baseURL 换成上面任一局域网地址（手机与电脑要同一 Wi-Fi）')
-	console.log('endpoints: /api/hello  /api/echo  /api/users  /api/login  /api/slow  /api/error/404  /api/error/500  /api/error/business')
+	console.log('endpoints: /api/hello  /api/echo  /api/users  /api/login  /api/slow  /api/download  /api/upload  /api/error/404  /api/error/500  /api/error/business')
 })
 
 /** 列出可用的局域网 IPv4 地址，供真机调试使用 */

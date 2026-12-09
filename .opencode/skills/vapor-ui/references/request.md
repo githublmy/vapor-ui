@@ -113,6 +113,34 @@ if (isAbortError(error)) { /* 已中断 */ }
 
 统一以 `ERR_ABORTED` 拒绝，`abort()` 可重复调用，请求结束后令牌自动解绑。
 
+## 上传 / 下载
+
+`http.download(config)` / `http.upload(config)` 把官方 `uni.downloadFile` / `uni.uploadFile` Promise 化，复用实例的 `baseURL` / `params` / `headers` / `timeout` / `validateStatus` / `abortToken`；拦截器不参与文件传输。
+
+```ts
+// 下载：进度 + 中断
+const task = http.download({
+	url: '/files/a.pdf',
+	onProgress: (res) => console.log(res.progress)
+})
+task.abort('取消下载')
+const file = await task   // { tempFilePath, filePath, status, statusText, profile, config }
+
+// 上传：单文件 / 多文件
+const res = await http.upload({
+	url: '/upload',
+	filePath: '/tmp/a.png',
+	name: 'file',
+	formData: { user: 'a' }
+})
+JSON.parse(res.data)      // 响应 data 固定为字符串
+await http.upload({ url: '/upload/batch', files: [{ name: 'f1', uri: '/tmp/a.png' }] })
+```
+
+- 默认只认 2xx，失败 `RequestError`；非 2xx 时 `error.status` / `error.response.status` 为真实状态码
+- 同样支持 `abort()` / `getTask()` / `abortToken`
+- 请求专属字段（`method` / `data` / `transform*` / `dataType` / `responseType` 等）对上传 / 下载不生效
+
 ## 多实例与优先级
 
 ```ts

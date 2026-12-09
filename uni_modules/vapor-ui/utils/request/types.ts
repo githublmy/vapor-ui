@@ -108,11 +108,11 @@ export type RequestConfig = {
 	abortToken? : AbortToken | null
 }
 
-/** 内部任务状态：保存 RequestTask 与中断状态，使 abort() 在 Task 创建前调用也生效 */
+/** 内部任务状态：保存原生 Task 与中断状态，使 abort() 在 Task 创建前调用也生效 */
 export type TaskHolder = {
 	task : any
-	/** 本次请求的最终配置（不含内部字段，可直接序列化） */
-	config : RequestConfig | null
+	/** 本次任务最终使用的配置（请求 / 下载 / 上传各一套，可直接序列化） */
+	config : any
 	abortRequested : boolean
 	abortReason : any
 	reject : ((error : any) => void) | null
@@ -145,13 +145,104 @@ export type HttpResponse<T = any> = {
 	config : RequestConfig
 }
 
-/** 带中断能力的 Promise */
-export type RequestPromise<T = any> = Promise<HttpResponse<T>> & {
-	/** 中断请求，与 RequestTask.abort() 同名；可传自定义原因，发起前调用同样有效 */
+/** 带中断能力的 Promise（请求 / 下载 / 上传共用） */
+export type ControlledPromise<T> = Promise<T> & {
+	/** 中断任务，与原生 Task.abort() 同名；可传自定义原因，发起前调用同样有效 */
 	abort(reason? : string) : void
-	/** 获取当前 RequestTask；请求发起前或完成后返回 null */
+	/** 获取当前原生 Task；任务发起前或完成后返回 null */
 	getTask() : any
 }
+
+/** 带中断能力的请求 Promise */
+export type RequestPromise<T = any> = ControlledPromise<HttpResponse<T>>
+
+/** 下载进度（对应 DownloadTask.onProgressUpdate） */
+export type DownloadProgress = {
+	/** 下载进度百分比 */
+	progress : number
+	/** 已经下载的数据长度，单位 Bytes */
+	totalBytesWritten : number
+	/** 预期需要下载的数据总长度，单位 Bytes */
+	totalBytesExpectedToWrite : number
+}
+
+/** 下载配置：复用请求配置的 url / baseURL / params / headers / timeout / abortToken / 校验字段，追加文件相关字段 */
+export type DownloadConfig = RequestConfig & {
+	/** 指定文件下载路径，不传则只返回临时文件路径 */
+	filePath? : string
+	/** 下载进度回调（对应 DownloadTask.onProgressUpdate） */
+	onProgress? : ((res : DownloadProgress) => void) | null
+}
+
+/** 下载响应 */
+export type DownloadResponse = {
+	/** 临时文件路径，下载后的文件会存储到一个临时文件 */
+	tempFilePath : string
+	/** 指定 filePath 下载时返回本地路径，否则为 null */
+	filePath : string | null
+	/** HTTP 状态码 */
+	status : number
+	/** 状态码文本 */
+	statusText : string
+	/** 性能调试信息，无则为 null（仅部分平台返回） */
+	profile : any
+	/** 本次下载最终使用的配置 */
+	config : DownloadConfig
+}
+
+/** 带中断能力的下载 Promise */
+export type DownloadPromise = ControlledPromise<DownloadResponse>
+
+/** 上传进度（对应 UploadTask.onProgressUpdate） */
+export type UploadProgress = {
+	/** 上传进度百分比 */
+	progress : number
+	/** 已经上传的数据长度，单位 Bytes */
+	totalBytesSent : number
+	/** 预期需要上传的数据总长度，单位 Bytes */
+	totalBytesExpectedToSend : number
+}
+
+/** 多文件上传时的一组文件 */
+export type UploadFileItem = {
+	/** multipart 表单的项目名，默认 file */
+	name? : string
+	/** 要上传文件资源的路径 */
+	uri : string
+	/** 要上传的文件对象（部分平台支持） */
+	file? : any
+}
+
+/** 上传配置：复用请求配置的 url / baseURL / params / headers / timeout / abortToken / 校验字段，追加文件相关字段 */
+export type UploadConfig = RequestConfig & {
+	/** 要上传文件资源的路径，支持 uni.env */
+	filePath? : string
+	/** 文件对应的 key，服务端通过该 key 获取文件内容 */
+	name? : string
+	/** 多文件上传列表；与 filePath 二选一 */
+	files? : UploadFileItem[] | null
+	/** 额外的表单字段 */
+	formData? : Record<string, any> | null
+	/** 上传进度回调（对应 UploadTask.onProgressUpdate） */
+	onProgress? : ((res : UploadProgress) => void) | null
+}
+
+/** 上传响应 */
+export type UploadResponse = {
+	/** 开发者服务器返回的数据（字符串，需要 JSON 时自行解析） */
+	data : string
+	/** HTTP 状态码 */
+	status : number
+	/** 状态码文本 */
+	statusText : string
+	/** 性能调试信息，无则为 null（仅部分平台返回） */
+	profile : any
+	/** 本次上传最终使用的配置 */
+	config : UploadConfig
+}
+
+/** 带中断能力的上传 Promise */
+export type UploadPromise = ControlledPromise<UploadResponse>
 
 /** 单个拦截器 */
 export type Interceptor<T> = {
@@ -204,6 +295,12 @@ export type HttpClient = {
 	put<T = any>(config : RequestConfig) : RequestPromise<T>
 	patch<T = any>(url : string, data? : any, config? : RequestConfig) : RequestPromise<T>
 	patch<T = any>(config : RequestConfig) : RequestPromise<T>
+	/** 下载文件（uni.downloadFile），支持进度与中断 */
+	download(config : DownloadConfig) : DownloadPromise
+	download(url : string, config? : DownloadConfig) : DownloadPromise
+	/** 上传文件（uni.uploadFile），支持进度与中断 */
+	upload(config : UploadConfig) : UploadPromise
+	upload(url : string, config? : UploadConfig) : UploadPromise
 	/** 基于当前实例 defaults 创建一个新实例（拦截器不继承） */
 	create(config? : RequestConfig) : HttpClient
 	/** 与 Promise.all 相同 */

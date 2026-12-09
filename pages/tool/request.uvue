@@ -71,6 +71,37 @@
 			</view>
 		</view>
 
+		<!-- 文件上传 / 下载 -->
+		<view class="tool-card">
+			<view class="tool-head">
+				<text class="tool-name">文件上传 / 下载</text>
+				<text class="tool-desc">uni.downloadFile / uni.uploadFile · 进度 · abort</text>
+			</view>
+
+			<text class="tool-label">{{ transferTip }}</text>
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" @click="doDownload">下载文件（慢速）</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="plain" @click="abortDownload">取消下载</vp-button>
+				</view>
+			</view>
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" type="success" @click="doUpload">选择图片并上传</vp-button>
+				</view>
+				<!-- #ifdef APP -->
+				<view class="tool-action">
+					<vp-button size="small" type="success" variant="plain" @click="doUploadBigFile">生成 2MB 文件并上传</vp-button>
+				</view>
+				<!-- #endif -->
+				<view class="tool-action">
+					<vp-button size="small" type="danger" variant="plain" @click="abortUpload">取消上传</vp-button>
+				</view>
+			</view>
+		</view>
+
 		<!-- 错误与中断 -->
 		<view class="tool-card">
 			<view class="tool-head">
@@ -114,17 +145,23 @@
 		getHello,
 		getUsers,
 		postEcho,
-		login
+		login,
+		downloadDemo,
+		uploadDemo
 	} from '@/api'
 	import type { ApiResult, ApiPromise } from '@/api'
+	import { toast } from '@/uni_modules/vapor-ui/utils'
 
 	const baseUrlInput = ref<string>(getBaseURL())
 	const username = ref<string>('vapor')
 	const password = ref<string>('123456')
 	const keyword = ref<string>('')
 	const payload = ref<string>('hello from vapor-ui')
+	const transferTip = ref<string>('下载 / 上传进度会显示在这里')
 
 	let slowPending : ApiPromise<any> | null = null
+	let downloadPending : any = null
+	let uploadPending : any = null
 
 	function applyBaseURL() {
 		setBaseURL(baseUrlInput.value)
@@ -181,6 +218,107 @@
 			console.error('[echo ERROR]', error)
 			}
 	}
+
+	function doDownload() {
+		if (downloadPending != null) {
+			console.log('[download] 已有进行中的下载')
+			return
+		}
+		transferTip.value = '下载中… 0%'
+		const startedAt = Date.now()
+		const pending = downloadDemo(function(progress : number) {
+			transferTip.value = '下载中… ' + progress + '%'
+		})
+		downloadPending = pending
+		pending.then(function(res : any) {
+			downloadPending = null
+			transferTip.value = '下载完成：' + res.tempFilePath
+			console.log('[download] tempFilePath =', res.tempFilePath, 'status =', res.status, 'elapsed =', Date.now() - startedAt, 'ms')
+			toast.success('下载完成')
+		}).catch(function(error : any) {
+			downloadPending = null
+			transferTip.value = '下载失败：' + (error != null && error.message != null ? error.message : '未知错误')
+			console.error('[download ERROR]', error)
+			toast.error(error != null && error.code == 'ERR_ABORTED' ? '已取消下载' : '下载失败')
+		})
+	}
+
+	function abortDownload() {
+		if (downloadPending == null) {
+			console.log('[download] 当前没有进行中的下载')
+			return
+		}
+		downloadPending.abort('页面主动中断')
+		console.log('[download] abort() called')
+	}
+
+	function uploadFile(filePath : string) {
+		if (uploadPending != null) {
+			console.log('[upload] 已有进行中的上传')
+			return
+		}
+		transferTip.value = '上传中… 0%'
+		const pending = uploadDemo(filePath, function(progress : number) {
+			transferTip.value = '上传中… ' + progress + '%'
+		})
+		uploadPending = pending
+		pending.then(function(response : any) {
+			uploadPending = null
+			transferTip.value = '上传完成：' + response.data
+			console.log('[upload]', response.data)
+			toast.success('上传完成')
+		}).catch(function(error : any) {
+			uploadPending = null
+			transferTip.value = '上传失败：' + (error != null && error.message != null ? error.message : '未知错误')
+			console.error('[upload ERROR]', error)
+			toast.error(error != null && error.code == 'ERR_ABORTED' ? '已取消上传' : '上传失败')
+		})
+	}
+
+	function abortUpload() {
+		if (uploadPending == null) {
+			console.log('[upload] 当前没有进行中的上传')
+			return
+		}
+		uploadPending.abort('页面主动中断')
+		console.log('[upload] abort() called')
+	}
+
+	function doUpload() {
+		uni.chooseImage({
+			count: 1,
+			success: function(res : any) {
+				const paths = res.tempFilePaths
+				if (paths == null || paths.length == 0) return
+				uploadFile(paths[0])
+			},
+			fail: function(error : any) {
+				console.error('[chooseImage ERROR]', error)
+			}
+		})
+	}
+
+	// 本地图片通常只有几百 KB，系统缓冲区一次就发完，进度看不出来；
+	// 这里生成 2MB 临时文件，配合服务端弱网模拟（delay=300ms/块）约 10 秒传完。
+	// 仅 App：Web 没有 uni.env / 文件系统 API，按钮与函数一并条件编译剔除。
+	// #ifdef APP
+	function doUploadBigFile() {
+		const filePath = uni.env.CACHE_PATH + '/vapor-upload-demo.bin'
+		transferTip.value = '正在生成 2MB 测试文件…'
+		uni.getFileSystemManager().writeFile({
+			filePath : filePath,
+			data : new ArrayBuffer(2 * 1024 * 1024),
+			success : function() {
+				uploadFile(filePath)
+			},
+			fail : function(error : any) {
+				transferTip.value = '生成测试文件失败'
+				console.error('[writeFile ERROR]', error)
+				toast.error('生成测试文件失败')
+			}
+		})
+	}
+	// #endif
 
 	async function doHttpError() {
 		try {

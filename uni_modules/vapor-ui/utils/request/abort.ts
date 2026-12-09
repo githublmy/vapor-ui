@@ -17,8 +17,8 @@ export function isAbortError(error : any) : boolean {
 	return isRequestError(error) && error.code == 'ERR_ABORTED'
 }
 
-/** 把任意中断原因转成统一的错误对象；传入 config 时一并记到 error.config 上 */
-export function toAbortError(reason : any, config : RequestConfig | null = null) : RequestError {
+/** 把任意中断原因转成统一的错误对象；传入 config 时一并记到 error.config 上（请求 / 下载 / 上传通用） */
+export function toAbortError(reason : any, config : any = null) : RequestError {
 	if (isRequestError(reason)) return reason as RequestError
 	let message = 'Request aborted'
 	if (typeof reason == 'string' && reason != '') {
@@ -26,7 +26,7 @@ export function toAbortError(reason : any, config : RequestConfig | null = null)
 	} else if (reason != null && typeof reason == 'object' && reason.message != null) {
 		message = String(reason.message)
 	}
-	return new RequestError(message, config != null ? config : ({} as RequestConfig), null, 'ERR_ABORTED', reason)
+	return new RequestError(message, config != null ? config as RequestConfig : ({} as RequestConfig), null, 'ERR_ABORTED', reason)
 }
 
 /** 中断监听（用 id 判等而不是比较闭包本身：Swift 侧闭包没有 Equatable） */

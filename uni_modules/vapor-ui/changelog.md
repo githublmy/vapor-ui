@@ -1,3 +1,7 @@
+## 1.4.0 (2026-12-09)
+- 请求模块新增 `download()` / `upload()`：Promise 化 `uni.downloadFile` / `uni.uploadFile`，复用实例的 `baseURL` / `params` / `headers` / `timeout` / `validateStatus`，支持 `onProgress` 进度回调与 `abort()` / `getTask()` / `abortToken` 中断，默认只认 2xx，失败统一 `RequestError`（新增 `TRANSFER_INIT_FAILED`）。
+- 请求模块拆分：任务状态与中断 / 失败结算抽到 `task.ts`，上传下载实现在 `transfer.ts`，错误码中文映射在请求与传输之间共用。
+- 上传 / 下载非 2xx 时补最小响应对象，`error.status` / `error.response.status` 取真实状态码；`response.config.headers` 回写归一后的请求头，与请求模块一致。
 ## 1.3.4 (2026-12-09)
 - 调整 `vp-cell`、`vp-card` 点击态底色：由 `$vp-fill`（#f3f4f6）改为新增的 `$vp-fill-light`（#fafafa），按压反馈更轻盈；深色模式不变。
 ## 1.3.3 (2026-12-09)

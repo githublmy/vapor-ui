@@ -16,4 +16,4 @@ export {
 } from '@/utils/request'
 export type { ApiResult, ApiPromise } from '@/utils/request'
 
-export { getHello, getUsers, postEcho, login } from './http'
+export { getHello, getUsers, postEcho, login, downloadDemo, uploadDemo } from './http'

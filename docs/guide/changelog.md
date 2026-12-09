@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.4.0 (2026-12-09)
+
+- **新增**：请求模块新增 `download()` / `upload()`，Promise 化 `uni.downloadFile` / `uni.uploadFile`，继承实例的 `baseURL`、`params`、`headers`、`timeout` 与状态码校验，支持进度回调、`abort()` / `getTask()` / `abortToken` 中断，默认只认 2xx。
+- **调整**：请求模块的任务状态与中断 / 失败结算抽成 `task.ts`，上传下载独立为 `transfer.ts`；拦截器不参与文件传输。
+- **修复**：上传 / 下载非 2xx 时 `error.status` / `error.response.status` 能取到真实 HTTP 状态码；`response.config.headers` 回写归一后的请求头，与请求模块一致。
+
 ## 1.3.4 (2026-12-09)
 
 - **调整**：`vp-cell`、`vp-card` 点击态底色由 `$vp-fill`（#f3f4f6）改为新增的 `$vp-fill-light`（#fafafa），按压反馈更轻盈；深色模式不变。

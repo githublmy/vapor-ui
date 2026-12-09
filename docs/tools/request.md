@@ -6,7 +6,7 @@ pageClass: has-phone-preview
 
 `request` 是 axios 形态的 `uni.request` 封装，面向 **uni-app x（蒸汽 / VDOM 模式）**，同样可用于 uni-app Vue3。它把回调接口变成 Promise，补上 `baseURL`、`params`、拦截器与中断能力，并处理掉几处官方行为里容易踩的坑：`data` 只接受字符串或二进制、非 2xx 仍然走 `success`、请求头字段名是单数 `header`。
 
-实现位于 `uni_modules/vapor-ui/utils/request/`，按职责拆成 `types` / `validate` / `error` / `abort` / `interceptors` / `utils` / `request` / `index` 八个文件，底层不直接依赖 `uni.request` 的部分都可以单独测试。
+实现位于 `uni_modules/vapor-ui/utils/request/`，按职责拆成 `types` / `validate` / `error` / `abort` / `interceptors` / `task` / `utils` / `request` / `transfer` / `index` 十个文件，底层不直接依赖 `uni.request` 的部分都可以单独测试。
 
 ## 特性
 
@@ -15,6 +15,7 @@ pageClass: has-phone-preview
 - **拦截器**：请求 / 响应双向，`use` / `eject` / `clear`，顺序与 axios 一致，支持返回 Promise。
 - **默认只认 2xx**：其余 `reject`，可用 `validateStatus` 改成自定义口径。
 - **可中断**：Promise 上带 `abort()` / `getTask()`，或 `createAbortSource()` 令牌，一个 token 可管多个请求。
+- **文件传输**：`download()` / `upload()` 封装 `uni.downloadFile` / `uni.uploadFile`，同样支持进度、中断与实例配置。
 - **数据转换**：普通对象自动转 JSON 并补 `Content-Type`，表单自动编码成 `k=v&k=v`。
 - **统一错误**：`RequestError` 带 `code` / `status` / `response` / `config` / `cause`。
 
@@ -126,6 +127,106 @@ await http.post({ url: '/login', data: { username: 'a' }, params: { from: 'app' 
 > 对象入参时，**第二个参数永远是请求体**，配置放第三个参数。否则 body 里出现 `url` / `data` / `params` 这类键会被误当成配置，请求被静默改写。
 >
 > `method` 不区分大小写，但只有 GET / POST / PUT / PATCH / DELETE / HEAD / OPTIONS 七种；其它值（含 `TRACE` / `CONNECT`）会在控制台报错并回退 GET。
+
+## 上传与下载
+
+`uni.request` 只能收发内存数据，文件传输由 `uni.downloadFile` / `uni.uploadFile` 完成。本库把两者也 Promise 化，并复用实例的 `baseURL`、`params`、`headers`、`timeout`、`validateStatus` 与中断能力：
+
+| 方法 | 签名 | 底层 API |
+| --- | --- | --- |
+| `download` | `(config)` 或 `(url, config?)` | `uni.downloadFile` |
+| `upload` | `(config)` 或 `(url, config?)` | `uni.uploadFile` |
+
+::: code-group
+
+```ts [TypeScript]
+// 下载：进度 + 取消
+const task = http.download({
+	url: '/files/report.pdf',
+	params: { month: '2026-12' },
+	filePath: '/storage/emulated/0/Download/report.pdf',
+	onProgress: (res) => {
+		console.log(res.progress, res.totalBytesWritten, res.totalBytesExpectedToWrite)
+	}
+})
+// task.abort('用户取消')
+
+const res = await task
+console.log(res.tempFilePath, res.filePath, res.status)
+
+// 上传：单文件
+const uploaded = await http.upload({
+	url: '/upload',
+	filePath: '/tmp/avatar.png',
+	name: 'file',
+	formData: { userId: 1 }   // 值会统一转成字符串
+})
+console.log(JSON.parse(uploaded.data))
+
+// 上传：多文件
+await http.upload({
+	url: '/upload/batch',
+	files: [
+		{ name: 'file1', uri: '/tmp/a.png' },
+		{ name: 'file2', uri: '/tmp/b.png' }
+	]
+})
+```
+
+```js [JavaScript]
+// 下载：进度 + 取消
+const task = http.download({
+	url: '/files/report.pdf',
+	params: { month: '2026-12' },
+	filePath: '/storage/emulated/0/Download/report.pdf',
+	onProgress: (res) => {
+		console.log(res.progress, res.totalBytesWritten, res.totalBytesExpectedToWrite)
+	}
+})
+// task.abort('用户取消')
+
+const res = await task
+console.log(res.tempFilePath, res.filePath, res.status)
+
+// 上传：单文件
+const uploaded = await http.upload({
+	url: '/upload',
+	filePath: '/tmp/avatar.png',
+	name: 'file',
+	formData: { userId: 1 }   // 值会统一转成字符串
+})
+console.log(JSON.parse(uploaded.data))
+
+// 上传：多文件
+await http.upload({
+	url: '/upload/batch',
+	files: [
+		{ name: 'file1', uri: '/tmp/a.png' },
+		{ name: 'file2', uri: '/tmp/b.png' }
+	]
+})
+```
+
+:::
+
+下载响应：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `tempFilePath` | `string` | 临时文件路径 |
+| `filePath` | `string \| null` | 指定 `filePath` 下载时为本地路径，否则为 `null` |
+| `status` / `statusText` | `number` / `string` | HTTP 状态码与文本 |
+| `profile` | `any` | 性能调试信息，无则为 `null` |
+| `config` | `object` | 本次下载最终配置 |
+
+上传响应：`data`（服务端返回的**字符串**，需要 JSON 时自行 `JSON.parse`）、`status` / `statusText`、`profile`、`config`。
+
+四个注意点：
+
+1. 与请求一致，**默认只认 2xx**，其余以 `HTTP_STATUS_xxx` 拒绝；可用 `validateStatus` 放宽或传 `null` 关闭校验。非 2xx 时 `error.status` / `error.response.status` 同样能取到真实状态码。
+2. `url` / `baseURL` / `params` / `headers` / `header` / `timeout` / `validateStatus` / `abortToken` 与请求模块同语义，均从实例 `defaults` 继承；超时沿用实例 `timeout`（库默认 60000）。
+3. **拦截器只作用于 `uni.request`**，不参与上传 / 下载（axios 同样如此）。需要公共头时写进实例 `defaults.headers` 或单次 `headers`。
+4. 请求专属字段（`method` / `data` / `transform*` / `dataType` / `responseType` / `onChunkReceived` 等）对上传 / 下载**不生效**，不要依赖它们处理文件内容。
 
 ## 请求配置
 
@@ -391,7 +492,7 @@ http.interceptors.request.clear()
 | 字段 | 说明 |
 | --- | --- |
 | `message` | 可读文案 |
-| `code` | 官方 `errCode`，或 `ERR_ABORTED` / `INVALID_URL` / `TRANSFORM_REQUEST_FAILED` / `TRANSFORM_RESPONSE_FAILED` / `REQUEST_INIT_FAILED` / `HTTP_STATUS_xxx` |
+| `code` | 官方 `errCode`，或 `ERR_ABORTED` / `INVALID_URL` / `TRANSFORM_REQUEST_FAILED` / `TRANSFORM_RESPONSE_FAILED` / `REQUEST_INIT_FAILED` / `TRANSFER_INIT_FAILED` / `HTTP_STATUS_xxx` |
 | `status` | HTTP 状态码，网络错误为 `0` |
 | `response` | 有响应但状态码不合法时携带 |
 | `config` | 本次请求配置 |

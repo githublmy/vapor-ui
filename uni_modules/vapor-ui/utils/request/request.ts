@@ -16,17 +16,21 @@
  *   - error.ts       错误类型
  *   - abort.ts       中断令牌与 isAbortError()
  *   - interceptors.ts 拦截器管理器
+ *   - task.ts        任务状态与中断 / 失败结算（请求与上传下载共用）
  *   - utils.ts       URL / header / 配置合并等内部工具
  *   - request.ts     本文件：发起请求与实例组装
+ *   - transfer.ts    上传 / 下载（uni.uploadFile / uni.downloadFile）
  *   - index.ts       统一出口
  */
 
-import type { HttpClient, Interceptor, InterceptorChainItem, RequestConfig, RequestPromise, HttpResponse, TaskHolder } from './types'
+import type { DownloadConfig, DownloadPromise, HttpClient, HttpResponse, Interceptor, InterceptorChainItem, RequestConfig, RequestPromise, TaskHolder, UploadConfig, UploadPromise } from './types'
 import { toAbortError } from './abort'
 import { RequestError } from './error'
 import { defaultValidateStatus, isBinaryData } from './validate'
 import { createInterceptorManager } from './interceptors'
-import { buildURL, defaultTransformRequest, getHeader, getRequestErrorText, getStatusText, mergeConfig, mergeHeaders, normalizeHeaderValues, setHeader } from './utils'
+import { attachControls, bindAbortToken, createNetworkError, createTaskHolder, releaseHolder } from './task'
+import { downloadTransfer, uploadTransfer } from './transfer'
+import { buildURL, defaultTransformRequest, getHeader, getStatusText, mergeConfig, mergeHeaders, normalizeHeaderValues, setHeader } from './utils'
 
 /** 默认配置（每个实例会复制一份） */
 const DEFAULT_CONFIG : RequestConfig = {
@@ -65,68 +69,6 @@ function normalizeMethod(method : string | null) : RequestMethod {
 		console.error('[request] 不支持的 method "' + method + '"，已回退 GET' + hint)
 	}
 	return 'GET'
-}
-
-/** 执行一次中断：先结算 Promise，再调用 RequestTask.abort()，并以 ERR_ABORTED 拒绝 */
-function applyAbort(holder : TaskHolder, reason : any) : void {
-	holder.abortRequested = true
-	holder.abortReason = reason
-	const error = toAbortError(reason, holder.config)
-	// 先 reject 再动原生 Task：Task 已失效时 abort() 会抛异常，不能让它挡住 Promise 结算
-	if (holder.reject != null && (holder.isSettled == null || !holder.isSettled())) {
-		holder.reject(error)
-		if (holder.markSettled != null) holder.markSettled()
-	}
-	// 取出后立刻置空：避免重复 abort() / getTask() 再碰已销毁的原生对象
-	const task = holder.task
-	holder.task = null
-	if (task != null) {
-		try {
-			task.abort()
-		} catch (e) {
-			console.error('[request] task.abort failed', e)
-		}
-	}
-}
-
-/** 创建空的 TaskHolder */
-function createTaskHolder() : TaskHolder {
-	return {
-		task : null,
-		config : null,
-		abortRequested : false,
-		abortReason : null,
-		reject : null,
-		isSettled : null,
-		markSettled : null
-	}
-}
-
-/**
- * 请求结算后释放 holder 上的全部引用
- *
- * holder 被返回 Promise 的 abort() / getTask() 闭包持有，只把 task 置空的话，
- * config、reject 以及 reject 内部捕获的整条响应都会陪跑到 Promise 被回收为止。
- * 清空之后 abort() 自然变成空操作（applyAbort 里每个分支都带 null 判断），不会误伤已完成或已销毁的请求。
- */
-function releaseHolder(holder : TaskHolder) : void {
-	holder.task = null
-	holder.config = null
-	holder.reject = null
-	holder.isSettled = null
-	holder.markSettled = null
-}
-
-/** 把中断能力挂到 Promise 上（与 RequestTask 同名 abort） */
-function attachControls<T>(promise : Promise<HttpResponse<T>>, holder : TaskHolder) : RequestPromise<T> {
-	const wrapped : any = promise
-	wrapped.abort = function(customReason? : string) : void {
-		applyAbort(holder, customReason != null ? customReason : 'Request aborted')
-	}
-	wrapped.getTask = function() : any {
-		return holder.task
-	}
-	return wrapped as RequestPromise<T>
 }
 
 /**
@@ -247,20 +189,7 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 			const onFail = function(err : any) : void {
 				if (settled) return
 				settled = true
-				const code = err != null && err.errCode != null ? String(err.errCode) : ''
-				const errMsg = err != null && err.errMsg != null ? err.errMsg : ''
-				// 官方 RequestFailImpl 一定带英文 errMsg（server system error / invalid URL ...），
-				// 所以中文映射必须优先，否则 getRequestErrorText() 永远不会生效
-				const text = getRequestErrorText(code)
-				let message = 'Request failed'
-				if (text != '') {
-					message = text
-				} else if (errMsg != '') {
-					message = errMsg
-				} else if (code != '') {
-					message = 'Request failed: ' + code
-				}
-				reject(new RequestError(message, config, null, code, err))
+				reject(createNetworkError(err, config))
 			}
 
 			const onComplete = function() : void {
@@ -352,31 +281,8 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 		holder.config = finalConfig
 
 		// 结算后解绑中断令牌：令牌通常比单次请求活得久，不解绑会让已完成请求的 config 一直被它持有
-		let releaseToken : (() => void) | null = null
-
-		const abortToken = finalConfig.abortToken
-		if (abortToken != null) {
-			if (abortToken.reason != null) {
-				// 令牌已中断：置标记后交给链头守卫统一拒绝（同步短路会绕过响应拦截器，与 abort() 不一致）
-				holder.abortRequested = true
-				holder.abortReason = abortToken.reason
-			} else {
-				const subscribe = abortToken.subscribe
-				if (subscribe != null) {
-					const off = subscribe(function(reason : any) : void {
-						applyAbort(holder, reason)
-					})
-					releaseToken = function() : void {
-						off()
-					}
-				} else {
-					// 手写令牌没有 subscribe：回退到 promise，代价是无法解绑
-					abortToken.promise.then(function(reason : any) : void {
-						applyAbort(holder, reason)
-					})
-				}
-			}
-		}
+		// 已中断的令牌在这里只置标记，交给链头守卫统一拒绝（同步短路会绕过响应拦截器，与 abort() 不一致）
+		const releaseToken : (() => void) | null = bindAbortToken(holder, finalConfig.abortToken)
 
 		// 请求拦截器后加先执行（与 axios 一致），响应拦截器按注册顺序执行
 		const chain : InterceptorChainItem[] = []
@@ -485,6 +391,20 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 		return methodRequest<T>('PATCH', urlOrConfig, data, config)
 	}
 
+	/** 下载：同时兼容 (url, config?) 与 (config) 两种写法，配置先与实例 defaults 合并 */
+	function download(urlOrConfig : string | DownloadConfig, config? : DownloadConfig) : DownloadPromise {
+		const base : DownloadConfig = typeof urlOrConfig == 'string' ? { url : urlOrConfig } as DownloadConfig : urlOrConfig
+		const finalConfig = config != null ? mergeConfig(base, config) as DownloadConfig : base
+		return downloadTransfer(finalConfig, defaults)
+	}
+
+	/** 上传：同时兼容 (url, config?) 与 (config) 两种写法，配置先与实例 defaults 合并 */
+	function upload(urlOrConfig : string | UploadConfig, config? : UploadConfig) : UploadPromise {
+		const base : UploadConfig = typeof urlOrConfig == 'string' ? { url : urlOrConfig } as UploadConfig : urlOrConfig
+		const finalConfig = config != null ? mergeConfig(base, config) as UploadConfig : base
+		return uploadTransfer(finalConfig, defaults)
+	}
+
 	function all<T>(promises : Array<Promise<T>>) : Promise<T[]> {
 		return Promise.all(promises)
 	}
@@ -512,6 +432,8 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 	instance.post = post
 	instance.put = put
 	instance.patch = patch
+	instance.download = download
+	instance.upload = upload
 	instance.create = function(newConfig : RequestConfig = {}) : HttpClient {
 		return createRequest(mergeConfig(defaults, newConfig))
 	}
@@ -523,6 +445,16 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 
 /** 默认实例 */
 export const request : HttpClient = createRequest()
+
+/** 用默认实例下载文件：download(url, config?) 或 download(config) */
+export function download(urlOrConfig : string | DownloadConfig, config? : DownloadConfig) : DownloadPromise {
+	return (request as any).download(urlOrConfig, config)
+}
+
+/** 用默认实例上传文件：upload(url, config?) 或 upload(config) */
+export function upload(urlOrConfig : string | UploadConfig, config? : UploadConfig) : UploadPromise {
+	return (request as any).upload(urlOrConfig, config)
+}
 
 /** axios 风格的 create 别名 */
 export const create = createRequest

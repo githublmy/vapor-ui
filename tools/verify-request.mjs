@@ -50,6 +50,9 @@ const req = require(outFile)
 let captured = null
 let lastTask = null
 let requestCount = 0
+let downloadCaptured = null
+let uploadCaptured = null
+let lastTransferTask = null
 
 function createTask() {
 	return {
@@ -72,12 +75,38 @@ function createTask() {
 	}
 }
 
+function createTransferTask() {
+	return {
+		abortCalls: 0,
+		progressListener: null,
+		abort() {
+			this.abortCalls++
+		},
+		onProgressUpdate(listener) {
+			this.progressListener = listener
+			return 1
+		}
+	}
+}
+
 globalThis.uni = {
 	request(options) {
 		captured = options
 		requestCount++
 		const task = createTask()
 		lastTask = task
+		return task
+	},
+	downloadFile(options) {
+		downloadCaptured = options
+		const task = createTransferTask()
+		lastTransferTask = task
+		return task
+	},
+	uploadFile(options) {
+		uploadCaptured = options
+		const task = createTransferTask()
+		lastTransferTask = task
 		return task
 	}
 }
@@ -615,6 +644,167 @@ test('Content-Type 回写：response.config / error.config 都能看到真正发
 	assert.eq(customRes.config.headers['X-Trace'], 'on', 'transform 补的头没回写 config')
 })
 
+// ============ 下载 / 上传 ============
+
+test('download：baseURL / params / 实例头 / 进度 / 响应结构', async function() {
+	const http = req.createRequest({ baseURL: 'https://a.test', headers: { 'X-App': 'vp' } })
+	let progress = null
+	const promise = http.download('/files/a.pdf', {
+		params: { v: 1 },
+		onProgress: function(res) {
+			progress = res
+		}
+	})
+	await tick()
+
+	assert.eq(downloadCaptured.url, 'https://a.test/files/a.pdf?v=1', 'URL 不对')
+	assert.eq(downloadCaptured.header['X-App'], 'vp', '实例默认头没带上')
+	assert.eq(downloadCaptured.timeout, 60000, 'timeout 未继承实例默认值')
+	assert.ok(promise.getTask() != null, '发起后应能拿到 Task')
+
+	lastTransferTask.progressListener({ progress: 42, totalBytesWritten: 42, totalBytesExpectedToWrite: 100 })
+	assert.eq(progress.progress, 42, '进度百分比没映射')
+	assert.eq(progress.totalBytesExpectedToWrite, 100, '下载进度字段名不对')
+
+	downloadCaptured.success({ tempFilePath: '/tmp/a.pdf', statusCode: 200, filePath: '/sdcard/a.pdf' })
+	downloadCaptured.complete({})
+	const res = await promise
+	assert.eq(res.tempFilePath, '/tmp/a.pdf', 'tempFilePath 不对')
+	assert.eq(res.filePath, '/sdcard/a.pdf', 'filePath 不对')
+	assert.eq(res.statusText, 'OK', 'statusText 不对')
+	assert.eq(promise.getTask(), null, '结束后应释放 Task')
+})
+
+test('download：非 2xx 按 HTTP_STATUS_xxx 拒绝', async function() {
+	const http = req.createRequest()
+	const promise = http.download('/files/missing')
+	await tick()
+	downloadCaptured.success({ tempFilePath: '/tmp/missing', statusCode: 404 })
+	downloadCaptured.complete({})
+
+	let error = null
+	try {
+		await promise
+	} catch (e) {
+		error = e
+	}
+	assert.ok(req.isRequestError(error), '应 reject RequestError')
+	assert.eq(error.code, 'HTTP_STATUS_404', 'code 不对')
+	assert.eq(error.status, 404, 'error.status 应取到 HTTP 状态码')
+	assert.eq(error.response.status, 404, 'error.response 没带上')
+	assert.eq(error.response.statusText, 'Not Found', 'statusText 不对')
+})
+
+test('download：abortToken 与请求模块同样生效', async function() {
+	const http = req.createRequest()
+	const source = req.createAbortSource()
+	const promise = http.download({ url: '/files/big.zip', abortToken: source.token })
+	await tick()
+	const task = promise.getTask()
+	source.abort('令牌取消下载')
+
+	let error = null
+	try {
+		await promise
+	} catch (e) {
+		error = e
+	}
+	assert.ok(req.isAbortError(error), '令牌中断没生效')
+	assert.eq(error.message, '令牌取消下载', '自定义中断原因没带上')
+	assert.eq(task.abortCalls, 1, '原生 abort 调用次数不对')
+})
+
+test('download：abort() 立即拒绝并只中断一次原生 Task', async function() {
+	const http = req.createRequest()
+	const promise = http.download('/files/big.zip')
+	await tick()
+	const task = promise.getTask()
+	promise.abort('取消下载')
+
+	let error = null
+	try {
+		await promise
+	} catch (e) {
+		error = e
+	}
+	assert.ok(req.isAbortError(error), 'isAbortError 判不出来')
+	assert.eq(error.message, '取消下载', '自定义中断原因没带上')
+	assert.eq(error.config.url, '/files/big.zip', 'error.config 没带上')
+	assert.eq(task.abortCalls, 1, '原生 abort 调用次数不对')
+
+	promise.abort()
+	assert.eq(task.abortCalls, 1, '重复 abort 又碰了一次原生 Task')
+})
+
+test('upload：filePath / name / formData 归一 / 进度 / 响应结构', async function() {
+	const http = req.createRequest({ baseURL: 'https://a.test', headers: { 'X-App': 'vp' } })
+	let progress = null
+	const promise = http.upload({
+		url: '/upload',
+		filePath: '/tmp/a.png',
+		name: 'file',
+		formData: { user: 'test', count: 1 },
+		onProgress: function(res) {
+			progress = res
+		}
+	})
+	await tick()
+
+	assert.eq(uploadCaptured.url, 'https://a.test/upload', 'URL 不对')
+	assert.eq(uploadCaptured.filePath, '/tmp/a.png', 'filePath 不对')
+	assert.eq(uploadCaptured.name, 'file', 'name 不对')
+	assert.eq(uploadCaptured.header['X-App'], 'vp', '实例默认头没带上')
+	assert.eq(uploadCaptured.formData.count, '1', 'formData 数字没转字符串')
+
+	lastTransferTask.progressListener({ progress: 50, totalBytesSent: 5, totalBytesExpectedToSend: 10 })
+	assert.eq(progress.totalBytesExpectedToSend, 10, '上传进度字段名不对')
+
+	uploadCaptured.success({ data: '{"ok":true}', statusCode: 200 })
+	uploadCaptured.complete({})
+	const res = await promise
+	assert.eq(res.data, '{"ok":true}', 'data 应为原始字符串')
+	assert.eq(res.status, 200, 'status 不对')
+	assert.eq(res.statusText, 'OK', 'statusText 不对')
+})
+
+test('upload：abort() 立即拒绝并只中断一次原生 Task', async function() {
+	const http = req.createRequest()
+	const promise = http.upload({ url: '/upload', filePath: '/tmp/big.bin', name: 'file' })
+	await tick()
+	const task = promise.getTask()
+	promise.abort('取消上传')
+
+	let error = null
+	try {
+		await promise
+	} catch (e) {
+		error = e
+	}
+	assert.ok(req.isAbortError(error), 'isAbortError 判不出来')
+	assert.eq(error.message, '取消上传', '自定义中断原因没带上')
+	assert.eq(task.abortCalls, 1, '原生 abort 调用次数不对')
+
+	promise.abort()
+	assert.eq(task.abortCalls, 1, '重复 abort 又碰了一次原生 Task')
+})
+
+test('upload：网络失败复用错误码中文映射', async function() {
+	const http = req.createRequest()
+	const promise = http.upload({ url: '/upload', filePath: '/tmp/a.png' })
+	await tick()
+	uploadCaptured.fail({ errCode: 600003, errMsg: 'network interrupted error' })
+	uploadCaptured.complete({})
+
+	let error = null
+	try {
+		await promise
+	} catch (e) {
+		error = e
+	}
+	assert.eq(error.message, '网络中断', '中文文案没生效')
+	assert.eq(error.code, '600003', 'code 不对')
+})
+
 // ============ 执行 ============
 
 let passed = 0
@@ -633,6 +823,9 @@ for (const item of tests) {
 		restoreLogs()
 		captured = null
 		lastTask = null
+		downloadCaptured = null
+		uploadCaptured = null
+		lastTransferTask = null
 	}
 }
 

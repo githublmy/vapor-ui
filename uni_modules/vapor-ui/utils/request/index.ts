@@ -6,7 +6,7 @@
  *   import { request } from '@/uni_modules/vapor-ui/utils'
  */
 
-export { createRequest, create, request } from './request'
+export { createRequest, create, request, download, upload } from './request'
 export { default } from './request'
 export { RequestError } from './error'
 export { createAbortSource, isAbortError, toAbortError } from './abort'
@@ -43,7 +43,17 @@ export type {
 	RequestConfig,
 	TaskHolder,
 	HttpResponse,
+	ControlledPromise,
 	RequestPromise,
+	DownloadConfig,
+	DownloadProgress,
+	DownloadResponse,
+	DownloadPromise,
+	UploadConfig,
+	UploadProgress,
+	UploadFileItem,
+	UploadResponse,
+	UploadPromise,
 	Interceptor,
 	InterceptorChainItem,
 	InterceptorManager,

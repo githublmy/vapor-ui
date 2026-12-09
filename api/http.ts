@@ -4,7 +4,7 @@
  * api 文件只写接口函数，request 从 @/utils/request 引入。
  */
 
-import request, { setToken } from '@/utils/request'
+import request, { http, setToken } from '@/utils/request'
 import type { ApiResult } from '@/utils/request'
 
 export type { ApiResult } from '@/utils/request'
@@ -37,8 +37,7 @@ export function postEcho(data : Record<string, any>) {
 }
 
 // POST /api/login，成功后保存 token
-export function login(username : string, password : string) {
-	return request<ApiResult>({
+export function login(username : string, password : string) {	return request<ApiResult>({
 		url: '/api/login',
 		method: 'post',
 		data: { username: username, password: password }
@@ -49,5 +48,29 @@ export function login(username : string, password : string) {
 			console.log('[login] token 已保存', data.token)
 		}
 		return res
+	})
+}
+
+// GET /api/download，返回 DownloadPromise（带 abort / 进度）
+export function downloadDemo(onProgress : ((progress : number) => void) | null = null) {
+	return http.download({
+		url: '/api/download',
+		params: { name: 'vapor-demo' },
+		onProgress: onProgress != null ? function(res : any) : void {
+			onProgress(res.progress)
+		} : null
+	})
+}
+
+// POST /api/upload，返回 UploadPromise（带 abort / 进度）
+export function uploadDemo(filePath : string, onProgress : ((progress : number) => void) | null = null) {
+	return http.upload({
+		url: '/api/upload',
+		filePath: filePath,
+		name: 'file',
+		formData: { from: 'vapor-ui' },
+		onProgress: onProgress != null ? function(res : any) : void {
+			onProgress(res.progress)
+		} : null
 	})
 }
