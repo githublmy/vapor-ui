@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/textarea/checkbox/radio/switch/tree/icon/toast），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/textarea/checkbox/radio/switch/tree/icon/toast/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -49,6 +49,8 @@ license: MIT
 | `vp-text` | 文本：5 类型 × 4 字号，省略、前后缀 |
 | `vp-tag` | 标签：朴素 / 实心，胶囊圆角 |
 | `vp-badge` | 徽标：数字 / 文字 / 圆点，可包裹内容定位右上角 |
+| `vp-circle-progress` | 环形进度：0-100，中心百分比或自定义插槽 |
+| `vp-line-progress` | 线性进度：条形填充 + 右侧百分比 |
 | `vp-card` | 卡片：标题 / 副标题 / 页头 / 页尾 |
 | `vp-cell` | 单元格：标题 / 内容值 / 说明 / 箭头 |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |

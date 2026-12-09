@@ -58,6 +58,8 @@ export default defineConfig({
             { text: 'Text 文本', link: '/components/text' },
             { text: 'Tag 标签', link: '/components/tag' },
             { text: 'Badge 徽标', link: '/components/badge' },
+            { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },
+            { text: 'LineProgress 线性进度', link: '/components/line-progress' },
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'Tree 树形视图', link: '/components/tree' }

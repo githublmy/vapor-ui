@@ -1,0 +1,113 @@
+<template>
+	<view class="vp-line-progress" :class="customClass">
+		<view class="vp-line-progress__track" :style="trackStyle">
+			<view class="vp-line-progress__bar" :style="barStyle"></view>
+		</view>
+		<text v-if="showText" class="vp-line-progress__text">{{ displayText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-line-progress 线性进度条
+	 * @description 线性进度展示，进度值 0-100，支持高度、进度色与轨道色定制，
+	 * 可选在右侧显示百分比
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { normalizeSize } from '../../utils/style'
+
+	type Props = {
+		/**
+		 * @description 进度百分比，取值范围 0-100，超出自动收敛
+		 * @default 0
+		 */
+		percentage? : number
+		/**
+		 * @description 进度条高度，数字或纯数字字符串按 px 处理，也可传带单位值
+		 * @default 6
+		 */
+		height? : number | string
+		/**
+		 * @description 进度条颜色，留空使用组件库主题色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 轨道颜色，留空使用组件库默认色
+		 * @default ""
+		 */
+		trackColor? : string
+		/**
+		 * @description 是否在右侧显示百分比
+		 * @default true
+		 */
+		showText? : boolean
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		percentage: 0,
+		height: 6,
+		color: '',
+		trackColor: '',
+		showText: true,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpLineProgress',
+		externalClasses: ['custom-class']
+	})
+
+	/** 进度值收敛到 0-100，NaN 与负数按 0 处理 */
+	const percentageValue = computed<number>(() => {
+		const value = props.percentage
+		if (!(value > 0)) {
+			return 0
+		}
+		return value > 100 ? 100 : value
+	})
+
+	const displayText = computed<string>(() => {
+		return Math.round(percentageValue.value) + '%'
+	})
+
+	const barHeight = computed<string>(() => {
+		const value = normalizeSize(props.height)
+		return value == '' ? '6px' : value
+	})
+
+	const trackStyle = computed<string>(() => {
+		let style = `height:${barHeight.value};`
+		if (props.trackColor != '') {
+			style += `background-color:${props.trackColor};`
+		}
+		return style
+	})
+
+	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
+	const barStyle = computed<string>(() => {
+		let style = `width:${percentageValue.value}%;`
+		if (props.color != '') {
+			style += `background-color:${props.color};`
+		}
+		return style
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

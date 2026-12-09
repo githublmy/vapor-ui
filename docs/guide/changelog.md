@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.5.0 (2026-12-09)
+
+新增两个进度展示组件：
+
+- **新增**：`vp-circle-progress` 环形进度条，纯 CSS 绘制，支持直径、线宽、进度色与轨道色定制，中心显示百分比或默认插槽；小步变化带 160ms 补间，大跳变直接到位。
+- **新增**：`vp-line-progress` 线性进度条，轨道 + 填充条，支持高度、颜色与轨道色定制，右侧可显示百分比；宽度变化带 160ms 过渡。
+- **同步**：演示页、组件文档、AI Skill 速查包与 README 组件清单更新为 19 个组件。
+
 ## 1.4.0 (2026-12-09)
 
 - **新增**：请求模块新增 `download()` / `upload()`，Promise 化 `uni.downloadFile` / `uni.uploadFile`，继承实例的 `baseURL`、`params`、`headers`、`timeout` 与状态码校验，支持进度回调、`abort()` / `getTask()` / `abortToken` 中断，默认只认 2xx。

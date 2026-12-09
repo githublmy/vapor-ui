@@ -1,0 +1,109 @@
+<template>
+	<view class="demo-circle-progress">
+		<text class="db-progress-title">基础用法</text>
+
+		<view class="db-progress-row">
+			<vp-circle-progress :percentage="40" :size="96" />
+			<vp-circle-progress :percentage="75" :size="96" />
+			<vp-circle-progress :percentage="100" :size="96" />
+		</view>
+
+		<text class="db-progress-title">尺寸与线宽（size / stroke-width）</text>
+
+		<view class="db-progress-row">
+			<vp-circle-progress :percentage="30" :size="72" :stroke-width="4" />
+			<vp-circle-progress :percentage="60" :size="108" :stroke-width="8" />
+			<vp-circle-progress :percentage="90" :size="136" :stroke-width="12" />
+		</view>
+
+		<text class="db-progress-title">自定义颜色（color / track-color）</text>
+
+		<view class="db-progress-row">
+			<vp-circle-progress :percentage="55" color="#19be6b" track-color="#e8f8ef" />
+			<vp-circle-progress :percentage="80" color="#ff9900" track-color="#fdf6ec" />
+		</view>
+
+		<text class="db-progress-title">中心内容（默认插槽）</text>
+
+		<view class="db-progress-row">
+			<vp-circle-progress :percentage="66" :size="130" :stroke-width="8">
+				<view class="db-progress-center">
+					<vp-icon name="thunderbolt" :size="22" type="primary"></vp-icon>
+					<text class="db-progress-center-text">充电中</text>
+				</view>
+			</vp-circle-progress>
+		</view>
+
+		<text class="db-progress-title">动态更新</text>
+
+		<view class="db-progress-row">
+			<vp-circle-progress :percentage="dynamicValue" :size="130" color="#d93633" />
+			<view class="db-progress-actions">
+				<view class="db-progress-action">
+					<vp-button size="small" variant="plain" @click="increase">增加 10%</vp-button>
+				</view>
+				<view class="db-progress-action">
+					<vp-button size="small" variant="plain" type="info" @click="decrease">减少 10%</vp-button>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	const dynamicValue = ref<number>(30)
+
+	function increase() : void {
+		dynamicValue.value = Math.min(100, dynamicValue.value + 10)
+	}
+
+	function decrease() : void {
+		dynamicValue.value = Math.max(0, dynamicValue.value - 10)
+	}
+</script>
+
+<style lang="scss">
+	.demo-circle-progress {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-progress-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-progress-row {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 12px;
+	}
+
+	.db-progress-center {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.db-progress-center-text {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.db-progress-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.db-progress-action {
+		margin-bottom: 10px;
+	}
+</style>

@@ -1,0 +1,61 @@
+/**
+ * vp-line-progress 样式
+ * 说明：蒸汽模式仅支持 class 选择器，不使用 `& .child` 形式。
+ *
+ * 结构为「轨道 + 填充条」：轨道占满剩余宽度，填充条按百分比设置宽度；
+ * 两端都做胶囊圆角，填充条的宽度变化由 width 过渡补间（三端均支持）。
+ * 高度与颜色走内联样式，随属性变化。
+ *
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-line-progress-color   进度条颜色
+ *   --vp-line-progress-track   轨道颜色
+ *   --vp-line-progress-text    右侧百分比文字颜色
+ */
+@import '../../theme.scss';
+
+.vp-line-progress {
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+}
+
+.vp-line-progress__track {
+	flex: 1;
+	flex-direction: row;
+	border-radius: 100px;
+	background-color: var(--vp-line-progress-track, #{$vp-fill});
+}
+
+.vp-line-progress__bar {
+	height: 100%;
+	border-radius: 100px;
+	background-color: var(--vp-line-progress-color, #{$vp-color-primary});
+	transition-property: width;
+	transition-duration: 160ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-line-progress__text {
+	flex-shrink: 0;
+	min-width: 38px;
+	margin-left: 8px;
+	font-size: 12px;
+	line-height: 18px;
+	text-align: right;
+	color: var(--vp-line-progress-text, #{$vp-text-regular});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-line-progress__track {
+		background-color: var(--vp-line-progress-track-dark, #{$vp-fill-dark});
+	}
+
+	.vp-line-progress__bar {
+		background-color: var(--vp-line-progress-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-line-progress__text {
+		color: var(--vp-line-progress-text-dark, #{$vp-text-regular-dark});
+	}
+}

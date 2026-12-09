@@ -1,0 +1,127 @@
+/**
+ * vp-circle-progress 样式
+ * 说明：蒸汽模式仅支持 class 选择器，不使用 `& .child` 形式。
+ *
+ * 圆环不用 canvas，而是「轨道整圆 + 左右两个半圆裁剪窗口」：
+ *   1. 每个窗口内放一个两倍宽的圆，只给相邻两条边着色（上 + 右 / 下 + 左），
+ *      两条边框拼成 180° 圆弧；
+ *   2. 旋转这个圆，彩弧进入 / 离开窗口，露出比例即进度；
+ *   3. 窗口用 overflow: hidden 裁掉另外一半，避免左右互相干扰。
+ * 尺寸与角度走内联样式（随 percentage / size / strokeWidth 变化）。
+ *
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-circle-progress-color       进度环颜色
+ *   --vp-circle-progress-track       轨道颜色
+ *   --vp-circle-progress-text        中心文字颜色
+ */
+@import '../../theme.scss';
+
+.vp-circle-progress {
+	position: relative;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+/* 轨道整圆：宽度随根节点撑满，边框宽度由内联样式给出 */
+.vp-circle-progress__track {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: var(--vp-circle-progress-track, #{$vp-fill});
+	border-radius: 50%;
+}
+
+/* 半圆裁剪窗口：左半 / 右半各占根节点一半宽度 */
+.vp-circle-progress__half {
+	position: absolute;
+	top: 0;
+	width: 50%;
+	height: 100%;
+	overflow: hidden;
+}
+
+.vp-circle-progress__half--right {
+	left: 50%;
+}
+
+.vp-circle-progress__half--left {
+	left: 0;
+}
+
+/* 彩边圆：宽度为窗口两倍，即与根节点同宽；高度与根节点一致 */
+.vp-circle-progress__ring {
+	position: absolute;
+	top: 0;
+	width: 200%;
+	height: 100%;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-radius: 50%;
+}
+
+/* 小步变化时补间旋转，让进度连续推进；大跳变由组件移除该类，直接到位 */
+.vp-circle-progress__ring--smooth {
+	transition-property: transform;
+	transition-duration: 160ms;
+	transition-timing-function: ease-out;
+}
+
+/* 右窗口：圆左移一个窗口宽度，使圆心与根节点圆心重合；上 + 右边框呈 180° 弧 */
+.vp-circle-progress__ring--right {
+	left: -100%;
+	border-top-color: var(--vp-circle-progress-color, #{$vp-color-primary});
+	border-right-color: var(--vp-circle-progress-color, #{$vp-color-primary});
+}
+
+/* 左窗口：圆与窗口左对齐；下 + 左边框呈 180° 弧 */
+.vp-circle-progress__ring--left {
+	left: 0;
+	border-bottom-color: var(--vp-circle-progress-color, #{$vp-color-primary});
+	border-left-color: var(--vp-circle-progress-color, #{$vp-color-primary});
+}
+
+/* 中心内容：绝对定位铺满，水平垂直居中 */
+.vp-circle-progress__content {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-circle-progress__text {
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-circle-progress-text, #{$vp-text-primary});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-circle-progress__track {
+		border-color: var(--vp-circle-progress-track-dark, #{$vp-fill-dark});
+	}
+
+	.vp-circle-progress__ring--right {
+		border-top-color: var(--vp-circle-progress-color-dark, #{$vp-color-primary-dark});
+		border-right-color: var(--vp-circle-progress-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-circle-progress__ring--left {
+		border-bottom-color: var(--vp-circle-progress-color-dark, #{$vp-color-primary-dark});
+		border-left-color: var(--vp-circle-progress-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-circle-progress__text {
+		color: var(--vp-circle-progress-text-dark, #{$vp-text-primary-dark});
+	}
+}

@@ -1,0 +1,99 @@
+<template>
+	<view class="demo-line-progress">
+		<text class="db-line-title">基础用法</text>
+
+		<view class="db-line-row">
+			<vp-line-progress :percentage="40" />
+		</view>
+		<view class="db-line-row">
+			<vp-line-progress :percentage="75" />
+		</view>
+		<view class="db-line-row">
+			<vp-line-progress :percentage="100" />
+		</view>
+
+		<text class="db-line-title">高度（height）</text>
+
+		<view class="db-line-row">
+			<vp-line-progress :percentage="60" :height="4" />
+		</view>
+		<view class="db-line-row">
+			<vp-line-progress :percentage="60" :height="8" />
+		</view>
+		<view class="db-line-row">
+			<vp-line-progress :percentage="60" :height="12" />
+		</view>
+
+		<text class="db-line-title">自定义颜色（color / track-color）</text>
+
+		<view class="db-line-row">
+			<vp-line-progress :percentage="55" color="#19be6b" track-color="#e8f8ef" />
+		</view>
+		<view class="db-line-row">
+			<vp-line-progress :percentage="80" color="#ff9900" track-color="#fdf6ec" />
+		</view>
+
+		<text class="db-line-title">隐藏百分比（show-text）</text>
+
+		<view class="db-line-row">
+			<vp-line-progress :percentage="45" :show-text="false" />
+		</view>
+
+		<text class="db-line-title">动态更新</text>
+
+		<view class="db-line-row">
+			<vp-line-progress :percentage="dynamicValue" color="#d93633" />
+		</view>
+		<view class="db-line-actions">
+			<view class="db-line-action">
+				<vp-button size="small" variant="plain" @click="increase">增加 10%</vp-button>
+			</view>
+			<view class="db-line-action">
+				<vp-button size="small" variant="plain" type="info" @click="decrease">减少 10%</vp-button>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	const dynamicValue = ref<number>(30)
+
+	function increase() : void {
+		dynamicValue.value = Math.min(100, dynamicValue.value + 10)
+	}
+
+	function decrease() : void {
+		dynamicValue.value = Math.max(0, dynamicValue.value - 10)
+	}
+</script>
+
+<style lang="scss">
+	.demo-line-progress {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-line-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-line-row {
+		margin-bottom: 12px;
+	}
+
+	.db-line-actions {
+		flex-direction: row;
+		margin-top: 4px;
+	}
+
+	.db-line-action {
+		margin-right: 10px;
+	}
+</style>

@@ -1,3 +1,7 @@
+## 1.5.0 (2026-12-09)
+- 新增 `vp-circle-progress` 环形进度条：纯 CSS 双半圆裁剪绘制，支持 `percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心默认显示百分比，也可通过默认插槽自定义内容；相邻进度差不超过 10 时带 160ms 补间，大跳变直接到位，避免左右半圆反向旋转的错误中间态。
+- 新增 `vp-line-progress` 线性进度条：轨道 + 填充条，支持 `percentage` / `height` / `color` / `trackColor` / `showText`，右侧默认显示百分比；填充宽度带 160ms 过渡，大跳变也能安全补间。
+- 演示页、组件文档、AI Skill 速查包与组件清单同步新增两个组件。
 ## 1.4.0 (2026-12-09)
 - 请求模块新增 `download()` / `upload()`：Promise 化 `uni.downloadFile` / `uni.uploadFile`，复用实例的 `baseURL` / `params` / `headers` / `timeout` / `validateStatus`，支持 `onProgress` 进度回调与 `abort()` / `getTask()` / `abortToken` 中断，默认只认 2xx，失败统一 `RequestError`（新增 `TRANSFER_INIT_FAILED`）。
 - 请求模块拆分：任务状态与中断 / 失败结算抽到 `task.ts`，上传下载实现在 `transfer.ts`，错误码中文映射在请求与传输之间共用。

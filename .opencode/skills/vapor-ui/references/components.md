@@ -88,6 +88,39 @@
 
 插槽：`default`，被标记内容；传入后徽标定位到内容右上角。
 
+## vp-circle-progress
+
+环形进度：纯 CSS 绘制，0-100，中心显示百分比或自定义内容。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `percentage` | number | `0` | 进度百分比，超出 0-100 自动收敛 |
+| `size` | number \| string | `120` | 圆环直径，数字按 px |
+| `strokeWidth` | number \| string | `6` | 圆环线宽，数字按 px |
+| `color` | string | `''` | 进度环颜色，留空使用主题色 |
+| `trackColor` | string | `''` | 轨道颜色，留空使用默认色 |
+| `showText` | boolean | `true` | 是否显示中心内容 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+插槽：`default`，作用域 `percentage`；传入后替代中心百分比文字。
+
+动画：相邻进度差 ≤ 10 时两段圆弧带 160ms 补间；大跳变直接到位（避免左右半圆反向旋转的错误中间态）。
+
+## vp-line-progress
+
+线性进度：轨道 + 填充条，右侧可显示百分比。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `percentage` | number | `0` | 进度百分比，超出 0-100 自动收敛 |
+| `height` | number \| string | `6` | 进度条高度，数字按 px |
+| `color` | string | `''` | 进度条颜色，留空使用主题色 |
+| `trackColor` | string | `''` | 轨道颜色，留空使用默认色 |
+| `showText` | boolean | `true` | 是否在右侧显示百分比 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+动画：填充条宽度带 160ms 过渡，大跳变也安全补间。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。

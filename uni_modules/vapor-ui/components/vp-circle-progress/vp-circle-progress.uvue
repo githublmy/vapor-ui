@@ -1,0 +1,193 @@
+<template>
+	<view class="vp-circle-progress" :class="customClass" :style="rootStyle">
+		<!-- 轨道：完整圆环，作为未完成部分的底色 -->
+		<view class="vp-circle-progress__track" :style="trackStyle"></view>
+		<!-- 左右两个半圆裁剪窗口，各自容纳一段 180° 彩边圆环，旋转角度决定露出多少 -->
+		<view class="vp-circle-progress__half vp-circle-progress__half--right">
+			<view class="vp-circle-progress__ring vp-circle-progress__ring--right" :class="smoothClass" :style="rightRingStyle"></view>
+		</view>
+		<view class="vp-circle-progress__half vp-circle-progress__half--left">
+			<view class="vp-circle-progress__ring vp-circle-progress__ring--left" :class="smoothClass" :style="leftRingStyle"></view>
+		</view>
+		<view v-if="showContent" class="vp-circle-progress__content">
+			<slot :percentage="percentageValue">
+				<text class="vp-circle-progress__text">{{ displayText }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-circle-progress 环形进度条
+	 * @description 环形进度展示，进度值 0-100，支持直径、线宽、进度色与轨道色定制，
+	 * 中心默认显示百分比，也可通过默认插槽自定义内容
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { normalizeSize } from '../../utils/style'
+
+	type Props = {
+		/**
+		 * @description 进度百分比，取值范围 0-100，超出自动收敛
+		 * @default 0
+		 */
+		percentage? : number
+		/**
+		 * @description 圆环直径，数字或纯数字字符串按 px 处理，也可传 "120rpx" 等带单位值
+		 * @default 120
+		 */
+		size? : number | string
+		/**
+		 * @description 圆环线宽，数字或纯数字字符串按 px 处理，也可传带单位值
+		 * @default 6
+		 */
+		strokeWidth? : number | string
+		/**
+		 * @description 进度环颜色，留空使用组件库主题色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 轨道颜色，留空使用组件库默认色
+		 * @default ""
+		 */
+		trackColor? : string
+		/**
+		 * @description 是否显示中心内容（百分比或默认插槽），false 时隐藏
+		 * @default true
+		 */
+		showText? : boolean
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		percentage: 0,
+		size: 120,
+		strokeWidth: 6,
+		color: '',
+		trackColor: '',
+		showText: true,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpCircleProgress',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，自定义圆环中心内容
+		 */
+		default(props : {
+			/**
+			 * @description 收敛后的进度百分比
+			 */
+			percentage : number
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	/** 进度值收敛到 0-100，NaN 与负数按 0 处理 */
+	const percentageValue = computed<number>(() => {
+		const value = props.percentage
+		if (!(value > 0)) {
+			return 0
+		}
+		return value > 100 ? 100 : value
+	})
+
+	const displayText = computed<string>(() => {
+		return Math.round(percentageValue.value) + '%'
+	})
+
+	/**
+	 * 动画策略：只在相邻两次进度差值较小时启用补间。
+	 * 左右半圆是独立旋转的节点，一次跨越 50% 的大跳变会让两段弧同时转动，
+	 * 中间态不符合真实进度（如 0 → 100 会提前显示满环），因此大跳变直接到位。
+	 */
+	const smooth = ref<boolean>(true)
+
+	const smoothClass = computed<string>(() => {
+		return smooth.value ? 'vp-circle-progress__ring--smooth' : ''
+	})
+
+	watch(percentageValue, (value : number, oldValue : number) : void => {
+		smooth.value = Math.abs(value - oldValue) <= 10
+	})
+
+	/** 有默认插槽时即使关闭 showText 也展示中心内容 */
+	const showContent = computed<boolean>(() => {
+		return props.showText || slots['default'] != null
+	})
+
+	/**
+	 * 右侧半圆负责 0-50%，左侧负责 50-100%。
+	 * 彩边圆环由「上 + 右」或「下 + 左」两条相邻边框组成 180° 圆弧，
+	 * 顺时针从 12 点开始：左侧起点 -135°、终点 45°，每 1% 旋转 3.6°。
+	 */
+	const rightRotate = computed<number>(() => {
+		return -135 + 3.6 * (percentageValue.value > 50 ? 50 : percentageValue.value)
+	})
+
+	const leftRotate = computed<number>(() => {
+		return -135 + 3.6 * (percentageValue.value > 50 ? percentageValue.value - 50 : 0)
+	})
+
+	const diameter = computed<string>(() => {
+		const value = normalizeSize(props.size)
+		return value == '' ? '120px' : value
+	})
+
+	const stroke = computed<string>(() => {
+		const value = normalizeSize(props.strokeWidth)
+		return value == '' ? '6px' : value
+	})
+
+	const rootStyle = computed<string>(() => {
+		return `width:${diameter.value};height:${diameter.value};`
+	})
+
+	const trackStyle = computed<string>(() => {
+		let style = `border-width:${stroke.value};`
+		if (props.trackColor != '') {
+			style += `border-color:${props.trackColor};`
+		}
+		return style
+	})
+
+	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
+	const rightRingStyle = computed<string>(() => {
+		let color = ''
+		if (props.color != '') {
+			color = `border-top-color:${props.color};border-right-color:${props.color};`
+		}
+		return `border-width:${stroke.value};${color}transform: rotate(${rightRotate.value}deg);`
+	})
+
+	const leftRingStyle = computed<string>(() => {
+		let color = ''
+		if (props.color != '') {
+			color = `border-bottom-color:${props.color};border-left-color:${props.color};`
+		}
+		return `border-width:${stroke.value};${color}transform: rotate(${leftRotate.value}deg);`
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
