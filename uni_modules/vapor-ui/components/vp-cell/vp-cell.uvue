@@ -25,7 +25,7 @@
 					<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
 				</slot>
 				<view class="vp-cell__arrow" v-if="props.isLink">
-					<vp-icon name="arrowright" :size="18" type="info" />
+					<vp-icon name="right" :size="18" type="info" />
 				</view>
 			</view>
 		</view>
