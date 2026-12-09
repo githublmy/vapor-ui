@@ -24,7 +24,7 @@
 }
 
 .vp-card--hover {
-	background-color: var(--vp-card-hover-bg, #{$vp-fill});
+	background-color: var(--vp-card-hover-bg, #{$vp-fill-light});
 }
 
 .vp-card__header {
