@@ -1,0 +1,39 @@
+{
+	"apis": [
+		{
+			"name": "listComponents",
+			"description": "查询 vapor-ui 组件库的组件清单，可按组件名或分类关键词过滤；用户询问有哪些组件、某组件是否存在或属于哪一类时调用",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"keyword": {
+						"type": "string",
+						"description": "可选过滤词，匹配组件名（如 input、button、badge）或分类（如 基础组件、表单组件）"
+					}
+				}
+			},
+			"outputSchema": {
+				"type": "object",
+				"properties": {
+					"total": {
+						"type": "number",
+						"description": "命中的组件数量"
+					},
+					"components": {
+						"type": "array",
+						"description": "命中的组件列表",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": { "type": "string", "description": "组件名，形如 vp-input" },
+								"title": { "type": "string", "description": "组件中文标题" },
+								"category": { "type": "string", "description": "组件分类" },
+								"summary": { "type": "string", "description": "一句话说明组件能力" }
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,59 @@
+/**
+ * 原子接口：listComponents
+ * 纯本地数据，不依赖网络；返回结构遵循 mcp.json 中的 outputSchema。
+ */
+const COMPONENTS = [
+	{ name: 'vp-button', title: '按钮', category: '基础组件', summary: '实心 / 朴素 / 虚线等变体与图标' },
+	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
+	{ name: 'vp-toast', title: '轻提示', category: '基础组件', summary: '全局提示、类型图标与展示位置' },
+	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
+	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
+	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
+	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },
+	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
+	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
+	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },
+	{ name: 'vp-form', title: '表单', category: '表单组件', summary: '字段收集、规则校验与错误提示' },
+	{ name: 'vp-form-item', title: '表单项', category: '表单组件', summary: '表单字段容器，负责标签与校验提示' },
+	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },
+	{ name: 'vp-textarea', title: '文本域', category: '表单组件', summary: '多行输入、字数统计与自动增高' },
+	{ name: 'vp-checkbox', title: '多选框', category: '表单组件', summary: '多项选择、方形 / 圆形与禁用' },
+	{ name: 'vp-checkbox-group', title: '多选框组', category: '表单组件', summary: '统一管理一组多选框的取值' },
+	{ name: 'vp-radio', title: '单选框', category: '表单组件', summary: '单项选择，配合组统一取值' },
+	{ name: 'vp-radio-group', title: '单选框组', category: '表单组件', summary: '统一管理一组单选框的取值' },
+	{ name: 'vp-switch', title: '开关', category: '表单组件', summary: '两项状态切换与轨道内文案' }
+]
+
+async function listComponents({ keyword } = {}) {
+	if (keyword !== undefined && typeof keyword !== 'string') {
+		return {
+			isError: true,
+			content: [{ type: 'text', text: '参数 keyword 必须是字符串' }]
+		}
+	}
+
+	const kw = (keyword || '').trim().toLowerCase()
+	const components = kw === ''
+		? COMPONENTS
+		: COMPONENTS.filter((item) => {
+			return item.name.indexOf(kw) >= 0 ||
+				item.title.indexOf(kw) >= 0 ||
+				item.category.indexOf(kw) >= 0 ||
+				item.summary.indexOf(kw) >= 0
+		})
+
+	const text = components.length === 0
+		? `没有匹配「${keyword}」的组件，可以换个关键词，例如 input、表单、按钮`
+		: `共 ${components.length} 个组件：` + components.map((item) => `${item.name}（${item.title}）`).join('、')
+
+	return {
+		isError: false,
+		content: [{ type: 'text', text }],
+		structuredContent: {
+			total: components.length,
+			components
+		}
+	}
+}
+
+module.exports = listComponents

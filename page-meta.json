@@ -1,0 +1,24 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"name": "vapor-ui 组件总览",
+			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部组件入口"
+		},
+		{
+			"path": "pages/component/button/button",
+			"name": "vp-button 按钮",
+			"description": "按钮演示：实心、朴素、虚线变体，尺寸与图标"
+		},
+		{
+			"path": "pages/component/input/input",
+			"name": "vp-input 输入框",
+			"description": "输入框演示：清除按钮、密码明文切换、前后缀、外观与尺寸"
+		},
+		{
+			"path": "pages/component/form/form",
+			"name": "vp-form 表单",
+			"description": "表单演示：校验规则、错误提示与提交"
+		}
+	]
+}
