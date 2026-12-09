@@ -117,10 +117,6 @@ $vp-button-sizes: (
 	height: 14px;
 }
 
-.vp-button--round {
-	border-radius: 999px;
-}
-
 .vp-button--block {
 	width: 100%;
 }
@@ -156,6 +152,11 @@ $vp-button-sizes: (
 		font-size: $font-size;
 		line-height: $line-height;
 	}
+}
+
+/* 胶囊圆角：必须放在尺寸类之后，否则会被同优先级的尺寸圆角覆盖 */
+.vp-button--round {
+	border-radius: 999px;
 }
 
 /* 类型 × 变体 */

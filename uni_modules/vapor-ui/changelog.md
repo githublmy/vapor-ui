@@ -1,3 +1,7 @@
+## 1.3.3 (2026-12-09)
+- 调整 `vp-cell` 右侧跳转箭头图标：`arrowright` → `right`。
+## 1.3.2 (2026-12-09)
+- 修复 `vp-button` 的 `round` 胶囊圆角不生效：`.vp-button--round` 写在尺寸档位之前，被同优先级的尺寸圆角覆盖；现将该规则移到尺寸循环之后，与 `vp-tag` 保持一致。
 ## 1.3.1 (2026-12-09)
 - 修复 `vp-button` 在小程序端默认插槽内容不随父级数据更新：`<slot>` 放在 `<text>` 内时，父组件数据变化不会刷新插槽，表现为点击后按钮上的次数一直不变（App / Web 正常）。模板按平台分叉，仅 `MP` 分支改用 `<view>` 包裹 slot（文字样式靠继承生效），其他平台保持原结构。
 - 修复 `vp-input` 在小程序端清除按钮与密码明文切换图标点不动：图标上的 `@touchstart.stop` 会编译成 `catchtouchstart`，微信基础库中 touchstart 被 catch 后同节点 tap 不再触发。移除该修饰符，图标改为普通 view 承载 `@click`；同时去掉点击时的灰色背景（`hover-class` 与对应样式），并放开输入框的 `min-width`、固定图标 `flex-shrink: 0`，避免窄容器下图标被原生 input 挤占。
