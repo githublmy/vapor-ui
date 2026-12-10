@@ -1,0 +1,154 @@
+/**
+ * vp-tabs 样式
+ * 说明：蒸汽模式仅支持 class 选择器，标签栏与指示器均为普通 flex 子节点，
+ * 不使用绝对定位，避免 z-index 层级限制。
+ *
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-tabs-bg       标签栏背景色
+ *   --vp-tabs-text     未选中文字颜色
+ *   --vp-tabs-active   选中文字色与指示器颜色
+ */
+@import '../../theme.scss';
+
+.vp-tabs {
+	flex-direction: column;
+	background-color: var(--vp-tabs-bg, #{$vp-bg});
+}
+
+/* 默认模式：标签行 + 指示器纵向排列 */
+.vp-tabs__equal {
+	flex-direction: column;
+}
+
+/* 横向滚动模式：scroll-view 内部横向排布，内容按标签总宽度撑开 */
+.vp-tabs__scroll {
+	width: 100%;
+	height: 46px;
+	flex-direction: row;
+}
+
+.vp-tabs__scroll-content {
+	flex-direction: column;
+	height: 46px;
+}
+
+/* 标签行：等宽平分，高度固定 */
+.vp-tabs__row {
+	flex-direction: row;
+	height: 44px;
+}
+
+.vp-tabs__item {
+	flex: 1;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-left: 8px;
+	padding-right: 8px;
+}
+
+/* 外层撑满单元格负责居中与裁剪，内层文字按内容宽度参与下划线测量 */
+.vp-tabs__text-wrap {
+	width: 100%;
+	overflow: hidden;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 自适应模式：外层文字容器按内容收缩，由标签内边距撑开宽度 */
+.vp-tabs__text-wrap--auto {
+	width: auto;
+}
+
+.vp-tabs__text {
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--vp-tabs-text, #{$vp-text-regular});
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-tabs__text--active {
+	color: var(--vp-tabs-active, #{$vp-color-primary-text});
+	font-weight: 600;
+}
+
+/* 自适应滚动模式下选中项仅变色，不加粗，避免文字变宽导致标签位移 */
+.vp-tabs__text--active-plain {
+	color: var(--vp-tabs-active, #{$vp-color-primary-text});
+}
+
+/* 徽标：跟随文字行内显示，不参与下划线测量 */
+.vp-tabs__badge {
+	margin-left: 4px;
+	padding-left: 4px;
+	padding-right: 4px;
+	height: 16px;
+	line-height: 16px;
+	font-size: 10px;
+	color: #ffffff;
+	text-align: center;
+	border-radius: 8px;
+	background-color: var(--vp-tabs-badge, #{$vp-color-danger});
+	flex-shrink: 0;
+}
+
+/* 小红点 */
+.vp-tabs__dot {
+	width: 6px;
+	height: 6px;
+	margin-left: 4px;
+	border-radius: 3px;
+	background-color: var(--vp-tabs-badge, #{$vp-color-danger});
+	flex-shrink: 0;
+}
+
+/* 指示器：宽度与位移由脚本按文字实测宽度写入 */
+.vp-tabs__indicator {
+	width: 0;
+	height: 2px;
+	border-radius: 1px;
+	background-color: var(--vp-tabs-active, #{$vp-color-primary});
+}
+
+/* 使用方传入 active-class 时，下划线只跟随其 color；
+   App 端不支持 currentColor，改由脚本读取文字颜色写入，这里只对小程序/Web 生效 */
+/* #ifndef APP */
+.vp-tabs__indicator--follow {
+	background-color: currentColor;
+}
+/* #endif */
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-tabs {
+		background-color: var(--vp-tabs-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-tabs__text {
+		color: var(--vp-tabs-text-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-tabs__text--active {
+		color: var(--vp-tabs-active-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tabs__text--active-plain {
+		color: var(--vp-tabs-active-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tabs__indicator {
+		background-color: var(--vp-tabs-active-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tabs__badge {
+		background-color: var(--vp-tabs-badge-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-tabs__dot {
+		background-color: var(--vp-tabs-badge-dark, #{$vp-color-danger-dark});
+	}
+}

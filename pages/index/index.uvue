@@ -8,7 +8,7 @@
 			<text class="hero-title">vapor-ui</text>
 			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
 			<view class="hero-meta">
-				<text class="hero-meta-text">19 个组件</text>
+				<text class="hero-meta-text">20 个组件</text>
 				<text class="hero-meta-dot">·</text>
 				<text class="hero-meta-text">599 个图标字形</text>
 			</view>
@@ -62,7 +62,8 @@
 			items: [
 				{ name: 'vp-button 按钮', desc: '实心 / 朴素 / 虚线等变体与图标', icon: 'thunderbolt', url: '/pages/component/button/button' },
 				{ name: 'vp-icon 图标', desc: '字体图标字形、尺寸与配色', icon: 'appstore', url: '/pages/component/icon/icon' },
-				{ name: 'vp-toast 轻提示', desc: '全局提示、类型图标与展示位置', icon: 'notification', url: '/pages/component/toast/toast' }
+				{ name: 'vp-toast 轻提示', desc: '全局提示、类型图标与展示位置', icon: 'notification', url: '/pages/component/toast/toast' },
+				{ name: 'vp-tabs 标签页', desc: '等宽标签、下划线指示器与切换', icon: 'menu', url: '/pages/component/tabs/tabs' }
 			]
 		},
 		{

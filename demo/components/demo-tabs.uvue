@@ -1,0 +1,324 @@
+<template>
+	<view class="demo-tabs">
+		<text class="db-tabs-title">基础用法</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="active" :items="tabs" @change="onChange"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ currentTitle }}</text>
+				<text class="db-tabs-panel-desc">当前索引：{{ active }}，最近切换：{{ lastTitle }}</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">多标签等宽排列</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeMore" :items="tabsMore"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsMore[activeMore].title }}</text>
+				<text class="db-tabs-panel-desc">下划线宽度按选中标签的文字宽度自适应，并自动居中</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">标签徽标</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeBadge" :items="tabsBadge" scrollable></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsBadge[activeBadge].title }}</text>
+				<text class="db-tabs-panel-desc">items 中通过 badge（数字/文字）或 dot（小红点）显示徽标，长标签在 scrollable 下随文字撑开</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">自定义徽标内容</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeSlot" :items="tabsSlot">
+				<template #badge="{ item }">
+					<text v-if="item.badge != null && item.badge != ''" class="db-tabs-slot-badge">{{ item.badge }}</text>
+				</template>
+			</vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsSlot[activeSlot].title }}</text>
+				<text class="db-tabs-panel-desc">通过 badge 插槽自定义徽标内容与样式，插槽参数为 item 与 index</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">徽标插槽传入图标</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeIcon" :items="tabsIcon">
+				<template #badge="{ item }">
+					<view v-if="item.icon != ''" class="db-tabs-slot-icon">
+						<vp-icon :name="item.icon" :size="14" type="warning"></vp-icon>
+					</view>
+				</template>
+			</vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsIcon[activeIcon].title }}</text>
+				<text class="db-tabs-panel-desc">插槽内可放任意内容，这里用 vp-icon 渲染图标徽标，没有图标数据的标签不显示</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">标签较多（scrollable）</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeScroll" :items="tabsScroll" scrollable></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsScroll[activeScroll].title }}</text>
+				<text class="db-tabs-panel-desc">标签宽度随文字自适应，超出容器宽度时可左右滑动</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">自定义标签宽度</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeWidth" :items="tabsWidth" scrollable tab-width="96px"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsWidth[activeWidth].title }}</text>
+				<text class="db-tabs-panel-desc">通过 tab-width 设置标签宽度，支持 96（px）或 "96px"、"192rpx" 等带单位写法</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">自定义下划线宽度</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeIndicator" :items="tabsWidth" scrollable tab-width="96px" indicator-width="40px"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsWidth[activeIndicator].title }}</text>
+				<text class="db-tabs-panel-desc">通过 indicator-width 固定下划线宽度为 40px，且不会超过 tab-width</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">自定义选中样式</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeCustom" :items="tabsPlain" active-class="db-tabs-active"
+				inactive-class="db-tabs-inactive"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsPlain[activeCustom].title }}</text>
+				<text class="db-tabs-panel-desc">通过 active-class / inactive-class 指定选中与未选中标签文字的样式类</text>
+			</view>
+		</view>
+
+		<text class="db-tabs-title">隐藏下划线</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activePlain" :items="tabsPlain" :show-indicator="false"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ tabsPlain[activePlain].title }}</text>
+				<text class="db-tabs-panel-desc">通过 show-indicator 关闭底部下划线，仅保留选中文字高亮</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	type DemoTabItem = {
+		title : string
+		badge? : string
+		dot? : boolean
+		icon? : string
+	}
+
+	const tabs : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '关注' },
+		{ title: '热门榜单' }
+	]
+
+	const tabsMore : DemoTabItem[] = [
+		{ title: '全部' },
+		{ title: '短视频' },
+		{ title: '图片' },
+		{ title: '科技' },
+		{ title: '问答' }
+	]
+
+	const tabsScroll : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '关注' },
+		{ title: '热门榜单' },
+		{ title: '视频' },
+		{ title: '图片' },
+		{ title: '深度文章' },
+		{ title: '问答' },
+		{ title: '直播回放' }
+	]
+
+	const tabsWidth : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '关注' },
+		{ title: '热门榜单' },
+		{ title: '视频' },
+		{ title: '图片' },
+		{ title: '深度文章' }
+	]
+
+	const tabsPlain : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '关注' },
+		{ title: '热门榜单' }
+	]
+
+	const tabsBadge : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '消息', badge: '5' },
+		{ title: '深度文章', badge: '99+' },
+		{ title: '发现', dot: true },
+		{ title: '直播回放' },
+		{ title: '我的关注' },
+		{ title: '历史记录', badge: '128' }
+	]
+
+	const tabsSlot : DemoTabItem[] = [
+		{ title: '推荐' },
+		{ title: '消息', badge: 'NEW' },
+		{ title: '发现', badge: '热' },
+		{ title: '我的' }
+	]
+
+	const tabsIcon : DemoTabItem[] = [
+		{ title: '推荐', icon: 'heart' },
+		{ title: '精选', icon: 'star' },
+		{ title: '直播', icon: '' },
+		{ title: '我的', icon: '' }
+	]
+
+	const active = ref<number>(0)
+	const activeMore = ref<number>(2)
+	const activeBadge = ref<number>(0)
+	const activeSlot = ref<number>(0)
+	const activeIcon = ref<number>(0)
+	const activeScroll = ref<number>(0)
+	const activeWidth = ref<number>(0)
+	const activeIndicator = ref<number>(0)
+	const activePlain = ref<number>(0)
+	const activeCustom = ref<number>(0)
+	/** change 事件返回的 item 数据，用于验证事件带出选中项完整信息 */
+	const lastTitle = ref<string>('推荐')
+
+	const currentTitle = computed<string>(() => {
+		return tabs[active.value].title
+	})
+
+	function onChange(index : number, item : DemoTabItem) : void {
+		console.log('TABS_CHANGE', index, item)
+		lastTitle.value = item.title
+	}
+</script>
+
+<style lang="scss">
+	.demo-tabs {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-tabs-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-tabs-box {
+		flex-direction: column;
+		border-radius: 12px;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.db-tabs-panel {
+		flex-direction: column;
+		padding: 16px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #e4e7ed;
+	}
+
+	.db-tabs-panel-title {
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-tabs-panel-desc {
+		margin-top: 6px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #6d7077;
+	}
+
+	/* 选中标签的激活样式，通过 active-class 传入 vp-tabs */
+	.db-tabs-active {
+		color: #ff6b00;
+		font-weight: 900;
+		font-size: 16px;
+	}
+
+	/* 未选中标签的样式，通过 inactive-class 传入 vp-tabs */
+	.db-tabs-inactive {
+		color: #b8bec8;
+	}
+
+	/* badge 插槽内的自定义徽标 */
+	.db-tabs-slot-badge {
+		margin-left: 4px;
+		padding-left: 5px;
+		padding-right: 5px;
+		height: 16px;
+		line-height: 16px;
+		font-size: 10px;
+		color: #2563eb;
+		background-color: #e0ecff;
+		border-radius: 8px;
+		flex-shrink: 0;
+	}
+
+	/* badge 插槽内的图标 */
+	.db-tabs-slot-icon {
+		margin-left: 4px;
+		justify-content: center;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	/* 深色模式：容器与文字同步切到深色档，组件自身深色样式由 vp-tabs 内部媒体查询处理 */
+	@media (prefers-color-scheme: dark) {
+		.db-tabs-title {
+			color: #f1f5f9;
+		}
+
+		.db-tabs-box {
+			background-color: #1a1e24;
+		}
+
+		.db-tabs-panel {
+			border-top-color: #2a2f36;
+		}
+
+		.db-tabs-panel-title {
+			color: #f1f5f9;
+		}
+
+		.db-tabs-panel-desc {
+			color: #94a3b8;
+		}
+
+		.db-tabs-active {
+			color: #ffb37a;
+			font-size: 30px;
+			font-weight: bold;
+		}
+
+		.db-tabs-slot-badge {
+			color: #93c5fd;
+			background-color: #1e3a5f;
+		}
+	}
+</style>

@@ -30,7 +30,7 @@
 
 ## 组件清单
 
-共 19 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-badge`、`vp-circle-progress`、`vp-line-progress`、`vp-card`、`vp-cell`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
+共 20 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-badge`、`vp-circle-progress`、`vp-line-progress`、`vp-card`、`vp-cell`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`、`vp-tabs`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
 
 各组件的属性、事件、插槽与主题变量速查见在线文档。
 

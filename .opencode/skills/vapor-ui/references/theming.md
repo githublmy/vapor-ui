@@ -63,6 +63,10 @@
 
 `--vp-line-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。
 
+## 标签页
+
+`--vp-tabs-bg`、`-text`、`-active`（选中文字色与下划线颜色），以及对应 `-dark` 版本。
+
 ## 卡片
 
 `--vp-card-bg`、`-border-color`、`-hover-bg`、`-title-color`、`-subtitle-color`、`-divider-color`，以及 `-dark` 版本。

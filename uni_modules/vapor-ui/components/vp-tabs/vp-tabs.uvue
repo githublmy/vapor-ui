@@ -1,0 +1,616 @@
+<template>
+	<view ref="rootRef" class="vp-tabs" :class="rootClass">
+		<!-- 横向滚动模式：标签固定宽度，超出容器宽度时可左右滑动 -->
+		<scroll-view v-if="props.scrollable" ref="scrollRef" class="vp-tabs__scroll" direction="horizontal"
+			:show-scrollbar="false" @scroll="onScroll">
+			<view ref="contentRef" class="vp-tabs__scroll-content">
+				<view class="vp-tabs__row">
+					<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
+						:style="itemStyle" hover-class="none" @click="onTabClick(index)">
+						<view class="vp-tabs__text-wrap" :class="isAutoWidth ? 'vp-tabs__text-wrap--auto' : ''">
+							<text ref="textRefs" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+							<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
+							<slot name="badge" :item="item" :index="index">
+								<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
+								<view v-if="badgeText(item) == '' && item.dot == true" class="vp-tabs__dot"></view>
+							</slot>
+						</view>
+					</view>
+				</view>
+				<view ref="indicatorRef" :class="indicatorClass" v-if="props.items.length > 0 && props.showIndicator"></view>
+			</view>
+		</scroll-view>
+
+		<!-- 默认模式：标签等宽平分 -->
+		<view v-else class="vp-tabs__equal">
+			<view class="vp-tabs__row">
+				<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
+					hover-class="none" @click="onTabClick(index)">
+					<view class="vp-tabs__text-wrap">
+						<text ref="textRefs" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+						<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
+						<slot name="badge" :item="item" :index="index">
+							<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
+							<view v-if="badgeText(item) == '' && item.dot == true" class="vp-tabs__dot"></view>
+						</slot>
+					</view>
+				</view>
+			</view>
+			<view ref="indicatorRef" :class="indicatorClass" v-if="props.items.length > 0 && props.showIndicator"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-tabs 标签栏
+	 * @description 顶部标签切换栏，等宽标签 + 下划线指示器，配合 v-model 输出当前选中索引；
+	 * 仅负责标签栏，切换后的内容由使用方根据索引自行渲染
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses, normalizeSize } from '../../utils/style'
+
+	type TabItem = {
+		/**
+		 * @description 标签文字
+		 */
+		title : string
+		/**
+		 * @description 标签右上角的徽标内容，数字或短文字；为空不显示
+		 */
+		badge? : string
+		/**
+		 * @description 是否显示小红点，存在 badge 时优先显示 badge
+		 */
+		dot? : boolean
+	}
+
+	type Props = {
+		/**
+		 * @description 标签数据，按数组顺序等宽排列
+		 * @default []
+		 */
+		items? : TabItem[]
+		/**
+		 * @description 当前选中标签的索引，配合 v-model 使用
+		 * @default 0
+		 */
+		modelValue? : number
+		/**
+		 * @description 是否横向滚动；标签较多、等宽会挤压文字时开启，
+		 * 开启后标签不参与等分，超出容器宽度可左右滑动
+		 * @default false
+		 */
+		scrollable? : boolean
+		/**
+		 * @description 横向滚动模式下单个标签的宽度；支持数字（px）或带单位字符串（如 "96px"、"192rpx"），
+		 * 不传或传 0 时按文字宽度自适应
+		 * @default 0
+		 */
+		tabWidth? : number | string
+		/**
+		 * @description 底部下划线指示器的宽度；支持数字（px）或带单位字符串（如 "40px"、"80rpx"），
+		 * 不传或传 0 时按选中标签的文字宽度自适应，设置后不会超过对应标签的宽度
+		 * @default 0
+		 */
+		indicatorWidth? : number | string
+		/**
+		 * @description 是否显示底部下划线指示器
+		 * @default true
+		 */
+		showIndicator? : boolean
+		/**
+		 * @description 标签栏根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 选中标签文字的样式类，由使用方提供，用于自定义激活态
+		 * @default ""
+		 */
+		activeClass? : string.ClassString
+		/**
+		 * @description 未选中标签文字的样式类，由使用方提供
+		 * @default ""
+		 */
+		inactiveClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		items: (): TabItem[] => [],
+		modelValue: 0,
+		scrollable: false,
+		tabWidth: 0,
+		indicatorWidth: 0,
+		showIndicator: true,
+		customClass: '',
+		activeClass: '',
+		inactiveClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [index: number]
+		/** 选中标签变化时触发 */
+		change: [index: number, item: TabItem]
+	}>()
+
+	defineOptions({
+		name: 'VpTabs',
+		externalClasses: ['custom-class', 'active-class', 'inactive-class']
+	})
+
+	const scrollRef = ref<UniScrollViewElement | null>(null)
+	const indicatorRef = ref<UniElement | null>(null)
+
+	const rootClass = computed<string>(() => {
+		return joinClasses(['vp-tabs'], props.customClass)
+	})
+
+	/** 收敛索引到有效范围，避免外部传入越界值导致指示器错位 */
+	const activeIndex = computed<number>(() => {
+		const count = props.items.length
+		if (count == 0) {
+			return 0
+		}
+		const index = Math.floor(props.modelValue)
+		// 负数与 NaN 都按 0 处理
+		if (!(index > 0)) {
+			return 0
+		}
+		return index >= count ? count - 1 : index
+	})
+
+	/** 尺寸转 px：数字按 px，字符串支持 px / rpx；无法换算的单位返回 0，仅影响布局计算 */
+	function sizeToPx(raw : number | string) : number {
+		if (typeof raw == 'number') {
+			return raw > 0 ? raw : 0
+		}
+		const text = raw.trim()
+		if (text == '') {
+			return 0
+		}
+		const isPx = /px$/i.test(text)
+		const isRpx = /rpx$/i.test(text)
+		const isNumber = /^[0-9]+(\.[0-9]+)?$/.test(text)
+		if (!isPx && !isRpx && !isNumber) {
+			return 0
+		}
+		let num = parseFloat(text)
+		if (!(num > 0)) {
+			return 0
+		}
+		if (isRpx) {
+			num = num * uni.getSystemInfoSync().windowWidth / 750
+		}
+		return num
+	}
+
+	/** 标签宽度的 CSS 值；空串表示按文字自适应 */
+	const tabWidthCss = computed<string>(() => {
+		return normalizeSize(props.tabWidth)
+	})
+
+	/** 横向滚动模式下的标签宽度 px；0 表示按文字自适应 */
+	const tabWidth = computed<number>(() => {
+		return sizeToPx(props.tabWidth)
+	})
+
+	/** 下划线固定宽度 px；0 表示按文字宽度自适应 */
+	const indicatorWidthFixed = computed<number>(() => {
+		return sizeToPx(props.indicatorWidth)
+	})
+
+	/** 滚动模式且未指定固定宽度时，标签按文字自适应 */
+	const isAutoWidth = computed<boolean>(() => {
+		return props.scrollable && tabWidthCss.value == ''
+	})
+
+	/** 横向滚动模式下锁定标签宽度，不再参与等宽平分 */
+	const itemStyle = computed<string>(() => {
+		if (!props.scrollable) {
+			return ''
+		}
+		if (tabWidthCss.value != '') {
+			return `width:${tabWidthCss.value};flex-grow:0;flex-shrink:0;flex-basis:auto;`
+		}
+		// 自适应模式：左右留白由标签自己撑开，宽度随文字
+		return 'flex-grow:0;flex-shrink:0;flex-basis:auto;padding-left:12px;padding-right:12px;'
+	})
+
+	/** 选中激活样式类：下划线同时挂载该类，并用 currentColor 只取其中的 color */
+	const indicatorClass = computed<string>(() => {
+		if (props.activeClass == '') {
+			return 'vp-tabs__indicator'
+		}
+		return 'vp-tabs__indicator ' + props.activeClass + ' vp-tabs__indicator--follow'
+	})
+
+	/** 徽标文案：无值返回空串表示不显示 */
+	function badgeText(item : TabItem) : string {
+		if (item.badge == null) {
+			return ''
+		}
+		return item.badge
+	}
+
+	/** 标签文字样式类：选中合并内置激活类与 activeClass，未选中使用 inactiveClass */
+	function textClass(index : number) : string {
+		if (index != activeIndex.value) {
+			return props.inactiveClass
+		}
+		const base = isAutoWidth.value ? 'vp-tabs__text--active-plain' : 'vp-tabs__text--active'
+		return joinClasses([base], props.activeClass)
+	}
+
+	/** 标签文案与徽标变化后需要重新测量宽度 */
+	const titleKey = computed<string>(() => {
+		let key = ''
+		for (let i = 0; i < props.items.length; i++) {
+			const item = props.items[i]
+			key += item.title + '|'
+			key += (item.badge == null ? '' : item.badge) + '|'
+			key += (item.dot == true ? '1' : '0') + '|'
+		}
+		return key
+	})
+
+	const rootRef = ref<UniElement | null>(null)
+	const contentRef = ref<UniElement | null>(null)
+	const textRefs = ref<UniTextElement[] | null>(null)
+	const viewportWidth = ref<number>(0)
+	/** 滚动内容实测总宽度：徽标等非文字内容也会计入，避免滚动目标被过早收敛 */
+	let contentWidth = 0
+
+	let animTask = 0
+	let animRunning = false
+	let hasMeasured = false
+	/** 指示器当前左偏移与宽度（px） */
+	let indicatorPos = 0
+	let indicatorW = 0
+	/** 每个标签文字的实测位置与宽度：位置用于定位，宽度用于下划线 */
+	let textXs : number[] = []
+	let textWidths : number[] = []
+	/** 自适应模式下标签的左右内边距合计 */
+	const AUTO_TAB_PADDING = 24
+
+	/** 当前滚动位置：小程序端无法直接读取 scroll-view.scrollLeft，通过 scroll 事件维护 */
+	let scrollLeftNow = 0
+
+	function onScroll(e : UniScrollEvent) {
+		scrollLeftNow = e.detail.scrollLeft
+	}
+
+	function setScrollLeft(left : number) {
+		scrollLeftNow = left
+		const view = scrollRef.value
+		if (view == null) {
+			return
+		}
+		// #ifdef MP-WEIXIN
+		view.scrollTo({ left: left })
+		// #endif
+		// #ifndef MP-WEIXIN
+		view.scrollLeft = left
+		// #endif
+	}
+
+	/** 直接写元素样式，在同一动画帧内同时更新宽度、位移与滚动，避免下划线抖动 */
+	function applyIndicator(x : number, w : number) {
+		const el = indicatorRef.value
+		if (el != null) {
+			el.style?.setProperty('width', `${w}px`)
+			el.style?.setProperty('transform', `translateX(${x}px)`)
+		}
+	}
+
+	/** App 端（蒸汽模式）不支持 currentColor：读取选中文字的实际颜色写入下划线背景，只取颜色 */
+	function syncIndicatorColor() {
+		if (props.activeClass == '') {
+			return
+		}
+		const el = indicatorRef.value
+		const refs = textRefs.value
+		if (el == null || refs == null) {
+			return
+		}
+		const index = activeIndex.value
+		if (index < 0 || index >= refs.length) {
+			return
+		}
+		const style = refs[index].style
+		if (style == null) {
+			return
+		}
+		const color = style.getPropertyValue('color')
+		if (color != '') {
+			el.style?.setProperty('background-color', color)
+		}
+	}
+
+	function cancelScrollAnimation() {
+		if (!animRunning) {
+			return
+		}
+		animRunning = false
+		// #ifdef MP-WEIXIN
+		clearTimeout(animTask)
+		// #endif
+		// #ifndef MP-WEIXIN
+		cancelAnimationFrame(animTask)
+		// #endif
+		animTask = 0
+	}
+
+	function requestFrame(callback : () => void) {
+		// #ifdef MP-WEIXIN
+		animTask = setTimeout(callback, 16)
+		// #endif
+		// #ifndef MP-WEIXIN
+		animTask = requestAnimationFrame((_timestamp : number) => {
+			callback()
+		})
+		// #endif
+	}
+
+	/** 第 index 个标签的宽度：等分、固定宽度或按文字自适应（测量前的兜底） */
+	function tabWidthAt(index : number) : number {
+		const count = props.items.length
+		if (count == 0) {
+			return 0
+		}
+		if (!props.scrollable) {
+			return viewportWidth.value / count
+		}
+		if (tabWidth.value > 0) {
+			return tabWidth.value
+		}
+		if (index < textWidths.length && textWidths[index] > 0) {
+			return textWidths[index] + AUTO_TAB_PADDING
+		}
+		return 88
+	}
+
+	/** 第 index 个标签在滚动内容中的起始位置（测量前的兜底） */
+	function tabXAt(index : number) : number {
+		let x = 0
+		for (let i = 0; i < index; i++) {
+			x += tabWidthAt(i)
+		}
+		return x
+	}
+
+	/** 下划线宽度：用户固定宽度优先（不超过标签宽度），否则取文字实测宽度 */
+	function indicatorWidthAt(index : number) : number {
+		const max = tabWidthAt(index)
+		if (indicatorWidthFixed.value > 0) {
+			return indicatorWidthFixed.value > max ? max : indicatorWidthFixed.value
+		}
+		if (index < textWidths.length && textWidths[index] > 0) {
+			return textWidths[index] > max ? max : textWidths[index]
+		}
+		return max
+	}
+
+	/** 下划线居中于选中文字，未测量时按标签中心兜底 */
+	function indicatorXAt(index : number, width : number) : number {
+		if (index < textXs.length && index < textWidths.length) {
+			return textXs[index] + (textWidths[index] - width) / 2
+		}
+		return tabXAt(index) + (tabWidthAt(index) - width) / 2
+	}
+
+	/** 横向滚动内容的总宽度；优先用实测值，未测量到时按标签宽度累加兜底 */
+	function contentWidthAt() : number {
+		const count = props.items.length
+		if (count == 0) {
+			return 0
+		}
+		if (contentWidth > 0) {
+			return contentWidth
+		}
+		return tabXAt(count - 1) + tabWidthAt(count - 1)
+	}
+
+	/** 选中标签居中所需的目标滚动位置，首尾受实际可滚动范围限制 */
+	function targetScrollLeft(index : number) : number {
+		let target = 0
+		if (index < textXs.length && index < textWidths.length && textWidths[index] > 0) {
+			target = textXs[index] + textWidths[index] / 2 - viewportWidth.value / 2
+		} else {
+			target = tabXAt(index) + tabWidthAt(index) / 2 - viewportWidth.value / 2
+		}
+		const max = contentWidthAt() - viewportWidth.value
+		if (max > 0 && target > max) {
+			target = max
+		}
+		return target > 0 ? target : 0
+	}
+
+	/** 测量容器与文字实际位置、宽度；统一用异步矩形测量，兼容 App 与小程序 */
+	async function measureLayout(callback : () => void) {
+		let rootLeft = 0
+		const root = rootRef.value
+		if (root != null) {
+			const rootRect = await root.getBoundingClientRectAsync()!
+			viewportWidth.value = rootRect.width
+			rootLeft = rootRect.left
+		}
+		const content = contentRef.value
+		if (content != null) {
+			const contentRect = await content.getBoundingClientRectAsync()!
+			contentWidth = contentRect.width
+		}
+		// 标签数量/宽度变化后内容变窄时，scroll-view 会被动收敛滚动位置，
+		// 这里同步收敛记录的滚动值，避免用旧位置换算文字坐标导致下划线错位
+		const maxScroll = contentWidth - viewportWidth.value
+		if (maxScroll >= 0 && scrollLeftNow > maxScroll) {
+			scrollLeftNow = maxScroll
+		}
+		let scrollLeft = scrollLeftNow
+		const refs = textRefs.value
+		const xs : number[] = []
+		const widths : number[] = []
+		if (refs != null) {
+			for (let i = 0; i < refs.length; i++) {
+				const rect = await refs[i].getBoundingClientRectAsync()!
+				xs.push(rect.left - rootLeft + scrollLeft)
+				widths.push(rect.width)
+			}
+		}
+		// 测量为空时保留上一次的有效数据，避免下划线回退成整格宽度
+		if (xs.length > 0) {
+			textXs = xs
+			textWidths = widths
+		}
+		callback()
+	}
+
+	/**
+	 * 下划线位置、宽度与滚动位置在同一帧内直接写入，并用同一缓动同步推进。
+	 */
+	function animateTo(index : number, animate : boolean) {
+		cancelScrollAnimation()
+		const toW = indicatorWidthAt(index)
+		const toX = indicatorXAt(index, toW)
+		if (!animate || viewportWidth.value <= 0) {
+			indicatorPos = toX
+			indicatorW = toW
+			applyIndicator(toX, toW)
+			if (props.scrollable) {
+				setScrollLeft(targetScrollLeft(index))
+			}
+			return
+		}
+		let view : UniScrollViewElement | null = null
+		if (props.scrollable) {
+			view = scrollRef.value
+		}
+		const fromX = indicatorPos
+		const fromW = indicatorW
+		const fromScroll = scrollLeftNow
+		const toScroll = props.scrollable ? targetScrollLeft(index) : 0
+		// 以屏幕坐标做缓动：指示器绘制在滚动内容内，内容坐标 = 屏幕位置 + 已渲染滚动位置，
+		// 这样滚动渲染比样式晚一帧时，下划线与标签在屏幕上仍保持相对静止
+		const fromScreen = fromX - fromScroll
+		const toScreen = toX - toScroll
+		const duration = 240
+		const startTime = Date.now()
+		animRunning = true
+		const step = () => {
+			const elapsed = Date.now() - startTime
+			const t = elapsed >= duration ? 1 : elapsed / duration
+			// easeOutCubic
+			const eased = 1 - Math.pow(1 - t, 3)
+			const screenX = fromScreen + (toScreen - fromScreen) * eased
+			const x = Math.round(screenX + scrollLeftNow)
+			const w = Math.round(fromW + (toW - fromW) * eased)
+			indicatorPos = x
+			indicatorW = w
+			applyIndicator(x, w)
+			if (view != null) {
+				setScrollLeft(Math.round(fromScroll + (toScroll - fromScroll) * eased))
+			}
+			if (t < 1) {
+				requestFrame(step)
+			} else {
+				animRunning = false
+				animTask = 0
+				indicatorPos = toX
+				indicatorW = toW
+				applyIndicator(toX, toW)
+				if (view != null) {
+					setScrollLeft(toScroll)
+				}
+			}
+		}
+		requestFrame(step)
+	}
+
+	// 标签数量、宽度、文案或滚动模式变化后重新测量文字宽度并定位
+	watch(
+		() => `${props.scrollable}-${props.items.length}-${tabWidthCss.value}-${indicatorWidthFixed.value}-${props.showIndicator}-${props.activeClass}-${titleKey.value}`,
+		() => {
+			hasMeasured = false
+			cancelScrollAnimation()
+			nextTick(() => {
+				measureLayout(() => {
+					animateTo(activeIndex.value, false)
+					hasMeasured = true
+					syncIndicatorColor()
+				})
+			})
+		}
+	)
+
+	/**
+	 * 首屏挂载时布局可能尚未完成，测量为空会导致下划线宽度为 0；
+	 * 未拿到有效尺寸时延迟重试，确保基础等宽模式也能正常显示。
+	 */
+	function measureUntilReady(attempt : number) {
+		if (props.items.length == 0) {
+			return
+		}
+		nextTick(() => {
+			measureLayout(() => {
+				const ready = viewportWidth.value > 0
+					&& textXs.length == props.items.length
+					&& textWidths.length == props.items.length
+					&& textWidths[activeIndex.value] > 0
+				if (ready || attempt >= 3) {
+					hasMeasured = true
+					animateTo(activeIndex.value, false)
+					syncIndicatorColor()
+				} else {
+					setTimeout(() => {
+						measureUntilReady(attempt + 1)
+					}, 50)
+				}
+			})
+		})
+	}
+
+	onMounted(() => {
+		measureUntilReady(0)
+	})
+
+	// 选中项变化：同步动画推进下划线位置、宽度与滚动位置
+	watch(
+		() => activeIndex.value,
+		(index : number) => {
+			if (!hasMeasured) {
+				return
+			}
+			animateTo(index, true)
+			// 激活类渲染完成后同步下划线颜色
+			nextTick(() => {
+				syncIndicatorColor()
+			})
+		}
+	)
+
+	onUnmounted(() => {
+		cancelScrollAnimation()
+	})
+
+	function onTabClick(index : number) {
+		if (index == activeIndex.value) {
+			return
+		}
+		emit('update:modelValue', index)
+		emit('change', index, props.items[index])
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

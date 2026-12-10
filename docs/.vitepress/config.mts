@@ -19,7 +19,8 @@ export default defineConfig({
             items: [
               { text: 'Button 按钮', link: '/components/button' },
               { text: 'Icon 图标', link: '/components/icon' },
-              { text: 'Toast 轻提示', link: '/components/toast' }
+              { text: 'Toast 轻提示', link: '/components/toast' },
+              { text: 'Tabs 标签页', link: '/components/tabs' }
             ]
           },
           {
@@ -97,7 +98,8 @@ export default defineConfig({
           items: [
             { text: 'Button 按钮', link: '/components/button' },
             { text: 'Icon 图标', link: '/components/icon' },
-            { text: 'Toast 轻提示', link: '/components/toast' }
+            { text: 'Toast 轻提示', link: '/components/toast' },
+            { text: 'Tabs 标签页', link: '/components/tabs' }
           ]
         },
         {

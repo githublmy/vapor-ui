@@ -133,6 +133,12 @@
 			}
 		},
 		{
+			"path": "pages/component/tabs/tabs",
+			"style": {
+				"navigationBarTitleText": "vp-tabs"
+			}
+		},
+		{
 			"path": "pages/component/form/form",
 			"style": {
 				"navigationBarTitleText": "vp-form"
