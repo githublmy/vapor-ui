@@ -61,7 +61,7 @@ license: MIT
 | `vp-switch` | 开关：boolean、轨道文案 |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
-| `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中索引 |
+| `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
 
 完整属性见 `references/components.md`。
 

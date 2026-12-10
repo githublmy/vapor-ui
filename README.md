@@ -28,7 +28,7 @@
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
 | `vp-switch` | 开关：`v-model` 绑定 boolean；轨道内文案、4 档尺寸与轨道 / 滑块配色定制 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
-| `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中索引 |
+| `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 
 完整 API、主题变量与样式约定见 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 

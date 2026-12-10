@@ -44,8 +44,8 @@
 <script setup lang="ts">
 	/**
 	 * vp-tabs 标签栏
-	 * @description 顶部标签切换栏，等宽标签 + 下划线指示器，配合 v-model 输出当前选中索引；
-	 * 仅负责标签栏，切换后的内容由使用方根据索引自行渲染
+	 * @description 顶部标签切换栏，等宽标签 + 下划线指示器，配合 v-model 输出当前选中值
+	 * （标签的 value，未传则为索引）；仅负责标签栏，切换后的内容由使用方自行渲染
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -65,6 +65,10 @@
 		 */
 		title : string
 		/**
+		 * @description 标签的绑定值，v-model 与 change 以此值交互；不传时回退为标签索引
+		 */
+		value? : number | string
+		/**
 		 * @description 标签右上角的徽标内容，数字或短文字；为空不显示
 		 */
 		badge? : string
@@ -81,10 +85,11 @@
 		 */
 		items? : TabItem[]
 		/**
-		 * @description 当前选中标签的索引，配合 v-model 使用
+		 * @description 当前选中标签的绑定值，配合 v-model 使用；优先匹配 items 中的 value，
+		 * 标签未传 value 时回退为索引
 		 * @default 0
 		 */
-		modelValue? : number
+		modelValue? : number | string
 		/**
 		 * @description 是否横向滚动；标签较多、等宽会挤压文字时开启，
 		 * 开启后标签不参与等分，超出容器宽度可左右滑动
@@ -139,9 +144,9 @@
 
 	const emit = defineEmits<{
 		/** v-model 双向绑定值变化 */
-		'update:modelValue': [index: number]
+		'update:modelValue': [value: number | string]
 		/** 选中标签变化时触发 */
-		change: [index: number, item: TabItem]
+		change: [value: number | string, index: number, item: TabItem]
 	}>()
 
 	defineOptions({
@@ -156,13 +161,44 @@
 		return joinClasses(['vp-tabs'], props.customClass)
 	})
 
-	/** 收敛索引到有效范围，避免外部传入越界值导致指示器错位 */
+	/** 标签实际的绑定值：传了 value 用它，否则回退为索引 */
+	function valueAt(index : number) : number | string {
+		if (index < 0 || index >= props.items.length) {
+			return index
+		}
+		const item = props.items[index]
+		if (item.value == null) {
+			return index
+		}
+		return item.value
+	}
+
+	/** 绑定值统一转字符串，便于与 modelValue 比对 */
+	function valueKey(value : number | string) : string {
+		if (typeof value == 'string') {
+			return value
+		}
+		return `${value}`
+	}
+
+	/** 标签绑定值的字符串形式 */
+	function valueKeyAt(index : number) : string {
+		return valueKey(valueAt(index))
+	}
+
+	/** 收敛索引到有效范围，按绑定值匹配；匹配不到时按索引兜底，避免指示器错位 */
 	const activeIndex = computed<number>(() => {
 		const count = props.items.length
 		if (count == 0) {
 			return 0
 		}
-		const index = Math.floor(props.modelValue)
+		const key = valueKey(props.modelValue)
+		for (let i = 0; i < count; i++) {
+			if (valueKeyAt(i) == key) {
+				return i
+			}
+		}
+		const index = Math.floor(parseFloat(key))
 		// 负数与 NaN 都按 0 处理
 		if (!(index > 0)) {
 			return 0
@@ -606,8 +642,9 @@
 		if (index == activeIndex.value) {
 			return
 		}
-		emit('update:modelValue', index)
-		emit('change', index, props.items[index])
+		const value = valueAt(index)
+		emit('update:modelValue', value)
+		emit('change', value, index, props.items[index])
 	}
 </script>
 

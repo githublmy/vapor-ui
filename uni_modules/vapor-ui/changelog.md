@@ -1,3 +1,5 @@
+## 1.6.1 (2026-12-11)
+- `vp-tabs` 的 `items` 支持 `value` 字段，`v-model` 绑定该值，`change` 回传 `(value, index, item)`；未传 `value` 的标签回退为索引。
 ## 1.6.0 (2026-12-11)
 - 新增 `vp-tabs` 标签栏：等宽标签 + 下划线指示器，`v-model` 绑定选中索引，`change` 回传 `(index, item)`。
 - 支持 `scrollable` 横向滚动（选中项自动居中）、`tab-width`、`indicator-width`、`show-indicator` 与 `active-class` / `inactive-class` 自定义样式。

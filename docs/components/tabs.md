@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Tabs 标签页
 
-顶部标签切换栏：标签等宽排列，选中项高亮，底部下划线指示器随选中索引滑动。组件只负责标签栏，切换后的内容由使用方根据索引自行渲染。
+顶部标签切换栏：标签等宽排列，选中项高亮，底部下划线指示器随选中标签滑动。组件只负责标签栏，切换后的内容由使用方根据选中值自行渲染。
 
 ## 平台支持
 
@@ -16,7 +16,7 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-`items` 传入标签数组，`v-model` 绑定当前选中索引：
+`items` 传入标签数组，`v-model` 绑定当前选中的标签值（标签未传 `value` 时为索引）：
 
 ```html
 <vp-tabs v-model="active" :items="tabs" />
@@ -25,6 +25,7 @@ pageClass: has-phone-preview
 ```ts
 type TabItem = {
 	title : string
+	value? : number | string
 	badge? : string
 	dot? : boolean
 }
@@ -35,6 +36,23 @@ const tabs : TabItem[] = [
 	{ title: '热榜' }
 ]
 const active = ref<number>(0)
+```
+
+## 自定义绑定值
+
+每个标签可传 `value`（数字或字符串）作为业务标识，`v-model` 与 `change` 都以该值交互；未传 `value` 的标签回退为自身索引，两种写法可混用：
+
+```html
+<vp-tabs v-model="active" :items="tabs" />
+```
+
+```ts
+const tabs : TabItem[] = [
+	{ title: '推荐', value: 'recommend' },
+	{ title: '关注', value: 'follow' },
+	{ title: '热榜', value: 'hot' }
+]
+const active = ref<string>('recommend')
 ```
 
 ## 内容区自行切换
@@ -97,9 +115,9 @@ const tabs = [
 
 注意：插槽内传给子组件的可选字段请显式给默认空串（如 `icon: ''`），不要留 `undefined`，蒸汽模式 App 下会把 `undefined` 传给 `vp-icon` 的 `name` 等必填属性，可能导致原生崩溃。
 
-## 索引收敛
+## 值匹配与索引收敛
 
-外部传入的 `modelValue` 超出标签范围时会自动收敛：小于 `0` 按 `0` 处理，大于等于标签数量按最后一个标签处理，避免指示器错位。
+`modelValue` 先与各标签的 `value`（未传 `value` 时为索引）比对，匹配到即选中对应标签；匹配不到时再把它当作索引处理并收敛：小于 `0` 按 `0` 处理，大于等于标签数量按最后一个标签处理，避免指示器错位。
 
 ## 标签较多时横向滚动
 
@@ -156,8 +174,8 @@ const tabs = [
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `items` | `TabItem[]` | `[]` | 标签数据，`TabItem` 为 `{ title: string; badge?: string; dot?: boolean }` |
-| `modelValue` | `number` | `0` | 当前选中标签的索引，配合 `v-model` 使用 |
+| `items` | `TabItem[]` | `[]` | 标签数据，`TabItem` 为 `{ title: string; value?: number \| string; badge?: string; dot?: boolean }` |
+| `modelValue` | `number \| string` | `0` | 当前选中标签的绑定值：优先匹配 `items` 的 `value`，未传 `value` 的标签回退为索引 |
 | `scrollable` | `boolean` | `false` | 是否横向滚动；开启后标签不参与等分，可超出容器滑动 |
 | `tabWidth` | `number \| string` | `0` | 滚动模式下单个标签宽度；数字按 px，字符串支持 `"96px"`、`"192rpx"` 等；`0` 表示按文字自适应 |
 | `indicatorWidth` | `number \| string` | `0` | 下划线指示器宽度；数字按 px，字符串支持 `"40px"`、`"80rpx"` 等；`0` 表示按文字宽度自适应，设置后不超过标签宽度 |
@@ -170,8 +188,8 @@ const tabs = [
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
-| `update:modelValue` | `index: number` | `v-model` 双向绑定值变化 |
-| `change` | `index: number`, `item: TabItem` | 选中标签变化时触发，点击当前标签不重复触发 |
+| `update:modelValue` | `value: number \| string` | `v-model` 双向绑定值变化，值为标签的 `value` 或索引 |
+| `change` | `value: number \| string`, `index: number`, `item: TabItem` | 选中标签变化时触发，点击当前标签不重复触发 |
 
 ## 插槽
 

@@ -101,6 +101,16 @@
 			</view>
 		</view>
 
+		<text class="db-tabs-title">自定义绑定值</text>
+
+		<view class="db-tabs-box">
+			<vp-tabs v-model="activeValue" :items="tabsValue" @change="onValueChange"></vp-tabs>
+			<view class="db-tabs-panel">
+				<text class="db-tabs-panel-title">{{ currentValueTitle }}</text>
+				<text class="db-tabs-panel-desc">items 中传入 value（这里为字符串），v-model 绑定的就是该值；未传 value 的标签回退为索引</text>
+			</view>
+		</view>
+
 		<text class="db-tabs-title">隐藏下划线</text>
 
 		<view class="db-tabs-box">
@@ -119,6 +129,7 @@
 
 	type DemoTabItem = {
 		title : string
+		value? : number | string
 		badge? : string
 		dot? : boolean
 		icon? : string
@@ -181,6 +192,12 @@
 		{ title: '我的' }
 	]
 
+	const tabsValue : DemoTabItem[] = [
+		{ title: '推荐', value: 'recommend' },
+		{ title: '关注', value: 'follow' },
+		{ title: '热榜', value: 'hot' }
+	]
+
 	const tabsIcon : DemoTabItem[] = [
 		{ title: '推荐', icon: 'heart' },
 		{ title: '精选', icon: 'star' },
@@ -198,6 +215,7 @@
 	const activeIndicator = ref<number>(0)
 	const activePlain = ref<number>(0)
 	const activeCustom = ref<number>(0)
+	const activeValue = ref<string>('follow')
 	/** change 事件返回的 item 数据，用于验证事件带出选中项完整信息 */
 	const lastTitle = ref<string>('推荐')
 
@@ -205,9 +223,24 @@
 		return tabs[active.value].title
 	})
 
-	function onChange(index : number, item : DemoTabItem) : void {
-		console.log('TABS_CHANGE', index, item)
+	/** 按绑定值反查当前标签，验证 v-model 绑定的是 value 而非索引 */
+	const currentValueTitle = computed<string>(() => {
+		for (let i = 0; i < tabsValue.length; i++) {
+			const value = tabsValue[i].value
+			if (typeof value == 'string' && value == activeValue.value) {
+				return tabsValue[i].title
+			}
+		}
+		return ''
+	})
+
+	function onChange(value : number | string, index : number, item : DemoTabItem) : void {
+		console.log('TABS_CHANGE', value, index, item)
 		lastTitle.value = item.title
+	}
+
+	function onValueChange(value : number | string, index : number, item : DemoTabItem) : void {
+		console.log('TABS_VALUE_CHANGE', value, index, item.title)
 	}
 </script>
 

@@ -123,13 +123,13 @@
 
 ## vp-tabs
 
-标签栏：等宽标签 + 下划线指示器，只负责标签栏，内容由使用方按索引渲染。
+标签栏：等宽标签 + 下划线指示器，只负责标签栏，内容由使用方按选中值渲染。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `items` | `{ title: string; badge?: string; dot?: boolean }[]` | `[]` | 标签数据，按数组顺序等宽排列；`badge` 显示数字/文字徽标，`dot` 显示小红点 |
+| `items` | `{ title: string; value?: number \| string; badge?: string; dot?: boolean }[]` | `[]` | 标签数据，按数组顺序等宽排列；`value` 为绑定值，不传回退索引；`badge` 显示数字/文字徽标，`dot` 显示小红点 |
 | 插槽 `badge` | `item`, `index` | - | 自定义徽标内容，替代内置 badge/dot |
-| `modelValue` | number | `0` | 当前选中索引，配合 `v-model`；越界自动收敛 |
+| `modelValue` | number \| string | `0` | 当前选中标签的绑定值，配合 `v-model`；优先匹配 `items` 的 `value`，未匹配时按索引收敛 |
 | `scrollable` | boolean | `false` | 标签较多时开启横向滚动，标签宽度随文字自适应；选中项尽量对齐视口中心，首尾受边界限制 |
 | `tabWidth` | number \| string | `0` | 标签宽度：数字按 px，字符串支持 `"96px"`/`"192rpx"`；`0` 按文字自适应 |
 | `indicatorWidth` | number \| string | `0` | 下划线宽度：数字按 px，字符串支持 `"40px"`/`"80rpx"`；`0` 按文字宽度，设置后不超过标签宽度 |
@@ -138,7 +138,7 @@
 | `activeClass` | string | `''` | 选中标签文字的样式类，用于自定义激活态（下划线只跟随其 `color`） |
 | `inactiveClass` | string | `''` | 未选中标签文字的样式类 |
 
-事件：`update:modelValue(index)`、`change(index, item)`；点击当前标签不重复触发。
+事件：`update:modelValue(value)`、`change(value, index, item)`；点击当前标签不重复触发。
 插槽：`badge`（`item`、`index`），自定义徽标内容，替代内置 `badge`/`dot`。
 主题变量：`--vp-tabs-bg`、`--vp-tabs-text`、`--vp-tabs-active`、`--vp-tabs-badge`，以及对应 `-dark` 版本。
 

@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.6.1 (2026-12-11)
+
+- **新增**：`vp-tabs` 的 `items` 支持 `value` 字段，`v-model` 绑定该值，`change` 回传 `(value, index, item)`；未传 `value` 的标签回退为索引。
+
 ## 1.6.0 (2026-12-11)
 
 新增 `vp-tabs` 标签栏：
