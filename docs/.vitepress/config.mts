@@ -14,39 +14,10 @@ export default defineConfig({
         text: '组件',
         activeMatch: '/components/',
         items: [
-          {
-            text: '基础组件',
-            items: [
-              { text: 'Button 按钮', link: '/components/button' },
-              { text: 'Icon 图标', link: '/components/icon' },
-              { text: 'Toast 轻提示', link: '/components/toast' },
-              { text: 'Tabs 标签页', link: '/components/tabs' }
-            ]
-          },
-          {
-            text: '数据展示',
-            items: [
-              { text: 'Text 文本', link: '/components/text' },
-              { text: 'Tag 标签', link: '/components/tag' },
-              { text: 'Badge 徽标', link: '/components/badge' },
-              { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },
-              { text: 'LineProgress 线性进度', link: '/components/line-progress' },
-              { text: 'Card 卡片', link: '/components/card' },
-              { text: 'Cell 单元格', link: '/components/cell' },
-              { text: 'Tree 树形视图', link: '/components/tree' }
-            ]
-          },
-          {
-            text: '表单组件',
-            items: [
-              { text: 'Form 表单', link: '/components/form' },
-              { text: 'Input 输入框', link: '/components/input' },
-              { text: 'Textarea 文本域', link: '/components/textarea' },
-              { text: 'Checkbox 多选框', link: '/components/checkbox' },
-              { text: 'Radio 单选框', link: '/components/radio' },
-              { text: 'Switch 开关', link: '/components/switch' }
-            ]
-          }
+          { text: '基础组件', link: '/components/button' },
+          { text: '数据展示', link: '/components/text' },
+          { text: '表单组件', link: '/components/form' },
+          { text: 'AI 辅助', link: '/guide/skill' }
         ]
       },
       {
