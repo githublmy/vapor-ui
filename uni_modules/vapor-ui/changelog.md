@@ -1,3 +1,10 @@
+## 1.6.0 (2026-12-11)
+- 新增 `vp-tabs` 标签栏：等宽标签 + 下划线指示器，`v-model` 绑定选中索引，`change` 事件回传 `(index, item)`；仅负责标签栏，内容由使用方按索引渲染。
+- 新增 `scrollable` 横向滚动模式：标签按文字自适应或 `tab-width` 固定宽度，选中项自动滚动到视口中间，指示器位移、宽度与滚动位置同帧推进（240ms 缓动）。
+- 新增 `indicator-width` 固定下划线宽度（数字或 `"40px"` / `"80rpx"` 等带单位写法），居中于选中文字且不超过标签宽度；`show-indicator` 可关闭下划线。
+- 新增 `active-class` / `inactive-class` 自定义选中与未选中文字样式，下划线颜色跟随 `active-class` 的 `color`。
+- 新增 `items` 的 `badge`（数字 / 文字徽标）与 `dot`（小红点），并提供 `badge` 作用域插槽（参数 `item` / `index`）自定义徽标内容。
+- 演示页、组件文档、AI Skill 速查包与组件清单同步更新为 20 个组件。
 ## 1.5.0 (2026-12-09)
 - 新增 `vp-circle-progress` 环形进度条：纯 CSS 双半圆裁剪绘制，支持 `percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心默认显示百分比，也可通过默认插槽自定义内容；相邻进度差不超过 10 时带 160ms 补间，大跳变直接到位，避免左右半圆反向旋转的错误中间态。
 - 新增 `vp-line-progress` 线性进度条：轨道 + 填充条，支持 `percentage` / `height` / `color` / `trackColor` / `showText`，右侧默认显示百分比；填充宽度带 160ms 过渡，大跳变也能安全补间。
