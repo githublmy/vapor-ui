@@ -117,7 +117,7 @@ const tabs = [
 
 ## 值匹配与索引收敛
 
-`modelValue` 先与各标签的 `value`（未传 `value` 时为索引）比对，匹配到即选中对应标签；匹配不到时再把它当作索引处理并收敛：小于 `0` 按 `0` 处理，大于等于标签数量按最后一个标签处理，避免指示器错位。
+`v-model` 的值先与各标签的 `value`（未传 `value` 时为索引）比对，匹配到即选中对应标签；匹配不到时再把它当作索引处理并收敛：小于 `0` 按 `0` 处理，大于等于标签数量按最后一个标签处理，避免指示器错位。
 
 ## 标签较多时横向滚动
 
@@ -175,7 +175,7 @@ const tabs = [
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `items` | `TabItem[]` | `[]` | 标签数据，`TabItem` 为 `{ title: string; value?: number \| string; badge?: string; dot?: boolean }` |
-| `modelValue` | `number \| string` | `0` | 当前选中标签的绑定值：优先匹配 `items` 的 `value`，未传 `value` 的标签回退为索引 |
+| `v-model` | `number \| string` | `0` | 当前选中标签的绑定值：优先匹配 `items` 的 `value`，未传 `value` 的标签回退为索引 |
 | `scrollable` | `boolean` | `false` | 是否横向滚动；开启后标签不参与等分，可超出容器滑动 |
 | `tabWidth` | `number \| string` | `0` | 滚动模式下单个标签宽度；数字按 px，字符串支持 `"96px"`、`"192rpx"` 等；`0` 表示按文字自适应 |
 | `indicatorWidth` | `number \| string` | `0` | 下划线指示器宽度；数字按 px，字符串支持 `"40px"`、`"80rpx"` 等；`0` 表示按文字宽度自适应，设置后不超过标签宽度 |
@@ -188,7 +188,7 @@ const tabs = [
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
-| `update:modelValue` | `value: number \| string` | `v-model` 双向绑定值变化，值为标签的 `value` 或索引 |
+| `v-model` | `value: number \| string` | 双向绑定值变化，值为标签的 `value` 或索引 |
 | `change` | `value: number \| string`, `index: number`, `item: TabItem` | 选中标签变化时触发，点击当前标签不重复触发 |
 
 ## 插槽
@@ -215,4 +215,4 @@ const tabs = [
 - **指示器实现**：下划线宽度优先取 `indicator-width`（不超过标签宽度），未设置时取选中标签文字的实测宽度并居中对齐，由脚本在同一动画帧写入宽度、位移与滚动位置，切换时带 240ms 缓动；滚动模式同时推进 `scrollLeft` 让选中标签居中，首尾受滚动边界限制。文字宽度在布局变化时重新测量，未测量到时回退为单元格宽度。
 - **滚动位置**：`scrollable` 模式在选中项变化时计算 `scrollLeft`，以标签中心对齐视口中心，首尾标签受滚动边界限制；目标位置与当前一致时不会产生位移。
 - **标签徽标**：`badge` 渲染为红底白字胶囊，`dot` 渲染为 6px 小红点，均跟随标题行内显示，不参与下划线测量；两者同时存在时优先显示 `badge`。
-- **仅标签栏**：组件不渲染内容区，也不内置左右滑动切页；需要内容与标签联动时，由页面根据 `modelValue` 自行切换。
+- **仅标签栏**：组件不渲染内容区，也不内置左右滑动切页；需要内容与标签联动时，由页面根据 `v-model` 的值自行切换。

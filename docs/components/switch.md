@@ -57,7 +57,7 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `boolean` | `false` | 是否开启，配合 `v-model` 使用 |
+| `v-model` | `boolean` | `false` | 是否开启 |
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
 | `offColor` | `string` | `''` | 关闭时轨道颜色，留空使用组件库默认色 |

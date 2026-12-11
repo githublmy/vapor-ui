@@ -129,7 +129,7 @@
 | --- | --- | --- | --- |
 | `items` | `{ title: string; value?: number \| string; badge?: string; dot?: boolean }[]` | `[]` | 标签数据，按数组顺序等宽排列；`value` 为绑定值，不传回退索引；`badge` 显示数字/文字徽标，`dot` 显示小红点 |
 | 插槽 `badge` | `item`, `index` | - | 自定义徽标内容，替代内置 badge/dot |
-| `modelValue` | number \| string | `0` | 当前选中标签的绑定值，配合 `v-model`；优先匹配 `items` 的 `value`，未匹配时按索引收敛 |
+| `v-model` | number \| string | `0` | 当前选中标签的绑定值；优先匹配 `items` 的 `value`，未匹配时按索引收敛 |
 | `scrollable` | boolean | `false` | 标签较多时开启横向滚动，标签宽度随文字自适应；选中项尽量对齐视口中心，首尾受边界限制 |
 | `tabWidth` | number \| string | `0` | 标签宽度：数字按 px，字符串支持 `"96px"`/`"192rpx"`；`0` 按文字自适应 |
 | `indicatorWidth` | number \| string | `0` | 下划线宽度：数字按 px，字符串支持 `"40px"`/`"80rpx"`；`0` 按文字宽度，设置后不超过标签宽度 |
@@ -138,7 +138,7 @@
 | `activeClass` | string | `''` | 选中标签文字的样式类，用于自定义激活态（下划线只跟随其 `color`） |
 | `inactiveClass` | string | `''` | 未选中标签文字的样式类 |
 
-事件：`update:modelValue(value)`、`change(value, index, item)`；点击当前标签不重复触发。
+事件：`v-model`（值）、`change(value, index, item)`；点击当前标签不重复触发。
 插槽：`badge`（`item`、`index`），自定义徽标内容，替代内置 `badge`/`dot`。
 主题变量：`--vp-tabs-bg`、`--vp-tabs-text`、`--vp-tabs-active`、`--vp-tabs-badge`，以及对应 `-dark` 版本。
 
@@ -198,7 +198,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | string | `''` | 绑定值，配合 `v-model` |
+| `v-model` | string | `''` | 绑定值 |
 | `name` | string | `''` | 表单控件名 |
 | `type` | `text \| number \| digit \| idcard \| tel \| email \| url \| search \| nickname \| none \| safe-password` | `text` | 输入类型 |
 | `password` | boolean | `false` | 密码掩码 |
@@ -244,7 +244,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | string | `''` | 绑定值 |
+| `v-model` | string | `''` | 绑定值 |
 | `placeholder` | string | `''` | 占位文案 |
 | `maxlength` | number | `-1` | 最大长度 |
 | `showCount` | boolean | `false` | 字数统计 |
@@ -276,7 +276,7 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `value` | string \| number \| boolean | `''` | 组内取值标识 |
-| `modelValue` | boolean | `false` | 独立使用时选中态 |
+| `v-model` | boolean | `false` | 独立使用时选中态 |
 | `label` | string | `''` | 文案；默认插槽优先 |
 | `disabled` | boolean | `false` | 禁用 |
 | `shape` | `square \| circle` | `square` | 形状 |
@@ -290,7 +290,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `Array<string \| number \| boolean>` | `[]` | 已选值数组 |
+| `v-model` | `Array<string \| number \| boolean>` | `[]` | 已选值数组 |
 | `disabled` | boolean | `false` | 整组禁用 |
 | `direction` | `row \| column` | `column` | 排列方向 |
 | `wrap` | boolean | `true` | 横向换行 |
@@ -307,7 +307,7 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `value` | string \| number \| boolean | `''` | 组内取值标识 |
-| `modelValue` | boolean | `false` | 独立使用时选中态 |
+| `v-model` | boolean | `false` | 独立使用时选中态 |
 | `label` | string | `''` | 文案；默认插槽优先 |
 | `disabled` | boolean | `false` | 禁用 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
@@ -321,7 +321,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | string \| number \| boolean | `''` | 被选值 |
+| `v-model` | string \| number \| boolean | `''` | 被选值 |
 | `disabled` | boolean | `false` | 整组禁用 |
 | `direction` | `row \| column` | `column` | 排列方向 |
 | `wrap` | boolean | `true` | 横向换行 |
@@ -336,7 +336,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | boolean | `false` | 是否开启 |
+| `v-model` | boolean | `false` | 是否开启 |
 | `disabled` | boolean | `false` | 禁用 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
 | `offColor` / `onColor` | string | `''` | 关闭 / 开启轨道色 |
@@ -382,7 +382,7 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | object | `null` | 表单数据 |
+| `v-model` | object | `null` | 表单数据 |
 | `rules` | object | `{}` | 规则表，键为字段路径 |
 | `errorType` | string \| string[] | `'message'` | 错误展示：`message` / `border-bottom` / `toast` / `none`；数组可同时启用 |
 | `validateTrigger` | `bind \| blur \| submit` | `submit` | 默认触发时机 |
@@ -392,7 +392,7 @@
 | `border` | boolean | `false` | 字段分隔线 |
 | `customClass` | string | `''` | 样式类 |
 
-事件：`update:modelValue`、`validate(errors | null)`、`submit({ detail: { value, errors } })`。
+事件：`v-model`、`validate(errors | null)`、`submit({ detail: { value, errors } })`。
 
 方法：`validate(keepItem?, callback?)`、`validateField(names?, callback?)`、`clearValidate(names?)`、`resetFields(names?)`、`reset(names?)`、`setRules(rules | null)`、`setValue(prop, value)`、`submit(keepItem?, callback?)`。
 

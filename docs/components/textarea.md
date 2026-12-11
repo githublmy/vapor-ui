@@ -46,7 +46,7 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `string` | `''` | 绑定值，配合 `v-model` 使用 |
+| `v-model` | `string` | `''` | 绑定值 |
 | `placeholder` | `string` | `''` | 占位文案 |
 | `maxlength` | `number` | `-1` | 最大输入长度，`-1` 表示不限制 |
 | `showCount` | `boolean` | `false` | 是否显示字数统计 |
@@ -86,6 +86,6 @@ pageClass: has-phone-preview
 
 ## 说明
 
-- **字数统计**：由 `modelValue` 长度驱动，粘贴、清空、程序化赋值都会计入，不依赖键盘事件；`maxlength` 由原生 `textarea` 拦截，超出上限仅出现在程序化赋值的场景。
+- **字数统计**：由 `v-model` 绑定值的长度驱动，粘贴、清空、程序化赋值都会计入，不依赖键盘事件；`maxlength` 由原生 `textarea` 拦截，超出上限仅出现在程序化赋值的场景。
 - **只读实现**：内置 `textarea` 没有 `readonly` 属性，组件以 `disabled` 实现只读，因此只读态下部分平台仍可能把文字显示为系统禁用色。
 - **基座依赖**：多行输入框基于内置 `textarea` 组件，App 端属 `uni-form` 模块。若提示「uni-form 模块不存在」，需重新制作包含 `uni-form` 的自定义调试基座。

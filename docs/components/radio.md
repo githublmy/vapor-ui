@@ -112,8 +112,8 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `value` | `string \| number \| boolean` | `''` | 单选框的值，配合组使用；未提供时不参与组的取值 |
-| `modelValue` | `boolean` | `false` | 独立使用（不在组内）时的选中态，配合 `v-model` 使用 |
+| `value` | `string \| number \| boolean` | `null` | 单选框的值，配合组使用时必填；未提供时不登记、不参与组的取值，控制台会告警 |
+| `v-model` | `boolean` | `false` | 独立使用（不在组内）时的选中态 |
 | `label` | `string` | `''` | 选项文案（未提供默认插槽时生效） |
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
@@ -128,7 +128,7 @@ pageClass: has-phone-preview
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
 | `change` | 选中状态变化。在组内时由组派发（见组的 `change`），独立使用时由自身派发 | `value: FieldValue \| boolean` |
-| `click` | 点击时触发（禁用态不触发） | `value: FieldValue` |
+| `click` | 点击时触发（禁用态不触发） | `value: FieldValue \| null` |
 
 ## 插槽
 
@@ -150,7 +150,7 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `string \| number \| boolean` | `''` | 被选项的值，配合 `v-model` 使用 |
+| `v-model` | `string \| number \| boolean` | `''` | 被选项的值 |
 | `disabled` | `boolean` | `false` | 是否禁用组内全部单选框 |
 | `direction` | `'row' \| 'column'` | `'column'` | 排列方向 |
 | `wrap` | `boolean` | `true` | 横向排列时是否允许换行 |

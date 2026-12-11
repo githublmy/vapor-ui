@@ -92,8 +92,8 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `value` | `string \| number \| boolean` | `''` | 多选框的值，配合组使用；未提供时不参与组的取值 |
-| `modelValue` | `boolean` | `false` | 独立使用（不在组内）时的选中态，配合 `v-model` 使用 |
+| `value` | `string \| number \| boolean` | `null` | 多选框的值，配合组使用时必填；未提供时不登记、不参与组的取值，控制台会告警 |
+| `v-model` | `boolean` | `false` | 独立使用（不在组内）时的选中态 |
 | `label` | `string` | `''` | 选项文案（未提供默认插槽时生效） |
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `shape` | `'square' \| 'circle'` | `'square'` | 形状：方形 / 圆形 |
@@ -108,7 +108,7 @@ pageClass: has-phone-preview
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
 | `change` | 选中状态变化。在组内时由组派发（见组的 `change`），独立使用时由自身派发 | `value: FieldValue \| boolean` |
-| `click` | 点击时触发（禁用态不触发） | `value: FieldValue` |
+| `click` | 点击时触发（禁用态不触发） | `value: FieldValue \| null` |
 
 ## 插槽
 
@@ -130,7 +130,7 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `Array<string \| number \| boolean>` | `[]` | 已选项的值数组，配合 `v-model` 使用 |
+| `v-model` | `Array<string \| number \| boolean>` | `[]` | 已选项的值数组 |
 | `disabled` | `boolean` | `false` | 是否禁用组内全部复选框 |
 | `direction` | `'row' \| 'column'` | `'column'` | 排列方向 |
 | `wrap` | `boolean` | `true` | 横向排列时是否允许换行 |
@@ -151,7 +151,7 @@ pageClass: has-phone-preview
 - **取值按原始值比对**：组内判断「是否已选」按 `value` 的原始类型与值比对，不做字符串化，因此 `1` 与 `'1'` 视为两项，与 `vp-tree` 对外输出节点原始 key 类型的约定一致。
 - **选中态只有一份来源**：单项的选中态一律由组的绑定值推导，组件内部不另存状态。外部改数组（含程序化替换）会立刻反映到界面，不存在受控 / 非受控两套来源打架。
 - **组与单项的通信**：组通过 `provide` 暴露选中判断、开关回调与组级禁用，单项通过 `inject` 找到所属组；通道名用字符串而非 `Symbol`，因为 uni_modules 插件与宿主工程是两个模块实例，同一个 `.ts` 会被各自解析一份，`Symbol` 身份不通用。
-- **组不另存状态**：组的已选项即 `modelValue`，卸载、重建单项都不会残留脏数据。
+- **组不另存状态**：组的已选项即 `v-model` 绑定的数组，卸载、重建单项都不会残留脏数据。
 - **值数组按模板顺序输出**：单项创建时向组登记自己，组据此把已选值排成模板书写顺序后再派发 `change`，与 uni-app x 内置 `checkbox-group` 一致。因此「先勾 C 再勾 A」输出仍是 `[apple, banana]` 里的模板顺序，不会随交互顺序漂移。
 - **点击不冒泡**：单项根节点用 `@click.stop` 拦截，点击不会冒泡到外层容器，外层再挂 `@click` 不会被单击一次触发两遍。
 - **样式定制**：方框形状、尺寸、文案字号随 `shape` / `size` 档位联动；颜色通过 CSS 变量覆盖，见 [主题定制](/guide/theming)。

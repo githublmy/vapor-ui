@@ -35,10 +35,10 @@
 
 	type Props = {
 		/**
-		 * @description 多选框的值，配合组使用；未提供时不参与组的取值
-		 * @default ""
+		 * @description 多选框的值，配合组使用时必填；未提供时不登记、不参与组的取值（控制台会告警）
+		 * @default null
 		 */
-		value? : FieldValue
+		value? : FieldValue | null
 		/**
 		 * @description 独立使用（不在组内）时的选中态，配合 v-model 使用
 		 * @default false
@@ -87,7 +87,7 @@
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
-		value: '' as FieldValue,
+		value: null,
 		modelValue: false,
 		label: '',
 		disabled: false,
@@ -104,8 +104,8 @@
 		'update:modelValue': [value: boolean]
 		/** 选中状态变化，参数为当前项的值（独立使用时为选中态） */
 		change: [value: FieldValue | boolean]
-		/** 点击时触发（禁用态不触发） */
-		click: [value: FieldValue]
+		/** 点击时触发（禁用态不触发）；未提供 value 时为 null */
+		click: [value: FieldValue | null]
 	}>()
 
 	defineOptions({
@@ -125,9 +125,19 @@
 	/** 找到所属组；不在组内时为 null，组件退化为独立的受控组件 */
 	const group = inject<FormGroupContext | null>(VAPOR_CHECKBOX_GROUP_KEY, null)
 
-	// 登记自身到组，组据此把已选值数组排成模板书写顺序输出
+	/**
+	 * 登记自身到组，组据此把已选值数组排成模板书写顺序输出。
+	 *
+	 * 组内必须提供 value：缺省项没有可用于判重的标识，多个缺省项会登记成同一个空值，
+	 * 点其中一项会让全部缺省项一起变成选中态。因此缺省项不登记、不参与组取值，并打印告警。
+	 */
 	if (group != null) {
-		group.track(props.value)
+		const value = props.value
+		if (value == null) {
+			console.warn('vp-checkbox：在 vp-checkbox-group 内使用时应提供 value，当前项不参与组取值')
+		} else {
+			group.track(value)
+		}
 	}
 
 	/**
@@ -142,7 +152,20 @@
 		if (group == null) {
 			return
 		}
-		group.retrack(newValue as FieldValue, oldValue as FieldValue)
+		const next : FieldValue | null = newValue == null ? null : (newValue as FieldValue)
+		const prev : FieldValue | null = oldValue == null ? null : (oldValue as FieldValue)
+		// 缺省值不登记：由 null 变为有值才开始登记，由有值变为 null 则注销
+		if (prev == null) {
+			if (next != null) {
+				group.track(next)
+			}
+			return
+		}
+		if (next == null) {
+			group.untrack(prev)
+			return
+		}
+		group.retrack(next, prev)
 	})
 
 	const hasDefaultSlot = computed<boolean>(() => {
@@ -160,7 +183,9 @@
 	/** 当前选中态：在组内由组的值数组推导，独立使用时取自身绑定值 */
 	const isChecked = computed<boolean>(() => {
 		if (group != null) {
-			return group.hasValue(props.value)
+			const value = props.value
+			// 缺省值的项没有登记，自然不参与选中判断
+			return value != null && group.hasValue(value)
 		}
 		return props.modelValue
 	})
@@ -252,21 +277,27 @@
 		if (isDisabled.value) {
 			return
 		}
+		const value = props.value
 		if (group != null) {
-			group.toggle(props.value)
-			emit('click', props.value)
+			// 缺省值的项没有可写回组的值，点击不改变组取值
+			if (value == null) {
+				return
+			}
+			group.toggle(value)
+			emit('click', value)
 			return
 		}
 		const next = !props.modelValue
 		emit('update:modelValue', next)
 		emit('change', next)
-		emit('click', props.value)
+		emit('click', value)
 	}
 
 	onUnmounted(() => {
 		// 注销登记：不注销会让组的登记表随列表增删无限增长
-		if (group != null) {
-			group.untrack(props.value)
+		const value = props.value
+		if (group != null && value != null) {
+			group.untrack(value)
 		}
 	})
 </script>

@@ -55,7 +55,7 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `string` | `''` | 绑定值，配合 `v-model` 使用 |
+| `v-model` | `string` | `''` | 绑定值 |
 | `name` | `string` | `''` | 表单控件名称，随表单一同提交 |
 | `type` | `string` | `'text'` | 输入类型 |
 | `password` | `boolean` | `false` | 是否为密码类型（掩码显示） |

@@ -298,7 +298,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `object` | `null` | 表单数据，配合 `v-model` 使用 |
+| `v-model` | `object` | `null` | 表单数据 |
 | `rules` | `object` | `{}` | 校验规则表，键为字段路径 |
 | `errorType` | `string \| string[]` | `'message'` | 错误展示方式：`message`（红字）/ `border-bottom`（红下划线）/ `toast`（提示消息）/ `none`（不提示）；数组可同时启用多种 |
 | `validateTrigger` | `'bind' \| 'blur' \| 'submit'` | `'submit'` | 默认校验触发时机 |
@@ -312,7 +312,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
-| `update:modelValue` | 表单数据变化 | `value: object` |
+| `v-model` | 表单数据变化 | `value: object` |
 | `validate` | 校验结果变化 | `result: 错误数组 \| null` |
 | `submit` | 调用 `submit` 方法完成校验 | `{ detail: { value, errors } }` |
 

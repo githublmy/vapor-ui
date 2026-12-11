@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.6.3 (2026-12-11)
+
+- **修复**：`vp-checkbox` / `vp-radio` 在组内未提供 `value` 时串选——缺省项不再登记为同一个空值，改为不参与组取值并打印告警；`value` 默认值由 `''` 改为 `null`，`click` 事件参数类型同步为 `FieldValue | null`。
+
 ## 1.6.2 (2026-12-11)
 
 - **调整**：尺寸 token `$vp-size-height` 的 `medium` 由 40px 调整为 36px、`large` 由 50px 调整为 46px，`mini` / `small` 保持不变；`vp-input` 默认高度随之变矮，`vp-button` 同步调整。
