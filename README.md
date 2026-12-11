@@ -20,6 +20,7 @@
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
+| `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |

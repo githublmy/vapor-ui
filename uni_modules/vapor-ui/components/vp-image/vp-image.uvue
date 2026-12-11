@@ -1,0 +1,214 @@
+<template>
+	<view class="vp-image" :class="rootClass" :style="rootStyle">
+		<image
+			class="vp-image__img"
+			:class="imgClass"
+			:src="imgSrc"
+			:mode="props.mode"
+			:lazy-load="props.lazyLoad"
+			:fade-show="props.fadeShow"
+			@load="onLoad"
+			@error="onError"
+		/>
+		<!-- 加载中占位 -->
+		<view class="vp-image__loading" v-if="status === 'loading'">
+			<slot name="loading">
+				<text class="vp-image__loading-text">{{ props.loadingText }}</text>
+			</slot>
+		</view>
+		<!-- 加载失败占位 -->
+		<view class="vp-image__error" v-if="status === 'error'" @click="onRetry">
+			<slot name="error">
+				<vp-icon name="close-circle" :size="24" type="info" />
+				<text class="vp-image__error-text">{{ props.errorText }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-image 图片
+	 * @description 增强图片组件，在原生 image 基础上增加加载中/失败占位、失败重试与预设圆角
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+
+	type ImageMode =
+		| 'scaleToFill'
+		| 'aspectFit'
+		| 'aspectFill'
+		| 'widthFix'
+		| 'heightFix'
+		| 'top'
+		| 'bottom'
+		| 'center'
+		| 'left'
+		| 'right'
+		| 'top left'
+		| 'top right'
+		| 'bottom left'
+		| 'bottom right'
+	type ImageRadius = 'none' | 'small' | 'medium' | 'large' | 'pill' | 'circle'
+	type ImageStatus = 'loading' | 'loaded' | 'error'
+
+	type Props = {
+		/**
+		 * @description 图片资源地址，支持 /static 路径与网络地址
+		 * @default ""
+		 */
+		src : string
+		/**
+		 * @description 图片裁剪、缩放模式，与原生 image 一致
+		 * @default "scaleToFill"
+		 */
+		mode? : ImageMode
+		/**
+		 * @description 圆角尺寸，默认 small；none 无圆角、small/medium/large 预设档位、pill 胶囊圆角、circle 圆形（宽高相等时为正圆）；也可传数字（px）
+		 * @default "small"
+		 */
+		radius? : ImageRadius | number
+		/**
+		 * @description 是否懒加载，仅 page 与 scroll-view 下生效
+		 * @default true
+		 */
+		lazyLoad? : boolean
+		/**
+		 * @description 图片显示动画效果（仅部分平台支持）
+		 * @default false
+		 */
+		fadeShow? : boolean
+		/**
+		 * @description 加载中提示文字
+		 * @default "加载中..."
+		 */
+		loadingText? : string
+		/**
+		 * @description 加载失败提示文字
+		 * @default "加载失败"
+		 */
+		errorText? : string
+		/**
+		 * @description 图片根节点样式类，可用于定制外观
+		 * @default ""
+		 */
+		customClass? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		src: '',
+		mode: 'scaleToFill',
+		radius: 'small',
+		lazyLoad: true,
+		fadeShow: false,
+		loadingText: '加载中...',
+		errorText: '加载失败',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpImage',
+		externalClasses: ['custom-class']
+	})
+
+	const emit = defineEmits<{
+		load: [event: ImageLoadEvent]
+		error: [event: ImageErrorEvent]
+		retry: []
+	}>()
+
+	defineSlots<{
+		/**
+		 * @description 自定义加载中占位内容
+		 */
+		loading() : void
+		/**
+		 * @description 自定义加载失败占位内容
+		 */
+		error() : void
+	}>()
+
+	const status = ref<ImageStatus>('loading')
+
+	// 用 ref 跟踪实际传给原生 image 的 src，重试时先清空再恢复以强制重新请求
+	const imgSrc = ref<string>(props.src)
+
+	// src 变化时重新进入加载中并更新 imgSrc（用于动态切换图片）
+	watch(
+		() => props.src,
+		(val: string) => {
+			status.value = 'loading'
+			imgSrc.value = val
+		}
+	)
+
+	const rootClass = computed<string>(() => {
+		const classes: string[] = []
+		if (typeof props.radius == 'string') {
+			classes.push(`vp-image--radius-${props.radius}`)
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	// 数字圆角走内联样式，预设档位走 class
+	const rootStyle = computed<string>(() => {
+		if (typeof props.radius == 'number') {
+			const radius = normalizeSize(props.radius)
+			return radius != '' ? `border-radius: ${radius};` : ''
+		}
+		return ''
+	})
+
+	const imgClass = computed<string>(() => {
+		const classes: string[] = [
+			status.value === 'loaded' ? 'vp-image__img--visible' : 'vp-image__img--hidden'
+		]
+		// widthFix / heightFix 由图片按原图比例决定另一方向的尺寸，不能强制 100%，
+		// 否则会和原生自适应冲突，导致图片被拉伸到容器高度 / 宽度
+		if (props.mode === 'widthFix') {
+			classes.push('vp-image__img--auto-height')
+		} else if (props.mode === 'heightFix') {
+			classes.push('vp-image__img--auto-width')
+		}
+		return classes.join(' ')
+	})
+
+	function onLoad(event: ImageLoadEvent) {
+		status.value = 'loaded'
+		emit('load', event)
+	}
+
+	function onError(event: ImageErrorEvent) {
+		// 重试时会短暂清空 imgSrc，空地址触发的 error 需忽略，
+		// 否则会把 loading / 已 loaded 的状态覆盖成 error，出现错误态闪烁
+		if (imgSrc.value === '') {
+			return
+		}
+		status.value = 'error'
+		emit('error', event)
+	}
+
+	// 失败重试：先清空 imgSrc 再延迟恢复，强制原生 image 层重新发起请求
+	function onRetry() {
+		status.value = 'loading'
+		imgSrc.value = ''
+		nextTick(() => {
+			imgSrc.value = props.src
+		})
+		emit('retry')
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

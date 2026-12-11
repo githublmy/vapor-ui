@@ -1,0 +1,246 @@
+<template>
+	<view class="demo-image">
+		<text class="db-image-title">圆角 radius</text>
+
+		<view class="db-image-row">
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					:radius="0"
+					style="width: 80px; height: 80px;"
+				/>
+				<text class="db-image-label">无圆角</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					radius="small"
+					style="width: 80px; height: 80px;"
+				/>
+				<text class="db-image-label">small 4px</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					radius="medium"
+					style="width: 80px; height: 80px;"
+				/>
+				<text class="db-image-label">medium 8px</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					radius="large"
+					style="width: 80px; height: 80px;"
+				/>
+				<text class="db-image-label">large 12px</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					radius="pill"
+					style="width: 120px; height: 48px;"
+				/>
+				<text class="db-image-label">pill 胶囊（长方形才看得出来）</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-radius/200/200"
+					radius="circle"
+					style="width: 80px; height: 80px;"
+				/>
+				<text class="db-image-label">circle 圆形</text>
+			</view>
+		</view>
+
+		<text class="db-image-title">缩放模式 mode</text>
+
+		<view class="db-image-row">
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-mode/300/200"
+					mode="aspectFit"
+					style="width: 100px; height: 80px;"
+				/>
+				<text class="db-image-label">aspectFit</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-mode/300/200"
+					mode="aspectFill"
+					style="width: 100px; height: 80px;"
+				/>
+				<text class="db-image-label">aspectFill</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor-mode/300/200"
+					mode="widthFix"
+					style="width: 100px;"
+				/>
+				<text class="db-image-label">widthFix</text>
+			</view>
+		</view>
+
+		<text class="db-image-title">加载中与加载失败</text>
+
+		<view class="db-image-row">
+			<view class="db-image-item">
+				<vp-image
+					src="https://web-assets.dcloud.net.cn/unidoc/zh/uni@2x.png"
+					style="width: 120px; height: 120px;"
+				/>
+				<text class="db-image-label">正常加载</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://invalid.example.com/broken.png"
+					style="width: 120px; height: 120px;"
+				/>
+				<text class="db-image-label">加载失败（点击重试）</text>
+			</view>
+		</view>
+
+		<text class="db-image-title">自定义占位插槽</text>
+
+		<view class="db-image-row">
+			<view class="db-image-item">
+				<vp-image
+					src="https://picsum.photos/seed/vapor/1200/1200"
+					style="width: 120px; height: 120px;"
+				>
+					<template #loading>
+						<view class="db-image-custom-loading">
+							<vp-icon name="sync" :size="20" type="info" />
+							<text class="db-image-custom-loading-text">自定义加载中</text>
+						</view>
+					</template>
+				</vp-image>
+				<text class="db-image-label">自定义加载插槽</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://invalid.example.com/broken.png"
+					style="width: 120px; height: 120px;"
+				>
+					<template #error>
+						<view class="db-image-custom-error">
+							<text class="db-image-custom-error-icon">⚠️</text>
+							<text class="db-image-custom-error-text">自定义失败提示</text>
+						</view>
+					</template>
+				</vp-image>
+				<text class="db-image-label">自定义失败插槽</text>
+			</view>
+		</view>
+
+		<text class="db-image-title">事件监听</text>
+
+		<view class="db-image-row">
+			<view class="db-image-item">
+				<vp-image
+					src="https://web-assets.dcloud.net.cn/unidoc/zh/uni@2x.png"
+					style="width: 120px; height: 120px;"
+					@load="onLoad"
+					@error="onError"
+				/>
+				<text class="db-image-label">load 事件</text>
+			</view>
+			<view class="db-image-item">
+				<vp-image
+					src="https://invalid.example.com/broken.png"
+					style="width: 120px; height: 120px;"
+					@load="onLoad"
+					@error="onError"
+				/>
+				<text class="db-image-label">error 事件</text>
+			</view>
+		</view>
+
+		<text class="db-image-event">{{ eventLog }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	// 事件演示：记录最近一次触发的事件，展示失败后业务可拿到 errMsg
+	const eventLog = ref('尚未触发事件')
+
+	function onLoad(event : ImageLoadEvent) {
+		eventLog.value = `load：${event.detail.width} x ${event.detail.height}`
+	}
+
+	function onError(event : ImageErrorEvent) {
+		eventLog.value = `error：${event.detail.errMsg}`
+	}
+</script>
+
+<style lang="scss">
+	.demo-image {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-image-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-image-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		margin-bottom: 12px;
+	}
+
+	.db-image-item {
+		flex-direction: column;
+		align-items: center;
+		margin-right: 12px;
+		margin-bottom: 8px;
+	}
+
+	.db-image-label {
+		margin-top: 8px;
+		font-size: 11px;
+		color: #909399;
+		text-align: center;
+	}
+
+	.db-image-custom-loading {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.db-image-custom-loading-text {
+		margin-top: 6px;
+		font-size: 11px;
+		color: #909399;
+	}
+
+	.db-image-custom-error {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.db-image-custom-error-icon {
+		font-size: 24px;
+	}
+
+	.db-image-custom-error-text {
+		margin-top: 4px;
+		font-size: 11px;
+		color: #cf8200;
+	}
+
+	.db-image-event {
+		margin-top: 4px;
+		font-size: 11px;
+		color: #606266;
+	}
+</style>

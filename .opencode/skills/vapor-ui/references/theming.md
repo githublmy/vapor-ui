@@ -75,6 +75,10 @@
 
 `--vp-cell-bg`、`-hover-bg`、`-title-color`、`-value-color`、`-label-color`、`-arrow-color`，以及 `-dark` 版本。
 
+## 图片
+
+`--vp-image-bg`、`-loading-text`、`-error-text`，以及 `-dark` 版本。
+
 ## 输入框
 
 `--vp-input-bg`、`-bg-filled`、`-border-color`、`-border-underline`、`-color`、`-label-color`、`-prefix-color`、`-suffix-color`、`-placeholder-color`、`-clear-hover-bg`，以及 `-dark` 版本。

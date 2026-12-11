@@ -69,7 +69,7 @@
 		},
 		{
 			title: '数据展示',
-			desc: '文本、标签、徽标、卡片、单元格与树形视图',
+			desc: '文本、标签、徽标、卡片、单元格、图片与树形视图',
 			items: [
 				{ name: 'vp-text 文本', desc: '字号、颜色、加粗与超长省略', icon: 'read', url: '/pages/component/text/text' },
 				{ name: 'vp-tag 标签', desc: '多色状态标记与朴素样式', icon: 'tag', url: '/pages/component/tag/tag' },
@@ -78,6 +78,7 @@
 				{ name: 'vp-line-progress 线性进度', desc: '条形进度、高度与百分比展示', icon: 'linechart', url: '/pages/component/line-progress/line-progress' },
 				{ name: 'vp-card 卡片', desc: '带标题、副标题与自定义内容', icon: 'idcard', url: '/pages/component/card/card' },
 				{ name: 'vp-cell 单元格', desc: '列表项、说明文字与跳转箭头', icon: 'menu', url: '/pages/component/cell/cell' },
+				{ name: 'vp-image 图片', desc: '加载占位、失败重试与预设圆角', icon: 'image', url: '/pages/component/image/image' },
 				{ name: 'vp-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' }
 			]
 		},

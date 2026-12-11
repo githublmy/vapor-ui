@@ -346,6 +346,26 @@
 
 事件：`change(value: boolean)`、`click(value: boolean)`。
 
+## vp-image
+
+图片：基于原生 `image`，增加加载中 / 失败占位、点击重试与预设圆角。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `src` | string | `''` | 图片地址，支持 /static 与网络 |
+| `mode` | string | `scaleToFill` | 裁剪缩放模式，与官方 `image` 一致 |
+| `radius` | `none \| small \| medium \| large \| pill \| circle` \| number | `small` | 预设圆角或数字 px；`circle` 为正圆（宽高需相等） |
+| `lazyLoad` | boolean | `true` | 懒加载 |
+| `fadeShow` | boolean | `false` | 显示动画 |
+| `loadingText` | string | `加载中...` | 加载中文案 |
+| `errorText` | string | `加载失败` | 失败文案 |
+| `customClass` | string | `''` | 样式类 |
+
+事件：`load`、`error`（含 `detail.errMsg`）、`retry`。
+插槽：`loading` / `error` 自定义占位内容。
+
+> `widthFix` / `heightFix` 只设置一维尺寸，另一维由原图比例决定。
+
 ## vp-tree
 
 树形视图：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表。

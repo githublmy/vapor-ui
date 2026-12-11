@@ -1,3 +1,5 @@
+## 1.9.0 (2026-12-12)
+- 新增 `vp-image` 图片组件：基于原生 `image`，支持加载中 / 失败占位与点击重试、预设圆角（含圆形）、`loading` / `error` 插槽，并透传 `mode` / `lazy-load` / `fade-show`。
 ## 1.8.0 (2026-12-12)
 - 新增 `vp-text` 的 `base` 字号档（14px / 20px 行高），与 `vp-cell`、`vp-tree` 等次要文字档位对齐。
 - 修复 `vp-text` 设置 `lines` 后只裁剪行数、不显示省略号：根节点补 `text-overflow: ellipsis`（省略号必须与 `max-lines` 设在同一节点）。

@@ -1,0 +1,110 @@
+/**
+ * vp-image 样式
+ * 说明：蒸汽模式仅支持 class 选择器，状态通过复合 class 切换，
+ * 圆角预设档位通过 vp-image--radius-* 类名组合实现。
+ */
+
+@import '../../theme.scss';
+
+/* 根节点：relative 定位用于叠加加载中/失败占位层 */
+.vp-image {
+	position: relative;
+	overflow: hidden;
+	background-color: var(--vp-image-bg, #{$vp-fill-light});
+}
+
+/* 圆角预设档位 */
+.vp-image--radius-none {
+	border-radius: 0;
+}
+.vp-image--radius-small {
+	border-radius: 4px;
+}
+.vp-image--radius-medium {
+	border-radius: 8px;
+}
+.vp-image--radius-large {
+	border-radius: 12px;
+}
+.vp-image--radius-pill {
+	border-radius: 999px;
+}
+/* 圆形：50% 跟随宽高，宽高相等时为正圆，不等时为椭圆 */
+.vp-image--radius-circle {
+	border-radius: 50%;
+}
+
+/* 原生 image 节点：加载完成前透明，避免出现破损图标 */
+.vp-image__img {
+	width: 100%;
+	height: 100%;
+}
+
+/* widthFix：高度随宽度按原图比例自适应，不能被 100% 覆盖 */
+.vp-image__img--auto-height {
+	height: auto;
+}
+
+/* heightFix：宽度随高度按原图比例自适应 */
+.vp-image__img--auto-width {
+	width: auto;
+}
+
+.vp-image__img--hidden {
+	opacity: 0;
+}
+
+.vp-image__img--visible {
+	opacity: 1;
+}
+
+/* 加载中占位层：绝对定位铺满，flex 居中 */
+.vp-image__loading {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-image__loading-text {
+	font-size: 12px;
+	color: var(--vp-image-loading-text, #{$vp-text-secondary});
+}
+
+/* 加载失败占位层：绝对定位铺满，flex 居中，可点击重试 */
+.vp-image__error {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-image__error-text {
+	font-size: 12px;
+	color: var(--vp-image-error-text, #{$vp-text-secondary});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-image {
+		background-color: var(--vp-image-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-image__loading-text {
+		color: var(--vp-image-loading-text-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-image__error-text {
+		color: var(--vp-image-error-text-dark, #{$vp-text-secondary-dark});
+	}
+}

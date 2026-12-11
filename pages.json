@@ -157,6 +157,12 @@
 			}
 		},
 		{
+			"path": "pages/component/image/image",
+			"style": {
+				"navigationBarTitleText": "vp-image"
+			}
+		},
+		{
 			"path": "pages/component/modal/modal",
 			"style": {
 				"navigationBarTitleText": "vp-modal"
