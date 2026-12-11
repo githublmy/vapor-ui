@@ -29,12 +29,15 @@ $vp-text-colors-dark: (
 $vp-text-sizes: (
 	mini: (map-get($vp-size-font, mini), map-get($vp-size-line-height, mini)),
 	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small)),
+	base: (map-get($vp-size-font, base), map-get($vp-size-line-height, base)),
 	medium: (map-get($vp-size-font, medium), map-get($vp-size-line-height, medium)),
 	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large))
 );
 
 .vp-text {
 	color: $vp-text-primary;
+	/* max-lines 只负责裁剪行数，省略号由 text-overflow 绘制（官方示例组合用法） */
+	text-overflow: ellipsis;
 }
 
 .vp-text__inner {

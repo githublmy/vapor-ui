@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Text 文本
 
-文本，5 档语义色 × 4 档字号，支持加粗、装饰线、自定义颜色、超行省略、文本选择，以及前缀 / 后缀文本。
+文本，5 档语义色 × 5 档字号，支持加粗、装饰线、自定义颜色、超行省略、文本选择，以及前缀 / 后缀文本。
 
 ## 平台支持
 
@@ -28,11 +28,12 @@ pageClass: has-phone-preview
 
 ## 字号
 
-`size` 支持 `mini` / `small` / `medium` / `large`，默认 `medium`：
+`size` 支持 `mini` / `small` / `base` / `medium` / `large`，默认 `medium`；`base` 与库内次要文字（如 cell 内容值）同一档：
 
 ```html
 <vp-text size="mini">mini 字号</vp-text>
 <vp-text size="small">small 字号</vp-text>
+<vp-text size="base">base 字号</vp-text>
 <vp-text size="medium">medium 字号</vp-text>
 <vp-text size="large">large 字号</vp-text>
 ```
@@ -92,11 +93,13 @@ pageClass: has-phone-preview
 
 ## 自定义样式类
 
-`custom-class` 给根节点追加样式类；蒸汽模式样式不继承，自定义配色需作用于实际文字节点：
+`custom-class` 给根节点追加样式类；蒸汽模式样式不继承，自定义配色需作用于实际文字节点，因此该类会同时挂到根节点与内部文字节点：
 
 ```html
 <vp-text custom-class="my-text">自定义样式类文本</vp-text>
 ```
+
+> 由于前缀、正文、后缀是多段 `<text>`，`custom-class` 会在各段上分别生效；请只放颜色、字号、字重等文字样式，`margin`、`padding`、背景等布局样式会重复生效，布局请用内联 `style` 或外层容器承载。
 
 ## 属性
 
@@ -104,7 +107,7 @@ pageClass: has-phone-preview
 | --- | --- | --- | --- |
 | `text` | `string` | `''` | 文本内容；未传入默认插槽内容时生效 |
 | `type` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'error'` | `'default'` | 文本类型（配色） |
-| `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 字号 |
+| `size` | `'mini' \| 'small' \| 'base' \| 'medium' \| 'large'` | `'medium'` | 字号 |
 | `bold` | `boolean` | `false` | 是否加粗 |
 | `decoration` | `'none' \| 'underline' \| 'line-through'` | `'none'` | 文字装饰线 |
 | `color` | `string` | `''` | 自定义文字颜色，优先级高于 `type` 配色 |

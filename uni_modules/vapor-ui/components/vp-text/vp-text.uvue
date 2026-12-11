@@ -27,7 +27,7 @@
 	import { joinClasses } from '../../utils/style'
 
 	type TextType = 'default' | 'primary' | 'success' | 'warning' | 'error'
-	type TextSize = 'mini' | 'small' | 'medium' | 'large'
+	type TextSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
 	type TextDecoration = 'none' | 'underline' | 'line-through'
 
 	type Props = {
@@ -82,7 +82,8 @@
 		 */
 		suffix? : string
 		/**
-		 * @description 文本根节点样式类
+		 * @description 文本根节点样式类；同时挂到内部文字节点（蒸汽模式样式不继承），
+		 * 建议只放颜色 / 字号等文字样式，margin、背景等布局样式会在多段子节点上重复生效
 		 * @default ""
 		 */
 		customClass? : string.ClassString
@@ -134,35 +135,25 @@
 	})
 
 	// 内部 text 需要独立携带排版类（蒸汽模式样式不继承）
-	// 前缀 / 正文 / 后缀三处结构一致，共用同一个类列表
-	const innerClass = computed<string>(() => {
-		const classes: string[] = [
-			`vp-text__inner--${props.type}`,
-			`vp-text__inner--${props.size}`
+	// 前缀 / 正文 / 后缀三处结构一致，与根节点共用同一套修饰类，仅块名不同
+	const buildClasses = (block : string) : string => {
+		const classes : string[] = [
+			`${block}--${props.type}`,
+			`${block}--${props.size}`
 		]
 		if (props.bold) {
-			classes.push('vp-text__inner--bold')
+			classes.push(`${block}--bold`)
 		}
 		if (props.decoration != 'none') {
-			classes.push(`vp-text__inner--${props.decoration}`)
+			classes.push(`${block}--${props.decoration}`)
 		}
 		// 蒸汽模式样式不继承：customClass 需合并进内部文字节点，自定义配色才会作用于实际文字
 		return joinClasses(classes, props.customClass)
-	})
+	}
 
-	const rootClass = computed<string>(() => {
-		const classes: string[] = [
-			`vp-text--${props.type}`,
-			`vp-text--${props.size}`
-		]
-		if (props.bold) {
-			classes.push('vp-text--bold')
-		}
-		if (props.decoration != 'none') {
-			classes.push(`vp-text--${props.decoration}`)
-		}
-		return joinClasses(classes, props.customClass)
-	})
+	const innerClass = computed<string>(() => buildClasses('vp-text__inner'))
+
+	const rootClass = computed<string>(() => buildClasses('vp-text'))
 
 	// 自定义颜色优先级高于 type 配色，使用内联 style 保证生效
 	const colorStyle = computed<string>(() => {
