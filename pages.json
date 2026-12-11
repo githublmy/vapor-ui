@@ -155,6 +155,12 @@
 			"style": {
 				"navigationBarTitleText": "vp-toast"
 			}
+		},
+		{
+			"path": "pages/component/modal/modal",
+			"style": {
+				"navigationBarTitleText": "vp-modal"
+			}
 		}
 	],
 	// 小程序 AI 开发模式：SKILL 必须放在独立分包里

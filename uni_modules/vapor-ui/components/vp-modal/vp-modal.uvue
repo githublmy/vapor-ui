@@ -1,0 +1,357 @@
+﻿<template>
+	<view class="vp-modal" :class="rootClass" v-if="rendered">
+		<!-- 遮罩拦截 touchmove：阻止页面跟随手势滚动；不能加在根节点上，否则会连带锁死插槽里的 scroll-view -->
+		<view :class="maskClass" @click="onMaskClick" @touchmove.stop.prevent="onTouchMove"></view>
+		<!-- 面板只做 stop（小程序编译为 catchtouchmove，阻止页面滚动），不加 prevent，避免锁死插槽里的 scroll-view -->
+		<view :class="panelClass" @touchmove.stop="onTouchMove">
+			<view class="vp-modal__header" v-if="hasHeader">
+				<slot name="header" :title="props.title">
+					<text class="vp-modal__title">{{ props.title }}</text>
+				</slot>
+			</view>
+
+			<view class="vp-modal__body" :class="bodyClass" v-if="hasBody">
+				<slot :title="props.title" :content="props.content">
+					<text class="vp-modal__content">{{ props.content }}</text>
+				</slot>
+			</view>
+
+			<view class="vp-modal__footer">
+				<slot name="footer" :title="props.title">
+					<view class="vp-modal__button vp-modal__button--cancel" v-if="props.showCancel"
+						hover-class="vp-modal__button--pressing" :hover-stay-time="60" @click="onCancel">
+						<text class="vp-modal__button-text vp-modal__button-text--cancel">{{ props.cancelText }}</text>
+					</view>
+					<view class="vp-modal__button vp-modal__button--confirm" hover-class="vp-modal__button--pressing"
+						:hover-stay-time="60" @click="onConfirm">
+						<text class="vp-modal__button-text vp-modal__button-text--confirm">{{ props.confirmText }}</text>
+					</view>
+				</slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-modal 模态框
+	 * @description 居中模态对话框，内置标题、内容与确定/取消按钮，支持页头、内容、页脚插槽
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { lockPageScroll, unlockPageScroll } from './scroll-lock'
+
+	type Props = {
+		/**
+		 * @description 是否显示，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 标题（未提供 header 插槽时生效）
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 内容文字（未提供默认插槽时生效）
+		 * @default ""
+		 */
+		content? : string
+		/**
+		 * @description 是否显示取消按钮
+		 * @default true
+		 */
+		showCancel? : boolean
+		/**
+		 * @description 取消按钮文字
+		 * @default "取消"
+		 */
+		cancelText? : string
+		/**
+		 * @description 确定按钮文字
+		 * @default "确定"
+		 */
+		confirmText? : string
+		/**
+		 * @description 点击遮罩是否关闭（取消类操作）
+		 * @default false
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 弹窗根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		title: '',
+		content: '',
+		showCancel: true,
+		cancelText: '取消',
+		confirmText: '确定',
+		maskClosable: false,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击确定后触发（此时已关闭弹窗） */
+		confirm: []
+		/** 点击取消或遮罩关闭后触发（此时已关闭弹窗） */
+		cancel: []
+		/** 显隐变化，供 v-model 使用 */
+		'update:modelValue': [value: boolean]
+	}>()
+
+	defineOptions({
+		name: 'VpModal'
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，弹窗内容区，替代 content 文字
+		 */
+		default(props : {
+			/**
+			 * @description 标题
+			 */
+			title : string
+			/**
+			 * @description 内容文字
+			 */
+			content : string
+		}) : void
+		/**
+		 * @description 页头插槽，可完全自定义标题区域
+		 */
+		header(props : {
+			/**
+			 * @description 标题
+			 */
+			title : string
+		}) : void
+		/**
+		 * @description 页脚插槽，可完全自定义按钮区域（默认按钮不再渲染）
+		 */
+		footer(props : {
+			/**
+			 * @description 标题
+			 */
+			title : string
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasHeader = computed<boolean>(() => {
+		return slots['header'] != null || props.title != ''
+	})
+
+	const hasBody = computed<boolean>(() => {
+		return slots['default'] != null || props.content != ''
+	})
+
+	const bodyClass = computed<string>(() => {
+		return hasHeader.value ? '' : 'vp-modal__body--solo'
+	})
+
+	const rootClass = computed<string>(() : string => props.customClass)
+
+	/** 关闭弹窗：先回写 v-model，再派发业务事件；退场动画期间重复点击不再派发 */
+	function close(confirmed : boolean) : void {
+		if (!props.modelValue) {
+			return
+		}
+		emit('update:modelValue', false)
+		if (confirmed) {
+			emit('confirm')
+		} else {
+			emit('cancel')
+		}
+	}
+
+	function onMaskClick() : void {
+		if (!props.maskClosable) {
+			return
+		}
+		close(false)
+	}
+
+	function onCancel() : void {
+		close(false)
+	}
+
+	function onConfirm() : void {
+		close(true)
+	}
+
+	/** 仅用于配合遮罩的 touchmove.stop.prevent 与面板的 touchmove.stop，本身不需要做任何事 */
+	function onTouchMove() : void {
+	}
+
+	// 入场：基础样式即起始态 + @keyframes forwards 停在最终态。
+	// 退场：v-if 是瞬删，这里先保留节点切到 --leave 类播反向动画，播完再卸载。
+	// shown 是可见性兜底：动画未生效时 260ms 后强制显示最终态。
+	// pendingOpen：退场中又被要求打开时先等退场播完再重新入场，避免从半透明直接跳到全显。
+
+	const rendered = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+	const shown = ref<boolean>(false)
+	let leaveTimer : number = 0
+	let shownTimer : number = 0
+	let openedAt : number = 0
+	let pendingOpen : boolean = false
+
+	const maskClass = computed<string>(() => {
+		let name = 'vp-modal__mask'
+		if (shown.value) {
+			name += ' vp-modal__mask--shown'
+		}
+		if (leaving.value) {
+			name += ' vp-modal__mask--leave'
+		}
+		return name
+	})
+
+	const panelClass = computed<string>(() => {
+		let name = 'vp-modal__panel'
+		if (shown.value) {
+			name += ' vp-modal__panel--shown'
+		}
+		if (leaving.value) {
+			name += ' vp-modal__panel--leave'
+		}
+		return name
+	})
+
+	/** 开始一次入场：节点复用或新建，基础动画从透明播到最终态 */
+	function beginEnter() : void {
+		if (shownTimer != 0) {
+			clearTimeout(shownTimer)
+			shownTimer = 0
+		}
+		leaving.value = false
+		rendered.value = true
+		shown.value = false
+		openedAt = Date.now()
+		shownTimer = setTimeout(() => {
+			shownTimer = 0
+			shown.value = true
+		}, 260)
+	}
+
+	watch(() => props.modelValue, (visible : boolean) => {
+		if (visible) {
+			if (leaving.value) {
+				// 退场中重开：不打断退场，等它播完再重新入场，避免从半透明直接跳到全显
+				pendingOpen = true
+				return
+			}
+			pendingOpen = false
+			beginEnter()
+		} else {
+			pendingOpen = false
+			if (!rendered.value || leaving.value) {
+				return
+			}
+			if (shownTimer != 0) {
+				clearTimeout(shownTimer)
+				shownTimer = 0
+			}
+			// 入场未播完就关闭：直接卸载，避免退场动画从透明跳到全不透明
+			if (Date.now() - openedAt < 160) {
+				rendered.value = false
+				shown.value = false
+				return
+			}
+			// 退场前确保 --shown 在位：保持最终态直到节点卸载，避免动画切换那一帧回落到基础透明态闪一下
+			shown.value = true
+			leaving.value = true
+			// 150ms 退场动画 + 30ms 余量
+			leaveTimer = setTimeout(() => {
+				leaveTimer = 0
+				if (pendingOpen) {
+					// 退场已播完，直接重新入场（不清 rendered，避免节点卸载重建造成闪）
+					pendingOpen = false
+					beginEnter()
+					return
+				}
+				rendered.value = false
+				leaving.value = false
+				shown.value = false
+			}, 180)
+		}
+	}, { immediate: true })
+
+	// H5 的页面滚动在文档级，遮罩拦不住面板区域拖动，这里锁 body 的 overflow；
+	// App / 小程序没有 document，由遮罩与面板的 touchmove 拦截处理。
+	// #ifdef WEB
+	let modalOpened : boolean = false
+	let lockHeld : boolean = false
+
+	function applyScrollLock() : void {
+		if (!lockHeld) {
+			lockHeld = true
+			lockPageScroll()
+		}
+	}
+
+	function releaseScrollLock() : void {
+		if (lockHeld) {
+			lockHeld = false
+			unlockPageScroll()
+		}
+	}
+
+	watch(() => props.modelValue, (visible : boolean) => {
+		if (visible && !modalOpened) {
+			modalOpened = true
+			applyScrollLock()
+		} else if (!visible && modalOpened) {
+			modalOpened = false
+			releaseScrollLock()
+		}
+	}, { immediate: true })
+
+	// 页面隐藏（切 tab、被其他页面盖住、进后台）时释放锁，避免新页面滚不动；
+	// 回到本页且弹窗仍打开时重新加锁。
+	onPageHide(() => {
+		releaseScrollLock()
+	})
+
+	onPageShow(() => {
+		if (modalOpened) {
+			applyScrollLock()
+		}
+	})
+
+	// #endif
+
+	// 卸载时统一清理定时器与 H5 滚动锁：只注册一次，避免漏清或锁泄漏
+	onUnmounted(() => {
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+		if (shownTimer != 0) {
+			clearTimeout(shownTimer)
+			shownTimer = 0
+		}
+		// #ifdef WEB
+		releaseScrollLock()
+		// #endif
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

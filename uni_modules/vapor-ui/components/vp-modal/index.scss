@@ -1,0 +1,230 @@
+/**
+ * vp-modal 样式
+ * 说明：蒸汽模式仅支持 class 选择器，遮罩与面板拆成两个同级节点，
+ * 面板自身不接收遮罩的点击事件；配色统一来自 ../../theme.scss。
+ */
+@import '../../theme.scss';
+
+/* 全屏容器：固定定位 + 居中，z-index 低于 vp-toast（9999），提示始终可见 */
+.vp-modal {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 9997;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 入场动画：基础样式即起始态（透明 / 略小），@keyframes 用 forwards 停在最终态。
+ * 不能用 animation-fill-mode: both / backwards，App 不支持，会导致整条动画失效；
+ * 基础态与 from 帧保持一致，就不会先画最终态再回跳（跳动 / 闪烁）。 */
+@keyframes vp-modal-mask-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes vp-modal-panel-in {
+	from {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.vp-modal__mask {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background-color: var(--vp-modal-mask, rgba(0, 0, 0, 0.5));
+	opacity: 0;
+	animation: vp-modal-mask-in 150ms ease-out forwards;
+}
+
+/* 面板固定 300px：App 端 max-width 只支持 px，避免小屏再算百分比 */
+.vp-modal__panel {
+	width: 300px;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-modal-bg, #{$vp-bg});
+	border-radius: 12px;
+	overflow: hidden;
+	box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.12);
+	opacity: 0;
+	transform: scale(0.9);
+	animation: vp-modal-panel-in 150ms ease-out forwards;
+}
+
+/* 退场：脚本在关闭时挂上 --leave 类，反向动画播完后才卸载节点 */
+@keyframes vp-modal-mask-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes vp-modal-panel-out {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}
+
+.vp-modal__mask--leave {
+	animation: vp-modal-mask-out 150ms ease-in forwards;
+}
+
+.vp-modal__panel--leave {
+	animation: vp-modal-panel-out 150ms ease-in forwards;
+}
+
+/* 兜底：动画未生效时由脚本在 260ms 后补上，强制停在最终态；动画正常时值相同，无视觉变化 */
+.vp-modal__mask--shown {
+	opacity: 1;
+}
+
+.vp-modal__panel--shown {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.vp-modal__header {
+	display: flex;
+	flex-direction: column;
+	padding-left: 24px;
+	padding-right: 24px;
+	padding-top: 24px;
+	padding-bottom: 12px;
+}
+
+.vp-modal__title {
+	font-size: map-get($vp-size-font, large);
+	font-weight: 600;
+	line-height: map-get($vp-size-line-height, large);
+	text-align: center;
+	color: var(--vp-modal-title-color, #{$vp-text-primary});
+}
+
+.vp-modal__body {
+	display: flex;
+	flex-direction: column;
+	padding-left: 24px;
+	padding-right: 24px;
+	padding-bottom: 24px;
+}
+
+/* 无标题时内容区自己留出顶部间距 */
+.vp-modal__body--solo {
+	padding-top: 24px;
+}
+
+.vp-modal__content {
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
+	text-align: center;
+	color: var(--vp-modal-text-color, #{$vp-text-regular});
+}
+
+.vp-modal__footer {
+	display: flex;
+	flex-direction: row;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-modal-divider-color, #{$vp-divider});
+}
+
+.vp-modal__button {
+	flex: 1;
+	height: 50px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 取消按钮右侧分隔线；取消按钮不渲染时该线随节点消失 */
+.vp-modal__button--cancel {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-modal-divider-color, #{$vp-divider});
+}
+
+/* App 平台不支持 :active 伪类，按下态统一用 hover-class */
+.vp-modal__button--pressing {
+	background-color: var(--vp-modal-button-active-bg, #{$vp-fill-light});
+}
+
+.vp-modal__button-text {
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
+}
+
+.vp-modal__button-text--cancel {
+	color: var(--vp-modal-cancel-color, #{$vp-text-regular});
+}
+
+.vp-modal__button-text--confirm {
+	color: var(--vp-modal-confirm-color, #{$vp-color-primary-text});
+}
+
+/* 深色模式：面板用比页面底色更亮一档的填充色，保证层次 */
+@media (prefers-color-scheme: dark) {
+	.vp-modal__mask {
+		background-color: var(--vp-modal-mask-dark, rgba(0, 0, 0, 0.6));
+	}
+
+	.vp-modal__panel {
+		background-color: var(--vp-modal-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.4);
+	}
+
+	.vp-modal__title {
+		color: var(--vp-modal-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-modal__content {
+		color: var(--vp-modal-text-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-modal__footer {
+		border-top-color: var(--vp-modal-divider-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-modal__button--cancel {
+		border-right-color: var(--vp-modal-divider-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-modal__button--pressing {
+		background-color: var(--vp-modal-button-active-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-modal__button-text--cancel {
+		color: var(--vp-modal-cancel-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-modal__button-text--confirm {
+		color: var(--vp-modal-confirm-color-dark, #{$vp-color-primary-dark});
+	}
+}

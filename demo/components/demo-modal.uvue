@@ -1,0 +1,274 @@
+<template>
+	<view class="demo-modal">
+		<text class="db-modal-title">基础用法</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" @click="openAlert">提示弹窗</vp-button>
+			</view>
+			<view class="db-modal-item">
+				<vp-button size="small" type="danger" @click="openConfirm">删除确认</vp-button>
+			</view>
+		</view>
+
+		<!-- 单按钮：等价 alert -->
+		<vp-modal v-model="alertVisible" title="提示" content="这是一条只有确定按钮的提示。" :show-cancel="false"
+			@confirm="onAlertConfirm"></vp-modal>
+
+		<!-- 双按钮：等价 confirm；mask-closable 开启后点遮罩按取消关闭 -->
+		<vp-modal v-model="confirmVisible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除" mask-closable
+			@confirm="onConfirmDelete" @cancel="onCancelDelete"></vp-modal>
+
+		<text class="db-modal-title">自定义内容（默认插槽）</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" variant="soft" @click="customVisible = true">选择通知方式</vp-button>
+			</view>
+		</view>
+
+		<vp-modal v-model="customVisible" title="通知方式" @confirm="onCustomConfirm">
+			<vp-checkbox-group v-model="channels" direction="column">
+				<vp-checkbox value="sms" label="短信通知"></vp-checkbox>
+				<vp-checkbox value="email" label="邮件通知"></vp-checkbox>
+				<vp-checkbox value="push" label="站内推送"></vp-checkbox>
+			</vp-checkbox-group>
+		</vp-modal>
+
+		<text class="db-modal-title">自定义页脚（异步按钮）</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" variant="plain" @click="footerVisible = true">开通会员</vp-button>
+			</view>
+		</view>
+
+		<vp-modal v-model="footerVisible" title="开通会员" content="首月 9.9 元，随时可取消。">
+			<template #footer>
+				<view class="db-modal-footer">
+					<view class="db-modal-footer-item db-modal-footer-item--left">
+						<vp-button variant="text" block @click="footerVisible = false">稍后</vp-button>
+					</view>
+					<view class="db-modal-footer-item">
+						<vp-button type="warning" block :loading="submitting" @click="onSubscribe">立即开通</vp-button>
+					</view>
+				</view>
+			</template>
+		</vp-modal>
+
+		<text class="db-modal-title">连续弹窗（确认后再弹一个）</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" type="danger" @click="firstVisible = true">删除项目</vp-button>
+			</view>
+		</view>
+
+		<!-- 两个独立实例：第一个确认后在 @confirm 里打开第二个；第一个会先自动关闭 -->
+		<vp-modal v-model="firstVisible" title="删除确认" content="删除后不可恢复，是否继续？" confirm-text="继续"
+			@confirm="onFirstConfirm"></vp-modal>
+
+		<vp-modal v-model="secondVisible" title="再次确认" content="这是最后一步，确认删除「示例项目」吗？" confirm-text="确认删除"
+			@confirm="onSecondConfirm" @cancel="onSecondCancel"></vp-modal>
+
+		<text class="db-modal-title">长内容（内部滚动）</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" variant="soft" @click="longVisible = true">查看用户协议</vp-button>
+			</view>
+		</view>
+
+		<!-- 内容超过一屏时，在默认插槽里放 scroll-view 并给定高度，由它自己滚动 -->
+		<vp-modal v-model="longVisible" title="用户协议" confirm-text="我已阅读">
+			<scroll-view class="db-modal-scroll">
+				<text class="db-modal-paragraph">一、服务说明：vapor-ui 是一套面向 uni-app x 蒸汽模式的组件库，提供按钮、表单、反馈、导航等基础组件，帮助开发者快速搭建风格统一的页面。</text>
+				<text class="db-modal-paragraph">二、使用规范：组件默认单位为 px，仅宽度等需要随屏幕缩放的属性由调用方自行传入 rpx；主题色与尺寸 token 统一在 theme.scss 中维护，修改一处即可全库联动。</text>
+				<text class="db-modal-paragraph">三、内容较长时：弹窗内部不会自动滚动，需要在默认插槽中放置 scroll-view 并显式设置高度，让内容在固定区域内滚动，避免面板高过屏幕导致底部按钮不可见。</text>
+				<text class="db-modal-paragraph">四、兼容性提示：不同平台对手势与滚动的处理存在差异，若在弹窗内放置可滚动内容，请分别在 App、Web、微信小程序验证滚动与按钮点击是否正常。</text>
+			</scroll-view>
+		</vp-modal>
+
+		<text class="db-modal-title">列表场景（验证滚动穿透）</text>
+
+		<text class="db-modal-tip">页面已足够长：先把页面上滑到中间，再点任意一行打开弹窗；在遮罩上拖动时页面不应再跟随滚动。</text>
+
+		<vp-cell-group>
+			<vp-cell v-for="item in records" :key="item" :title="item" value="删除" :hover="true" :is-link="true"
+				@click="openDelete(item)"></vp-cell>
+		</vp-cell-group>
+
+		<vp-modal v-model="listVisible" title="删除确认" :content="'确定删除「' + current + '」吗？'" confirm-text="删除"
+			mask-closable @confirm="onListConfirm" @cancel="onListCancel"></vp-modal>
+
+		<text class="db-modal-info">最近操作：{{ result }}</text>
+		<text class="db-modal-info">默认点击遮罩不关闭；传 mask-closable 后点击遮罩按取消处理（删除确认示例已开启）。</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	const alertVisible = ref<boolean>(false)
+	const confirmVisible = ref<boolean>(false)
+	const customVisible = ref<boolean>(false)
+	const footerVisible = ref<boolean>(false)
+	const longVisible = ref<boolean>(false)
+	const firstVisible = ref<boolean>(false)
+	const secondVisible = ref<boolean>(false)
+	const submitting = ref<boolean>(false)
+	const channels = ref<string[]>(['sms'])
+	const result = ref<string>('暂无')
+	const records = ref<string[]>(['示例记录一', '示例记录二', '示例记录三', '示例记录四', '示例记录五', '示例记录六', '示例记录七', '示例记录八'])
+	const listVisible = ref<boolean>(false)
+	const current = ref<string>('')
+
+	function openAlert() {
+		alertVisible.value = true
+	}
+
+	function openConfirm() {
+		confirmVisible.value = true
+	}
+
+	function onAlertConfirm() {
+		result.value = '提示弹窗 · 确定'
+	}
+
+	function onConfirmDelete() {
+		result.value = '删除确认 · 已删除'
+	}
+
+	function onCancelDelete() {
+		result.value = '删除确认 · 已取消'
+	}
+
+	function onCustomConfirm() {
+		result.value = '通知方式 · ' + channels.value.join('、')
+	}
+
+	// 页脚插槽里用 vp-button 的 loading 自己控制异步态，完成后手动关闭弹窗
+	let subscribeTimer : number = 0
+	let chainTimer : number = 0
+
+	function onSubscribe() {
+		submitting.value = true
+		subscribeTimer = setTimeout(() => {
+			subscribeTimer = 0
+			submitting.value = false
+			footerVisible.value = false
+			result.value = '开通会员 · 已开通'
+		}, 1200)
+	}
+
+	// 卸载时清掉未完成的异步定时器，避免卸载后继续写状态
+	onUnmounted(() => {
+		if (subscribeTimer != 0) {
+			clearTimeout(subscribeTimer)
+			subscribeTimer = 0
+		}
+		if (chainTimer != 0) {
+			clearTimeout(chainTimer)
+			chainTimer = 0
+		}
+	})
+
+	function openDelete(title: string) {
+		current.value = title
+		listVisible.value = true
+	}
+
+	function onListConfirm() {
+		result.value = '列表删除 · ' + current.value
+	}
+
+	function onListCancel() {
+		result.value = '列表删除 · 已取消'
+	}
+
+	// 第一个弹窗确认后已自动关闭，等它退场播完再打开第二个，避免两层遮罩/面板交叉重叠
+	function onFirstConfirm() {
+		if (chainTimer != 0) {
+			clearTimeout(chainTimer)
+		}
+		chainTimer = setTimeout(() => {
+			chainTimer = 0
+			secondVisible.value = true
+		}, 200)
+	}
+
+	function onSecondConfirm() {
+		result.value = '连续弹窗 · 已删除'
+	}
+
+	function onSecondCancel() {
+		result.value = '连续弹窗 · 已取消'
+	}
+</script>
+
+<style lang="scss">
+	/* 演示块根节点：自带内边距，既可独立成页也可嵌入 playground 右侧预览区 */
+	.demo-modal {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-modal-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-modal-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 12px;
+	}
+
+	.db-modal-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-modal-footer {
+		flex: 1;
+		flex-direction: row;
+		padding: 12px;
+	}
+
+	.db-modal-footer-item {
+		flex: 1;
+	}
+
+	.db-modal-footer-item--left {
+		margin-right: 8px;
+	}
+
+	/* scroll-view 必须有明确高度才能滚动 */
+	.db-modal-scroll {
+		height: 240px;
+		width: 100%;
+	}
+
+	.db-modal-paragraph {
+		margin-bottom: 12px;
+		font-size: 14px;
+		line-height: 22px;
+		color: #606266;
+	}
+
+	.db-modal-info {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #909399;
+	}
+
+	.db-modal-tip {
+		margin-bottom: 12px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #909399;
+	}
+</style>

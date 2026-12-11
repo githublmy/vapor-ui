@@ -441,3 +441,27 @@ toast.hide()                                           // 手动关闭（150ms �
 `ToastOptions`：`message`（必填）、`type`（`none` / `success` / `error` / `warning` / `info`）、`position`（`top` / `center` / `bottom`）、`duration`（默认 1500，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示图标）、`iconSize`（默认 18，规则同 `vp-icon` 的 `size`）。
 
 样式变量：`--vp-toast-bg` / `--vp-toast-text-color` / `--vp-toast-{type}-bg` 及对应 `-dark` 深色版。
+
+## vp-modal
+
+模态框：居中对话框，`v-model` 控制显隐，内置确定 / 取消按钮，支持页头、内容、页脚插槽。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | boolean | `false` | 是否显示 |
+| `title` | string | `''` | 标题；`header` 插槽优先 |
+| `content` | string | `''` | 内容文字；默认插槽优先 |
+| `showCancel` | boolean | `true` | 是否显示取消按钮 |
+| `cancelText` | string | `'取消'` | 取消按钮文字 |
+| `confirmText` | string | `'确定'` | 确定按钮文字 |
+| `maskClosable` | boolean | `false` | 点击遮罩关闭（按取消处理） |
+| `customClass` | string | `''` | 根节点样式类 |
+
+事件：`confirm`、`cancel`，两者都会先把 `v-model` 回写为 `false`，事件里不必再手动关闭。入场渐显 + 缩放 150ms，退场反向 150ms 后卸载；连续弹窗需在关闭后延时约 200ms 再开下一个。
+插槽：`default`（作用域 `title/content`）、`header`（`title`）、`footer`（`title`，替代默认按钮；需要异步按钮时用 `vp-button` 的 `loading` 自行控制，完成后置 `v-model` 为 `false`）。
+
+```html
+<vp-modal v-model="visible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除" @confirm="remove" />
+```
+
+主题变量：`--vp-modal-mask` / `--vp-modal-bg` / `--vp-modal-title-color` / `--vp-modal-text-color` / `--vp-modal-divider-color` / `--vp-modal-cancel-color` / `--vp-modal-confirm-color` / `--vp-modal-button-active-bg` 及对应 `-dark`。

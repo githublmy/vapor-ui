@@ -1,0 +1,16 @@
+<template>
+	<!-- 深链独立页：复用 playground 的演示块，保证与首页预览一致 -->
+	<view class="demo-page-host">
+		<demo-modal></demo-modal>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import DemoModal from '../../../demo/components/demo-modal.uvue'
+</script>
+
+<style lang="scss">
+	.demo-page-host {
+		background-color: #f5f6f8;
+	}
+</style>
