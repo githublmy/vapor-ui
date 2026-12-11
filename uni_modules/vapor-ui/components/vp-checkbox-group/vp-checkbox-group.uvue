@@ -134,8 +134,9 @@
 		if (!removed) {
 			next.push(value)
 		}
-		emit('update:modelValue', sortByTemplateOrder(next))
-		emit('change', sortByTemplateOrder(next))
+		const sorted = sortByTemplateOrder(next)
+		emit('update:modelValue', sorted)
+		emit('change', sorted)
 	}
 
 	/** 按登记顺序重排已选值；未登记的（组外程序化塞入的值）排在末尾 */

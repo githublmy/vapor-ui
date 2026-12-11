@@ -116,8 +116,9 @@ $vp-checkbox-lines: (
 	}
 
 	.vp-checkbox__box--checked {
-		border-color: var(--vp-checkbox-primary-dark, #{$vp-color-primary-dark});
-		background-color: var(--vp-checkbox-primary-dark, #{$vp-color-primary-dark});
+		/* 深色变量未显式覆盖时回退到 light 变量，保证内联 themeColor 在深色模式下仍生效 */
+		border-color: var(--vp-checkbox-primary-dark, var(--vp-checkbox-primary, #{$vp-color-primary-dark}));
+		background-color: var(--vp-checkbox-primary-dark, var(--vp-checkbox-primary, #{$vp-color-primary-dark}));
 	}
 
 	.vp-checkbox__box--disabled {

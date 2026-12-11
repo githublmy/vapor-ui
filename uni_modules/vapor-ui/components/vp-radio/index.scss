@@ -236,7 +236,7 @@ $vp-radio-button-radius: 4px;
 	}
 
 	.vp-radio__box--checked {
-		border-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+		border-color: var(--vp-radio-primary-dark, var(--vp-radio-primary, #{$vp-color-primary-dark}));
 	}
 
 	.vp-radio__box--disabled {
@@ -249,7 +249,7 @@ $vp-radio-button-radius: 4px;
 	}
 
 	.vp-radio__dot--checked {
-		background-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-radio-primary-dark, var(--vp-radio-primary, #{$vp-color-primary-dark}));
 	}
 
 	.vp-radio__dot--disabled {
@@ -270,7 +270,7 @@ $vp-radio-button-radius: 4px;
 	}
 
 	.vp-radio--button--checked {
-		background-color: var(--vp-radio-primary-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-radio-primary-dark, var(--vp-radio-primary, #{$vp-color-primary-dark}));
 	}
 
 	.vp-radio--button--disabled {
