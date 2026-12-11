@@ -438,7 +438,7 @@ toast.show({ message: '已收藏', icon: 'heart', iconSize: 24 })  // 自定义�
 toast.hide()                                           // 手动关闭（150ms 淡出）
 ```
 
-`ToastOptions`：`message`（必填）、`type`（`none` / `success` / `error` / `warning` / `info`）、`position`（`top` / `center` / `bottom`）、`duration`（默认 1500，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示图标）、`iconSize`（默认 18，规则同 `vp-icon` 的 `size`）。
+`ToastOptions`：`message`（必填）、`type`（`none` / `success` / `error` / `warning` / `info`）、`position`（`top` / `center` / `bottom`）、`duration`（默认 1500，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示图标）、`iconSize`（默认 16，规则同 `vp-icon` 的 `size`）。
 
 样式变量：`--vp-toast-bg` / `--vp-toast-text-color` / `--vp-toast-{type}-bg` 及对应 `-dark` 深色版。
 

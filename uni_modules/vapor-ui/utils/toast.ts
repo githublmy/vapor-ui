@@ -35,7 +35,7 @@ export type ToastOptions = {
 	 * 名称不存在时不显示图标
 	 */
 	icon? : string
-	/** 图标尺寸，规则同 vp-icon 的 size：数字按 px，带单位的字符串原样透传，默认 18 */
+	/** 图标尺寸，规则同 vp-icon 的 size：数字按 px，带单位的字符串原样透传，默认 16 */
 	iconSize? : number | string
 }
 
@@ -45,8 +45,8 @@ export const TOAST_DEFAULT_DURATION = 1500
 /** 淡出动画时长，需与 vp-toast 的 index.scss 保持一致 */
 const LEAVE_DURATION = 150
 
-/** 默认图标尺寸（px） */
-export const TOAST_DEFAULT_ICON_SIZE = 18
+/** 默认图标尺寸（px）：字形墨迹约 0.88em，16px 与 14px 文字视觉等高 */
+export const TOAST_DEFAULT_ICON_SIZE = 16
 
 /** 以下状态由 vp-toast 组件消费，业务侧请通过 toast API 操作 */
 export const toastVisible = ref<boolean>(false)

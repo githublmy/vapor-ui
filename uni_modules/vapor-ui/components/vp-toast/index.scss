@@ -49,6 +49,11 @@
 	margin-right: 6px;
 	/* 图标字形在自身 text 内偏下，用下边距把它在行内上提，与 20px 行高文字视觉居中 */
 	margin-bottom: 2px;
+	/* #ifdef WEB */
+	/* Web 端字形不偏下，上提反而让图标比文字高 2px，改为等量下移 */
+	margin-bottom: 0;
+	margin-top: 2px;
+	/* #endif */
 }
 
 .vp-toast__text {

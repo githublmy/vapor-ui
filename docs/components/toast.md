@@ -96,7 +96,7 @@ toast.hide()
 | `position` | `'top' \| 'center' \| 'bottom'` | `'center'` | 展示位置，顶部/底部距页面边缘 12% |
 | `duration` | `number` | `1500` | 展示时长（毫秒），`≤0` 不自动关闭 |
 | `icon` | `string` | `''` | 自定义图标名（取值为 `vp-icon` 的 `name`），优先级高于 `type` 默认图标；名称不存在时不显示图标 |
-| `iconSize` | `number \| string` | `18` | 图标尺寸，规则同 `vp-icon` 的 `size`：数字按 px，带单位（如 `20px`、`30rpx`）原样透传 |
+| `iconSize` | `number \| string` | `16` | 图标尺寸，规则同 `vp-icon` 的 `size`：数字按 px，带单位（如 `20px`、`30rpx`）原样透传 |
 
 ## 自定义图标
 
