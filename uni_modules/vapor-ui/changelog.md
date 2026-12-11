@@ -1,3 +1,5 @@
+## 1.6.2 (2026-12-11)
+- 调整尺寸 token `$vp-size-height`：`medium` 40px → 36px、`large` 50px → 46px，`mini` / `small` 不变；`vp-input` 默认高度随之变矮，`vp-button` 同步调整。
 ## 1.6.1 (2026-12-11)
 - `vp-tabs` 的 `items` 支持 `value` 字段，`v-model` 绑定该值，`change` 回传 `(value, index, item)`；未传 `value` 的标签回退为索引。
 ## 1.6.0 (2026-12-11)
