@@ -8,7 +8,7 @@
 			<text class="hero-title">vapor-ui</text>
 			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
 			<view class="hero-meta">
-				<text class="hero-meta-text">25 个组件</text>
+				<text class="hero-meta-text">26 个组件</text>
 				<text class="hero-meta-dot">·</text>
 				<text class="hero-meta-text">599 个图标字形</text>
 			</view>
@@ -19,7 +19,7 @@
 			<!-- 分组标题 -->
 			<view class="section">
 				<text class="section-title">{{ group.title }}</text>
-				<text class="section-desc">{{ group.desc }}</text>
+				<text class="section-desc" :max-lines="1">{{ group.desc }}</text>
 			</view>
 
 			<!-- 组内组件入口 -->
@@ -70,9 +70,10 @@
 		},
 		{
 			title: '数据展示',
-			desc: '文本、标签、徽标、卡片、单元格、图片与树形视图',
+			desc: '内容展示与状态标记',
 			items: [
 				{ name: 'vp-text 文本', desc: '字号、颜色、加粗与超长省略', icon: 'read', url: '/pages/component/text/text' },
+				{ name: 'vp-read-more 展开更多', desc: '文本超行折叠与展开收起', icon: 'down-circle', url: '/pages/component/read-more/read-more' },
 				{ name: 'vp-tag 标签', desc: '多色状态标记与朴素样式', icon: 'tag', url: '/pages/component/tag/tag' },
 				{ name: 'vp-badge 徽标', desc: '数字、文字与圆点角标提醒', icon: 'notification', url: '/pages/component/badge/badge' },
 				{ name: 'vp-circle-progress 环形进度', desc: '圆环进度、线宽与自定义中心内容', icon: 'piechart', url: '/pages/component/circle-progress/circle-progress' },
@@ -191,11 +192,14 @@
 		color: #303133;
 	}
 
+	/* 分组说明：占满剩余宽度，超长时省略，避免顶出屏幕 */
 	.section-desc {
+		flex: 1;
 		margin-left: 8px;
 		font-size: 12px;
 		line-height: 18px;
 		color: #6d7077;
+		text-overflow: ellipsis;
 	}
 
 	/* ============ 组件入口 ============ */

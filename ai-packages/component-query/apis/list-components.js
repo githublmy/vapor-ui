@@ -7,6 +7,7 @@ const COMPONENTS = [
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
 	{ name: 'vp-toast', title: '轻提示', category: '基础组件', summary: '全局提示、类型图标与展示位置' },
 	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
+	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },
 	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },

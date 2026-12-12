@@ -1,0 +1,135 @@
+<template>
+	<view class="demo-read-more">
+		<text class="db-read-more-title">基础用法（默认 3 行）</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" />
+		</view>
+
+		<text class="db-read-more-title">指定行数与按钮文案</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" expand-text="展开全文" collapse-text="收起全文" />
+		</view>
+
+		<text class="db-read-more-title">按钮对齐方式 toggleAlign</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" toggle-align="center" />
+		</view>
+
+		<text class="db-read-more-title">字号 size</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" size="small" />
+		</view>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" size="large" />
+		</view>
+
+		<text class="db-read-more-title">正文对齐方式 align</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" />
+			<text class="db-read-more-state">默认 justify：中间行两端对齐</text>
+		</view>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" align="left" />
+			<text class="db-read-more-state">align="left"：左对齐，右侧自然参差</text>
+		</view>
+
+		<text class="db-read-more-title">受控展开 expanded 与 change 事件</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" :expanded="expanded" @change="onChange" />
+			<text class="db-read-more-state">当前状态：{{ expanded ? '已展开' : '已折叠' }}，最近事件：{{ eventLog }}</text>
+		</view>
+
+		<text class="db-read-more-title">短文本不显示展开按钮</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more text="不超过三行的短文本不会出现展开按钮。" />
+		</view>
+
+		<text class="db-read-more-title">文本变化后重新判定</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="dynamicText" :lines="2" />
+			<vp-button class="db-read-more-btn" type="primary" variant="plain" size="small" @click="toggleText">
+				切换文本长度
+			</vp-button>
+		</view>
+
+		<text class="db-read-more-title">自定义样式类与按钮颜色</text>
+
+		<view class="db-read-more-block">
+			<vp-read-more :text="longText" :lines="2" custom-class="db-read-more-custom" toggle-color="#107a45" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	const longText = 'vapor-ui 是一套面向 uni-app x 蒸汽模式的组件库。它把常用组件的样式与交互收敛到 vp- 前缀下，页面里只需要写标签，不需要额外引入样式文件。文本一旦超过指定行数，组件会自动折叠，并在末尾显示展开按钮；展开后可以完整阅读，再次点击即可收起。'
+
+	const expanded = ref<boolean>(false)
+	const eventLog = ref<string>('无')
+	const dynamicText = ref<string>(longText)
+
+	function toggleText() {
+		dynamicText.value = dynamicText.value == longText
+			? '切换成短文本后，展开按钮会自动消失；再点一次换回长文本。'
+			: longText
+	}
+
+	function onChange(value : boolean) {
+		expanded.value = value
+		eventLog.value = value ? '展开' : '收起'
+	}
+</script>
+
+<style lang="scss">
+	.demo-read-more {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-read-more-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-read-more-block {
+		flex-direction: column;
+		margin-bottom: 12px;
+		padding: 12px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+	}
+
+	.db-read-more-state {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-read-more-custom {
+		color: #7c4dff;
+	}
+
+	.db-read-more-btn {
+		margin-top: 10px;
+		align-self: flex-start;
+	}
+</style>

@@ -9,6 +9,7 @@
  *
  * 用法：
  *   node tools/build-demo.mjs
+ *   node tools/build-demo.mjs --from-build          （跳过发行，直接同步已有产物）
  *   HBUILDERX_HOME=/path/to/HBuilderX node tools/build-demo.mjs
  *   HBUILDERX_CLI=/path/to/cli node tools/build-demo.mjs
  *
@@ -18,6 +19,7 @@
  *   HBUILDERX_USERNAME   HBuilderX 账号（可选；部分 CLI 版本的 publish 需要登录）
  *   HBUILDERX_PASSWORD   HBuilderX 密码（可选）
  *   DEMO_OUT_DIR         输出目录（默认 docs/public/demo）
+ *   DEMO_FROM_BUILD      =1 时等同于 --from-build
  *
  * 退出码：0 = 构建并覆盖成功；1 = 查找 CLI、启动、构建或完整性检查失败。
  */
@@ -34,6 +36,8 @@ const BUILD_DIR = path.join(ROOT, 'unpackage', 'dist', 'build', 'web');
 const OUT_DIR = path.resolve(ROOT, process.env.DEMO_OUT_DIR || 'docs/public/demo');
 const CLI_NAME = process.platform === 'win32' ? 'cli.exe' : 'cli';
 const BUILD_TIMEOUT = 15 * 60 * 1000;
+/* 跳过 HBuilderX 发行，直接同步现有 unpackage/dist/build/web（本地已手动发行时用） */
+const FROM_BUILD = process.argv.includes('--from-build') || process.env.DEMO_FROM_BUILD === '1';
 
 function log(message) {
 	console.log(`[demo] ${message}`);
@@ -274,10 +278,31 @@ function publish(cli) {
 	}
 }
 
+/**
+ * 静默删除：清理失败（目录被 HBuilderX / 文件监视器占用、回收站不可用等）不影响构建结果。
+ * 临时目录一律放在 unpackage 下，万一删不掉也不会混进 docs/public 被发布出去。
+ */
+function rmQuiet(target, label = '') {
+	try {
+		fs.rmSync(target, { recursive: true, force: true });
+		return true;
+	} catch (error) {
+		console.warn(`⚠️  清理失败${label ? ` (${label})` : ''}: ${target}\n   ${error.message}`);
+		return false;
+	}
+}
+
+/** 临时目录统一放在 unpackage 下，避免残留文件被当成静态资源发布 */
+function tempDir(name) {
+	const dir = path.join(ROOT, 'unpackage', name);
+	fs.mkdirSync(path.dirname(dir), { recursive: true });
+	return dir;
+}
+
 /** 把构建产物复制到临时目录，验证通过后再整体替换，失败时保留旧 demo */
 function stageOutput() {
-	const tmp = `${OUT_DIR}.tmp-${process.pid}`;
-	fs.rmSync(tmp, { recursive: true, force: true });
+	const tmp = tempDir(`demo-stage-${process.pid}`);
+	rmQuiet(tmp, 'stale stage');
 	fs.mkdirSync(tmp, { recursive: true });
 	fs.cpSync(BUILD_DIR, tmp, { recursive: true });
 	return tmp;
@@ -328,7 +353,7 @@ function syncDirContents(src, dest) {
 		fs.mkdirSync(path.dirname(to), { recursive: true });
 		fs.copyFileSync(from, to);
 	}
-	fs.rmSync(src, { recursive: true, force: true });
+	rmQuiet(src, 'stage');
 }
 
 /** 自底向上删除空目录（被占用时跳过，不影响构建结果） */
@@ -354,12 +379,12 @@ function removeEmptyDirs(dir) {
  * 时退化为按文件同步，产物始终与「校验通过的临时目录」一致。
  */
 function swapOutput(tmp) {
-	const backup = `${OUT_DIR}.bak-${process.pid}`;
-	fs.rmSync(backup, { recursive: true, force: true });
+	const backup = tempDir(`demo-bak-${process.pid}`);
+	rmQuiet(backup, 'stale backup');
 	try {
 		if (fs.existsSync(OUT_DIR)) fs.renameSync(OUT_DIR, backup);
 		fs.renameSync(tmp, OUT_DIR);
-		fs.rmSync(backup, { recursive: true, force: true });
+		rmQuiet(backup, 'backup');
 		return;
 	} catch {
 		/* rename 被占用：回滚已移动的 backup，再按文件同步（不改动目录句柄本身） */
@@ -373,7 +398,40 @@ function swapOutput(tmp) {
 	}
 }
 
+/** 校验产物 → 覆盖输出目录 → 打印结果 */
+function publishToDemo() {
+	log('校验产物并覆盖旧 demo...');
+	const tmp = stageOutput();
+	try {
+		const { count, bytes } = verifyOutput(tmp);
+		swapOutput(tmp);
+		log(
+			`完成: ${count} 个文件，${(bytes / 1024 / 1024).toFixed(2)} MB，` +
+				`已覆盖 ${path.relative(ROOT, OUT_DIR).split(path.sep).join('/')}`
+		);
+	} finally {
+		/* 成功时 tmp 已被 rename 走；失败时清理临时目录，旧 demo 保持不变。
+		   清理失败只告警——目录落在 unpackage 下，不会污染 docs/public。 */
+		rmQuiet(tmp, 'stage');
+	}
+}
+
 async function main() {
+	/* 已自行发行过 Web：不碰 HBuilderX，只做「校验 + 覆盖」 */
+	if (FROM_BUILD) {
+		log('--from-build：跳过发行，直接同步已构建的 Web 产物');
+		const indexHtml = path.join(BUILD_DIR, 'index.html');
+		if (!isFile(indexHtml)) {
+			fail(
+				`未找到已构建的产物: ${indexHtml}\n` +
+					'请先在 HBuilderX 中「发行 → 网站-PC Web」，或不加 --from-build 让脚本自行构建。'
+			);
+		}
+		log(`产物时间: ${new Date(fs.statSync(indexHtml).mtimeMs).toLocaleString()}`);
+		publishToDemo();
+		return;
+	}
+
 	const cli = findCli();
 	log(`使用 HBuilderX CLI: ${cli}`);
 
@@ -393,19 +451,7 @@ async function main() {
 	log('开始发行 Web...');
 	publish(cli);
 
-	log('校验产物并覆盖旧 demo...');
-	const tmp = stageOutput();
-	try {
-		const { count, bytes } = verifyOutput(tmp);
-		swapOutput(tmp);
-		log(
-			`完成: ${count} 个文件，${(bytes / 1024 / 1024).toFixed(2)} MB，` +
-				`已覆盖 ${path.relative(ROOT, OUT_DIR).split(path.sep).join('/')}`
-		);
-	} finally {
-		/* 成功时 tmp 已被 rename 走；失败时清理临时目录，旧 demo 保持不变 */
-		fs.rmSync(tmp, { recursive: true, force: true });
-	}
+	publishToDemo();
 }
 
 main().catch((error) => {

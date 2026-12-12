@@ -61,6 +61,12 @@
 			}
 		},
 		{
+			"path": "pages/component/read-more/read-more",
+			"style": {
+				"navigationBarTitleText": "vp-read-more"
+			}
+		},
+		{
 			"path": "pages/component/tag/tag",
 			"style": {
 				"navigationBarTitleText": "vp-tag"

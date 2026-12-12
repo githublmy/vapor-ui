@@ -1,0 +1,194 @@
+/**
+ * vp-read-more 样式
+ * 说明：蒸汽模式样式不继承，正文与按钮文字各自携带字号 / 配色类。
+ * 配色统一来自 ../../theme.scss；折叠高度由 TS 侧按「行数 × 行高」计算，
+ * 行高与这里的 $vp-read-more-sizes 保持一致，改档位时两处同步。
+ */
+@import '../../theme.scss';
+
+/* 类型配色：直接压在白底上的文字档，与 vp-text 保持一致 */
+$vp-read-more-colors: (
+	default: $vp-text-primary,
+	primary: $vp-color-primary-text,
+	success: $vp-color-success-text,
+	warning: $vp-color-warning-text,
+	error: $vp-color-danger-text
+);
+
+/* 类型配色（深色模式） */
+$vp-read-more-colors-dark: (
+	default: $vp-text-primary-dark,
+	primary: $vp-color-primary-dark,
+	success: $vp-color-success-dark,
+	warning: $vp-color-warning-dark,
+	error: $vp-color-danger-dark
+);
+
+/* 尺寸：(字号, 行高)，与 vp-text 同一套 token */
+$vp-read-more-sizes: (
+	mini: (map-get($vp-size-font, mini), map-get($vp-size-line-height, mini)),
+	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small)),
+	base: (map-get($vp-size-font, base), map-get($vp-size-line-height, base)),
+	medium: (map-get($vp-size-font, medium), map-get($vp-size-line-height, medium)),
+	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large))
+);
+
+/*
+ * 展开按钮与正文的视觉间距（正文末行字底 → 按钮文字顶端）。
+ * 这个距离里混着两段「看不见的半行留白」：
+ *   正文末行 (行高 − 字号) / 2 + 按钮文字 (20 − 13) / 2
+ * 前者随 size 档位变化，所以各档位的 margin-top 由下面的循环反推补偿，
+ * 保证不同字号下眼睛看到的距离都等于 $vp-read-more-toggle-gap。
+ */
+$vp-read-more-toggle-gap: 10px;
+/* 按钮文字自身的半行留白：行高 20px、字号 13px（改动 .vp-read-more__toggle-text 时同步） */
+$vp-read-more-toggle-half-leading: 3.5px;
+
+.vp-read-more {
+	position: relative;
+	flex-direction: column;
+}
+
+/* 测量副本的定位上下文：高度由裁剪区撑开，副本绝对定位不参与布局 */
+.vp-read-more__body {
+	position: relative;
+	flex-direction: column;
+}
+
+.vp-read-more__clip {
+	flex-direction: column;
+	/* 关键：作为 flex 子项，min-height:auto 会把它锁死在内容高度，
+	   导致 max-height 失效、展开按钮被顶到一整行之后（小程序端 text 外层包装会让
+	   内容高度仍是未裁剪的行数）。显式压成 0，max-height 才能真正裁到 N 行。 */
+	min-height: 0px;
+}
+
+/* 折叠态裁剪：max-height 由内联 style 给出行数 × 行高 */
+.vp-read-more__clip--collapsed {
+	overflow: hidden;
+}
+
+.vp-read-more__text {
+	width: 100%;
+	color: $vp-text-primary;
+	/* max-lines 负责行数；省略号靠同节点上的 text-overflow: ellipsis
+	   （官方：超出行数时 Web 默认显示省略号，App 默认直接裁切） */
+	text-overflow: ellipsis;
+}
+
+/* 水平对齐：align 属性映射到 text-align。
+   justify 只拉伸中间各行，最后一行（折叠时即截断行）保持自然宽度；
+   Android 端 justify 对连续中文不生效（官方已知差异），需要各端一致时改用 left。 */
+@each $align in (left, center, right, justify) {
+	.vp-read-more__text--#{$align} {
+		text-align: $align;
+	}
+}
+
+/* 测量副本的容器：完全不占位、不可见、不拦截点击。
+   绝对定位是首选；同时把 height / min-height / max-height / flex-basis 全部压成 0，
+   即使某端对绝对定位的 flex 子项处理不一致，它也不会把「展开更多」顶下去。 */
+.vp-read-more__measure-box {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 0px;
+	min-height: 0px;
+	max-height: 0px;
+	flex-grow: 0;
+	flex-shrink: 0;
+	flex-basis: 0px;
+	margin: 0px;
+	padding: 0px;
+	overflow: hidden;
+	opacity: 0;
+}
+
+/*
+ * 测量副本：父盒子高度为 0，必须禁止 flex 压缩，否则会被压成 0 高度；
+ * 保持自然高度溢出到盒外，再由父盒 overflow:hidden 裁掉绘制，量到的仍是完整文本高度。
+ */
+.vp-read-more__measure-text {
+	flex-shrink: 0;
+	flex-grow: 0;
+	width: 100%;
+}
+
+/* 展开 / 收起按钮：默认右对齐。
+   margin-top 只是「盒间距」，各 size 档位会在下面的循环里覆盖它，
+   以补偿正文末行的半行留白，使眼睛看到的间距恒定。 */
+.vp-read-more__toggle {
+	position: relative;
+	z-index: 1;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 3px;
+	padding: 0px;
+}
+
+.vp-read-more__toggle--left {
+	align-self: flex-start;
+}
+
+.vp-read-more__toggle--center {
+	align-self: center;
+}
+
+.vp-read-more__toggle--right {
+	align-self: flex-end;
+}
+
+.vp-read-more__toggle--hover {
+	opacity: 0.7;
+}
+
+.vp-read-more__toggle-text {
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-read-more-toggle-color, #{$vp-color-primary-text});
+}
+
+.vp-read-more__toggle-icon {
+	margin-left: 2px;
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-read-more-sizes {
+	$font-size: nth($cfg, 1);
+	$line-height: nth($cfg, 2);
+	$half-leading: ($line-height - $font-size) * 0.5;
+
+	.vp-read-more__text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	/* 扣掉正文末行的半行留白，视觉间距恒定 */
+	.vp-read-more__toggle--#{$size} {
+		margin-top: $vp-read-more-toggle-gap - $half-leading - $vp-read-more-toggle-half-leading;
+	}
+}
+/* 类型 */
+@each $type, $color in $vp-read-more-colors {
+	.vp-read-more__text--#{$type} {
+		color: var(--vp-read-more-#{$type}-color, #{$color});
+	}
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-read-more__text {
+		color: $vp-text-primary-dark;
+	}
+
+	@each $type, $color in $vp-read-more-colors-dark {
+		.vp-read-more__text--#{$type} {
+			color: var(--vp-read-more-#{$type}-color-dark, #{$color});
+		}
+	}
+
+	.vp-read-more__toggle-text {
+		color: var(--vp-read-more-toggle-color-dark, #{$vp-color-primary-dark});
+	}
+}

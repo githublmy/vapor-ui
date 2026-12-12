@@ -41,13 +41,13 @@
 
 ## vp-text
 
-文本：5 类型 × 4 字号。
+文本：5 类型 × 5 字号。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `text` | string | `''` | 内容；默认插槽优先 |
 | `type` | `default \| primary \| success \| warning \| error` | `default` | 配色 |
-| `size` | `mini \| small \| medium \| large` | `medium` | 字号 |
+| `size` | `mini \| small \| base \| medium \| large` | `medium` | 字号 |
 | `bold` | boolean | `false` | 加粗 |
 | `decoration` | `none \| underline \| line-through` | `none` | 装饰线 |
 | `color` | string | `''` | 自定义颜色，优先级高于 type |
@@ -57,6 +57,34 @@
 | `customClass` | string | `''` | 根节点样式类 |
 
 插槽：`default`，作用域 `text/type/size`。
+
+## vp-read-more
+
+展开更多：文本超过 `lines` 行时折叠省略并显示「展开更多」，展开后可收起；短文本自动隐藏按钮。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | string | `''` | 正文；只支持字符串（组件会复制一份用于测量行数），不支持插槽 |
+| `lines` | number | `3` | 折叠行数，最小 1 |
+| `expanded` | boolean | `false` | 是否展开；点击先更新内部状态再派发 `change`，回调中回写即为受控 |
+| `expandText` / `collapseText` | string | `'展开更多'` / `'收起'` | 两种状态的按钮文案 |
+| `size` | `mini \| small \| base \| medium \| large` | `medium` | 正文字号，与 vp-text 同档 |
+| `type` | `default \| primary \| success \| warning \| error` | `default` | 正文配色 |
+| `color` | string | `''` | 自定义正文颜色，优先级高于 type |
+| `align` | `left \| center \| right \| justify` | `justify` | 正文水平对齐（text-align）；Android 对连续中文不支持 justify |
+| `showIcon` | boolean | `true` | 按钮箭头 |
+| `iconSize` | number | `12` | 箭头尺寸 |
+| `toggleAlign` | `left \| center \| right` | `right` | 按钮对齐 |
+| `toggleColor` | string | `''` | 按钮文字与箭头颜色，空则用主题色 |
+| `customClass` / `customToggleClass` | string | `''` | 正文 / 按钮附加样式类 |
+
+事件：`change(expanded)`；方法：`measure()`（容器宽度变化后重新测量）。
+主题变量：`--vp-read-more-{type}-color`、`--vp-read-more-toggle-color`，以及对应 `-dark` 版本。
+
+> 折叠高度按 `size` 档位行高计算（mini 16 / small 18 / base 20 / medium 22 / large 26 px），不要用 `customClass` 改 `font-size` / `line-height`，否则裁剪与判定会不一致。
+> 折叠态同时用 `max-lines` 裁行与 `max-height = lines × 行高` 保底：部分平台 `text` 外层包装会让 `max-lines` 只影响绘制、不改变布局高度，因此裁剪容器必须保留 `min-height: 0`，否则 flex 子项的 `min-height: auto` 会把按钮顶到一整行之后。
+> 省略号：官方说明 `max-lines` 超行时 Web 默认显示省略号、App 默认直接裁切，且 Web VDOM / 小程序暂不支持 `max-lines`（Web 蒸汽模式需 HBuilder 5.41+，本组件 Web 版本要求即 5.41，低版本退化为仅 max-height 裁剪）；组件在 text 上同时设了 `text-overflow: ellipsis`。`white-space` 默认值 App/Harmony 为 `keep`、Web 为 `pre-line`，含连续空白时各端排版不同。
+> 正文末行到按钮的视觉间距固定 10px，各 `size` 档位的 `margin-top` 会反向补偿半行留白；用 `customToggleClass` 改按钮字号 / 行高会打破补偿，需自行重设 `margin-top`。
 
 ## vp-tag
 

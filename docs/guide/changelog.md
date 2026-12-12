@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.12.0 (2026-12-12)
+
+- **新增**：`vp-read-more` 展开更多——文本超过 `lines` 行自动折叠省略并显示「展开更多」，展开后可收起，短文本自动隐藏按钮。
+- **实现**：用同宽、不限行的透明测量副本量自然高度，与 `lines × 行高` 比较判断超行；首屏宽度未就绪时自动重试。
+- **支持**：`text` / `lines` / `expanded`（受控）/ `expandText` / `collapseText` / `size` / `type` / `color` / `toggleAlign` / `showIcon` / `iconSize` / `toggleColor`，派发 `change`。
+
 ## 1.11.1 (2026-12-12)
 
 - **修复**：`vp-modal` 的 `custom-class` 不生效——补 `externalClasses` 声明，打开外部类通道，与其余组件约定一致。

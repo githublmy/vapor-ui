@@ -80,6 +80,7 @@ export default defineConfig({
           text: '数据展示',
           items: [
             { text: 'Text 文本', link: '/components/text' },
+            { text: 'ReadMore 展开更多', link: '/components/read-more' },
             { text: 'Tag 标签', link: '/components/tag' },
             { text: 'Badge 徽标', link: '/components/badge' },
             { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },

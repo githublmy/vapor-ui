@@ -7,23 +7,26 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 21 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 26 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
 | `vp-button` | 按钮：`type` / `variant` / `size` / `round` / `block` / `disabled` / `loading` |
 | `vp-icon` | 图标：内置 iconfont 字形库，`name` / `size` / `type` / `color` / `on-bg` |
 | `vp-text` | 文本：`type` / `size` / `bold` / `decoration` / `color` / `lines` / `userSelect` |
+| `vp-read-more` | 展开更多：`text` / `lines` / `expanded` / `expandText` / `collapseText`，超出指定行数自动折叠，展开后可收起 |
 | `vp-tag` | 标签：`type` / `plain` / `round` / `size` |
 | `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
 | `vp-circle-progress` | 环形进度：`percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心可放自定义内容 |
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
+| `vp-cell-group` | 单元格组：为多个单元格提供分组标题与边框 |
 | `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |
+| `vp-number-box` | 数字输入框：`v-model` / `min` / `max` / `step` / `precision` / `size`，带加减按钮 |
 | `vp-textarea` | 文本域：`v-model` / `maxlength` / `showCount` / `autoHeight` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
@@ -31,6 +34,7 @@
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
+| `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 
 完整 API、主题变量与样式约定见 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 
@@ -69,7 +73,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 21 个组件 + checkbox-group / radio-group
+    ├── components/          # 26 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档

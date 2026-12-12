@@ -43,6 +43,12 @@
 
 `{type}`：`default` / `primary` / `success` / `warning` / `error`。
 
+## 展开更多
+
+`--vp-read-more-{type}-color`、`--vp-read-more-{type}-color-dark`（正文），`--vp-read-more-toggle-color` / `-dark`（按钮）。
+
+`{type}`：`default` / `primary` / `success` / `warning` / `error`。
+
 ## 标签
 
 `--vp-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`，以及对应 `-dark` 版本。

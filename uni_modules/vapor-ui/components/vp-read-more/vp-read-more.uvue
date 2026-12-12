@@ -1,0 +1,389 @@
+<template>
+	<view class="vp-read-more" :class="rootClass">
+		<!-- 正文区：body 作为测量副本的定位上下文，clip 负责按行高裁剪 -->
+		<view class="vp-read-more__body">
+			<view class="vp-read-more__clip" :class="isCollapsed ? 'vp-read-more__clip--collapsed' : ''" :style="clipStyle">
+				<text class="vp-read-more__text" :class="textClass" :style="colorStyle" :max-lines="visibleLines">{{ props.text }}</text>
+			</view>
+			<!--
+				测量副本：与正文同宽、不限行数，装在 0 高度且 overflow:hidden 的盒子里。
+				盒子不占据布局、也不产生点击区域；内部 text 仍按完整内容布局，量到的就是自然高度。
+				不能直接量正文——正文设置了 max-lines，量到的始终是裁剪后的高度，无法判断是否超行。
+			-->
+			<view class="vp-read-more__measure-box">
+				<text ref="measureRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass"
+					:style="colorStyle">{{ props.text }}</text>
+			</view>
+		</view>
+
+		<!-- 展开 / 收起：仅在文本确实超出指定行数时出现 -->
+		<view v-if="showToggle" class="vp-read-more__toggle" :class="toggleClass" hover-class="vp-read-more__toggle--hover"
+			:hover-stay-time="100" @click="onToggle">
+			<text class="vp-read-more__toggle-text" :class="toggleTextClass" :style="toggleColorStyle">{{ toggleText }}</text>
+			<vp-icon v-if="props.showIcon" class="vp-read-more__toggle-icon" :name="isCollapsed ? 'arrowdown' : 'arrowup'"
+				:size="props.iconSize" :type="props.toggleColor == '' ? 'primary' : 'default'" :color="props.toggleColor" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-read-more 展开更多
+	 * @description 文本超过指定行数时折叠并显示「展开更多」，展开后可再次收起；行数由 lines 控制
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.41" }
+	 * }
+	 *
+	 * 实现要点：
+	 * 1. 裁剪：正文 text 设置 max-lines，同时用 max-height = lines × 行高 兜底，
+	 *    避免个别端 max-lines 只省略不裁剪；行高取自 size 档位（与 theme.scss 保持一致）。
+	 * 2. 溢出判定：额外渲染一份同宽、不限行、透明的测量副本，量它的自然高度，
+	 *    换算成行数（四舍五入）后与 lines 比较，超出行数即视为超行；
+	 *    不能直接量正文，正文已被裁剪，量到的高度永远是 N 行。
+	 * 3. 测量是异步的（getBoundingClientRectAsync），首屏宽度可能还没算出来，
+	 *    宽度为 0 或高度为 0 时延迟重试，避免把「宽度为 0 导致疯狂换行」误判成超行。
+	 * 4. 排版对齐由 align 控制（默认 justify）：justify 只拉伸中间行，截断行属于最后一行，
+	 *    保持自然宽度；Android 端 justify 对连续中文不生效，可传 align="left" 保证各端一致。
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+
+	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'error'
+	type ReadMoreSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
+	type ReadMoreAlign = 'left' | 'center' | 'right' | 'justify'
+	type ToggleAlign = 'left' | 'center' | 'right'
+
+	type Props = {
+		/**
+		 * @description 文本内容（组件按字符串测量行数，富文本请自行拆分多段）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 折叠状态下显示的行数，超出部分省略
+		 * @default 3
+		 */
+		lines? : number
+		/**
+		 * @description 是否展开，配合 change 实现受控；不传时组件自行维护展开状态
+		 * @default false
+		 */
+		expanded? : boolean
+		/**
+		 * @description 折叠状态下的展开按钮文案
+		 * @default "展开更多"
+		 */
+		expandText? : string
+		/**
+		 * @description 展开状态下的收起按钮文案
+		 * @default "收起"
+		 */
+		collapseText? : string
+		/**
+		 * @description 字号
+		 * @default "medium"
+		 */
+		size? : ReadMoreSize
+		/**
+		 * @description 文本类型（配色）
+		 * @default "default"
+		 */
+		type? : ReadMoreType
+		/**
+		 * @description 自定义文字颜色，优先级高于 type 配色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 正文水平对齐方式（text-align）。默认 justify 两端对齐，
+		 * 只拉伸中间行、最后一行保持自然宽度；Android 端 justify 对连续中文不生效
+		 * @default "justify"
+		 */
+		align? : ReadMoreAlign
+		/**
+		 * @description 展开 / 收起按钮是否显示箭头图标
+		 * @default true
+		 */
+		showIcon? : boolean
+		/**
+		 * @description 展开 / 收起按钮的箭头尺寸
+		 * @default 12
+		 */
+		iconSize? : number
+		/**
+		 * @description 展开 / 收起按钮的对齐方式
+		 * @default "right"
+		 */
+		toggleAlign? : ToggleAlign
+		/**
+		 * @description 自定义展开 / 收起按钮颜色，为空时使用主题色
+		 * @default ""
+		 */
+		toggleColor? : string
+		/**
+		 * @description 根节点样式类；同时挂到正文节点（蒸汽模式样式不继承），
+		 * 建议只放颜色 / 字号等文字样式
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 展开 / 收起按钮样式类；同时挂到按钮文字节点，建议只放文字样式
+		 * @default ""
+		 */
+		customToggleClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		lines: 3,
+		expanded: false,
+		expandText: '展开更多',
+		collapseText: '收起',
+		size: 'medium',
+		type: 'default',
+		color: '',
+		align: 'justify',
+		showIcon: true,
+		iconSize: 12,
+		toggleAlign: 'right',
+		toggleColor: '',
+		customClass: '',
+		customToggleClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 展开 / 收起时触发，参数为当前是否展开；受控时在这里回写 expanded */
+		change: [expanded: boolean]
+	}>()
+
+	defineOptions({
+		name: 'VpReadMore',
+		externalClasses: ['custom-class', 'custom-toggle-class']
+	})
+
+	const measureRef = ref<UniTextElement | null>(null)
+
+	/** 展开状态：先落在本地，父级传入 expanded 时再同步，支持受控与非受控两种用法 */
+	const innerExpanded = ref<boolean>(props.expanded)
+
+	/** 正文自然高度（px），测量副本量出来的就是完整内容高度 */
+	const contentHeight = ref<number>(0)
+
+	let measureTimer : number = 0
+	/** 首屏布局稳定后的补测定时器 */
+	let settleTimer : number = 0
+	/** 测量令牌：文本 / 行数 / 字号快速变化时，丢弃过期结果 */
+	let measureToken : number = 0
+
+	const rootClass = computed<string>(() => {
+		return joinClasses(['vp-read-more'], props.customClass)
+	})
+
+	/** 折叠行数：至少 1 行，小数向下取整 */
+	const maxLines = computed<number>(() => {
+		const lines = Math.floor(props.lines)
+		return lines > 0 ? lines : 1
+	})
+
+	/** 折叠高度：行数 × 行高，行高与 index.scss 的 size 档位一一对应 */
+	const collapsedHeight = computed<number>(() => {
+		return maxLines.value * lineHeightOf(props.size)
+	})
+
+	const isCollapsed = computed<boolean>(() => {
+		return !innerExpanded.value
+	})
+
+	/** 折叠时才交给 text 的 max-lines，展开传 -1 表示不限制 */
+	const visibleLines = computed<number>(() => {
+		return isCollapsed.value ? maxLines.value : -1
+	})
+
+	/**
+	 * 是否超行：把实测自然高度换算成行数，再与 lines 比较。
+	 * 不用「折叠高度 + 容差」判定的原因：容差小了，各端亚像素取整会把 N 行误判成超行；
+	 * 容差大了（半行），行高偏大时明明超出也判不出来。换算成行数后取整，两种误差都能吸收。
+	 */
+	const overflow = computed<boolean>(() => {
+		if (contentHeight.value <= 0) {
+			return false
+		}
+		const measuredLines = Math.round(contentHeight.value / lineHeightOf(props.size))
+		return measuredLines > maxLines.value
+	})
+
+	const showToggle = computed<boolean>(() => {
+		return overflow.value
+	})
+
+	const toggleText = computed<string>(() => {
+		return isCollapsed.value ? props.expandText : props.collapseText
+	})
+
+	const clipStyle = computed<string>(() => {
+		return isCollapsed.value ? `max-height:${collapsedHeight.value}px;` : ''
+	})
+
+	const colorStyle = computed<string>(() => {
+		return props.color != '' ? `color:${props.color};` : ''
+	})
+
+	const toggleColorStyle = computed<string>(() => {
+		return props.toggleColor != '' ? `color:${props.toggleColor};` : ''
+	})
+
+	/** 正文样式类：配色 + 字号各自挂在 text 上（蒸汽模式样式不继承） */
+	const textClass = computed<string>(() => {
+		return joinClasses([
+			`vp-read-more__text--${props.type}`,
+			`vp-read-more__text--${props.size}`,
+			`vp-read-more__text--${props.align}`
+		], props.customClass)
+	})
+
+	const toggleClass = computed<string>(() => {
+		return joinClasses([
+			'vp-read-more__toggle',
+			`vp-read-more__toggle--${props.toggleAlign}`,
+			// 按档位补偿正文半行留白，保证各字号下的视觉间距一致（样式见 index.scss）
+			`vp-read-more__toggle--${props.size}`
+		], props.customToggleClass)
+	})
+
+	/** 按钮文字节点独立挂类，customToggleClass 设的颜色才会作用到文字上 */
+	const toggleTextClass = computed<string>(() => {
+		return joinClasses(['vp-read-more__toggle-text'], props.customToggleClass)
+	})
+
+	/** 与 index.scss 的 $vp-read-more-sizes 行高列保持一致 */
+	function lineHeightOf(size : ReadMoreSize) : number {
+		if (size == 'mini') {
+			return 16
+		}
+		if (size == 'small') {
+			return 18
+		}
+		if (size == 'base') {
+			return 20
+		}
+		if (size == 'large') {
+			return 26
+		}
+		return 22
+	}
+
+	/**
+	 * 测量正文自然高度。
+	 * 首屏或布局切换时宽度可能还是 0，此时文字会按极窄宽度换行，高度虚高；
+	 * 宽度 / 高度无效时延迟重试，避免误判为超行。
+	 */
+	async function measureContent(attempt : number, token : number) {
+		const el = measureRef.value
+		if (el == null || token != measureToken) {
+			return
+		}
+		// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到，先取出来判空再 await
+		const pending = el.getBoundingClientRectAsync()
+		if (pending == null) {
+			scheduleMeasure(attempt + 1)
+			return
+		}
+		const rect = await pending
+		if (token != measureToken) {
+			return
+		}
+		if (rect.width <= 0.5 && props.text != '') {
+			scheduleMeasure(attempt + 1)
+			return
+		}
+		if (rect.height <= 0 && props.text != '') {
+			scheduleMeasure(attempt + 1)
+			return
+		}
+		contentHeight.value = rect.height > 0 ? rect.height : 0
+	}
+
+	function scheduleMeasure(attempt : number) {
+		if (attempt > 3) {
+			return
+		}
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+			measureTimer = 0
+		}
+		measureTimer = setTimeout(() => {
+			measureTimer = 0
+			measureContent(attempt, measureToken)
+		}, 50)
+	}
+
+	/** 重新测量：令牌自增，丢弃上一轮未完成的异步结果 */
+	function refreshMeasure() {
+		measureToken++
+		nextTick(() => {
+			measureContent(0, measureToken)
+		})
+	}
+
+	/** 暴露给使用方：容器宽度变化（如横竖屏切换）后可手动重新测量 */
+	defineExpose({
+		measure: refreshMeasure
+	})
+
+	function onToggle() {
+		const next = !innerExpanded.value
+		innerExpanded.value = next
+		emit('change', next)
+	}
+
+	// 文本、行数、字号或自定义类（可能改字号 / 行高）变化都会影响行数判定，重新测量
+	watch(
+		() : string => {
+			// customClass 是 ClassString（数组），先用 joinClasses 收敛成字符串，再拼键值
+			return `${props.text}|${props.lines}|${props.size}|${joinClasses([], props.customClass)}`
+		},
+		() => {
+			refreshMeasure()
+		}
+	)
+
+	// 父级受控值同步；组件内部点击时已先更新本地状态，这里不会反向抖动
+	watch(
+		() => props.expanded,
+		(value : boolean) => {
+			innerExpanded.value = value
+		}
+	)
+
+	onMounted(() => {
+		refreshMeasure()
+		// 首屏可能先按临时宽度完成一次布局，等布局稳定后再补测一次，避免用错误宽度判定行数
+		settleTimer = setTimeout(() => {
+			settleTimer = 0
+			refreshMeasure()
+		}, 150)
+	})
+
+	onUnmounted(() => {
+		measureToken++
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+			measureTimer = 0
+		}
+		if (settleTimer != 0) {
+			clearTimeout(settleTimer)
+			settleTimer = 0
+		}
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

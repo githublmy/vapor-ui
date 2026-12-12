@@ -65,6 +65,17 @@
 
 `{type}` 取值为 `default` / `primary` / `success` / `warning` / `error`。
 
+## 展开更多变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-read-more-{type}-color` | 正文配色 |
+| `--vp-read-more-{type}-color-dark` | 深色模式正文配色 |
+| `--vp-read-more-toggle-color` | 展开 / 收起按钮文字与箭头颜色 |
+| `--vp-read-more-toggle-color-dark` | 深色模式按钮配色 |
+
+`{type}` 取值为 `default` / `primary` / `success` / `warning` / `error`。
+
 ## 标签变量
 
 | 变量 | 用途 |
