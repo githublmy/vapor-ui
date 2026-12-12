@@ -10,6 +10,8 @@ const COMPONENTS = [
 	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },
+	{ name: 'vp-row', title: '布局行', category: '布局', summary: '12 分栏的行容器，支持分栏间隔与对齐' },
+	{ name: 'vp-col', title: '布局列', category: '布局', summary: '按栏数占据宽度并支持左偏移的列容器' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },

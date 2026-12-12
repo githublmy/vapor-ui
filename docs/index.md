@@ -18,7 +18,7 @@ hero:
 
 features:
   - title: 蒸汽模式原生适配
-    details: 严格遵循蒸汽模式约束——仅 class 选择器、无伪元素、样式不继承、无 gap，点击态走 hover-class。
+    details: 严格遵循蒸汽模式约束——仅 class 选择器、无伪元素、样式不继承；gap 在蒸汽模式 5.33+ 支持，点击态走 hover-class。
   - title: 单一主题源
     details: 全部配色与尺寸 token 来自 theme.scss，改一处全局联动；文字对比度全部达到 WCAG AA。
   - title: 深色模式

@@ -1,0 +1,117 @@
+<template>
+	<view class="vp-col" :class="rootClass" :style="colStyle" @click.stop="onClick">
+		<slot :span="spanValue" :offset="offsetValue"></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-col 布局列
+	 * @description 12 分栏布局的列容器，按 span 占据栏数、按 offset 偏移，由 vp-row 统一提供分栏间隔
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import { VAPOR_LAYOUT_GUTTER_KEY, gridPercent, toGridCount } from '../../utils/layout'
+	import type { LayoutContext } from '../../utils/layout'
+
+	type Props = {
+		/**
+		 * @description 占据的栏数，总共 12 等分，取值 0-12。0 表示宽度随内容
+		 * @default 0
+		 */
+		span? : number | string
+		/**
+		 * @description 左侧偏移的栏数，计算方式与 span 相同，取值 0-12
+		 * @default 0
+		 */
+		offset? : number | string
+		/**
+		 * @description 列节点根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		span: 0,
+		offset: 0,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpCol',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，列内容
+		 */
+		default(props : {
+			/**
+			 * @description 收敛后的栏数
+			 */
+			span : number
+			/**
+			 * @description 收敛后的偏移栏数
+			 */
+			offset : number
+		}) : void
+	}>()
+
+	const spanValue = computed<number>(() => toGridCount(props.span))
+	const offsetValue = computed<number>(() => toGridCount(props.offset))
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	/** row 未提供时回退到 0px，保证 vp-col 可单独使用 */
+	const layout = inject<LayoutContext | null>(VAPOR_LAYOUT_GUTTER_KEY, null)
+
+	/**
+	 * uvue 默认 box-sizing: border-box，百分比宽度包含左右 padding，
+	 * 相邻两栏的可见间距 = 8 + 8 = gutter，12 栏之和仍为 100% 不溢出。
+	 */
+	const colStyle = computed<string>(() => {
+		let style = ''
+		const width = gridPercent(spanValue.value)
+		const marginLeft = gridPercent(offsetValue.value)
+		const padding = layout != null ? layout.gutterHalf() : '0px'
+		if (width != '') {
+			style += `width:${width};`
+		}
+		if (marginLeft != '') {
+			style += `margin-left:${marginLeft};`
+		}
+		style += `padding-left:${padding};padding-right:${padding};`
+		return style
+	})
+
+	/**
+	 * col 的点击不冒泡到 row。
+	 * 阻止冒泡放在模板的 @click.stop 上：stopPropagation 定义于 UniEvent，
+	 * 而 @click 参数类型 UniPointerEvent 未声明该方法，用 JS 调用有编译/运行期风险；
+	 * @click.stop 是项目 checkbox / radio 已验证的跨端写法。
+	 */
+	function onClick(event : UniPointerEvent) {
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

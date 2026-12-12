@@ -142,6 +142,32 @@
 插槽：`badge`（`item`、`index`），自定义徽标内容，替代内置 `badge`/`dot`。
 主题变量：`--vp-tabs-bg`、`--vp-tabs-text`、`--vp-tabs-active`、`--vp-tabs-badge`，以及对应 `-dark` 版本。
 
+## vp-row / vp-col
+
+布局：12 分栏。`vp-row` 是行容器，`vp-col` 是列容器，配合创建栅格布局；超过 12 栏自动换行。
+
+**vp-row 属性**
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `gutter` | number \| string | `0` | 分栏间隔，每栏左右各占一半；数字按 px，支持静态带单位写法 `gutter="24rpx"`（无需冒号），也支持 `24rpx`/`1.2rem`/`30%` |
+| `justify` | string | `'flex-start'` | 主轴对齐，取值同官方 justify-content：center / flex-start / flex-end / space-between / space-around / space-evenly |
+| `align` | string | `'center'` | 交叉轴对齐，取值同官方 align-items：center / flex-start / flex-end / stretch |
+| `customClass` | string | `''` | 根节点样式类 |
+
+**vp-col 属性**
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `span` | number \| string | `0` | 占据栏数 0-12，`0` 表示宽度随内容 |
+| `offset` | number \| string | `0` | 左偏移栏数 0-12 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+列内文字对齐请在 `text` 组件上写 `text-align`（样式不继承，`text-align` 不适用于列容器 `view`）。
+事件：`vp-row` 与 `vp-col` 均派发 `click(UniPointerEvent)`，`vp-col` 用 `@click.stop` 模板修饰符阻止冒泡到 `vp-row`（勿用 JS 调 `stopPropagation`，该方法定义在 `UniEvent` 而非 `UniPointerEvent`）。
+插槽：`vp-row` 默认插槽放 `vp-col`；`vp-col` 默认插槽作用域 props 为 `span` / `offset`。
+实现：宽度用预置百分比表（`span/12`），gutter 用每栏左右 padding 各半，uvue 默认 `box-sizing: border-box`，不依赖 `gap`（蒸汽模式 5.33+ 才支持）/ `calc()` / 负 margin。gutter 尺寸复用统一 `normalizeSize` 约定（数字/纯数字按 px，带单位原样透传后折半）。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。

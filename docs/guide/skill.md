@@ -10,7 +10,7 @@
 vapor-ui/
 ├── SKILL.md                  # 入口：何时使用、工作流、硬性约定、常见错误
 └── references/
-    ├── components.md         # 22 个组件的属性 / 事件 / 插槽 / 方法
+    ├── components.md         # 24 个组件的属性 / 事件 / 插槽 / 方法
     ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
     ├── theming.md            # 主题色板与各组件 CSS 变量
     ├── utils.md              # createDate / debounce / throttle / createId / createPersistedState
@@ -95,7 +95,7 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 - 先读 `references/components.md` 再写代码；
 - 使用 `vp-input`、`vp-checkbox`、`vp-button` 等真实组件；
 - 数值属性用 `:` 绑定，例如 `:maxlength="20"`；
-- 不写后代选择器、`gap` 或 `:active`；
+- 不写后代选择器或 `:active`；`gap` 在蒸汽模式 5.33+ 支持，低版本用 margin；
 - 不出现 `vp-list` 之类不存在的组件。
 
 再问一个请求相关的：

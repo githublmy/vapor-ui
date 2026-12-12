@@ -79,6 +79,12 @@
 			}
 		},
 		{
+			"path": "pages/component/layout/layout",
+			"style": {
+				"navigationBarTitleText": "vp-row / vp-col"
+			}
+		},
+		{
 			"path": "pages/component/cell/cell",
 			"style": {
 				"navigationBarTitleText": "vp-cell"

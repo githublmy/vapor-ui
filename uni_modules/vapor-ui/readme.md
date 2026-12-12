@@ -32,7 +32,7 @@
 
 ## 组件清单
 
-共 23 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-badge`、`vp-circle-progress`、`vp-line-progress`、`vp-card`、`vp-cell`、`vp-image`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-number-box`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`、`vp-modal`、`vp-tabs`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
+共 25 个组件：`vp-button`、`vp-text`、`vp-tag`、`vp-badge`、`vp-circle-progress`、`vp-line-progress`、`vp-card`、`vp-cell`、`vp-image`、`vp-tree`、`vp-input`、`vp-textarea`、`vp-number-box`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`、`vp-modal`、`vp-tabs`、`vp-row`、`vp-col`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
 
 > `vp-tree` 依赖 App 内置 `list-view` 虚拟列表，仅支持 App / Web，微信小程序不支持，详见各组件的「平台支持」。
 

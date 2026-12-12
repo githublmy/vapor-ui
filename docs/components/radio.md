@@ -27,7 +27,7 @@ pageClass: has-phone-preview
 
 ## 横向排列
 
-组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。蒸汽模式不支持 `gap`，横向时子项间距同样由使用方给单项补 `margin`：
+组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。`gap` 在蒸汽模式 5.33+ 支持，为兼容低版本，横向时子项间距同样由使用方给单项补 `margin`：
 
 ```html
 <vp-radio-group v-model="value" direction="row">

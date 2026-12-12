@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -13,7 +13,7 @@ license: MIT
 - 在 uni-app x / uvue 项目里写页面或组件，需要选择、组合 `vp-*` 组件。
 - 需要表单字段收集、规则校验、错误提示或标签布局（`vp-form` / `vp-form-item`）。
 - 需要确认某个组件的属性、事件、插槽或组件方法。
-- 需要排查蒸汽模式样式问题（后代选择器、`gap`、`:active`、样式不继承）。
+- 需要排查蒸汽模式样式问题（后代选择器、`gap` 版本兼容、`:active`、样式不继承）。
 - 需要覆盖主题 CSS 变量，或使用日期 / 防抖 / 节流 / 随机 ID 工具。
 - 需要发 HTTP 请求、注入 token、统一处理业务码与 401、中断请求、上传 / 下载文件，或封装 `request`。
 
@@ -34,7 +34,7 @@ license: MIT
 - 尺寸属性支持数字（按 px）或带单位字符串（`24px` / `300rpx` / `30%`）。
 - 蒸汽模式只支持 class 选择器；不要写后代 / 子代选择器。
 - 样式不继承，文字样式必须落在 `<text>` 自身。
-- 不支持 `gap`，间距用 `margin`。
+- `gap` 在蒸汽模式 5.33+ 支持；兼容低版本时用 `margin`。
 - App 端不支持 `:active` 伪类，点击态用 `hover-class`。
 - 组件根节点定制用 `custom-class` 或组件提供的 `customXxxClass`，也可以直接写内联 `style`。
 - 图标统一用 `vp-icon`，不要混用其他图标库。
@@ -52,6 +52,7 @@ license: MIT
 | `vp-circle-progress` | 环形进度：0-100，中心百分比或自定义插槽 |
 | `vp-line-progress` | 线性进度：条形填充 + 右侧百分比 |
 | `vp-card` | 卡片：标题 / 副标题 / 页头 / 页尾 |
+| `vp-row` / `vp-col` | 布局：12 分栏，span / offset / gutter / justify / align，列点击不冒泡 |
 | `vp-cell` | 单元格：标题 / 内容值 / 说明 / 箭头 |
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
@@ -101,7 +102,7 @@ function save() : void {}
 | `clearable="true"` / `:clearable="true"` | `clearable` |
 | 显式传默认值（如 `type="primary"`、`size="medium"`） | 省略不写 |
 | `.parent .child {}` | 用独立 class 或 `custom-class` |
-| 在容器上写 `gap: 12px` | 给子项写 `margin` |
+| 在低版本容器上写 `gap: 12px`（< 5.33） | 升级到蒸汽模式 5.33+ 用 `gap`，或给子项写 `margin` |
 | 给 `view` 写文字颜色，期望子 `text` 继承 | 把样式写到 `text` 自身 |
 | 用 `:active` 做点击态 | 用 `hover-class` |
 | 手写 `import VpButton from ...` | 直接用 `<vp-button>` |

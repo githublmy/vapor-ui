@@ -1,3 +1,5 @@
+## 1.11.0 (2026-12-12)
+- 新增 `vp-row` / `vp-col` 布局组件：12 分栏，`span` / `offset` 支持 0-12，`gutter` 按每栏左右各半分配，`justify` / `align` 控制对齐，两组件均派发 `click` 且列点击不冒泡到行。
 ## 1.10.0 (2026-12-12)
 - 新增 `vp-number-box` 数字输入框：支持 v-model、范围 / 步长 / 精度 / 宽度配置与 4 档尺寸，小数按整数缩放规避浮点尾差。
 - `max` 默认不设上限，显式传入才收敛；输入实时同步并按范围与精度收敛，显示保留中间态、失焦收敛；`change` 仅在失焦 / 按钮确认时派发。
@@ -91,8 +93,6 @@
   - 组件注册名：`VaporButton` → `VpButton`
   - 使用方式：easycom 自动扫描 `uni_modules/*/components/vp-*`，无需手动注册
   - **迁移指南**：升级后需全局替换模板中的 `<vapor-` 为 `<vp-`，并检查自定义样式是否引用了 `.vapor-*` 或 `--vapor-*`
-
-- 移除配色中参考 uView Pro 的注释说明（配色取值未变）。
 
 ## 1.0.14 (2026-12-07)
 - `vp-input` 补齐原生 `input` 属性透传：`name`、`autoFocus`、`confirmHold`、`cursor`、`cursorSpacing`、`selectionStart` / `selectionEnd`、`holdKeyboard`、`placeholderStyle` / `placeholderClass`、`selectionClass`、`textContentType`、`randomNumber`、`controlled`、`alwaysSystem`、`alwaysEmbed`、`safePassword*` 系列；`type` 增加 `none` / `safe-password`。

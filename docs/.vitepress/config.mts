@@ -17,6 +17,7 @@ export default defineConfig({
           { text: '基础组件', link: '/components/button' },
           { text: '数据展示', link: '/components/text' },
           { text: '表单组件', link: '/components/form' },
+          { text: 'Layout 布局', link: '/components/layout' },
           { text: 'AI 辅助', link: '/guide/skill' }
         ]
       },
@@ -71,7 +72,8 @@ export default defineConfig({
             { text: 'Icon 图标', link: '/components/icon' },
             { text: 'Toast 轻提示', link: '/components/toast' },
             { text: 'Modal 模态框', link: '/components/modal' },
-            { text: 'Tabs 标签页', link: '/components/tabs' }
+            { text: 'Tabs 标签页', link: '/components/tabs' },
+            { text: 'Layout 布局', link: '/components/layout' }
           ]
         },
         {

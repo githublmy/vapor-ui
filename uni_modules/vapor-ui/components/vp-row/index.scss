@@ -1,0 +1,11 @@
+/**
+ * vp-row 样式
+ * 蒸汽模式硬约束：默认 flex-direction 为纵向，横排必须显式声明 row。
+ * uvue 默认 box-sizing 即 border-box，col 用百分比宽度 + 左右 padding 实现 gutter，
+ * 不依赖 calc() 与负 margin（两者在 App 端不可依赖）。
+ */
+.vp-row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	width: 100%;
+}

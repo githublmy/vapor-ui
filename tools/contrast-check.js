@@ -299,7 +299,7 @@ function main() {
 				const isFunctional = rule.sel.includes('__loading');
 				if (isFunctional) {
 					if (bg) {
-						// 实心按钮上的白色 loading 环与同色白字同源，同属 uView 同款色值的已知例外
+						// 实心按钮上的白色 loading 环与同色白字同源，属于已知例外
 						const exception = findFillException(fg, bg);
 						functional.push({
 							mode, selector: rule.sel, fg, bg,

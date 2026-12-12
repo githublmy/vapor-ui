@@ -1,0 +1,111 @@
+<template>
+	<view class="vp-row" :class="rootClass" :style="rootStyle" @click="onClick">
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-row 布局行
+	 * @description 12 分栏布局的行容器，负责水平排布、分栏间隔、对齐方式与点击事件的统一处理
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import { VAPOR_LAYOUT_GUTTER_KEY, halfSize } from '../../utils/layout'
+	import type { LayoutContext } from '../../utils/layout'
+
+	/**
+	 * 取值与 uni-app x 官方 justify-content / align-items 的属性值保持一致，
+	 * 组件不做短名转换：属性值即最终写入的 CSS 值。
+	 * 官方 CSS 文档：https://doc.dcloud.net.cn/uni-app-x/css/justify-content.html
+	 */
+	type Justify = 'center' | 'flex-start' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly'
+	type Align = 'center' | 'flex-start' | 'flex-end' | 'stretch'
+
+	type Props = {
+		/**
+		 * @description 分栏间隔，作用于每一栏的左右各一半。支持数字（按 px）、纯数字字符串，
+		 * 以及带单位字符串。带单位时可直接静态书写，如 gutter="16rpx"，无需冒号绑定
+		 * @default 0
+		 */
+		gutter? : number | string
+		/**
+		 * @description 主轴对齐方式，取值同 uni-app x 的 justify-content：
+		 * center / flex-start / flex-end / space-between / space-around / space-evenly
+		 * @default "flex-start"
+		 */
+		justify? : Justify
+		/**
+		 * @description 交叉轴对齐方式，取值同 uni-app x 的 align-items：
+		 * center / flex-start / flex-end / stretch
+		 * @default "center"
+		 */
+		align? : Align
+		/**
+		 * @description 行容器根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		gutter: 0,
+		justify: 'flex-start',
+		align: 'center',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpRow',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，放置 vp-col 子组件
+		 */
+		default() : void
+	}>()
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	/**
+	 * justify / align 的取值即官方 CSS 属性值，无需映射，直接透传即可。
+	 * justify 默认 flex-start 与官方一致；align 默认取 center 而非官方的 stretch，
+	 * 因为分栏内容通常按内容高度居中，拉伸到等高会破坏多数栅格场景的观感。
+	 */
+	const rootStyle = computed<string>(() => {
+		return `justify-content:${props.justify};align-items:${props.align};`
+	})
+
+	/** gutter 由 row 统一折半后提供给所有 col，避免每栏各算一遍产生偏差 */
+	const layoutContext : LayoutContext = {
+		gutterHalf() : string {
+			return halfSize(props.gutter)
+		}
+	}
+	provide(VAPOR_LAYOUT_GUTTER_KEY, layoutContext)
+
+	function onClick(event : UniPointerEvent) {
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

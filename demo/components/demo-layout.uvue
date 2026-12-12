@@ -1,0 +1,227 @@
+<template>
+	<view class="demo-layout">
+		<text class="db-layout-title">基础用法 · 12 分栏</text>
+		<view class="db-layout-block">
+			<vp-row>
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="4">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">4</text></view>
+				</vp-col>
+				<vp-col :span="5">
+					<view class="db-layout-cell db-layout-cell--c"><text class="db-layout-cell-text">5</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+		<view class="db-layout-block">
+			<vp-row justify="space-between">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="9">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">9</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">分栏间隔 gutter · 数字（px）</text>
+		<view class="db-layout-block">
+			<vp-row :gutter="16">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="9">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">9</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+		<text class="db-layout-title">分栏间隔 gutter · 带单位（gutter="24rpx"）</text>
+		<view class="db-layout-block">
+			<vp-row gutter="24rpx">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="9">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">9</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">分栏偏移 offset</text>
+		<view class="db-layout-block">
+			<vp-row :gutter="16">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="3" :offset="6">
+					<view class="db-layout-cell db-layout-cell--c"><text class="db-layout-cell-text">3 / 偏移 6</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">水平对齐 justify</text>
+		<view class="db-layout-block">
+			<vp-row justify="center">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+		<view class="db-layout-block">
+			<vp-row justify="space-around">
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="3">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">垂直对齐 align</text>
+		<view class="db-layout-block">
+			<vp-row align="flex-start" :gutter="12">
+				<vp-col :span="4">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">top</text></view>
+				</vp-col>
+				<vp-col :span="8">
+					<view class="db-layout-cell db-layout-cell--tall db-layout-cell--b"><text class="db-layout-cell-text">高栏</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+		<view class="db-layout-block">
+			<vp-row align="flex-end" :gutter="12">
+				<vp-col :span="4">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">bottom</text></view>
+				</vp-col>
+				<vp-col :span="8">
+					<view class="db-layout-cell db-layout-cell--tall db-layout-cell--b"><text class="db-layout-cell-text">高栏</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">超出 12 栏自动换行</text>
+		<view class="db-layout-block">
+			<vp-row :gutter="12">
+				<vp-col :span="6">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">6</text></view>
+				</vp-col>
+				<vp-col :span="6">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">6</text></view>
+				</vp-col>
+				<vp-col :span="6">
+					<view class="db-layout-cell db-layout-cell--c"><text class="db-layout-cell-text">6 · 换行</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">5 列等分 + 间隙（span=2 + space-between）</text>
+		<view class="db-layout-block">
+			<vp-row justify="space-between">
+				<vp-col :span="2">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">1</text></view>
+				</vp-col>
+				<vp-col :span="2">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">2</text></view>
+				</vp-col>
+				<vp-col :span="2">
+					<view class="db-layout-cell db-layout-cell--c"><text class="db-layout-cell-text">3</text></view>
+				</vp-col>
+				<vp-col :span="2">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">4</text></view>
+				</vp-col>
+				<vp-col :span="2">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">5</text></view>
+				</vp-col>
+			</vp-row>
+		</view>
+
+		<text class="db-layout-title">点击事件 click</text>
+		<view class="db-layout-block">
+			<vp-row :gutter="12" @click="onRowClick">
+				<vp-col :span="6" @click="onColClick">
+					<view class="db-layout-cell db-layout-cell--a"><text class="db-layout-cell-text">点击我</text></view>
+				</vp-col>
+				<vp-col :span="6">
+					<view class="db-layout-cell db-layout-cell--b"><text class="db-layout-cell-text">点击左侧观察冒泡</text></view>
+				</vp-col>
+			</vp-row>
+			<text class="db-layout-status">{{ clickStatus }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// vp-row / vp-col 无需 import、无需 components 注册即可直接使用
+
+	const clickStatus = ref<string>('尚未点击')
+
+	function onColClick() {
+		clickStatus.value = '触发 col 点击（已阻止冒泡到 row）'
+	}
+
+	function onRowClick() {
+		clickStatus.value = '触发 row 点击'
+	}
+</script>
+
+<style lang="scss">
+	.demo-layout {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-layout-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-layout-block {
+		margin-bottom: 12px;
+	}
+
+	.db-layout-cell {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		border-radius: 5px;
+	}
+
+	.db-layout-cell--tall {
+		min-height: 72px;
+	}
+
+	.db-layout-cell--a {
+		background-color: #d3dce6;
+	}
+
+	.db-layout-cell--b {
+		background-color: #e5e9f2;
+	}
+
+	.db-layout-cell--c {
+		background-color: #99a9bf;
+	}
+
+	.db-layout-cell-text {
+		font-size: 13px;
+		line-height: 20px;
+		color: #303133;
+	}
+
+	.db-layout-status {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #2563eb;
+	}
+</style>

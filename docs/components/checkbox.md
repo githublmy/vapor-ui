@@ -27,7 +27,7 @@ pageClass: has-phone-preview
 
 ## 横向排列
 
-组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。蒸汽模式不支持 `gap`，子项间距由使用方给单项补 `margin`（`customClass` 落在组件根节点上，宿主工程的同名 class 即可生效）：
+组容器默认纵向排列，`direction="row"` 切为横向，`wrap` 控制是否换行。`gap` 在蒸汽模式 5.33+ 支持，为兼容低版本，子项间距由使用方给单项补 `margin`（`customClass` 落在组件根节点上，宿主工程的同名 class 即可生效）：
 
 ```html
 <vp-checkbox-group v-model="values" direction="row">

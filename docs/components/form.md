@@ -351,4 +351,4 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 - 控件需要在表单项内通过 `v-model` 绑定到表单数据的同一字段，表单项才能读到最新值；只传 `prop` 而不绑定 `v-model` 时无法自动同步控件显示值。
 - `bind` 触发由表单项监听数据变化完成，不依赖具体控件；`blur` 触发需要控件主动通知，内置的 `vp-input` / `vp-textarea` 已自动处理。
 - 错误文案里的 `{label}` 取表单项的 `label`，没有标签时退回字段路径。
-- 蒸汽模式仅支持 class 选择器，表单项之间的间距由组件内部 class 控制，不使用 `gap`。
+- 蒸汽模式仅支持 class 选择器，表单项之间的间距由组件内部 class / margin 控制，未依赖 `gap`（`gap` 在蒸汽模式 5.33+ 支持）。

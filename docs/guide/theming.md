@@ -4,14 +4,14 @@
 
 ## 配色
 
-色板参考 uView Pro 的成熟体系，功能色分四档，职责互不重叠：
+色板功能色分四档，职责互不重叠：
 
 - **品牌色**（`$vp-color-*`）：primary `#2979ff` / success `#0f9950` / warning `#cf8200` / danger `#d93633` / info `#909399`。用于实心底色、描边、loading 指示器。
 - **浅色底**（`$vp-color-*-light`）：用于 soft 变体与朴素标签的底色。
 - **按下态**（`$vp-color-*-active`）：实心按钮按下时的底色。
 - **禁用态**（`$vp-color-*-disabled`）：朴素标签的描边色。
 - **文字色**（`$vp-color-*-text`）：同色相加深到 ≥ 4.5:1——primary `#2563eb` / success `#107a45` / warning `#c2410c` / danger `#d0271f` / info `#6d7077`，用于一切「文字压在背景上」的场景。
-- 中性色沿用 uView Pro 的灰阶：文字 `#303133` / `#606266` / `#6d7077`，边框 `#dcdfe6`，分割线 `#e4e7ed`，浅底 `#f3f4f6`。
+- 中性色灰阶：文字 `#303133` / `#606266` / `#6d7077`，边框 `#dcdfe6`，分割线 `#e4e7ed`，浅底 `#f3f4f6`。
 
 ## 尺寸
 
@@ -28,7 +28,7 @@
 | 功能色文字（浅色底：朴素标签、柔和按钮） | 4.51 ~ 4.83:1 |
 | 深色模式功能色（深底） | 5.15 ~ 17.14:1 |
 
-**实心按钮 / 实心标签上的白字**全部达到 WCAG 1.4.11 的 3:1 非文本对比度：primary 3.98:1、success 3.69:1、warning 3.07:1、danger 4.64:1、info 3.08:1（success / warning / danger 相较 uView Pro 原色已加深，降低大色块的刺眼感）。`tools/contrast-check.js` 中已无例外登记，任何填充色低于 3:1 都会阻断。
+**实心按钮 / 实心标签上的白字**全部达到 WCAG 1.4.11 的 3:1 非文本对比度：primary 3.98:1、success 3.69:1、warning 3.07:1、danger 4.64:1、info 3.08:1（success / warning / danger 已加深，降低大色块的刺眼感）。`tools/contrast-check.js` 中已无例外登记，任何填充色低于 3:1 都会阻断。
 
 ## 覆盖 CSS 变量
 
@@ -243,6 +243,6 @@ App 端只需让应用主题跟随系统：
 - 蒸汽模式仅支持 class 选择器，SCSS 嵌套产物统一为独立 class 或复合 class，不使用后代 / 子代选择器。
 - 蒸汽模式样式不继承，文字样式全部落在 `<text>` 自身。
 - App 平台不支持 `:active` 伪类，点击态统一使用 `hover-class` 实现。
-- 蒸汽模式不支持 `gap`，元素间距统一使用 `margin`。
+- `gap` 在蒸汽模式 5.33+ 支持；为兼容低版本编译器，组件库内部间距仍统一使用 `margin` / `padding`。
 - App 平台不支持伪元素，字体图标一律 unicode 直显；`@font-face` 的 `src` 按平台条件编译区分（App 用本地 ttf、Web 用本地 woff2、小程序用 base64 内嵌）。
 - 样式隔离策略 2.0 下，父组件（页面）样式不作用于子组件。需要定制组件根节点时，使用组件开放的外部样式类（`custom-class` 等）或内联 `style`（内联样式不受隔离影响）。

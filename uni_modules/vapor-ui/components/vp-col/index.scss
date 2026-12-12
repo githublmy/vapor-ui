@@ -1,0 +1,9 @@
+/**
+ * vp-col 样式
+ * 宽度、偏移、gutter 由内联 style 动态写入（百分比 + 半间距），
+ * 这里只放固定不变的基础样式。
+ */
+.vp-col {
+	box-sizing: border-box;
+	min-width: 0;
+}
