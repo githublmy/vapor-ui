@@ -1,0 +1,123 @@
+/**
+ * vp-number-box 数字输入框样式
+ * 说明：蒸汽模式仅支持 class 选择器，配色统一来自 ../../theme.scss，
+ * 尺寸从公用 token 派生，保证同名档位（medium 等）与 vp-input / vp-button 一致。
+ */
+@import '../../theme.scss';
+
+/* 尺寸：(容器高度, 输入框宽度, 字号, 行高, 圆角)
+   按钮为边长 = 容器高度 − 2px 的正方形，与输入框等高。 */
+$vp-number-box-sizes: (
+	mini: (map-get($vp-size-height, mini), 36px, map-get($vp-size-font, mini), map-get($vp-size-line-height, mini), map-get($vp-size-radius, mini)),
+	small: (map-get($vp-size-height, small), 44px, map-get($vp-size-font, small), map-get($vp-size-line-height, small), map-get($vp-size-radius, small)),
+	medium: (map-get($vp-size-height, medium), 52px, map-get($vp-size-font, medium), map-get($vp-size-line-height, medium), map-get($vp-size-radius, medium)),
+	large: (map-get($vp-size-height, large), 64px, map-get($vp-size-font, large), map-get($vp-size-line-height, large), map-get($vp-size-radius, large))
+);
+
+.vp-number-box {
+	flex-direction: row;
+	align-items: center;
+	/* #ifdef WEB */
+	user-select: none;
+	/* #endif */
+}
+
+.vp-number-box__btn {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background-color: var(--vp-number-box-btn-bg, #{$vp-fill});
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-number-box__input {
+	/*
+	 * 小程序 / Web 端 flex 子项默认可收缩，而 input 有固有最小宽度（min-width: auto），
+	 * 空间不够时会把两侧按钮挤出容器；显式放开 min-width 并给固定档位宽度。
+	 */
+	flex-shrink: 0;
+	min-width: 0;
+	margin-left: 2px;
+	margin-right: 2px;
+	padding-left: 0px;
+	padding-right: 0px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	background-color: var(--vp-number-box-input-bg, #{$vp-fill});
+	border-width: 0px;
+	text-align: center;
+	color: var(--vp-number-box-color, #{$vp-text-primary});
+}
+
+/* 图标基类：仅为外部样式类提供挂载钩子，字形配色由 vp-icon 的 type 通道承担 */
+.vp-number-box__icon {
+	line-height: normal;
+}
+
+/* 禁用态：底色与文字同时置灰，按钮仍保留占位以免布局跳动 */
+.vp-number-box__btn--disabled {
+	background-color: var(--vp-number-box-btn-bg-disabled, #{$vp-fill-2});
+}
+
+.vp-number-box__input--disabled {
+	color: var(--vp-number-box-color-disabled, #{$vp-text-muted});
+}
+
+@each $size, $cfg in $vp-number-box-sizes {
+	$height: nth($cfg, 1);
+	$input-width: nth($cfg, 2);
+	$font-size: nth($cfg, 3);
+	$line-height: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+	$btn-side: $height - 2px;
+
+	.vp-number-box--#{$size} {
+		height: $height;
+	}
+
+	.vp-number-box__btn--#{$size} {
+		width: $btn-side;
+		height: $btn-side;
+	}
+
+	/* 同元素复合选择器：蒸汽模式不支持后代选择器，圆角必须落在按钮自身 */
+	.vp-number-box__minus.vp-number-box__btn--#{$size} {
+		border-top-left-radius: $radius;
+		border-bottom-left-radius: $radius;
+	}
+
+	.vp-number-box__plus.vp-number-box__btn--#{$size} {
+		border-top-right-radius: $radius;
+		border-bottom-right-radius: $radius;
+	}
+
+	.vp-number-box__input--#{$size} {
+		width: $input-width;
+		height: $btn-side;
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-number-box__btn {
+		background-color: var(--vp-number-box-btn-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-number-box__input {
+		background-color: var(--vp-number-box-input-bg-dark, #{$vp-fill-dark});
+		color: var(--vp-number-box-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-number-box__btn--disabled {
+		background-color: var(--vp-number-box-btn-bg-disabled-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-number-box__input--disabled {
+		color: var(--vp-number-box-color-disabled-dark, #{$vp-text-muted-dark});
+	}
+}

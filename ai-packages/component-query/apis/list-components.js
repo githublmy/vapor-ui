@@ -16,6 +16,7 @@ const COMPONENTS = [
 	{ name: 'vp-form', title: '表单', category: '表单组件', summary: '字段收集、规则校验与错误提示' },
 	{ name: 'vp-form-item', title: '表单项', category: '表单组件', summary: '表单字段容器，负责标签与校验提示' },
 	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },
+	{ name: 'vp-number-box', title: '数字输入框', category: '表单组件', summary: '加减按钮、范围 / 步长 / 精度与宽度' },
 	{ name: 'vp-textarea', title: '文本域', category: '表单组件', summary: '多行输入、字数统计与自动增高' },
 	{ name: 'vp-checkbox', title: '多选框', category: '表单组件', summary: '多项选择、方形 / 圆形与禁用' },
 	{ name: 'vp-checkbox-group', title: '多选框组', category: '表单组件', summary: '统一管理一组多选框的取值' },

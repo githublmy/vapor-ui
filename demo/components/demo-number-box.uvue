@@ -1,0 +1,222 @@
+<template>
+	<view class="demo-number-box">
+		<text class="db-number-box-title">基础用法（v-model 双向绑定）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">购买数量</text>
+			<vp-number-box v-model="basicValue" size="small" @change="onChange" />
+		</view>
+
+		<text class="db-number-box-info">当前值：{{ basicValue }}</text>
+		<text class="db-number-box-hint">最近一次 change 事件：{{ lastChange == '' ? '（无）' : lastChange }}</text>
+
+		<text class="db-number-box-title">范围（min / max）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">限 5 ~ 20</text>
+			<vp-number-box v-model="rangeValue" size="small" :min="5" :max="20" />
+		</view>
+
+		<text class="db-number-box-hint">到边界后按钮置灰，继续点击不派发 change</text>
+
+		<vp-button size="mini" type="primary" @click="onPrintRange">打印当前值</vp-button>
+
+		<text class="db-number-box-title">无上限（默认）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">不传 max</text>
+			<vp-number-box v-model="noMaxValue" size="small" />
+		</view>
+
+		<text class="db-number-box-hint">默认不设上限，可一直往上加；传 max 后才按上限收敛</text>
+
+		<text class="db-number-box-title">整数步长（step）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">每次 +5 / -5</text>
+			<vp-number-box v-model="stepValue" size="small" :step="5" :min="0" :max="20" />
+		</view>
+
+		<text class="db-number-box-title">小数步长（step=0.1）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">每次 +0.1 / -0.1</text>
+			<vp-number-box v-model="decimalValue" size="small" :step="0.1" :min="0" :max="2" />
+		</view>
+
+		<text class="db-number-box-hint">按 10^n 整数缩放，不会累加出 0.30000000000000004</text>
+
+		<text class="db-number-box-title">禁用</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">不可操作</text>
+			<vp-number-box :value="5" size="small" disabled />
+		</view>
+
+		<text class="db-number-box-title">尺寸（size）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">mini</text>
+			<vp-number-box v-model="sizeValue" size="mini" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">small</text>
+			<vp-number-box v-model="sizeValue" size="small" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">medium（默认）</text>
+			<vp-number-box v-model="sizeValue" size="medium" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">large</text>
+			<vp-number-box v-model="sizeValue" size="large" />
+		</view>
+
+		<text class="db-number-box-title">输入框宽度（inputWidth）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">32px</text>
+			<vp-number-box v-model="widthValue" size="small" :input-width="32" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">80px</text>
+			<vp-number-box v-model="widthValue" size="small" :input-width="80" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">不传（默认档位宽度）</text>
+			<vp-number-box v-model="widthValue" size="small" />
+		</view>
+
+		<text class="db-number-box-hint">数字按 px 处理，也可传 "80px" 等带单位字符串；不传或传 0 时用尺寸档默认宽度</text>
+
+		<text class="db-number-box-title">显示小数位（precision）</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">价格：step=1 / 2 位</text>
+			<vp-number-box v-model="precisionValue" size="small" :precision="2" />
+		</view>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">精度保护：step=0.01 / 传 1</text>
+			<vp-number-box v-model="safeValue" size="small" :step="0.01" :precision="1" />
+		</view>
+
+		<text class="db-number-box-hint">不传 precision 时跟随 step 的小数位；传值小于 step 精度时按 step 精度显示，避免数值被截断</text>
+
+		<text class="db-number-box-title">外部样式类</text>
+
+		<view class="db-number-box-row">
+			<text class="db-number-box-label">蓝色主题</text>
+			<vp-number-box v-model="customValue"
+				size="small"
+				custom-class="db-number-box-custom-root"
+				custom-btn-class="db-number-box-custom-btn"
+				custom-input-class="db-number-box-custom-input" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	const basicValue = ref<number>(1)
+	const rangeValue = ref<number>(10)
+	const noMaxValue = ref<number>(1)
+	const stepValue = ref<number>(0)
+	const decimalValue = ref<number>(0.5)
+	const sizeValue = ref<number>(1)
+	const widthValue = ref<number>(1)
+	const precisionValue = ref<number>(12.5)
+	const safeValue = ref<number>(0.01)
+	const customValue = ref<number>(1)
+	const lastChange = ref<string>('')
+
+	function onChange(value : number) {
+		lastChange.value = String(value)
+	}
+
+	/** 打印「范围」示例的当前值，便于在控制台核对 v-model 是否已同步 */
+	function onPrintRange() {
+		console.log('vp-number-box range 当前值：', rangeValue.value)
+	}
+</script>
+
+<style lang="scss">
+	.demo-number-box {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-number-box-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-number-box-row {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 12px;
+	}
+
+	.db-number-box-label {
+		font-size: 14px;
+		color: #303133;
+	}
+
+	.db-number-box-info {
+		font-size: 14px;
+		line-height: 22px;
+		color: #606266;
+	}
+
+	.db-number-box-hint {
+		font-size: 12px;
+		line-height: 18px;
+		color: #909399;
+	}
+
+	/* 外部样式类：由组件挂到内部的根节点 / 按钮 / 输入框上 */
+	.db-number-box-custom-root {
+		border-radius: 10px;
+	}
+
+	.db-number-box-custom-btn {
+		background-color: #ecf5ff;
+	}
+
+	.db-number-box-custom-input {
+		background-color: #f2f8ff;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-number-box-title,
+		.db-number-box-label,
+		.db-number-box-info {
+			color: #f1f5f9;
+		}
+
+		.db-number-box-hint {
+			color: #94a3b8;
+		}
+
+		.db-number-box-custom-btn {
+			background-color: #1c2a44;
+		}
+
+		.db-number-box-custom-input {
+			background-color: #151a20;
+			color: #60a5fa;
+		}
+	}
+</style>

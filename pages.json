@@ -97,6 +97,13 @@
 			}
 		},
 		{
+			"path": "pages/component/number-box/number-box",
+			"style": {
+				"navigationBarTitleText": "vp-number-box",
+				"backgroundColor": "#ffffff"
+			}
+		},
+		{
 			"path": "pages/component/textarea/textarea",
 			"style": {
 				"navigationBarTitleText": "vp-textarea"

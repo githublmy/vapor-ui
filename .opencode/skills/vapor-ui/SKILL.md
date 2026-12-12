@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/tag/card/cell/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -56,6 +56,7 @@ license: MIT
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
+| `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
 | `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出 |
 | `vp-radio` / `vp-radio-group` | 单选：单值、按钮形态 |

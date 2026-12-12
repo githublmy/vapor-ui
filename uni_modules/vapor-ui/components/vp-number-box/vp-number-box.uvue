@@ -1,0 +1,424 @@
+<template>
+	<view class="vp-number-box" :class="rootClass">
+		<view
+			class="vp-number-box__btn vp-number-box__minus"
+			:class="btnClass"
+		<!-- #ifdef WEB -->
+			@pointerdown="onMinus"
+		<!-- #endif -->
+		<!-- #ifndef WEB -->
+			@click="onMinus"
+		<!-- #endif -->
+		>
+			<!--
+				图标走 vp-icon 的 type 配色通道：蒸汽模式样式隔离 2.0 下，
+				父组件样式进不去 vp-icon 内部 text 节点，因此不用外部 class 覆盖颜色。
+			-->
+			<vp-icon name="minus" :size="iconSize" :type="minusIconType" :custom-class="numberBoxIconClass" />
+		</view>
+
+		<input
+			class="vp-number-box__input"
+			:class="inputClass"
+			:style="inputStyle"
+			:type="inputType"
+			:value="inputValue"
+			:disabled="props.disabled"
+			@input="onInput"
+			@focus="onFocus"
+			@blur="onBlur"
+		/>
+
+		<view
+			class="vp-number-box__btn vp-number-box__plus"
+			:class="btnClass"
+		<!-- #ifdef WEB -->
+			@pointerdown="onPlus"
+		<!-- #endif -->
+		<!-- #ifndef WEB -->
+			@click="onPlus"
+		<!-- #endif -->
+		>
+			<vp-icon name="plus" :size="iconSize" :type="plusIconType" :custom-class="numberBoxIconClass" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-number-box 数字输入框
+	 * @description 带加减按钮的数字输入框，支持整数与小数步长、范围约束、禁用态与 v-model；
+	 * 参考 DCloud 官方 uni-number-box（uni-app x alpha 分支）实现，样式与 API 命名对齐 vapor-ui 规范
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+
+	type NumberBoxSize = 'mini' | 'small' | 'medium' | 'large'
+
+	type Props = {
+		/**
+		 * @description 非 v-model 场景下的初始值；同时传入 modelValue 时以 modelValue 为准
+		 * @default 1
+		 */
+		value? : number
+		/**
+		 * @description v-model 绑定值，支持双向绑定；留空时回退到 value
+		 * @default 1（回退到 value 的默认值）
+		 */
+		modelValue? : number
+		/**
+		 * @description 允许的最小值
+		 * @default 0
+		 */
+		min? : number
+		/**
+		 * @description 允许的最大值；不传时无上限（不跟随官方的 100 默认上限）
+		 * @default 无上限
+		 */
+		max? : number
+		/**
+		 * @description 每次点击加 / 减按钮改变的步长，支持小数
+		 * @default 1
+		 */
+		step? : number
+		/**
+		 * @description 是否禁用，禁用时输入框与加减按钮都不可操作
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 尺寸档，可选 mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : NumberBoxSize
+		/**
+		 * @description 显示小数位；不传或传 -1 时跟随 step 的小数位（step=0.1 → 1 位）；小于 step 小数位时自动按 step 精度显示，避免截断真实值
+		 * @default -1
+		 */
+		precision? : number
+		/**
+		 * @description 输入框宽度：数字按 px 处理（32 → 32px），带单位字符串原样透传（"32px" / "25%" / "2rem"）；0 或空表示用尺寸档默认宽度
+		 * @default 0
+		 */
+		inputWidth? : number | string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 加减按钮样式类（两个按钮同时生效）
+		 * @default ""
+		 */
+		customBtnClass? : string.ClassString
+		/**
+		 * @description 输入框样式类
+		 * @default ""
+		 */
+		customInputClass? : string.ClassString
+		/**
+		 * @description 加减按钮内部图标样式类
+		 * @default ""
+		 */
+		customIconClass? : string.ClassString
+	}
+
+	/*
+	 * modelValue 不在此处给默认值：undefined 表示父组件未使用 v-model，
+	 * 此时才能正确回退到 value。官方实现用 `modelValue != 1` 判断，
+	 * 当父组件显式传 :model-value="1" 且另传 :value="5" 时会误取 value。
+	 */
+	/*
+	 * max 不给默认值：undefined 表示无上限。官方默认 max=100 对数量输入框限制过死，
+	 * 这里改为不传即不设上限；传入有效数值时才按上限收敛。
+	 */
+	const props = withDefaults(defineProps<Props>(), {
+		value: 1,
+		min: 0,
+		step: 1,
+		disabled: false,
+		size: 'medium',
+		precision: -1,
+		inputWidth: 0,
+		customClass: '',
+		customBtnClass: '',
+		customInputClass: '',
+		customIconClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: number]
+		/** 值变化（与 update:modelValue 同步派发） */
+		change: [value: number]
+		/** 输入框聚焦，参数为原生事件对象 */
+		focus: [event: UniInputFocusEvent]
+		/** 输入框失焦，参数为原生事件对象 */
+		blur: [event: UniInputBlurEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpNumberBox',
+		externalClasses: ['custom-class', 'custom-btn-class', 'custom-input-class', 'custom-icon-class']
+	})
+
+	/** 内部输入值：字符串形态，保留用户输入过程中的中间态（空串 / "-" / "1."） */
+	const inputValue = ref<string>('')
+
+	/** 输入框是否聚焦：聚焦时跳过 watch 回写，避免实时同步打断用户输入中间态 */
+	let isFocused = false
+
+	/** 是否设置了上限：max 不传（undefined / null）时为无上限，所有上限判断都要先过这一关 */
+	function hasMax() : boolean {
+		return props.max != null
+	}
+
+	/** 取步长的十进制位数：step=0.1 → 1，step=0.01 → 2，整数 → 0 */
+	function getStepDecimalPlaces() : number {
+		if (Math.floor(props.step) == props.step) {
+			return 0
+		}
+		const stepStr = props.step.toString()
+		const dotIndex = stepStr.indexOf('.')
+		if (dotIndex == -1) {
+			return 0
+		}
+		return stepStr.substring(dotIndex + 1).length
+	}
+
+	/** 取步长的缩放倍率：scale = 10^小数位，按钮增减在整数域完成，规避浮点尾差 */
+	function getDecimalScale() : number {
+		return Math.pow(10, getStepDecimalPlaces()) as number
+	}
+
+	/**
+	 * 实际显示小数位：显式 precision 优先，但不能小于步长精度，
+	 * 否则 step=0.01 配 precision=1 会把数值截断成 1 位，emit 出去的值失真。
+	 */
+	function getDisplayPrecision() : number {
+		const stepPlaces = getStepDecimalPlaces()
+		if (props.precision < 0) {
+			return stepPlaces
+		}
+		// toFixed 只接受 0~100 的整数位数：先取整，再夹到 [step 精度, 100]，否则超限会抛 RangeError
+		return Math.min(Math.max(Math.floor(props.precision), stepPlaces), 100)
+	}
+
+	/** 按显示精度格式化：precision=0 时输出整数字符串 */
+	function formatValue(value : number) : string {
+		return value.toFixed(getDisplayPrecision())
+	}
+
+	/** 统一出口：显示值与派发值都走这里，避免把浮点尾差 emit 给父组件 */
+	function emitChange(value : number) : void {
+		const normalized = Number(formatValue(value))
+		inputValue.value = formatValue(normalized)
+		emit('update:modelValue', normalized)
+		emit('change', normalized)
+	}
+
+	/** 初始值：modelValue 显式传入时优先，否则取 value */
+	function initValue() : void {
+		const val = props.modelValue != null ? props.modelValue : props.value
+		inputValue.value = formatValue(val)
+	}
+
+	/** 减号是否不可点：到下限、禁用、或当前输入不是合法数字 */
+	const minusDisabled = computed<boolean>(() => {
+		const current = parseFloat(inputValue.value)
+		if (isNaN(current)) {
+			return true
+		}
+		return current <= props.min || props.disabled
+	})
+
+	/** 加号是否不可点：到上限、禁用、或当前输入不是合法数字 */
+	const plusDisabled = computed<boolean>(() => {
+		const current = parseFloat(inputValue.value)
+		if (isNaN(current)) {
+			return true
+		}
+		return (hasMax() && current >= (props.max as number)) || props.disabled
+	})
+
+	function onMinus() : void {
+		if (props.disabled) {
+			return
+		}
+		const scale = getDecimalScale()
+		let current = parseFloat(inputValue.value)
+		if (isNaN(current)) {
+			current = props.min
+		}
+		const scaled = current * scale - props.step * scale
+		if (scaled < props.min * scale) {
+			return
+		}
+		if (hasMax() && scaled > (props.max as number) * scale) {
+			emitChange(props.max as number)
+			return
+		}
+		emitChange(scaled / scale)
+	}
+
+	function onPlus() : void {
+		if (props.disabled) {
+			return
+		}
+		const scale = getDecimalScale()
+		let current = parseFloat(inputValue.value)
+		if (isNaN(current)) {
+			current = props.min
+		}
+		const scaled = current * scale + props.step * scale
+		if (hasMax() && scaled > (props.max as number) * scale) {
+			return
+		}
+		if (scaled < props.min * scale) {
+			emitChange(props.min)
+			return
+		}
+		emitChange(scaled / scale)
+	}
+
+	function onInput(event : UniInputEvent) : void {
+		// 显示层不做 clamp：用户要能输入 "-" / "1." 这类中间态或多位数中途态
+		const text = event.detail.value
+		inputValue.value = text
+		// 派发层做 clamp：聚焦期间父组件 v-model 也必须拿到合法范围内的值。
+		// 例如 max=20 时输入 100，派发 20 而非 100；显示仍保留 "100" 便于继续编辑，
+		// 失焦时 onBlur 再把显示收敛到边界。
+		// "-" / "." / 空串 parseFloat 为 NaN，此时只更新显示不派发，待 onBlur 统一收敛。
+		const value = parseFloat(text)
+		if (!isNaN(value)) {
+			let bounded = value
+			if (hasMax() && bounded > (props.max as number)) {
+				bounded = props.max as number
+			}
+			if (bounded < props.min) {
+				bounded = props.min
+			}
+			emit('update:modelValue', Number(formatValue(bounded)))
+		}
+	}
+
+	function onFocus(event : UniInputFocusEvent) : void {
+		isFocused = true
+		emit('focus', event)
+	}
+
+	function onBlur(event : UniInputBlurEvent) : void {
+		const value = parseFloat(event.detail.value)
+		// 失焦即解除聚焦标志：后续 emitChange 触发父组件 modelValue 更新、进而触发 watch 回写时，
+		// 回写值与 emitChange 已写好的格式化显示值一致（幂等），不影响收敛结果。
+		isFocused = false
+		emit('blur', event)
+		if (isNaN(value)) {
+			// 空串或非法输入回退到初始值，且不派发变更事件
+			inputValue.value = formatValue(props.modelValue != null ? props.modelValue : props.value)
+			return
+		}
+		if (hasMax() && value > (props.max as number)) {
+			emitChange(props.max as number)
+			return
+		}
+		if (value < props.min) {
+			emitChange(props.min)
+			return
+		}
+		emitChange(value)
+	}
+
+	// 父组件更新绑定值时同步显示：onShow / navigateBack 等路径都会触发这里
+	watch(() : number => {
+		return props.modelValue != null ? props.modelValue : props.value
+	}, (newValue : number) => {
+		// 聚焦中跳过回写：此刻的 modelValue 变化多由本组件 onInput 实时派发上去的，
+		// 回写 formatValue(newValue) 会冲掉用户正在输入的中间态（"1." 会被改成 "1"）。
+		// 失焦时 onBlur 已解除标志并写好收敛值，外部改值也能正常同步。
+		if (isFocused) {
+			return
+		}
+		inputValue.value = formatValue(newValue)
+	})
+
+	/** 输入框类型：显示精度 > 0 时用 digit 允许小数录入，否则用 number（整数键盘） */
+	const inputType = computed<string>(() => {
+		return getDisplayPrecision() > 0 ? 'digit' : 'number'
+	})
+
+	/** 尺寸档对应的图标尺寸：字号 × 1.2 左右，补偿字体图标墨迹只占 em 框的一部分 */
+	function iconSizeOf(size : NumberBoxSize) : number {
+		if (size == 'mini') {
+			return 13
+		}
+		if (size == 'small') {
+			return 14
+		}
+		if (size == 'large') {
+			return 21
+		}
+		return 18
+	}
+
+	const iconSize = computed<number>(() => iconSizeOf(props.size))
+
+	/** 到边界或整体禁用时图标转 info 灰，与按钮底色的禁用态一起给出反馈 */
+	const minusIconType = computed<string>(() => {
+		return minusDisabled.value ? 'info' : 'default'
+	})
+
+	const plusIconType = computed<string>(() => {
+		return plusDisabled.value ? 'info' : 'default'
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = ['vp-number-box--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-number-box--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const btnClass = computed<string>(() => {
+		const classes : string[] = ['vp-number-box__btn--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-number-box__btn--disabled')
+		}
+		return joinClasses(classes, props.customBtnClass)
+	})
+
+	const inputClass = computed<string>(() => {
+		const classes : string[] = ['vp-number-box__input--' + props.size]
+		if (props.disabled) {
+			classes.push('vp-number-box__input--disabled')
+		}
+		return joinClasses(classes, props.customInputClass)
+	})
+
+	/** 输入框宽度：内联覆盖档位默认宽度；normalizeSize 返回空串时回退到尺寸档 */
+	const inputStyle = computed(() => {
+		const width = normalizeSize(props.inputWidth)
+		return width != '' ? { width: width } : {}
+	})
+
+	const numberBoxIconClass = computed<string>(() => {
+		return joinClasses(['vp-number-box__icon'], props.customIconClass)
+	})
+
+	initValue()
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

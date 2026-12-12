@@ -93,6 +93,7 @@ export default defineConfig({
           items: [
             { text: 'Form 表单', link: '/components/form' },
             { text: 'Input 输入框', link: '/components/input' },
+            { text: 'NumberBox 数字输入框', link: '/components/number-box' },
             { text: 'Textarea 文本域', link: '/components/textarea' },
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
             { text: 'Radio 单选框', link: '/components/radio' },
