@@ -86,7 +86,8 @@
 		 */
 		maskClosable? : boolean
 		/**
-		 * @description 弹窗根节点样式类
+		 * @description 弹窗根节点样式类，走 externalClasses 的 custom-class 通道，
+		 * 在蒸汽模式样式隔离 2.0 下由页面样式表提供
 		 * @default ""
 		 */
 		customClass? : string.ClassString
@@ -113,7 +114,8 @@
 	}>()
 
 	defineOptions({
-		name: 'VpModal'
+		name: 'VpModal',
+		externalClasses: ['custom-class']
 	})
 
 	defineSlots<{
@@ -164,6 +166,11 @@
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
+	/**
+	 * 根节点外部样式类：基类 vp-modal 写在模板静态 class 上，
+	 * 这里只透传页面传入的 custom-class（经 externalClasses 通道生效），
+	 * 因此不经 joinClasses 合并 —— 与 vp-tree 的 customClass 处理一致。
+	 */
 	const rootClass = computed<string>(() : string => props.customClass)
 
 	/** 关闭弹窗：先回写 v-model，再派发业务事件；退场动画期间重复点击不再派发 */
