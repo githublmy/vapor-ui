@@ -14,12 +14,12 @@
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用开启态</text>
-			<vp-switch :model-value="true" disabled />
+			<vp-switch v-model="disabledOnChecked" disabled />
 		</view>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用关闭态</text>
-			<vp-switch :model-value="false" disabled />
+			<vp-switch v-model="disabledOffChecked" disabled />
 		</view>
 
 		<text class="db-switch-title">轨道内文案（on-text / off-text）</text>
@@ -75,7 +75,7 @@
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用 + 自定义色（应置灰）</text>
-			<vp-switch :model-value="true" disabled on-color="#ff9900" thumb-color="#fdf6ec" />
+			<vp-switch v-model="disabledColorChecked" disabled on-color="#ff9900" thumb-color="#fdf6ec" />
 		</view>
 
 		<text class="db-switch-title">变化前钩子（before-change）</text>
@@ -121,6 +121,10 @@
 	const sizeChecked = ref<boolean>(true)
 	const colorChecked = ref<boolean>(true)
 	const customChecked = ref<boolean>(true)
+	// 禁用态示例：绑定值固定，禁用的开关不会改变它
+	const disabledOnChecked = ref<boolean>(true)
+	const disabledOffChecked = ref<boolean>(false)
+	const disabledColorChecked = ref<boolean>(true)
 	const confirmChecked = ref<boolean>(true)
 	const lockChecked = ref<boolean>(true)
 	/** 变化前钩子的确认弹窗：显隐、待切换到的目标值、挂起等待的 Promise resolve */
