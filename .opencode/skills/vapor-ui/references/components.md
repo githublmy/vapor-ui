@@ -309,7 +309,7 @@
 | `inputWidth` | number \| string | `0` | 输入框宽度，数字按 px、带单位原样透传，0 用档位默认 |
 | `customClass` / `customBtnClass` / `customInputClass` / `customIconClass` | string | `''` | 根节点 / 按钮 / 输入框 / 图标样式类 |
 
-事件：`update:modelValue(value: number)`（输入实时派发）、`change(value: number)`（失焦或按钮确认时派发）、`focus(event)`、`blur(event)`。
+事件：`v-model` 回写（输入实时发生，值为 number）、`change(value: number)`（失焦或按钮确认时派发）、`focus(event)`、`blur(event)`。
 
 注意：小数步长按整数缩放计算，无浮点尾差；输入派发值按 `[min, max]` 收敛，`"-"` / `"1."` / 空串等中间态只在显示层保留。
 
@@ -573,7 +573,7 @@ toast.hide()                                           // 手动关闭（150ms �
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `VpUploadFile[]` | `[]` | v-model 文件列表，外部项按已上传回显 |
+| `v-model` | `VpUploadFile[]` | `[]` | 文件列表，外部项按已上传回显 |
 | `action` | string | `''` | 上传接口，留空只选择 |
 | `name` | string | `'file'` | 上传字段名 |
 | `header` / `formData` | object | `{}` | 请求头 / 额外表单字段 |

@@ -95,16 +95,16 @@ pageClass: has-phone-preview
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
-| `update:modelValue` | 绑定值变化时触发（v-model） | `value: number` |
+| `v-model` 回写 | 绑定值变化（输入实时回写） | `value: number` |
 | `change` | 值确认变化时触发（失焦或按钮确认） | `value: number` |
 | `focus` | 输入框聚焦 | `event: UniInputFocusEvent` |
 | `blur` | 输入框失焦 | `event: UniInputBlurEvent` |
 
 ## 说明
 
-- **输入实时同步**：聚焦输入合法数字时即时派发 `update:modelValue`，父组件无需等失焦即可读到新值；派发值按 `[min, max]` 收敛并按显示精度归一化，因此始终拿到合法范围内的数字。
+- **输入实时同步**：聚焦输入合法数字时即时回写 `v-model`，父组件无需等失焦即可读到新值；回写值按 `[min, max]` 收敛并按显示精度归一化，因此始终拿到合法范围内的数字。
 - **中间态保留**：`-`、`1.`、空串等输入中间态只在显示层保留、不派发，聚焦期间不会被反向回写打断；失焦时统一收敛并按精度格式化。
-- **change 时机**：`change` 只在失焦或加减按钮确认时派发，不会随逐字输入刷屏；`update:modelValue` 则在输入过程中实时派发。
+- **change 时机**：`change` 只在失焦或加减按钮确认时派发，不会随逐字输入刷屏；`v-model` 的回写则在输入过程中实时发生。
 - **按钮边界**：到上限或下限后对应按钮置灰，点击不再派发变更；禁用态下加减按钮都不响应。
 - **图标配色**：加减图标走 `vp-icon` 的 `type` 配色通道，到边界或禁用时转 `info` 灰，与按钮底色的禁用态一起给出反馈。
 - **Web 端点击**：Web 端按钮用 `pointerdown` 触发，规避部分浏览器版本下 `click` 延迟；App 与小程序端走 `click`。

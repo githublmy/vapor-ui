@@ -84,7 +84,7 @@ pageClass: has-phone-preview
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `modelValue` | `VpUploadFile[]` | `[]` | 文件列表，配合 v-model 使用 |
+| `v-model` | `VpUploadFile[]` | `[]` | 文件列表 |
 | `action` | `string` | `""` | 上传接口地址，留空只选择 |
 | `name` | `string` | `"file"` | 上传字段名 |
 | `header` | `Record<string, any>` | `{}` | 请求头，原样传给 `uni.uploadFile` |
@@ -111,8 +111,8 @@ pageClass: has-phone-preview
 
 | 名称 | 参数 | 触发时机 |
 | --- | --- | --- |
-| `update:modelValue` | `(files)` | 列表变化，配合 v-model |
-| `change` | `(files)` | 与 `update:modelValue` 同步派发 |
+| `v-model` 回写 | `(files)` | 列表变化时同步绑定值 |
+| `change` | `(files)` | 与 `v-model` 回写同时派发 |
 | `select` | `(files)` | 新选择的文件已入列 |
 | `progress` | `({ file, progress, totalBytesSent, totalBytesExpectedToSend })` | 上传进度变化 |
 | `success` | `(file, data)` | 单文件上传成功，`data` 为响应原文 |
@@ -175,8 +175,8 @@ pageClass: has-phone-preview
   解决：系统设置里给该应用授予「本地网络」权限（`pm grant` / `appops set` 需要 root，普通 adb 改不动）。`adb reverse` 也绕不过——回环同样在拦截范围内。
 - 主动 `abort()` 会打上中断标记，避免随后到达的 `fail` 回调把退回的 `ready` 状态覆盖成失败。
 - `progress` 高频触发，**不回写 `v-model`**：百分比只通过 `progress` 事件回传；`v-model` 在 `select` / 状态变化（`uploading` → `success` / `fail`）/ 删除 / 清空这些节点才同步。需要实时进度条请监听 `progress`。
-- 外部替换 `modelValue`（引用变化且项的 `key` / `path` / `url` 有差异）时，组件会先中断所有进行中的上传再整体替换，避免旧回调改到新列表里的同 key 项。也就是说：只在需要「换一批数据」时改 `modelValue`，单纯追加请用组件方法或事件里的列表。
-- 项不带 `key` 时，组件按「`url` / `path` + 文件名 + 大小」推导稳定 key，同一份数据重复归一化得到的结果不变，所以单向绑定（只传 `:model-value`、不接 `@update:model-value`）也不会被误判成「换了列表」而打断上传。自己生成 key 的写法同样受支持，组件优先使用外部给的值；同一列表内出现重复 key 时，后出现的项会退回随机 key。
+- 外部整体替换 `v-model` 绑定的列表（引用变化且项的 `key` / `path` / `url` 有差异）时，组件会先中断所有进行中的上传再整体替换，避免旧回调改到新列表里的同 key 项。也就是说：只有「换一批数据」才整体替换绑定值，单纯追加请用组件方法或事件里的列表。
+- 项不带 `key` 时，组件按「`url` / `path` + 文件名 + 大小」推导稳定 key，同一份数据重复归一化得到的结果不变，所以单向绑定（只传初始列表、不接回写）也不会被误判成「换了列表」而打断上传。自己生成 key 的写法同样受支持，组件优先使用外部给的值；同一列表内出现重复 key 时，后出现的项会退回随机 key。
 - `disabled` 会同时拦住四件事：选择入口、删除按钮、`upload()` 方法、失败项的重试。`abort()` 不受限制，随时可中断。
 - `mix` 在 Web / 小程序回退到 `uni.chooseFile`，此时无法同时限定只选图片与视频之外的类型。
 - `mix` 在 App 端优先用 `uni.chooseMedia`，但它来自独立原生模块 `uni-chooseMedia`：标准基座未内置时调用会报「`uni-chooseMedia` 模块不存在，请重新打自定义基座」。组件已做两级兜底——同步抛错用 `try/catch` 捕获、异步 `fail` 里匹配 errMsg，都会降级为 ActionSheet 询问「选择图片 / 选择视频」后走 `chooseImage` / `chooseVideo`，因此不开自定义基座也能用。若必须要「一次混选图片和视频」的系统面板，再打自定义基座并勾选该模块。

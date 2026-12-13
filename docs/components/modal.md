@@ -171,7 +171,7 @@ onUnmounted(() => {
 | --- | --- | --- |
 | `confirm` | — | 点击确定后触发，此时 `v-model` 已回写为 `false` |
 | `cancel` | — | 点击取消或遮罩关闭后触发，此时 `v-model` 已回写为 `false` |
-| `update:modelValue` | `boolean` | 显隐变化，供 `v-model` 使用 |
+| `v-model` 回写 | `boolean` | 显隐变化时同步绑定值 |
 
 ### Slots
 

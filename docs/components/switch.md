@@ -23,8 +23,8 @@ pageClass: has-phone-preview
 ## 禁用
 
 ```html
-<vp-switch :model-value="true" disabled />
-<vp-switch :model-value="false" disabled />
+<!-- 绑定值为真或假都能禁用，禁用后外观与交互一并失效 -->
+<vp-switch v-model="checked" disabled />
 ```
 
 禁用态下点击不触发事件，轨道与滑块同时置灰。
@@ -80,7 +80,7 @@ function lockBeforeChange(next) {
 }
 ```
 
-被拦截时不派发 `update:modelValue` / `change` / `click`，开关保持原状态；钩子抛错或 Promise reject 同样按取消处理，不会把业务异常变成一次静默切换。
+被拦截时不回写 `v-model`，也不派发 `change` / `click`，开关保持原状态；钩子抛错或 Promise reject 同样按取消处理，不会把业务异常变成一次静默切换。
 
 弹窗也可以用组件库自带的 `vp-modal`：把上面 `resolve` 存起来，交给弹窗的 `confirm` / `cancel` 去调用即可（演示页即此写法）。
 
