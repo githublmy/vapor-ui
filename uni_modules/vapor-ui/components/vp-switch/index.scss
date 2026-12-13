@@ -40,7 +40,9 @@
 	background-color: var(--vp-switch-on-bg, #{$vp-color-primary});
 }
 
-/* 禁用态：轨道与滑块同时置灰 */
+/* 禁用态：轨道与滑块同时置灰。
+ * 组件在 disabled 时不再注入 onColor / offColor / thumbColor 的内联颜色，
+ * 否则内联样式优先级更高，这里的置灰会被盖掉 */
 .vp-switch__track--disabled {
 	background-color: var(--vp-switch-disabled-bg, #{$vp-fill-2});
 }
@@ -56,10 +58,12 @@
 }
 
 /* 轨道内文案：蒸汽模式文字样式不继承，字号与行高各自声明。
+ * 宽度由组件按文案长度写入内联样式（槽宽 = 两态里更长的那个），
+ * 这里不再用 flex 撑开，否则 flex-grow 会盖掉内联宽度。
  * 文案占满滑块以外的剩余宽度，靠自身对齐把文字压到远端；
  * 关闭时文案是滑块后面的节点（贴右），开启时是滑块前面的节点（贴左） */
 .vp-switch__text {
-	flex: 1;
+	flex-shrink: 0;
 	line-height: 16px;
 	margin-left: 4px;
 	margin-right: 4px;

@@ -1,0 +1,284 @@
+/**
+ * vp-upload 公共数据结构与纯函数
+ *
+ * 组件只负责选择、上传与展示；文件项的构造、回显归一化、
+ * 后缀过滤与响应解析集中在这里，便于组件与演示页使用同一份口径。
+ *
+ * 约定：
+ *   - size 一律存放字节数（chooseVideo / chooseMedia 返回的 KB 在组件层换算）；
+ *   - path 是本地临时路径，url 是上传成功后的远端地址，二者不共用字段；
+ *   - 外部传入的 v-model 项按「已上传」回显，除非显式给出 status。
+ */
+
+/** 单个文件的上传状态 */
+export type VpUploadStatus = 'ready' | 'uploading' | 'success' | 'fail'
+
+/** 列表中的文件项 */
+export type VpUploadFile = {
+	/** 组件内部唯一标识，删除 / 中断都按它定位 */
+	key : string
+	/** 文件名，含扩展名 */
+	name : string
+	/** 本地临时路径或已上传的远端地址 */
+	path : string
+	/** 上传成功后的远端地址，未上传时为空 */
+	url : string
+	/** 文件字节数 */
+	size : number
+	/** image / video / audio / file */
+	fileType : string
+	/** 视频缩略图路径，图片取自身路径 */
+	thumb : string
+	/** 上传状态 */
+	status : VpUploadStatus
+	/** 0-100 */
+	progress : number
+	/** 服务端原始响应文本 */
+	response : string
+	/** 失败原因 */
+	errorMessage : string
+}
+
+/** 进度事件参数 */
+export type VpUploadProgress = {
+	file : VpUploadFile
+	progress : number
+	totalBytesSent : number
+	totalBytesExpectedToSend : number
+}
+
+/** 从路径里取文件名，兼容 content:// 查询串与 URL */
+export function fileNameFromPath(path : string) : string {
+	const text = path == null ? '' : path
+	const clean = text.split('?')[0].split('#')[0]
+	const slash = Math.max(clean.lastIndexOf('/'), clean.lastIndexOf('\\'))
+	return slash >= 0 ? clean.substring(slash + 1) : clean
+}
+
+/** 取小写扩展名，不含点；没有扩展名返回空串 */
+export function fileExtOf(nameOrPath : string) : string {
+	const name = fileNameFromPath(nameOrPath == null ? '' : nameOrPath)
+	const dot = name.lastIndexOf('.')
+	if (dot < 0 || dot == name.length - 1) {
+		return ''
+	}
+	return name.substring(dot + 1).toLowerCase()
+}
+
+/** 图片 / 视频 / 音频常见后缀，用于跨端兜底判定媒体类型 */
+const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'heic', 'avif', 'tif', 'tiff']
+const VIDEO_EXTS = ['mp4', 'mov', 'm4v', 'avi', 'mkv', 'webm', 'flv', 'wmv', '3gp']
+const AUDIO_EXTS = ['mp3', 'wav', 'aac', 'm4a', 'flac', 'ogg', 'wma']
+
+/**
+ * 按文件名后缀推断媒体类型，识别不了时回落到 fallback。
+ * chooseFile 的 tempFiles.type 只有 App 端保证返回 image/video/audio/file，
+ * H5 / 小程序端可能返回 MIME、all 或 file，不能作为唯一依据；
+ * 后缀是跨端一致的客观信号，优先用它判定才能保证图片出缩略图。
+ * content:// 等无后缀路径取不到扩展名，此时用 API 返回的 type 兜底。
+ */
+export function mediaTypeOf(nameOrPath : string, fallback : string) : string {
+	const ext = fileExtOf(nameOrPath == null ? '' : nameOrPath)
+	let result = ''
+	if (ext != '') {
+		if (IMAGE_EXTS.indexOf(ext) >= 0) {
+			result = 'image'
+		} else if (VIDEO_EXTS.indexOf(ext) >= 0) {
+			result = 'video'
+		} else if (AUDIO_EXTS.indexOf(ext) >= 0) {
+			result = 'audio'
+		}
+	}
+	if (result != '') {
+		return result
+	}
+	return fallback == '' ? 'file' : fallback
+}
+
+/** file-extname 支持数组与逗号分隔字符串，统一转成小写、无点的数组 */
+export function parseExtnames(raw : string | string[]) : string[] {
+	const result : string[] = []
+	if (typeof raw == 'string') {
+		const parts = raw.split(',')
+		for (let i = 0; i < parts.length; i++) {
+			const ext = parts[i].trim().toLowerCase().replace(/^\.+/, '')
+			if (ext != '' && result.indexOf(ext) < 0) {
+				result.push(ext)
+			}
+		}
+		return result
+	}
+	if (raw == null) {
+		return result
+	}
+	for (let i = 0; i < raw.length; i++) {
+		const ext = String(raw[i]).trim().toLowerCase().replace(/^\.+/, '')
+		if (ext != '' && result.indexOf(ext) < 0) {
+			result.push(ext)
+		}
+	}
+	return result
+}
+
+/**
+ * 后缀白名单：空数组表示不过滤。
+ * App 系统相册可能返回 content:// 地址，路径里没有扩展名；此时无法判定格式，
+ * 按「放行」处理，避免把用户选中的图片全部误杀。真正的格式校验交给系统选择器。
+ */
+export function matchExt(nameOrPath : string, exts : string[]) : boolean {
+	if (exts.length == 0) {
+		return true
+	}
+	const ext = fileExtOf(nameOrPath)
+	return ext == '' || exts.indexOf(ext) >= 0
+}
+
+/** 构造一个新文件项 */
+export function createUploadFile(key : string, name : string, path : string, size : number, fileType : string, thumb : string) : VpUploadFile {
+	return {
+		key: key,
+		name: name == '' ? fileNameFromPath(path) : name,
+		path: path,
+		url: '',
+		size: size > 0 ? size : 0,
+		fileType: fileType == '' ? 'file' : fileType,
+		thumb: thumb == '' && fileType == 'image' ? path : thumb,
+		status: 'ready',
+		progress: 0,
+		response: '',
+		errorMessage: ''
+	}
+}
+
+/** 读取对象上的字符串字段，缺字段时返回空串 */
+function stringField(raw : any, key : string) : string {
+	const value = raw[key]
+	if (value == null) {
+		return ''
+	}
+	return String(value)
+}
+
+/**
+ * 字符串散列（31 进制滚动取模），把任意长度的身份字段折叠成定长短串。
+ * 只求「同一输入恒定输出」，不追求加密强度，也不依赖平台随机数。
+ */
+function hashText(text : string) : string {
+	let hash = 0
+	for (let i = 0; i < text.length; i++) {
+		// 每步取模保证中间值不超过 2^31，避免大数精度丢失
+		hash = (hash * 131 + text.charCodeAt(i)) % 2147483647
+	}
+	return hash.toString(36)
+}
+
+/**
+ * 由外部项的身份字段推导稳定 key。
+ *
+ * 外部只给 url / path 而不带 key 时，如果每次都生成随机 key，同一份数据被重新归一化
+ * 会被 sameFiles 判成「换了一批数据」，进而中断正在进行的上传任务。
+ * 这里按「地址 + 文件名 + 大小」算出确定性结果，重复归一化得到的 key 完全一致。
+ * 取不到地址（非法项）时返回空串，由调用方退回随机 key。
+ */
+export function deriveUploadKey(raw : any) : string {
+	if (raw == null || typeof raw != 'object') {
+		return ''
+	}
+	const url = stringField(raw, 'url')
+	const path = stringField(raw, 'path')
+	const tempPath = stringField(raw, 'tempFilePath')
+	const filePath = stringField(raw, 'filePath')
+	const source = url != '' ? url : (path != '' ? path : (tempPath != '' ? tempPath : filePath))
+	if (source == '') {
+		return ''
+	}
+	const size = Number(raw.size)
+	const bytes = isFinite(size) && size > 0 ? Math.floor(size) : 0
+	// 用 \u0001 分隔，避免「a|b」与「a」「|b」这类拼接歧义撞出同一个 key
+	const seed = source + '\u0001' + stringField(raw, 'name') + '\u0001' + bytes.toString()
+	return 'vpu-ext-' + hashText(seed)
+}
+
+/** 把外部 v-model 项归一化成组件内部文件项，非法项返回 null */
+export function normalizeUploadFile(raw : any, key : string) : VpUploadFile | null {
+	if (raw == null || typeof raw != 'object') {
+		return null
+	}
+	const url = stringField(raw, 'url')
+	const path = stringField(raw, 'path')
+	const tempPath = stringField(raw, 'tempFilePath')
+	const filePath = stringField(raw, 'filePath')
+	const source = url != '' ? url : (path != '' ? path : (tempPath != '' ? tempPath : filePath))
+	if (source == '') {
+		return null
+	}
+	const rawStatus = stringField(raw, 'status')
+	let status : VpUploadStatus = 'success'
+	if (rawStatus == 'ready' || rawStatus == 'fail') {
+		status = rawStatus
+	}
+	const size = Number(raw.size)
+	const declaredType = stringField(raw, 'fileType') != '' ? stringField(raw, 'fileType') : stringField(raw, 'type')
+	// 外部没声明类型时按路径后缀推断，让只传 url/path 的图片回显也能出缩略图
+	const fileType = declaredType != '' ? declaredType : mediaTypeOf(source, 'file')
+	const thumb = stringField(raw, 'thumb') != '' ? stringField(raw, 'thumb') : stringField(raw, 'thumbTempFilePath')
+	return {
+		key: stringField(raw, 'key') != '' ? stringField(raw, 'key') : key,
+		name: stringField(raw, 'name'),
+		path: source,
+		url: url,
+		size: isFinite(size) && size > 0 ? size : 0,
+		fileType: fileType,
+		thumb: thumb,
+		status: status,
+		progress: status == 'success' ? 100 : 0,
+		response: stringField(raw, 'response'),
+		errorMessage: stringField(raw, 'errorMessage')
+	}
+}
+
+/** 人类可读的文件大小 */
+export function formatFileSize(size : number) : string {
+	const bytes = size > 0 ? size : 0
+	if (bytes < 1024) {
+		return bytes + ' B'
+	}
+	if (bytes < 1024 * 1024) {
+		return (Math.round(bytes / 102.4) / 10) + ' KB'
+	}
+	return (Math.round(bytes / 104857.6) / 10) + ' MB'
+}
+
+/**
+ * 从上传响应里取远端地址：先按 urlKey 解析 JSON，解析失败时原样返回文本。
+ * 不假设后端一定返回 JSON，也不强制任何业务字段结构。
+ */
+export function parseUploadUrl(data : string, urlKey : string) : string {
+	const text = data == null ? '' : data
+	if (text == '') {
+		return ''
+	}
+	let isJSON = false
+	try {
+		const parsed = JSON.parse(text)
+		isJSON = true
+		if (parsed != null && typeof parsed == 'object') {
+			const hit = parsed[urlKey]
+			if (hit != null && String(hit) != '') {
+				return String(hit)
+			}
+			// 常见包裹结构：{ data: { url: "..." } }
+			const wrapped = parsed['data']
+			if (wrapped != null && typeof wrapped == 'object') {
+				const inner = wrapped[urlKey]
+				if (inner != null && String(inner) != '') {
+					return String(inner)
+				}
+			}
+		}
+	} catch (e) {
+		// 非 JSON 响应按纯文本 URL 处理
+	}
+	// JSON 响应没带约定字段时不把整段 JSON 当 URL，原始报文仍保留在 response 里
+	return isJSON ? '' : text
+}

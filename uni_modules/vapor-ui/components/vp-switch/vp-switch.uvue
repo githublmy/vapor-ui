@@ -5,7 +5,7 @@
 				蒸汽模式的布局模型下绝对定位不可靠，滑块与文案的先后按状态输出两段子树，
 				这样滑块始终落在自己那侧、文案落在另一侧，互不重叠 -->
 			<view v-if="!isOn" class="vp-switch__thumb" :class="thumbClass" :style="thumbStyle"></view>
-			<text v-if="showText" class="vp-switch__text" :class="textClass">{{ textValue }}</text>
+			<text v-if="showText" class="vp-switch__text" :class="textClass" :style="textStyle">{{ textValue }}</text>
 			<view v-if="isOn" class="vp-switch__thumb" :class="thumbClass" :style="thumbStyle"></view>
 		</view>
 	</view>
@@ -38,10 +38,17 @@
 		 */
 		modelValue? : boolean
 		/**
-		 * @description 是否禁用
+		 * @description 是否禁用（禁用时点击不响应，也不执行 beforeChange）
 		 * @default false
 		 */
 		disabled? : boolean
+		/**
+		 * @description 变化前钩子，在状态提交前调用，参数为将要切换到的值；
+		 * 返回 false / Promise 解析为 false / 抛出异常，均取消本次切换（不派发任何事件）；
+		 * 返回 true 或 undefined 放行，可返回 Promise 等待异步结果（如确认弹窗、接口校验）
+		 * @default null
+		 */
+		beforeChange? : ((next : boolean) => any) | null
 		/**
 		 * @description 尺寸档，可选 mini / small / medium / large
 		 * @default "medium"
@@ -92,6 +99,7 @@
 	const props = withDefaults(defineProps<Props>(), {
 		modelValue: false,
 		disabled: false,
+		beforeChange: null,
 		size: 'medium',
 		offColor: '',
 		onColor: '',
@@ -121,6 +129,7 @@
 	 * 轨道尺寸：(宽度, 高度, 滑块边距)。
 	 * 滑块是「轨道高度 − 2 × 边距」的正方形，边距即轨道上下缝宽，
 	 * 与 uni-app x 内置 switch 的观感一致（滑块略小于轨道，上下留缝）。
+	 * 宽度只是「无文案时」的基准值，有文案时按文案槽宽自动加宽。
 	 */
 	const trackConfig = computed<number[]>(() => {
 		if (props.size == 'mini') {
@@ -135,9 +144,59 @@
 		return [48, 28, 3]
 	})
 
+	/** 文案左右外边距，与 .vp-switch__text 的 margin-left / margin-right 保持一致 */
+	const TEXT_MARGIN : number = 4
+
+	/** 文案字号，与 index.scss 里 .vp-switch__text--{size} 的 @each 档位保持一致 */
+	const textFontSize = computed<number>(() => {
+		if (props.size == 'mini') {
+			return 10
+		}
+		if (props.size == 'small') {
+			return 11
+		}
+		if (props.size == 'large') {
+			return 13
+		}
+		return 12
+	})
+
+	/**
+	 * 单字符宽度估算。
+	 * 蒸汽模式下文字宽度拿不到同步测量结果，用一个够用的经验值给轨道让位：
+	 * 汉字按整字宽、数字与字母按比例，宁可略宽也不要把字裁掉。
+	 */
+	function estimateCharWidth(code : number, font : number) : number {
+		if (code >= 0x2E80) {
+			return font
+		}
+		if (code >= 48 && code <= 57) {
+			return font * 0.58
+		}
+		if (code >= 65 && code <= 90) {
+			return font * 0.75
+		}
+		return font * 0.6
+	}
+
+	function estimateTextWidth(text : string, font : number) : number {
+		if (text == '') {
+			return 0
+		}
+		let width : number = 0
+		for (let i = 0; i < text.length; i++) {
+			width += estimateCharWidth(text.charCodeAt(i), font)
+		}
+		// 2px 安全余量：估算与真机字形的误差不至于把文字裁掉
+		return Math.ceil(width + 2)
+	}
+
 	const isOn = computed<boolean>(() => {
 		return props.modelValue
 	})
+
+	/** 正在等待 beforeChange 结果：期间到达的点击一律丢弃，避免并发弹出多个确认框 */
+	const changing = ref<boolean>(false)
 
 	const rootClass = computed<string>(() => {
 		return joinClasses(['vp-switch--' + props.size], props.customClass)
@@ -180,43 +239,116 @@
 	})
 
 	/**
+	 * 文案槽宽：取两种状态里更长的那个文案。
+	 * 用「更大者」而不是当前文案，切换时轨道宽度才不会忽宽忽窄。
+	 */
+	const textSlotWidth = computed<number>(() => {
+		if (!showText.value) {
+			return 0
+		}
+		const font = textFontSize.value
+		const onWidth = estimateTextWidth(props.onText, font)
+		const offWidth = estimateTextWidth(props.offText, font)
+		return onWidth > offWidth ? onWidth : offWidth
+	})
+
+	/**
 	 * 轨道与滑块尺寸走内联样式（随档位变化）；
 	 * 颜色同样内联，优先级高于 CSS 变量，便于按项定制。
+	 *
+	 * 注意：禁用态一律不注入内联颜色。内联样式优先级高于类选择器，
+	 * 一旦写入就会盖掉 .vp-switch__track--disabled / --thumb--disabled 的置灰底色。
+	 * 禁用态要改色请覆盖 --vp-switch-disabled-bg / --vp-switch-thumb-disabled-bg。
 	 */
 	const trackStyle = computed<string>(() => {
 		const cfg = trackConfig.value
+		const thumbSide = cfg[1] - cfg[2] * 2
+		// 有文案时按「滑块 + 左右 padding + 文案槽 + 文案两侧外边距」重新算宽，
+		// 否则固定宽度会把两个字以上的文案裁掉（如 on-text="ON" 只剩一半）
+		const slot = textSlotWidth.value
+		const textBox = slot > 0 ? slot + TEXT_MARGIN * 2 : 0
+		const trackWidth = thumbSide + cfg[2] * 2 + textBox
+		const width = trackWidth > cfg[0] ? trackWidth : cfg[0]
 		const style : string[] = [
-			`width: ${cfg[0]}px;`,
+			`width: ${width}px;`,
 			`height: ${cfg[1]}px;`,
 			`padding-left: ${cfg[2]}px;`,
 			`padding-right: ${cfg[2]}px;`
 		]
-		// 轨道底色：开启用 onColor（未指定则走 CSS 变量默认主题色），关闭用 offColor
-		const color = isOn.value ? props.onColor : props.offColor
-		if (color != '') {
-			style.push(`background-color: ${color};`)
+		if (!props.disabled) {
+			// 轨道底色：开启用 onColor（未指定则走 CSS 变量默认主题色），关闭用 offColor
+			const color = isOn.value ? props.onColor : props.offColor
+			if (color != '') {
+				style.push(`background-color: ${color};`)
+			}
 		}
 		return style.join('')
+	})
+
+	/** 文案宽度写死为槽宽，不再靠 flex 撑开：轨道宽度已按槽宽算好，避免两端表现不一致 */
+	const textStyle = computed<string>(() => {
+		const slot = textSlotWidth.value
+		return slot > 0 ? `width: ${slot}px;` : ''
 	})
 
 	const thumbStyle = computed<string>(() => {
 		const cfg = trackConfig.value
 		const side = cfg[1] - cfg[2] * 2
 		const style : string[] = [`width: ${side}px;`, `height: ${side}px;`]
-		if (props.thumbColor != '') {
+		if (!props.disabled && props.thumbColor != '') {
 			style.push(`background-color: ${props.thumbColor};`)
 		}
 		return style.join('')
 	})
 
-	function onTap() : void {
-		if (props.disabled) {
-			return
-		}
-		const next = !props.modelValue
+	/** 提交一次状态切换：先 v-model，再 change / click，三者取值一致 */
+	function commit(next : boolean) : void {
 		emit('update:modelValue', next)
 		emit('change', next)
 		emit('click', next)
+	}
+
+	/**
+	 * 执行变化前钩子，放行后才提交。
+	 * 钩子抛错或 Promise reject 一律按取消处理：宁可切不动，也不要把业务异常变成一次静默切换。
+	 */
+	async function runBeforeChange(hook : (next : boolean) => any, next : boolean) : Promise<void> {
+		let allowed : boolean = true
+		try {
+			const result : any = await hook(next)
+			// 只有显式返回 false 才拦截：undefined / null / true 都放行，
+			// 这样「只上报不拦截」的钩子不必写 return true
+			allowed = result != false
+		} catch (error) {
+			allowed = false
+		}
+		changing.value = false
+		if (!allowed) {
+			return
+		}
+		// 等待期间绑定值可能已被父级改动：已经是目标值就不再重复派发，
+		// 否则会把父级的写法覆盖掉，出现「确认完又跳回去」的观感
+		if (props.modelValue == next) {
+			return
+		}
+		commit(next)
+	}
+
+	function onTap() : void {
+		// 禁用态什么都不做：不调钩子、不派发事件
+		if (props.disabled) {
+			return
+		}
+		if (changing.value) {
+			return
+		}
+		const hook = props.beforeChange
+		if (hook == null) {
+			commit(!props.modelValue)
+			return
+		}
+		changing.value = true
+		runBeforeChange(hook, !props.modelValue)
 	}
 </script>
 

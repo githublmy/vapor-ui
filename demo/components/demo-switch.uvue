@@ -34,6 +34,11 @@
 			<vp-switch v-model="textOnChecked" on-text="ON" />
 		</view>
 
+		<view class="db-switch-row">
+			<text class="db-switch-label">三个字（轨道自动加宽）</text>
+			<vp-switch v-model="textLongChecked" on-text="已开启" off-text="已关闭" />
+		</view>
+
 		<text class="db-switch-title">尺寸（size）</text>
 
 		<view class="db-switch-row">
@@ -68,6 +73,31 @@
 			<vp-switch v-model="colorChecked" on-color="#ff9900" off-color="#c0c4cc" thumb-color="#fdf6ec" />
 		</view>
 
+		<view class="db-switch-row">
+			<text class="db-switch-label">禁用 + 自定义色（应置灰）</text>
+			<vp-switch :model-value="true" disabled on-color="#ff9900" thumb-color="#fdf6ec" />
+		</view>
+
+		<text class="db-switch-title">变化前钩子（before-change）</text>
+
+		<view class="db-switch-row">
+			<text class="db-switch-label">异步确认后切换</text>
+			<vp-switch v-model="confirmChecked" :before-change="confirmBeforeChange" />
+		</view>
+
+		<view class="db-switch-row">
+			<text class="db-switch-label">同步拦截关闭</text>
+			<vp-switch v-model="lockChecked" :before-change="lockBeforeChange" />
+		</view>
+
+		<text class="db-switch-hint">钩子返回 false（或 Promise 解析为 false）时本次切换被取消，不派发任何事件；取消的确认框不会改动开关。异步确认期间重复点击会被丢弃。</text>
+
+		<!-- 变化前钩子的确认弹窗：用组件库自己的 vp-modal，不依赖系统弹窗 -->
+		<vp-modal v-model="confirmVisible" :title="pendingNext ? '确认开启' : '确认关闭'"
+			:content="pendingNext ? '开启后立即生效，是否继续？' : '关闭后将不再收到提醒，是否继续？'"
+			:confirm-text="pendingNext ? '开启' : '关闭'"
+			@confirm="onBeforeConfirm" @cancel="onBeforeCancel"></vp-modal>
+
 		<text class="db-switch-title">外部样式类</text>
 
 		<view class="db-switch-row">
@@ -87,12 +117,56 @@
 	const lastChange = ref<string>('')
 	const textChecked = ref<boolean>(true)
 	const textOnChecked = ref<boolean>(false)
+	const textLongChecked = ref<boolean>(true)
 	const sizeChecked = ref<boolean>(true)
 	const colorChecked = ref<boolean>(true)
 	const customChecked = ref<boolean>(true)
+	const confirmChecked = ref<boolean>(true)
+	const lockChecked = ref<boolean>(true)
+	/** 变化前钩子的确认弹窗：显隐、待切换到的目标值、挂起等待的 Promise resolve */
+	const confirmVisible = ref<boolean>(false)
+	const pendingNext = ref<boolean>(false)
+	let pendingResolve : ((allowed : boolean) => void) | null = null
 
 	function onChange(value : boolean) {
 		lastChange.value = value ? 'true' : 'false'
+	}
+
+	/** 变化前钩子（异步）：先弹 vp-modal，用户确认后才允许切换 */
+	function confirmBeforeChange(next : boolean) : Promise<boolean> {
+		pendingNext.value = next
+		confirmVisible.value = true
+		return new Promise<boolean>((resolve) => {
+			// 记住 resolve，交给弹窗的确定 / 取消去调用；Promise 构造器同步执行，此处赋值不会晚于点击
+			pendingResolve = resolve
+		})
+	}
+
+	/** 弹窗确定：放行本次切换 */
+	function onBeforeConfirm() {
+		finishBeforeChange(true)
+	}
+
+	/** 弹窗取消：拦截本次切换，开关保持原状 */
+	function onBeforeCancel() {
+		finishBeforeChange(false)
+	}
+
+	function finishBeforeChange(allowed : boolean) {
+		const resolve = pendingResolve
+		pendingResolve = null
+		if (resolve != null) {
+			resolve(allowed)
+		}
+	}
+
+	/** 变化前钩子（同步）：不允许关闭，返回 false 立即拦截 */
+	function lockBeforeChange(next : boolean) : boolean {
+		if (!next) {
+			uni.showToast({ title: '该开关必须保持开启', icon: 'none' })
+			return false
+		}
+		return true
 	}
 </script>
 

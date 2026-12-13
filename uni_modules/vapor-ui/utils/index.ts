@@ -71,3 +71,18 @@ export type {
 	AbortToken,
 	AbortSource
 } from './request'
+
+// 上传组件的文件项类型与纯函数（与 request.upload 的网络封装分开导出）
+export type { VpUploadFile, VpUploadProgress, VpUploadStatus } from './upload'
+export {
+	createUploadFile,
+	deriveUploadKey,
+	fileNameFromPath,
+	fileExtOf,
+	formatFileSize,
+	matchExt,
+	mediaTypeOf,
+	normalizeUploadFile,
+	parseExtnames,
+	parseUploadUrl
+} from './upload'

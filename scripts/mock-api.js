@@ -8,6 +8,9 @@
  *
  * 说明：
  *   - 所有响应统一包一层 { code, message, data }，code = 0 表示业务成功；
+ *   - /api/upload 接收 multipart 并在 data.url 里返回一个演示地址，供 vp-upload 解析；
+ *     加 ?fail=once 让同名文件首次上传返回 500、再次上传成功（演示失败→重试→成功）；
+ *     加 ?fail=always 让所有上传都返回 500（演示持续失败）；
  *   - /api/echo 会原样回显请求头与请求体，用于验证全局拦截器是否生效；
  *   - 已开启 CORS，允许 Authorization / X-Request-Id / X-Token 等自定义头；
  *   - 监听 0.0.0.0 是为了让同 Wi-Fi 的手机/模拟器能访问，启动时会打印可用的局域网地址。
@@ -120,6 +123,16 @@ function parseMultipart(buffer, contentType) {
 	return { fields: fields, files: files }
 }
 
+/**
+ * 生成一个演示用的远端地址：组件从 { code, data: { url } } 里取它写入文件项。
+ * 不真正落盘，仅用于演示响应解析；用请求自带的 Host 保证真机也能指向本机服务。
+ */
+function uploadedFileUrl(req, files) {
+	const host = req.headers.host || ('127.0.0.1:' + PORT)
+	const name = files.length > 0 && files[0].filename != '' ? files[0].filename : 'upload.bin'
+	return 'http://' + host + '/uploads/' + Date.now() + '-' + encodeURIComponent(name)
+}
+
 /** 查询参数转整数并夹在 [min, max]，非法值取默认值 */
 function clampInt(value, fallback, min, max) {
 	if (value == null || value === '') return fallback
@@ -149,6 +162,9 @@ function parseQuery(url) {
 	return query
 }
 
+/** fail=once 用文件名做 key：同名文件第一次上传失败，重试时放行 */
+const failedOnce = new Set()
+
 const server = http.createServer(async (req, res) => {
 	const rawUrl = req.url || '/'
 	const url = new URL(rawUrl, 'http://' + HOST + ':' + PORT)
@@ -168,6 +184,26 @@ const server = http.createServer(async (req, res) => {
 		return
 	}
 
+	// 上传诊断：把「连接是否建立」和「body 是否传完」分开记录。
+	// 之前只在 readBody 之后打印日志，App 端 body 卡住时看起来像请求根本没到。
+	if (pathname == '/api/upload') {
+		const from = req.socket.remoteAddress || '?'
+		const declared = req.headers['content-length']
+		const began = Date.now()
+		let got = 0
+		console.log('[IN  ] ' + req.method + ' ' + rawUrl + '  from=' + from
+			+ '  len=' + (declared == null ? 'chunked' : String(declared)))
+		req.on('data', (chunk) => { got += chunk.length })
+		req.on('end', () => {
+			console.log('[END ] ' + rawUrl + '  from=' + from + '  got=' + got + 'B  ' + (Date.now() - began) + 'ms')
+		})
+		req.on('close', () => {
+			if (!req.complete) {
+				console.log('[DROP] ' + rawUrl + '  from=' + from + '  got=' + got + 'B  ' + (Date.now() - began) + 'ms  （body 未传完连接就断了）')
+			}
+		})
+	}
+
 	// 上传：必须在 readBody 之前消费请求流，multipart 不能按 JSON 读；delay 控制弱网节奏
 	if (pathname == '/api/upload' && req.method == 'POST') {
 		const delay = clampInt(query.delay, 300, 0, 3000)
@@ -175,8 +211,26 @@ const server = http.createServer(async (req, res) => {
 		const contentType = req.headers['content-type'] || ''
 		const parsed = parseMultipart(raw, contentType)
 		const time = new Date().toISOString()
-		console.log('[' + time + '] POST /api/upload  bytes=' + raw.length + '  files=' + parsed.files.length)
+		// 带上来源 IP：真机调试时能一眼看出请求是从哪台设备来的，
+		// 没看到这一行就说明请求根本没到达电脑（网络可达性问题）
+		const from = req.socket.remoteAddress || '?'
+		console.log('[' + time + '] POST /api/upload  from=' + from + '  bytes=' + raw.length + '  files=' + parsed.files.length)
+		// 失败演示：once 让同名文件首次失败、重试成功；always 始终失败
+		// 组件按 statusCode 判定失败，所以这里用真实 HTTP 500 而不是业务码
+		const failMode = query.fail
+		if (failMode == 'always' || failMode == 'once') {
+			const name = parsed.files[0] ? parsed.files[0].filename : ''
+			const shouldFail = failMode == 'always' || !failedOnce.has(name)
+			if (failMode == 'once') {
+				failedOnce.add(name)
+			}
+			if (shouldFail) {
+				fail(res, 500, 500, '模拟上传失败（' + (failMode == 'always' ? 'always' : 'once') + '）')
+				return
+			}
+		}
 		ok(res, {
+			url: uploadedFileUrl(req, parsed.files),
 			receivedBytes: raw.length,
 			contentType: contentType,
 			fields: parsed.fields,
@@ -224,6 +278,89 @@ const server = http.createServer(async (req, res) => {
 	// 简单健康检查
 	if (pathname == '/api/hello' && req.method == 'GET') {
 		ok(res, { message: 'Hello from vapor-ui mock api', now: time })
+		return
+	}
+
+	// 手机自测页：真机连不上时，用手机浏览器打开这个地址，
+	// 能打开说明手机到电脑的链路没问题，打不开就是网络隔离 / 不同网段。
+	if (pathname == '/' && req.method == 'GET') {
+		const origin = req.socket.remoteAddress || '?'
+		const html = `<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vapor mock api · 手机自测</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC",sans-serif;margin:0;padding:20px;line-height:1.7;background:#f7f8fa;color:#1f2329}
+h1{font-size:18px;margin:0 0 4px}
+.sub{color:#8a9099;font-size:13px;margin-bottom:16px}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;gap:12px}
+.row span:last-child{text-align:right;word-break:break-all}
+.k{color:#8a9099}
+.ok{color:#12a150;font-weight:600}
+.bad{color:#e5484d;font-weight:600}
+button{width:100%;padding:12px;font-size:15px;border:0;border-radius:10px;background:#1664ff;color:#fff;margin-top:10px}
+button:disabled{background:#c7cdd6}
+pre{background:#f2f4f7;border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0;min-height:20px}
+.tip{font-size:12px;color:#8a9099;margin-top:8px}
+</style></head><body>
+<h1>手机已连上电脑 ✅</h1>
+<div class="sub">手机能打开这个页面，说明到电脑 ${PORT} 端口的 HTTP 链路是通的</div>
+<div class="card">
+<div class="row"><span class="k">来源 IP</span><span>${origin}</span></div>
+<div class="row"><span class="k">服务端口</span><span>${PORT}</span></div>
+<div class="row"><span class="k">接口连通</span><span id="ping" class="k">检测中…</span></div>
+</div>
+<div class="card">
+<div style="font-size:14px;font-weight:600;margin-bottom:8px">上传接口自测</div>
+<input id="file" type="file" style="width:100%;font-size:14px">
+<button id="go">用浏览器上传试试</button>
+<pre id="out">选一个文件后点上面的按钮</pre>
+<div class="tip">这段测试走浏览器自己的网络栈。它能上传成功，就说明网络和接口都没问题，问题在 App 侧；它也失败，那就是网络隔离。</div>
+</div>
+<script>
+var pingEl = document.getElementById("ping");
+var t0 = Date.now();
+fetch("/api/hello").then(function (r) { return r.json(); }).then(function () {
+  pingEl.textContent = "正常 (" + (Date.now() - t0) + "ms)";
+  pingEl.className = "ok";
+}).catch(function (e) {
+  pingEl.textContent = "失败：" + e.message;
+  pingEl.className = "bad";
+});
+var out = document.getElementById("out");
+document.getElementById("go").onclick = function () {
+  var input = document.getElementById("file");
+  if (!input.files || input.files.length === 0) {
+    out.textContent = "先选一个文件";
+    return;
+  }
+  var file = input.files[0];
+  var fd = new FormData();
+  fd.append("file", file, file.name);
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = "上传中…";
+  var start = Date.now();
+  fetch("/api/upload", { method: "POST", body: fd }).then(function (r) {
+    return r.text().then(function (text) {
+      return { status: r.status, text: text };
+    });
+  }).then(function (res) {
+    out.textContent = "HTTP " + res.status + " · " + (Date.now() - start) + "ms · " + file.size + " 字节\n" + res.text;
+    btn.disabled = false;
+    btn.textContent = "再传一次";
+  }).catch(function (e) {
+    out.textContent = "失败：" + e.message + "\n网络层就没通，检查手机是否和电脑同一 Wi-Fi / 是否开了 VPN / 路由是否开了设备隔离";
+    btn.disabled = false;
+    btn.textContent = "重试";
+  });
+};
+</script>
+</body></html>`
+		res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+		res.end(html)
 		return
 	}
 
@@ -304,10 +441,15 @@ server.listen(PORT, HOST, () => {
 		console.log('没找到局域网地址，真机调试请确认电脑已连 Wi-Fi / 网线')
 	}
 	console.log('真机/模拟器把 baseURL 换成上面任一局域网地址（手机与电脑要同一 Wi-Fi）')
+	console.log('上传失败演示：/api/upload?fail=once  /api/upload?fail=always')
 	console.log('endpoints: /api/hello  /api/echo  /api/users  /api/login  /api/slow  /api/download  /api/upload  /api/error/404  /api/error/500  /api/error/business')
 })
 
-/** 列出可用的局域网 IPv4 地址，供真机调试使用 */
+/**
+ * 列出可用的局域网 IPv4 地址，供真机调试使用。
+ * 跳过代理软件的虚拟网卡（Clash 的 198.18.0.0/16 fake-ip 池、
+ * 以及 169.254 链路本地地址），这些地址手机物理上访问不到。
+ */
 function lanAddresses() {
 	const result = []
 	const ifaces = os.networkInterfaces()
@@ -317,10 +459,18 @@ function lanAddresses() {
 		for (let i = 0; i < items.length; i++) {
 			const item = items[i]
 			if (item.family != 'IPv4' || item.internal) continue
+			if (isUnreachableFromPhone(item.address)) continue
 			result.push({ name: name, address: item.address })
 		}
 	}
 	return result
+}
+
+/** 真机连不上的地址段：198.18/15 代理 fake-ip、169.254 链路本地 */
+function isUnreachableFromPhone(address) {
+	if (address.indexOf('198.18.') == 0 || address.indexOf('198.19.') == 0) return true
+	if (address.indexOf('169.254.') == 0) return true
+	return false
 }
 
 function shutdown() {

@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 26 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 27 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -31,6 +31,7 @@
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
 | `vp-switch` | 开关：`v-model` 绑定 boolean；轨道内文案、4 档尺寸与轨道 / 滑块配色定制 |
+| `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
@@ -73,7 +74,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 26 个组件 + checkbox-group / radio-group
+    ├── components/          # 27 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档

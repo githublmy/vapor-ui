@@ -100,7 +100,8 @@ export default defineConfig({
             { text: 'Textarea 文本域', link: '/components/textarea' },
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
             { text: 'Radio 单选框', link: '/components/radio' },
-            { text: 'Switch 开关', link: '/components/switch' }
+            { text: 'Switch 开关', link: '/components/switch' },
+            { text: 'Upload 上传', link: '/components/upload' }
           ]
         },
         {

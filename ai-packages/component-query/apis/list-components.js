@@ -6,10 +6,15 @@ const COMPONENTS = [
 	{ name: 'vp-button', title: '按钮', category: '基础组件', summary: '实心 / 朴素 / 虚线等变体与图标' },
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
 	{ name: 'vp-toast', title: '轻提示', category: '基础组件', summary: '全局提示、类型图标与展示位置' },
+	{ name: 'vp-modal', title: '模态框', category: '基础组件', summary: '居中弹窗（对话框），支持页头、内容与页脚插槽' },
+	{ name: 'vp-tabs', title: '标签页', category: '基础组件', summary: '等宽标签与下划线指示器，v-model 绑定选中项' },
 	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
 	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },
 	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
+	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
+	{ name: 'vp-circle-progress', title: '环形进度', category: '数据展示', summary: '环形百分比与中心自定义内容' },
+	{ name: 'vp-line-progress', title: '线性进度', category: '数据展示', summary: '条形填充与右侧百分比' },
 	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },
 	{ name: 'vp-row', title: '布局行', category: '布局', summary: '12 分栏的行容器，支持分栏间隔与对齐' },
 	{ name: 'vp-col', title: '布局列', category: '布局', summary: '按栏数占据宽度并支持左偏移的列容器' },
@@ -25,7 +30,8 @@ const COMPONENTS = [
 	{ name: 'vp-checkbox-group', title: '多选框组', category: '表单组件', summary: '统一管理一组多选框的取值' },
 	{ name: 'vp-radio', title: '单选框', category: '表单组件', summary: '单项选择，配合组统一取值' },
 	{ name: 'vp-radio-group', title: '单选框组', category: '表单组件', summary: '统一管理一组单选框的取值' },
-	{ name: 'vp-switch', title: '开关', category: '表单组件', summary: '两项状态切换与轨道内文案' }
+	{ name: 'vp-switch', title: '开关', category: '表单组件', summary: '两项状态切换、轨道内文案与变化前钩子' },
+	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' }
 ]
 
 async function listComponents({ keyword } = {}) {

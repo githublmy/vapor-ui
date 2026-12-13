@@ -1,3 +1,13 @@
+## 1.13.0 (2026-12-13)
+- 新增 `vp-switch` 的 `beforeChange` 变化前钩子：在状态提交前调用，参数为将要切换到的值；返回 `false` 取消本次切换，返回 `Promise<boolean>` 可等待异步确认，其余返回值（含 `undefined`）一律放行。取消时不派发任何事件，`disabled` 时钩子不执行。
+- 修复 `vp-switch` 禁用态自定义颜色不置灰：`disabled` 时不再注入内联底色，`onColor` / `offColor` / `thumbColor` 让位于 `--vp-switch-*-disabled-*` 置灰规则；禁用态要改色请覆盖对应 CSS 变量。
+- 修复 `vp-switch` 轨道内文案被裁：轨道宽度按文案自适应（取 `onText` / `offText` 中更长者），多字中文与英文不再截断，切换时宽度不跳变。
+- 新增 `vp-upload` 上传组件：图片 / 视频 / 任意文件选择，宫格与列表两种视图，不依赖 uniCloud 服务空间、不含拖拽排序。
+- 按 `image` / `video` / `all` / `mix` 分别调用 `uni.chooseImage` / `uni.chooseVideo` / `uni.chooseFile` / `uni.chooseMedia`；App 的 `mix` 走 chooseMedia，其他端回退到 chooseFile。
+- 组件层统一做后缀过滤、去重与数量截断，避免依赖各端 API 不一致的过滤行为；超出数量派发 `exceed`，被过滤的文件名派发 `reject`。
+- 属性 `file-mediatype` 更名为 `file-type`：表达「打开哪个系统面板」，与文件项自身的 `fileType` 区分；`image` / `video` / `all` / `mix` 取值不变。
+- 上传走 `uni.uploadFile` 自定义接口：进度、HTTP 非 2xx 判失败、中断退回待上传、失败重试、删除前中断任务；响应按 `url-key` 解析远端地址。
+- 外部项不带 `key` 时按「`url` / `path` + 文件名 + 大小」推导稳定 key：v-model 重新归一化不再被判成「换了列表」，单向绑定下不会误中断进行中的上传；外部自带 key 优先，列表内重复 key 后出现的项退回随机 key。
 ## 1.12.0 (2026-12-12)
 - 新增 `vp-read-more` 展开更多：文本超过 `lines` 行时折叠省略，并显示「展开更多」按钮，展开后可再次收起；短文本自动隐藏按钮。
 - 溢出判定用同宽、不限行的透明测量副本量自然高度，与 `lines × 行高` 比较，展开状态下判定保持稳定；首屏宽度未就绪时自动重试，避免误判。

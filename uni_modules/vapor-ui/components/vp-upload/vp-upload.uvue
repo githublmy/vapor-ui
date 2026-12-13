@@ -1,0 +1,1144 @@
+<template>
+	<view class="vp-upload" :class="rootClass">
+		<view class="vp-upload__header" v-if="props.title != ''">
+			<text class="vp-upload__title" :class="props.titleClass">{{ props.title }}</text>
+			<text class="vp-upload__count" :class="props.countClass">{{ countText }}</text>
+		</view>
+
+		<!-- 宫格：宽度由 columns 决定，固定高度，避免依赖不支持的 calc -->
+		<view class="vp-upload__grid" v-if="props.mode == 'grid'">
+			<view class="vp-upload__cell" :class="props.itemClass" :style="cellStyle" v-for="item in files" :key="item.key">
+				<view class="vp-upload__frame">
+					<image class="vp-upload__thumb" :src="thumbOf(item)" mode="aspectFill" @click="onPreview(item)" v-if="isImage(item)" />
+					<view class="vp-upload__filethumb" @click="onPreview(item)" v-else>
+						<vp-icon :name="iconOf(item)" :size="26" type="info"></vp-icon>
+					</view>
+
+					<view class="vp-upload__mask" v-if="item.status == 'uploading' || item.status == 'fail'">
+						<text class="vp-upload__mask-text" v-if="item.status == 'uploading'">{{ item.progress }}%</text>
+						<view class="vp-upload__retry" v-else @click="onRetry(item)">
+							<vp-icon name="reload" :size="20" color="#ffffff"></vp-icon>
+							<text class="vp-upload__retry-text">重新上传</text>
+						</view>
+					</view>
+					<view class="vp-upload__progress" v-if="item.status == 'uploading'">
+						<view class="vp-upload__progress-fill" :style="progressStyle(item.progress)"></view>
+					</view>
+					<!-- 删除钮必须在遮罩之后：原生视图按节点顺序叠放，放在蒙层前会被半透明遮罩压暗，且点击被蒙层吃掉 -->
+					<view class="vp-upload__del" v-if="showDelete" @click="onDelete(item)">
+						<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
+					</view>
+				</view>
+			</view>
+
+			<view class="vp-upload__add" :class="props.placeholderClass" :style="cellStyle" hover-class="vp-upload__add--hover"
+				:hover-stay-time="100" v-if="canAdd" @click="onChoose">
+				<vp-icon name="plus" :size="24" type="info"></vp-icon>
+				<text class="vp-upload__add-text">{{ addText }}</text>
+			</view>
+		</view>
+
+		<!-- 列表：缩略图 + 文件名 + 大小 / 状态 + 进度 -->
+		<view class="vp-upload__list" :class="props.listClass" v-else>
+			<view class="vp-upload__row vp-upload__row-dark" :class="props.itemClass" v-for="item in files" :key="item.key">
+				<image class="vp-upload__row-thumb" :src="thumbOf(item)" mode="aspectFill" @click="onPreview(item)" v-if="isImage(item)" />
+				<view class="vp-upload__row-filethumb" @click="onPreview(item)" v-else>
+					<vp-icon :name="iconOf(item)" :size="20" type="info"></vp-icon>
+				</view>
+
+				<view class="vp-upload__info">
+					<text class="vp-upload__name" :max-lines="1">{{ item.name }}</text>
+					<text class="vp-upload__meta">{{ sizeText(item) }} · {{ statusText(item) }}</text>
+					<view class="vp-upload__row-progress" v-if="item.status == 'uploading'">
+						<view class="vp-upload__row-fill" :style="progressStyle(item.progress)"></view>
+					</view>
+				</view>
+
+				<view class="vp-upload__remove" v-if="showDelete" @click="onDelete(item)">
+					<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
+				</view>
+			</view>
+
+			<view class="vp-upload__addrow" :class="props.placeholderClass" hover-class="vp-upload__addrow--hover"
+				:hover-stay-time="100" v-if="canAdd" @click="onChoose">
+				<vp-icon name="plus" :size="18" type="info" custom-class="vp-upload__addrow-icon"></vp-icon>
+				<text class="vp-upload__addrow-text">{{ addText }}</text>
+			</view>
+		</view>
+
+		<slot name="tips"></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-upload 文件上传
+	 * @description 选择图片 / 视频 / 任意文件并上传到自定义服务器：宫格与列表两种视图、数量与后缀过滤、进度、中断、失败重试、删除与预览。不依赖 uniCloud 服务空间，不含拖拽排序。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import {
+		createUploadFile,
+		deriveUploadKey,
+		fileNameFromPath,
+		formatFileSize,
+		matchExt,
+		mediaTypeOf,
+		normalizeUploadFile,
+		parseExtnames,
+		parseUploadUrl
+	} from '../../utils/upload'
+	import type { VpUploadFile, VpUploadProgress, VpUploadStatus } from '../../utils/upload'
+
+	/**
+	 * 选择器类型（决定打开哪个系统面板），与文件项自身的 fileType 无关：
+	 * 后者是单个文件的实际类型 image / video / audio / file
+	 */
+	type VpUploadPickType = 'image' | 'video' | 'all' | 'mix'
+	/** 列表形态 */
+	type VpUploadMode = 'grid' | 'list'
+
+	type Props = {
+		/**
+		 * @description 文件列表，配合 v-model 使用；外部传入的项按已上传回显
+		 * @default []
+		 */
+		modelValue? : VpUploadFile[]
+		/**
+		 * @description 上传接口地址，留空时只选择不上传
+		 * @default ""
+		 */
+		action? : string
+		/**
+		 * @description 上传文件时表单字段名，对应服务端读取二进制内容的 key
+		 * @default "file"
+		 */
+		name? : string
+		/**
+		 * @description 请求头，原样传给 uni.uploadFile
+		 * @default {}
+		 */
+		header? : Record<string, any>
+		/**
+		 * @description 随文件一起提交的表单字段
+		 * @default {}
+		 */
+		formData? : Record<string, any>
+		/**
+		 * @description 上传超时时间，单位 ms
+		 * @default 120000
+		 */
+		timeout? : number
+		/**
+		 * @description 选择类型：image 图片 / video 视频 / all 任意文件 / mix 图片与视频（仅 App 走 chooseMedia，其他端回退到 chooseFile）；模板写 file-type；注意与文件项自身的 fileType（image/video/audio/file）不是一回事
+		 * @default "image"
+		 */
+		fileType? : VpUploadPickType
+		/**
+		 * @description 允许的扩展名，数组或逗号分隔字符串；空表示不过滤。组件层与系统选择器双重过滤
+		 * @default []
+		 */
+		fileExtname? : string | string[]
+		/**
+		 * @description 最多保留的文件数，达到上限后隐藏选择入口
+		 * @default 9
+		 */
+		limit? : number
+		/**
+		 * @description 文件列表形态：grid 宫格 / list 列表
+		 * @default "grid"
+		 */
+		mode? : VpUploadMode
+		/**
+		 * @description 宫格列数，仅 mode 为 grid 时生效
+		 * @default 3
+		 */
+		columns? : number
+		/**
+		 * @description 选择后是否自动上传；action 为空时不会发起请求
+		 * @default true
+		 */
+		autoUpload? : boolean
+		/**
+		 * @description 是否禁用选择与删除
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否显示删除按钮
+		 * @default true
+		 */
+		showDelete? : boolean
+		/**
+		 * @description 标题，显示在文件列表上方，右侧为计数
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 选择来源，album 相册 / camera 相机；App 端建议只用 album 走系统相册
+		 * @default ["album"]
+		 */
+		sourceType? : string[]
+		/**
+		 * @description 图片质量：original 原图 / compressed 压缩图
+		 * @default ["original","compressed"]
+		 */
+		sizeType? : string[]
+		/**
+		 * @description 相册选择模式：system 系统相册（无需相册权限）/ custom 内置选择器，仅 image / video 生效
+		 * @default "system"
+		 */
+		albumMode? : string
+		/**
+		 * @description 摄像头方向：front 前置 / back 后置
+		 * @default "back"
+		 */
+		camera? : string
+		/**
+		 * @description 拍摄视频最长时长，单位秒
+		 * @default 10
+		 */
+		maxDuration? : number
+		/**
+		 * @description 从上传响应里取远端地址时优先读取的 JSON 字段，未命中时原样使用响应文本
+		 * @default "url"
+		 */
+		urlKey? : string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 标题样式类
+		 * @default ""
+		 */
+		titleClass? : string.ClassString
+		/**
+		 * @description 计数样式类
+		 * @default ""
+		 */
+		countClass? : string.ClassString
+		/**
+		 * @description 文件项样式类
+		 * @default ""
+		 */
+		itemClass? : string.ClassString
+		/**
+		 * @description 列表区域样式类，仅 list 模式生效
+		 * @default ""
+		 */
+		listClass? : string.ClassString
+		/**
+		 * @description 选择入口样式类
+		 * @default ""
+		 */
+		placeholderClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: () => [],
+		action: '',
+		name: 'file',
+		header: () => ({}),
+		formData: () => ({}),
+		timeout: 120000,
+		fileType: 'image',
+		fileExtname: () => [],
+		limit: 9,
+		mode: 'grid',
+		columns: 3,
+		autoUpload: true,
+		disabled: false,
+		showDelete: true,
+		title: '',
+		sourceType: () => ['album'],
+		sizeType: () => ['original', 'compressed'],
+		albumMode: 'system',
+		camera: 'back',
+		maxDuration: 10,
+		urlKey: 'url',
+		customClass: '',
+		titleClass: '',
+		countClass: '',
+		itemClass: '',
+		listClass: '',
+		placeholderClass: ''
+	})
+
+	defineOptions({
+		name: 'VpUpload',
+		externalClasses: [
+			'custom-class',
+			'title-class',
+			'count-class',
+			'item-class',
+			'list-class',
+			'placeholder-class'
+		]
+	})
+
+	defineSlots<{
+		/**
+		 * @description 列表下方的提示区域
+		 */
+		tips() : void
+	}>()
+
+	const emit = defineEmits<{
+		/** 文件列表变化，配合 v-model 使用 */
+		'update:modelValue' : [files: VpUploadFile[]]
+		/** 文件列表变化，与 update:modelValue 同步派发 */
+		change : [files: VpUploadFile[]]
+		/** 新选择的文件已加入列表 */
+		select : [files: VpUploadFile[]]
+		/** 上传进度 */
+		progress : [result: VpUploadProgress]
+		/** 单个文件上传成功，参数为该文件与服务端原始响应 */
+		success : [file: VpUploadFile, data: string]
+		/** 单个文件上传失败，参数为该文件与错误文案 */
+		fail : [file: VpUploadFile, message: string]
+		/** 全部上传任务结束 */
+		finish : [files: VpUploadFile[]]
+		/** 文件被移除 */
+		delete : [file: VpUploadFile]
+		/** 数量已达上限 */
+		exceed : [limit: number]
+		/** 被后缀过滤挡下的文件名 */
+		reject : [names: string[]]
+		/** 点击了非图片文件的预览入口，由使用方决定如何打开 */
+		preview : [file: VpUploadFile]
+	}>()
+
+	/** 内部列表：以它为真值，v-model 只在变更时回写 */
+	const files = ref<VpUploadFile[]>(normalizeInitial(props.modelValue))
+
+	/** 上传任务表：记录 key 与原生 task，删除 / 中断都按 key 定位 */
+	type TaskRecord = {
+		key : string
+		task : UploadTask | null
+		/** 自增序号：用来确认 complete 清理的是自己那条记录（对象判等在 Kotlin / Swift 行为不一致，比数字最稳） */
+		seq : number
+	}
+	const tasks : TaskRecord[] = []
+
+	/** 任务序号发生器 */
+	let taskSeq = 0
+
+	/** 主动中断过的 key：abort 触发的 fail 不得覆盖回退后的 ready 状态 */
+	const abortedKeys : string[] = []
+
+	/** 正在上传的任务数，归零时派发 finish */
+	const pending = ref<number>(0)
+
+	watch(
+		() => props.modelValue,
+		(val : VpUploadFile[]) => {
+			const incoming = normalizeInitial(val)
+			if (sameFiles(files.value, incoming)) {
+				return
+			}
+			// 外部确实换了列表：先把旧任务全部中断，再整体替换，
+			// 避免旧回调把新列表里的同 key 项改错状态
+			abortAll()
+			files.value = incoming
+		}
+	)
+
+	onUnmounted(() => {
+		abortAll()
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = ['vp-upload--' + props.mode]
+		if (props.disabled) {
+			classes.push('vp-upload--disabled')
+		}
+		// customClass 是对外承诺的根节点样式类，必须真正合并进来，
+		// 否则 externalClasses 声明了却永远不生效
+		return joinClasses(classes, props.customClass)
+	})
+
+	const cellStyle = computed<string>(() => {
+		const columns = props.columns > 0 ? props.columns : 3
+		return 'width:' + (100 / columns) + '%;'
+	})
+
+	const countText = computed<string>(() => {
+		return files.value.length + ' / ' + props.limit
+	})
+
+	/**
+	 * 选择按钮文案跟着 file-type 走：
+	 * 图片 → 「选择图片」，视频 → 「选择视频」，其余（all / mix）统一「选择文件」。
+	 * mix 虽然包含视频，但点击后还可能要在 ActionSheet 里再选一次，不写死某一类。
+	 */
+	const addText = computed<string>(() => {
+		if (props.fileType == 'image') {
+			return '选择图片'
+		}
+		if (props.fileType == 'video') {
+			return '选择视频'
+		}
+		return '选择文件'
+	})
+
+	const canAdd = computed<boolean>(() => {
+		return !props.disabled && files.value.length < props.limit
+	})
+
+	const showDelete = computed<boolean>(() => {
+		return props.showDelete && !props.disabled
+	})
+
+	function normalizeInitial(val : VpUploadFile[]) : VpUploadFile[] {
+		const result : VpUploadFile[] = []
+		if (val == null) {
+			return result
+		}
+		const usedKeys : string[] = []
+		for (let i = 0; i < val.length; i++) {
+			const item = normalizeUploadFile(val[i], fallbackKeyOf(val[i]))
+			if (item == null) {
+				continue
+			}
+			// key 是列表定位与上传任务的唯一凭据，重复会让删除 / 中断打到相邻项上。
+			// 用「原 key + 下标」拆开而不是换随机值：同一份数据重复归一化结果仍然一致，
+			// 不会因为去重动作本身触发列表重建
+			if (usedKeys.indexOf(item.key) >= 0) {
+				item.key = item.key + '-dup-' + i
+			}
+			usedKeys.push(item.key)
+			result.push(item)
+		}
+		return result
+	}
+
+	/**
+	 * 外部项没带 key 时的兜底 key：优先用身份字段算出的稳定值，
+	 * 保证同一份数据重复归一化得到同一个 key —— 否则随机 key 会被 sameFiles
+	 * 判成「换了一批数据」，把正在上传的任务全部中断。
+	 * 取不到身份字段（无任何地址）时才退回随机 key。
+	 */
+	function fallbackKeyOf(raw : VpUploadFile) : string {
+		const derived = deriveUploadKey(raw)
+		return derived != '' ? derived : createId('vpu-', 10)
+	}
+
+	/** 只比对外部可见身份；内部上传状态变化不应触发列表重建 */
+	function sameFiles(a : VpUploadFile[], b : VpUploadFile[]) : boolean {
+		if (a.length != b.length) {
+			return false
+		}
+		for (let i = 0; i < a.length; i++) {
+			if (a[i].key != b[i].key || a[i].path != b[i].path || a[i].url != b[i].url) {
+				return false
+			}
+		}
+		return true
+	}
+
+	function indexOfKey(key : string) : number {
+		for (let i = 0; i < files.value.length; i++) {
+			if (files.value[i].key == key) {
+				return i
+			}
+		}
+		return -1
+	}
+
+	/** 整项替换，避开 UTS 对嵌套对象属性赋值的响应性差异 */
+	function patchFile(key : string, status : VpUploadStatus, progress : number, url : string, response : string, errorMessage : string) : VpUploadFile | null {
+		const index = indexOfKey(key)
+		if (index < 0) {
+			return null
+		}
+		const old = files.value[index]
+		const next : VpUploadFile = {
+			key: old.key,
+			name: old.name,
+			path: old.path,
+			url: url != '' ? url : old.url,
+			size: old.size,
+			fileType: old.fileType,
+			thumb: old.thumb,
+			status: status,
+			progress: progress,
+			response: response != '' ? response : old.response,
+			errorMessage: errorMessage
+		}
+		files.value.splice(index, 1, next)
+		return next
+	}
+
+	function syncModel() {
+		const snapshot = files.value.slice()
+		emit('update:modelValue', snapshot)
+		emit('change', snapshot)
+	}
+
+	function isImage(item : VpUploadFile) : boolean {
+		return item.fileType == 'image'
+	}
+
+	function thumbOf(item : VpUploadFile) : string {
+		return item.thumb != '' ? item.thumb : item.path
+	}
+
+	function iconOf(item : VpUploadFile) : string {
+		if (item.fileType == 'video') {
+			return 'video'
+		}
+		return 'file'
+	}
+
+	function sizeText(item : VpUploadFile) : string {
+		return formatFileSize(item.size)
+	}
+
+	function statusText(item : VpUploadFile) : string {
+		if (item.status == 'uploading') {
+			return '上传中 ' + item.progress + '%'
+		}
+		if (item.status == 'success') {
+			return '已上传'
+		}
+		if (item.status == 'fail') {
+			return '上传失败'
+		}
+		return '待上传'
+	}
+
+	function progressStyle(progress : number) : string {
+		let value = progress
+		if (value < 0) {
+			value = 0
+		}
+		if (value > 100) {
+			value = 100
+		}
+		return 'width:' + value + '%;'
+	}
+
+	/** 选择入口：按类型路由到官方四个选择 API */
+	function onChoose() {
+		if (props.disabled) {
+			return
+		}
+		const remaining = props.limit - files.value.length
+		if (remaining <= 0) {
+			emit('exceed', props.limit)
+			return
+		}
+		const exts = parseExtnames(props.fileExtname)
+
+		// mix 仅 App 支持 chooseMedia；其余端回退到 chooseFile，handled 保证只走一条分支
+		let handled = false
+		// #ifdef APP
+		if (props.fileType == 'mix') {
+			handled = true
+			// chooseMedia 由独立原生模块 uni-chooseMedia 提供，标准基座没内置时调用会同步抛
+			// 「模块不存在，请重新打自定义基座」。这里兜住并降级为分流选择，
+			// 保证不开自定义基座也能同时选图片和视频。
+			let opened = false
+			try {
+				openChooseMedia(remaining)
+				opened = true
+			} catch (e) {
+				opened = false
+			}
+			if (!opened) {
+				chooseMixBySheet(remaining)
+			}
+		}
+		// #endif
+
+		if (handled) {
+			return
+		}
+		if (props.fileType == 'image') {
+			chooseImage(remaining)
+			return
+		}
+		if (props.fileType == 'video') {
+			chooseVideo()
+			return
+		}
+		chooseFile(remaining, exts)
+	}
+
+	// #ifdef APP
+	/**
+	 * 调起系统「图片 / 视频」混选面板。
+	 * chooseMedia 属于独立原生模块 uni-chooseMedia，标准基座未内置时会在调用处同步抛错，
+	 * 所以由 onChoose 用 try/catch 兜住并降级到 chooseMixBySheet。
+	 */
+	function openChooseMedia(remaining : number) {
+		uni.chooseMedia({
+			count: remaining,
+			mediaType: ['image', 'video'],
+			sourceType: props.sourceType,
+			camera: props.camera,
+			maxDuration: props.maxDuration,
+			success: (res) => {
+				const picked : VpUploadFile[] = []
+				const list : ChooseMediaTempFile[] = res.tempFiles as ChooseMediaTempFile[]
+				for (let i = 0; i < list.length; i++) {
+					const raw = list[i]
+					const type = raw.fileType == 'video' ? 'video' : 'image'
+					const size = Number(raw.byteSize != null ? raw.byteSize : raw.size) * (raw.byteSize != null ? 1 : 1024)
+					picked.push(createUploadFile(
+						createId('vpu-', 10),
+						fileNameFromPath(raw.tempFilePath),
+						raw.tempFilePath,
+						size,
+						type,
+						type == 'video' ? (raw.thumbTempFilePath != null ? raw.thumbTempFilePath : '') : raw.tempFilePath
+					))
+				}
+				acceptPicked(picked)
+			},
+			fail: (err) => {
+				// 部分基座不是同步抛错，而是走 fail 回调报「模块不存在」，同样降级
+				if (err.errMsg.indexOf('模块不存在') >= 0) {
+					chooseMixBySheet(remaining)
+					return
+				}
+				if (err.errCode != 1101001) {
+					emit('reject', [err.errMsg])
+				}
+			}
+		})
+	}
+
+	/**
+	 * chooseMedia 不可用时的降级路径：先问选图片还是视频，再分别走 chooseImage / chooseVideo。
+	 * 一次只能选一类，但不依赖自定义基座，开箱可用。
+	 */
+	function chooseMixBySheet(remaining : number) {
+		uni.showActionSheet({
+			itemList: ['选择图片', '选择视频'],
+			success: (res) => {
+				if (res.tapIndex == 0) {
+					chooseImage(remaining)
+				} else {
+					chooseVideo()
+				}
+			},
+			fail: (err) => {
+				// 用户取消，不产生事件
+			}
+		})
+	}
+	// #endif
+
+	/** 把 chooseImage 返回的 tempFiles / tempFilePaths 转成文件项并入列 */
+	function applyChooseImageResult(res : any) {
+		const picked : VpUploadFile[] = []
+		const rawFiles = res.tempFiles != null ? res.tempFiles : []
+		if (rawFiles.length > 0) {
+			for (let i = 0; i < rawFiles.length; i++) {
+				const raw = rawFiles[i]
+				picked.push(createUploadFile(
+					createId('vpu-', 10),
+					raw.name != null ? raw.name : fileNameFromPath(raw.path),
+					raw.path,
+					Number(raw.size),
+					'image',
+					raw.path
+				))
+			}
+		} else {
+			for (let i = 0; i < res.tempFilePaths.length; i++) {
+				const path = res.tempFilePaths[i]
+				picked.push(createUploadFile(createId('vpu-', 10), '', path, 0, 'image', path))
+			}
+		}
+		acceptPicked(picked)
+	}
+
+	function chooseImage(remaining : number) {
+		const exts = parseExtnames(props.fileExtname)
+		if (exts.length > 0) {
+			uni.chooseImage({
+				count: remaining,
+				sizeType: props.sizeType,
+				sourceType: props.sourceType,
+				albumMode: props.albumMode,
+				extension: exts,
+				success: (res) => { applyChooseImageResult(res) },
+				fail: (err) => {
+					if (err.errCode != 1101001) {
+						emit('reject', [err.errMsg])
+					}
+				}
+			})
+			return
+		}
+		// H5 / 小程序端会把空数组 extension 判为非法参数（param extension should not be empty），
+		// 省略该参数即表示不过滤；App 端空数组同样表示不过滤，统一走省略分支。
+		uni.chooseImage({
+			count: remaining,
+			sizeType: props.sizeType,
+			sourceType: props.sourceType,
+			albumMode: props.albumMode,
+			success: (res) => { applyChooseImageResult(res) },
+			fail: (err) => {
+				if (err.errCode != 1101001) {
+					emit('reject', [err.errMsg])
+				}
+			}
+		})
+	}
+
+	function chooseVideo() {
+		uni.chooseVideo({
+			sourceType: props.sourceType,
+			camera: props.camera,
+			maxDuration: props.maxDuration,
+			albumMode: props.albumMode,
+			success: (res) => {
+				const picked : VpUploadFile[] = []
+				picked.push(createUploadFile(
+					createId('vpu-', 10),
+					fileNameFromPath(res.tempFilePath),
+					res.tempFilePath,
+					Math.round(Number(res.size) * 1024),
+					'video',
+					''
+				))
+				acceptPicked(picked)
+			},
+			fail: (err) => {
+				if (err.errCode != 1101001) {
+					emit('reject', [err.errMsg])
+				}
+			}
+		})
+	}
+
+	/** 把 chooseFile 返回的 tempFiles 转成文件项并入列 */
+	function applyChooseFileResult(tempFiles : ChooseFileTempFile[]) {
+		const picked : VpUploadFile[] = []
+		const rawFiles = tempFiles != null ? tempFiles : []
+		for (let i = 0; i < rawFiles.length; i++) {
+			const raw = rawFiles[i]
+			const fallback = raw.type != null && raw.type != '' ? raw.type : 'file'
+			const type = mediaTypeOf(raw.name != '' ? raw.name : raw.path, fallback)
+			picked.push(createUploadFile(
+				createId('vpu-', 10),
+				raw.name,
+				raw.path,
+				Number(raw.size),
+				type,
+				type == 'image' ? raw.path : ''
+			))
+		}
+		acceptPicked(picked)
+	}
+
+	function chooseFile(remaining : number, exts : string[]) {
+		if (exts.length > 0) {
+			uni.chooseFile({
+				type: 'all',
+				count: remaining,
+				extension: exts,
+				success: (res) => { applyChooseFileResult(res.tempFiles) },
+				fail: (err) => {
+					if (err.errCode != 1101001) {
+						emit('reject', [err.errMsg])
+					}
+				}
+			})
+			return
+		}
+		// H5 / 小程序端会把空数组 extension 判为非法参数（param extension should not be empty），
+		// 省略该参数即表示不过滤；App 端空数组同样表示不过滤，统一走省略分支。
+		uni.chooseFile({
+			type: 'all',
+			count: remaining,
+			success: (res) => { applyChooseFileResult(res.tempFiles) },
+			fail: (err) => {
+				if (err.errCode != 1101001) {
+					emit('reject', [err.errMsg])
+				}
+			}
+		})
+	}
+
+	/** 后缀过滤 + 去重 + 数量截断，三道都在组件层完成，不依赖各端 API 的过滤行为 */
+	function acceptPicked(picked : VpUploadFile[]) {
+		const exts = parseExtnames(props.fileExtname)
+		const rejected : string[] = []
+		const added : VpUploadFile[] = []
+		for (let i = 0; i < picked.length; i++) {
+			const item = picked[i]
+			if (!matchExt(item.name != '' ? item.name : item.path, exts)) {
+				rejected.push(item.name)
+				continue
+			}
+			if (indexOfPath(item.path) >= 0) {
+				continue
+			}
+			if (files.value.length + added.length >= props.limit) {
+				emit('exceed', props.limit)
+				break
+			}
+			added.push(item)
+		}
+		if (rejected.length > 0) {
+			emit('reject', rejected)
+		}
+		if (added.length == 0) {
+			return
+		}
+		for (let i = 0; i < added.length; i++) {
+			files.value.push(added[i])
+		}
+		emit('select', added.slice())
+		syncModel()
+		if (props.autoUpload && props.action != '') {
+			uploadFiles(added)
+		}
+	}
+
+	function indexOfPath(path : string) : number {
+		for (let i = 0; i < files.value.length; i++) {
+			if (files.value[i].path == path) {
+				return i
+			}
+		}
+		return -1
+	}
+
+	function indexOfTask(key : string) : number {
+		for (let i = 0; i < tasks.length; i++) {
+			if (tasks[i].key == key) {
+				return i
+			}
+		}
+		return -1
+	}
+
+	function isUploading(key : string) : boolean {
+		// 已中断的任务视为空闲：complete 回调可能还没到，
+		// 不能让它挡住用户立刻重传或删除
+		if (isAborted(key)) {
+			return false
+		}
+		const index = indexOfTask(key)
+		return index >= 0 && tasks[index].task != null
+	}
+
+	function isAborted(key : string) : boolean {
+		return abortedKeys.indexOf(key) >= 0
+	}
+
+	function unmarkAborted(key : string) {
+		const index = abortedKeys.indexOf(key)
+		if (index >= 0) {
+			abortedKeys.splice(index, 1)
+		}
+	}
+
+	/** 上传指定文件；已成功或正在上传的跳过，失败项可直接重试 */
+	function uploadFiles(targets : VpUploadFile[]) {
+		// disabled 同时约束内部自动上传与对外暴露的 upload()，
+		// 避免禁用态下仍能从外部触发网络请求
+		if (props.disabled || props.action == '') {
+			return
+		}
+		for (let i = 0; i < targets.length; i++) {
+			const key = targets[i].key
+			if (isUploading(key) || indexOfKey(key) < 0) {
+				continue
+			}
+			const source = files.value[indexOfKey(key)]
+			uploadOne(source)
+		}
+	}
+
+	function uploadOne(item : VpUploadFile) {
+		const current = files.value[indexOfKey(item.key)]
+		if (current == null || current.status == 'success') {
+			return
+		}
+		unmarkAborted(current.key)
+		const started = patchFile(current.key, 'uploading', 0, '', '', '')
+		if (started == null) {
+			return
+		}
+		pending.value++
+
+		// 安卓从系统文件选择器拿到的多是 content://（小米文件管理器、DocumentsProvider 等）。
+		// 直接把它当 filePath 交给 uni.uploadFile，原生侧打不开这个 URI，
+		// 表现是：进度永远 0%、success / fail 都不回调、服务端连 TCP 连接都收不到。
+		// 所以先落到应用缓存目录，再用真实文件路径上传。
+		// #ifdef APP-ANDROID
+		if (current.path.indexOf('content://') == 0) {
+			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + fileNameFromPath(current.path)
+			uni.getFileSystemManager().copyFile({
+				srcPath: current.path,
+				destPath: dest,
+				success: function () {
+					startHttpUpload(current, dest)
+				},
+				fail: function (error : any) {
+					// copyFile 打不开时退一步：整块读成 ArrayBuffer 再写出去
+					uni.getFileSystemManager().readFile({
+						filePath: current.path,
+						success: function (res : any) {
+							uni.getFileSystemManager().writeFile({
+								filePath: dest,
+								// readFile 不传 encoding 时按二进制返回 ArrayBuffer
+								data: res.data as ArrayBuffer,
+								success: function () {
+									startHttpUpload(current, dest)
+								},
+								fail: function (writeError : any) {
+									finishWithError(current, writeError)
+								}
+							})
+						},
+						fail: function (readError : any) {
+							finishWithError(current, readError)
+						}
+					})
+				}
+			})
+			return
+		}
+		// #endif
+
+		startHttpUpload(current, current.path)
+	}
+
+	/** content:// 落地失败时立刻置失败，避免任务无声挂着直到 120s 超时 */
+	function finishWithError(item : VpUploadFile, error : any) {
+		const message = '无法读取所选文件：' + (error != null && error.errMsg != null ? String(error.errMsg) : '未知错误')
+		const next = patchFile(item.key, 'fail', 0, '', '', message)
+		if (next != null) {
+			emit('fail', next, message)
+			syncModel()
+		}
+		pending.value--
+		if (pending.value <= 0) {
+			pending.value = 0
+			emit('finish', files.value.slice())
+		}
+	}
+
+	/** 真正发起 HTTP 上传，filePath 必须是本地可读路径 */
+	function startHttpUpload(current : VpUploadFile, filePath : string) {
+		taskSeq++
+		const record : TaskRecord = { key: current.key, task: null, seq: taskSeq }
+		tasks.push(record)
+
+		const task = uni.uploadFile({
+			url: props.action,
+			filePath: filePath,
+			name: props.name,
+			header: props.header as UTSJSONObject,
+			formData: props.formData as UTSJSONObject,
+			timeout: props.timeout,
+			success: (res) => {
+				if (isAborted(current.key)) {
+					return
+				}
+				const status = res.statusCode
+				if (status != 0 && (status < 200 || status >= 300)) {
+					const next = patchFile(current.key, 'fail', 0, '', String(res.data), 'HTTP ' + status)
+					if (next != null) {
+						emit('fail', next, 'HTTP ' + status)
+						syncModel()
+					}
+					return
+				}
+				const data = res.data != null ? String(res.data) : ''
+				const url = parseUploadUrl(data, props.urlKey)
+				const next = patchFile(current.key, 'success', 100, url, data, '')
+				if (next != null) {
+					emit('success', next, data)
+					syncModel()
+				}
+			},
+			fail: (err) => {
+				if (isAborted(current.key)) {
+					return
+				}
+				const message = err != null && err.errMsg != null ? String(err.errMsg) : '上传失败'
+				const next = patchFile(current.key, 'fail', 0, '', '', message)
+				if (next != null) {
+					emit('fail', next, message)
+					syncModel()
+				}
+			},
+			complete: () => {
+				// iOS 4.25+ 上传完成后原生 task 会自动释放，这里同步丢弃引用，避免后续调用报错。
+				// 只清理属于自己的那条记录：中断后立刻重传时，旧任务的 complete 可能
+				// 晚于新任务的 push 到达，按 key 盲删会把新记录删掉，让新任务失去中断能力。
+				const index = indexOfTask(current.key)
+				if (index >= 0 && tasks[index].seq == record.seq) {
+					tasks.splice(index, 1)
+					// 只清自己的中断标记：旧任务晚到时若误清，新任务的中断标记会失效，
+					// 它的 fail 回调就会把退回的 ready 覆盖成失败
+					unmarkAborted(current.key)
+				}
+				pending.value--
+				if (pending.value <= 0) {
+					pending.value = 0
+					emit('finish', files.value.slice())
+				}
+			}
+		})
+		record.task = task
+		if (task != null) {
+			task.onProgressUpdate((res : OnProgressUpdateResult) => {
+				if (isAborted(current.key)) {
+					return
+				}
+				// success / fail 之后迟到的进度回调不得把状态改回 uploading，
+				// 否则界面会从「已上传」退回「上传中 99%」，重试按钮也会被覆盖掉
+				const index = indexOfKey(current.key)
+				if (index < 0 || files.value[index].status != 'uploading') {
+					return
+				}
+				const next = patchFile(current.key, 'uploading', res.progress, '', '', '')
+				if (next != null) {
+					emit('progress', {
+						file: next,
+						progress: res.progress,
+						totalBytesSent: res.totalBytesSent,
+						totalBytesExpectedToSend: res.totalBytesExpectedToSend
+					})
+				}
+			})
+		}
+	}
+
+	function abort(key : string = '') {
+		const targets : TaskRecord[] = []
+		for (let i = 0; i < tasks.length; i++) {
+			if (key == '' || tasks[i].key == key) {
+				targets.push(tasks[i])
+			}
+		}
+		for (let i = 0; i < targets.length; i++) {
+			const target = targets[i]
+			// 同一 key 反复中断会重复入栈，而清理只 splice 一个，
+			// 残留标记会让该项后续的 fail / progress 回调被永久吞掉
+			if (abortedKeys.indexOf(target.key) < 0) {
+				abortedKeys.push(target.key)
+			}
+			if (target.task != null) {
+				target.task.abort()
+			}
+			const next = patchFile(target.key, 'ready', 0, '', '', '')
+			if (next != null) {
+				syncModel()
+			}
+		}
+	}
+
+	function abortAll() {
+		abort()
+	}
+
+	function onRetry(item : VpUploadFile) {
+		if (props.disabled || props.action == '') {
+			return
+		}
+		uploadFiles([item])
+	}
+
+	function onDelete(item : VpUploadFile) {
+		if (props.disabled) {
+			return
+		}
+		const index = indexOfKey(item.key)
+		if (index < 0) {
+			return
+		}
+		const removed = files.value[index]
+		// 先移出列表再中断：abort 流程里的 patchFile 会因找不到 key 自动跳过，
+		// 不会把「即将删除的项」以 ready 状态多发一次 v-model
+		files.value.splice(index, 1)
+		if (isUploading(removed.key)) {
+			abort(removed.key)
+		}
+		emit('delete', removed)
+		syncModel()
+	}
+
+	function clear() {
+		if (props.disabled) {
+			return
+		}
+		abortAll()
+		files.value = []
+		syncModel()
+	}
+
+	function onPreview(item : VpUploadFile) {
+		if (isImage(item)) {
+			const urls : string[] = []
+			for (let i = 0; i < files.value.length; i++) {
+				if (isImage(files.value[i])) {
+					urls.push(thumbOf(files.value[i]))
+				}
+			}
+			uni.previewImage({
+				current: thumbOf(item),
+				urls: urls
+			})
+			return
+		}
+		emit('preview', item)
+	}
+
+	/**
+	 * 按 key 移除文件，对外暴露为 remove。
+	 * 文档约定传 key；为兼容直接传文件项的写法，两种入参都接受，
+	 * 避免使用方按旧签名传对象进来时取不到 key 而静默失败。
+	 */
+	function removeByKey(target : string | VpUploadFile) {
+		let index = -1
+		if (typeof target == 'string') {
+			index = indexOfKey(target as string)
+		} else {
+			index = indexOfKey((target as VpUploadFile).key)
+		}
+		if (index < 0) {
+			return
+		}
+		onDelete(files.value[index])
+	}
+
+	function getFiles() : VpUploadFile[] {
+		return files.value.slice()
+	}
+
+	defineExpose({
+		choose: onChoose,
+		upload: () => uploadFiles(files.value.slice()),
+		abort,
+		remove: removeByKey,
+		clear,
+		getFiles
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

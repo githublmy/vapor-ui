@@ -170,6 +170,12 @@
 			}
 		},
 		{
+			"path": "pages/component/upload/upload",
+			"style": {
+				"navigationBarTitleText": "vp-upload"
+			}
+		},
+		{
 			"path": "pages/component/toast/toast",
 			"style": {
 				"navigationBarTitleText": "vp-toast"

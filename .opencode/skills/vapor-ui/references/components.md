@@ -407,12 +407,13 @@
 
 ## vp-switch
 
-开关：boolean 绑定，轨道文案，四档尺寸，颜色定制。
+开关：boolean 绑定，轨道文案（轨道宽度随文案自适应，取两态更长的那个），四档尺寸，颜色定制。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `v-model` | boolean | `false` | 是否开启 |
-| `disabled` | boolean | `false` | 禁用 |
+| `disabled` | boolean | `false` | 禁用（不调钩子、不派发事件） |
+| `beforeChange` | `(next) => boolean \| Promise<boolean>` | `null` | 变化前钩子，返回 false 取消本次切换 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
 | `offColor` / `onColor` | string | `''` | 关闭 / 开启轨道色 |
 | `thumbColor` | string | `''` | 滑块色 |
@@ -420,6 +421,7 @@
 | `customClass` / `customTrackClass` / `customThumbClass` | string | `''` | 样式类 |
 
 事件：`change(value: boolean)`、`click(value: boolean)`。
+`beforeChange` 返回 false / Promise 解析为 false / 抛错 → 取消本次切换，不派发任何事件；`disabled` 时不执行钩子。
 
 ## vp-image
 
@@ -560,3 +562,32 @@ toast.hide()                                           // 手动关闭（150ms �
 ```
 
 主题变量：`--vp-modal-mask` / `--vp-modal-bg` / `--vp-modal-title-color` / `--vp-modal-text-color` / `--vp-modal-divider-color` / `--vp-modal-cancel-color` / `--vp-modal-confirm-color` / `--vp-modal-button-active-bg` 及对应 `-dark`。
+
+## vp-upload
+
+上传：图片 / 视频 / 任意文件选择 + 自定义服务器上传；不接 uniCloud 服务空间，不含拖拽排序。
+
+```html
+<vp-upload ref="picker" v-model="files" action="https://example.com/upload" :auto-upload="false" />
+```
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `modelValue` | `VpUploadFile[]` | `[]` | v-model 文件列表，外部项按已上传回显 |
+| `action` | string | `''` | 上传接口，留空只选择 |
+| `name` | string | `'file'` | 上传字段名 |
+| `header` / `formData` | object | `{}` | 请求头 / 额外表单字段 |
+| `fileType` | `image \| video \| all \| mix` | `image` | 模板写 `file-type`；分别走 chooseImage / chooseVideo / chooseFile / chooseMedia（mix 仅 App 走 chooseMedia） |
+| `fileExtname` | string \| string[] | `[]` | 后缀白名单，组件层与系统选择器双重过滤 |
+| `limit` / `columns` | number | `9` / `3` | 最大文件数 / 宫格列数 |
+| `mode` | `grid \| list` | `grid` | 宫格 / 列表 |
+| `autoUpload` / `disabled` / `showDelete` | boolean | `true` / `false` / `true` | 自动上传 / 禁用 / 删除按钮 |
+| `title` / `urlKey` | string | `''` / `'url'` | 标题 / 从响应 JSON 取远端地址的字段 |
+| `sourceType` / `sizeType` | string[] | `['album']` / `['original','compressed']` | 选择来源 / 图片质量 |
+| `albumMode` / `camera` | string | `'system'` / `'back'` | 相册模式 / 摄像头 |
+| `timeout` / `maxDuration` | number | `120000` / `10` | 上传超时（ms）/ 视频最长录制秒数 |
+
+事件：`select(files)`、`progress({ file, progress, totalBytesSent, totalBytesExpectedToSend })`、`success(file, data)`、`fail(file, message)`、`finish(files)`、`delete(file)`、`exceed(limit)`、`reject(names)`、`preview(file)`、`change(files)`。
+方法：`choose()`、`upload()`、`abort(key?)`、`remove(key)`、`clear()`、`getFiles()`；插槽 `tips`。
+文件项（外部项可不传 `key`，组件按「地址 + 文件名 + 大小」推导稳定值，重复回显不会误判为换了一批数据）：`key` / `name` / `path` / `url` / `size` / `fileType` / `thumb` / `status`（ready/uploading/success/fail）/ `progress` / `response` / `errorMessage`，类型从 `@/uni_modules/vapor-ui/utils/upload` 导入。
+`abort()` 会把上传中项退回 `ready`，后续到达的 fail 回调不会覆盖该状态；HTTP 非 2xx 按失败处理。系统相册可能返回 `content://` 临时路径，长期使用请上传后使用返回的 `url`。

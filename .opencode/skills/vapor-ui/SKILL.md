@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress/upload/image/badge），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -62,11 +62,12 @@ license: MIT
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
 | `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出 |
 | `vp-radio` / `vp-radio-group` | 单选：单值、按钮形态 |
-| `vp-switch` | 开关：boolean、轨道文案 |
+| `vp-switch` | 开关：boolean、轨道文案（轨道宽度随文案自适应）、`beforeChange` 变化前钩子（可异步，返回 false 取消） |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
+| `vp-upload` | 上传：图片 / 视频 / 任意文件选择（`file-type` 决定系统面板），宫格 / 列表，进度、中断、失败重试 |
 
 完整属性见 `references/components.md`。
 

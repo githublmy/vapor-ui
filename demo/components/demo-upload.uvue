@@ -1,0 +1,332 @@
+<template>
+	<view class="demo-upload">
+		<text class="db-upload-title db-upload-title-dark">图片（宫格 · 手动上传）</text>
+		<text class="db-upload-hint">选择图片后点「开始上传」即可测试。默认指向电脑局域网地址（先运行 node scripts/mock-api.js）；换网络后按服务启动时打印的 IP 更新这里。</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-input v-model="actionUrl" placeholder="上传接口地址，留空则不上传" label="接口" />
+			<vp-upload ref="imagePicker" v-model="imageFiles" title="图片附件" mode="grid" file-type="image"
+				:limit="6" :auto-upload="false" :action="actionUrl" @select="onSelect" @reject="onReject"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@delete="onDelete" @exceed="onExceed" @preview="onPreview" />
+			<view class="db-upload-actions">
+				<vp-button variant="plain" custom-class="db-upload-action" @click="onUploadImages">开始上传</vp-button>
+				<vp-button variant="plain" custom-class="db-upload-action" @click="onAbort">中断上传</vp-button>
+				<vp-button variant="text" custom-class="db-upload-action" @click="onClearImages">清空</vp-button>
+			</view>
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">视频</text>
+		<text class="db-upload-hint">file-type="video" 走 uni.chooseVideo。该 API 一次只能选一个，limit 控制的是累计上限；列表模式显示大小与上传进度</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload v-model="videoFiles" title="视频附件" mode="list" file-type="video" :action="actionUrl"
+				:limit="3" :auto-upload="true" @select="onSelect" @reject="onReject" @delete="onDelete"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@exceed="onExceed" @preview="onPreview" />
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">任意文件列表</text>
+		<text class="db-upload-hint">不限制文件格式；file-type="all" 走系统文件选择器。选中后自动上传到上面的接口地址</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload v-model="docFiles" title="资料附件" mode="list" file-type="all" :action="actionUrl"
+				:limit="5" :auto-upload="true" @select="onSelect" @reject="onReject" @delete="onDelete"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@exceed="onExceed" @preview="onPreview" />
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">图片 + 视频（mix）</text>
+		<text class="db-upload-hint">App 端优先用 chooseMedia 一次混选图片和视频；基座未内置 uni-chooseMedia 模块时自动降级为「选择图片 / 选择视频」。Web / 小程序回退到 chooseFile</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload v-model="mediaFiles" title="媒体附件" mode="list" file-type="mix" :limit="5" :action="actionUrl"
+				:auto-upload="true" @select="onSelect" @reject="onReject" @delete="onDelete"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@exceed="onExceed" @preview="onPreview" />
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">单个文件（limit = 1）</text>
+		<text class="db-upload-hint">limit="1" 只保留一个文件：已有一个时再选会触发 @exceed 并弹 toast，删掉后才能继续选。常见于头像、证件照、单附件场景</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload v-model="singleFiles" title="单个附件" mode="grid" file-type="image" :action="actionUrl"
+				:limit="1" :auto-upload="true" @select="onSelect" @reject="onReject" @delete="onDelete"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@exceed="onExceed" @preview="onPreview" />
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">上传失败与重试</text>
+		<text class="db-upload-hint">指向 mock-api 的 fail=once：同名文件首次上传返回 HTTP 500，点缩略图上的刷新图标「重新上传」即可成功。地址由上面的 uploadHost 派生，换电脑只需改那一处；使用前先运行 node scripts/mock-api.js</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload v-model="failFiles" title="失败演示" mode="grid" file-type="image" :action="failAction"
+				:limit="3" :auto-upload="true" @select="onSelect" @reject="onReject" @delete="onDelete"
+				@progress="onProgress" @success="onSuccess" @fail="onFail" @finish="onFinish"
+				@exceed="onExceed" @preview="onPreview" />
+		</view>
+
+		<text class="db-upload-title db-upload-title-dark">事件记录</text>
+		<view class="db-upload-card db-upload-card-dark db-upload-log">
+			<text class="db-upload-log-line" v-for="(line, index) in logs" :key="index">{{ line }}</text>
+			<text class="db-upload-log-empty" v-if="logs.length == 0">选择文件后这里会显示 select / reject / success / fail 等回调</text>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-upload 演示
+	 * 六种典型用法：图片宫格手动上传、视频、任意文件、图片视频混选、单文件（limit=1）、失败与重试。
+	 * 顶部接口地址对所有示例生效；留空时组件只做选择与状态管理。
+	 */
+	import type { VpUploadFile, VpUploadProgress } from '../../uni_modules/vapor-ui/utils/upload'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+
+	const imagePicker = ref<any>(null)
+
+	/**
+	 * mock-api 地址口径
+	 *
+	 * 填电脑的局域网地址，H5（电脑浏览器）、模拟器、真机直接访问。
+	 *
+	 * 真机上传失败先看服务端有没有 `[IN  ]` 日志：
+	 *   - 有 `[IN ]` 无 `[END ]`：请求到了但 body 卡住（源文件读不出来）
+	 *   - 连 `[IN ]` 都没有：uploadFile 根本没发出，通常是 filePath 打不开
+	 *     （安卓文件选择器返回 content:// 就属于这种，组件已自动落地缓存后再传）
+	 */
+	const uploadHost = '192.168.1.12:3000'
+	const actionUrl = ref<string>('http://' + uploadHost + '/api/upload')
+	const imageFiles = ref<VpUploadFile[]>([])
+	const videoFiles = ref<VpUploadFile[]>([])
+	const docFiles = ref<VpUploadFile[]>([])
+	const mediaFiles = ref<VpUploadFile[]>([])
+	const singleFiles = ref<VpUploadFile[]>([])
+	const failFiles = ref<VpUploadFile[]>([])
+	const logs = ref<string[]>([])
+
+	// 失败演示地址：指向 mock-api 的 fail=once，同名文件首次 500、点重试即成功
+	const failAction = 'http://' + uploadHost + '/api/upload?fail=once'
+
+	function log(text : string) {
+		console.log('[vp-upload] ' + text)
+		// 蒸汽模式下数组原地 unshift/pop 不保证触发视图刷新，整体替换才稳定
+		const next = logs.value.slice()
+		next.unshift(text)
+		// 日志区只放事件行；v-model 的原始值走控制台，避免长 JSON 撑乱面板
+		if (next.length > 24) {
+			next.pop()
+		}
+		logs.value = next
+	}
+
+	/**
+	 * 每个操作事件后打印当前 v-model 的原始值。
+	 *
+	 * 六个示例共用同一组事件回调，回调参数里没有「来自哪个示例」的信息，
+	 * 所以六个模型全量比对；打的就是数组本身（JSON.stringify 的完整字段，
+	 * 不挑选、不简化、不截断），只跳过与上次完全相同的那一个——
+	 * progress 高频回调每次都打六份会把控制台刷爆。
+	 *
+	 * 预置为 '[]'：空列表默认静默，只在「由非空变为空」时才打印一次空数组。
+	 */
+	let lastSnapshots : string[] = ['[]', '[]', '[]', '[]', '[]', '[]']
+
+	function dumpModels() {
+		dumpModel('imageFiles', imageFiles.value, 0)
+		dumpModel('videoFiles', videoFiles.value, 1)
+		dumpModel('docFiles', docFiles.value, 2)
+		dumpModel('mediaFiles', mediaFiles.value, 3)
+		dumpModel('singleFiles', singleFiles.value, 4)
+		dumpModel('failFiles', failFiles.value, 5)
+	}
+
+	function dumpModel(name : string, list : VpUploadFile[], index : number) {
+		const plain : any[] = []
+		for (let i = 0; i < list.length; i++) {
+			const f = list[i]
+			// response 存的是服务端原始响应文本，它本身就是一段 JSON；
+			// 直接放进数组再序列化会被二次转义成 \"{\\\"code\\\":0…}\"，
+			// 满屏反斜线。这里解析回对象再输出，字段一个不少，只是少一层转义。
+			let resp : any = f.response
+			if (f.response != '') {
+				try {
+					const parsed = JSON.parse(f.response)
+					if (parsed != null) {
+						resp = parsed
+					}
+				} catch (e) {
+					// 不是合法 JSON（网关错误页、纯文本响应）就保留原文
+				}
+			}
+			const item = {
+				'key': f.key,
+				'name': f.name,
+				'path': f.path,
+				'url': f.url,
+				'size': f.size,
+				'fileType': f.fileType,
+				'thumb': f.thumb,
+				'status': f.status,
+				'progress': f.progress,
+				'response': resp,
+				'errorMessage': f.errorMessage
+			}
+			plain.push(item)
+		}
+		const raw = JSON.stringify(plain)
+		if (raw == lastSnapshots[index]) {
+			return
+		}
+		lastSnapshots[index] = raw
+		console.log('[vp-upload] ' + name + ' = ' + raw)
+	}
+
+	function onSelect(files : VpUploadFile[]) {
+		log('select：新增 ' + files.length + ' 个文件')
+		// 逐项字段不在这里拼，dumpModels 会打出组件交给 v-model 的原始数组
+		dumpModels()
+	}
+
+	function onReject(names : string[]) {
+		log('reject：' + names.join('、'))
+		dumpModels()
+	}
+
+	function onProgress(result : VpUploadProgress) {
+		log('progress：' + result.file.name + ' ' + result.progress + '%')
+		dumpModels()
+	}
+
+	function onSuccess(file : VpUploadFile, data : string) {
+		log('success：' + file.name + ' → ' + data)
+		dumpModels()
+	}
+
+	function onFail(file : VpUploadFile, message : string) {
+		log('fail：' + file.name + ' ' + message)
+		dumpModels()
+	}
+
+	function onFinish() {
+		log('finish：全部上传任务结束')
+		dumpModels()
+	}
+
+	function onDelete(file : VpUploadFile) {
+		log('delete：' + file.name)
+		dumpModels()
+	}
+
+	function onExceed(limit : number) {
+		log('exceed：最多 ' + limit + ' 个文件')
+		toast.warning('最多选择 ' + limit + ' 个文件')
+		dumpModels()
+	}
+
+	function onPreview(file : VpUploadFile) {
+		log('preview：' + file.name + '（由页面自行打开）')
+		dumpModels()
+	}
+
+	function onUploadImages() {
+		if (actionUrl.value == '') {
+			log('未配置上传接口地址，组件只做选择')
+			dumpModels()
+			return
+		}
+		imagePicker.value?.upload()
+		dumpModels()
+	}
+
+	function onAbort() {
+		imagePicker.value?.abort()
+		log('abort：已中断上传中的任务')
+		dumpModels()
+	}
+
+	function onClearImages() {
+		imagePicker.value?.clear()
+		log('clear：列表已清空')
+		dumpModels()
+	}
+</script>
+
+<style lang="scss">
+	.demo-upload {
+		flex-direction: column;
+		width: 100%;
+		padding-left: 12px;
+		padding-right: 12px;
+	}
+
+	.db-upload-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-upload-hint {
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-upload-card {
+		flex-direction: column;
+		width: 100%;
+		padding: 12px;
+		border-radius: 8px;
+		background-color: #ffffff;
+	}
+
+	.db-upload-actions {
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: 12px;
+	}
+
+	.db-upload-action {
+		margin-right: 8px;
+	}
+
+	.db-upload-log {
+		min-height: 60px;
+	}
+
+	.db-upload-log-line {
+		width: 100%;
+		font-size: 12px;
+		line-height: 20px;
+		color: #606266;
+	}
+
+	.db-upload-log-empty {
+		width: 100%;
+		font-size: 12px;
+		line-height: 20px;
+		color: #c0c4cc;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-upload-title-dark {
+			color: #f1f5f9;
+		}
+
+		.db-upload-hint,
+		.db-upload-log-line {
+			color: #94a3b8;
+		}
+
+		.db-upload-card-dark {
+			background-color: #161b22;
+		}
+	}
+</style>

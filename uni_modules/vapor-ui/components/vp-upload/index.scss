@@ -1,0 +1,352 @@
+/**
+ * vp-upload 样式
+ * 蒸汽模式约束：只用 class 选择器；横排容器显式 flex-direction: row；
+ * 文字样式不继承，每个 text 节点自带字号与颜色；不使用 gap / calc / 伪类。
+ *
+ * 间距统一取 4 / 8 / 12 / 16 令牌，宫格列宽由 columns 换算成百分比内联样式，
+ * 单元格自身 padding 用 border-box，避免 calc。
+ *
+ * 对外可覆盖的 CSS 变量：
+ *   --vp-upload-text / --vp-upload-text-secondary / --vp-upload-border
+ *   --vp-upload-fill / --vp-upload-add / --vp-upload-progress / --vp-upload-mask
+ */
+@import '../../theme.scss';
+
+.vp-upload {
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-upload__header {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: 8px;
+}
+
+.vp-upload__title {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+	color: var(--vp-upload-text, #{$vp-text-primary});
+}
+
+.vp-upload__count {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-upload-text-secondary, #{$vp-text-secondary});
+}
+
+.vp-upload__grid {
+	flex-direction: row;
+	flex-wrap: wrap;
+	width: 100%;
+}
+
+/* padding 放在 cell，box-sizing 让百分比宽度包含内边距 */
+.vp-upload__cell {
+	position: relative;
+	height: 92px;
+	padding-right: 8px;
+	padding-bottom: 8px;
+	box-sizing: border-box;
+}
+
+.vp-upload__frame {
+	position: relative;
+	width: 100%;
+	height: 84px;
+}
+
+.vp-upload__thumb {
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	background-color: var(--vp-upload-fill, #{$vp-fill});
+}
+
+.vp-upload__filethumb {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-upload-border, #{$vp-border-lighter});
+	border-radius: 4px;
+	background-color: var(--vp-upload-fill, #{$vp-fill-light});
+}
+
+.vp-upload__del {
+	position: absolute;
+	/* 负偏移会被原生容器裁切，贴边 0 偏移才能既在右上角又完整显示 */
+	top: 0;
+	right: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 9px;
+	background-color: var(--vp-upload-danger, #{$vp-color-danger});
+}
+
+.vp-upload__mask {
+	position: absolute;
+	top: 0;
+	left: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: 4px;
+	background-color: var(--vp-upload-mask, rgba(0, 0, 0, 0.5));
+}
+
+.vp-upload__mask-text {
+	font-size: 14px;
+	line-height: 20px;
+	color: #ffffff;
+}
+
+.vp-upload__retry {
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-upload__retry-text {
+	margin-top: 2px;
+	font-size: 11px;
+	line-height: 16px;
+	text-align: center;
+	color: #ffffff;
+}
+
+.vp-upload__progress {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 3px;
+	background-color: var(--vp-upload-track, #{$vp-fill});
+}
+
+.vp-upload__progress-fill {
+	height: 100%;
+	background-color: var(--vp-upload-progress, #{$vp-color-primary});
+	transition-property: width;
+	transition-duration: 160ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-upload__add {
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 84px;
+	margin-bottom: 8px;
+	/* 与文件格 gutter 对齐用 padding；四边对称，否则 flex 居中会随 padding 偏移 */
+	padding-top: 8px;
+	padding-right: 8px;
+	padding-bottom: 8px;
+	padding-left: 8px;
+	box-sizing: border-box;
+	border-width: 1px;
+	border-style: dashed;
+	border-color: var(--vp-upload-border, #{$vp-border});
+	border-radius: 4px;
+	background-color: var(--vp-upload-add, #{$vp-fill-light});
+}
+
+.vp-upload__add--hover {
+	background-color: var(--vp-upload-add-hover, #{$vp-color-primary-light});
+}
+
+.vp-upload__add-text {
+	margin-top: 4px;
+	font-size: 11px;
+	line-height: 16px;
+	text-align: center;
+	color: var(--vp-upload-text-secondary, #{$vp-text-secondary});
+}
+
+.vp-upload__list {
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-upload__row {
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-upload-border-lighter, #{$vp-border-lighter});
+}
+
+.vp-upload__row-thumb {
+	flex-shrink: 0;
+	width: 52px;
+	height: 52px;
+	border-radius: 4px;
+	background-color: var(--vp-upload-fill, #{$vp-fill});
+}
+
+.vp-upload__row-filethumb {
+	flex-shrink: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-upload-border, #{$vp-border-lighter});
+	border-radius: 4px;
+	background-color: var(--vp-upload-fill, #{$vp-fill-light});
+}
+
+.vp-upload__info {
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	margin-left: 12px;
+	margin-right: 12px;
+}
+
+.vp-upload__name {
+	width: 100%;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--vp-upload-text, #{$vp-text-primary});
+}
+
+.vp-upload__meta {
+	width: 100%;
+	margin-top: 2px;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-upload-text-secondary, #{$vp-text-secondary});
+}
+
+.vp-upload__row-progress {
+	width: 100%;
+	height: 3px;
+	margin-top: 4px;
+	border-radius: 2px;
+	background-color: var(--vp-upload-track, #{$vp-fill});
+}
+
+.vp-upload__row-fill {
+	height: 100%;
+	border-radius: 2px;
+	background-color: var(--vp-upload-progress, #{$vp-color-primary});
+}
+
+.vp-upload__remove {
+	flex-shrink: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 9px;
+	background-color: var(--vp-upload-danger, #{$vp-color-danger});
+}
+
+.vp-upload__addrow {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 40px;
+	margin-top: 8px;
+	border-width: 1px;
+	border-style: dashed;
+	border-color: var(--vp-upload-border, #{$vp-border});
+	border-radius: 4px;
+	background-color: var(--vp-upload-add, #{$vp-fill-light});
+}
+
+.vp-upload__addrow--hover {
+	background-color: var(--vp-upload-add-hover, #{$vp-color-primary-light});
+}
+
+/* iconfont 字形在 text 盒子里 bearing 不对称，直接跟文字并排会让整组视觉偏心；
+   给图标定宽并让字形在盒内居中，再把间距放到图标一侧，整组由父级 justify-content 严格居中 */
+.vp-upload__addrow-icon {
+	flex-shrink: 0;
+	width: 20px;
+	height: 18px;
+	line-height: 18px;
+	text-align: center;
+	margin-right: 2px;
+}
+
+.vp-upload__addrow-text {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-upload-text-secondary, #{$vp-text-secondary});
+}
+
+.vp-upload--disabled {
+	opacity: 0.6;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-upload__title,
+	.vp-upload__name {
+		color: var(--vp-upload-text-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-upload__count,
+	.vp-upload__meta,
+	.vp-upload__add-text,
+	.vp-upload__addrow-text {
+		color: var(--vp-upload-text-secondary-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-upload__filethumb,
+	.vp-upload__row-filethumb {
+		border-color: var(--vp-upload-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-upload__add,
+	.vp-upload__addrow {
+		border-color: var(--vp-upload-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-upload-add-dark, #{$vp-fill-dark});
+	}
+
+	.vp-upload__add--hover,
+	.vp-upload__addrow--hover {
+		background-color: var(--vp-upload-add-hover-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-upload__thumb,
+	.vp-upload__row-thumb,
+	.vp-upload__filethumb,
+	.vp-upload__row-filethumb {
+		background-color: var(--vp-upload-fill-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-upload__row-dark {
+		border-bottom-color: var(--vp-upload-border-lighter-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-upload__progress,
+	.vp-upload__row-progress {
+		background-color: var(--vp-upload-track-dark, #{$vp-fill-dark});
+	}
+
+	.vp-upload__progress-fill,
+	.vp-upload__row-fill {
+		background-color: var(--vp-upload-progress-dark, #{$vp-color-primary-dark});
+	}
+}

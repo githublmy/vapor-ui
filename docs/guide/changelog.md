@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.13.0 (2026-12-13)
+
+- **新增**：`vp-upload` 上传组件——图片 / 视频 / 任意文件选择，宫格与列表两种视图，支持进度、中断、失败重试、删除与预览；不接入 uniCloud 服务空间，不含拖拽排序。
+- **选择**：按 `file-type` 分别调用 `chooseImage` / `chooseVideo` / `chooseFile` / `chooseMedia`；后缀过滤、去重与数量截断在组件层完成，各端行为一致。
+- **上传**：走 `uni.uploadFile` 自定义接口，HTTP 非 2xx 判失败，`abort()` 后状态退回 `ready`，`url-key` 解析响应中的远端地址。
+- **属性命名**：选择类型的属性为 `file-type`（原名 `file-mediatype`），取值 `image` / `video` / `all` / `mix` 不变；注意它与文件项自身的 `fileType`（`image` / `video` / `audio` / `file`）不是一回事。
+- **回显稳定性**：外部传入的文件项不带 `key` 时，组件按「地址 + 文件名 + 大小」推导稳定 key，单向绑定（只传 `:model-value`）重新渲染不会被判成「换了列表」而中断正在上传的任务。
+- **新增**：`vp-switch` 变化前钩子 `beforeChange`——参数为将要切换到的值，返回 `false` 取消本次切换，可返回 `Promise<boolean>` 等待异步确认（如先弹确认框）；取消不派发任何事件，`disabled` 时不执行钩子。
+- **修复**：`vp-switch` 禁用态的自定义颜色不再盖掉置灰——`disabled` 时不再写内联底色，`onColor` / `offColor` / `thumbColor` 让位于 `--vp-switch-*-disabled-*` 变量。
+- **修复**：`vp-switch` 轨道文案被裁——轨道宽度随文案自适应，取 `onText` / `offText` 中更长者，多字中文与英文不再截断。
+
 ## 1.12.0 (2026-12-12)
 
 - **新增**：`vp-read-more` 展开更多——文本超过 `lines` 行自动折叠省略并显示「展开更多」，展开后可收起，短文本自动隐藏按钮。
