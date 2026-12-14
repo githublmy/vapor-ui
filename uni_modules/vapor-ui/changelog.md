@@ -1,3 +1,6 @@
+## 1.13.1 (2026-12-14)
+- 修复 `vp-modal` 反复开关后整页点不动（App 端）：显隐严格等于 `modelValue`，关闭改为 `display: none` 隐藏，不再依赖入场 / 退场动画、定时器或节点卸载。
+- 修复同一帧连点两次会派发两次 `confirm`。
 ## 1.13.0 (2026-12-13)
 - 新增 `vp-switch` 的 `beforeChange` 变化前钩子：在状态提交前调用，参数为将要切换到的值；返回 `false` 取消本次切换，返回 `Promise<boolean>` 可等待异步确认，其余返回值（含 `undefined`）一律放行。取消时不派发任何事件，`disabled` 时钩子不执行。
 - 修复 `vp-switch` 禁用态自定义颜色不置灰：`disabled` 时不再注入内联底色，`onColor` / `offColor` / `thumbColor` 让位于 `--vp-switch-*-disabled-*` 置灰规则；禁用态要改色请覆盖对应 CSS 变量。

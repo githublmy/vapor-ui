@@ -19,30 +19,26 @@
 	justify-content: center;
 }
 
-/* 入场动画：基础样式即起始态（透明 / 略小），@keyframes 用 forwards 停在最终态。
- * 不能用 animation-fill-mode: both / backwards，App 不支持，会导致整条动画失效；
- * 基础态与 from 帧保持一致，就不会先画最终态再回跳（跳动 / 闪烁）。 */
-@keyframes vp-modal-mask-in {
-	from {
-		opacity: 0;
-	}
-
-	to {
-		opacity: 1;
-	}
+/* 关闭态：把整个弹层从渲染层摘掉，不参与布局、也不参与触摸命中。
+ *
+ * 这里用 display: none，而不是 v-if 卸载 —— App 端反复创建 / 销毁 position: fixed 全屏节点后，
+ * 会留下仍在参与触摸命中的原生层（本项目表现为「打开 → 取消」4~5 次后整页点不动；H5 因 DOM
+ * 卸载彻底，不复现）。display: none 由渲染层直接跳过该节点，不依赖「销毁是否彻底」这条路。
+ * 注意：本规则必须写在上面 .vp-modal 之后 —— 同特异性，靠声明顺序覆盖 display: flex。 */
+.vp-modal--hidden {
+	display: none;
 }
 
-@keyframes vp-modal-panel-in {
-	from {
-		opacity: 0;
-		transform: scale(0.9);
-	}
-
-	to {
-		opacity: 1;
-		transform: scale(1);
-	}
-}
+/* 不要给遮罩 / 面板加入场动画（opacity / scale 从低到高那类）。
+ *
+ * 基础态就是最终可见态：节点常驻，显隐由 .vp-modal--hidden 切 display。
+ * 一旦挂上 @keyframes 入场动画，App 端的时序是「先按基础态绘制一帧 → 动画启动 → 从 from 帧
+ * （透明 / 缩小）重新播到终态」，于是每次打开都先完整可见、再闪回透明、再淡入 ——
+ * 用户看到的就是「弹了一次、闪一下、又弹出来」，很容易被当成弹了两次框。
+ * 而 from 帧的 opacity: 0 本身又是「节点在、但看不见、却仍参与触摸命中」的中间态来源。
+ *
+ * 结论：显隐不交给动画与定时器。要动画就接受这类中间态，要可靠就别加 —— 这里选可靠。
+ * （animation-fill-mode 的 both / backwards 在 App 也不支持，会让整条动画静默失效。） */
 
 .vp-modal__mask {
 	position: absolute;
@@ -51,8 +47,6 @@
 	bottom: 0;
 	left: 0;
 	background-color: var(--vp-modal-mask, rgba(0, 0, 0, 0.5));
-	opacity: 0;
-	animation: vp-modal-mask-in 150ms ease-out forwards;
 }
 
 /* 面板固定 300px：App 端 max-width 只支持 px，避免小屏再算百分比 */
@@ -64,51 +58,11 @@
 	border-radius: 12px;
 	overflow: hidden;
 	box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.12);
-	opacity: 0;
-	transform: scale(0.9);
-	animation: vp-modal-panel-in 150ms ease-out forwards;
 }
 
-/* 退场：脚本在关闭时挂上 --leave 类，反向动画播完后才卸载节点 */
-@keyframes vp-modal-mask-out {
-	from {
-		opacity: 1;
-	}
-
-	to {
-		opacity: 0;
-	}
-}
-
-@keyframes vp-modal-panel-out {
-	from {
-		opacity: 1;
-		transform: scale(1);
-	}
-
-	to {
-		opacity: 0;
-		transform: scale(0.9);
-	}
-}
-
-.vp-modal__mask--leave {
-	animation: vp-modal-mask-out 150ms ease-in forwards;
-}
-
-.vp-modal__panel--leave {
-	animation: vp-modal-panel-out 150ms ease-in forwards;
-}
-
-/* 兜底：动画未生效时由脚本在 260ms 后补上，强制停在最终态；动画正常时值相同，无视觉变化 */
-.vp-modal__mask--shown {
-	opacity: 1;
-}
-
-.vp-modal__panel--shown {
-	opacity: 1;
-	transform: scale(1);
-}
+/* 不提供退场动画：关闭即卸载节点。原实现靠 --leave 反向动画 + 180ms 定时器才卸载，
+ * 定时器一旦丢失，节点会停在 opacity: 0 却仍是全屏 fixed 触摸层（整页点不动）。
+ * 少一段 150ms 淡出，换「关掉就真的不存在」。 */
 
 .vp-modal__header {
 	display: flex;
