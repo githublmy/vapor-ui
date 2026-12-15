@@ -1,5 +1,5 @@
 /**
- * 把 .opencode/skills/vapor-ui 打包成 docs/public/skills/vapor-ui.zip
+ * 把 .trae/skills/vapor-ui 打包成 docs/public/skills/vapor-ui.zip
  *
  * 不依赖第三方库，用 Node 内置 zlib 手写 ZIP，保证 Windows / Linux / macOS 行为一致。
  * 用法：node tools/pack-skill.mjs
@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const sourceDir = join(root, '.opencode', 'skills', 'vapor-ui')
+const sourceDir = join(root, '.trae', 'skills', 'vapor-ui')
 const outputFile = join(root, 'docs', 'public', 'skills', 'vapor-ui.zip')
 const zipRoot = 'vapor-ui'
 

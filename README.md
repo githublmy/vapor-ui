@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 27 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 28 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -36,6 +36,7 @@
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
+| `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部（仅 App / Web） |
 
 完整 API、主题变量与样式约定见 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 
@@ -74,7 +75,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 27 个组件 + checkbox-group / radio-group
+    ├── components/          # 28 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档

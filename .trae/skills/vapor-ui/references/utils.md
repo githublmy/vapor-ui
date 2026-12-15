@@ -1,0 +1,155 @@
+# 工具方法
+
+从 `@/uni_modules/vapor-ui/utils` 导入：
+
+```ts
+import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+```
+
+`@` 指向项目根目录，也可用相对路径。
+
+## createDate
+
+链式日期工具，不传参数取当前时间。
+
+```ts
+createDate(input?: number | string | Date | null): DateTime
+```
+
+入参：毫秒时间戳、10 位秒级时间戳、日期字符串（`YYYY-MM-DD` / `YYYY/MM/DD`，可带 `HH:mm[:ss[.SSS]]`，日期与时间用空格或 `T`）、`Date`。纯数字字符串少于 10 位视为非法。未传取当前时间，显式 `null` 非法。
+
+格式化：
+
+```ts
+createDate().format('YYYY-MM-DD HH:mm:ss')
+```
+
+| token | 含义 | 示例 |
+| --- | --- | --- |
+| `YYYY` / `YY` | 四位 / 两位年 | `2026` / `26` |
+| `MM` / `M` | 两位 / 一位月 | `01` / `1` |
+| `DD` / `D` | 两位 / 一位日 | `02` / `2` |
+| `HH` / `H` | 两位 / 一位时（24h） | `03` / `3` |
+| `mm` / `m` | 两位 / 一位分 | `04` / `4` |
+| `ss` / `s` | 两位 / 一位秒 | `05` / `5` |
+| `SSS` | 三位毫秒 | `006` |
+
+方法：
+
+| 方法 | 说明 |
+| --- | --- |
+| `startOf(unit)` / `endOf(unit)` | `day` / `month` / `year` 边界 |
+| `startOfDay()` / `endOfDay()` | 当天 `00:00:00.000` / `23:59:59.999` |
+| `startOfMonth()` / `endOfMonth()` | 当月首 / 末日 |
+| `startOfYear()` / `endOfYear()` | 当年首 / 末日 |
+| `daysInMonth()` | 当月天数 |
+| `isLeapYear()` | 是否闰年 |
+| `add(amount, unit)` / `subtract(amount, unit)` | 单位 `year/month/day/hour/minute/second`，数量可为负 |
+| `toDate()` | 新 `Date`，非法返回 `null` |
+| `valueOf()` / `timestamp()` | 毫秒时间戳，非法返回 `NaN` |
+| `isValid()` | 是否合法 |
+
+所有方法返回新实例，不修改原对象。非法时间不抛异常：`format()` 返回 `''`，`daysInMonth()` 返回 `0`，`isLeapYear()` 返回 `false`。年月加减会按目标月份天数收敛（1 月 31 日 + 1 月 = 2 月最后一天）。
+
+## debounce
+
+```ts
+debounce(fn, wait = 300, options?: { leading?: boolean; trailing?: boolean })
+```
+
+连续调用停止 `wait` 毫秒后执行一次。默认 `leading: false`、`trailing: true`。
+
+```ts
+const search = debounce((kw: string) => { /* ... */ }, 300)
+search('vapor')
+search.cancel()   // 取消等待
+search.flush()    // 立即执行等待中的调用
+search.pending()  // 是否有等待中的调用
+```
+
+## throttle
+
+```ts
+throttle(fn, wait = 300, options?: { leading?: boolean; trailing?: boolean })
+```
+
+`wait` 毫秒内最多执行一次。默认 `leading: true`、`trailing: true`。同样返回 `cancel()` / `flush()` / `pending()`。
+
+```ts
+const onScroll = throttle((e: any) => { /* ... */ }, 100)
+```
+
+两者都保留原函数 `this` 与参数，调用返回原函数最近一次执行结果。
+
+## createId
+
+```ts
+createId(prefix = '', length = 16, idCase: 'lower' | 'upper' = 'lower')
+```
+
+由「随机串 + 自增序号」组成，同一毫秒连续生成也不重复。
+
+```ts
+createId()                       // 16 位小写
+createId('user-', 12)            // user-xxxxxxxxxxxx
+createId('user-', 12, 'upper')   // user-XXXXXXXXXXXX
+```
+
+`length` 为 1–128，不含前缀。≤4 位时退化为自增序号（4 位约 168 万次、3 位约 4.7 万次、2 位约 1296 次、1 位约 36 次后回绕）。基于 `Math.random`，非加密安全，仅适合列表 key、临时节点 id。
+
+## createPersistedState（Pinia 持久化）
+
+Pinia 插件，基于 `uni.getStorageSync` / `uni.setStorageSync` 保存 store 状态。组件库不内置 Pinia，项目需自行安装。
+
+```ts
+// main.ts
+import { createPinia } from 'pinia'
+import { createPersistedState } from '@/uni_modules/vapor-ui/utils'
+
+const pinia = createPinia()
+pinia.use(createPersistedState({ prefix: 'pinia', debounce: 0 }))
+```
+
+```ts
+// store
+defineStore('user', () => {
+	const token = ref('')
+	const temp = ref('')
+	return { token, temp }
+}, {
+	persist: {
+		paths: ['token'],   // 只持久化 token；不传则整个 state
+		prefix: 'myapp',    // key: myapp_user
+		key: 'my_user',     // 指定后忽略 prefix 与 store id
+		debounce: 200       // 写入防抖，0 为立即写入
+	}
+})
+```
+
+未声明 `persist` 的 store 不处理；只持久化 `ref` state，computed / methods 不会写入；数据走 JSON，`Date` 等值不能原样恢复。key 优先级：`persist.key` > `persist.prefix` > 全局 `prefix`，默认 `${prefix}_${store.$id}`。
+
+## toast 全局轻提示
+
+```ts
+import { toast, showToast, hideToast } from '@/uni_modules/vapor-ui/utils'
+
+toast.show('已保存')
+toast.show({ message: '库存不足', type: 'warning', position: 'top' })
+showToast({ message: '已加入收藏', icon: 'heart', iconSize: 24 })
+hideToast()
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `message` | `string` | — | 提示文字 |
+| `type` | `'none' \| 'success' \| 'error' \| 'warning' \| 'info'` | `'none'` | 决定图标与背景主题色；`none` 为深色半透明底 + 白字 |
+| `position` | `'top' \| 'center' \| 'bottom'` | `'center'` | 距页面边缘 12% |
+| `duration` | `number` | `1500` | 毫秒，`≤0` 不自动关闭 |
+| `icon` | `string` | `''` | `vp-icon` 的 `name`，优先级高于 `type` 默认图标；名称不存在时不显示图标 |
+| `iconSize` | `number \| string` | `16` | 图标尺寸，规则同 `vp-icon` 的 `size` |
+
+要点：
+
+- 状态是模块级 `ref` 单例，任何 `.ts`（含请求封装）都能直接调用，不需要组件实例；但页面必须放置 `<vp-toast />` 才会渲染。
+- 同一时刻只保留一条，重复调用会覆盖并重新计时。
+- 导入路径统一用 `@/uni_modules/vapor-ui/utils`，避免出现多份模块实例导致单例分裂。

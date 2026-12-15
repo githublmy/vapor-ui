@@ -18,7 +18,7 @@ on:
       - 'tools/build-demo.mjs'
       - 'tools/demo-integrity.mjs'
       - 'tools/pack-skill.mjs'
-      - '.opencode/skills/**'
+      - '.trae/skills/**'
       - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
 

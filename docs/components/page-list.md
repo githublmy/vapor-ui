@@ -51,9 +51,76 @@ async function requestPage(page: number, size: number) {
 
 请求 reject 或同步抛错都会进入失败态：
 
-- 列表为空（首屏失败）时，空态区显示 `errorText` 重试按钮；
+- 列表为空（首屏失败）时，空态区显示失败图标 + `errorText`，点击整块区域重试；
 - 列表非空时，底部状态条显示重试按钮；
 - 重试会重新请求**失败的那一页**：下拉刷新失败重试第 1 页并覆盖列表，加载更多失败重试对应页并追加。
+
+空态（`empty`）与首屏失败共用同一块区域：撑满列表视口、内容居中，默认渲染图标（空态 `file-text`、失败 `warning-circle`，size 44）+ 文案。传 `empty` 插槽只替换空态内容，首屏失败仍用 `errorText`。
+
+## 常见用法
+
+**切换数据维度（如顶部 tab）**：组件不会监听 `request` 变化，切换后调 `reset()` 清空列表并重新请求第 1 页。
+
+```html
+<vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
+<vp-page-list ref="listRef" :request="requestByType">
+	<template #default="{ list }">
+		<list-item v-for="item in list" :key="item.id">
+			<text>{{ item.title }}</text>
+		</list-item>
+	</template>
+</vp-page-list>
+```
+
+```ts
+const listRef = ref<any>(null)
+
+function requestByType(page : number, size : number) {
+	// 读当前 activeTab 对应的数据维度
+	return api.getList({ page, size, type: activeTab.value })
+}
+
+function onTabChange() : void {
+	listRef.value?.reset()
+}
+```
+
+**自定义插槽**：`refresher` 作用域给出 `text` / `refreshing` / `distance`，`empty` 与 `back-top` 无作用域。
+
+```html
+<vp-page-list :request="requestPage" :refresher-threshold="72" :back-top-show-distance="120">
+	<template #default="{ list }">
+		<list-item v-for="item in list" :key="item.id"><text>{{ item.title }}</text></list-item>
+	</template>
+	<template #refresher="{ text, refreshing, distance }">
+		<view class="my-refresher">
+			<vp-icon :name="refreshing ? 'sync' : 'reload'" :size="16" type="primary" />
+			<text>{{ text }}（{{ distance }}px）</text>
+		</view>
+	</template>
+	<template #empty>
+		<vp-icon name="frown" :size="28" type="info" />
+		<text>还没有任何记录</text>
+	</template>
+	<template #back-top>
+		<vp-icon name="totop" :size="20" />
+	</template>
+</vp-page-list>
+```
+
+> 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
+
+**手动触发首次加载**：`auto-load="false"` 时组件挂载后不请求，由业务在合适时机调 `reset()`（或 `loadMore()`）拉起第 1 页。
+
+```html
+<vp-page-list :auto-load="false" :page-size="10" :request="requestPage">…</vp-page-list>
+```
+
+```ts
+function loadFirstPage() : void {
+	listRef.value?.reset()
+}
+```
 
 ## 属性
 
@@ -77,7 +144,7 @@ async function requestPage(page: number, size: number) {
 | `refresherPullingText` | `string` | `'下拉刷新'` | 下拉未达阈值文案 |
 | `refresherReleaseText` | `string` | `'松手立即刷新'` | 超过阈值文案 |
 | `refresherRefreshingText` | `string` | `'正在刷新…'` | 刷新中文案 |
-| `emptyHeight` | `number` | `320` | 空态区域高度（px），保证内容不足一屏时仍可下拉刷新 |
+| `emptyHeight` | `number` | `320` | 空态高度兜底值（px）。正常按列表视口实测高度撑满，测量失败时才用它 |
 | `customClass` | `string` | `''` | 根节点样式类 |
 | `customListClass` | `string` | `''` | `list-view` 样式类 |
 | `customStatusClass` | `string` | `''` | 加载状态条样式类 |
@@ -90,11 +157,11 @@ async function requestPage(page: number, size: number) {
 
 | 事件 | 说明 | 参数 |
 | --- | --- | --- |
-| `refresherrefresh` | 触发下拉刷新（请求发出前） | - |
-| `loadmore` | 开始加载更多（含失败重试第 2 页及以后） | 即将请求的页码 |
-| `success` | 一次请求成功 | `{ page, list, hasMore }` |
+| `refresher-refresh` | 触发下拉刷新（请求发出前） | - |
+| `load-more` | 开始加载更多（含失败重试第 2 页及以后） | 即将请求的页码 |
+| `success` | 一次请求成功 | `{ page, list, hasMore, total }`（`total` 为 -1 表示请求未提供） |
 | `error` | 一次请求失败 | `{ page, error }` |
-| `totop` | 点击回到顶部 | - |
+| `to-top` | 点击回到顶部 | - |
 
 ## 插槽
 
@@ -103,7 +170,7 @@ async function requestPage(page: number, size: number) {
 | `default` | 列表内容，自行编写 `list-item` + `v-for` | `{ list }` |
 | `empty` | 空态内容（首屏加载中与失败时不使用） | - |
 | `refresher` | 自定义刷新区 | `{ text, refreshing, distance }` |
-| `backtop` | 自定义回到顶部按钮内容 | - |
+| `back-top` | 自定义回到顶部按钮内容 | - |
 
 ## 组件方法
 
@@ -116,7 +183,7 @@ async function requestPage(page: number, size: number) {
 | `retry()` | 失败后重试失败的那一页 |
 | `reset()` | 清空列表并重新加载第一页 |
 | `scrollToTop()` | 滚动回顶部 |
-| `getList()` / `getPageNo()` / `getTotal()` / `getStatus()` / `isRefreshing()` | 读取当前列表、页码、总数（未提供时为 0）、状态（`more` / `loading` / `noMore` / `error`）、是否刷新中 |
+| `getList()` / `getPageNo()` / `getTotal()` / `getStatus()` / `isRefreshing()` | 读取当前列表、页码、总数（未提供时为 0）、状态（`idle` / `more` / `loading` / `noMore` / `error`）、是否刷新中 |
 
 ## 主题变量
 
@@ -126,9 +193,9 @@ async function requestPage(page: number, size: number) {
 | `--vp-page-list-retry-color` / `--vp-page-list-retry-bg` / `--vp-page-list-retry-border` | 重试按钮文字 / 底色 / 描边 |
 | `--vp-page-list-empty-color` | 空态文字色 |
 | `--vp-page-list-refresher-color` | 刷新区文字色 |
-| `--vp-page-list-backtop-bg` | 回到顶部按钮底色 |
+| `--vp-page-list-back-top-bg` | 回到顶部按钮底色，默认 `rgba(0,0,0,0.5)`，图标固定白色（深浅色一致） |
 
-深色模式对应变量加 `-dark` 后缀。
+深色模式对应变量加 `-dark` 后缀（`--vp-page-list-back-top-bg` 除外，深浅色共用）。
 
 ## 说明
 

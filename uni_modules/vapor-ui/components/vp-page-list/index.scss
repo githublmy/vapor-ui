@@ -57,11 +57,19 @@
 }
 
 /*
- * 空态 / 首屏加载：高度由内联样式给出（emptyHeight）。
- * 内容不足一屏时也能撑出可滚动区域，否则下拉刷新无法触发。
+ * 空态 / 首屏加载：宽高都撑满（高度由内联样式给出，与列表视口一致）。
+ * 内容居中，纵向排布；使用方自定义 empty 插槽时同样在这个容器里居中。
  */
 .vp-page-list__empty {
-	flex-direction: row;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 默认空态 / 首屏失败：图标在上、文案在下 */
+.vp-page-list__empty-body {
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 }
@@ -69,6 +77,10 @@
 .vp-page-list__empty-text {
 	font-size: 13px;
 	color: var(--vp-page-list-empty-color, #{$vp-text-secondary});
+}
+
+.vp-page-list__empty-label {
+	margin-top: 10px;
 }
 
 /* 自定义刷新区：宽高由内联样式给出，需与 refresher-threshold 一致 */
@@ -84,8 +96,8 @@
 	color: var(--vp-page-list-refresher-color, #{$vp-text-secondary});
 }
 
-/* 回到顶部按钮：浮在列表右下角 */
-.vp-page-list__backtop {
+/* 回到顶部按钮：浮在列表右下角，半透明黑底白图标，深浅色模式下都不需要改 */
+.vp-page-list__back-top {
 	position: absolute;
 	right: 16px;
 	bottom: 24px;
@@ -94,7 +106,7 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 22px;
-	background-color: var(--vp-page-list-backtop-bg, #{$vp-bg});
+	background-color: var(--vp-page-list-back-top-bg, rgba(0, 0, 0, 0.5));
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 	z-index: 10;
 }
@@ -120,9 +132,5 @@
 
 	.vp-page-list__refresher-text {
 		color: var(--vp-page-list-refresher-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-page-list__backtop {
-		background-color: var(--vp-page-list-backtop-bg-dark, #{$vp-fill-dark});
 	}
 }

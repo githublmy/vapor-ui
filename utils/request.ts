@@ -34,7 +34,7 @@ export type ApiPromise<T = any> = Promise<T> & {
 };
 
 /** 默认接口地址：电脑的局域网 IP，手机 / 模拟器 / 浏览器都能直接访问；换网络后改这里或页面上切 */
-const DEFAULT_HOST = 'http://192.168.1.10:3000';
+const DEFAULT_HOST = 'http://192.168.1.12:3000';
 const TOKEN_KEY = 'vapor_demo_token';
 
 /** 业务实例：所有请求都经过下面的全局拦截器 */

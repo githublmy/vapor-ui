@@ -11,7 +11,13 @@
 
 <style lang="scss">
 	.demo-page-host {
-		flex: 1;
 		background-color: #f5f6f8;
+	}
+
+	/* 深色模式：页面底色跟随深色档，避免浅灰底与深色演示块割裂 */
+	@media (prefers-color-scheme: dark) {
+		.demo-page-host {
+			background-color: #0f1216;
+		}
 	}
 </style>

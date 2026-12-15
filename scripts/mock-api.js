@@ -28,6 +28,18 @@ const USERS = [
 	{ id: 3, name: 'demo', role: 'user' }
 ]
 
+/** 分页演示：总条数与标题池 */
+const PAGE_TITLES = ['需求评审', '接口联调', '缺陷修复', '版本发布', '数据核对', '方案讨论', '代码评审', '用户反馈']
+/** 按 type 维度给出不同总量：供 tab 切换分页、空态演示使用 */
+const PAGE_TYPES = [
+	{ key: 'all', name: '全部', total: 68 },
+	{ key: 'todo', name: '待处理', total: 24 },
+	{ key: 'done', name: '已完成', total: 9 },
+	{ key: 'empty', name: '空数据', total: 0 }
+]
+/** fail=once 只让第 3 页失败一次，重试后放行 */
+let failedPageOnce = false
+
 /** 统一的业务响应 */
 function ok(res, data, extraHeader) {
 	send(res, 200, { code: 0, message: 'ok', data }, extraHeader)
@@ -376,6 +388,51 @@ document.getElementById("go").onclick = function () {
 		return
 	}
 
+	// 分页列表：供 vp-page-list 演示真实网络请求
+	//   page 从 1 开始，size 默认 20；type 区分数据源（all / todo / done / empty），缺省 all 共 68 条
+	//   delay 控制响应耗时（演示 loading 态），fail=once 让第 3 页首次返回 HTTP 500（演示重试），
+	//   fail=first 让第 1 页始终返回 HTTP 500（演示首屏加载失败的默认样式）
+	if (pathname == '/api/page-list' && req.method == 'GET') {
+		const page = clampInt(query.page, 1, 1, 9999)
+		const size = clampInt(query.size, 20, 1, 100)
+		const delay = clampInt(query.delay, 300, 0, 3000)
+		const failMode = query.fail
+		let type = PAGE_TYPES[0]
+		for (let i = 0; i < PAGE_TYPES.length; i++) {
+			if (PAGE_TYPES[i].key == query.type) type = PAGE_TYPES[i]
+		}
+		const total = type.total
+		// fail=once：只让第 3 页第一次失败，点重试后放行
+		if (failMode == 'once' && page == 3 && !failedPageOnce) {
+			failedPageOnce = true
+			setTimeout(() => fail(res, 500, 500, '模拟分页请求失败'), delay)
+			return
+		}
+		// fail=first：第 1 页始终失败，用于演示首屏加载失败的默认样式（下拉刷新 / 点重试仍是失败）
+		if (failMode == 'first' && page == 1) {
+			setTimeout(() => fail(res, 500, 500, '模拟首屏加载失败'), delay)
+			return
+		}
+		const start = (page - 1) * size
+		const end = Math.min(start + size, total)
+		const list = []
+		for (let i = start; i < end; i++) {
+			const prefix = type.key == 'all' ? '' : '[' + type.name + '] '
+			list.push({
+				id: type.key + '-' + (i + 1),
+				title: prefix + '第 ' + (i + 1) + ' 条 · ' + PAGE_TITLES[i % PAGE_TITLES.length],
+				desc: '这是服务端返回的第 ' + (i + 1) + ' 条数据，用于演示下拉刷新与上滑加载的衔接效果。',
+				time: '2026-12-' + (i % 28 + 1 < 10 ? '0' : '') + (i % 28 + 1)
+			})
+		}
+		setTimeout(() => {
+			if (res.writableEnded || res.destroyed) return
+			// 同时返回 total 与 hasMore，组件按 total 判断更准
+			ok(res, { page, size, total, hasMore: end < total, list })
+		}, delay)
+		return
+	}
+
 	// 列表：配合 baseURL + params 演示
 	if (pathname == '/api/users' && req.method == 'GET') {
 		let list = USERS
@@ -442,7 +499,8 @@ server.listen(PORT, HOST, () => {
 	}
 	console.log('真机/模拟器把 baseURL 换成上面任一局域网地址（手机与电脑要同一 Wi-Fi）')
 	console.log('上传失败演示：/api/upload?fail=once  /api/upload?fail=always')
-	console.log('endpoints: /api/hello  /api/echo  /api/users  /api/login  /api/slow  /api/download  /api/upload  /api/error/404  /api/error/500  /api/error/business')
+	console.log('endpoints: /api/hello  /api/echo  /api/users  /api/login  /api/slow  /api/download  /api/upload  /api/page-list  /api/error/404  /api/error/500  /api/error/business')
+	console.log('分页失败演示：/api/page-list?fail=once  （第 3 页首次 500，重试成功）')
 })
 
 /**

@@ -5,7 +5,7 @@
 			list-view 的子节点只能是 list-item / sticky-header / sticky-section，
 			因此刷新区、状态条、空态都要各自包一层 list-item。
 		-->
-		<list-view class="vp-page-list__list" :class="props.customListClass" direction="vertical"
+		<list-view ref="listRef" class="vp-page-list__list" :class="props.customListClass" direction="vertical"
 			:refresher-enabled="props.refresherEnabled" :refresher-threshold="props.refresherThreshold"
 			refresher-default-style="none" :refresher-triggered="refreshing"
 			:refresher-background="props.refresherBackground" :show-scrollbar="false" :scroll-top="scrollTop"
@@ -35,22 +35,33 @@
 				</view>
 			</list-item>
 
-			<!-- 首屏加载失败：单独给出失败文案与重试入口，不能落到「暂无数据」 -->
+			<!--
+				首屏加载失败：与空态同样的图标 + 文案布局，整块可点重试。
+				不能落到「暂无数据」，否则用户分不清是没数据还是没请求成功。
+			-->
 			<list-item v-else-if="status === 'error'">
 				<view class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
-					<view class="vp-page-list__retry" @click="retryLoad">
-						<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+					<view class="vp-page-list__empty-body" @click="retryLoad">
+						<vp-icon name="warning-circle" :size="44" type="info" />
+						<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.errorText }}</text>
 					</view>
 				</view>
 			</list-item>
 
-			<!-- 空态 / 首屏加载 -->
+			<!--
+				空态 / 首屏加载 / 未请求。
+				idle 表示一次请求都没发过（autoLoad 为 false 时的初始态），此时不能显示「暂无数据」，
+				只留一块可下拉的空白区域。
+			-->
 			<list-item v-else>
 				<view class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
-					<slot name="empty" v-if="status !== 'loading'">
-						<text class="vp-page-list__empty-text">{{ props.emptyText }}</text>
+					<slot name="empty" v-if="status !== 'loading' && status !== 'idle'">
+						<view class="vp-page-list__empty-body">
+							<vp-icon name="file-text" :size="44" type="info" />
+							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.emptyText }}</text>
+						</view>
 					</slot>
-					<text class="vp-page-list__empty-text" v-else>{{ props.loadingText }}</text>
+					<text class="vp-page-list__empty-text" v-else-if="status === 'loading'">{{ props.loadingText }}</text>
 				</view>
 			</list-item>
 
@@ -68,9 +79,9 @@
 		</list-view>
 
 		<!-- 回到顶部：滚动超过设定距离后出现 -->
-		<view class="vp-page-list__backtop" :class="props.customBackTopClass" v-if="props.showBackTop && backTopVisible" @click="scrollToTop">
-			<slot name="backtop">
-				<vp-icon name="totop" :size="20" type="primary" />
+		<view class="vp-page-list__back-top" :class="props.customBackTopClass" v-if="props.showBackTop && backTopVisible" @click="scrollToTop">
+			<slot name="back-top">
+				<vp-icon name="totop" :size="24" color="#ffffff" />
 			</slot>
 		</view>
 	</view>
@@ -113,12 +124,12 @@
 			'custom-list-class',
 			'custom-status-class',
 			'custom-empty-class',
-			'custom-backtop-class'
+			'custom-back-top-class'
 		]
 	})
 
-	/** 列表加载状态：more 可继续加载 / loading 加载中 / noMore 没有更多 / error 加载失败 */
-	type PageListStatus = 'more' | 'loading' | 'noMore' | 'error'
+	/** 列表加载状态：idle 未请求过 / more 可继续加载 / loading 加载中 / noMore 没有更多 / error 加载失败 */
+	type PageListStatus = 'idle' | 'more' | 'loading' | 'noMore' | 'error'
 
 	/** 分页请求的归一化结果 */
 	type PageListResult = {
@@ -134,6 +145,8 @@
 		page : number
 		list : any[]
 		hasMore : boolean
+		/** 总条数，-1 表示请求未提供 */
+		total : number
 	}
 
 	/** 一次请求失败的参数 */
@@ -218,7 +231,8 @@
 		 */
 		refresherRefreshingText? : string,
 		/**
-		 * @description 空态区域高度（像素），给足高度以保证内容不足一屏时仍可下拉刷新；默认值为 320
+		 * @description 空态区域高度（像素），仅在内联高度测量失败时兜底使用；
+		 * 正常情况下空态区自动撑满列表视口；默认值为 320
 		 */
 		emptyHeight? : number,
 		/**
@@ -271,15 +285,15 @@
 
 	const emit = defineEmits<{
 		/** 触发下拉刷新（尚未开始请求时派发） */
-		refresherrefresh: []
+		'refresher-refresh': []
 		/** 开始加载更多，参数为即将请求的页码 */
-		loadmore: [page : number]
+		'load-more': [page : number]
 		/** 一次请求成功 */
 		success: [event : PageListSuccessEvent]
 		/** 一次请求失败 */
 		error: [event : PageListErrorEvent]
 		/** 点击回到顶部 */
-		totop: []
+		'to-top': []
 	}>()
 
 	defineSlots<{
@@ -316,16 +330,20 @@
 		/**
 		 * @description 自定义回到顶部按钮内容
 		 */
-		backtop() : void
+		'back-top'() : void
 	}>()
 
 	const list = ref<any[]>([])
 	const pageNo = ref<number>(0)
 	const total = ref<number>(0)
-	const status = ref<PageListStatus>('more')
+	/** 初始为 idle：一次请求都没发过，不能当成「暂无数据」（autoLoad 为 false 时） */
+	const status = ref<PageListStatus>('idle')
 	const refreshing = ref<boolean>(false)
 	const pullingDistance = ref<number>(0)
 	const scrollTop = ref<number>(0)
+	/** 列表视口高度：空态区取它与 emptyHeight 的较大值 */
+	const listHeight = ref<number>(0)
+	const listRef = ref<UniListViewElement | null>(null)
 	/** 回到顶部按钮的滚动显隐状态（与 props.showBackTop 同时为真才渲染；不能与 prop 同名，否则模板会遮蔽 prop） */
 	const backTopVisible = ref<boolean>(false)
 	/** 最近一次失败的页码：重试时重新请求这一页（刷新失败重试第 1 页，而不是追加下一页） */
@@ -353,8 +371,45 @@
 	})
 
 	const emptyStyle = computed<string>(() => {
-		return 'height: ' + props.emptyHeight.toString() + 'px'
+		// 空态区正好撑满列表视口：再高就会多出滚动余量，明明没有内容却能上下滑
+		const height = listHeight.value > 0 ? listHeight.value : props.emptyHeight
+		return 'height: ' + height.toString() + 'px'
 	})
+
+	/**
+	 * 测量列表视口高度。
+	 * 空态区用它撑满视口（内容不足一屏时也能下拉刷新）；
+	 * 挂载时布局可能还没完成，拿不到高度就延迟重试，仍拿不到才退回 emptyHeight。
+	 * ponytail: 只在挂载时测一次，旋转 / 分屏改变视口后仍用旧值（emptyHeight 兜底）；
+	 * 需要时改为页面 onResize 里再调一次即可。
+	 */
+	async function measureListHeight(attempt : number) {
+		const el = listRef.value
+		if (el == null) {
+			return
+		}
+		// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到
+		const pending = el.getBoundingClientRectAsync()
+		if (pending == null) {
+			retryMeasure(attempt)
+			return
+		}
+		const rect = await pending
+		if (rect.height > 0) {
+			listHeight.value = rect.height
+		} else {
+			retryMeasure(attempt)
+		}
+	}
+
+	function retryMeasure(attempt : number) {
+		if (attempt >= 3) {
+			return
+		}
+		setTimeout(() => {
+			measureListHeight(attempt + 1)
+		}, 50)
+	}
 
 	/** 归一化请求返回值：数组或 { list, total?, hasMore? } */
 	function normalizeResult(res : any) : PageListResult {
@@ -415,7 +470,7 @@
 			}
 			status.value = hasMore ? 'more' : 'noMore'
 			finishRefresh()
-			emit('success', { page: page, list: result.list, hasMore: hasMore } as PageListSuccessEvent)
+			emit('success', { page: page, list: result.list, hasMore: hasMore, total: total.value } as PageListSuccessEvent)
 		}).catch((err : any) => {
 			if (seq != requestSeq) {
 				return
@@ -434,7 +489,7 @@
 		}
 		pullingDistance.value = 0
 		refreshing.value = true
-		emit('refresherrefresh')
+		emit('refresher-refresh')
 		loadPage(1)
 	}
 
@@ -450,20 +505,21 @@
 
 	/** 上滑加载更多（触底事件与对外 loadMore() 共用同一套守卫） */
 	function onLoadMore() : void {
-		if (status.value !== 'more') {
+		// idle 表示还没请求过（autoLoad 为 false），此时允许开始加载第一页
+		if (status.value !== 'more' && status.value !== 'idle') {
 			return
 		}
 		// 下拉刷新相关手势期间列表内容位移，会误触发触底事件，此时不应继续翻页
 		if (refreshing.value || pullingDistance.value > 0) {
 			return
 		}
-		emit('loadmore', pageNo.value + 1)
+		emit('load-more', pageNo.value + 1)
 		loadPage(pageNo.value + 1)
 	}
 
 	/**
 	 * 加载失败后点击重试：重新请求失败的那一页。
-	 * 第 1 页失败（首屏或下拉刷新）按刷新处理、覆盖列表；其余页按加载更多处理并派发 loadmore。
+	 * 第 1 页失败（首屏或下拉刷新）按刷新处理、覆盖列表；其余页按加载更多处理并派发 load-more。
 	 */
 	function retryLoad() : void {
 		if (status.value !== 'error' || refreshing.value) {
@@ -471,7 +527,7 @@
 		}
 		const page = failedPage > 0 ? failedPage : pageNo.value + 1
 		if (page > 1) {
-			emit('loadmore', page)
+			emit('load-more', page)
 		}
 		loadPage(page)
 	}
@@ -505,7 +561,7 @@
 	function scrollToTop() : void {
 		backTopLocked = true
 		backTopVisible.value = false
-		emit('totop')
+		emit('to-top')
 		scrollTop.value = currentTop
 		nextTick(() => {
 			scrollTop.value = 0
@@ -528,7 +584,8 @@
 		total.value = 0
 		failedPage = 0
 		pullingDistance.value = 0
-		status.value = 'more'
+		// 回到未请求态：重置后由 loadPage(1) 立即接管为 loading，语义上不经过「可加载更多」
+		status.value = 'idle'
 		backTopVisible.value = false
 		scrollTop.value = 0
 		currentTop = 0
@@ -541,6 +598,7 @@
 	}
 
 	onMounted(() => {
+		measureListHeight(0)
 		if (props.autoLoad) {
 			loadPage(1)
 		}
@@ -572,7 +630,7 @@
 		getPageNo: () => pageNo.value,
 		/** 总条数（外部未提供时为 0） */
 		getTotal: () => total.value,
-		/** 当前状态：more / loading / noMore / error */
+		/** 当前状态：idle / more / loading / noMore / error */
 		getStatus: () => status.value,
 		/** 是否正在刷新 */
 		isRefreshing: () => refreshing.value

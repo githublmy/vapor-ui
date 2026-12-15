@@ -51,6 +51,22 @@ export function login(username : string, password : string) {	return request<Api
 	})
 }
 
+// GET /api/page-list，分页数据：page 从 1 开始；type 区分数据维度（all / todo / done / empty）
+export function getPageList(page : number, size : number, failMode : string = '', type : string = '') {
+	const params : Record<string, any> = { page: page, size: size }
+	if (failMode != '') {
+		params.fail = failMode
+	}
+	if (type != '') {
+		params.type = type
+	}
+	return request<ApiResult>({
+		url: '/api/page-list',
+		method: 'get',
+		params: params
+	})
+}
+
 // GET /api/download，返回 DownloadPromise（带 abort / 进度）
 export function downloadDemo(onProgress : ((progress : number) => void) | null = null) {
 	return http.download({

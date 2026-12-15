@@ -2,7 +2,7 @@
 
 给 AI 编码助手用的 vapor-ui 技能包。安装后，AI 在写 uni-app x 页面时会先读 `SKILL.md`，再按需查阅组件 API、蒸汽模式约束、主题变量和工具方法，避免编造组件、属性或写出 App 端不生效的样式。
 
-<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 26 KB）</a>
+<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 28 KB）</a>
 
 包内结构：
 
@@ -10,7 +10,7 @@
 vapor-ui/
 ├── SKILL.md                  # 入口：何时使用、工作流、硬性约定、常见错误
 └── references/
-    ├── components.md         # 27 个组件的属性 / 事件 / 插槽 / 方法
+    ├── components.md         # 28 个组件的属性 / 事件 / 插槽 / 方法
     ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
     ├── theming.md            # 主题色板与各组件 CSS 变量
     ├── utils.md              # createDate / debounce / throttle / createId / createPersistedState
@@ -19,7 +19,7 @@ vapor-ui/
 
 > 包内只包含组件库自身的用法，不含更新日志、演示页说明或项目构建脚本。
 
-> 本仓库已把同一份技能放在 `.opencode/skills/vapor-ui/`，克隆仓库后用 OpenCode 打开即可自动发现，无需再下载。
+> 本仓库已把同一份技能放在 `.trae/skills/vapor-ui/`，用 Trae 打开仓库即可自动发现，无需再下载。
 
 ## 安装
 
@@ -66,8 +66,8 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 ```md
 ## vapor-ui
 
-使用 vapor-ui 组件库时，先读 `.opencode/skills/vapor-ui/SKILL.md`，
-再按其中的指引查阅 `.opencode/skills/vapor-ui/references/` 下的组件 API 与约束。
+使用 vapor-ui 组件库时，先读 `.trae/skills/vapor-ui/SKILL.md`，
+再按其中的指引查阅 `.trae/skills/vapor-ui/references/` 下的组件 API 与约束。
 ```
 
 ## AI 如何调用

@@ -1,0 +1,139 @@
+# 主题定制
+
+全部配色与尺寸来自单一源 `uni_modules/vapor-ui/theme.scss`，各组件 `@import` 后派生自己的 map。改 `theme.scss` 全局联动；业务侧优先覆盖 CSS 变量。
+
+## 色板
+
+| 语义 | 品牌色 | 文字色（≥ 4.5:1） |
+| --- | --- | --- |
+| primary | `#2979ff` | `#2563eb` |
+| success | `#0f9950` | `#107a45` |
+| warning | `#cf8200` | `#c2410c` |
+| danger | `#d93633` | `#d0271f` |
+| info | `#909399` | `#6d7077` |
+
+中性色：文字 `#303133` / `#606266` / `#6d7077`，边框 `#dcdfe6`，分割线 `#e4e7ed`，浅底 `#f3f4f6`。
+
+尺寸 token：`$vp-size-*` 派生 `mini` / `small` / `medium` / `large`，跨组件同名档位一致。
+
+## 覆盖 CSS 变量
+
+变量定义在组件根 class 上，业务侧同名覆盖即可：
+
+```css
+.vp-tag {
+  --vp-tag-primary-bg: #e5ecfd;
+  --vp-tag-primary-text: #2563eb;
+}
+```
+
+深色模式变量统一加 `-dark` 后缀，组件已内置 `@media (prefers-color-scheme: dark)`。
+
+## 按钮
+
+`--vp-button-{type}-bg` / `-bg-dark`、`-on-bg` / `-on-bg-dark`、`-border` / `-border-dark`、`-fg` / `-fg-dark`、`-soft-bg` / `-soft-bg-dark`、`-soft-fg` / `-soft-fg-dark`、`--vp-button-plain-bg` / `-plain-bg-dark`。
+
+`{type}`：`primary` / `success` / `info` / `warning` / `danger`。
+
+> 直接给 `customClass` 写 `background-color` 会被复合类压过，改色请覆盖上面的变量。
+
+## 文本
+
+`--vp-text-{type}-color`、`--vp-text-{type}-color-dark`。
+
+`{type}`：`default` / `primary` / `success` / `warning` / `error`。
+
+## 展开更多
+
+`--vp-read-more-{type}-color`、`--vp-read-more-{type}-color-dark`（正文），`--vp-read-more-toggle-color` / `-dark`（按钮）。
+
+`{type}`：`default` / `primary` / `success` / `warning` / `error`。
+
+## 标签
+
+`--vp-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`，以及对应 `-dark` 版本。
+
+`{type}`：`primary` / `success` / `warning` / `danger` / `info`。
+
+## 徽标
+
+`--vp-badge-{type}-bg`、`-text`，以及对应 `-dark` 版本。
+
+`{type}`：`primary` / `success` / `warning` / `danger` / `info`。
+
+## 环形进度
+
+`--vp-circle-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。
+
+## 线性进度
+
+`--vp-line-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。
+
+## 标签页
+
+`--vp-tabs-bg`、`-text`、`-active`（选中文字色与下划线颜色），以及对应 `-dark` 版本。
+
+## 卡片
+
+`--vp-card-bg`、`-border-color`、`-hover-bg`、`-title-color`、`-subtitle-color`、`-divider-color`，以及 `-dark` 版本。
+
+## 单元格
+
+`--vp-cell-bg`、`-hover-bg`、`-title-color`、`-value-color`、`-label-color`、`-arrow-color`，以及 `-dark` 版本。
+
+## 图片
+
+`--vp-image-bg`、`-loading-text`、`-error-text`，以及 `-dark` 版本。
+
+## 输入框
+
+`--vp-input-bg`、`-bg-filled`、`-border-color`、`-border-underline`、`-color`、`-label-color`、`-prefix-color`、`-suffix-color`、`-placeholder-color`、`-clear-hover-bg`，以及 `-dark` 版本。
+
+## 多选框 / 单选框
+
+多选：`--vp-checkbox-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`，以及 `-dark`。
+
+单选：`--vp-radio-bg`、`-border`、`-primary`、`-disabled-bg`、`-disabled-border`、`-text`、`-text-disabled`、`-on-text`（按钮形态选中文字），以及 `-dark`。
+
+## 开关
+
+`--vp-switch-off-bg`、`-on-bg`、`-disabled-bg`、`-thumb-bg`、`-thumb-disabled-bg`、`-text-on`、`-text-off`，以及 `-dark`。
+
+## 树形视图
+
+`--vp-tree-row-bg`、`-selected-bg`、`-primary`、`-primary-text`、`-label-color`、`-label-disabled-color`、`-arrow-color`、`-check-border`、`-check-bg`、`-check-disabled-bg`、`-check-disabled-border`、`-search-bg`、`-search-input-bg`、`-loading-track`、`-loading-text-color`、`-empty-color`，以及 `-dark`。
+
+## 分页列表
+
+`--vp-page-list-status-color`、`-retry-color` / `-retry-bg` / `-retry-border`、`-empty-color`、`-refresher-color`、`-back-top-bg`（默认半透明黑底，深浅色一致），以及 `-dark`。
+
+## 图标
+
+`--vp-icon-{default|primary|success|warning|danger|info}-color`、`--vp-icon-on-bg-color`，以及 `-dark` 版本。
+
+## 轻提示
+
+`--vp-toast-bg` / `--vp-toast-text-color`（默认深色半透明底 + 白字）、`--vp-toast-text-on-color-dark`，以及类型背景 `--vp-toast-{success|error|warning|info}-bg` 与对应 `-dark` 版本。
+
+## 宿主深色模式配置
+
+组件内置深色样式，但宿主需开启媒体查询才会生效。
+
+App（`manifest.json`）：
+
+```jsonc
+{ "app": { "defaultAppTheme": "auto" } }
+```
+
+小程序（`manifest.json`）：
+
+```jsonc
+{
+  "mp-weixin": { "darkmode": true, "themeLocation": "theme.json" },
+  "mp-alipay": { "darkmode": true, "themeLocation": "theme.json" }
+}
+```
+
+`theme.json` 放宿主工程根目录（与 `pages.json` 同级，大小写敏感），`pages.json` 用 `@navBgColor` 等引用。
+
+> App 端 `app` 节点只识别 `defaultAppTheme`；`darkmode` / `themeLocation` 是小程序配置。
