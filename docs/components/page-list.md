@@ -59,7 +59,7 @@ async function requestPage(page: number, size: number) {
 
 ## 常见用法
 
-**切换数据维度（如顶部 tab）**：组件不会监听 `request` 变化，切换后调 `reset()` 清空列表并重新请求第 1 页。
+**切换数据维度（如顶部 tab）**：组件不会监听 `request` 变化，切换后调 `reload()` 清空列表并重新请求第 1 页。
 
 ```html
 <vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
@@ -81,7 +81,7 @@ function requestByType(page : number, size : number) {
 }
 
 function onTabChange() : void {
-	listRef.value?.reset()
+	listRef.value?.reload()
 }
 ```
 
@@ -110,7 +110,7 @@ function onTabChange() : void {
 
 > 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
 
-**手动触发首次加载**：`auto-load="false"` 时组件挂载后不请求，由业务在合适时机调 `reset()`（或 `loadMore()`）拉起第 1 页。
+**手动触发首次加载**：`auto-load="false"` 时组件挂载后不请求，由业务在合适时机调 `reload()`（或 `loadMore()`）拉起第 1 页。
 
 ```html
 <vp-page-list :auto-load="false" :page-size="10" :request="requestPage">…</vp-page-list>
@@ -118,7 +118,7 @@ function onTabChange() : void {
 
 ```ts
 function loadFirstPage() : void {
-	listRef.value?.reset()
+	listRef.value?.reload()
 }
 ```
 
@@ -151,7 +151,7 @@ function loadFirstPage() : void {
 | `customEmptyClass` | `string` | `''` | 空态 / 首屏失败容器样式类 |
 | `customBackTopClass` | `string` | `''` | 回到顶部按钮样式类 |
 
-> 修改 `request` / `pageSize` 不会自动重新加载，需要时请调用 `reset()`。
+> 修改 `request` / `pageSize` 不会自动重新加载，需要时请调用 `reload()`。
 
 ## 事件
 
@@ -181,7 +181,7 @@ function loadFirstPage() : void {
 | `refresh()` | 刷新第一页（带下拉刷新动画） |
 | `loadMore()` | 加载下一页；刷新中、加载中、没有更多、失败状态下忽略 |
 | `retry()` | 失败后重试失败的那一页 |
-| `reset()` | 清空列表并重新加载第一页 |
+| `reload()` | 清空列表并重新加载第一页 |
 | `scrollToTop()` | 滚动回顶部 |
 | `getList()` / `getPageNo()` / `getTotal()` / `getStatus()` / `isRefreshing()` | 读取当前列表、页码、总数（未提供时为 0）、状态（`idle` / `more` / `loading` / `noMore` / `error`）、是否刷新中 |
 

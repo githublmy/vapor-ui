@@ -42,7 +42,7 @@
 		<view class="db-page-list-box">
 			<vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
 			<!--
-				request 内部读取 activeTab 对应的数据维度：切换 tab 后调用 reset()，
+				request 内部读取 activeTab 对应的数据维度：切换 tab 后调用 reload()，
 				组件会清空列表并重新请求第一页，拿到新维度的数据。
 			-->
 			<!--
@@ -158,7 +158,7 @@
 			</view>
 			<!--
 				auto-load=false：挂载后不请求，处于 idle 态（不显示「暂无数据」）；
-				点按钮调用 reset() 才开始拉第一页。其余文案 / 阈值 / 每页条数全部走 props。
+				点按钮调用 reload() 才开始拉第一页。其余文案 / 阈值 / 每页条数全部走 props。
 			-->
 			<vp-page-list ref="textListRef" v-slot="{ list }" :request="requestDone" :page-size="10" :auto-load="false"
 				:lower-threshold="200" loading-text="努力加载中…" more-text="继续上滑" no-more-text="已经到底啦"
@@ -231,7 +231,7 @@
 		return res.data
 	}
 
-	/** 按当前 tab 的维度分页：request 里读 activeTab，切换后由 reset() 重新请求 */
+	/** 按当前 tab 的维度分页：request 里读 activeTab，切换后由 reload() 重新请求 */
 	async function requestByType(page : number, size : number) : Promise<any> {
 		const res : any = await getPageList(page, size, '', activeTab.value)
 		return res.data
@@ -260,13 +260,13 @@
 		console.log('PAGE_LIST_TAB', activeTab.value, index)
 		// request 是函数引用，维度变化不会自动重新请求，切换 tab 后要主动重置
 		if (tabListRef.value != null) {
-			tabListRef.value.reset()
+			tabListRef.value.reload()
 		}
 	}
 
 	function loadTextList() : void {
 		if (textListRef.value != null) {
-			textListRef.value.reset()
+			textListRef.value.reload()
 		}
 	}
 </script>

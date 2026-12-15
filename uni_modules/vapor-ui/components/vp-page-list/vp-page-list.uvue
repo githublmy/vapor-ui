@@ -577,7 +577,7 @@
 	}
 
 	/** 清空并重新加载第一页（对外方法） */
-	function reset() : void {
+	function reload() : void {
 		requestSeq = requestSeq + 1
 		list.value = []
 		pageNo.value = 0
@@ -621,7 +621,7 @@
 		/** 失败后重试失败的那一页 */
 		retry: retryLoad,
 		/** 清空列表并重新加载第一页 */
-		reset,
+		reload,
 		/** 滚动回顶部 */
 		scrollToTop,
 		/** 当前列表数据 */

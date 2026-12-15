@@ -641,9 +641,9 @@ async function requestPage(page : number, size : number) {
 
 事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`。
 插槽：`default`（作用域 `list`，自行写 `list-item` + `v-for`）、`empty`、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
-方法：`refresh()`、`loadMore()`、`retry()`、`reset()`、`scrollToTop()`、`getList()`、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`。
+方法：`refresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`getList()`、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`。
 
-状态机 `getStatus()` 返回 `idle` / `more` / `loading` / `noMore` / `error`。改 `request` / `pageSize` 或切换数据维度（如顶部 tab）不会自动重载，需调 `reset()`。
+状态机 `getStatus()` 返回 `idle` / `more` / `loading` / `noMore` / `error`。改 `request` / `pageSize` 或切换数据维度（如顶部 tab）不会自动重载，需调 `reload()`。
 主题变量：`--vp-page-list-status-color`、`--vp-page-list-retry-color` / `-retry-bg` / `-retry-border`、`--vp-page-list-empty-color`、`--vp-page-list-refresher-color`、`--vp-page-list-back-top-bg`（默认半透明黑底 + 白色图标，深浅色一致）及对应 `-dark`。
 
 约束：
