@@ -41,6 +41,7 @@
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
 | [vp-cell](/components/cell) | 单元格，标题 / 内容值 / 说明 / 跳转箭头，三个具名插槽 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
+| [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
 | [vp-form](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 3 外观 × 4 尺寸 |
 | [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 3 外观 × 4 尺寸 |

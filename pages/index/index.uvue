@@ -8,7 +8,7 @@
 			<text class="hero-title">vapor-ui</text>
 			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
 			<view class="hero-meta">
-				<text class="hero-meta-text">27 个组件</text>
+				<text class="hero-meta-text">28 个组件</text>
 				<text class="hero-meta-dot">·</text>
 				<text class="hero-meta-text">599 个图标字形</text>
 			</view>
@@ -81,7 +81,8 @@
 				{ name: 'vp-card 卡片', desc: '带标题、副标题与自定义内容', icon: 'idcard', url: '/pages/component/card/card' },
 				{ name: 'vp-cell 单元格', desc: '列表项、说明文字与跳转箭头', icon: 'menu', url: '/pages/component/cell/cell' },
 				{ name: 'vp-image 图片', desc: '加载占位、失败重试与预设圆角', icon: 'image', url: '/pages/component/image/image' },
-				{ name: 'vp-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' }
+				{ name: 'vp-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' },
+				{ name: 'vp-page-list 分页列表', desc: '下拉刷新、上滑加载与回到顶部', icon: 'unorderedlist', url: '/pages/component/page-list/page-list' }
 			]
 		},
 		{

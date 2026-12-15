@@ -21,6 +21,7 @@ const COMPONENTS = [
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },
+	{ name: 'vp-page-list', title: '分页列表', category: '数据展示', summary: '下拉刷新、上滑加载、失败重试、空态与回到顶部（仅 App / Web）' },
 	{ name: 'vp-form', title: '表单', category: '表单组件', summary: '字段收集、规则校验与错误提示' },
 	{ name: 'vp-form-item', title: '表单项', category: '表单组件', summary: '表单字段容器，负责标签与校验提示' },
 	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },

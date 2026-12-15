@@ -1,0 +1,228 @@
+<template>
+	<view class="demo-page-list">
+		<!-- 顶部信息条：把分页状态显式展示出来，便于观察下拉刷新 / 上滑加载的真实效果 -->
+		<view class="db-page-list-bar">
+			<view class="db-page-list-bar-main">
+				<text class="db-page-list-bar-title">共 {{ total }} 条数据</text>
+				<text class="db-page-list-bar-sub">第 {{ pageNo }} 页 · 更新于 {{ lastUpdate }}</text>
+			</view>
+			<view class="db-page-list-bar-btn">
+				<vp-button size="small" variant="plain" @click="resetData">重置</vp-button>
+			</view>
+		</view>
+
+		<!--
+			分页列表组件：下拉刷新、上滑加载、失败重试、回到顶部由组件内部处理，
+			这里负责提供 request 函数，并在默认插槽里自己写 list-item 与 v-for。
+		-->
+		<vp-page-list ref="pageListRef" :request="requestPage" :page-size="PAGE_SIZE" refresher-background="#f5f6f8"
+			@success="onSuccess" @error="onError">
+			<template #default="{ list }">
+				<!--
+					v-for 必须带 :key，且不要用下标当 key（iOS 下可能显示顺序错乱）。
+					一条数据一个 list-item，行内的视觉全部放在内层 view 上。
+
+					拍平说明：只拍叶子 text，且成对拍。
+					title 与 time 是兄弟节点，同时拍平才有收益（鸿蒙要求至少两个相邻节点同时拍平）；
+					desc 单独一个，属孤立节点，拍平反而可能降性能，因此保留普通节点。
+					容器 view 一律不拍：它们承载 flex 布局与 list-item 的高度测量，拍平后行为不可控。
+				-->
+				<list-item v-for="item in list" :key="item.id">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
+						</view>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
+				</list-item>
+			</template>
+		</vp-page-list>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/** 列表项结构 */
+	type PageItem = {
+		id : number
+		title : string
+		desc : string
+		time : string
+	}
+
+	/** 一次请求成功的参数 */
+	type PageListSuccessEvent = {
+		page : number
+		list : any[]
+		hasMore : boolean
+	}
+
+	/** 一次请求失败的参数 */
+	type PageListErrorEvent = {
+		page : number
+		error : any
+	}
+
+	const PAGE_SIZE : number = 20
+	/** 模拟接口的总条数 */
+	const MOCK_TOTAL : number = 68
+
+	const pageListRef = ref<any>(null)
+	const pageNo = ref<number>(0)
+	const total = ref<number>(0)
+	const lastUpdate = ref<string>('--')
+
+	const titles : string[] = ['需求评审', '接口联调', '缺陷修复', '版本发布', '数据核对', '方案讨论', '代码评审', '用户反馈']
+
+	// 模拟接口：第 3 页第一次请求会失败，用于演示「加载失败点击重试」
+	let failOnce : boolean = false
+	let requestTimer : number = 0
+
+	function two(n : number) : string {
+		return n < 10 ? '0' + n.toString() : n.toString()
+	}
+
+	function nowText() : string {
+		const d = new Date()
+		return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds())
+	}
+
+	/** 按页码生成模拟数据 */
+	function createPageData(page : number, size : number) : PageItem[] {
+		const result : PageItem[] = []
+		const start = (page - 1) * size
+		let end = start + size
+		if (end > MOCK_TOTAL) {
+			end = MOCK_TOTAL
+		}
+		for (let i = start; i < end; i++) {
+			result.push({
+				id: i + 1,
+				title: '第 ' + (i + 1).toString() + ' 条 · ' + titles[i % titles.length],
+				desc: '这是第 ' + (i + 1).toString() + ' 条数据，用于演示下拉刷新与上滑加载的衔接效果。',
+				time: '2026-12-' + two((i % 28) + 1)
+			} as PageItem)
+		}
+		return result
+	}
+
+	/** 模拟分页请求：page 从 1 开始 */
+	function requestPage(page : number, size : number) : Promise<PageItem[]> {
+		return new Promise<PageItem[]>((resolve, reject) => {
+			requestTimer = setTimeout(() => {
+				requestTimer = 0
+				if (page == 3 && !failOnce) {
+					failOnce = true
+					reject(new Error('模拟网络异常'))
+					return
+				}
+				resolve(createPageData(page, size))
+			}, 700)
+		})
+	}
+
+	/** 一次请求成功：同步顶部信息条 */
+	function onSuccess(event : PageListSuccessEvent) {
+		pageNo.value = event.page
+		total.value = MOCK_TOTAL
+		lastUpdate.value = nowText()
+	}
+
+	/** 一次请求失败：给出提示，重试入口由组件状态条提供 */
+	function onError(event : PageListErrorEvent) {
+		uni.showToast({
+			title: event.page == 1 ? '刷新失败' : '加载失败',
+			icon: 'none'
+		})
+	}
+
+	/** 重置：清空列表并重新请求首屏 */
+	function resetData() {
+		pageNo.value = 0
+		total.value = 0
+		lastUpdate.value = '--'
+		if (pageListRef.value != null) {
+			pageListRef.value.reset()
+		}
+	}
+
+	// 卸载时清掉未完成的模拟请求，避免卸载后继续写状态
+	onUnmounted(() => {
+		if (requestTimer != 0) {
+			clearTimeout(requestTimer)
+			requestTimer = 0
+		}
+	})
+</script>
+
+<style lang="scss">
+	/* 演示块根节点：撑满页面，让组件内的 list-view 拿到确定高度 */
+	.demo-page-list {
+		flex: 1;
+		flex-direction: column;
+		background-color: #f5f6f8;
+	}
+
+	.db-page-list-bar {
+		flex-direction: row;
+		align-items: center;
+		padding: 12px 16px;
+		background-color: #ffffff;
+		border-bottom: 1px solid #e4e7ed;
+	}
+
+	.db-page-list-bar-main {
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.db-page-list-bar-title {
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-page-list-bar-sub {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #909399;
+	}
+
+	.db-page-list-bar-btn {
+		margin-left: 8px;
+	}
+
+	/* list-view 在 App 端不支持 padding 属性，左右留白下放到每个列表项上 */
+	.db-page-list-item {
+		flex-direction: column;
+		padding: 12px;
+		margin: 8px 16px 0;
+		background-color: #ffffff;
+		border-radius: 8px;
+	}
+
+	.db-page-list-item-top {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-page-list-item-title {
+		flex: 1;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-page-list-item-time {
+		margin-left: 8px;
+		font-size: 12px;
+		color: #c0c4cc;
+	}
+
+	.db-page-list-item-desc {
+		margin-top: 6px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #606266;
+	}
+</style>

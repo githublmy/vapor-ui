@@ -88,7 +88,8 @@ export default defineConfig({
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'Image 图片', link: '/components/image' },
-            { text: 'Tree 树形视图', link: '/components/tree' }
+            { text: 'Tree 树形视图', link: '/components/tree' },
+            { text: 'PageList 分页列表', link: '/components/page-list' }
           ]
         },
         {

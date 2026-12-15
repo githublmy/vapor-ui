@@ -1,0 +1,128 @@
+/**
+ * vp-page-list 分页列表样式
+ * 说明：蒸汽模式样式不继承，文字样式只挂在 text 节点上。
+ * 配色统一来自 ../../theme.scss，需要覆盖时用 CSS 变量。
+ */
+@import '../../theme.scss';
+
+/*
+ * 根节点必须是确定高度的 flex 容器：
+ * 内部 list-view 靠 flex:1 拿到剩余高度，高度不确定时列表无法滚动。
+ * position: relative 为回到顶部按钮提供定位上下文。
+ */
+.vp-page-list {
+	position: relative;
+	flex: 1;
+	flex-direction: column;
+}
+
+.vp-page-list__list {
+	flex: 1;
+	width: 100%;
+}
+
+/*
+ * 列表项不在组件内渲染：使用方在默认插槽里自己写 list-item。
+ * list-view 在 App 端不支持 padding，左右留白由使用方在 list-item 内的元素上加 margin。
+ */
+
+/* 加载更多状态条 */
+.vp-page-list__status {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding: 16px 0 24px;
+}
+
+.vp-page-list__status-text {
+	font-size: 12px;
+	color: var(--vp-page-list-status-color, #{$vp-text-secondary});
+}
+
+/* 加载失败重试：做成带描边的胶囊按钮，在白底页面上也能看出可点击 */
+.vp-page-list__retry {
+	flex-direction: row;
+	align-items: center;
+	padding: 4px 12px;
+	border-radius: 14px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-page-list-retry-border, #{$vp-border-lighter});
+	background-color: var(--vp-page-list-retry-bg, #{$vp-fill});
+}
+
+.vp-page-list__retry-text {
+	font-size: 12px;
+	color: var(--vp-page-list-retry-color, #{$vp-color-primary-text});
+}
+
+/*
+ * 空态 / 首屏加载：高度由内联样式给出（emptyHeight）。
+ * 内容不足一屏时也能撑出可滚动区域，否则下拉刷新无法触发。
+ */
+.vp-page-list__empty {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-page-list__empty-text {
+	font-size: 13px;
+	color: var(--vp-page-list-empty-color, #{$vp-text-secondary});
+}
+
+/* 自定义刷新区：宽高由内联样式给出，需与 refresher-threshold 一致 */
+.vp-page-list__refresher {
+	width: 100%;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-page-list__refresher-text {
+	font-size: 12px;
+	color: var(--vp-page-list-refresher-color, #{$vp-text-secondary});
+}
+
+/* 回到顶部按钮：浮在列表右下角 */
+.vp-page-list__backtop {
+	position: absolute;
+	right: 16px;
+	bottom: 24px;
+	width: 44px;
+	height: 44px;
+	align-items: center;
+	justify-content: center;
+	border-radius: 22px;
+	background-color: var(--vp-page-list-backtop-bg, #{$vp-bg});
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	z-index: 10;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-page-list__status-text {
+		color: var(--vp-page-list-status-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-page-list__retry {
+		border-color: var(--vp-page-list-retry-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-page-list-retry-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-page-list__retry-text {
+		color: var(--vp-page-list-retry-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-page-list__empty-text {
+		color: var(--vp-page-list-empty-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-page-list__refresher-text {
+		color: var(--vp-page-list-refresher-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-page-list__backtop {
+		background-color: var(--vp-page-list-backtop-bg-dark, #{$vp-fill-dark});
+	}
+}
