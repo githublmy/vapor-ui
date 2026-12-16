@@ -51,12 +51,12 @@ async function requestPage(page: number, size: number) {
 
 请求 reject 或同步抛错都会进入失败态：
 
-- 列表为空（首屏失败）时，空态区显示失败图标 + `errorText`（可通过 `error` 插槽自定义），点击整块区域重试；
-- 列表非空时下拉刷新第 1 页失败，保留旧列表与原底部状态，在列表顶部展示可点击重试的轻提示条（文案支持 `refreshErrorText`，结构可通过 `refresh-error` 插槽自定义）；
-- 加载更多（第 2 页及以后）失败时，底部状态条显示重试按钮；
+- 列表为空（首屏失败）时，空态区显示失败图标 + 带刷新图标的重试胶囊（文案使用 `errorText`，可通过 `error` 插槽自定义），点击整块区域重试；
+- 列表非空时下拉刷新第 1 页失败，保留旧列表与原底部状态，在列表顶部展示带告警与刷新图标的可点击重试提示条（文案支持 `refreshErrorText`，结构可通过 `refresh-error` 插槽自定义）；
+- 加载更多（第 2 页及以后）失败时，底部状态条显示带刷新图标的重试胶囊按钮；
 - 静默刷新（`silentRefresh()`）失败时保持旧列表与原状态不变，仅派发 `@error`。
 
-空态（`empty`）与首屏失败（`error`）在视口撑满的居中容器内渲染；自定义首屏加载（`loading`）采用顶部对齐 + `min-height` 撑满容器，便于直接放置骨架屏而不被悬空或裁切。
+空态（`empty`）与首屏失败（`error`）在视口撑满的居中容器内渲染，默认内置中性灰图标、旋转加载圆环、下拉箭头旋转指示与透明底描边重试胶囊；自定义首屏加载（`loading`）采用顶部对齐 + `min-height` 撑满容器，便于直接放置骨架屏而不被悬空或裁切。
 
 ## 常见用法
 
@@ -210,7 +210,9 @@ function loadFirstPage() : void {
 | 变量 | 说明 |
 | --- | --- |
 | `--vp-page-list-status-color` | 状态条文字色 |
-| `--vp-page-list-retry-color` / `--vp-page-list-retry-bg` / `--vp-page-list-retry-border` | 重试按钮文字 / 底色 / 描边 |
+| `--vp-page-list-divider-color` | 没有更多状态左右分割线色 |
+| `--vp-page-list-spinner-color` / `--vp-page-list-spinner-track` | 加载/刷新旋转圆环高亮色 / 轨道色（默认中性灰） |
+| `--vp-page-list-retry-color` / `--vp-page-list-retry-bg` / `--vp-page-list-retry-border` | 重试胶囊按钮文字 / 底色（默认 `transparent`）/ 描边 |
 | `--vp-page-list-empty-color` | 空态文字色 |
 | `--vp-page-list-refresher-color` | 刷新区文字色 |
 | `--vp-page-list-refresh-error-bg` / `--vp-page-list-refresh-error-color` | 已有数据时顶部刷新失败提示条底色 / 文字色 |

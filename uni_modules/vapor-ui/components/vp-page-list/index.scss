@@ -25,7 +25,50 @@
 	min-height: 0;
 }
 
-/* 已有数据时下拉刷新失败：展示在列表顶部，点击重试 */
+/* 行内图标包裹容器：统一对齐图标与相邻文字 */
+.vp-page-list__inline-icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 旋转加载圆环：纯 CSS 绘制，默认采用与提示文字一致的中性灰，跨 App 蒸汽模式 / Web / 小程序一致且支持主题变量 */
+.vp-page-list__spinner {
+	border-style: solid;
+	border-color: var(--vp-page-list-spinner-track, #{$vp-border-lighter});
+	border-top-color: var(--vp-page-list-spinner-color, #{$vp-color-info});
+	animation-name: vp-page-list-spin;
+	animation-duration: 0.8s;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+}
+
+.vp-page-list__spinner--sm {
+	width: 14px;
+	height: 14px;
+	border-radius: 7px;
+	border-width: 2px;
+}
+
+.vp-page-list__spinner--lg {
+	width: 26px;
+	height: 26px;
+	border-radius: 13px;
+	border-width: 2px;
+}
+
+@keyframes vp-page-list-spin {
+	from {
+		transform: rotate(0deg);
+	}
+
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* 已有数据时下拉刷新失败：展示在列表顶部，左告警右刷新图标，点击重试 */
 .vp-page-list__refresh-error-wrap {
 	display: flex;
 	flex-direction: column;
@@ -37,8 +80,12 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 8px 12px;
+	padding: 9px 14px;
 	background-color: var(--vp-page-list-refresh-error-bg, #{$vp-color-danger-light});
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: rgba(217, 54, 51, 0.12);
+	--vp-icon-danger-color: #{$vp-color-danger-text};
 }
 
 .vp-page-list__refresh-error--hover {
@@ -47,8 +94,18 @@
 
 .vp-page-list__refresh-error-text {
 	margin-left: 6px;
+	margin-right: 6px;
 	font-size: 12px;
+	line-height: 18px;
 	color: var(--vp-page-list-refresh-error-color, #{$vp-color-danger-text});
+}
+
+.vp-page-list__refresh-error-retry {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.85;
 }
 
 /*
@@ -68,7 +125,8 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 16px 0 24px;
+	padding: 16px 16px 24px;
+	--vp-icon-info-color: #{$vp-color-info};
 }
 
 .vp-page-list__safe-bottom {
@@ -76,9 +134,40 @@
 	height: env(safe-area-inset-bottom);
 }
 
+.vp-page-list__status-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
 .vp-page-list__status-text {
 	font-size: 12px;
-	color: var(--vp-page-list-status-color, #aaaaaa);
+	line-height: 18px;
+	color: var(--vp-page-list-status-color, #{$vp-color-info});
+}
+
+.vp-page-list__status-text--gap {
+	margin-left: 6px;
+}
+
+/* 没有更多：左右短分割线包夹提示文案，形成清晰的列表收尾感 */
+.vp-page-list__no-more {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-page-list__status-line {
+	width: 28px;
+	height: 1px;
+	background-color: var(--vp-page-list-divider-color, #{$vp-border-lighter});
+}
+
+.vp-page-list__no-more-text {
+	margin-left: 10px;
+	margin-right: 10px;
 }
 
 /* 可继续加载时的点击热区（内容不足一屏时可直接点击加载下一页） */
@@ -87,24 +176,27 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 6px 16px;
+	padding: 6px 14px;
+	border-radius: 14px;
 }
 
 .vp-page-list__more--hover {
 	opacity: 0.65;
 }
 
-/* 加载失败重试：做成带描边的胶囊按钮，在白底页面上也能看出可点击 */
+/* 加载失败重试：带刷新图标与描边的胶囊按钮，白底与浅灰底上均清晰可辨 */
 .vp-page-list__retry {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	padding: 4px 12px;
-	border-radius: 14px;
+	justify-content: center;
+	padding: 6px 14px;
+	border-radius: 16px;
 	border-width: 1px;
 	border-style: solid;
-	border-color: var(--vp-page-list-retry-border, #{$vp-border-lighter});
-	background-color: var(--vp-page-list-retry-bg, #{$vp-fill});
+	border-color: var(--vp-page-list-retry-border, #{$vp-border});
+	background-color: var(--vp-page-list-retry-bg, transparent);
+	--vp-icon-info-color: #{$vp-text-secondary};
 }
 
 .vp-page-list__retry--hover {
@@ -112,8 +204,10 @@
 }
 
 .vp-page-list__retry-text {
+	margin-left: 5px;
 	font-size: 12px;
-	color: var(--vp-page-list-retry-color, #aaaaaa);
+	line-height: 18px;
+	color: var(--vp-page-list-retry-color, #{$vp-text-secondary});
 }
 
 /*
@@ -137,7 +231,19 @@
 	justify-content: flex-start;
 }
 
-/* 默认空态 / 首屏失败：铺满空态容器，图标在上、文案在下，保证首屏失败整块可点重试 */
+/* 默认首屏加载：旋转圆环 + 文案纵向居中 */
+.vp-page-list__loading-body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-page-list__loading-label {
+	margin-top: 12px;
+}
+
+/* 默认空态 / 首屏失败：铺满空态容器，保证首屏失败整块可点重试 */
 .vp-page-list__empty-body {
 	width: 100%;
 	flex: 1;
@@ -145,6 +251,7 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	padding: 16px 24px;
 	--vp-icon-info-color: #{$vp-text-muted};
 }
 
@@ -153,12 +260,17 @@
 }
 
 .vp-page-list__empty-text {
-	font-size: 13px;
-	color: var(--vp-page-list-empty-color, #aaaaaa);
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--vp-page-list-empty-color, #{$vp-text-secondary});
 }
 
 .vp-page-list__empty-label {
-	margin-top: 10px;
+	margin-top: 12px;
+}
+
+.vp-page-list__empty-retry {
+	margin-top: 14px;
 }
 
 /* 自定义刷新区：宽高同步挂在 list-item 与内层 view，需与 refresher-threshold 一致 */
@@ -172,11 +284,45 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	--vp-icon-info-color: #{$vp-color-info};
+}
+
+.vp-page-list__refresher-body {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/*
+ * 下拉箭头容器：旋转挂在固定尺寸的 view 上（App 端 text 上的 transform 几乎不改变字形位置），
+ * 容器尺寸与图标字号（14px）一致，保证旋转居中不偏移。
+ */
+.vp-page-list__refresher-arrow {
+	width: 14px;
+	height: 14px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	transition-property: transform;
+	transition-duration: 180ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-page-list__refresher-arrow--pull {
+	transform: rotate(0deg);
+}
+
+.vp-page-list__refresher-arrow--release {
+	transform: rotate(180deg);
 }
 
 .vp-page-list__refresher-text {
+	margin-left: 6px;
 	font-size: 12px;
-	color: var(--vp-page-list-refresher-color, #aaaaaa);
+	line-height: 18px;
+	color: var(--vp-page-list-refresher-color, #{$vp-color-info});
 }
 
 /* 回到顶部按钮：浮在列表右下角，半透明黑底白图标，深浅色模式下都不需要改 */
@@ -207,17 +353,31 @@
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
+	.vp-page-list__spinner {
+		border-color: var(--vp-page-list-spinner-track-dark, #{$vp-border-dark});
+		border-top-color: var(--vp-page-list-spinner-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-page-list__status {
+		--vp-icon-info-color-dark: #{$vp-text-muted-dark};
+	}
+
 	.vp-page-list__status-text {
 		color: var(--vp-page-list-status-color-dark, #{$vp-text-muted-dark});
 	}
 
+	.vp-page-list__status-line {
+		background-color: var(--vp-page-list-divider-color-dark, #{$vp-border-dark});
+	}
+
 	.vp-page-list__retry {
 		border-color: var(--vp-page-list-retry-border-dark, #{$vp-border-dark});
-		background-color: var(--vp-page-list-retry-bg-dark, #{$vp-fill-dark});
+		background-color: var(--vp-page-list-retry-bg-dark, transparent);
+		--vp-icon-info-color-dark: #{$vp-text-regular-dark};
 	}
 
 	.vp-page-list__retry-text {
-		color: var(--vp-page-list-retry-color-dark, #{$vp-text-muted-dark});
+		color: var(--vp-page-list-retry-color-dark, #{$vp-text-regular-dark});
 	}
 
 	.vp-page-list__empty-body {
@@ -225,15 +385,21 @@
 	}
 
 	.vp-page-list__empty-text {
-		color: var(--vp-page-list-empty-color-dark, #{$vp-text-muted-dark});
+		color: var(--vp-page-list-empty-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-page-list__refresher {
+		--vp-icon-info-color-dark: #{$vp-text-secondary-dark};
 	}
 
 	.vp-page-list__refresher-text {
-		color: var(--vp-page-list-refresher-color-dark, #{$vp-text-muted-dark});
+		color: var(--vp-page-list-refresher-color-dark, #{$vp-text-secondary-dark});
 	}
 
 	.vp-page-list__refresh-error {
 		background-color: var(--vp-page-list-refresh-error-bg-dark, #{$vp-fill-dark});
+		border-bottom-color: #{$vp-border-dark};
+		--vp-icon-danger-color-dark: #{$vp-color-danger-dark};
 	}
 
 	.vp-page-list__refresh-error-text {

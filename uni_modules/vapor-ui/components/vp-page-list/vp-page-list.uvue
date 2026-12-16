@@ -6,8 +6,13 @@
 			<slot name="refresh-error" :retry="retryRefresh">
 				<view class="vp-page-list__refresh-error" hover-class="vp-page-list__refresh-error--hover"
 					:hover-stay-time="100" @click="retryRefresh">
-					<vp-icon name="warning-circle" :size="14" type="danger" />
+					<view class="vp-page-list__inline-icon">
+						<vp-icon name="warning-circle" :size="14" type="danger" />
+					</view>
 					<text class="vp-page-list__refresh-error-text">{{ effectiveRefreshErrorText }}</text>
+					<view class="vp-page-list__refresh-error-retry">
+						<vp-icon name="reload" :size="12" type="danger" />
+					</view>
 				</view>
 			</slot>
 		</view>
@@ -42,15 +47,28 @@
 				<view class="vp-page-list__status-wrap">
 					<view class="vp-page-list__status" :class="props.customStatusClass">
 						<slot name="status" :status="status" :retry="retryLoadMore" :loadMore="onLoadMore">
-							<text class="vp-page-list__status-text" v-if="status === 'loading'">{{ props.loadingText }}</text>
-							<text class="vp-page-list__status-text" v-else-if="status === 'noMore'">{{ props.noMoreText }}</text>
+							<view class="vp-page-list__status-row" v-if="status === 'loading'">
+								<view class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
+								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ props.loadingText }}</text>
+							</view>
+							<view class="vp-page-list__no-more" v-else-if="status === 'noMore'">
+								<view class="vp-page-list__status-line"></view>
+								<text class="vp-page-list__status-text vp-page-list__no-more-text">{{ props.noMoreText }}</text>
+								<view class="vp-page-list__status-line"></view>
+							</view>
 							<view class="vp-page-list__retry" hover-class="vp-page-list__retry--hover" :hover-stay-time="100"
 								v-else-if="status === 'error'" @click="retryLoadMore">
+								<view class="vp-page-list__inline-icon">
+									<vp-icon name="reload" :size="13" type="info" />
+								</view>
 								<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
 							</view>
 							<view class="vp-page-list__more" hover-class="vp-page-list__more--hover" :hover-stay-time="100"
 								v-else @click="onLoadMore">
-								<text class="vp-page-list__status-text">{{ props.moreText }}</text>
+								<view class="vp-page-list__inline-icon">
+									<vp-icon name="arrowup" :size="13" type="info" />
+								</view>
+								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ props.moreText }}</text>
 							</view>
 						</slot>
 					</view>
@@ -59,7 +77,7 @@
 			</list-item>
 
 			<!--
-				首屏加载失败：与空态同样的图标 + 文案布局，整块可点重试。
+				首屏加载失败：失败图标 + 带刷新图标的重试胶囊，整块可点重试。
 				不能落到「暂无数据」，否则用户分不清是没数据还是没请求成功。
 			-->
 			<list-item v-else-if="status === 'error'" :type="9002">
@@ -68,7 +86,12 @@
 						<view class="vp-page-list__empty-body" hover-class="vp-page-list__empty-body--hover"
 							:hover-stay-time="100" @click="retryLoad">
 							<vp-icon name="warning-circle" :size="44" type="info" />
-							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.errorText }}</text>
+							<view class="vp-page-list__retry vp-page-list__empty-retry">
+								<view class="vp-page-list__inline-icon">
+									<vp-icon name="reload" :size="13" type="info" />
+								</view>
+								<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+							</view>
 						</view>
 					</slot>
 				</view>
@@ -77,7 +100,7 @@
 			<!--
 				首屏加载中（非下拉刷新中）：独立 type 避免与空态共享缓存池。
 				自定义 #loading 插槽（如骨架屏）顶部对齐且按 min-height 撑开，避免高屏悬空、矮屏被居中裁切；
-				默认加载文案则沿用居中撑满布局。
+				默认加载态采用居中旋转指示器 + 文案。
 				空态下拉刷新中（refreshing 为 true）时不渲染此块，避免顶部「正在刷新…」与中间加载态双重叠加。
 			-->
 			<list-item v-else-if="status === 'loading' && !refreshing" :type="9004">
@@ -86,7 +109,10 @@
 					<slot name="loading"></slot>
 				</view>
 				<view v-else class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
-					<text class="vp-page-list__empty-text">{{ props.loadingText }}</text>
+					<view class="vp-page-list__loading-body">
+						<view class="vp-page-list__spinner vp-page-list__spinner--lg"></view>
+						<text class="vp-page-list__empty-text vp-page-list__loading-label">{{ props.loadingText }}</text>
+					</view>
 				</view>
 			</list-item>
 
@@ -114,7 +140,13 @@
 				v-if="props.refresherEnabled">
 				<view class="vp-page-list__refresher" :style="refresherStyle">
 					<slot name="refresher" :text="refresherText" :refreshing="refreshing" :distance="pullingDistance">
-						<text class="vp-page-list__refresher-text">{{ refresherText }}</text>
+						<view class="vp-page-list__refresher-body">
+							<view v-if="refreshing" class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
+							<view v-else :class="refresherArrowClass">
+								<vp-icon name="arrowdown" :size="14" type="info" />
+							</view>
+							<text class="vp-page-list__refresher-text">{{ refresherText }}</text>
+						</view>
 					</slot>
 				</view>
 			</list-item>
@@ -516,6 +548,13 @@
 			return props.refresherRefreshingText
 		}
 		return pullingDistance.value >= safeRefresherThreshold.value ? props.refresherReleaseText : props.refresherPullingText
+	})
+
+	/** 下拉刷新箭头样式类：超过阈值时旋转 180°，直观提示松开立即刷新 */
+	const refresherArrowClass = computed<string>(() => {
+		return pullingDistance.value >= safeRefresherThreshold.value
+			? 'vp-page-list__refresher-arrow vp-page-list__refresher-arrow--release'
+			: 'vp-page-list__refresher-arrow vp-page-list__refresher-arrow--pull'
 	})
 
 	/** 刷新区高度必须与触发阈值一致，否则松手位置与刷新判定会对不上 */

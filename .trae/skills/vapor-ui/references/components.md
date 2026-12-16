@@ -647,7 +647,7 @@ async function requestPage(page : number, size : number) {
 方法：`refresh()`、`silentRefresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`setList(nextList, options?)`、`measure()`、`getList()`（返回浅拷贝）、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`；组件目录 `types.ts` 导出 `PageListInstance` 等类型。
 
 状态机 `getStatus()` 返回 `idle` / `more` / `loading` / `noMore` / `error`。改 `request` / `pageSize` 或切换数据维度（如顶部 tab）不会自动重载，需调 `reload()`。
-主题变量：`--vp-page-list-status-color`、`--vp-page-list-retry-color` / `-retry-bg` / `-retry-border`、`--vp-page-list-empty-color`、`--vp-page-list-refresher-color`、`--vp-page-list-refresh-error-bg` / `-refresh-error-color`、`--vp-page-list-back-top-bg`（默认半透明黑底 + 白色图标，深浅色一致）、`--vp-page-list-back-top-right` / `-bottom` 及对应 `-dark`。
+主题变量：`--vp-page-list-status-color`、`--vp-page-list-divider-color`、`--vp-page-list-spinner-color` / `-spinner-track`、`--vp-page-list-retry-color` / `-retry-bg` / `-retry-border`、`--vp-page-list-empty-color`、`--vp-page-list-refresher-color`、`--vp-page-list-refresh-error-bg` / `-refresh-error-color`、`--vp-page-list-back-top-bg`（默认半透明黑底 + 白色图标，深浅色一致）、`--vp-page-list-back-top-right` / `-bottom` 及对应 `-dark`。
 
 约束：
 - 页面根节点要有确定高度，组件靠 `flex: 1` 撑满；`list-view` 需要确定高度才能滚动。
