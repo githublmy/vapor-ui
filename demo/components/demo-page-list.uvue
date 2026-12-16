@@ -288,31 +288,30 @@
 			</vp-page-list>
 		</view>
 
-		<!-- 案例十：list-item 回收复用验证（vp-page-list 内封 list-item vs 直写 list-view） -->
-		<text class="db-page-list-title">回收复用验证（100 条对照，仅 App 蒸汽模式）</text>
+		<!-- 案例十：纯列表模式（list-only + 直接传 list，100 条原生回收复用对照） -->
+		<text class="db-page-list-title">纯列表模式（list-only，100 条复用对照）</text>
 
 		<view class="db-page-list-box db-page-list-box--tall">
 			<vp-tabs v-model="reuseMode" :items="REUSE_TABS" @change="onReuseModeChange"></vp-tabs>
 
 			<view class="db-page-list-full-status">
 				<view class="db-page-list-reuse-stat-row">
-					<text class="db-page-list-full-status-text">共 {{ REUSE_TOTAL }} 条 · 当前模式：{{ reuseMode == 'vp' ? 'vp-page-list' : '直写 list-view' }}</text>
+					<text class="db-page-list-full-status-text">共 {{ REUSE_TOTAL }} 条 · 当前模式：{{ reuseMode == 'vp' ? 'vp-page-list (list-only)' : '直写 list-view' }}</text>
 					<vp-button size="mini" @click="resetReuseDemo">重建</vp-button>
 				</view>
-				<text class="db-page-list-reuse-hint">行内容直接平铺原生 view/text；App 蒸汽模式可在 DevTools Elements 查看 list-item 节点复用数</text>
+				<text class="db-page-list-reuse-hint">开启 list-only 后仅显示列表项，下拉刷新、上拉加载、空态与错误态全部强制隐藏</text>
 			</view>
 
-			<!-- vp-page-list：内部已同文件封装 list-item v-for，默认触发蒸汽模式回收复用 -->
-			<vp-page-list v-if="reuseMode == 'vp'" :key="'vp-' + reuseRenderKey" :request="requestReuseAll"
-				:page-size="REUSE_TOTAL" item-key="id" :refresher-enabled="false" :show-scrollbar="true"
-				:show-back-top="false">
+			<!-- vp-page-list 纯列表模式：直接传 :list，强制关闭下拉刷新、上拉加载与所有状态/空态/错误提示；回到顶部默认关闭且可显式开启 -->
+			<vp-page-list v-if="reuseMode == 'vp'" :key="'vp-' + reuseRenderKey" list-only :list="reuseItems"
+				item-key="id" :show-scrollbar="true">
 				<template #default="{ item }">
 					<view class="db-page-list-item">
 						<view class="db-page-list-item-top">
 							<text class="db-page-list-item-title" flatten>数据 #{{ item.index }} · {{ item.title }}</text>
 							<text class="db-page-list-item-time" flatten>{{ item.id }}</text>
 						</view>
-						<text class="db-page-list-item-desc">vp-page-list 内封 list-item 复用演示，无需再包一层行组件</text>
+						<text class="db-page-list-item-desc">list-only 纯列表模式：无刷新、无状态条、直接触发蒸汽模式复用</text>
 					</view>
 				</template>
 			</vp-page-list>
@@ -781,14 +780,6 @@
 
 	function resetReuseDemo() : void {
 		reuseRenderKey.value = reuseRenderKey.value + 1
-	}
-
-	/** 一次性返回全部 100 条并显式声明 hasMore=false */
-	function requestReuseAll() : Promise<{ list : ReuseDemoItem[], hasMore : boolean }> {
-		return Promise.resolve({
-			list: reuseItems,
-			hasMore: false
-		})
 	}
 </script>
 

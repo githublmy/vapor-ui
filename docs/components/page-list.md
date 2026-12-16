@@ -127,14 +127,28 @@ function loadFirstPage() : void {
 }
 ```
 
+**仅列表模式（`list-only`）**：只想复用虚拟列表能力、不需要分页交互时，开启 `list-only` 并直接传入 `:list` 数组（无需传 `request`），组件会强制关闭下拉刷新、上拉加载，并隐藏加载中、没有更多、空态、首屏失败及顶部刷新失败提示；回到顶部按钮默认关闭（如需显示可显式传 `:show-back-top="true"`）：
+
+```html
+<vp-page-list list-only :list="items" item-key="id">
+	<template #default="{ item }">
+		<view class="row">
+			<text>{{ item.title }}</text>
+		</view>
+	</template>
+</vp-page-list>
+```
+
 ## 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `request` | `(page, size) => any` | - | 必填，分页请求函数 |
+| `request` | `(page, size) => any` | - | 分页请求函数（配合 `list` / `setList()` 仅做列表展示时可不传） |
+| `list` | `any[]` | - | 直接传入的列表数据（适合纯列表 / 全量数据场景，传入后自动同步且不触发自动请求） |
+| `listOnly` | `boolean` | `false` | 仅显示列表模式：开启后强制关闭下拉刷新与上拉加载，并隐藏加载中 / 没有更多 / 空态 / 错误提示等所有非列表状态 |
 | `pageSize` | `number` | `20` | 每页条数 |
 | `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 的字段名或取值函数（取不到值时兜底下标，建议保证数据含唯一键避免 iOS 顺序错乱） |
-| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片按不同整数拆分 `list-item` 复用缓存池（请避开组件内置的 `9001`～`9004`；未配置时统一为 `0`） |
+| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片按不同整数拆分 `list-item` 复用缓存池（请避开组件内置的 `9001`～`9005`；未配置时统一为 `0`） |
 | `autoLoad` | `boolean` | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | `boolean` | `true` | 是否开启下拉刷新 |
 | `refresherThreshold` | `number` | `60` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
@@ -142,7 +156,7 @@ function loadFirstPage() : void {
 | `lowerThreshold` | `number` | `100` | 距底部多少 px 触发加载更多 |
 | `showScrollbar` | `boolean` | `false` | 是否显示滚动条 |
 | `scrollWithAnimation` | `boolean` | `true` | 滚动定位（如回到顶部）是否使用过渡动画 |
-| `showBackTop` | `boolean` | `true` | 是否启用回到顶部按钮 |
+| `showBackTop` | `boolean` | `true`（`listOnly` 时默认 `false`） | 是否启用回到顶部按钮（两种模式均支持显式传入 `true` / `false` 覆盖） |
 | `backTopShowDistance` | `number` | `400` | 滚动超过该距离后显示回到顶部 |
 | `backTopHideDistance` | `number` | `300` | 滚动低于该距离后隐藏回到顶部（若不小于显示阈值，内部自动按 `backTopShowDistance * 0.75` 兜底，避免临界闪烁） |
 | `loadingText` | `string` | `'正在加载…'` | 加载中文案 |
@@ -223,6 +237,6 @@ function loadFirstPage() : void {
 
 ## 说明
 
-> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，使用 `itemType` 自定义多类型卡片时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
+> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态、首屏加载与纯列表安全区分别保留了 `list-item` 的 `type` 值 `9001`～`9005`，使用 `itemType` 自定义多类型卡片时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
 > **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。

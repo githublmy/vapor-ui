@@ -623,10 +623,12 @@ async function requestPage(page : number, size : number) {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `request` | `(page, size) => any` | - | 必填，分页请求函数，`page` 从 1 开始 |
+| `request` | `(page, size) => any` | - | 分页请求函数，`page` 从 1 开始（仅列表模式配合 `list` / `setList()` 时可不传） |
+| `list` | `any[]` | - | 直接传入列表数据（自动同步且不触发自动请求） |
+| `listOnly` | boolean | `false` | 仅列表模式：强制关闭下拉刷新、上拉加载并隐藏加载中 / 没有更多 / 空态 / 错误等非列表状态 |
 | `pageSize` | number | `20` | 每页条数 |
 | `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 字段名或取值函数（取不到时兜底下标） |
-| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片复用池 `type` 字段名或取值函数（避开 `9001`～`9004`） |
+| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片复用池 `type` 字段名或取值函数（避开 `9001`～`9005`） |
 | `autoLoad` | boolean | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | boolean | `true` | 是否开启下拉刷新 |
 | `refresherThreshold` | number | `60` | 下拉触发阈值（px），刷新区高度同值 |
@@ -634,7 +636,7 @@ async function requestPage(page : number, size : number) {
 | `lowerThreshold` | number | `100` | 距底部多少 px 触发加载更多 |
 | `showScrollbar` | boolean | `false` | 是否显示滚动条 |
 | `scrollWithAnimation` | boolean | `true` | 滚动定位是否使用过渡动画 |
-| `showBackTop` | boolean | `true` | 是否启用回到顶部 |
+| `showBackTop` | boolean | `true`（`listOnly` 时默认 `false`） | 是否启用回到顶部（两种模式均支持显式传 `true` / `false` 覆盖） |
 | `backTopShowDistance` / `backTopHideDistance` | number | `400` / `300` | 显示 / 隐藏回到顶部的滚动距离（形成迟滞） |
 | `loadingText` / `moreText` / `noMoreText` / `errorText` / `refreshErrorText` / `emptyText` | string | `'正在加载…'` / `'上滑加载更多'` / `'没有更多了'` / `'加载失败，点击重试'` / `''` / `'暂无数据'` | 状态、顶部刷新失败（为空时回退 `errorText`）与空态文案 |
 | `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松开立即刷新'` / `'正在刷新…'` | 下拉三态文案 |
@@ -651,7 +653,7 @@ async function requestPage(page : number, size : number) {
 
 约束：
 - 页面根节点要有确定高度，组件靠 `flex: 1` 撑满；`list-view` 需要确定高度才能滚动。
-- 组件内部已在同文件包裹 `list-item v-for`，请通过 `itemKey` 保证数据含唯一键，不要依赖下标；组件内部占用 `list-item` 的 `type` 值 `9001`～`9004`，使用 `itemType` 自定义多类型卡片请避开；如需在 `list-view` 下直接插 `sticky-header` / `sticky-section`，请直接在页面编写 `list-view`。
+- 组件内部已在同文件包裹 `list-item v-for`，请通过 `itemKey` 保证数据含唯一键，不要依赖下标；组件内部占用 `list-item` 的 `type` 值 `9001`～`9005`，使用 `itemType` 自定义多类型卡片请避开；如需在 `list-view` 下直接插 `sticky-header` / `sticky-section`，请直接在页面编写 `list-view`。
 - `list-view` 在 App 端不支持 `padding`，留白写在默认插槽内的行容器元素上。
 - 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
 - 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。

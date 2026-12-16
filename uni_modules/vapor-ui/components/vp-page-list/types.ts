@@ -28,7 +28,7 @@ export type PageListRequest = (page : number, size : number) => Promise<PageList
 /** 列表项唯一 key 提取方式：字段名或取值函数 */
 export type PageListItemKey = string | ((item : any, index : number) => string | number)
 
-/** 列表项复用池 type 提取方式：字段名或取值函数（不同结构卡片返回不同整数，请避开组件保留的 9001~9004） */
+/** 列表项复用池 type 提取方式：字段名或取值函数（不同结构卡片返回不同整数，请避开组件保留的 9001~9005） */
 export type PageListItemType = string | ((item : any, index : number) => number)
 
 /** 一次请求成功的参数 */

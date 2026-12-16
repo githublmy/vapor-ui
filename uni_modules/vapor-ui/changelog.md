@@ -1,3 +1,5 @@
+## 1.14.6 (2026-12-16)
+- `vp-page-list` 新增 `listOnly` 纯列表模式与 `list` 直接数据属性（`request` 改为可选）：开启 `listOnly` 后强制关闭下拉刷新与上拉加载，隐藏加载中 / 没有更多 / 空态 / 首屏失败 / 顶部刷新失败等全部非列表状态，同时 `showBackTop` 在 `listOnly` 模式下默认变为 `false`（仍支持显式传 `true` / `false` 覆盖）。
 ## 1.14.5 (2026-12-16)
 - **Breaking Change**：重构 `vp-page-list` 列表项渲染方式以原生支持 App 蒸汽模式编译期 DOM / 实例回收复用——组件在同文件 `<list-view>` 第一个子节点内直接封装 `<list-item v-for>`，默认插槽作用域由 `{ list }` 升级为单行 `{ item, index }`（使用方无需再手写 `<list-item>` 与 `v-for`）。
 - `vp-page-list` 新增 `itemKey`（默认 `'id'`，支持字段名或取值函数）与 `itemType`（多样式卡片拆分复用缓存池，避开内部保留的 `9001~9004`）属性，并在 `types.ts` 导出 `PageListItemKey` / `PageListItemType` 类型；同步更新演示页、文档与 AI Skill 速查包。
