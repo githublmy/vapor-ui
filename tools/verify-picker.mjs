@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * vp-picker 与 vp-datetime-picker 纯函数核心逻辑回归测试
+ *
+ *   node tools/verify-picker.mjs
+ *
+ * 借助 docs/node_modules 中的 esbuild 把 picker-logic.ts 与 datetime-logic.ts 编译为 CJS 执行断言。
+ */
+
+import { createRequire } from 'node:module'
+import { mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const esbuildEntry = join(root, 'docs/node_modules/esbuild/lib/main.js')
+
+if (!existsSync(esbuildEntry)) {
+	console.error('[verify-picker] 找不到 ' + esbuildEntry + '，请先在 docs 目录执行 npm install')
+	process.exit(1)
+}
+
+const require = createRequire(import.meta.url)
+const esbuild = require(esbuildEntry)
+const outDir = mkdtempSync(join(tmpdir(), 'vapor-picker-test-'))
+
+const pickerOut = join(outDir, 'picker-logic.cjs')
+const dtOut = join(outDir, 'datetime-logic.cjs')
+
+esbuild.buildSync({
+	entryPoints: [join(root, 'uni_modules/vapor-ui/components/vp-picker/picker-logic.ts')],
+	bundle: true,
+	platform: 'node',
+	format: 'cjs',
+	target: 'node18',
+	outfile: pickerOut
+})
+
+esbuild.buildSync({
+	entryPoints: [join(root, 'uni_modules/vapor-ui/components/vp-datetime-picker/datetime-logic.ts')],
+	bundle: true,
+	platform: 'node',
+	format: 'cjs',
+	target: 'node18',
+	outfile: dtOut
+})
+
+const picker = require(pickerOut)
+const dt = require(dtOut)
+
+let passed = 0
+let failed = 0
+const failures = []
+
+function test(name, fn) {
+	try {
+		fn()
+		passed++
+	} catch (err) {
+		failed++
+		failures.push({ name, message: err.message })
+	}
+}
+
+function assertEq(actual, expected, msg = '') {
+	const a = JSON.stringify(actual)
+	const e = JSON.stringify(expected)
+	if (a !== e) {
+		throw new Error(`${msg ? msg + '：' : ''}期望 ${e}，实际 ${a}`)
+	}
+}
+
+// ==================== vp-picker 逻辑测试 ====================
+
+test('单列字符串数组识别与取值', () => {
+	const cols = ['北京', '上海', '杭州']
+	assertEq(picker.detectColumnsMode(cols), 'single')
+	const state = picker.resolvePickerByValue(cols, '杭州')
+	assertEq(state.indexes, [2])
+	const payload = picker.buildPickerPayload(state)
+	assertEq(payload.value, '杭州')
+	assertEq(payload.values, ['杭州'])
+})
+
+test('单列严格类型判等（数字 1 与字符串 "1" 不串项）', () => {
+	const cols = [
+		{ label: '数字一', value: 1 },
+		{ label: '字符一', value: '1' }
+	]
+	assertEq(picker.resolvePickerByValue(cols, '1').indexes, [1])
+	assertEq(picker.resolvePickerByValue(cols, 1).indexes, [0])
+})
+
+test('单列跳过禁用项（优先向后，尾部禁用向前）', () => {
+	const cols = [
+		{ label: 'A', value: 'a', disabled: true },
+		{ label: 'B', value: 'b' },
+		{ label: 'C', value: 'c', disabled: true }
+	]
+	assertEq(picker.resolvePickerByIndexes(cols, [0]).indexes, [1], '首项禁用自动跳到 1')
+	assertEq(picker.resolvePickerByIndexes(cols, [2]).indexes, [1], '末项禁用自动退回 1')
+	assertEq(picker.resolvePickerByValue(cols, 'a').indexes, [1], '初始值命中禁用自动跳过')
+})
+
+test('多列二维数组识别与越界钳制', () => {
+	const cols = [
+		['周一', '周二', '周三'],
+		['上午', '下午']
+	]
+	assertEq(picker.detectColumnsMode(cols), 'multi')
+	const state = picker.resolvePickerByIndexes(cols, [99, -3])
+	assertEq(state.indexes, [2, 0])
+	assertEq(picker.buildPickerPayload(state).value, ['周三', '上午'])
+})
+
+test('级联模式值反查与上级切换重置下级', () => {
+	const tree = [
+		{
+			label: '浙江',
+			value: 'zj',
+			children: [
+				{ label: '杭州', value: 'hz', children: [{ label: '西湖', value: 'xh' }, { label: '余杭', value: 'yh' }] },
+				{ label: '宁波', value: 'nb', children: [{ label: '海曙', value: 'hs' }] }
+			]
+		},
+		{
+			label: '江苏',
+			value: 'js',
+			children: [
+				{ label: '南京', value: 'nj', children: [{ label: '玄武', value: 'xw' }, { label: '鼓楼', value: 'gl' }] }
+			]
+		}
+	]
+	assertEq(picker.detectColumnsMode(tree), 'cascade')
+	const s1 = picker.resolvePickerByValue(tree, ['zj', 'hz', 'yh'])
+	assertEq(s1.indexes, [0, 0, 1])
+	assertEq(picker.buildPickerPayload(s1).value, ['zj', 'hz', 'yh'])
+
+	// 切换第一列到江苏：后两列应自动归零并展开江苏->南京->玄武
+	const s2 = picker.applyColumnChange(tree, s1.indexes, [1, 0, 1])
+	assertEq(s2.indexes, [1, 0, 0])
+	assertEq(picker.buildPickerPayload(s2).value, ['js', 'nj', 'xw'])
+})
+
+test('自定义字段名 labelKey / valueKey / childrenKey', () => {
+	const keys = { labelKey: 'title', valueKey: 'code', childrenKey: 'subs' }
+	const cols = [
+		{ title: '一级', code: 'L1', subs: [{ title: '二级A', code: 'L2A' }, { title: '二级B', code: 'L2B' }] }
+	]
+	const state = picker.resolvePickerByValue(cols, ['L1', 'L2B'], keys)
+	const payload = picker.buildPickerPayload(state)
+	assertEq(payload.value, ['L1', 'L2B'])
+	assertEq(payload.options[1].label, '二级B')
+})
+
+// ==================== vp-datetime-picker 逻辑测试 ====================
+
+test('闰年与平年 2 月天数计算', () => {
+	assertEq(dt.getDaysInMonth(2024, 2), 29)
+	assertEq(dt.getDaysInMonth(2026, 2), 28)
+	assertEq(dt.getDaysInMonth(2000, 2), 29)
+	assertEq(dt.getDaysInMonth(1900, 2), 28)
+})
+
+test('date 模式跨月切换自动收敛 31 日至 2 月末日', () => {
+	const bounds = dt.resolveDatetimeBounds('date', '2020-01-01', '2030-12-31')
+	const prev = { year: 2026, month: 1, day: 31, hour: 0, minute: 0 }
+	const next = dt.updatePartsFromValues('date', prev, [2026, 2, 31], bounds, 1)
+	assertEq(next.day, 28)
+	const leapNext = dt.updatePartsFromValues('date', prev, [2024, 2, 31], bounds, 1)
+	assertEq(leapNext.day, 29)
+})
+
+test('datetime 模式上下界动态裁剪月/日/时/分列', () => {
+	const bounds = dt.resolveDatetimeBounds('datetime', '2026-03-10 09:30', '2026-03-10 18:15')
+	const parts = dt.parseDatetimeModelValue('datetime', '2026-01-01 00:00', bounds, 15)
+	assertEq(parts, { year: 2026, month: 3, day: 10, hour: 9, minute: 30 })
+
+	const built = dt.buildDatetimeColumns('datetime', parts, bounds, 15)
+	assertEq(built.columns[0].map((o) => o.value), [2026])
+	assertEq(built.columns[1].map((o) => o.value), [3])
+	assertEq(built.columns[2].map((o) => o.value), [10])
+	assertEq(built.columns[3].map((o) => o.value), [9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
+	assertEq(built.columns[4].map((o) => o.value), [30, 45])
+})
+
+test('time 模式范围与分钟步长对齐', () => {
+	const bounds = dt.resolveDatetimeBounds('time', '', '', 9, 12, 15, 45)
+	const parts = dt.parseDatetimeModelValue('time', '09:10', bounds, 15)
+	assertEq(parts.hour, 9)
+	assertEq(parts.minute, 15)
+	const res = dt.formatDatetimeParts('time', parts)
+	assertEq(res.value, '09:15')
+
+	const endParts = dt.parseDatetimeModelValue('time', '12:55', bounds, 15)
+	assertEq(endParts.hour, 12)
+	assertEq(endParts.minute, 45)
+})
+
+test('year-month 与 year 模式解析与格式化', () => {
+	const ymBounds = dt.resolveDatetimeBounds('year-month', '2020-01-01', '2030-12-31')
+	const ymParts = dt.parseDatetimeModelValue('year-month', '2026-08', ymBounds)
+	assertEq(dt.formatDatetimeParts('year-month', ymParts).value, '2026-08')
+
+	const yBounds = dt.resolveDatetimeBounds('year', '2020-01-01', '2030-12-31')
+	const yParts = dt.parseDatetimeModelValue('year', '2028', yBounds)
+	assertEq(dt.formatDatetimeParts('year', yParts).value, '2028')
+})
+
+test('maxDate 简写上界自动补齐至年末/月末/23:59', () => {
+	const yBounds = dt.resolveDatetimeBounds('date', '2020', '2026')
+	assertEq(yBounds.maxYear, 2026)
+	assertEq(yBounds.maxMonth, 12)
+	assertEq(yBounds.maxDay, 31)
+
+	const ymBounds = dt.resolveDatetimeBounds('date', '2024-01', '2024-02')
+	assertEq(ymBounds.maxMonth, 2)
+	assertEq(ymBounds.maxDay, 29, '闰年 2024-02 上界应到 29 日')
+
+	const dtBounds = dt.resolveDatetimeBounds('datetime', '2026-12-01', '2026-12-31')
+	assertEq(dtBounds.maxHour, 23)
+	assertEq(dtBounds.maxMinute, 59)
+})
+
+test('timestamp 输出与自定义模板格式化', () => {
+	const parts = { year: 2026, month: 12, day: 16, hour: 14, minute: 30 }
+	const custom = dt.formatDatetimeParts('datetime', parts, 'YYYY/MM/DD HH:mm:ss')
+	assertEq(custom.value, '2026/12/16 14:30:00')
+
+	const ts = dt.formatDatetimeParts('datetime', parts, 'timestamp')
+	assertEq(typeof ts.value, 'number')
+	assertEq(ts.value, ts.timestamp)
+	assertEq(ts.date.getFullYear(), 2026)
+	assertEq(ts.date.getMonth() + 1, 12)
+	assertEq(ts.date.getDate(), 16)
+})
+
+rmSync(outDir, { recursive: true, force: true })
+
+if (failed > 0) {
+	console.error(`❌ verify-picker 失败：${passed} 通过，${failed} 失败`)
+	for (const f of failures) {
+		console.error(`  - ${f.name}: ${f.message}`)
+	}
+	process.exit(1)
+}
+
+console.log(`✅ verify-picker 全部通过（${passed}/${passed}）`)

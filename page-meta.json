@@ -24,6 +24,41 @@
 			"path": "pages/component/page-list/page-list",
 			"name": "vp-page-list 分页列表",
 			"description": "分页列表演示：下拉刷新、上滑加载更多、加载失败重试、空态与回到顶部"
+		},
+		{
+			"path": "pages/component/popup/popup",
+			"name": "vp-popup 弹出层",
+			"description": "弹出层演示：上下左右居中弹出方向、圆角、标题栏、关闭按钮与安全区适配"
+		},
+		{
+			"path": "pages/component/action-sheet/action-sheet",
+			"name": "vp-action-sheet 动作面板",
+			"description": "动作面板演示：底部操作菜单、语义色、图标、二级说明、禁用与加载态"
+		},
+		{
+			"path": "pages/component/loading/loading",
+			"name": "vp-loading 加载指示器",
+			"description": "加载指示器演示：圆环旋转、三点脉冲、尺寸配色、垂直布局与全屏遮罩"
+		},
+		{
+			"path": "pages/component/empty/empty",
+			"name": "vp-empty 空状态",
+			"description": "空状态演示：默认、搜索无果、网络异常、加载失败、无权限五种预设与操作按钮"
+		},
+		{
+			"path": "pages/component/search/search",
+			"name": "vp-search 搜索框",
+			"description": "搜索框演示：胶囊与方形样式、清除按钮、只读跳转、操作按钮与前后插槽"
+		},
+		{
+			"path": "pages/component/picker/picker",
+			"name": "vp-picker 滚轮选择器",
+			"description": "滚轮选择器演示：单列、多列与级联选择，支持底部弹窗与内嵌模式"
+		},
+		{
+			"path": "pages/component/datetime-picker/datetime-picker",
+			"name": "vp-datetime-picker 日期时间选择器",
+			"description": "日期时间选择器演示：date / datetime / time / year-month / year 五种模式、范围限制与分钟步长"
 		}
 	]
 }

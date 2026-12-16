@@ -1,0 +1,591 @@
+<template>
+	<!-- 内嵌模式：直接渲染选择器主体 -->
+	<view v-if="props.inline" class="vp-picker" :class="rootClass">
+		<view v-if="props.showToolbar" class="vp-picker__toolbar">
+			<view
+				class="vp-picker__btn"
+				hover-class="vp-picker__btn--pressing"
+				:hover-stay-time="60"
+				@click="onCancel"
+			>
+				<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ props.cancelText }}</text>
+			</view>
+			<text class="vp-picker__title" :max-lines="1">{{ props.title }}</text>
+			<view
+				class="vp-picker__btn"
+				:class="confirmBtnClass"
+				:hover-class="canConfirm ? 'vp-picker__btn--pressing' : ''"
+				:hover-stay-time="60"
+				@click="onConfirm"
+			>
+				<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ props.confirmText }}</text>
+			</view>
+		</view>
+
+		<view class="vp-picker__body" :style="bodyStyle">
+			<picker-view
+				v-if="resolvedColumns.length > 0"
+				class="vp-picker__view"
+				:style="bodyStyle"
+				:value="innerIndexes"
+				:indicator-style="indicatorStyle"
+				@change="onPickerChange"
+			>
+				<picker-view-column
+					v-for="(col, colIndex) in resolvedColumns"
+					:key="colIndex"
+					class="vp-picker__column"
+				>
+					<view
+						v-for="(opt, rowIndex) in col"
+						:key="rowIndex"
+						class="vp-picker__item"
+						:style="itemStyle"
+					>
+						<text
+							class="vp-picker__item-text"
+							:class="itemTextClass(opt, colIndex, rowIndex)"
+							:max-lines="1"
+						>{{ opt.label }}</text>
+					</view>
+				</picker-view-column>
+			</picker-view>
+
+			<view v-if="props.loading" class="vp-picker__loading">
+				<vp-loading size="medium" />
+			</view>
+		</view>
+	</view>
+
+	<!-- 弹窗模式：复用 vp-popup 底部弹层 -->
+	<vp-popup
+		v-else
+		:model-value="props.show"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="props.zIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		:custom-class="props.customClass"
+		@update:model-value="onPopupUpdate"
+		@click-mask="onMaskClick"
+		@closed="onPopupClosed"
+	>
+		<view class="vp-picker">
+			<view v-if="props.showToolbar" class="vp-picker__toolbar">
+				<view
+					class="vp-picker__btn"
+					hover-class="vp-picker__btn--pressing"
+					:hover-stay-time="60"
+					@click="onCancel"
+				>
+					<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ props.cancelText }}</text>
+				</view>
+				<text class="vp-picker__title" :max-lines="1">{{ props.title }}</text>
+				<view
+					class="vp-picker__btn"
+					:class="confirmBtnClass"
+					:hover-class="canConfirm ? 'vp-picker__btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onConfirm"
+				>
+					<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ props.confirmText }}</text>
+				</view>
+			</view>
+
+			<view class="vp-picker__body" :style="bodyStyle">
+				<!-- 弹窗模式下仅在弹层退出 display:none 后再挂载 picker-view，避免 App 端首次在隐藏态测量高度为 0 导致上下留白丢失、无法滚动 -->
+				<picker-view
+					v-if="pickerReady && resolvedColumns.length > 0"
+					class="vp-picker__view"
+					:style="bodyStyle"
+					:value="innerIndexes"
+					:indicator-style="indicatorStyle"
+					@change="onPickerChange"
+				>
+					<picker-view-column
+						v-for="(col, colIndex) in resolvedColumns"
+						:key="colIndex"
+						class="vp-picker__column"
+					>
+						<view
+							v-for="(opt, rowIndex) in col"
+							:key="rowIndex"
+							class="vp-picker__item"
+							:style="itemStyle"
+						>
+							<text
+								class="vp-picker__item-text"
+								:class="itemTextClass(opt, colIndex, rowIndex)"
+								:max-lines="1"
+							>{{ opt.label }}</text>
+						</view>
+					</picker-view-column>
+				</picker-view>
+
+				<view v-if="props.loading" class="vp-picker__loading">
+					<vp-loading size="medium" />
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-picker 滚轮选择器
+	 * @description 基于原生 picker-view 与 vp-popup 的滚轮选择器，支持单列、多列与级联选择，
+	 * 支持底部弹窗与内嵌两种形态，并自动联动 vp-form-item 表单校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		applyColumnChange,
+		buildPickerPayload,
+		resolvePickerByValue
+	} from './picker-logic'
+	import type {
+		NormalizedPickerOption,
+		PickerColumnItem,
+		PickerColumnsMode,
+		PickerFieldKeys,
+		PickerPayload,
+		PickerValue
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值（单列为单个值，多列/级联为值数组），配合 v-model 使用
+		 * @default null
+		 */
+		modelValue? : PickerValue | PickerValue[] | null
+		/**
+		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 列数据：支持单列数组、多列二维数组、或带 children 的级联树形数组
+		 * @default []
+		 */
+		columns? : PickerColumnItem[] | PickerColumnItem[][]
+		/**
+		 * @description 是否内嵌展示（true 时直接渲染滚轮，不包裹 vp-popup）
+		 * @default false
+		 */
+		inline? : boolean
+		/**
+		 * @description 选项展示文字的字段名
+		 * @default "label"
+		 */
+		labelKey? : string
+		/**
+		 * @description 选项值的字段名
+		 * @default "value"
+		 */
+		valueKey? : string
+		/**
+		 * @description 级联子选项的字段名
+		 * @default "children"
+		 */
+		childrenKey? : string
+		/**
+		 * @description 顶部标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 确定按钮文案
+		 * @default "确定"
+		 */
+		confirmText? : string
+		/**
+		 * @description 取消按钮文案
+		 * @default "取消"
+		 */
+		cancelText? : string
+		/**
+		 * @description 是否显示顶部工具栏
+		 * @default true
+		 */
+		showToolbar? : boolean
+		/**
+		 * @description 弹窗顶部是否圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 是否显示加载遮罩（如异步拉取列数据时）
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 单行选项高度（px）
+		 * @default 44
+		 */
+		itemHeight? : number
+		/**
+		 * @description 可见选项行数
+		 * @default 5
+		 */
+		visibleItemCount? : number
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9996
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		show: false,
+		columns: () => [],
+		inline: false,
+		labelKey: 'label',
+		valueKey: 'value',
+		childrenKey: 'children',
+		title: '',
+		confirmText: '确定',
+		cancelText: '取消',
+		showToolbar: true,
+		round: true,
+		maskClosable: true,
+		loading: false,
+		itemHeight: 44,
+		visibleItemCount: 5,
+		safeAreaInsetBottom: true,
+		zIndex: 9996,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [value: PickerValue | PickerValue[] | null]
+		'update:show': [value: boolean]
+		/** 点击确定时触发 */
+		confirm: [payload: PickerPayload]
+		/** 点击取消或遮罩关闭时触发 */
+		cancel: []
+		/** 滚轮滚动切换选项时触发 */
+		change: [payload: PickerPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpPicker',
+		externalClasses: ['custom-class']
+	})
+
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const fieldKeys = computed<PickerFieldKeys>(() => ({
+		labelKey: props.labelKey,
+		valueKey: props.valueKey,
+		childrenKey: props.childrenKey
+	}))
+
+	const resolvedMode = ref<PickerColumnsMode>('single')
+	const resolvedColumns = ref<NormalizedPickerOption[][]>([])
+	const innerIndexes = ref<number[]>([])
+	/** 弹窗模式下控制 picker-view 在弹层切回 display:flex 后再挂载，避免隐藏态测量为 0 导致无法滚动 */
+	const pickerReady = ref<boolean>(props.inline)
+	let mountTimer : number = 0
+	let mountSeq : number = 0
+	let closing : boolean = false
+
+	function clearMountTimer() : void {
+		if (mountTimer != 0) {
+			clearTimeout(mountTimer)
+			mountTimer = 0
+		}
+	}
+
+	/** 从外部 modelValue + columns 同步内部草稿状态 */
+	function syncFromModel() : void {
+		const state = resolvePickerByValue(props.columns as any[], props.modelValue, fieldKeys.value)
+		resolvedMode.value = state.mode
+		resolvedColumns.value = state.columns
+		innerIndexes.value = state.indexes
+	}
+
+	/** 保持当前草稿值重新解析列（避免父级重渲染传入新 columns 引用重置草稿，同时兼容列起点偏移） */
+	function syncColumnsKeepValues() : void {
+		const draftValues = buildPickerPayload({
+			mode: resolvedMode.value,
+			columns: resolvedColumns.value,
+			indexes: innerIndexes.value
+		}).values
+		const state = resolvePickerByValue(props.columns as any[], draftValues, fieldKeys.value)
+		resolvedMode.value = state.mode
+		resolvedColumns.value = state.columns
+		innerIndexes.value = state.indexes
+	}
+
+	function currentPayload() : PickerPayload {
+		return buildPickerPayload({
+			mode: resolvedMode.value,
+			columns: resolvedColumns.value,
+			indexes: innerIndexes.value
+		})
+	}
+
+	function isSameModelValue(a : any, b : any) : boolean {
+		if (a === b) return true
+		if (Array.isArray(a) && Array.isArray(b)) {
+			if (a.length != b.length) return false
+			for (let i = 0; i < a.length; i++) {
+				if (a[i] !== b[i]) return false
+			}
+			return true
+		}
+		return false
+	}
+
+	// modelValue 或字段映射变化时，按绑定值同步（自身 emit 回流且值一致时跳过冗余重算）
+	watch(
+		() => [props.modelValue, props.labelKey, props.valueKey, props.childrenKey],
+		(next, prev) => {
+			if (
+				prev != null &&
+				next[1] === prev[1] &&
+				next[2] === prev[2] &&
+				next[3] === prev[3] &&
+				resolvedColumns.value.length > 0 &&
+				isSameModelValue(props.modelValue, currentPayload().value)
+			) {
+				return
+			}
+			syncFromModel()
+		},
+		{ immediate: true, deep: true }
+	)
+
+	// 仅 columns 变化时：弹窗已打开并就绪则按当前草稿值重新映射，否则按绑定值同步
+	watch(
+		() => props.columns,
+		() => {
+			if (!props.inline && props.show && pickerReady.value) {
+				syncColumnsKeepValues()
+			} else {
+				syncFromModel()
+			}
+		},
+		{ deep: true }
+	)
+
+	// 弹窗每次打开时，用外部已确认值重置草稿位置，并在 vp-popup 移除 display:none 后的下一拍挂载 picker-view
+	watch(() => [props.show, props.inline] as [boolean, boolean], ([visible, isInline]) => {
+		mountSeq++
+		const seq = mountSeq
+		clearMountTimer()
+		if (isInline) {
+			pickerReady.value = true
+			return
+		}
+		if (visible) {
+			closing = false
+			syncFromModel()
+			if (!pickerReady.value) {
+				nextTick(() => {
+					if (seq != mountSeq) return
+					mountTimer = setTimeout(() => {
+						mountTimer = 0
+						if (seq != mountSeq) return
+						if (props.show && !props.inline) {
+							pickerReady.value = true
+						}
+					}, 40)
+				})
+			}
+		}
+	}, { immediate: true })
+
+	onUnmounted(() => {
+		mountSeq++
+		clearMountTimer()
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	const pickerHeight = computed<number>(() => {
+		const h = props.itemHeight > 0 ? props.itemHeight : 44
+		const c = props.visibleItemCount > 0 ? props.visibleItemCount : 5
+		return h * c
+	})
+
+	const bodyStyle = computed<string>(() => {
+		return `height:${pickerHeight.value}px;`
+	})
+
+	const itemStyle = computed<string>(() => {
+		const h = props.itemHeight > 0 ? props.itemHeight : 44
+		return `height:${h}px;`
+	})
+
+	const indicatorStyle = computed<string>(() => {
+		const h = props.itemHeight > 0 ? props.itemHeight : 44
+		return `height:${h}px;`
+	})
+
+	function itemTextClass(opt : NormalizedPickerOption, colIndex : number, rowIndex : number) : string {
+		if (opt.disabled) {
+			return 'vp-picker__item-text--disabled'
+		}
+		if (innerIndexes.value[colIndex] == rowIndex) {
+			return 'vp-picker__item-text--active'
+		}
+		return ''
+	}
+
+	function isSameIndexes(a : number[], b : number[]) : boolean {
+		if (a.length != b.length) return false
+		for (let i = 0; i < a.length; i++) {
+			if (a[i] != b[i]) return false
+		}
+		return true
+	}
+
+	function onPickerChange(event : UniPickerViewChangeEvent) : void {
+		const rawVal = event.detail != null && Array.isArray(event.detail.value) ? event.detail.value : []
+		const state = applyColumnChange(
+			props.columns as any[],
+			innerIndexes.value,
+			rawVal,
+			fieldKeys.value
+		)
+		resolvedMode.value = state.mode
+		resolvedColumns.value = state.columns
+
+		// 当原生滚轮停在禁用项并被纠正回原位置时，先同步 rawVal 再 nextTick 写回目标下标，强制原生 picker-view 回弹
+		if (!isSameIndexes(rawVal, state.indexes) && isSameIndexes(innerIndexes.value, state.indexes)) {
+			innerIndexes.value = rawVal.slice()
+			nextTick(() => {
+				innerIndexes.value = state.indexes.slice()
+			})
+		} else {
+			innerIndexes.value = state.indexes
+		}
+
+		const payload = buildPickerPayload(state)
+		if (props.inline) {
+			emit('update:modelValue', payload.value)
+			if (formField != null) {
+				formField.onFieldChange(payload.value)
+			}
+		}
+		emit('change', payload)
+	}
+
+	const canConfirm = computed<boolean>(() => {
+		if (props.loading || resolvedColumns.value.length == 0) {
+			return false
+		}
+		for (let i = 0; i < resolvedColumns.value.length; i++) {
+			const col = resolvedColumns.value[i]
+			const opt = col[innerIndexes.value[i] ?? 0]
+			if (opt == null || opt.disabled) {
+				return false
+			}
+		}
+		return true
+	})
+
+	const confirmBtnClass = computed<string>(() => {
+		return canConfirm.value ? '' : 'vp-picker__btn--disabled'
+	})
+
+	function onConfirm() : void {
+		if (!canConfirm.value) {
+			return
+		}
+		if (!props.inline && (!props.show || closing)) {
+			return
+		}
+		const payload = currentPayload()
+		emit('update:modelValue', payload.value)
+		if (formField != null) {
+			formField.onFieldChange(payload.value)
+		}
+		if (!props.inline) {
+			closing = true
+			emit('update:show', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+		emit('confirm', payload)
+	}
+
+	function onCancel() : void {
+		if (!props.inline && (!props.show || closing)) {
+			return
+		}
+		if (!props.inline) {
+			closing = true
+			emit('update:show', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+		emit('cancel')
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:show', val)
+	}
+
+	function onMaskClick() : void {
+		if (props.maskClosable && !closing) {
+			closing = true
+			emit('cancel')
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPopupClosed() : void {
+		if (!props.show && !props.inline) {
+			pickerReady.value = false
+		}
+	}
+
+	function getSelected() : PickerPayload {
+		return currentPayload()
+	}
+
+	defineExpose({
+		getSelected
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

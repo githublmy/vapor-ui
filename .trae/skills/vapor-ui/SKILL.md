@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/tree/icon/toast/modal/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/search/picker/datetime-picker/tree/icon/toast/modal/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -66,6 +66,13 @@ license: MIT
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
+| `vp-popup` | 弹出层：`v-model` 控制显隐，支持 `bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉、圆角、关闭按钮与安全区 |
+| `vp-action-sheet` | 动作面板：底部操作菜单，支持标题/说明、语义色、图标、禁用与加载态及内容插槽 |
+| `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持水平/垂直排列与全屏遮罩 |
+| `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
+| `vp-search` | 搜索框：胶囊 / 方形搜索栏、清除按钮、只读跳转（`click-input`）、右侧操作按钮与前后插槽 |
+| `vp-picker` | 滚轮选择器：`v-model` 绑定值、`v-model:show` 控显隐，自动识别单列/多列/级联，支持 `inline` 内嵌 |
+| `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与 `minuteStep` 步长 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-upload` | 上传：图片 / 视频 / 任意文件选择（`file-type` 决定系统面板），宫格 / 列表，进度、中断、失败重试 |
 | `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽写 `list-item` |

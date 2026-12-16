@@ -1,0 +1,474 @@
+<template>
+	<view class="vp-popup" :class="containerClass" :style="rootStyle">
+		<!-- 遮罩：拦截 touchmove 防止背景跟随滚动；面板为同级节点，点击面板不会冒泡到遮罩 -->
+		<view
+			v-if="props.mask"
+			class="vp-popup__mask"
+			:style="maskStyle"
+			@click="onMaskClick"
+			@touchmove.stop.prevent="onTouchMove"
+		></view>
+
+		<!-- 面板：只 stop 不 prevent，避免锁死插槽里的 scroll-view / picker-view -->
+		<view
+			class="vp-popup__panel"
+			:class="panelClass"
+			:style="panelStyle"
+			@touchmove.stop="onTouchMove"
+		>
+			<!-- 顶部安全区（top / left / right 开启 safeAreaInsetTop 时生效） -->
+			<view v-if="showSafeTop" class="vp-popup__safe-top"></view>
+
+			<!-- 可选头部（有 header 插槽、title 或 closeable 时渲染；无标题仅 closeable 时在右上角渲染悬浮关闭按钮） -->
+			<view v-if="hasHeaderBar" class="vp-popup__header">
+				<slot name="header" :title="props.title">
+					<view class="vp-popup__header-side"></view>
+					<text class="vp-popup__title" :max-lines="1">{{ props.title }}</text>
+					<view class="vp-popup__header-side vp-popup__header-side--right">
+						<view
+							v-if="props.closeable"
+							class="vp-popup__close"
+							hover-class="vp-popup__close--pressing"
+							:hover-stay-time="60"
+							@click="onCloseClick"
+						>
+							<vp-icon :name="props.closeIcon" :size="18" type="info" />
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<!-- 无标题栏但开启 closeable：右上角悬浮关闭按钮 -->
+			<view
+				v-if="props.closeable && !hasHeaderBar"
+				class="vp-popup__close vp-popup__close--floating"
+				hover-class="vp-popup__close--pressing"
+				:hover-stay-time="60"
+				@click="onCloseClick"
+			>
+				<vp-icon :name="props.closeIcon" :size="18" type="info" />
+			</view>
+
+			<!-- 主体内容 -->
+			<view class="vp-popup__body">
+				<slot></slot>
+			</view>
+
+			<!-- 可选页脚插槽 -->
+			<view v-if="hasFooter" class="vp-popup__footer">
+				<slot name="footer"></slot>
+			</view>
+
+			<!-- 底部安全区（bottom / left / right 开启 safeAreaInsetBottom 时生效） -->
+			<view v-if="showSafeBottom" class="vp-popup__safe-bottom"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-popup 弹出层
+	 * @description 通用弹层与抽屉容器，支持上/下/左/右/居中五个方向、圆角、遮罩、关闭按钮与安全区适配，
+	 * 可作为动作面板、选择器、筛选抽屉等高级弹层的基础底座
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
+
+	type PopupPosition = 'bottom' | 'top' | 'left' | 'right' | 'center'
+
+	type Props = {
+		/**
+		 * @description 是否显示，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 弹出位置，可选 bottom / top / left / right / center
+		 * @default "bottom"
+		 */
+		position? : PopupPosition
+		/**
+		 * @description 是否启用圆角（按弹出方向自动应用对应边的圆角）
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否显示背景遮罩
+		 * @default true
+		 */
+		mask? : boolean
+		/**
+		 * @description 点击遮罩是否关闭弹层
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 标题文案（传入后展示顶部标题栏）
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 是否显示关闭按钮
+		 * @default false
+		 */
+		closeable? : boolean
+		/**
+		 * @description 关闭图标名称，取自 vp-icon
+		 * @default "close"
+		 */
+		closeIcon? : string
+		/**
+		 * @description 面板宽度（常用于 left / right / center），数字按 px 处理
+		 * @default ""
+		 */
+		width? : number | string
+		/**
+		 * @description 面板高度（常用于 bottom / top / center），数字按 px 处理
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 弹层层级，默认 9996（低于 vp-modal 9997 与 vp-toast 9999）
+		 * @default 9996
+		 */
+		zIndex? : number
+		/**
+		 * @description 是否开启底部安全区适配（bottom / left / right 生效）
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 是否开启顶部安全区适配（top / left / right 生效）
+		 * @default false
+		 */
+		safeAreaInsetTop? : boolean
+		/**
+		 * @description 打开时是否锁定背景页面滚动（Web 端生效）
+		 * @default true
+		 */
+		lockScroll? : boolean
+		/**
+		 * @description 弹层根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 面板容器样式类
+		 * @default ""
+		 */
+		customPanelClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		position: 'bottom',
+		round: false,
+		mask: true,
+		maskClosable: true,
+		title: '',
+		closeable: false,
+		closeIcon: 'close',
+		width: '',
+		height: '',
+		zIndex: 9996,
+		safeAreaInsetBottom: true,
+		safeAreaInsetTop: false,
+		lockScroll: true,
+		customClass: '',
+		customPanelClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 显隐变化，供 v-model 使用 */
+		'update:modelValue': [value: boolean]
+		/** 开始打开时触发 */
+		open: []
+		/** 打开动画结束时触发 */
+		opened: []
+		/** 开始关闭时触发 */
+		close: []
+		/** 关闭动画结束时触发 */
+		closed: []
+		/** 点击遮罩时触发 */
+		'click-mask': []
+	}>()
+
+	defineOptions({
+		name: 'VpPopup',
+		externalClasses: ['custom-class', 'custom-panel-class']
+	})
+
+	defineSlots<{
+		/** 弹层主体内容 */
+		default() : void
+		/** 自定义页头 */
+		header(props : { title : string }) : void
+		/** 自定义页脚 */
+		footer() : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasHeaderBar = computed<boolean>(() => {
+		return slots['header'] != null || props.title != ''
+	})
+
+	const hasFooter = computed<boolean>(() => {
+		return slots['footer'] != null
+	})
+
+	const showSafeBottom = computed<boolean>(() => {
+		return props.safeAreaInsetBottom && (props.position == 'bottom' || props.position == 'left' || props.position == 'right')
+	})
+
+	const showSafeTop = computed<boolean>(() => {
+		return props.safeAreaInsetTop && (props.position == 'top' || props.position == 'left' || props.position == 'right')
+	})
+
+	// 与 vp-modal 同源的跨端稳态过渡策略：
+	// 节点常驻，关闭态切 display: none，避免 App 端反复挂载/卸载 fixed 节点残留原生触摸层。
+	const ENTER_DELAY = 30
+	const TRANSITION_DURATION = 220
+	const LEAVE_DURATION = 240
+
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+	let enterTimer : number = 0
+	let openedTimer : number = 0
+	let leaveTimer : number = 0
+	let animSeq : number = 0
+	let closing : boolean = false
+
+	function clearAnimTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (openedTimer != 0) {
+			clearTimeout(openedTimer)
+			openedTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+	}
+
+	function requestClose() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		closing = true
+		emit('update:modelValue', false)
+		nextTick(() => {
+			closing = false
+		})
+	}
+
+	function onMaskClick() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		// 先回写 v-model 再派发 click-mask，与 vp-modal 保持「先关状态再派发回调」的一致时序
+		if (props.maskClosable) {
+			requestClose()
+		}
+		emit('click-mask')
+	}
+
+	function onCloseClick() : void {
+		requestClose()
+	}
+
+	function onTouchMove() : void {
+	}
+
+	const containerClass = computed<string>(() : string => {
+		const classes : string[] = [
+			`vp-popup--${props.position}`
+		]
+		if (!props.mask) {
+			classes.push('vp-popup--no-mask')
+		}
+		if (!rendered.value) {
+			classes.push('vp-popup--hidden')
+		} else if (leaving.value || !active.value) {
+			classes.push('vp-popup--leaving')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() : string => {
+		return `z-index: ${props.zIndex};`
+	})
+
+	const panelClass = computed<string>(() : string => {
+		const classes : string[] = [
+			`vp-popup__panel--${props.position}`
+		]
+		if (props.round) {
+			classes.push(`vp-popup__panel--round-${props.position}`)
+		}
+		if (leaving.value || !active.value) {
+			classes.push('vp-popup__panel--leaving')
+		}
+		return joinClasses(classes, props.customPanelClass)
+	})
+
+	const maskStyle = computed<string>(() : string => {
+		return active.value ? 'opacity:1;' : 'opacity:0;'
+	})
+
+	const panelStyle = computed<string>(() : string => {
+		const parts : string[] = []
+		const w = normalizeSize(props.width)
+		const h = normalizeSize(props.height)
+		if (w != '') {
+			parts.push(`width:${w};`)
+		}
+		if (h != '') {
+			parts.push(`height:${h};`)
+		}
+
+		if (props.position == 'bottom') {
+			parts.push(active.value ? 'opacity:1;transform:translateY(0);' : 'opacity:1;transform:translateY(100%);')
+		} else if (props.position == 'top') {
+			parts.push(active.value ? 'opacity:1;transform:translateY(0);' : 'opacity:1;transform:translateY(-100%);')
+		} else if (props.position == 'left') {
+			parts.push(active.value ? 'opacity:1;transform:translateX(0);' : 'opacity:1;transform:translateX(-100%);')
+		} else if (props.position == 'right') {
+			parts.push(active.value ? 'opacity:1;transform:translateX(0);' : 'opacity:1;transform:translateX(100%);')
+		} else {
+			parts.push(active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);')
+		}
+		return parts.join('')
+	})
+
+	watch(() => props.modelValue, (visible : boolean, oldVisible : boolean | undefined) => {
+		animSeq++
+		const seq : number = animSeq
+		clearAnimTimers()
+
+		if (visible) {
+			closing = false
+			emit('open')
+			if (rendered.value) {
+				leaving.value = false
+				active.value = true
+				openedTimer = setTimeout(() => {
+					openedTimer = 0
+					if (seq != animSeq) return
+					emit('opened')
+				}, TRANSITION_DURATION)
+				return
+			}
+			leaving.value = false
+			active.value = false
+			rendered.value = true
+			nextTick(() => {
+				if (seq != animSeq) return
+				enterTimer = setTimeout(() => {
+					enterTimer = 0
+					if (seq != animSeq) return
+					active.value = true
+					openedTimer = setTimeout(() => {
+						openedTimer = 0
+						if (seq != animSeq) return
+						emit('opened')
+					}, TRANSITION_DURATION)
+				}, ENTER_DELAY)
+			})
+		} else {
+			if (oldVisible === true) {
+				emit('close')
+			}
+			if (!rendered.value) {
+				active.value = false
+				leaving.value = false
+				return
+			}
+			if (!active.value && !leaving.value) {
+				rendered.value = false
+				if (oldVisible === true) {
+					emit('closed')
+				}
+				return
+			}
+			leaving.value = true
+			active.value = false
+			leaveTimer = setTimeout(() => {
+				leaveTimer = 0
+				if (seq != animSeq) return
+				rendered.value = false
+				leaving.value = false
+				emit('closed')
+			}, LEAVE_DURATION)
+		}
+	}, { immediate: true })
+
+	// #ifdef WEB
+	let popupOpened : boolean = false
+	let lockHeld : boolean = false
+	let pageHidden : boolean = false
+
+	function applyScrollLock() : void {
+		if (props.lockScroll && !lockHeld && !pageHidden) {
+			lockHeld = true
+			lockPageScroll()
+		}
+	}
+
+	function releaseScrollLock() : void {
+		if (lockHeld) {
+			lockHeld = false
+			unlockPageScroll()
+		}
+	}
+
+	watch(() => [props.modelValue, props.lockScroll] as [boolean, boolean], ([visible, shouldLock]) => {
+		if (visible && shouldLock) {
+			popupOpened = true
+			applyScrollLock()
+		} else {
+			popupOpened = visible
+			releaseScrollLock()
+		}
+	}, { immediate: true })
+
+	onPageHide(() => {
+		pageHidden = true
+		releaseScrollLock()
+	})
+
+	onPageShow(() => {
+		pageHidden = false
+		if (popupOpened && props.lockScroll) {
+			applyScrollLock()
+		}
+	})
+	// #endif
+
+	onUnmounted(() => {
+		animSeq++
+		clearAnimTimers()
+		// #ifdef WEB
+		releaseScrollLock()
+		// #endif
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

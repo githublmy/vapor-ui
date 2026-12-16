@@ -1,1 +1,0 @@
-function n(n,t=""){if(null==t||""==t)return n.join(" ");const r=n.slice();return r.push(t),r.join(" ")}function t(n){if("number"==typeof n)return n>0?n+"px":"";const t=n.trim();if(""==t)return"";if(/^[0-9]+(\.[0-9]+)?$/.test(t)){const n=parseFloat(t);return n>0?n+"px":""}return t}export{n as j,t as n};

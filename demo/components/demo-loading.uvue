@@ -1,0 +1,102 @@
+<template>
+	<view class="demo-loading">
+		<text class="db-loading-title">指示器样式（mode）</text>
+		<view class="db-loading-card">
+			<view class="db-loading-cell">
+				<vp-loading mode="circular" text="圆环加载" />
+			</view>
+			<view class="db-loading-cell">
+				<vp-loading mode="dots" text="三点脉冲" />
+			</view>
+		</view>
+
+		<text class="db-loading-title">配色与尺寸</text>
+		<view class="db-loading-card db-loading-card--wrap">
+			<view class="db-loading-item"><vp-loading type="primary" size="small" /></view>
+			<view class="db-loading-item"><vp-loading type="success" size="medium" /></view>
+			<view class="db-loading-item"><vp-loading type="warning" size="large" /></view>
+			<view class="db-loading-item"><vp-loading type="danger" mode="dots" /></view>
+			<view class="db-loading-item"><vp-loading color="#7c3aed" :size="28" /></view>
+		</view>
+
+		<text class="db-loading-title">垂直排列</text>
+		<view class="db-loading-card">
+			<view class="db-loading-cell">
+				<vp-loading vertical text="正在加载数据…" />
+			</view>
+			<view class="db-loading-cell">
+				<vp-loading mode="dots" vertical type="success" text="同步中" />
+			</view>
+		</view>
+
+		<text class="db-loading-title">全屏遮罩加载</text>
+		<view class="db-loading-row">
+			<vp-button size="small" @click="openOverlay">显示全屏加载（2 秒自动关闭）</vp-button>
+		</view>
+
+		<vp-loading :show="overlayVisible" overlay text="提交中，请稍候…" />
+	</view>
+</template>
+
+<script setup lang="ts">
+	const overlayVisible = ref<boolean>(false)
+	let timer : number = 0
+
+	function openOverlay() : void {
+		overlayVisible.value = true
+		if (timer != 0) clearTimeout(timer)
+		timer = setTimeout(() => {
+			timer = 0
+			overlayVisible.value = false
+		}, 2000)
+	}
+
+	onUnmounted(() => {
+		if (timer != 0) {
+			clearTimeout(timer)
+			timer = 0
+		}
+	})
+</script>
+
+<style lang="scss">
+	.demo-loading {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-loading-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-loading-card {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-around;
+		padding: 18px 12px;
+		border-radius: 12px;
+		background-color: #ffffff;
+	}
+
+	.db-loading-card--wrap {
+		flex-wrap: wrap;
+	}
+
+	.db-loading-cell {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-loading-item {
+		margin: 6px 10px;
+	}
+
+	.db-loading-row {
+		flex-direction: row;
+	}
+</style>

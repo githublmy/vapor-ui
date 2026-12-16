@@ -658,3 +658,119 @@ async function requestPage(page : number, size : number) {
 - `list-view` 在 App 端不支持 `padding`，留白写在默认插槽内的行容器元素上。
 - 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
 - 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。
+
+
+## vp-popup
+
+弹出层 / 抽屉：支持 `bottom` / `top` / `left` / `right` / `center` 五向弹出、自动方向圆角、可选标题栏与关闭按钮、安全区适配与 Web 滚动锁。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | boolean | `false` | 显隐 |
+| `position` | `bottom \| top \| left \| right \| center` | `'bottom'` | 弹出位置 |
+| `round` | boolean | `false` | 按方向启用圆角 |
+| `mask` / `maskClosable` | boolean | `true` / `true` | 是否显示遮罩 / 点击遮罩关闭 |
+| `title` | string | `''` | 标题栏文案 |
+| `closeable` / `closeIcon` | boolean / string | `false` / `'close'` | 关闭按钮与图标 |
+| `width` / `height` | number \| string | `''` | 面板宽高 |
+| `zIndex` | number | `9996` | 层级 |
+| `safeAreaInsetBottom` / `safeAreaInsetTop` | boolean | `true` / `false` | 安全区适配 |
+| `lockScroll` | boolean | `true` | Web 锁定背景滚动 |
+| `customClass` / `customPanelClass` | string | `''` | 根节点 / 面板样式类 |
+
+事件：`open`、`opened`、`close`、`closed`、`click-mask`。插槽：`default`、`header({ title })`、`footer`。
+
+## vp-action-sheet
+
+动作面板：基于 `vp-popup` 的底部操作菜单。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | boolean | `false` | 显隐 |
+| `actions` | `ActionSheetItem[]` | `[]` | 选项数组（`name` / `subname` / `value` / `type` / `color` / `icon` / `disabled` / `loading`） |
+| `title` / `description` | string | `''` | 顶部标题与说明 |
+| `cancelText` | string | `'取消'` | 取消按钮文案，空串隐藏 |
+| `round` / `maskClosable` / `closeOnClickAction` | boolean | `true` | 圆角 / 遮罩关闭 / 选中后自动关闭 |
+| `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `9996` | 底部安全区 / 层级 |
+
+事件：`select(item, index)`、`cancel`、`close`。插槽：`default`、`header`。
+
+## vp-loading
+
+加载指示器：圆环旋转与三点脉冲，支持全屏遮罩卡片。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `show` | boolean | `true` | 是否显示 |
+| `mode` | `circular \| dots` | `'circular'` | 样式 |
+| `type` | `primary \| success \| warning \| danger \| info` | `'primary'` | 配色 |
+| `size` | `small \| medium \| large \| number \| string` | `'medium'` | 尺寸 |
+| `color` / `text` / `textSize` / `textColor` | string / number | `''` | 颜色与提示文案 |
+| `vertical` / `overlay` / `zIndex` | boolean / number | `false` / `false` / `9998` | 垂直排列 / 全屏遮罩 / 层级 |
+
+插槽：`default`（自定义提示文案）。
+
+## vp-empty
+
+空状态：内置 5 种场景预设。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `type` | `default \| search \| network \| error \| permission` | `'default'` | 场景预设 |
+| `icon` / `iconSize` | string / number \| string | `''` / `48` | 自定义图标与尺寸 |
+| `image` / `imageSize` | string / number \| string | `''` / `120` | 自定义图片与尺寸 |
+| `title` / `description` | string / `string \| null` | `''` / `null` | 标题与描述（未传描述时用预设文案，传 `""` 隐藏） |
+| `buttonText` / `buttonType` / `buttonVariant` | string | `''` / `'primary'` / `'soft'` | 底部快捷按钮 |
+
+事件：`action`。插槽：`image`、`description`、`default`。
+
+## vp-search
+
+搜索框：支持胶囊/方形、清除、只读跳转与前后插槽。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | string | `''` | 关键词 |
+| `placeholder` | string | `'请输入搜索关键词'` | 占位提示 |
+| `shape` / `size` | `round \| square` / `small \| medium \| large` | `'round'` / `'medium'` | 形状与尺寸 |
+| `background` / `boxBackground` / `inputAlign` | string / string / `left \| center \| right` | `''` / `''` / `'left'` | 外层背景 / 输入盒背景 / 对齐 |
+| `clearable` / `disabled` / `readonly` / `focus` | boolean | `true` / `false` / `false` / `false` | 清除 / 禁用 / 只读 / 聚焦 |
+| `maxlength` | number | `-1` | 最大长度 |
+| `showAction` / `actionText` / `leftIcon` | boolean / string | `false` / `'搜索'` / `'search'` | 右侧操作按钮与左图标 |
+
+事件：`input`、`search`、`clear`、`action`、`click-input`、`focus`、`blur`。方法：`focus()`、`blur()`、`clear()`。插槽：`left`、`left-icon`、`right-icon`、`action`。
+
+## vp-picker
+
+滚轮选择器：自动识别单列、多列与 `children` 级联，支持弹窗与 `inline` 内嵌，联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `PickerValue \| PickerValue[] \| null` | `null` | 选中值 |
+| `v-model:show` | boolean | `false` | 弹窗显隐 |
+| `columns` | `PickerColumnItem[] \| PickerColumnItem[][]` | `[]` | 单列 / 多列 / 级联列数据 |
+| `inline` | boolean | `false` | 是否内嵌展示 |
+| `labelKey` / `valueKey` / `childrenKey` | string | `'label'` / `'value'` / `'children'` | 字段映射 |
+| `title` / `confirmText` / `cancelText` | string | `''` / `'确定'` / `'取消'` | 工具栏文案 |
+| `showToolbar` / `round` / `maskClosable` / `loading` | boolean | `true` / `true` / `true` / `false` | 工具栏 / 圆角 / 遮罩关闭 / 加载态 |
+| `itemHeight` / `visibleItemCount` | number | `44` / `5` | 行高与可见行数 |
+
+事件：`confirm(payload)`、`cancel`、`change(payload)`。方法：`getSelected()`。
+
+## vp-datetime-picker
+
+日期时间选择器：基于 `vp-picker`，支持 5 种模式、闰年联动、上下界钳制与分钟步长，联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number \| null` | `''` | 绑定值（格式化串或时间戳） |
+| `v-model:show` | boolean | `false` | 弹窗显隐 |
+| `mode` | `date \| datetime \| time \| year-month \| year` | `'date'` | 选择模式 |
+| `minDate` / `maxDate` | `string \| number \| Date` | 前后 10 年 | 日期范围 |
+| `minHour` / `maxHour` / `minMinute` / `maxMinute` | number | `0` / `23` / `0` / `59` | `time` 模式范围 |
+| `minuteStep` | number | `1` | 分钟步长（1-30） |
+| `valueFormat` | string | 按模式默认 | 输出格式模板，传 `'timestamp'` 输出毫秒时间戳 |
+| `formatter` | `(type, value) => string` | 默认中文单位 | 自定义列文案 |
+| `inline` / `title` / `showToolbar` / `loading` | boolean / string | `false` / `''` / `true` / `false` | 透传自 `vp-picker` |
+
+事件：`confirm(payload)`、`cancel`、`change(payload)`。方法：`getSelected()`。

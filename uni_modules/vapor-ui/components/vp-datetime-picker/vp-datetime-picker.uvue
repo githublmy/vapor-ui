@@ -1,0 +1,375 @@
+<template>
+	<vp-picker
+		:model-value="built.values"
+		:show="props.show"
+		:columns="built.columns"
+		:inline="props.inline"
+		:title="props.title"
+		:confirm-text="props.confirmText"
+		:cancel-text="props.cancelText"
+		:show-toolbar="props.showToolbar"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:loading="props.loading"
+		:item-height="props.itemHeight"
+		:visible-item-count="props.visibleItemCount"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		:z-index="props.zIndex"
+		:custom-class="props.customClass"
+		@update:show="onShowUpdate"
+		@change="onPickerChange"
+		@confirm="onPickerConfirm"
+		@cancel="onPickerCancel"
+	/>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-datetime-picker 日期时间选择器
+	 * @description 基于 vp-picker 构建，支持 date / time / datetime / year-month / year 五种模式、
+	 * 范围限制、闰年联动、分钟步长与自定义格式化，并自动联动 vp-form-item 表单校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpPicker from '../vp-picker/vp-picker.uvue'
+	import type { PickerPayload } from '../vp-picker/types'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		buildDatetimeColumns,
+		defaultDatetimeFormatter,
+		formatDatetimeParts,
+		parseDatetimeModelValue,
+		resolveDatetimeBounds,
+		updatePartsFromValues
+	} from './datetime-logic'
+	import type {
+		DatetimeBoundInput,
+		DatetimeFormatter,
+		DatetimeParts,
+		DatetimePickerMode,
+		DatetimePickerPayload
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值（格式化字符串或时间戳），配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string | number | null
+		/**
+		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 选择器模式：date / time / datetime / year-month / year
+		 * @default "date"
+		 */
+		mode? : DatetimePickerMode
+		/**
+		 * @description 最小可选日期（date / datetime / year-month / year 模式生效）
+		 * @default ""
+		 */
+		minDate? : DatetimeBoundInput
+		/**
+		 * @description 最大可选日期（date / datetime / year-month / year 模式生效）
+		 * @default ""
+		 */
+		maxDate? : DatetimeBoundInput
+		/**
+		 * @description 最小可选小时（time 模式生效）
+		 * @default 0
+		 */
+		minHour? : number
+		/**
+		 * @description 最大可选小时（time 模式生效）
+		 * @default 23
+		 */
+		maxHour? : number
+		/**
+		 * @description 最小可选分钟（time 模式生效）
+		 * @default 0
+		 */
+		minMinute? : number
+		/**
+		 * @description 最大可选分钟（time 模式生效）
+		 * @default 59
+		 */
+		maxMinute? : number
+		/**
+		 * @description 分钟步长（1-30），如传 5 / 15 / 30 用于预约时段选择
+		 * @default 1
+		 */
+		minuteStep? : number
+		/**
+		 * @description 输出格式，留空按模式默认（如 YYYY-MM-DD）；传 "timestamp" 输出毫秒时间戳
+		 * @default ""
+		 */
+		valueFormat? : string
+		/**
+		 * @description 列文案自定义格式化函数
+		 * @default null
+		 */
+		formatter? : DatetimeFormatter | null
+		/**
+		 * @description 是否内嵌展示（true 时直接渲染滚轮，不包裹弹层）
+		 * @default false
+		 */
+		inline? : boolean
+		/**
+		 * @description 顶部标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 确定按钮文案
+		 * @default "确定"
+		 */
+		confirmText? : string
+		/**
+		 * @description 取消按钮文案
+		 * @default "取消"
+		 */
+		cancelText? : string
+		/**
+		 * @description 是否显示顶部工具栏
+		 * @default true
+		 */
+		showToolbar? : boolean
+		/**
+		 * @description 弹窗顶部是否圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 是否显示加载遮罩
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 单行选项高度（px）
+		 * @default 44
+		 */
+		itemHeight? : number
+		/**
+		 * @description 可见选项行数
+		 * @default 5
+		 */
+		visibleItemCount? : number
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9996
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		show: false,
+		mode: 'date',
+		minDate: '',
+		maxDate: '',
+		minHour: 0,
+		maxHour: 23,
+		minMinute: 0,
+		maxMinute: 59,
+		minuteStep: 1,
+		valueFormat: '',
+		formatter: null,
+		inline: false,
+		title: '',
+		confirmText: '确定',
+		cancelText: '取消',
+		showToolbar: true,
+		round: true,
+		maskClosable: true,
+		loading: false,
+		itemHeight: 44,
+		visibleItemCount: 5,
+		safeAreaInsetBottom: true,
+		zIndex: 9996,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [value: string | number]
+		'update:show': [value: boolean]
+		/** 点击确定时触发 */
+		confirm: [payload: DatetimePickerPayload]
+		/** 点击取消或遮罩关闭时触发 */
+		cancel: []
+		/** 滚轮滚动切换时触发 */
+		change: [payload: DatetimePickerPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpDatetimePicker',
+		externalClasses: ['custom-class']
+	})
+
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	// 屏蔽内部 vp-picker 直接向 vp-form-item 上报原始数字数组，统一由本组件上报格式化后的最终值
+	provide(VAPOR_FORM_FIELD_KEY, null)
+
+	const bounds = computed(() => {
+		return resolveDatetimeBounds(
+			props.mode,
+			props.minDate,
+			props.maxDate,
+			props.minHour,
+			props.maxHour,
+			props.minMinute,
+			props.maxMinute
+		)
+	})
+
+	const draftParts = ref<DatetimeParts>(
+		parseDatetimeModelValue(props.mode, props.modelValue, bounds.value, props.minuteStep)
+	)
+	let hasEmittedValue : boolean = false
+	let lastEmittedValue : string | number = ''
+
+	function syncFromModel() : void {
+		draftParts.value = parseDatetimeModelValue(
+			props.mode,
+			props.modelValue,
+			bounds.value,
+			props.minuteStep
+		)
+	}
+
+	watch(
+		() => [
+			props.modelValue,
+			props.mode,
+			props.minDate,
+			props.maxDate,
+			props.minHour,
+			props.maxHour,
+			props.minMinute,
+			props.maxMinute,
+			props.minuteStep
+		],
+		(next, prev) => {
+			// 仅 modelValue 变化且命中自身刚 emit 的值时跳过回流重解析（避免自定义局部格式如 MM-DD 被重解析偏移）
+			if (
+				hasEmittedValue &&
+				prev != null &&
+				next[0] === lastEmittedValue &&
+				next[1] === prev[1] &&
+				next[2] === prev[2] &&
+				next[3] === prev[3] &&
+				next[4] === prev[4] &&
+				next[5] === prev[5] &&
+				next[6] === prev[6] &&
+				next[7] === prev[7] &&
+				next[8] === prev[8]
+			) {
+				hasEmittedValue = false
+				return
+			}
+			hasEmittedValue = false
+			syncFromModel()
+		}
+	)
+
+	watch(() => props.show, (visible : boolean) => {
+		if (visible && !props.inline) {
+			syncFromModel()
+		}
+	})
+
+	const built = computed(() => {
+		const fmt = props.formatter != null ? props.formatter : defaultDatetimeFormatter
+		return buildDatetimeColumns(
+			props.mode,
+			draftParts.value,
+			bounds.value,
+			props.minuteStep,
+			fmt
+		)
+	})
+
+	function onShowUpdate(val : boolean) : void {
+		emit('update:show', val)
+	}
+
+	function onPickerChange(payload : PickerPayload) : void {
+		const nextParts = updatePartsFromValues(
+			props.mode,
+			draftParts.value,
+			payload.values,
+			bounds.value,
+			props.minuteStep
+		)
+		draftParts.value = nextParts
+		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat)
+		if (props.inline) {
+			hasEmittedValue = true
+			lastEmittedValue = result.value
+			emit('update:modelValue', result.value)
+			if (formField != null) {
+				formField.onFieldChange(result.value)
+			}
+		}
+		emit('change', result)
+	}
+
+	function onPickerConfirm(payload : PickerPayload) : void {
+		const nextParts = updatePartsFromValues(
+			props.mode,
+			draftParts.value,
+			payload.values,
+			bounds.value,
+			props.minuteStep
+		)
+		draftParts.value = nextParts
+		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat)
+		hasEmittedValue = true
+		lastEmittedValue = result.value
+		emit('update:modelValue', result.value)
+		if (formField != null) {
+			formField.onFieldChange(result.value)
+		}
+		emit('confirm', result)
+	}
+
+	function onPickerCancel() : void {
+		emit('cancel')
+	}
+
+	function getSelected() : DatetimePickerPayload {
+		return formatDatetimeParts(props.mode, built.value.parts, props.valueFormat)
+	}
+
+	defineExpose({
+		getSelected
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

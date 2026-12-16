@@ -304,7 +304,13 @@ function stageOutput() {
 	const tmp = tempDir(`demo-stage-${process.pid}`);
 	rmQuiet(tmp, 'stale stage');
 	fs.mkdirSync(tmp, { recursive: true });
-	fs.cpSync(BUILD_DIR, tmp, { recursive: true });
+	/* 逐文件复制，规避 Windows Node 22.18 上 fs.cpSync 在含中文路径下触发 0xC0000409 崩溃 */
+	for (const rel of walkFiles(BUILD_DIR)) {
+		const from = path.join(BUILD_DIR, rel);
+		const to = path.join(tmp, rel);
+		fs.mkdirSync(path.dirname(to), { recursive: true });
+		fs.copyFileSync(from, to);
+	}
 	return tmp;
 }
 

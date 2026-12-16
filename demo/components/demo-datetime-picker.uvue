@@ -1,0 +1,127 @@
+<template>
+	<view class="demo-datetime-picker">
+		<text class="db-dt-title">五种选择模式</text>
+		<vp-cell-group>
+			<vp-cell title="选择日期（date）" :value="dateVal" is-link hover @click="dateShow = true" />
+			<vp-cell title="日期时间（datetime）" :value="datetimeVal" is-link hover @click="datetimeShow = true" />
+			<vp-cell title="选择时间（time · 15分步长）" :value="timeVal" is-link hover @click="timeShow = true" />
+			<vp-cell title="选择年月（year-month）" :value="ymVal" is-link hover @click="ymShow = true" />
+			<vp-cell title="选择年份（year）" :value="yearVal" is-link hover @click="yearShow = true" />
+		</vp-cell-group>
+
+		<vp-datetime-picker
+			v-model="dateVal"
+			v-model:show="dateShow"
+			mode="date"
+			title="选择日期"
+			min-date="2020-01-01"
+			max-date="2030-12-31"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
+			v-model="datetimeVal"
+			v-model:show="datetimeShow"
+			mode="datetime"
+			title="选择日期时间"
+			min-date="2025-01-01 08:00"
+			max-date="2028-12-31 20:00"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
+			v-model="timeVal"
+			v-model:show="timeShow"
+			mode="time"
+			title="预约时间"
+			:min-hour="9"
+			:max-hour="18"
+			:minute-step="15"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
+			v-model="ymVal"
+			v-model:show="ymShow"
+			mode="year-month"
+			title="选择账单月份"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
+			v-model="yearVal"
+			v-model:show="yearShow"
+			mode="year"
+			title="选择年份"
+			min-date="2015-01-01"
+			max-date="2035-12-31"
+			@confirm="onConfirm"
+		/>
+
+		<text class="db-dt-title">内嵌模式（inline）</text>
+		<view class="db-dt-card">
+			<vp-datetime-picker
+				v-model="inlineDate"
+				mode="date"
+				inline
+				:show-toolbar="false"
+				:visible-item-count="3"
+			/>
+		</view>
+		<text class="db-dt-info">内嵌当前日期：{{ inlineDate }}</text>
+		<text class="db-dt-info">最近确认：{{ lastLog }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import type { DatetimePickerPayload } from '../../uni_modules/vapor-ui/components/vp-datetime-picker/types'
+
+	const dateShow = ref<boolean>(false)
+	const dateVal = ref<string>('2026-12-16')
+
+	const datetimeShow = ref<boolean>(false)
+	const datetimeVal = ref<string>('2026-12-16 14:30')
+
+	const timeShow = ref<boolean>(false)
+	const timeVal = ref<string>('10:30')
+
+	const ymShow = ref<boolean>(false)
+	const ymVal = ref<string>('2026-12')
+
+	const yearShow = ref<boolean>(false)
+	const yearVal = ref<string>('2026')
+
+	const inlineDate = ref<string>('2026-06-18')
+	const lastLog = ref<string>('暂无')
+
+	function onConfirm(payload : DatetimePickerPayload) : void {
+		lastLog.value = `${payload.value}（ts=${payload.timestamp}）`
+	}
+</script>
+
+<style lang="scss">
+	.demo-datetime-picker {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-dt-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-dt-card {
+		border-radius: 12px;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.db-dt-info {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

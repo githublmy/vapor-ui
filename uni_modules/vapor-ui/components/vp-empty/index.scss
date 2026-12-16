@@ -1,0 +1,82 @@
+/**
+ * vp-empty 空状态样式
+ * 说明：文字色统一取 theme.scss 中的 AA 达标色档，图标底圆采用浅灰填充。
+ */
+@import '../../theme.scss';
+
+.vp-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 36px 24px;
+}
+
+.vp-empty__visual {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-empty__icon-box {
+	width: 84px;
+	height: 84px;
+	border-radius: 42px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--vp-empty-icon-bg, #{$vp-fill});
+}
+
+.vp-empty__image {
+	width: 120px;
+	height: 120px;
+}
+
+.vp-empty__title {
+	margin-top: 16px;
+	font-size: map-get($vp-size-font, medium);
+	font-weight: 600;
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-empty-title-color, #{$vp-text-primary});
+	text-align: center;
+}
+
+.vp-empty__desc-wrap {
+	margin-top: 10px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-empty__desc {
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	color: var(--vp-empty-desc-color, #{$vp-text-secondary});
+	text-align: center;
+}
+
+.vp-empty__footer {
+	margin-top: 18px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-empty__icon-box {
+		background-color: var(--vp-empty-icon-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-empty__title {
+		color: var(--vp-empty-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-empty__desc {
+		color: var(--vp-empty-desc-color-dark, #{$vp-text-secondary-dark});
+	}
+}

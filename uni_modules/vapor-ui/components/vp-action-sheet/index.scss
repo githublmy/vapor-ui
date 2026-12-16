@@ -1,0 +1,248 @@
+/**
+ * vp-action-sheet 动作面板样式
+ * 说明：依托 vp-popup 的底部面板背景，文字色均满足 WCAG AA（≥4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-action-sheet {
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-action-sheet-bg, #{$vp-bg});
+}
+
+.vp-action-sheet__header {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 16px 20px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-action-sheet-divider, #{$vp-divider});
+}
+
+.vp-action-sheet__title {
+	font-size: map-get($vp-size-font, medium);
+	font-weight: 600;
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-action-sheet-title-color, #{$vp-text-primary});
+	text-align: center;
+}
+
+.vp-action-sheet__desc {
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
+	color: var(--vp-action-sheet-desc-color, #{$vp-text-secondary});
+	text-align: center;
+}
+
+.vp-action-sheet__desc--gap {
+	margin-top: 4px;
+}
+
+.vp-action-sheet__content {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-action-sheet__item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 52px;
+	padding: 12px 20px;
+	background-color: var(--vp-action-sheet-bg, #{$vp-bg});
+}
+
+.vp-action-sheet__item--bordered {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-action-sheet-divider, #{$vp-divider});
+}
+
+.vp-action-sheet__item--pressing {
+	background-color: var(--vp-action-sheet-active-bg, #{$vp-fill-light});
+}
+
+.vp-action-sheet__item--disabled {
+	opacity: 0.6;
+}
+
+.vp-action-sheet__item-main {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-action-sheet__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 6px;
+}
+
+.vp-action-sheet__spinner {
+	width: 15px;
+	height: 15px;
+	margin-right: 8px;
+	border-radius: 8px;
+	border-width: 2px;
+	border-style: solid;
+	border-color: var(--vp-action-sheet-spinner-track, #{$vp-border-lighter});
+	border-top-color: var(--vp-action-sheet-spinner-color, #{$vp-color-primary});
+	animation-name: vp-action-sheet-spin;
+	animation-duration: 0.8s;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+}
+
+@keyframes vp-action-sheet-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.vp-action-sheet__name {
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-action-sheet-item-color, #{$vp-text-primary});
+	text-align: center;
+}
+
+.vp-action-sheet__name--primary {
+	color: var(--vp-action-sheet-primary-color, #{$vp-color-primary-text});
+}
+
+.vp-action-sheet__name--danger {
+	color: var(--vp-action-sheet-danger-color, #{$vp-color-danger-text});
+}
+
+.vp-action-sheet__name--warning {
+	color: var(--vp-action-sheet-warning-color, #{$vp-color-warning-text});
+}
+
+.vp-action-sheet__name--disabled {
+	color: var(--vp-action-sheet-disabled-color, #{$vp-text-muted});
+}
+
+.vp-action-sheet__subname {
+	margin-top: 2px;
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
+	color: var(--vp-action-sheet-subname-color, #{$vp-text-secondary});
+	text-align: center;
+}
+
+.vp-action-sheet__subname--disabled {
+	color: var(--vp-action-sheet-disabled-color, #{$vp-text-muted});
+}
+
+.vp-action-sheet__cancel-wrap {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-action-sheet__gap {
+	height: 8px;
+	background-color: var(--vp-action-sheet-gap-bg, #{$vp-fill});
+}
+
+.vp-action-sheet__cancel {
+	height: 52px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--vp-action-sheet-bg, #{$vp-bg});
+}
+
+.vp-action-sheet__cancel--pressing {
+	background-color: var(--vp-action-sheet-active-bg, #{$vp-fill-light});
+}
+
+.vp-action-sheet__cancel-text {
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-action-sheet-cancel-color, #{$vp-text-regular});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-action-sheet {
+		background-color: var(--vp-action-sheet-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-action-sheet__header {
+		border-bottom-color: var(--vp-action-sheet-divider-dark, #{$vp-divider-dark});
+	}
+
+	.vp-action-sheet__title {
+		color: var(--vp-action-sheet-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-action-sheet__desc {
+		color: var(--vp-action-sheet-desc-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-action-sheet__item {
+		background-color: var(--vp-action-sheet-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-action-sheet__item--bordered {
+		border-top-color: var(--vp-action-sheet-divider-dark, #{$vp-divider-dark});
+	}
+
+	.vp-action-sheet__item--pressing {
+		background-color: var(--vp-action-sheet-active-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-action-sheet__spinner {
+		border-color: var(--vp-action-sheet-spinner-track-dark, #{$vp-border-dark});
+		border-top-color: var(--vp-action-sheet-spinner-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-action-sheet__name {
+		color: var(--vp-action-sheet-item-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-action-sheet__name--primary {
+		color: var(--vp-action-sheet-primary-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-action-sheet__name--danger {
+		color: var(--vp-action-sheet-danger-color-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-action-sheet__name--warning {
+		color: var(--vp-action-sheet-warning-color-dark, #{$vp-color-warning-dark});
+	}
+
+	.vp-action-sheet__name--disabled,
+	.vp-action-sheet__subname--disabled {
+		color: var(--vp-action-sheet-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-action-sheet__subname {
+		color: var(--vp-action-sheet-subname-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-action-sheet__gap {
+		background-color: var(--vp-action-sheet-gap-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-action-sheet__cancel {
+		background-color: var(--vp-action-sheet-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-action-sheet__cancel--pressing {
+		background-color: var(--vp-action-sheet-active-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-action-sheet__cancel-text {
+		color: var(--vp-action-sheet-cancel-color-dark, #{$vp-text-regular-dark});
+	}
+}

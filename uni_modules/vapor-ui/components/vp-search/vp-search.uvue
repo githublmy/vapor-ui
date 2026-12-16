@@ -1,0 +1,377 @@
+<template>
+	<view class="vp-search" :class="rootClass" :style="rootStyle">
+		<!-- 外部左侧插槽（如城市选择、返回按钮） -->
+		<view v-if="hasLeftSlot" class="vp-search__left">
+			<slot name="left"></slot>
+		</view>
+
+		<!-- 输入盒 -->
+		<view class="vp-search__box" :class="boxClass" :style="boxStyle" @click="onBoxClick">
+			<!-- 搜索图标 -->
+			<view v-if="hasLeftIcon" class="vp-search__icon-left">
+				<slot name="left-icon">
+					<vp-icon :name="props.leftIcon" :size="iconSize" type="info" />
+				</slot>
+			</view>
+
+			<!-- 输入框：注意不设置 box-sizing: border-box，避免 H5 无法聚焦 -->
+			<input
+				ref="inputRef"
+				class="vp-search__field"
+				:class="fieldClass"
+				type="text"
+				confirm-type="search"
+				:value="displayValue"
+				:placeholder="props.placeholder"
+				placeholder-class="vp-search__field--placeholder"
+				:disabled="isInputDisabled"
+				:focus="innerFocus"
+				:maxlength="props.maxlength"
+				@input="onInput"
+				@focus="onFocus"
+				@blur="onBlur"
+				@confirm="onConfirm"
+			/>
+
+			<!-- 只读点击拦截层：避免部分平台 disabled 的 input 吞掉点击事件 -->
+			<view
+				v-if="props.readonly && !props.disabled"
+				class="vp-search__readonly-mask"
+				@click.stop="onBoxClick"
+			></view>
+
+			<!-- 清除按钮：不加 @touchstart.stop，避免微信小程序真机吞掉 tap -->
+			<view v-if="showClear" class="vp-search__clear" @click.stop="onClear">
+				<vp-icon name="close-circle-fill" :size="clearIconSize" type="info" />
+			</view>
+
+			<!-- 盒内右侧图标插槽（如扫码、语音）：阻止冒泡避免误触发 click-input -->
+			<view v-if="hasRightIconSlot" class="vp-search__icon-right" @click.stop="onRightIconClick">
+				<slot name="right-icon"></slot>
+			</view>
+		</view>
+
+		<!-- 右侧操作按钮（如 搜索 / 取消） -->
+		<view v-if="props.showAction || hasActionSlot" class="vp-search__action-wrap">
+			<slot name="action">
+				<view
+					class="vp-search__action"
+					hover-class="vp-search__action--pressing"
+					:hover-stay-time="60"
+					@click="onActionClick"
+				>
+					<text class="vp-search__action-text">{{ props.actionText }}</text>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-search 搜索框
+	 * @description 移动端常用搜索栏，支持胶囊/圆角形状、只读跳转、清除按钮、右侧动作按钮与前后插槽
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
+
+	type SearchShape = 'round' | 'square'
+	type SearchSize = 'small' | 'medium' | 'large'
+	type SearchAlign = 'left' | 'center' | 'right'
+
+	type Props = {
+		/**
+		 * @description 搜索关键词，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 占位提示文案
+		 * @default "请输入搜索关键词"
+		 */
+		placeholder? : string
+		/**
+		 * @description 搜索框形状，可选 round（胶囊）/ square（常规圆角）
+		 * @default "round"
+		 */
+		shape? : SearchShape
+		/**
+		 * @description 尺寸档位，可选 small / medium / large
+		 * @default "medium"
+		 */
+		size? : SearchSize
+		/**
+		 * @description 外层背景色，留空使用主题默认背景
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 内层输入盒背景色，留空使用主题默认浅灰底色
+		 * @default ""
+		 */
+		boxBackground? : string
+		/**
+		 * @description 输入框内容对齐方式
+		 * @default "left"
+		 */
+		inputAlign? : SearchAlign
+		/**
+		 * @description 是否显示清除按钮
+		 * @default true
+		 */
+		clearable? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读（常用于首页假搜索框点击跳转搜索页）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否自动聚焦
+		 * @default false
+		 */
+		focus? : boolean
+		/**
+		 * @description 最大输入长度，-1 表示不限制
+		 * @default -1
+		 */
+		maxlength? : number
+		/**
+		 * @description 是否显示右侧操作按钮
+		 * @default false
+		 */
+		showAction? : boolean
+		/**
+		 * @description 右侧操作按钮文案
+		 * @default "搜索"
+		 */
+		actionText? : string
+		/**
+		 * @description 左侧搜索图标名称，传空串隐藏
+		 * @default "search"
+		 */
+		leftIcon? : string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		placeholder: '请输入搜索关键词',
+		shape: 'round',
+		size: 'medium',
+		background: '',
+		boxBackground: '',
+		inputAlign: 'left',
+		clearable: true,
+		disabled: false,
+		readonly: false,
+		focus: false,
+		maxlength: -1,
+		showAction: false,
+		actionText: '搜索',
+		leftIcon: 'search',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [value: string]
+		/** 输入内容变化时触发 */
+		input: [value: string]
+		/** 键盘确认搜索时触发 */
+		search: [value: string]
+		/** 点击清除按钮时触发 */
+		clear: []
+		/** 获得焦点时触发 */
+		focus: [event: UniInputFocusEvent]
+		/** 失去焦点时触发 */
+		blur: [event: UniInputBlurEvent]
+		/** 点击右侧操作按钮时触发 */
+		action: [value: string]
+		/** 点击输入盒区域时触发（只读假搜索框可用此事件跳转） */
+		'click-input': []
+	}>()
+
+	defineOptions({
+		name: 'VpSearch',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 搜索框外部左侧插槽 */
+		left() : void
+		/** 搜索框内部左侧图标插槽 */
+		'left-icon'() : void
+		/** 搜索框内部右侧图标插槽 */
+		'right-icon'() : void
+		/** 搜索框右侧操作区插槽 */
+		action() : void
+	}>()
+
+	const slots = useSlots()
+	const inputRef = ref<any>(null)
+	const innerFocus = ref<boolean>(props.focus)
+
+	watch(() => props.focus, (val : boolean) => {
+		innerFocus.value = val
+	})
+
+	const displayValue = computed<string>(() => {
+		return props.modelValue == null ? '' : String(props.modelValue)
+	})
+
+	const isInputDisabled = computed<boolean>(() => {
+		return props.disabled || props.readonly
+	})
+
+	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
+	const hasRightIconSlot = computed<boolean>(() => slots['right-icon'] != null)
+	const hasActionSlot = computed<boolean>(() => slots['action'] != null)
+	const hasLeftIcon = computed<boolean>(() => slots['left-icon'] != null || props.leftIcon != '')
+
+	const showClear = computed<boolean>(() => {
+		return props.clearable && !props.disabled && !props.readonly && displayValue.value.length > 0
+	})
+
+	const iconSize = computed<number>(() => {
+		if (props.size == 'small') return 14
+		if (props.size == 'large') return 18
+		return 16
+	})
+
+	const clearIconSize = computed<number>(() => {
+		if (props.size == 'small') return 14
+		if (props.size == 'large') return 17
+		return 15
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-search--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		return props.background != '' ? `background-color:${props.background};` : ''
+	})
+
+	const boxStyle = computed<string>(() => {
+		return props.boxBackground != '' ? `background-color:${props.boxBackground};` : ''
+	})
+
+	const boxClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-search__box--${props.size}`,
+			`vp-search__box--${props.shape}`
+		]
+		if (props.disabled) {
+			classes.push('vp-search__box--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const fieldClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-search__field--${props.size}`,
+			`vp-search__field--align-${props.inputAlign}`
+		]
+		if (props.disabled) {
+			classes.push('vp-search__field--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	function onBoxClick() : void {
+		if (props.disabled) {
+			return
+		}
+		emit('click-input')
+	}
+
+	function onRightIconClick() : void {
+	}
+
+	function onInput(event : UniInputEvent) : void {
+		const val = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
+		emit('update:modelValue', val)
+		emit('input', val)
+	}
+
+	function onFocus(event : UniInputFocusEvent) : void {
+		emit('focus', event)
+	}
+
+	function onBlur(event : UniInputBlurEvent) : void {
+		innerFocus.value = false
+		emit('blur', event)
+	}
+
+	function onConfirm(event : UniInputConfirmEvent) : void {
+		const val = event.detail != null && event.detail.value != null ? String(event.detail.value) : displayValue.value
+		emit('search', val)
+	}
+
+	function onClear() : void {
+		if (props.disabled || props.readonly) {
+			return
+		}
+		emit('update:modelValue', '')
+		emit('input', '')
+		emit('clear')
+	}
+
+	function onActionClick() : void {
+		if (props.disabled) {
+			return
+		}
+		emit('action', displayValue.value)
+	}
+
+	function focus() : void {
+		if (isInputDisabled.value) return
+		innerFocus.value = true
+		if (inputRef.value != null && typeof inputRef.value.focus == 'function') {
+			inputRef.value.focus()
+		}
+	}
+
+	function blur() : void {
+		innerFocus.value = false
+		if (inputRef.value != null && typeof inputRef.value.blur == 'function') {
+			inputRef.value.blur()
+		}
+	}
+
+	function clear() : void {
+		onClear()
+	}
+
+	defineExpose({
+		focus,
+		blur,
+		clear
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

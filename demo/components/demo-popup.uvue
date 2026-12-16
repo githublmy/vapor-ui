@@ -1,0 +1,253 @@
+<template>
+	<view class="demo-popup">
+		<text class="db-popup-title">弹出位置</text>
+		<view class="db-popup-row">
+			<view class="db-popup-item">
+				<vp-button size="small" @click="openDir('bottom')">底部弹出</vp-button>
+			</view>
+			<view class="db-popup-item">
+				<vp-button size="small" variant="soft" @click="openDir('top')">顶部弹出</vp-button>
+			</view>
+			<view class="db-popup-item">
+				<vp-button size="small" variant="soft" @click="openDir('left')">左侧抽屉</vp-button>
+			</view>
+			<view class="db-popup-item">
+				<vp-button size="small" variant="soft" @click="openDir('right')">右侧抽屉</vp-button>
+			</view>
+			<view class="db-popup-item">
+				<vp-button size="small" variant="plain" @click="openDir('center')">居中弹出</vp-button>
+			</view>
+		</view>
+
+		<vp-popup
+			v-model="dirVisible"
+			:position="currentPos"
+			round
+			:width="drawerWidth"
+			:height="drawerHeight"
+			:title="dirTitle"
+			closeable
+		>
+			<view class="db-popup-panel">
+				<text class="db-popup-text">当前弹出方向：{{ currentPos }}</text>
+				<text class="db-popup-sub">支持点击遮罩或右上角按钮关闭，Web 端自动锁定页面滚动。</text>
+				<view class="db-popup-btn-wrap">
+					<vp-button size="small" block @click="dirVisible = false">关闭弹层</vp-button>
+				</view>
+			</view>
+		</vp-popup>
+
+		<text class="db-popup-title">带底部操作栏与内部滚动</text>
+		<view class="db-popup-row">
+			<view class="db-popup-item">
+				<vp-button size="small" @click="filterVisible = true">打开筛选抽屉</vp-button>
+			</view>
+		</view>
+
+		<vp-popup v-model="filterVisible" position="bottom" round title="筛选条件" closeable>
+			<template #default>
+				<scroll-view class="db-popup-scroll">
+					<view class="db-popup-panel">
+						<text class="db-popup-section">商品分类</text>
+						<vp-checkbox-group v-model="selectedCategories" direction="row">
+							<view class="db-popup-check"><vp-checkbox value="phone" label="手机数码"></vp-checkbox></view>
+							<view class="db-popup-check"><vp-checkbox value="home" label="生活家电"></vp-checkbox></view>
+							<view class="db-popup-check"><vp-checkbox value="book" label="图书文创"></vp-checkbox></view>
+							<view class="db-popup-check"><vp-checkbox value="sport" label="运动户外"></vp-checkbox></view>
+						</vp-checkbox-group>
+
+						<text class="db-popup-section">发货时效</text>
+						<vp-radio-group v-model="delivery" direction="row" type="button">
+							<vp-radio value="all" label="全部"></vp-radio>
+							<vp-radio value="today" label="当日达"></vp-radio>
+							<vp-radio value="next" label="次日达"></vp-radio>
+						</vp-radio-group>
+					</view>
+				</scroll-view>
+			</template>
+			<template #footer>
+				<view class="db-popup-footer">
+					<view class="db-popup-footer-item db-popup-footer-item--left">
+						<vp-button variant="soft" type="info" block @click="resetFilter">重置</vp-button>
+					</view>
+					<view class="db-popup-footer-item">
+						<vp-button block @click="applyFilter">确认筛选</vp-button>
+					</view>
+				</view>
+			</template>
+		</vp-popup>
+
+		<text class="db-popup-title">仅悬浮关闭按钮（无标题栏）</text>
+		<view class="db-popup-row">
+			<view class="db-popup-item">
+				<vp-button size="small" variant="plain" @click="floatVisible = true">居中卡片弹层</vp-button>
+			</view>
+		</view>
+
+		<vp-popup v-model="floatVisible" position="center" round :width="280" closeable>
+			<view class="db-popup-card">
+				<vp-icon name="gift-fill" :size="40" type="primary" />
+				<text class="db-popup-card-title">新人专享礼包</text>
+				<text class="db-popup-sub">无标题栏时开启 closeable，右上角自动渲染悬浮关闭图标。</text>
+				<view class="db-popup-btn-wrap">
+					<vp-button size="small" round block @click="floatVisible = false">立即领取</vp-button>
+				</view>
+			</view>
+		</vp-popup>
+
+		<text class="db-popup-info">最近筛选：{{ filterSummary }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	type Pos = 'bottom' | 'top' | 'left' | 'right' | 'center'
+
+	const dirVisible = ref<boolean>(false)
+	const currentPos = ref<Pos>('bottom')
+	const filterVisible = ref<boolean>(false)
+	const floatVisible = ref<boolean>(false)
+
+	const selectedCategories = ref<string[]>(['phone'])
+	const delivery = ref<string>('all')
+	const filterSummary = ref<string>('未筛选')
+
+	const dirTitle = computed<string>(() => {
+		const map : Record<Pos, string> = {
+			bottom: '底部弹出层',
+			top: '顶部弹出层',
+			left: '左侧抽屉',
+			right: '右侧抽屉',
+			center: '居中弹出层'
+		}
+		return map[currentPos.value]
+	})
+
+	const drawerWidth = computed<number | string>(() => {
+		if (currentPos.value == 'left' || currentPos.value == 'right') return 260
+		if (currentPos.value == 'center') return 290
+		return ''
+	})
+
+	const drawerHeight = computed<number | string>(() => {
+		if (currentPos.value == 'bottom' || currentPos.value == 'top') return 220
+		return ''
+	})
+
+	function openDir(pos : Pos) : void {
+		currentPos.value = pos
+		dirVisible.value = true
+	}
+
+	function resetFilter() : void {
+		selectedCategories.value = []
+		delivery.value = 'all'
+	}
+
+	function applyFilter() : void {
+		filterSummary.value = `分类(${selectedCategories.value.join('、') || '全部'}) · 配送(${delivery.value})`
+		filterVisible.value = false
+	}
+</script>
+
+<style lang="scss">
+	.demo-popup {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-popup-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-popup-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 8px;
+	}
+
+	.db-popup-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-popup-panel {
+		flex-direction: column;
+		padding: 16px;
+	}
+
+	.db-popup-text {
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-popup-sub {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #6d7077;
+	}
+
+	.db-popup-section {
+		margin-top: 12px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-popup-check {
+		margin-right: 16px;
+		margin-bottom: 10px;
+	}
+
+	.db-popup-btn-wrap {
+		margin-top: 16px;
+		width: 100%;
+	}
+
+	.db-popup-scroll {
+		height: 200px;
+		width: 100%;
+	}
+
+	.db-popup-footer {
+		flex-direction: row;
+		padding: 12px 16px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #e4e7ed;
+	}
+
+	.db-popup-footer-item {
+		flex: 1;
+	}
+
+	.db-popup-footer-item--left {
+		margin-right: 10px;
+	}
+
+	.db-popup-card {
+		flex-direction: column;
+		align-items: center;
+		padding: 28px 20px 20px;
+	}
+
+	.db-popup-card-title {
+		margin-top: 12px;
+		font-size: 16px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-popup-info {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

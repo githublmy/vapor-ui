@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 28 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 35 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -34,6 +34,13 @@
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
+| `vp-popup` | 弹出层：`bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉，圆角、遮罩、关闭按钮与安全区适配 |
+| `vp-action-sheet` | 动作面板：底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
+| `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持垂直布局与全屏遮罩 |
+| `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
+| `vp-search` | 搜索框：胶囊 / 方形样式、清除按钮、只读跳转、操作按钮与前后插槽 |
+| `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
+| `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
@@ -75,7 +82,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
 │   └── contrast-check.js    # 对比度回归检查
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 28 个组件 + checkbox-group / radio-group
+    ├── components/          # 35 个组件 + checkbox-group / radio-group
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 组件 API 文档

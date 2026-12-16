@@ -7,6 +7,9 @@ const COMPONENTS = [
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
 	{ name: 'vp-toast', title: '轻提示', category: '基础组件', summary: '全局提示、类型图标与展示位置' },
 	{ name: 'vp-modal', title: '模态框', category: '基础组件', summary: '居中弹窗（对话框），支持页头、内容与页脚插槽' },
+	{ name: 'vp-popup', title: '弹出层', category: '基础组件', summary: '上下左右居中五向弹层与抽屉容器，支持圆角、关闭按钮与安全区' },
+	{ name: 'vp-action-sheet', title: '动作面板', category: '基础组件', summary: '底部操作菜单，支持语义色、图标、二级说明、禁用与加载态' },
+	{ name: 'vp-loading', title: '加载指示器', category: '基础组件', summary: '圆环旋转与三点脉冲两种加载样式，支持垂直排列与全屏遮罩' },
 	{ name: 'vp-tabs', title: '标签页', category: '基础组件', summary: '等宽标签与下划线指示器，v-model 绑定选中项' },
 	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
 	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },
@@ -22,6 +25,7 @@ const COMPONENTS = [
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },
 	{ name: 'vp-page-list', title: '分页列表', category: '数据展示', summary: '下拉刷新、上滑加载、失败重试、空态与回到顶部' },
+	{ name: 'vp-empty', title: '空状态', category: '数据展示', summary: '五种预设场景（无数据、搜索无果、网络异常、加载失败、无权限）与操作按钮' },
 	{ name: 'vp-form', title: '表单', category: '表单组件', summary: '字段收集、规则校验与错误提示' },
 	{ name: 'vp-form-item', title: '表单项', category: '表单组件', summary: '表单字段容器，负责标签与校验提示' },
 	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },
@@ -32,6 +36,9 @@ const COMPONENTS = [
 	{ name: 'vp-radio', title: '单选框', category: '表单组件', summary: '单项选择，配合组统一取值' },
 	{ name: 'vp-radio-group', title: '单选框组', category: '表单组件', summary: '统一管理一组单选框的取值' },
 	{ name: 'vp-switch', title: '开关', category: '表单组件', summary: '两项状态切换、轨道内文案与变化前钩子' },
+	{ name: 'vp-search', title: '搜索框', category: '表单组件', summary: '胶囊/方形搜索栏、清除按钮、只读跳转、操作按钮与前后插槽' },
+	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
+	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },
 	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' }
 ]
 

@@ -1,3 +1,8 @@
+## 1.15.0 (2026-12-16)
+- 新增 `vp-popup` 弹出层（五向弹层与抽屉、自动方向圆角、标题栏/关闭按钮、安全区适配、退场防穿透过渡及共享滚动锁 `utils/scroll-lock.ts`）与 `vp-action-sheet` 动作面板（语义色、左侧图标、二级说明、禁用/加载态、自定义内容插槽与关闭防重入）。
+- 新增 `vp-loading` 加载指示器（圆环旋转与三点脉冲、尺寸/配色定制、水平/垂直布局与全屏遮罩卡片）、`vp-empty` 空状态（五种场景预设与快捷操作按钮）及 `vp-search` 搜索框（胶囊/方形、无聚焦描边、外层 `background` 与输入盒 `boxBackground` 独立配色、清除、只读跳转、操作按钮与前后插槽）。
+- 新增 `vp-picker` 滚轮选择器（单列/多列/级联自动识别、禁用项跳过回弹、弹窗延迟挂载防滚轮高度塌陷、内嵌模式与表单校验联动）与 `vp-datetime-picker` 日期时间选择器（五种模式、闰年与简写边界范围自动钳制、分钟步长、自定义格式化）。
+- 同步补齐 7 个组件的演示页、VitePress 文档、Web 在线预览产物（`docs/public/demo`）、AI Skill 速查包与 `tools/verify-picker.mjs` 回归测试，并修复 `tools/build-demo.mjs` 在 Windows 中文路径下同步产物异常退出的问题。
 ## 1.14.9 (2026-12-16)
 - 图标与基础工具：修复 `tools/build-icons.js` 生成非法双竖线 `IconName` 类型与过时变量名并重新生成图标资源；修复 `style.ts` 数组类名拼接与尺寸归一化、`layout.ts` 12 分栏百分比累加超 100%、`date.ts` 微秒/空格时区/负时间戳/转义字面量、`function.ts` `debounce`/`throttle` 无挂起 `flush` 与闭包残留、`id.ts` 冷启动碰撞与空参兜底、`persist.ts` 的 `paths: []`/嵌套路径/原型污染防御与去重写入。
 - 网络请求（`utils/request`）：修复未闭合注释、微信小程序传 `null` 可选字段报错、预检取消竞态与 `holder`/`abortToken` 释放遗漏、快捷方法参数覆盖顺序、重复 `abort` 覆盖原因、`mergeConfig` header 优先级与 RFC 3986 scheme 校验，并在 `utils/index.ts` 补齐缺失导出。

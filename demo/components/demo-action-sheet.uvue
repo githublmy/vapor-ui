@@ -1,0 +1,171 @@
+<template>
+	<view class="demo-action-sheet">
+		<text class="db-as-title">基础用法</text>
+		<view class="db-as-row">
+			<view class="db-as-item">
+				<vp-button size="small" @click="basicVisible = true">选择上传方式</vp-button>
+			</view>
+			<view class="db-as-item">
+				<vp-button size="small" variant="soft" @click="descVisible = true">带标题与说明</vp-button>
+			</view>
+		</view>
+
+		<vp-action-sheet
+			v-model="basicVisible"
+			:actions="basicActions"
+			@select="onSelect"
+			@cancel="onCancel"
+		/>
+
+		<vp-action-sheet
+			v-model="descVisible"
+			title="更多操作"
+			description="删除操作将不可撤销，请谨慎确认"
+			:actions="richActions"
+			@select="onSelect"
+			@cancel="onCancel"
+		/>
+
+		<text class="db-as-title">禁用与加载态</text>
+		<view class="db-as-row">
+			<view class="db-as-item">
+				<vp-button size="small" variant="plain" @click="stateVisible = true">状态示例</vp-button>
+			</view>
+			<view class="db-as-item">
+				<vp-button size="small" variant="soft" @click="customVisible = true">自定义内容插槽</vp-button>
+			</view>
+		</view>
+
+		<vp-action-sheet
+			v-model="stateVisible"
+			title="文件操作"
+			:actions="stateActions"
+			@select="onSelect"
+		/>
+
+		<vp-action-sheet v-model="customVisible" title="分享到" cancel-text="关闭">
+			<view class="db-as-share">
+				<view class="db-as-share-item" @click="onShare('微信好友')">
+					<view class="db-as-share-icon">
+						<vp-icon name="wechat-fill" :size="24" type="success" />
+					</view>
+					<text class="db-as-share-label">微信好友</text>
+				</view>
+				<view class="db-as-share-item" @click="onShare('复制链接')">
+					<view class="db-as-share-icon">
+						<vp-icon name="link" :size="24" type="primary" />
+					</view>
+					<text class="db-as-share-label">复制链接</text>
+				</view>
+				<view class="db-as-share-item" @click="onShare('保存海报')">
+					<view class="db-as-share-icon">
+						<vp-icon name="download" :size="24" type="warning" />
+					</view>
+					<text class="db-as-share-label">保存海报</text>
+				</view>
+			</view>
+		</vp-action-sheet>
+
+		<text class="db-as-info">最近选择：{{ result }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import type { ActionSheetItem } from '../../uni_modules/vapor-ui/components/vp-action-sheet/types'
+
+	const basicVisible = ref<boolean>(false)
+	const descVisible = ref<boolean>(false)
+	const stateVisible = ref<boolean>(false)
+	const customVisible = ref<boolean>(false)
+	const result = ref<string>('暂无')
+
+	const basicActions : ActionSheetItem[] = [
+		{ name: '拍摄照片', value: 'camera', icon: 'camera' },
+		{ name: '从相册选择', value: 'album', icon: 'image' },
+		{ name: '选择本地文件', value: 'file', icon: 'folder-open' }
+	]
+
+	const richActions : ActionSheetItem[] = [
+		{ name: '置顶会话', value: 'pin', type: 'primary', subname: '固定在消息列表顶部' },
+		{ name: '标为未读', value: 'unread' },
+		{ name: '删除并清空记录', value: 'delete', type: 'danger', subname: '删除后无法恢复' }
+	]
+
+	const stateActions : ActionSheetItem[] = [
+		{ name: '重命名', value: 'rename' },
+		{ name: '同步云端中…', value: 'sync', loading: true },
+		{ name: '仅管理员可导出', value: 'export', disabled: true }
+	]
+
+	function onSelect(item : ActionSheetItem, index : number) : void {
+		result.value = `${item.name}（index=${index}, value=${item.value ?? ''}）`
+	}
+
+	function onCancel() : void {
+		result.value = '已取消'
+	}
+
+	function onShare(channel : string) : void {
+		customVisible.value = false
+		result.value = `分享到：${channel}`
+	}
+</script>
+
+<style lang="scss">
+	.demo-action-sheet {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-as-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-as-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-bottom: 8px;
+	}
+
+	.db-as-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-as-share {
+		flex-direction: row;
+		justify-content: space-around;
+		padding: 20px 12px;
+	}
+
+	.db-as-share-item {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.db-as-share-icon {
+		width: 48px;
+		height: 48px;
+		border-radius: 24px;
+		background-color: #f3f4f6;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-as-share-label {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #606266;
+	}
+
+	.db-as-info {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

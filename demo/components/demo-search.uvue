@@ -1,0 +1,113 @@
+<template>
+	<view class="demo-search">
+		<text class="db-search-title">基础用法（带右侧操作按钮）</text>
+		<view class="db-search-block">
+			<vp-search
+				v-model="keyword"
+				show-action
+				@search="onSearch"
+				@action="onSearch"
+				@clear="onClear"
+			/>
+		</view>
+
+		<text class="db-search-title">形状与尺寸</text>
+		<view class="db-search-block">
+			<vp-search v-model="squareVal" shape="square" size="small" placeholder="方形 · small 尺寸" />
+		</view>
+		<view class="db-search-block">
+			<vp-search v-model="centerVal" input-align="center" placeholder="文字居中对齐" />
+		</view>
+
+		<text class="db-search-title">只读入口（点击跳转搜索页）</text>
+		<view class="db-search-block">
+			<vp-search readonly placeholder="点击跳转独立搜索页" @click-input="onJumpSearch" />
+		</view>
+
+		<text class="db-search-title">前后插槽与禁用态</text>
+		<view class="db-search-block">
+			<vp-search v-model="slotVal" placeholder="搜索附近门店">
+				<template #left>
+					<view class="db-search-city" @click="onPickCity">
+						<text class="db-search-city-text">杭州</text>
+						<vp-icon name="down" :size="12" type="info" />
+					</view>
+				</template>
+				<template #right-icon>
+					<vp-icon name="scan" :size="16" type="info" @click="onScan" />
+				</template>
+			</vp-search>
+		</view>
+		<view class="db-search-block">
+			<vp-search disabled placeholder="禁用状态" />
+		</view>
+
+		<text class="db-search-info">搜索事件记录：{{ log }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	const keyword = ref<string>('')
+	const squareVal = ref<string>('')
+	const centerVal = ref<string>('')
+	const slotVal = ref<string>('')
+	const log = ref<string>('暂无')
+
+	function onSearch(val : string) : void {
+		log.value = `触发搜索：「${val || '空'}」`
+	}
+
+	function onClear() : void {
+		log.value = '已清空关键词'
+	}
+
+	function onJumpSearch() : void {
+		log.value = '点击了只读搜索栏（可 navigateTo 到搜索页）'
+	}
+
+	function onPickCity() : void {
+		log.value = '点击了左侧城市插槽'
+	}
+
+	function onScan() : void {
+		log.value = '点击了右侧扫码图标'
+	}
+</script>
+
+<style lang="scss">
+	.demo-search {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-search-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-search-block {
+		margin-bottom: 10px;
+		border-radius: 10px;
+		overflow: hidden;
+	}
+
+	.db-search-city {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-search-city-text {
+		margin-right: 4px;
+		font-size: 14px;
+		color: #303133;
+	}
+
+	.db-search-info {
+		margin-top: 6px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

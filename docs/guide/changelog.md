@@ -1,5 +1,19 @@
 # 更新日志
 
+## 1.15.0 (2026-12-16)
+
+- **新增弹层底座与动作面板**：
+  - `vp-popup` 弹出层：支持 `bottom` / `top` / `left` / `right` / `center` 五个方向、自动方向圆角、可选标题栏与悬浮关闭按钮、顶部/底部安全区适配、退场防穿透平滑过渡，以及抽离至 `utils/scroll-lock.ts` 的 H5 公共滚动锁（与 `vp-modal` 共享引用计数）。
+  - `vp-action-sheet` 动作面板：基于 `vp-popup` 构建，支持标题/说明、语义色、左侧图标、二级说明、禁用与加载态、关闭防重入及自定义内容插槽。
+- **新增独立状态与搜索组件**：
+  - `vp-loading` 加载指示器：支持 `circular` 圆环旋转与 `dots` 三点脉冲、尺寸/配色定制、水平/垂直布局与全屏遮罩卡片模式（支持 `lockScroll`）。
+  - `vp-empty` 空状态：内置 `default` / `search` / `network` / `error` / `permission` 五种预设，支持自定义图片、标题、快捷按钮与多插槽扩展。
+  - `vp-search` 搜索框：支持胶囊/方形样式、清爽无聚焦边框视觉、外层容器 `background` 与内层输入盒 `boxBackground` 独立配色、清除按钮、只读跳转（`click-input`）、右侧动作按钮与前后扩展插槽。
+- **新增表单选择器体系**：
+  - `vp-picker` 滚轮选择器：基于原生 `picker-view` + `vp-popup`，自动识别单列、多列与 `children` 级联数据结构，支持禁用项自动跳过回弹、弹窗展示后延迟挂载滚轮以保障 App 蒸汽模式正常滚动、`inline` 内嵌模式、动态切换列数据与 `vp-form-item` 校验联动。
+  - `vp-datetime-picker` 日期时间选择器：基于 `vp-picker` 构建，支持 `date` / `datetime` / `time` / `year-month` / `year` 五种模式、闰年天数与简写边界（如 `max-date="2026"`）自动钳制、`minuteStep` 分钟步长及 `timestamp` / 自定义模板输出。
+- **同步与工具修复**：补齐 7 个组件的演示页、VitePress 文档、首页入口、H5 在线预览产物（`docs/public/demo`）、AI Skill 速查包，新增 `tools/verify-picker.mjs` 回归测试，并修复 `tools/build-demo.mjs` 在 Windows Node 22 中文路径下 `fs.cpSync` 崩溃问题。
+
 ## 1.14.9 (2026-12-16)
 
 - **图标与基础工具**：修复 `tools/build-icons.js` 生成非法双竖线 `IconName` 联合类型与过时变量名并重建图标产物；修复 `style.ts` 数组类名与尺寸归一化、`layout.ts` 12 分栏百分比累加超 `100%`、`date.ts` 微秒 / 空格时区 / 负时间戳 / 字面量转义、`function.ts` `debounce`/`throttle` 无挂起 `flush` 与闭包残留、`id.ts` 冷启动撞车与空参兜底，以及 `persist.ts` 的 `paths: []` / 嵌套路径 / 原型污染防御 / 去重写入。

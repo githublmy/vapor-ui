@@ -1,0 +1,106 @@
+<template>
+	<view class="demo-empty">
+		<text class="db-empty-title">预设场景切换</text>
+		<view class="db-empty-tabs">
+			<vp-tabs v-model="currentType" :items="presetTabs" scrollable />
+		</view>
+
+		<view class="db-empty-box">
+			<vp-empty :type="currentType" :button-text="actionLabel" @action="onAction" />
+		</view>
+
+		<text class="db-empty-title">带标题与自定义操作区</text>
+		<view class="db-empty-box">
+			<vp-empty
+				icon="shopping"
+				title="购物车还是空的"
+				description="去逛逛热门好物，发现心仪商品吧"
+			>
+				<view class="db-empty-actions">
+					<view class="db-empty-action-item">
+						<vp-button size="small" variant="plain" round @click="onTip('查看收藏')">我的收藏</vp-button>
+					</view>
+					<view class="db-empty-action-item">
+						<vp-button size="small" round @click="onTip('去逛逛')">去逛逛</vp-button>
+					</view>
+				</view>
+			</vp-empty>
+		</view>
+
+		<text class="db-empty-info">最近操作：{{ lastAction }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	type EmptyType = 'default' | 'search' | 'network' | 'error' | 'permission'
+
+	const currentType = ref<EmptyType>('default')
+	const lastAction = ref<string>('暂无')
+
+	const presetTabs = [
+		{ title: '无数据', value: 'default' },
+		{ title: '无搜索结果', value: 'search' },
+		{ title: '网络异常', value: 'network' },
+		{ title: '加载失败', value: 'error' },
+		{ title: '无权限', value: 'permission' }
+	]
+
+	const actionLabel = computed<string>(() => {
+		if (currentType.value == 'network' || currentType.value == 'error') return '重新加载'
+		if (currentType.value == 'search') return '清空筛选'
+		if (currentType.value == 'permission') return '申请权限'
+		return ''
+	})
+
+	function onAction() : void {
+		lastAction.value = `触发按钮：${actionLabel.value}（${currentType.value}）`
+	}
+
+	function onTip(text : string) : void {
+		lastAction.value = `自定义操作：${text}`
+	}
+</script>
+
+<style lang="scss">
+	.demo-empty {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-empty-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-empty-tabs {
+		margin-bottom: 10px;
+		border-radius: 10px;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.db-empty-box {
+		border-radius: 12px;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.db-empty-actions {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-empty-action-item {
+		margin-left: 6px;
+		margin-right: 6px;
+	}
+
+	.db-empty-info {
+		margin-top: 10px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

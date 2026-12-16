@@ -72,6 +72,9 @@ export default defineConfig({
             { text: 'Icon 图标', link: '/components/icon' },
             { text: 'Toast 轻提示', link: '/components/toast' },
             { text: 'Modal 模态框', link: '/components/modal' },
+            { text: 'Popup 弹出层', link: '/components/popup' },
+            { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
+            { text: 'Loading 加载指示器', link: '/components/loading' },
             { text: 'Tabs 标签页', link: '/components/tabs' },
             { text: 'Layout 布局', link: '/components/layout' }
           ]
@@ -89,7 +92,8 @@ export default defineConfig({
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'Image 图片', link: '/components/image' },
             { text: 'Tree 树形视图', link: '/components/tree' },
-            { text: 'PageList 分页列表', link: '/components/page-list' }
+            { text: 'PageList 分页列表', link: '/components/page-list' },
+            { text: 'Empty 空状态', link: '/components/empty' }
           ]
         },
         {
@@ -102,6 +106,9 @@ export default defineConfig({
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
             { text: 'Radio 单选框', link: '/components/radio' },
             { text: 'Switch 开关', link: '/components/switch' },
+            { text: 'Search 搜索框', link: '/components/search' },
+            { text: 'Picker 滚轮选择器', link: '/components/picker' },
+            { text: 'DatetimePicker 日期时间选择', link: '/components/datetime-picker' },
             { text: 'Upload 上传', link: '/components/upload' }
           ]
         },

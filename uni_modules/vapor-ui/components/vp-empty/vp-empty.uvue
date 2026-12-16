@@ -1,0 +1,213 @@
+<template>
+	<view class="vp-empty" :class="rootClass">
+		<!-- 顶部视觉区：image 插槽 > image 属性 > icon 图标 -->
+		<view class="vp-empty__visual">
+			<slot name="image">
+				<image
+					v-if="props.image != ''"
+					class="vp-empty__image"
+					:style="imageStyle"
+					:src="props.image"
+					mode="aspectFit"
+				/>
+				<view v-else class="vp-empty__icon-box">
+					<vp-icon :name="resolvedIcon" :size="props.iconSize" type="info" />
+				</view>
+			</slot>
+		</view>
+
+		<!-- 主标题（可选） -->
+		<text v-if="props.title != ''" class="vp-empty__title">{{ props.title }}</text>
+
+		<!-- 描述文案 -->
+		<view v-if="hasDescription" class="vp-empty__desc-wrap">
+			<slot name="description">
+				<text class="vp-empty__desc">{{ resolvedDescription }}</text>
+			</slot>
+		</view>
+
+		<!-- 底部操作区：default 插槽优先，否则按 buttonText 渲染快捷按钮 -->
+		<view v-if="hasFooter" class="vp-empty__footer">
+			<slot>
+				<vp-button
+					v-if="props.buttonText != ''"
+					size="small"
+					:type="props.buttonType"
+					:variant="props.buttonVariant"
+					round
+					@click="onAction"
+				>{{ props.buttonText }}</vp-button>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-empty 空状态
+	 * @description 独立空状态占位组件，内置数据为空、搜索无果、网络异常、加载失败、无权限 5 种预设场景
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpButton from '../vp-button/vp-button.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+
+	type EmptyType = 'default' | 'search' | 'network' | 'error' | 'permission'
+	type EmptyButtonType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+	type EmptyButtonVariant = 'solid' | 'plain' | 'soft'
+
+	type PresetConfig = {
+		icon : string
+		description : string
+	}
+
+	const PRESETS : Record<EmptyType, PresetConfig> = {
+		default: { icon: 'file-text', description: '暂无数据' },
+		search: { icon: 'search', description: '暂无搜索结果' },
+		network: { icon: 'disconnect', description: '网络连接异常' },
+		error: { icon: 'warning-circle', description: '加载失败，请稍后重试' },
+		permission: { icon: 'lock', description: '暂无访问权限' }
+	}
+
+	type Props = {
+		/**
+		 * @description 预设场景类型，决定默认图标与默认描述
+		 * @default "default"
+		 */
+		type? : EmptyType
+		/**
+		 * @description 自定义图标名称（覆盖预设图标），取自 vp-icon
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 图标尺寸，数字按 px 处理
+		 * @default 48
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 自定义图片地址，传入后替代图标显示
+		 * @default ""
+		 */
+		image? : string
+		/**
+		 * @description 自定义图片宽度与高度，数字按 px 处理
+		 * @default 120
+		 */
+		imageSize? : number | string
+		/**
+		 * @description 可选主标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 描述文案，未传（null）时使用对应预设的默认文案；显式传空串 "" 可隐藏描述
+		 * @default null
+		 */
+		description? : string | null
+		/**
+		 * @description 底部快捷按钮文案，传非空值时渲染按钮并触发 action 事件
+		 * @default ""
+		 */
+		buttonText? : string
+		/**
+		 * @description 快捷按钮颜色类型
+		 * @default "primary"
+		 */
+		buttonType? : EmptyButtonType
+		/**
+		 * @description 快捷按钮变体
+		 * @default "soft"
+		 */
+		buttonVariant? : EmptyButtonVariant
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		type: 'default',
+		icon: '',
+		iconSize: 48,
+		image: '',
+		imageSize: 120,
+		title: '',
+		description: null,
+		buttonText: '',
+		buttonType: 'primary',
+		buttonVariant: 'soft',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击快捷操作按钮时触发 */
+		action: []
+	}>()
+
+	defineOptions({
+		name: 'VpEmpty',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义顶部视觉（图标或图片） */
+		image() : void
+		/** 自定义描述区 */
+		description() : void
+		/** 自定义底部操作区 */
+		default() : void
+	}>()
+
+	const slots = useSlots()
+
+	const preset = computed<PresetConfig>(() => {
+		return PRESETS[props.type] || PRESETS.default
+	})
+
+	const resolvedIcon = computed<string>(() => {
+		return props.icon != '' ? props.icon : preset.value.icon
+	})
+
+	const resolvedDescription = computed<string>(() => {
+		if (props.description === null) {
+			return preset.value.description
+		}
+		return props.description
+	})
+
+	const hasDescription = computed<boolean>(() => {
+		return slots['description'] != null || resolvedDescription.value != ''
+	})
+
+	const hasFooter = computed<boolean>(() => {
+		return slots['default'] != null || props.buttonText != ''
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	const imageStyle = computed<string>(() => {
+		const size = normalizeSize(props.imageSize) || '120px'
+		return `width:${size};height:${size};`
+	})
+
+	function onAction() : void {
+		emit('action')
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

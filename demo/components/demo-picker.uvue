@@ -1,0 +1,188 @@
+<template>
+	<view class="demo-picker">
+		<text class="db-picker-title">弹窗选择（单列 / 多列 / 级联）</text>
+		<vp-cell-group>
+			<vp-cell
+				title="单列选择"
+				:value="singleLabel"
+				is-link
+				hover
+				@click="singleShow = true"
+			/>
+			<vp-cell
+				title="多列选择"
+				:value="multiLabel"
+				is-link
+				hover
+				@click="multiShow = true"
+			/>
+			<vp-cell
+				title="三级联动"
+				:value="cascadeLabel"
+				is-link
+				hover
+				@click="cascadeShow = true"
+			/>
+		</vp-cell-group>
+
+		<vp-picker
+			v-model="singleValue"
+			v-model:show="singleShow"
+			title="选择城市"
+			:columns="cityColumns"
+			@confirm="onSingleConfirm"
+		/>
+
+		<vp-picker
+			v-model="multiValue"
+			v-model:show="multiShow"
+			title="预约时段"
+			:columns="slotColumns"
+			@confirm="onMultiConfirm"
+		/>
+
+		<vp-picker
+			v-model="cascadeValue"
+			v-model:show="cascadeShow"
+			title="选择省市区"
+			:columns="regionColumns"
+			@confirm="onCascadeConfirm"
+		/>
+
+		<text class="db-picker-title">内嵌模式（inline）</text>
+		<view class="db-picker-card">
+			<vp-picker
+				v-model="inlineValue"
+				inline
+				:show-toolbar="false"
+				:visible-item-count="3"
+				:columns="['标准版', '专业版', '企业版']"
+			/>
+		</view>
+		<text class="db-picker-info">内嵌当前选中：{{ inlineValue }}</text>
+		<text class="db-picker-info">最近确认：{{ lastConfirm }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import type { PickerColumnItem, PickerPayload } from '../../uni_modules/vapor-ui/components/vp-picker/types'
+
+	const singleShow = ref<boolean>(false)
+	const singleValue = ref<string>('hangzhou')
+	const singleLabel = ref<string>('杭州')
+
+	const multiShow = ref<boolean>(false)
+	const multiValue = ref<string[]>(['周二', '下午'])
+	const multiLabel = ref<string>('周二 · 下午')
+
+	const cascadeShow = ref<boolean>(false)
+	const cascadeValue = ref<string[]>(['zj', 'hz', 'xh'])
+	const cascadeLabel = ref<string>('浙江省 / 杭州市 / 西湖区')
+
+	const inlineValue = ref<string>('专业版')
+	const lastConfirm = ref<string>('暂无')
+
+	const cityColumns : PickerColumnItem[] = [
+		{ label: '北京', value: 'beijing' },
+		{ label: '上海', value: 'shanghai' },
+		{ label: '杭州', value: 'hangzhou' },
+		{ label: '深圳', value: 'shenzhen' },
+		{ label: '成都（暂不支持）', value: 'chengdu', disabled: true },
+		{ label: '南京', value: 'nanjing' }
+	]
+
+	const slotColumns : PickerColumnItem[][] = [
+		['周一', '周二', '周三', '周四', '周五'],
+		['上午', '下午', '晚上']
+	]
+
+	const regionColumns : PickerColumnItem[] = [
+		{
+			label: '浙江省',
+			value: 'zj',
+			children: [
+				{
+					label: '杭州市',
+					value: 'hz',
+					children: [
+						{ label: '西湖区', value: 'xh' },
+						{ label: '余杭区', value: 'yh' },
+						{ label: '滨江区', value: 'bj' }
+					]
+				},
+				{
+					label: '宁波市',
+					value: 'nb',
+					children: [
+						{ label: '海曙区', value: 'hs' },
+						{ label: '鄞州区', value: 'yz' }
+					]
+				}
+			]
+		},
+		{
+			label: '江苏省',
+			value: 'js',
+			children: [
+				{
+					label: '南京市',
+					value: 'nj',
+					children: [
+						{ label: '玄武区', value: 'xw' },
+						{ label: '鼓楼区', value: 'gl' }
+					]
+				},
+				{
+					label: '苏州市',
+					value: 'sz',
+					children: [
+						{ label: '姑苏区', value: 'gs' },
+						{ label: '工业园区', value: 'yq' }
+					]
+				}
+			]
+		}
+	]
+
+	function onSingleConfirm(payload : PickerPayload) : void {
+		singleLabel.value = payload.options[0]?.label || ''
+		lastConfirm.value = `单列：${singleLabel.value} (${payload.value})`
+	}
+
+	function onMultiConfirm(payload : PickerPayload) : void {
+		multiLabel.value = payload.options.map((o) => o.label).join(' · ')
+		lastConfirm.value = `多列：${multiLabel.value}`
+	}
+
+	function onCascadeConfirm(payload : PickerPayload) : void {
+		cascadeLabel.value = payload.options.map((o) => o.label).join(' / ')
+		lastConfirm.value = `级联：${cascadeLabel.value}`
+	}
+</script>
+
+<style lang="scss">
+	.demo-picker {
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-picker-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-picker-card {
+		border-radius: 12px;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.db-picker-info {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+</style>

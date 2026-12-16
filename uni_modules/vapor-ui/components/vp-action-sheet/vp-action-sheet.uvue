@@ -1,0 +1,300 @@
+<template>
+	<vp-popup
+		:model-value="props.modelValue"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="props.zIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		:custom-class="props.customClass"
+		@update:model-value="onPopupUpdate"
+		@click-mask="onMaskClick"
+		@close="onPopupClose"
+	>
+		<view class="vp-action-sheet">
+			<!-- 标题 / 说明区 -->
+			<view v-if="hasHeader" class="vp-action-sheet__header">
+				<slot name="header">
+					<text v-if="props.title != ''" class="vp-action-sheet__title">{{ props.title }}</text>
+					<text v-if="props.description != ''" class="vp-action-sheet__desc" :class="descClass">{{ props.description }}</text>
+				</slot>
+			</view>
+
+			<!-- 选项列表或自定义内容 -->
+			<view class="vp-action-sheet__content">
+				<slot>
+					<view
+						v-for="(item, index) in normalizedActions"
+						:key="index"
+						class="vp-action-sheet__item"
+						:class="itemClass(item, index)"
+						:hover-class="isItemClickable(item) ? 'vp-action-sheet__item--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onSelect(item, index)"
+					>
+						<view class="vp-action-sheet__item-main">
+							<view v-if="item.loading" class="vp-action-sheet__spinner"></view>
+							<view v-else-if="item.icon != null && item.icon != ''" class="vp-action-sheet__icon">
+								<vp-icon
+									:name="item.icon"
+									:size="18"
+									:type="iconTypeOf(item)"
+									:color="item.disabled ? '' : (item.color || '')"
+								/>
+							</view>
+							<text
+								class="vp-action-sheet__name"
+								:class="itemNameClass(item)"
+								:style="itemNameStyle(item)"
+							>{{ item.name }}</text>
+						</view>
+						<text
+							v-if="item.subname != null && item.subname != ''"
+							class="vp-action-sheet__subname"
+							:class="item.disabled ? 'vp-action-sheet__subname--disabled' : ''"
+						>{{ item.subname }}</text>
+					</view>
+				</slot>
+			</view>
+
+			<!-- 取消按钮 -->
+			<view v-if="props.cancelText != ''" class="vp-action-sheet__cancel-wrap">
+				<view class="vp-action-sheet__gap"></view>
+				<view
+					class="vp-action-sheet__cancel"
+					hover-class="vp-action-sheet__cancel--pressing"
+					:hover-stay-time="60"
+					@click="onCancel"
+				>
+					<text class="vp-action-sheet__cancel-text">{{ props.cancelText }}</text>
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-action-sheet 动作面板
+	 * @description 底部弹出的模态操作菜单，基于 vp-popup 构建，支持语义色、图标、二级说明、禁用与加载态
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import type { ActionSheetItem } from './types'
+
+	type Props = {
+		/**
+		 * @description 是否显示，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 菜单选项列表
+		 * @default []
+		 */
+		actions? : ActionSheetItem[]
+		/**
+		 * @description 顶部主标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 顶部说明文字
+		 * @default ""
+		 */
+		description? : string
+		/**
+		 * @description 取消按钮文字，传空串可隐藏取消按钮
+		 * @default "取消"
+		 */
+		cancelText? : string
+		/**
+		 * @description 顶部是否圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 点击选项后是否自动关闭面板
+		 * @default true
+		 */
+		closeOnClickAction? : boolean
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9996
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		actions: () => [],
+		title: '',
+		description: '',
+		cancelText: '取消',
+		round: true,
+		maskClosable: true,
+		closeOnClickAction: true,
+		safeAreaInsetBottom: true,
+		zIndex: 9996,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [value: boolean]
+		/** 选中某一项后触发 */
+		select: [item: ActionSheetItem, index: number]
+		/** 点击取消按钮或遮罩关闭时触发 */
+		cancel: []
+		/** 面板关闭时触发 */
+		close: []
+	}>()
+
+	defineOptions({
+		name: 'VpActionSheet',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义主体内容（替代 actions 列表） */
+		default() : void
+		/** 自定义顶部标题区 */
+		header() : void
+	}>()
+
+	const slots = useSlots()
+	let closing : boolean = false
+
+	watch(() => props.modelValue, (visible : boolean) => {
+		if (visible) {
+			closing = false
+		}
+	})
+
+	const normalizedActions = computed<ActionSheetItem[]>(() => {
+		return Array.isArray(props.actions) ? props.actions : []
+	})
+
+	const hasHeader = computed<boolean>(() => {
+		return slots['header'] != null || props.title != '' || props.description != ''
+	})
+
+	const descClass = computed<string>(() => {
+		return props.title != '' ? 'vp-action-sheet__desc--gap' : ''
+	})
+
+	function isItemClickable(item : ActionSheetItem) : boolean {
+		return !item.disabled && !item.loading
+	}
+
+	function itemClass(item : ActionSheetItem, index : number) : string {
+		const classes : string[] = []
+		if (index > 0) {
+			classes.push('vp-action-sheet__item--bordered')
+		}
+		if (item.disabled) {
+			classes.push('vp-action-sheet__item--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function itemNameClass(item : ActionSheetItem) : string {
+		if (item.disabled) {
+			return 'vp-action-sheet__name--disabled'
+		}
+		const t = item.type || 'default'
+		if (t == 'primary' || t == 'danger' || t == 'warning') {
+			return `vp-action-sheet__name--${t}`
+		}
+		return ''
+	}
+
+	function itemNameStyle(item : ActionSheetItem) : string {
+		if (item.disabled || item.color == null || item.color == '') {
+			return ''
+		}
+		return `color: ${item.color};`
+	}
+
+	function iconTypeOf(item : ActionSheetItem) : 'default' | 'primary' | 'warning' | 'danger' | 'info' {
+		if (item.disabled) {
+			return 'info'
+		}
+		if (item.type == 'primary' || item.type == 'danger' || item.type == 'warning') {
+			return item.type
+		}
+		return 'default'
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:modelValue', val)
+	}
+
+	function onMaskClick() : void {
+		if (props.maskClosable && !closing) {
+			closing = true
+			emit('cancel')
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPopupClose() : void {
+		emit('close')
+	}
+
+	function onSelect(item : ActionSheetItem, index : number) : void {
+		if (!isItemClickable(item) || closing) {
+			return
+		}
+		if (props.closeOnClickAction) {
+			closing = true
+			emit('update:modelValue', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+		emit('select', item, index)
+	}
+
+	function onCancel() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		closing = true
+		emit('update:modelValue', false)
+		emit('cancel')
+		nextTick(() => {
+			closing = false
+		})
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
