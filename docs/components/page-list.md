@@ -152,7 +152,7 @@ function loadFirstPage() : void {
 | `refreshErrorText` | `string` | `''` | 已有数据时顶部下拉刷新失败提示条文案（为空时回退使用 `errorText`） |
 | `emptyText` | `string` | `'暂无数据'` | 空数据文案 |
 | `refresherPullingText` | `string` | `'下拉刷新'` | 下拉未达阈值文案 |
-| `refresherReleaseText` | `string` | `'松手立即刷新'` | 超过阈值文案 |
+| `refresherReleaseText` | `string` | `'松开立即刷新'` | 超过阈值文案 |
 | `refresherRefreshingText` | `string` | `'正在刷新…'` | 刷新中文案 |
 | `emptyHeight` | `number` | `320` | 空态高度兜底值（px）。正常按列表视口实测高度撑满，测量失败时才用它 |
 | `safeAreaInsetBottom` | `boolean` | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启，避免底部状态条与回到顶部按钮贴近手势条） |
@@ -221,6 +221,6 @@ function loadFirstPage() : void {
 
 ## 说明
 
-> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白请加在 `list-item` 内部元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义多类型 `list-item` 时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松手立即刷新」文案与实时 `distance`。
+> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白请加在 `list-item` 内部元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义多类型 `list-item` 时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
 > **蒸汽模式超长列表提示**：uni-app x 蒸汽模式中，官方规范要求 `list-view` 与带 `:key` 的 `list-item` 写在同一个 `.uvue` 文件内才能触发编译期 DOM/实例复用；通过跨文件默认插槽传入 `list-item` 时，若业务存在千级以上超长列表，建议在真机 Release 包通过 DevTools 核验复用状态，或直接在业务页面中编写 `list-view`。

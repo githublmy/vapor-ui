@@ -1,3 +1,5 @@
+## 1.14.3 (2026-12-16)
+- 调整 `vp-page-list` 下拉刷新默认释放文案：`refresherReleaseText` 默认值由「松手立即刷新」改为「松开立即刷新」。
 ## 1.14.2 (2026-12-16)
 - `vp-page-list` 新增微信小程序（5.38）支持，覆盖 App / Web / 微信小程序；独立导出 `types.ts`（`PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions`）。
 - `vp-page-list` 增强能力：新增 `silentRefresh()` 静默刷新、`setList(nextList, options?)` 局部更新（默认 `abortPending: true` 作废在途请求防回写覆盖）与 `measure()` 视口重测；新增 `loading`（适配骨架屏）、`error`、`refresh-error`、`status` 插槽，以及 `showScrollbar`、`scrollWithAnimation`、`refreshErrorText`、`safeAreaInsetBottom`、`customRefreshErrorClass` 属性和底部/顶部提示相关 CSS 变量。

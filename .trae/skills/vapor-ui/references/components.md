@@ -637,7 +637,7 @@ async function requestPage(page : number, size : number) {
 | `showBackTop` | boolean | `true` | 是否启用回到顶部 |
 | `backTopShowDistance` / `backTopHideDistance` | number | `400` / `300` | 显示 / 隐藏回到顶部的滚动距离（形成迟滞） |
 | `loadingText` / `moreText` / `noMoreText` / `errorText` / `refreshErrorText` / `emptyText` | string | `'正在加载…'` / `'上滑加载更多'` / `'没有更多了'` / `'加载失败，点击重试'` / `''` / `'暂无数据'` | 状态、顶部刷新失败（为空时回退 `errorText`）与空态文案 |
-| `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松手立即刷新'` / `'正在刷新…'` | 下拉三态文案 |
+| `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松开立即刷新'` / `'正在刷新…'` | 下拉三态文案 |
 | `emptyHeight` | number | `320` | 空态高度兜底值（px）；正常按列表视口实测高度撑满，测量失败才用它 |
 | `safeAreaInsetBottom` | boolean | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启） |
 | `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` / `customRefreshErrorClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部 / 顶部刷新失败提示条样式类 |

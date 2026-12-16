@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.14.3 (2026-12-16)
+
+- **文案调整**：`vp-page-list` 的 `refresherReleaseText` 默认值由「松手立即刷新」改为「松开立即刷新」。
+
 ## 1.14.2 (2026-12-16)
 
 - **平台与类型**：`vp-page-list` 新增微信小程序（5.38）支持，覆盖 App / Web / 微信小程序；新增 `types.ts` 导出 `PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions`。
