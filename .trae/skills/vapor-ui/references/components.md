@@ -624,7 +624,7 @@ async function requestPage(page : number, size : number) {
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `request` | `(page, size) => any` | - | 分页请求函数，`page` 从 1 开始（仅列表模式配合 `list` / `setList()` 时可不传） |
-| `list` | `any[]` | - | 直接传入列表数据（自动同步且不触发自动请求） |
+| `list` | `any[]` | - | 直接传入列表数据（响应式直连零拷贝，支持 `push` / `splice` / 原地替换 / `sort` / 重赋值，不触发自动请求） |
 | `listOnly` | boolean | `false` | 仅列表模式：强制关闭下拉刷新、上拉加载并隐藏加载中 / 没有更多 / 空态 / 错误等非列表状态 |
 | `pageSize` | number | `20` | 每页条数 |
 | `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 字段名或取值函数（取不到时兜底下标） |

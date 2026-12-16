@@ -2,7 +2,7 @@
 	<view class="vp-page-list" :class="props.customClass">
 		<!-- 已有数据时下拉刷新失败：展示在列表顶部，避免错误重试按钮藏在最底部 -->
 		<view class="vp-page-list__refresh-error-wrap" :class="props.customRefreshErrorClass"
-			v-if="!props.listOnly && refreshFailed && list.length > 0">
+			v-if="!props.listOnly && refreshFailed && renderList.length > 0">
 			<slot name="refresh-error" :retry="retryRefresh">
 				<view class="vp-page-list__refresh-error" hover-class="vp-page-list__refresh-error--hover"
 					:hover-stay-time="100" @click="retryRefresh">
@@ -36,7 +36,7 @@
 				确保 App 蒸汽模式触发编译期 DOM / 实例回收复用；单行内容由默认作用域插槽渲染。
 				注：若需在 list-view 下直接使用 sticky-header / sticky-section，请在业务页面直接编写 list-view。
 			-->
-			<list-item v-for="(item, index) in list" :key="resolveItemKey(item, index)" :type="resolveItemType(item, index)">
+			<list-item v-for="(item, index) in renderList" :key="resolveItemKey(item, index)" :type="resolveItemType(item, index)">
 				<slot :item="item" :index="index"></slot>
 			</list-item>
 
@@ -45,7 +45,7 @@
 				这里刻意不拍平：容器靠 flex 做水平居中，而 view 拍平后 display / flex 不会作用于非拍平的子元素；
 				error 分支的 retry 块带 @click，拍平后事件失效，不能一起拍，布局就会不一致。
 			-->
-			<list-item v-if="!props.listOnly && list.length > 0" :type="9001">
+			<list-item v-if="!props.listOnly && renderList.length > 0" :type="9001">
 				<view class="vp-page-list__status-wrap">
 					<view class="vp-page-list__status" :class="props.customStatusClass">
 						<slot name="status" :status="status" :retry="retryLoadMore" :loadMore="onLoadMore">
@@ -135,7 +135,7 @@
 			</list-item>
 
 			<!-- 纯列表模式按需适配底部安全区 -->
-			<list-item v-else-if="props.safeAreaInsetBottom && list.length > 0" :type="9005">
+			<list-item v-else-if="props.safeAreaInsetBottom && renderList.length > 0" :type="9005">
 				<view class="vp-page-list__safe-bottom"></view>
 			</list-item>
 
@@ -575,6 +575,11 @@
 		}
 		return typeof raw == 'number' && Number.isFinite(raw) ? Math.floor(raw) : 0
 	}
+
+	/** 实际渲染列表：外部传入 props.list 时直连响应式数组（零拷贝，支持 push / splice / 原地替换 / sort），否则使用内部 list */
+	const renderList = computed<any[]>(() => {
+		return Array.isArray(props.list) ? props.list : list.value
+	})
 
 	/** 实际是否启用下拉刷新：listOnly 模式下强制关闭 */
 	const effectiveRefresherEnabled = computed<boolean>(() => {
@@ -1124,7 +1129,7 @@
 			if (realTop >= 0) {
 				currentTop = realTop
 			}
-			if (currentTop > props.backTopShowDistance && list.value.length > 0) {
+			if (currentTop > props.backTopShowDistance && renderList.value.length > 0) {
 				backTopVisible.value = true
 			}
 		}, 1200)
@@ -1152,10 +1157,8 @@
 		currentTop = 0
 		// 列表已清空，仅在之前有滚动偏移时做极小微扰后归零，避免把空容器先拉到 prevTop 造成闪烁
 		resetScrollTop(prevTop > 0 ? 0.01 : 0)
-		if (typeof props.request == 'function') {
+		if (props.list == null && typeof props.request == 'function') {
 			loadPage(1)
-		} else if (props.list != null) {
-			setList(props.list)
 		}
 	}
 
@@ -1229,12 +1232,30 @@
 		}
 	}
 
-	/** 外部直接传入 props.list 时自动同步（兼容引用替换与原地 push/splice） */
+	/** 外部传入 props.list 时，数据已由 renderList 响应式直连（零拷贝）；这里仅在清空或缩短时联动复核回到顶部与状态 */
 	watch(
-		() => [props.list, props.list != null ? props.list.length : -1],
-		() => {
-			if (props.list != null) {
-				setList(props.list)
+		() => Array.isArray(props.list) ? props.list.length : -1,
+		(nextLen : number, prevLen : number | undefined) => {
+			if (nextLen < 0) {
+				return
+			}
+			if (nextLen == 0) {
+				clearShrinkCheckTimer()
+				backTopVisible.value = false
+				currentTop = 0
+				refreshFailed.value = false
+				if (prevLen != null && prevLen > 0 && (status.value === 'error' || status.value === 'more')) {
+					status.value = 'noMore'
+					lastSettledStatus = 'noMore'
+				}
+			} else {
+				if (status.value === 'idle') {
+					status.value = 'noMore'
+					lastSettledStatus = 'noMore'
+				}
+				if (prevLen != null && prevLen >= 0 && nextLen < prevLen && backTopVisible.value) {
+					syncBackTopAfterShrink()
+				}
 			}
 		},
 		{ immediate: true }
@@ -1301,8 +1322,8 @@
 		setList,
 		/** 重新测量列表视口高度 */
 		measure,
-		/** 当前列表数据浅拷贝（如需更新请调用 setList） */
-		getList: () => list.value.slice(),
+		/** 当前列表数据浅拷贝（非受控模式更新请调用 setList，传入 :list 时直接操作外部数组） */
+		getList: () => renderList.value.slice(),
 		/** 当前页码 */
 		getPageNo: () => pageNo.value,
 		/** 总条数（外部未提供时为 0） */

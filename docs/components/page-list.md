@@ -144,7 +144,7 @@ function loadFirstPage() : void {
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `request` | `(page, size) => any` | - | 分页请求函数（配合 `list` / `setList()` 仅做列表展示时可不传） |
-| `list` | `any[]` | - | 直接传入的列表数据（适合纯列表 / 全量数据场景，传入后自动同步且不触发自动请求） |
+| `list` | `any[]` | - | 直接传入的列表数据（响应式直连零拷贝，支持 `push` / `splice` / 原地替换 / `sort` / 重新赋值，传入后不触发自动请求） |
 | `listOnly` | `boolean` | `false` | 仅显示列表模式：开启后强制关闭下拉刷新与上拉加载，并隐藏加载中 / 没有更多 / 空态 / 错误提示等所有非列表状态 |
 | `pageSize` | `number` | `20` | 每页条数 |
 | `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 的字段名或取值函数（取不到值时兜底下标，建议保证数据含唯一键避免 iOS 顺序错乱） |
