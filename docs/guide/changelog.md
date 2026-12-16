@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.14.9 (2026-12-16)
+
+- **图标与基础工具**：修复 `tools/build-icons.js` 生成非法双竖线 `IconName` 联合类型与过时变量名并重建图标产物；修复 `style.ts` 数组类名与尺寸归一化、`layout.ts` 12 分栏百分比累加超 `100%`、`date.ts` 微秒 / 空格时区 / 负时间戳 / 字面量转义、`function.ts` `debounce`/`throttle` 无挂起 `flush` 与闭包残留、`id.ts` 冷启动撞车与空参兜底，以及 `persist.ts` 的 `paths: []` / 嵌套路径 / 原型污染防御 / 去重写入。
+- **网络请求（`utils/request`）**：闭合 `types.ts` 未闭合注释；省略 `uni.request` / `downloadFile` / `uploadFile` 中的 `null` 可选字段以兼容微信小程序；修复预检取消竞态与全退出路径资源释放、快捷方法参数覆盖顺序、重复 `abort` 覆盖原因、`mergeConfig` header 优先级及 RFC 3986 scheme 校验，并在 `utils/index.ts` 补齐缺失导出。
+- **上传与表单体系**：修复 `vp-upload` 自身 `update:modelValue` 回流误触发 `abortAll()` 导致并发互杀、Android `content://` 拷贝竞态、扩展名前导点与 `mode="list"` 重试入口缺失；修复 `vp-form` / `vp-form-item` / `utils/form.ts` 规则互斥漏检、`/g` 正则震荡、4 参异步 `callback`、同步回流与单路径数组解析；移除 `vp-textarea` 违规 `box-sizing: border-box`，修复 `vp-input` / `vp-textarea` / `vp-checkbox` / `vp-radio` / `vp-switch` / `vp-number-box` 的 `null` 值崩溃、代理对截断、动态换值串台、异步卸载竞态与浮点精度等问题。
+- **展示与交互组件**：修复 `vp-icon` 原型查表、`vp-text` / `vp-tag` 小程序插槽更新与多行省略、`vp-read-more` 受控展开与行高测量、`vp-image` 空 `src` 死等与跨帧重试、`vp-col` 点击阻断外层容器、`vp-badge` `<text>` 变换失效与 `NaN` 显示、`vp-circle-progress` 跨 50% 过渡跳变、`vp-modal` 首帧点击穿透、`vp-toast` 多页宿主隔离与离页清理常驻提示、`vp-tabs` 测量竞态与动态缩容滚动偏移、`vp-tree` 环路防护与禁用节点勾选推导，以及 `vp-page-list` 项类型冲突、受控空列表不显示 `#empty` 与并发下拉刷新卡死等问题。
+- **配置与文档**：`package.json` 补充微信小程序 `treeShaking` 声明，`theme.scss` 补齐 `$vp-color-error-*` 别名并修正注释，`readme.md` 补全请求与上传工具文档。
+
 ## 1.14.8 (2026-12-16)
 
 - **修复（H5 下拉刷新限高）**：修复 `vp-page-list` 在 Web（H5）端下拉刷新可一路拉到底的问题；新增 `refresherMaxDragDistance` 属性（默认取 `refresherThreshold × 2`，即 `120px`，不小于 `refresherThreshold`），App / 微信小程序透传至 `list-view`，Web 端直接限制内置 `.uni-scroll-view-refresher` 容器的 `maxHeight` 并同步收敛 `refresher` 插槽的 `distance`。

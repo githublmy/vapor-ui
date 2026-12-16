@@ -2,7 +2,7 @@
 	<view class="vp-toast" :class="positionClass" v-if="visible">
 		<view class="vp-toast__body" :class="bodyClass">
 			<view class="vp-toast__icon" v-if="iconName != ''">
-				<vp-icon :name="iconName" :size="iconSize" on-bg />
+				<vp-icon :name="iconName" :size="iconSize" :on-bg="isColoredType" />
 			</view>
 			<text class="vp-toast__text" :class="textClass">{{ message }}</text>
 		</view>
@@ -32,7 +32,11 @@
 		toastType,
 		toastPosition,
 		toastIcon,
-		toastIconSize
+		toastIconSize,
+		activeToastHostId,
+		registerToastHost,
+		activateToastHost,
+		deactivateToastHost
 	} from '../../utils/toast'
 	import { iconGlyphs } from '../vp-icon/icons'
 
@@ -40,9 +44,27 @@
 		name: 'VpToast'
 	})
 
+	// 仅当前活跃（可见）页面的宿主渲染，避免路由栈隐藏页重复创建原生节点及常驻提示跨页泄漏
+	const hostId = registerToastHost()
+
+	onPageShow(() => {
+		activateToastHost(hostId)
+	})
+
+	onPageHide(() => {
+		deactivateToastHost(hostId)
+	})
+
+	onUnmounted(() => {
+		deactivateToastHost(hostId)
+	})
+
 	// 模块级 ref 直接在模板里使用时依赖编译器解包行为，
 	// 这里统一包成组件内 computed，保证各平台表现一致
-	const visible = computed<boolean>(() : boolean => toastVisible.value)
+	const visible = computed<boolean>(() : boolean => {
+		return toastVisible.value && (activeToastHostId.value == hostId || activeToastHostId.value == 0)
+	})
+	const isColoredType = computed<boolean>(() : boolean => toastType.value != 'none')
 	const message = computed<string>(() : string => toastMessage.value)
 	const positionClass = computed<string>(() : string => `vp-toast--${toastPosition.value}`)
 
@@ -69,7 +91,7 @@
 	const iconName = computed<string>(() : string => {
 		const custom = toastIcon.value
 		if (custom != '') {
-			return iconGlyphs[custom] == null ? '' : custom
+			return Object.prototype.hasOwnProperty.call(iconGlyphs, custom) ? custom : ''
 		}
 		switch (toastType.value) {
 			case 'success':

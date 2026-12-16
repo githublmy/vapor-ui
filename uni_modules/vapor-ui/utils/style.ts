@@ -21,13 +21,30 @@
  * @param classes 组件内部类列表
  * @param customClass 外部样式类，可为空
  */
-export function joinClasses(classes : string[], customClass : string = '') : string {
-	if (customClass == null || customClass == '') {
-		return classes.join(' ')
+export function joinClasses(classes : string[], customClass : any = '') : string {
+	const result : string[] = []
+	for (let i = 0; i < classes.length; i++) {
+		const cls = classes[i]
+		if (cls != null && cls != '') {
+			result.push(cls)
+		}
 	}
-	// 复制一份再追加，避免修改调用方传入的数组
-	const result : string[] = classes.slice()
-	result.push(customClass)
+	if (Array.isArray(customClass)) {
+		for (let i = 0; i < customClass.length; i++) {
+			const item = customClass[i]
+			if (item != null) {
+				const text = String(item).trim()
+				if (text != '') {
+					result.push(text)
+				}
+			}
+		}
+	} else if (customClass != null) {
+		const text = String(customClass).trim()
+		if (text != '') {
+			result.push(text)
+		}
+	}
 	return result.join(' ')
 }
 
@@ -41,18 +58,24 @@ export function joinClasses(classes : string[], customClass : string = '') : str
  *
  * 返回空串表示「未提供有效尺寸」，由调用方决定是否回退到默认值。
  */
-export function normalizeSize(raw : number | string) : string {
+export function normalizeSize(raw : number | string | null | undefined) : string {
+	if (raw == null) {
+		return ''
+	}
 	if (typeof raw == 'number') {
-		return raw > 0 ? raw + 'px' : ''
+		return isFinite(raw) && raw > 0 ? raw + 'px' : ''
+	}
+	if (typeof raw != 'string') {
+		return ''
 	}
 	const text = raw.trim()
 	if (text == '') {
 		return ''
 	}
-	// 纯数字按像素处理，兼容 size="24" / icon-size="18" 的写法
-	if (/^[0-9]+(\.[0-9]+)?$/.test(text)) {
+	// 纯数字按像素处理，兼容 size="24" / icon-size="18" / ".5" / "-10" 的写法
+	if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
 		const num = parseFloat(text)
-		return num > 0 ? num + 'px' : ''
+		return isFinite(num) && num > 0 ? num + 'px' : ''
 	}
 	// 带单位的写法原样透传
 	return text

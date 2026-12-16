@@ -13,6 +13,12 @@
 	background-color: var(--vp-image-bg, #{$vp-fill-light});
 }
 
+/* widthFix / heightFix 未加载完成时的保底占位尺寸，避免失败重试区塌缩为 0px */
+.vp-image--placeholder-min {
+	min-width: 80px;
+	min-height: 80px;
+}
+
 /* 圆角预设档位 */
 .vp-image--radius-none {
 	border-radius: 0;

@@ -139,26 +139,27 @@
 		emit('change', sorted)
 	}
 
-	/** 按登记顺序重排已选值；未登记的（组外程序化塞入的值）排在末尾 */
+	/** 按登记顺序重排已选值并去重；未登记的（组外程序化塞入的值）排在末尾 */
 	function sortByTemplateOrder(values : FieldValue[]) : FieldValue[] {
 		const order = formGroup.orderedValues()
 		const sorted : FieldValue[] = []
+		const contains = (list : FieldValue[], target : FieldValue) : boolean => {
+			for (let k = 0; k < list.length; k++) {
+				if (isSameFieldValue(list[k], target)) {
+					return true
+				}
+			}
+			return false
+		}
 		for (let i = 0; i < order.length; i++) {
 			for (let j = 0; j < values.length; j++) {
-				if (isSameFieldValue(values[j], order[i])) {
+				if (isSameFieldValue(values[j], order[i]) && !contains(sorted, values[j])) {
 					sorted.push(values[j])
 				}
 			}
 		}
 		for (let j = 0; j < values.length; j++) {
-			let hit = false
-			for (let i = 0; i < sorted.length; i++) {
-				if (isSameFieldValue(sorted[i], values[j])) {
-					hit = true
-					break
-				}
-			}
-			if (!hit) {
+			if (!contains(sorted, values[j])) {
 				sorted.push(values[j])
 			}
 		}

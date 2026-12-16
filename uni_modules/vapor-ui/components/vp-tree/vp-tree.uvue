@@ -32,9 +32,9 @@
 							:class="row.disabled ? 'vp-tree__check-box--disabled'
 								: (!row.selectable ? 'vp-tree__check-box--unselectable'
 									: ((row.checked || row.indeterminate) ? 'vp-tree__check-box--active' : ''))">
-							<!-- 对勾 / 半选：压在品牌色块上，用 on-bg 前景色（浅色模式白字，深色模式深底文字） -->
-							<vp-icon v-if="row.checked" name="check" :size="checkIconSize" on-bg />
-							<vp-icon v-else-if="row.indeterminate" name="minus" :size="checkIconSize" on-bg />
+							<!-- 对勾 / 半选：仅可选节点展示，避免 leaf 模式下不可选父节点白底白勾 / 黑底黑勾 -->
+							<vp-icon v-if="row.selectable && row.checked" name="check" :size="checkIconSize" on-bg />
+							<vp-icon v-else-if="row.selectable && row.indeterminate" name="minus" :size="checkIconSize" on-bg />
 						</view>
 					</view>
 
@@ -735,29 +735,26 @@
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * 遍历完整树，建立 key -> 节点信息 的索引，并收集半选节点
-	 *
-	 * 与 visibleRows 的区别：
-	 * - visibleRows 只包含「当前可见」的行（受展开状态与搜索裁剪影响）
-	 * - treeIndex 覆盖整棵树，因此折叠起来的节点、半选节点都能查到
+	 * 遍历完整树，建立 key -> 节点信息 与 key -> TreeItem 索引（与 checkStateMap 解耦，勾选时不重建整棵树索引）
 	 */
 	const treeIndex = computed(() => {
 		const infoMap = new Map<string, TreeNodeInfo>()
-		const indeterminateKeys: string[] = []
-		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, infoMap, indeterminateKeys, 1)
+		const itemMap = new Map<string, TreeItem>()
+		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, infoMap, itemMap, 1)
 		return {
 			infoMap: infoMap,
-			indeterminateKeys: indeterminateKeys
+			itemMap: itemMap
 		}
 	})
 
-	function buildIndex(items: TreeItem[], parentCtx: TreeParentCtx, infoMap: Map<string, TreeNodeInfo>, indeterminateKeys: string[], level: number): void {
+	function buildIndex(items: TreeItem[], parentCtx: TreeParentCtx, infoMap: Map<string, TreeNodeInfo>, itemMap: Map<string, TreeItem>, level: number): void {
 		for (const item of items) {
 			const node = item.node
 			const key = getNodeKey(node)
 			const label = getLabel(node)
 			const pathInfo = buildPathInfo(parentCtx, key, label)
 
+			itemMap.set(key, item)
 			infoMap.set(key, {
 				key: key,
 				// 节点原始的 key 值（保留数字等原始类型），用于 v-model 输出时还原类型
@@ -776,16 +773,11 @@
 				parentNode: parentCtx.node
 			})
 
-			const state = checkStateMap.value.get(key)
-			if (state != null && state.indeterminate) {
-				indeterminateKeys.push(key)
-			}
-
 			buildIndex(item.children, {
 				labels: pathInfo.pathLabels,
 				keys: pathInfo.pathKeys,
 				node: node
-			}, infoMap, indeterminateKeys, level + 1)
+			}, infoMap, itemMap, level + 1)
 		}
 	}
 
@@ -794,8 +786,54 @@
 	/* ------------------------------------------------------------------ */
 
 	const innerExpandedKeys = ref<string[]>([])
+	/** 搜索态下用户手动收起的节点 key，避免污染正常态的 innerExpandedKeys */
+	const searchCollapsedKeys = ref<string[]>([])
 	const innerCheckedKeys = ref<string[]>([])
 	const innerSelectedKey = ref<string>('')
+
+	/** 把外部传入的多选 key 规范化：过滤不存在的 key，并把传入的父节点 key 向下展开至非禁用后代 */
+	function normalizeExternalCheckedKeys(rawKeys: (string | number)[], filterByTree: boolean): string[] {
+		const itemMap = treeIndex.value.itemMap
+		const set = new Set<string>()
+		for (const raw of rawKeys) {
+			const key = String(raw)
+			const item = itemMap.get(key)
+			if (item == null) {
+				if (!filterByTree) {
+					set.add(key)
+				}
+				continue
+			}
+			if (isDisabled(item.node)) {
+				continue
+			}
+			if (item.children.length > 0) {
+				const expanded: string[] = []
+				collectSelfAndDescendantKeys(item.node, getNodeKey, getChildren, isDisabled, expanded)
+				for (const descKey of expanded) {
+					set.add(descKey)
+				}
+			} else {
+				set.add(key)
+			}
+		}
+		return Array.from(set)
+	}
+
+	/** 树结构 key 签名：仅节点拓扑变化时才重建展开态，普通字段更新不重置用户手工展开/收起态 */
+	function buildStructureSignature(items: TreeItem[]): string {
+		const keys: string[] = []
+		function visit(nodes: TreeItem[]): void {
+			for (const item of nodes) {
+				keys.push(getNodeKey(item.node))
+				visit(item.children)
+			}
+		}
+		visit(items)
+		return keys.join('\u0001')
+	}
+
+	let lastStructureSignature = buildStructureSignature(treeItems.value)
 
 	function initFromProps(): void {
 		// 展开：defaultExpandAll > 受控 expandedKeys > 默认 expandedKeys
@@ -808,7 +846,7 @@
 		if (props.checkable) {
 			// 多选：v-model 绑定数组
 			if (Array.isArray(props.modelValue)) {
-				innerCheckedKeys.value = props.modelValue.map((key) => String(key))
+				innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, treeItems.value.length > 0)
 			} else {
 				innerCheckedKeys.value = []
 			}
@@ -822,6 +860,13 @@
 
 	initFromProps()
 
+	// 搜索词变化时重置搜索态临时折叠集
+	watch(() => searchKeyword.value, () => {
+		if (searchCollapsedKeys.value.length > 0) {
+			searchCollapsedKeys.value = []
+		}
+	})
+
 	// props 变化时同步回内部状态（外部受控时以 props 为准）
 	watch(() => props.expandedKeys, (value: (string | number)[]) => {
 		innerExpandedKeys.value = value.map((key) => String(key))
@@ -832,7 +877,7 @@
 		if (props.checkable) {
 			// 多选：仅在传入数组时同步；未绑定 v-model（保持 null）时保留内部状态
 			if (Array.isArray(value)) {
-				innerCheckedKeys.value = value.map((key) => String(key))
+				innerCheckedKeys.value = normalizeExternalCheckedKeys(value, treeItems.value.length > 0)
 			}
 			return
 		}
@@ -855,32 +900,40 @@
 
 	/**
 	 * 树数据变化时（含异步加载完成）调和内部状态：
-	 * - defaultExpandAll 开启：重新按 defaultExpandAll 推导展开状态；
-	 * - 受控 expandedKeys / v-model（数组）存在：以 props 为准重新应用；
-	 * - 否则：只保留仍存在于新树中的选中 / 勾选 / 展开 key，
-	 *   避免 data 整体替换后内部残留失效 key（getCheckedKeys 等返回已不存在的节点）。
+	 * - 仅在树结构 key 集合发生变化时重算展开态，避免修改 badge 等普通字段重置用户手工展开/收起态；
+	 * - 单选模式优先按受控 props.modelValue 重新匹配新树，修复异步加载数据后选中态永久丢失；
+	 * - 多选模式按新树过滤失效 key 并展开父节点 key。
 	 */
 	function reconcileStateWithData(): void {
 		const keys = collectAllKeys(treeItems.value)
+		const nextSignature = buildStructureSignature(treeItems.value)
+		const structureChanged = nextSignature !== lastStructureSignature
+		lastStructureSignature = nextSignature
 
-		if (props.defaultExpandAll) {
-			// 默认展开：重新按 defaultExpandAll 推导展开状态
-			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
-		} else if (props.expandedKeys.length > 0) {
-			// 受控展开：以 props 为准，避免异步数据加载后丢失父组件预设的展开状态
-			innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
-		} else if (innerExpandedKeys.value.length > 0) {
-			innerExpandedKeys.value = innerExpandedKeys.value.filter((key) => keys.has(key))
+		if (structureChanged) {
+			if (props.defaultExpandAll) {
+				innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
+			} else if (props.expandedKeys.length > 0) {
+				innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
+			} else if (innerExpandedKeys.value.length > 0) {
+				innerExpandedKeys.value = innerExpandedKeys.value.filter((key) => keys.has(key))
+			}
 		}
 
-		// 选中 / 勾选 key 清理与 defaultExpandAll 无关：数据刷新后必须丢弃已不存在的节点 key，
-		// 避免旧数据里已删除的节点残留在 checkedKeys / selectedKey（getCheckedKeys 等返回失效节点）
-		if (Array.isArray(props.modelValue)) {
-			// 受控多选：以 v-model 为准
-			innerCheckedKeys.value = props.modelValue.map((key) => String(key))
+		if (props.checkable) {
+			if (Array.isArray(props.modelValue)) {
+				innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, true)
+			} else if (innerCheckedKeys.value.length > 0) {
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => keys.has(key))
+			}
 			innerSelectedKey.value = ''
 		} else {
-			if (innerSelectedKey.value !== '' && !keys.has(innerSelectedKey.value)) {
+			const controlledKey = props.modelValue == null || props.modelValue === '' || Array.isArray(props.modelValue)
+				? ''
+				: String(props.modelValue)
+			if (controlledKey !== '' && keys.has(controlledKey)) {
+				innerSelectedKey.value = controlledKey
+			} else if (innerSelectedKey.value !== '' && !keys.has(innerSelectedKey.value)) {
 				innerSelectedKey.value = ''
 			}
 			if (innerCheckedKeys.value.length > 0) {
@@ -889,7 +942,7 @@
 		}
 	}
 
-	// 树数据变化（含异步加载完成）：重新推导展开状态，并丢弃已不存在的选中 / 勾选 key
+	// 树数据变化（含异步加载完成）：调和展开状态与选中 / 勾选 key
 	watch(() => props.data, () => {
 		reconcileStateWithData()
 	}, { deep: true })
@@ -897,22 +950,20 @@
 	// checkable 动态切换：在单选 / 多选两种状态模型之间迁移绑定值
 	watch(() => props.checkable, (checkable: boolean) => {
 		if (checkable) {
-			// 切到多选：v-model 传数组则作为初始勾选，否则清空
 			innerCheckedKeys.value = Array.isArray(props.modelValue)
-				? props.modelValue.map((key) => String(key))
+				? normalizeExternalCheckedKeys(props.modelValue, treeItems.value.length > 0)
 				: []
 			innerSelectedKey.value = ''
 		} else {
-			// 切回单选：v-model 作为选中 key，清空勾选
-			innerSelectedKey.value = props.modelValue == null || props.modelValue === ''
+			innerSelectedKey.value = props.modelValue == null || props.modelValue === '' || Array.isArray(props.modelValue)
 				? ''
 				: String(props.modelValue)
 			innerCheckedKeys.value = []
 		}
 	})
 
-	// defaultExpandAll 动态开启：立即展开全部（含层级上限）
-	watch(() => props.defaultExpandAll, (on: boolean) => {
+	// defaultExpandAll / defaultExpandLevel 动态变更：同步刷新默认展开状态
+	watch(() => [props.defaultExpandAll, props.defaultExpandLevel] as [boolean, number], ([on]) => {
 		if (on) {
 			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
 		}
@@ -927,23 +978,28 @@
 	}
 
 	/**
-	 * 计算「对外输出」的已勾选 key 列表
-	 *
-	 * = 显式勾选的节点 ∩ 当前状态为「完全勾选」的节点
-	 *
-	 * 这样可以排除掉半选态的节点：
-	 * 例如父节点 P 曾被勾选（连带子节点），之后取消了其中一个子节点，
-	 * 此时 P 处于半选态，就不会出现在对外输出的列表里。
+	 * 计算「对外输出」的完全勾选 key 列表：
+	 * 基于 checkStateMap 按树序遍历收集全部 state.checked === true 的可选节点，
+	 * 保证无论按何种点击顺序（点父全选或逐个点满子节点），输出始终与 UI 勾选态完全一致。
 	 */
 	function getFullyCheckedKeys(): string[] {
 		const result: string[] = []
 		const stateMap = checkStateMap.value
-		for (const key of currentCheckedKeys()) {
-			const state = stateMap.get(key)
-			if (state != null && state.checked) {
-				result.push(key)
+		const leafOnly = props.selectableType === 'leaf'
+		function collect(nodes: TreeItem[]): void {
+			for (const item of nodes) {
+				const key = getNodeKey(item.node)
+				const hasChildren = item.children.length > 0
+				const state = stateMap.get(key)
+				if (state != null && state.checked && (!leafOnly || !hasChildren)) {
+					result.push(key)
+				}
+				if (hasChildren) {
+					collect(item.children)
+				}
 			}
 		}
+		collect(treeItems.value)
 		return result
 	}
 
@@ -953,6 +1009,26 @@
 
 	const checkStateMap = computed(() => {
 		return buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, currentCheckedKeys())
+	})
+
+	/** 独立的半选 key 列表：避免与 treeIndex 耦合导致勾选时全树重建索引 */
+	const indeterminateKeysList = computed<string[]>(() => {
+		const result: string[] = []
+		const stateMap = checkStateMap.value
+		function collect(nodes: TreeItem[]): void {
+			for (const item of nodes) {
+				const key = getNodeKey(item.node)
+				const state = stateMap.get(key)
+				if (state != null && state.indeterminate) {
+					result.push(key)
+				}
+				if (item.children.length > 0) {
+					collect(item.children)
+				}
+			}
+		}
+		collect(treeItems.value)
+		return result
 	})
 
 	/* ------------------------------------------------------------------ */
@@ -967,8 +1043,9 @@
 
 		// 用 Set 做存在性查找，避免逐节点 indexOf 造成的 O(n²)
 		const expanded = new Set<string>(currentExpandedKeys())
+		const searchCollapsed = new Set<string>(searchCollapsedKeys.value)
 		const result: TreeRow[] = []
-		walk(items, 1, keyword, expanded, { labels: [], keys: [], node: null }, result)
+		walk(items, 1, keyword, expanded, searchCollapsed, { labels: [], keys: [], node: null }, result)
 		return result
 	})
 
@@ -976,9 +1053,10 @@
 	 * 递归拍平
 	 *
 	 * @param expanded 已展开节点 key 的 Set
+	 * @param searchCollapsed 搜索态下用户临时折叠的节点 key Set
 	 * @param parentCtx 父级上下文 { labels: 祖先 label 数组, keys: 祖先 id 数组, node: 直接父级节点 }
 	 */
-	function walk(items: TreeItem[], level: number, keyword: string, expanded: Set<string>, parentCtx: TreeParentCtx, result: TreeRow[]): void {
+	function walk(items: TreeItem[], level: number, keyword: string, expanded: Set<string>, searchCollapsed: Set<string>, parentCtx: TreeParentCtx, result: TreeRow[]): void {
 		for (const item of items) {
 			const node = item.node
 			const key = getNodeKey(node)
@@ -997,8 +1075,8 @@
 			const match = labelMatch.match
 			const after = labelMatch.after
 
-			// 搜索态下自动展开全部路径，手动状态按 expandedKeys 展开
-			const isExpanded = keyword !== '' ? true : expanded.has(key)
+			// 搜索态默认展开，但允许通过 searchCollapsedKeys 临时折叠而不污染正常态展开集
+			const isExpanded = keyword !== '' ? !searchCollapsed.has(key) : expanded.has(key)
 			const state = checkStateMap.value.get(key)
 			const checked = state != null ? state.checked : false
 			const indeterminate = state != null ? state.indeterminate : false
@@ -1035,7 +1113,7 @@
 			})
 
 			if (hasChildren && isExpanded) {
-				walk(item.children, level + 1, keyword, expanded, {
+				walk(item.children, level + 1, keyword, expanded, searchCollapsed, {
 					labels: pathLabels,
 					keys: pathKeys,
 					node: node
@@ -1048,16 +1126,35 @@
 	/* 交互                                                                */
 	/* ------------------------------------------------------------------ */
 
-	/**
-	 * 切换展开状态
-	 *
-	 * 由两处触发：
-	 * - 点击箭头
-	 * - selectableType='leaf' 时点击不可选中的父节点文本（此时父节点不能被选中，
-	 *   点击文本改为切换展开/收起）
-	 */
 	function toggleExpand(row: TreeRow): void {
 		if (!row.hasChildren) {
+			return
+		}
+		// 搜索过滤态下仅操作临时折叠集，避免污染正常态 innerExpandedKeys
+		if (searchKeyword.value.trim() !== '') {
+			const collapsedSet = new Set<string>(searchCollapsedKeys.value)
+			if (collapsedSet.has(row.key)) {
+				collapsedSet.delete(row.key)
+			} else {
+				collapsedSet.add(row.key)
+			}
+			searchCollapsedKeys.value = Array.from(collapsedSet)
+			const expanded = !collapsedSet.has(row.key)
+			emit('expand', {
+				key: row.key,
+				label: row.label,
+				expanded: expanded,
+				expandedKeys: toRawKeys(innerExpandedKeys.value),
+				level: row.level,
+				path: row.path,
+				pathLabels: row.pathLabels,
+				pathKeys: row.pathKeys,
+				parentKey: row.parentKey,
+				parentKeys: row.parentKeys,
+				parentLabel: row.parentLabel,
+				parentPath: row.parentPath,
+				parentNode: row.parentNode
+			})
 			return
 		}
 		const set = new Set<string>(currentExpandedKeys())
@@ -1124,6 +1221,7 @@
 		emit('check', {
 			key: row.key,
 			label: row.label,
+			node: row.node,
 			checked: next,
 			checkedKeys: rawCheckedKeys,
 			level: row.level,
@@ -1177,11 +1275,11 @@
 	 * - 节点不可选中时（如 selectableType='leaf' 的父节点）：同样切换展开 / 收起
 	 */
 	function onRowClick(row: TreeRow): void {
-		if (row.disabled) {
-			return
-		}
 		if (props.checkable || !row.selectable) {
 			toggleExpand(row)
+			return
+		}
+		if (row.disabled) {
 			return
 		}
 		innerSelectedKey.value = row.key
@@ -1234,7 +1332,7 @@
 	 * 折叠起来的节点同样会被统计。
 	 */
 	function getIndeterminateKeys(): any[] {
-		return toRawKeys(treeIndex.value.indeterminateKeys)
+		return toRawKeys(indeterminateKeysList.value)
 	}
 
 	/**
@@ -1243,7 +1341,7 @@
 	function getIndeterminateNodes(): TreeNodeInfo[] {
 		const infoMap = treeIndex.value.infoMap
 		const result: TreeNodeInfo[] = []
-		for (const key of treeIndex.value.indeterminateKeys) {
+		for (const key of indeterminateKeysList.value) {
 			const info = infoMap.get(key)
 			if (info != null) {
 				result.push(info)

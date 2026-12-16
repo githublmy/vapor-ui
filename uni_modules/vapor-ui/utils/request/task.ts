@@ -16,9 +16,11 @@ import { getRequestErrorText } from './utils'
  * 先 reject 再动原生 Task：Task 已失效时 abort() 会抛异常，不能让它挡住 Promise 结算。
  */
 export function applyAbort(holder : TaskHolder, reason : any) : void {
-	holder.abortRequested = true
-	holder.abortReason = reason
-	const error = toAbortError(reason, holder.config)
+	if (!holder.abortRequested) {
+		holder.abortRequested = true
+		holder.abortReason = reason
+	}
+	const error = toAbortError(holder.abortReason, holder.config)
 	if (holder.reject != null && (holder.isSettled == null || !holder.isSettled())) {
 		holder.reject(error)
 		if (holder.markSettled != null) holder.markSettled()

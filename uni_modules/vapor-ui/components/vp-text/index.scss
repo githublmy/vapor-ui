@@ -40,6 +40,15 @@ $vp-text-sizes: (
 	text-overflow: ellipsis;
 }
 
+/* #ifdef WEB || MP */
+.vp-text--clamp {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* #endif */
+
 .vp-text__inner {
 	color: $vp-text-primary;
 }

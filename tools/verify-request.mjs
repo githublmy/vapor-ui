@@ -309,7 +309,8 @@ test('GET：params 拼到 URL，data 不参与', async function() {
 	const promise = http.get('/api/users', { params: { page: 2 } })
 	await tick()
 	assert.eq(captured.url, 'https://a.test/api/users?page=2', 'URL 不对')
-	assert.eq(captured.data, null, 'GET 不该带 data')
+	assert.ok(captured.data == null, 'GET 不该带 data')
+	assert.ok(!('responseType' in captured), '未传可选字段不应写入 null 键')
 	respond('[]')
 	await promise
 })

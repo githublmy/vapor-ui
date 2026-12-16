@@ -3,8 +3,8 @@
 		<view class="vp-card__header" v-if="hasHeader">
 			<slot name="header" :title="props.title" :subtitle="props.subtitle">
 				<view class="vp-card__header-inner">
-					<text class="vp-card__title" :class="titleClass">{{ props.title }}</text>
-					<text class="vp-card__subtitle" :class="subtitleClass" v-if="props.subtitle != ''">
+					<text class="vp-card__title" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
+					<text class="vp-card__subtitle" :class="[subtitleClass, props.title == '' ? 'vp-card__subtitle--no-title' : '']" v-if="props.subtitle != ''">
 						{{ props.subtitle }}
 					</text>
 				</view>

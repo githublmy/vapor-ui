@@ -21,6 +21,7 @@ export type HttpParams = Record<string, any>
  * 等字段只在微信基础库或 App-vue 里存在，塞进 uni-app x 的 RequestOptions 会被忽略，
  * 切到 VDOM 强类型模式还会直接编译失败。因此这里不提供 native 透传口子，
  * 需要新平台字段时应在 request.ts 的 options 里显式增补，并同步官方 interface.uts。
+ */
 
 /** 查询参数序列化器，返回的字符串不再带 ? */
 export type ParamsSerializer = (params : HttpParams) => string

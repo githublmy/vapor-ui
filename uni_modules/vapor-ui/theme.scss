@@ -9,13 +9,13 @@
  *   - 文字色（$vp-color-*-text）：同色相加深到 ≥ 4.5:1，用于一切「文字压在背景上」的场景。
  * 中性色为独立的一套灰阶；深色模式为独立的一套亮色。
  *
- * 浅色背景（soft）与边框不写死，由 mix() 从品牌色派生，保证改一处全组件联动。
+ * 浅色底、按下态、禁用态与文字色均在本文件集中维护，保证改一处全组件联动。
  * 使用：各组件 index.scss 通过 `@import '../../theme.scss';` 引入后派生各自配色 map。
  */
 
 /* ===================== 功能色（品牌色）=====================
    实心按钮白字对比度 primary 3.98 / success 3.69 / warning 3.07 / danger 4.64 / info 3.08，
-   均达到 3:1（详见 readme 的「对比度」一节）。 */
+   均达到 3:1（大文本 / 图形对比度要求）。 */
 $vp-color-primary: #2979ff;
 $vp-color-success: #0f9950;
 $vp-color-warning: #cf8200;
@@ -29,6 +29,7 @@ $vp-color-primary-light: #ecf5ff;
 $vp-color-success-light: #dbf1e1;
 $vp-color-warning-light: #fdf6ec;
 $vp-color-danger-light: #fef0f0;
+$vp-color-error-light: #fef0f0;
 $vp-color-info-light: #f4f4f5;
 
 /* ===================== 功能色按下态 =====================
@@ -37,6 +38,7 @@ $vp-color-primary-active: #2b85e4;
 $vp-color-success-active: #0d8847;
 $vp-color-warning-active: #b87200;
 $vp-color-danger-active: #c22d2b;
+$vp-color-error-active: #c22d2b;
 $vp-color-info-active: #82848a;
 
 /* ===================== 功能色禁用态 =====================
@@ -45,6 +47,7 @@ $vp-color-primary-disabled: #a0cfff;
 $vp-color-success-disabled: #67c295;
 $vp-color-warning-disabled: #e9b96b;
 $vp-color-danger-disabled: #eba8a7;
+$vp-color-error-disabled: #eba8a7;
 $vp-color-info-disabled: #c8c9cc;
 
 /* ===================== 功能色文字色 =====================
@@ -53,6 +56,7 @@ $vp-color-primary-text: #2563eb;
 $vp-color-success-text: #107a45;
 $vp-color-warning-text: #c2410c;
 $vp-color-danger-text: #d0271f;
+$vp-color-error-text: #d0271f;
 $vp-color-info-text: #6d7077;
 
 /* ===================== 功能色（深色模式）===================== */
@@ -117,5 +121,5 @@ $vp-size-padding-y-tag: (mini: 3px, small: 4px, medium: 6px, large: 7px);
 $vp-size-font-tag: (mini: 10px, small: 11px, medium: 11px, large: 12px);
 $vp-size-line-height-tag: (mini: 14px, small: 15px, medium: 16px, large: 18px);
 
-/* 标签圆角：统一 6rpx */
+/* 标签圆角：统一 3px */
 $vp-size-radius-tag: (mini: 3px, small: 3px, medium: 3px, large: 3px);

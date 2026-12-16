@@ -236,6 +236,16 @@ function copyExtraFields(source : RequestConfig, target : RequestConfig) : void 
 	}
 }
 
+/** 浅拷贝普通对象：避免拦截器修改 config.params 时污染实例 defaults.params */
+function clonePlainParams(params : HttpParams | null | undefined) : HttpParams | null | undefined {
+	if (params == null || typeof params != 'object' || Array.isArray(params)) return params
+	const copy : HttpParams = {}
+	for (const key in params) {
+		copy[key] = params[key]
+	}
+	return copy
+}
+
 /**
  * 合并配置：override 覆盖 base，未声明的自定义字段原样透传
  *
@@ -253,10 +263,10 @@ export function mergeConfig(base : RequestConfig, override : RequestConfig) : Re
 		baseURL : pick<string>(base, override, 'baseURL'),
 		method : pick<any>(base, override, 'method'),
 		data : pickExplicit<any>(base, override, 'data'),
-		params : pickExplicit<HttpParams | null>(base, override, 'params'),
+		params : clonePlainParams(pickExplicit<HttpParams | null>(base, override, 'params')),
 		paramsSerializer : pickExplicit<ParamsSerializer | null>(base, override, 'paramsSerializer'),
 		// header 是 headers 的别名：同层以 headers 为准，override 层整体覆盖 base 层
-		headers : mergeHeaders(base.headers, pickHeaderAlias(base), pickHeaderAlias(override), override.headers),
+		headers : mergeHeaders(pickHeaderAlias(base), base.headers, pickHeaderAlias(override), override.headers),
 		timeout : pick<number>(base, override, 'timeout'),
 		dataType : pick<string>(base, override, 'dataType'),
 		responseType : pick<string>(base, override, 'responseType'),
@@ -280,6 +290,18 @@ export function mergeConfig(base : RequestConfig, override : RequestConfig) : Re
 	return result
 }
 
+/** 序列化单个查询/表单值：Date 转 ISO（非法 Date 跳过）、普通对象 JSON 化、基础类型转字符串 */
+function serializeSingleValue(value : any) : string | null {
+	if (value == null) return null
+	if (value instanceof Date) {
+		return isNaN(value.getTime()) ? null : value.toISOString()
+	}
+	if (typeof value == 'object') {
+		return JSON.stringify(value)
+	}
+	return String(value)
+}
+
 /** 默认查询参数序列化：数组用 key[]=，普通对象按 JSON 序列化，避免出现 [object Object] */
 export function serializeParams(params : HttpParams | null) : string {
 	if (params == null) return ''
@@ -289,17 +311,16 @@ export function serializeParams(params : HttpParams | null) : string {
 		if (value == null) continue
 		if (Array.isArray(value)) {
 			for (let i = 0; i < value.length; i++) {
-				if (value[i] != null) {
-					parts.push(encodeURIComponent(key) + '[]=' + encodeURIComponent(String(value[i])))
+				const serialized = serializeSingleValue(value[i])
+				if (serialized != null) {
+					parts.push(encodeURIComponent(key) + '[]=' + encodeURIComponent(serialized))
 				}
 			}
-		} else if (value instanceof Date) {
-			// 直接 JSON.stringify(Date) 会得到带引号的字符串，查询串里必须用 ISO 文本
-			parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value.toISOString()))
-		} else if (typeof value == 'object') {
-			parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(JSON.stringify(value)))
 		} else {
-			parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(value)))
+			const serialized = serializeSingleValue(value)
+			if (serialized != null) {
+				parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(serialized))
+			}
 		}
 	}
 	return parts.join('&')
@@ -333,7 +354,8 @@ export function buildURL(config : RequestConfig) : string {
 export function isContentType(contentType : any, type : string) : boolean {
 	if (contentType == null) return false
 	const text = String(contentType).trim().toLowerCase()
-	return text.indexOf(type.toLowerCase()) == 0
+	const target = type.trim().toLowerCase()
+	return text == target || text.indexOf(target + ';') == 0 || text.indexOf(target + ' ') == 0
 }
 
 /**
@@ -353,12 +375,16 @@ export function serializeFormData(data : any) : string {
 		if (value == null) continue
 		if (Array.isArray(value)) {
 			for (let i = 0; i < value.length; i++) {
-				if (value[i] != null) {
-					parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(value[i])))
+				const serialized = serializeSingleValue(value[i])
+				if (serialized != null) {
+					parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(serialized))
 				}
 			}
 		} else {
-			parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(value)))
+			const serialized = serializeSingleValue(value)
+			if (serialized != null) {
+				parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(serialized))
+			}
 		}
 	}
 	return parts.join('&')

@@ -3,16 +3,16 @@
 		<!-- 正文区：body 作为测量副本的定位上下文，clip 负责按行高裁剪 -->
 		<view class="vp-read-more__body">
 			<view class="vp-read-more__clip" :class="isCollapsed ? 'vp-read-more__clip--collapsed' : ''" :style="clipStyle">
-				<text class="vp-read-more__text" :class="textClass" :style="colorStyle" :max-lines="visibleLines">{{ props.text }}</text>
+				<text class="vp-read-more__text" :class="displayTextClass" :style="displayTextStyle" :max-lines="visibleLines">{{ props.text }}</text>
 			</view>
 			<!--
 				测量副本：与正文同宽、不限行数，装在 0 高度且 overflow:hidden 的盒子里。
-				盒子不占据布局、也不产生点击区域；内部 text 仍按完整内容布局，量到的就是自然高度。
-				不能直接量正文——正文设置了 max-lines，量到的始终是裁剪后的高度，无法判断是否超行。
+				同时放置一个单行参考节点，实测实际行高（支持 customClass 修改行高）。
 			-->
 			<view class="vp-read-more__measure-box">
 				<text ref="measureRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass"
 					:style="colorStyle">{{ props.text }}</text>
+				<text ref="lineRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass">汉</text>
 			</view>
 		</view>
 
@@ -20,8 +20,10 @@
 		<view v-if="showToggle" class="vp-read-more__toggle" :class="toggleClass" hover-class="vp-read-more__toggle--hover"
 			:hover-stay-time="100" @click="onToggle">
 			<text class="vp-read-more__toggle-text" :class="toggleTextClass" :style="toggleColorStyle">{{ toggleText }}</text>
-			<vp-icon v-if="props.showIcon" class="vp-read-more__toggle-icon" :name="isCollapsed ? 'arrowdown' : 'arrowup'"
-				:size="props.iconSize" :type="props.toggleColor == '' ? 'primary' : 'default'" :color="props.toggleColor" />
+			<view v-if="props.showIcon" class="vp-read-more__toggle-icon">
+				<vp-icon :name="isCollapsed ? 'arrowdown' : 'arrowup'"
+					:size="props.iconSize" :type="props.toggleColor == '' ? 'primary' : 'default'" :color="props.toggleColor" />
+			</view>
 		</view>
 	</view>
 </template>
@@ -143,7 +145,7 @@
 	const props = withDefaults(defineProps<Props>(), {
 		text: '',
 		lines: 3,
-		expanded: false,
+		expanded: undefined,
 		expandText: '展开更多',
 		collapseText: '收起',
 		size: 'medium',
@@ -161,6 +163,8 @@
 	const emit = defineEmits<{
 		/** 展开 / 收起时触发，参数为当前是否展开；受控时在这里回写 expanded */
 		change: [expanded: boolean]
+		/** 配合 v-model:expanded 使用 */
+		'update:expanded': [expanded: boolean]
 	}>()
 
 	defineOptions({
@@ -169,12 +173,16 @@
 	})
 
 	const measureRef = ref<UniTextElement | null>(null)
+	const lineRef = ref<UniTextElement | null>(null)
 
-	/** 展开状态：先落在本地，父级传入 expanded 时再同步，支持受控与非受控两种用法 */
-	const innerExpanded = ref<boolean>(props.expanded)
+	/** 展开状态：未显式传 expanded 时走非受控；显式传 expanded 时受控于父级 */
+	const innerExpanded = ref<boolean>(props.expanded === true)
 
 	/** 正文自然高度（px），测量副本量出来的就是完整内容高度 */
 	const contentHeight = ref<number>(0)
+
+	/** 实测单行行高（px），0 表示回退到 size 档位默认行高 */
+	const measuredLineHeight = ref<number>(0)
 
 	let measureTimer : number = 0
 	/** 首屏布局稳定后的补测定时器 */
@@ -192,13 +200,19 @@
 		return lines > 0 ? lines : 1
 	})
 
-	/** 折叠高度：行数 × 行高，行高与 index.scss 的 size 档位一一对应 */
+	/** 有效单行行高：优先用单行参考节点实测值（支持 customClass 改行高），否则回退档位表 */
+	const effectiveLineHeight = computed<number>(() => {
+		return measuredLineHeight.value > 0 ? measuredLineHeight.value : lineHeightOf(props.size)
+	})
+
+	/** 折叠高度：行数 × 实际行高 */
 	const collapsedHeight = computed<number>(() => {
-		return maxLines.value * lineHeightOf(props.size)
+		return Math.ceil(maxLines.value * effectiveLineHeight.value)
 	})
 
 	const isCollapsed = computed<boolean>(() => {
-		return !innerExpanded.value
+		const expanded = props.expanded !== undefined ? props.expanded : innerExpanded.value
+		return !expanded
 	})
 
 	/** 折叠时才交给 text 的 max-lines，展开传 -1 表示不限制 */
@@ -208,14 +222,12 @@
 
 	/**
 	 * 是否超行：把实测自然高度换算成行数，再与 lines 比较。
-	 * 不用「折叠高度 + 容差」判定的原因：容差小了，各端亚像素取整会把 N 行误判成超行；
-	 * 容差大了（半行），行高偏大时明明超出也判不出来。换算成行数后取整，两种误差都能吸收。
 	 */
 	const overflow = computed<boolean>(() => {
 		if (contentHeight.value <= 0) {
 			return false
 		}
-		const measuredLines = Math.round(contentHeight.value / lineHeightOf(props.size))
+		const measuredLines = Math.round(contentHeight.value / effectiveLineHeight.value)
 		return measuredLines > maxLines.value
 	})
 
@@ -235,6 +247,17 @@
 		return props.color != '' ? `color:${props.color};` : ''
 	})
 
+	const displayTextStyle = computed<string>(() => {
+		let style = colorStyle.value
+		// Web 与微信小程序不支持 max-lines，通过 -webkit-line-clamp 绘制省略号
+		// #ifdef WEB || MP
+		if (isCollapsed.value) {
+			style += ` -webkit-line-clamp: ${maxLines.value};`
+		}
+		// #endif
+		return style
+	})
+
 	const toggleColorStyle = computed<string>(() => {
 		return props.toggleColor != '' ? `color:${props.toggleColor};` : ''
 	})
@@ -246,6 +269,13 @@
 			`vp-read-more__text--${props.size}`,
 			`vp-read-more__text--${props.align}`
 		], props.customClass)
+	})
+
+	const displayTextClass = computed<string>(() => {
+		if (isCollapsed.value) {
+			return joinClasses([textClass.value, 'vp-read-more__text--clamp'])
+		}
+		return textClass.value
 	})
 
 	const toggleClass = computed<string>(() => {
@@ -292,26 +322,52 @@
 		// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到，先取出来判空再 await
 		const pending = el.getBoundingClientRectAsync()
 		if (pending == null) {
-			scheduleMeasure(attempt + 1)
+			scheduleMeasure(attempt + 1, token)
 			return
 		}
-		const rect = await pending
-		if (token != measureToken) {
+		let rect : DOMRect | null = null
+		try {
+			rect = await pending
+		} catch (_e) {
+			if (token == measureToken) {
+				scheduleMeasure(attempt + 1, token)
+			}
+			return
+		}
+		if (token != measureToken || rect == null) {
 			return
 		}
 		if (rect.width <= 0.5 && props.text != '') {
-			scheduleMeasure(attempt + 1)
+			scheduleMeasure(attempt + 1, token)
 			return
 		}
 		if (rect.height <= 0 && props.text != '') {
-			scheduleMeasure(attempt + 1)
+			scheduleMeasure(attempt + 1, token)
+			return
+		}
+		const lineEl = lineRef.value
+		if (lineEl != null) {
+			const linePending = lineEl.getBoundingClientRectAsync()
+			if (linePending != null) {
+				try {
+					const lineRect = await linePending
+					if (token != measureToken) {
+						return
+					}
+					if (lineRect != null && lineRect.height > 0) {
+						measuredLineHeight.value = lineRect.height
+					}
+				} catch (_e) {}
+			}
+		}
+		if (token != measureToken) {
 			return
 		}
 		contentHeight.value = rect.height > 0 ? rect.height : 0
 	}
 
-	function scheduleMeasure(attempt : number) {
-		if (attempt > 3) {
+	function scheduleMeasure(attempt : number, token : number) {
+		if (attempt > 3 || token != measureToken) {
 			return
 		}
 		if (measureTimer != 0) {
@@ -320,15 +376,20 @@
 		}
 		measureTimer = setTimeout(() => {
 			measureTimer = 0
-			measureContent(attempt, measureToken)
+			measureContent(attempt, token)
 		}, 50)
 	}
 
-	/** 重新测量：令牌自增，丢弃上一轮未完成的异步结果 */
+	/** 重新测量：递增令牌并清掉旧重试定时器，彻底丢弃上一轮未完成的异步结果 */
 	function refreshMeasure() {
 		measureToken++
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+			measureTimer = 0
+		}
+		const currentToken = measureToken
 		nextTick(() => {
-			measureContent(0, measureToken)
+			measureContent(0, currentToken)
 		})
 	}
 
@@ -338,8 +399,12 @@
 	})
 
 	function onToggle() {
-		const next = !innerExpanded.value
-		innerExpanded.value = next
+		const next = isCollapsed.value
+		// 非受控时更新内部状态；受控时交由父级响应 change / update:expanded 决定是否切换
+		if (props.expanded === undefined) {
+			innerExpanded.value = next
+		}
+		emit('update:expanded', next)
 		emit('change', next)
 	}
 
@@ -354,11 +419,13 @@
 		}
 	)
 
-	// 父级受控值同步；组件内部点击时已先更新本地状态，这里不会反向抖动
+	// 父级受控值同步
 	watch(
 		() => props.expanded,
-		(value : boolean) => {
-			innerExpanded.value = value
+		(value : boolean | undefined) => {
+			if (value !== undefined) {
+				innerExpanded.value = value
+			}
 		}
 	)
 

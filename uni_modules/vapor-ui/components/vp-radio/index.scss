@@ -175,15 +175,35 @@ $vp-radio-button-radius: 4px;
 	background-color: var(--vp-radio-disabled-bg, #{$vp-fill});
 }
 
-/* 首段：圆在左侧两角（独立使用时首末同时命中，四个角都圆） */
+/* 首段：横向圆左侧两角（独立使用时首末同时命中，四个角都圆） */
 .vp-radio--button--first {
 	border-top-left-radius: $vp-radio-button-radius;
 	border-bottom-left-radius: $vp-radio-button-radius;
 }
 
-/* 末段：圆在右侧两角 */
+/* 末段：横向圆右侧两角 */
 .vp-radio--button--last {
 	border-top-right-radius: $vp-radio-button-radius;
+	border-bottom-right-radius: $vp-radio-button-radius;
+}
+
+/* 纵向连体按钮：首段圆顶部两角，末段圆底部两角 */
+.vp-radio--button--column.vp-radio--button--first {
+	border-top-left-radius: $vp-radio-button-radius;
+	border-top-right-radius: $vp-radio-button-radius;
+	border-bottom-left-radius: 0;
+}
+
+.vp-radio--button--column.vp-radio--button--last {
+	border-top-right-radius: 0;
+	border-bottom-left-radius: $vp-radio-button-radius;
+	border-bottom-right-radius: $vp-radio-button-radius;
+}
+
+.vp-radio--button--column.vp-radio--button--first.vp-radio--button--last {
+	border-top-left-radius: $vp-radio-button-radius;
+	border-top-right-radius: $vp-radio-button-radius;
+	border-bottom-left-radius: $vp-radio-button-radius;
 	border-bottom-right-radius: $vp-radio-button-radius;
 }
 
@@ -281,5 +301,9 @@ $vp-radio-button-radius: 4px;
 	/* 选中态的文案压在浅色主题色上，深色模式跟着反成深色 */
 	.vp-radio__label--button-checked {
 		color: var(--vp-radio-on-text-dark, #{$vp-bg-dark});
+	}
+
+	.vp-radio__label--button-checked.vp-radio__label--disabled {
+		color: var(--vp-radio-text-disabled-dark, #{$vp-text-muted-dark});
 	}
 }

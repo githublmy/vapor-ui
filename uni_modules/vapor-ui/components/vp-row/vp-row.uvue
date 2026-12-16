@@ -93,15 +93,27 @@
 		return `justify-content:${props.justify};align-items:${props.align};`
 	})
 
+	let colClickedInTurn = false
+
 	/** gutter 由 row 统一折半后提供给所有 col，避免每栏各算一遍产生偏差 */
 	const layoutContext : LayoutContext = {
 		gutterHalf() : string {
 			return halfSize(props.gutter)
+		},
+		markColClicked() : void {
+			colClickedInTurn = true
+			setTimeout(() => {
+				colClickedInTurn = false
+			}, 0)
 		}
 	}
 	provide(VAPOR_LAYOUT_GUTTER_KEY, layoutContext)
 
 	function onClick(event : UniPointerEvent) {
+		if (colClickedInTurn) {
+			colClickedInTurn = false
+			return
+		}
 		emit('click', event)
 	}
 </script>

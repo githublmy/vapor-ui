@@ -8,8 +8,8 @@
  *       因此需要「图标名 → unicode 码点」的显式映射。
  *
  * 产出：
- *   1. components/vapor-icon/icons.ts  —— 图标名 → unicode 码点映射 + 名称联合类型
- *   2. components/vapor-icon/fonts.scss —— @font-face 声明（含平台条件编译）
+ *   1. components/vp-icon/icons.ts  —— 图标名 → unicode 码点映射 + 名称联合类型
+ *   2. components/vp-icon/fonts.scss —— @font-face 声明（含平台条件编译）
  *
  * 字体在各端的加载方式（依据官方文档与 wot-ui-x 的实现）：
  *   - App 三端：本地 ttf。Android 不支持 woff/woff2，只能用 ttf；
@@ -41,7 +41,7 @@ const ROOT = path.resolve(__dirname, '..');
 const PLUGIN = path.join(ROOT, 'uni_modules', 'vapor-ui');
 const SOURCE = path.join(ROOT, 'tools', 'icons', 'iconfont.json');
 const WOFF2 = path.join(PLUGIN, 'static', 'vapor-icons.woff2');
-const OUT_DIR = path.join(PLUGIN, 'components', 'vapor-icon');
+const OUT_DIR = path.join(PLUGIN, 'components', 'vp-icon');
 const OUT_TS = path.join(OUT_DIR, 'icons.ts');
 const OUT_SCSS = path.join(OUT_DIR, 'fonts.scss');
 
@@ -133,7 +133,7 @@ function main() {
 	/* 生成 TS：映射表常量 + 名称联合类型 */
 	const lines = [];
 	lines.push('/**');
-	lines.push(' * vapor-icon 图标映射表（自动生成，请勿手工修改）');
+	lines.push(' * vp-icon 图标映射表（自动生成，请勿手工修改）');
 	lines.push(' *');
 	lines.push(' * 由 tools/build-icons.js 从 tools/icons/iconfont.json 生成。');
 	lines.push(' * 数据源：iconfont.cn 项目「vapor-ui」（projectId 5258894）。');
@@ -158,9 +158,8 @@ function main() {
 	lines.push('');
 	lines.push('/** 全部图标名的联合类型，供 name 属性做类型约束 */');
 	lines.push('export type IconName =');
-	entries.forEach((e, i) => {
-		const tail = i === entries.length - 1 ? '' : ' |';
-		lines.push(`\t| '${e.name}'${tail}`);
+	entries.forEach((e) => {
+		lines.push(`\t| '${e.name}'`);
 	});
 	lines.push('');
 	lines.push('/** 全部图标名（数组形式，便于演示页遍历渲染） */');
@@ -181,7 +180,7 @@ function main() {
 
 	const scss = [];
 	scss.push('/**');
-	scss.push(' * vapor-icon 字体声明（自动生成，请勿手工修改）');
+	scss.push(' * vp-icon 字体声明（自动生成，请勿手工修改）');
 	scss.push(' *');
 	scss.push(' * 由 tools/build-icons.js 生成。');
 	scss.push(' *');
@@ -195,7 +194,7 @@ function main() {
 	scss.push(' */');
 	scss.push('');
 	scss.push('/** 图标字体族名：与下方 @font-face 一致，组件样式通过该变量引用 */');
-	scss.push(`$vapor-icon-font-family: '${fontFamily}';`);
+	scss.push(`$vp-icon-font-family: '${fontFamily}';`);
 	scss.push('');
 	scss.push('@font-face {');
 	scss.push(`\tfont-family: '${fontFamily}';`);

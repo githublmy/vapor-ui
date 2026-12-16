@@ -21,7 +21,7 @@ export { createId } from './id'
 export type { IdCase } from './id'
 export { createPersistedState } from './persist'
 export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin, PersistPluginContext } from './persist'
-export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION } from './toast'
+export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION, TOAST_DEFAULT_ICON_SIZE } from './toast'
 export type { ToastType, ToastPosition, ToastOptions } from './toast'
 
 // 请求模块：实现、类型与校验集中在 ./request 目录
@@ -40,7 +40,19 @@ export {
 	isAbsoluteURL,
 	isBinaryData,
 	isRequestError,
-	getRequestErrorText
+	getStatusText,
+	getRequestErrorText,
+	joinURL,
+	getHeader,
+	setHeader,
+	mergeHeaders,
+	mergeConfig,
+	serializeParams,
+	serializeFormData,
+	isContentType,
+	buildURL,
+	defaultTransformRequest,
+	normalizeHeaderValues
 } from './request'
 export type {
 	HttpMethod,

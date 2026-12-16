@@ -65,13 +65,19 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 			settled = true
 		}
 
-		if (holder.abortRequested) {
-			settled = true
-			reject(toAbortError(holder.abortReason, merged))
-			return
+		let releaseToken : (() => void) | null = null
+		const cleanup = function() : void {
+			if (releaseToken != null) {
+				const fn = releaseToken
+				releaseToken = null
+				fn()
+			}
+			releaseHolder(holder)
 		}
+
 		if (merged.url == null || merged.url == '') {
 			settled = true
+			cleanup()
 			reject(new RequestError('url is required', merged, null, 'INVALID_URL'))
 			return
 		}
@@ -82,9 +88,10 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 		const validate = merged.validateStatus
 
 		// 中断令牌与请求模块保持同一语义；结算后解绑，避免令牌长期持有本任务的 config / reject
-		const releaseToken = bindAbortToken(holder, merged.abortToken)
+		releaseToken = bindAbortToken(holder, merged.abortToken)
 		if (holder.abortRequested) {
 			settled = true
+			cleanup()
 			reject(toAbortError(holder.abortReason, merged))
 			return
 		}
@@ -117,27 +124,28 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 		}
 
 		const onComplete = function() : void {
-			if (releaseToken != null) releaseToken()
-			releaseHolder(holder)
-		}
-
-		const options : DownloadFileOptions = {
-			url : buildURL(merged),
-			header : headers as UTSJSONObject,
-			filePath : merged.filePath != null ? merged.filePath : null,
-			timeout : merged.timeout != null ? merged.timeout : TRANSFER_TIMEOUT,
-			success : onSuccess,
-			fail : onFail,
-			complete : onComplete
+			cleanup()
 		}
 
 		try {
+			// 仅在可选字段非空时写入：微信小程序 wx.downloadFile 对 filePath: null 会直接报参数错误
+			const options : DownloadFileOptions = {
+				url : buildURL(merged),
+				header : headers as UTSJSONObject,
+				timeout : merged.timeout != null ? merged.timeout : TRANSFER_TIMEOUT,
+				success : onSuccess,
+				fail : onFail,
+				complete : onComplete
+			}
+			if (merged.filePath != null) options.filePath = merged.filePath
+
 			const task = uni.downloadFile(options)
 			holder.task = task
 			const onProgress = merged.onProgress
 			if (onProgress != null && task != null) {
 				try {
 					task.onProgressUpdate(function(res : any) : void {
+						if (settled) return
 						const callback = merged.onProgress
 						if (callback != null) {
 							callback({
@@ -154,10 +162,12 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 		} catch (e) {
 			if (!settled) {
 				settled = true
-				if (releaseToken != null) releaseToken()
+				cleanup()
 				const detail = e != null ? String(e) : ''
 				const message = detail != '' ? 'Download init failed: ' + detail : 'Download init failed'
 				reject(new RequestError(message, merged, null, 'TRANSFER_INIT_FAILED', e))
+			} else {
+				cleanup()
 			}
 		}
 	})
@@ -186,13 +196,19 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 			settled = true
 		}
 
-		if (holder.abortRequested) {
-			settled = true
-			reject(toAbortError(holder.abortReason, merged))
-			return
+		let releaseToken : (() => void) | null = null
+		const cleanup = function() : void {
+			if (releaseToken != null) {
+				const fn = releaseToken
+				releaseToken = null
+				fn()
+			}
+			releaseHolder(holder)
 		}
+
 		if (merged.url == null || merged.url == '') {
 			settled = true
+			cleanup()
 			reject(new RequestError('url is required', merged, null, 'INVALID_URL'))
 			return
 		}
@@ -203,9 +219,10 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 		const validate = merged.validateStatus
 
 		// 中断令牌与请求模块保持同一语义；结算后解绑，避免令牌长期持有本任务的 config / reject
-		const releaseToken = bindAbortToken(holder, merged.abortToken)
+		releaseToken = bindAbortToken(holder, merged.abortToken)
 		if (holder.abortRequested) {
 			settled = true
+			cleanup()
 			reject(toAbortError(holder.abortReason, merged))
 			return
 		}
@@ -236,30 +253,32 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 		}
 
 		const onComplete = function() : void {
-			if (releaseToken != null) releaseToken()
-			releaseHolder(holder)
-		}
-
-		const options : UploadFileOptions = {
-			url : buildURL(merged),
-			header : headers as UTSJSONObject,
-			filePath : merged.filePath != null ? merged.filePath : null,
-			name : merged.name != null ? merged.name : null,
-			files : merged.files != null ? merged.files as any : null,
-			formData : normalizeFormData(merged.formData),
-			timeout : merged.timeout != null ? merged.timeout : TRANSFER_TIMEOUT,
-			success : onSuccess,
-			fail : onFail,
-			complete : onComplete
+			cleanup()
 		}
 
 		try {
+			// 仅在可选字段非空时写入：微信小程序 wx.uploadFile 对 null 值会直接报参数类型错误
+			const options : UploadFileOptions = {
+				url : buildURL(merged),
+				header : headers as UTSJSONObject,
+				timeout : merged.timeout != null ? merged.timeout : TRANSFER_TIMEOUT,
+				success : onSuccess,
+				fail : onFail,
+				complete : onComplete
+			}
+			if (merged.filePath != null) options.filePath = merged.filePath
+			if (merged.name != null) options.name = merged.name
+			if (merged.files != null) options.files = merged.files as any
+			const normalizedFormData = normalizeFormData(merged.formData)
+			if (normalizedFormData != null) options.formData = normalizedFormData
+
 			const task = uni.uploadFile(options)
 			holder.task = task
 			const onProgress = merged.onProgress
 			if (onProgress != null && task != null) {
 				try {
 					task.onProgressUpdate(function(res : any) : void {
+						if (settled) return
 						const callback = merged.onProgress
 						if (callback != null) {
 							callback({
@@ -276,10 +295,12 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 		} catch (e) {
 			if (!settled) {
 				settled = true
-				if (releaseToken != null) releaseToken()
+				cleanup()
 				const detail = e != null ? String(e) : ''
 				const message = detail != '' ? 'Upload init failed: ' + detail : 'Upload init failed'
 				reject(new RequestError(message, merged, null, 'TRANSFER_INIT_FAILED', e))
+			} else {
+				cleanup()
 			}
 		}
 	})

@@ -44,6 +44,7 @@ export type ThrottleOptions = {
  * @param options leading 首次立即执行；trailing 结束时执行最后一次（默认）
  */
 export function debounce<T extends AnyFunction>(fn : T, wait : number = 300, options : DebounceOptions = {}) : ControlledFunction<T> {
+	const delay = typeof wait == 'number' && isFinite(wait) && wait > 0 ? wait : 0
 	const leading = options.leading === true
 	const trailing = options.trailing !== false
 	const disabled = !leading && !trailing
@@ -85,13 +86,13 @@ export function debounce<T extends AnyFunction>(fn : T, wait : number = 300, opt
 		} else if (leading && !invoked) {
 			invoked = true
 			// 先挂定时器再执行，原函数内部再次调用时能正确接管这个周期
-			timer = setTimeout(onTimeout, wait)
+			timer = setTimeout(onTimeout, delay)
 			return invoke(this, args)
 		}
 
 		lastArgs = args
 		lastThis = this
-		timer = setTimeout(onTimeout, wait)
+		timer = setTimeout(onTimeout, delay)
 		return result
 	}
 
@@ -106,18 +107,18 @@ export function debounce<T extends AnyFunction>(fn : T, wait : number = 300, opt
 	}
 
 	wrapped.flush = function() : void {
-		if (timer != null) {
-			clearTimeout(timer)
-			timer = null
+		// 没有等待执行的 trailing 调用时什么也不做，避免误清 leading 冷却窗口
+		if (timer == null || !trailing || lastArgs == null) {
+			return
 		}
+		clearTimeout(timer)
+		timer = null
 		const args = lastArgs
 		const thisArg = lastThis
 		lastArgs = null
 		lastThis = null
 		invoked = false
-		if (trailing && args != null) {
-			invoke(thisArg, args)
-		}
+		invoke(thisArg, args)
 	}
 
 	wrapped.pending = function() : boolean {
@@ -136,6 +137,7 @@ export function debounce<T extends AnyFunction>(fn : T, wait : number = 300, opt
  * @param options leading 周期开始立即执行（默认）；trailing 周期结束补执行最后一次（默认）
  */
 export function throttle<T extends AnyFunction>(fn : T, wait : number = 300, options : ThrottleOptions = {}) : ControlledFunction<T> {
+	const delay = typeof wait == 'number' && isFinite(wait) && wait > 0 ? wait : 0
 	const leading = options.leading !== false
 	const trailing = options.trailing !== false
 	const disabled = !leading && !trailing
@@ -179,9 +181,14 @@ export function throttle<T extends AnyFunction>(fn : T, wait : number = 300, opt
 			lastInvokeTime = now
 		}
 
-		const remainingTime = wait - (now - lastInvokeTime)
+		const elapsed = now - lastInvokeTime
+		const clockMovedBack = elapsed < 0
+		const remainingTime = clockMovedBack ? 0 : delay - elapsed
+		if (clockMovedBack && !leading) {
+			lastInvokeTime = now
+		}
 		if (leading && remainingTime <= 0) {
-			// 到达新的节流窗口且允许 leading 时立即执行
+			// 到达新的节流窗口（或系统时钟回拨）且允许 leading 时立即执行
 			if (timer != null) {
 				clearTimeout(timer)
 				timer = null
@@ -191,11 +198,13 @@ export function throttle<T extends AnyFunction>(fn : T, wait : number = 300, opt
 			return invoke(this, args)
 		}
 
-		lastArgs = args
-		lastThis = this
-		if (timer == null && trailing) {
-			// leading 关闭时，即使已过等待窗口也要补足一个完整窗口再执行
-			timer = setTimeout(onTimeout, remainingTime > 0 ? remainingTime : wait)
+		if (trailing) {
+			lastArgs = args
+			lastThis = this
+			if (timer == null) {
+				// leading 关闭或时钟回拨时，补足一个完整窗口再执行
+				timer = setTimeout(onTimeout, remainingTime > 0 ? remainingTime : delay)
+			}
 		}
 		return result
 	}
@@ -212,17 +221,16 @@ export function throttle<T extends AnyFunction>(fn : T, wait : number = 300, opt
 	}
 
 	wrapped.flush = function() : void {
-		if (timer != null) {
-			clearTimeout(timer)
-			timer = null
+		if (timer == null || !trailing || lastArgs == null) {
+			return
 		}
+		clearTimeout(timer)
+		timer = null
 		const args = lastArgs
 		const thisArg = lastThis
 		lastArgs = null
 		lastThis = null
-		if (trailing && args != null) {
-			invoke(thisArg, args)
-		}
+		invoke(thisArg, args)
 	}
 
 	wrapped.pending = function() : boolean {

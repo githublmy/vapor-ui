@@ -20,7 +20,7 @@
 				</view>
 			</view>
 
-			<view class="vp-cell__right" :class="props.customRightClass">
+			<view class="vp-cell__right" :class="props.customRightClass" v-if="props.value != '' || slots['value'] != null || props.isLink">
 				<slot name="value" :value="props.value">
 					<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
 				</slot>

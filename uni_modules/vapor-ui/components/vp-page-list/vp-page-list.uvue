@@ -580,7 +580,15 @@
 		} else if (typeof typeProp == 'string' && item != null && typeof item == 'object') {
 			raw = (item as any)[typeProp]
 		}
-		return typeof raw == 'number' && Number.isFinite(raw) ? Math.floor(raw) : 0
+		if (typeof raw == 'number' && Number.isFinite(raw)) {
+			const normalized = Math.floor(raw)
+			// 避开组件内部状态条 / 空态 / 安全区保留的 9001~9005 复用池编号
+			if (normalized >= 9001 && normalized <= 9005) {
+				return normalized + 1000
+			}
+			return normalized
+		}
+		return 0
 	}
 
 	/** 实际渲染列表：外部传入 props.list 时直连响应式数组（零拷贝，支持 push / splice / 原地替换 / sort），否则使用内部 list */
@@ -588,9 +596,9 @@
 		return Array.isArray(props.list) ? props.list : list.value
 	})
 
-	/** 实际是否启用下拉刷新：listOnly 模式下强制关闭 */
+	/** 实际是否启用下拉刷新：listOnly、受控 :list 或未传 request 时强制关闭，避免原生刷新头卡死 */
 	const effectiveRefresherEnabled = computed<boolean>(() => {
-		return !props.listOnly && props.refresherEnabled
+		return !props.listOnly && props.refresherEnabled && typeof props.request == 'function' && !Array.isArray(props.list)
 	})
 
 	/** 实际是否启用回到顶部按钮：显式传入 showBackTop 时以其为准；未传时，listOnly 模式默认 false，分页模式默认 true */
@@ -888,10 +896,11 @@
 		})
 	}
 
-	/** 解除回到顶部动画锁并清理兜底定时器 */
+	/** 解除回到顶部动画锁并清理兜底与跨帧重置定时器 */
 	function unlockBackTop() : void {
 		backTopLocked = false
 		backTopLastTop = 0
+		clearScrollResetTimer()
 		if (backTopTimer != 0) {
 			clearTimeout(backTopTimer)
 			backTopTimer = 0
@@ -900,7 +909,7 @@
 
 	/** 统一加载：page == 1 视为刷新并覆盖列表，否则追加；silent 为静默刷新模式 */
 	function loadPage(page : number, silent : boolean = false) : void {
-		if (typeof props.request != 'function') {
+		if (props.listOnly || Array.isArray(props.list) || typeof props.request != 'function') {
 			return
 		}
 		if (page == 1 && listHeight.value <= 0) {
@@ -913,7 +922,9 @@
 		currentLoadingPage = silent ? 0 : page
 		const hasExistingList = list.value.length > 0
 		if (!silent) {
-			refreshFailed.value = false
+			if (page == 1) {
+				refreshFailed.value = false
+			}
 			if (page == 1 && hasExistingList && refreshing.value) {
 				// 已有数据时通过下拉刷新第 1 页，顶部已有刷新指示，不把底部状态条切成 loading；
 				// 若之前正处于分页 loading 中（原请求已被 requestSeq 作废），先还原稳定态避免刷新失败后底部永久死锁在 loading
@@ -933,9 +944,14 @@
 			const prevListLength = list.value.length
 			const nextList : any[] = page == 1 ? result.list.slice() : list.value.concat(result.list)
 			list.value = nextList
-			pageNo.value = page
+			// 翻页返回空列表时不虚增 pageNo，保持 getPageNo() 与实际有效页数一致
+			if (page == 1 || result.list.length > 0) {
+				pageNo.value = page
+			}
 			failedPage = 0
-			refreshFailed.value = false
+			if (page == 1) {
+				refreshFailed.value = false
+			}
 			if (page == 1 && nextList.length == 0) {
 				clearShrinkCheckTimer()
 				backTopVisible.value = false
@@ -950,7 +966,8 @@
 				total.value = 0
 			}
 			let hasMore : boolean = false
-			if (props.listOnly) {
+			if (props.listOnly || (page == 1 && nextList.length == 0)) {
+				// 首屏为空列表时强制 noMore，避免页面显示空态而状态仍停留在 more 造成语义分裂
 				hasMore = false
 			} else if (result.hasMore != null) {
 				hasMore = result.hasMore as boolean
@@ -996,12 +1013,19 @@
 
 	/** 下拉刷新 */
 	function onRefresh() : void {
-		// listOnly 仅列表模式或未提供 request 时不响应刷新
-		if (props.listOnly || typeof props.request != 'function') {
+		// listOnly、受控 :list 或未提供 request 时不响应刷新
+		if (props.listOnly || Array.isArray(props.list) || typeof props.request != 'function') {
 			return
 		}
 		// 正在下拉刷新或正在加载第 1 页时不重入（允许已有数据时打断第 2+ 页的翻页加载）
 		if (refreshing.value || currentLoadingPage == 1) {
+			// 原生 list-view 触发 @refresherrefresh 后若 refreshing 未经历 true -> false 跳变会永久悬停卡死，这里强制复位收起
+			if (!refreshing.value && effectiveRefresherEnabled.value) {
+				refreshing.value = true
+				nextTick(() => {
+					refreshing.value = false
+				})
+			}
 			return
 		}
 		refreshFailed.value = false
@@ -1181,6 +1205,9 @@
 
 	/** 清空并重新加载第一页（对外方法） */
 	function reload() : void {
+		if (props.listOnly || Array.isArray(props.list)) {
+			return
+		}
 		requestSeq = requestSeq + 1
 		silentRefreshing = false
 		currentLoadingPage = 0
@@ -1213,7 +1240,7 @@
 
 	/** 静默刷新第一页（不清空旧列表、不弹出下拉刷新动画，成功后无缝替换） */
 	function silentRefresh() : void {
-		if (typeof props.request != 'function' || refreshing.value || silentRefreshing || status.value === 'loading') {
+		if (props.listOnly || Array.isArray(props.list) || typeof props.request != 'function' || refreshing.value || silentRefreshing || status.value === 'loading') {
 			return
 		}
 		loadPage(1, true)
@@ -1221,6 +1248,10 @@
 
 	/** 手动更新当前列表数据（用于局部增删改，无需整页 reload 丢失滚动位置） */
 	function setList(nextList : any[], options? : PageListSetListOptions) : void {
+		if (Array.isArray(props.list)) {
+			console.warn('[vp-page-list] 已传入受控 :list，请直接修改外部列表数组，setList 不会生效')
+			return
+		}
 		const shouldAbort = options == null || options.abortPending !== false
 		if (shouldAbort) {
 			// 默认作废在途请求并收起刷新动画，避免旧响应回写覆盖本次局部更新
@@ -1288,7 +1319,8 @@
 				backTopVisible.value = false
 				currentTop = 0
 				refreshFailed.value = false
-				if (prevLen != null && prevLen > 0 && (status.value === 'error' || status.value === 'more')) {
+				// 外部显式传空数组 :list="[]"（含首次挂载）时落定为 noMore，正常渲染空态与 #empty 插槽而非永久空白
+				if (status.value === 'idle' || (prevLen != null && prevLen > 0 && (status.value === 'error' || status.value === 'more'))) {
 					status.value = 'noMore'
 					lastSettledStatus = 'noMore'
 				}

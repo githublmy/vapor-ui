@@ -1,14 +1,14 @@
 <template>
 	<view class="vp-input" :class="rootClass" :style="borderStyle">
 		<!-- 左侧标签 -->
-		<text class="vp-input__label" :class="props.customLabelClass" :style="labelStyle" v-if="props.label != ''">{{ props.label }}</text>
+		<text class="vp-input__label" :class="labelClass" :style="labelStyle" v-if="props.label != ''">{{ props.label }}</text>
 
 		<!-- 前缀内容 -->
 		<slot name="prefix">
 			<view class="vp-input__prefix-icon" v-if="props.prefixIcon != ''">
 				<vp-icon :name="props.prefixIcon" :size="prefixIconSize" type="info" />
 			</view>
-			<text class="vp-input__prefix" :class="props.customPrefixClass" v-if="props.prefix != ''">{{ props.prefix }}</text>
+			<text class="vp-input__prefix" :class="prefixClass" v-if="props.prefix != ''">{{ props.prefix }}</text>
 		</slot>
 
 		<!--
@@ -21,7 +21,7 @@
 			class="vp-input__field"
 			:class="fieldClass"
 			:name="props.name"
-			:value="props.modelValue"
+			:value="displayValue"
 			:type="props.type"
 			:password="isMasked"
 			:placeholder="props.placeholder"
@@ -79,7 +79,7 @@
 
 		<!-- 后缀内容 -->
 		<slot name="suffix">
-			<text class="vp-input__suffix" :class="props.customSuffixClass" v-if="props.suffix != ''">{{ props.suffix }}</text>
+			<text class="vp-input__suffix" :class="suffixClass" v-if="props.suffix != ''">{{ props.suffix }}</text>
 			<view class="vp-input__suffix-icon" v-if="props.suffixIcon != ''">
 				<vp-icon :name="props.suffixIcon" :size="suffixIconSize" type="info" />
 			</view>
@@ -517,13 +517,49 @@
 		return props.disabled || props.readonly
 	})
 
+	/** 安全字符串值：兜底外部传入 null / undefined */
+	const safeValue = computed<string>(() => {
+		return props.modelValue == null ? '' : String(props.modelValue)
+	})
+
+	/** 绑定到原生 input 的显示值：超限截断后结果与原值相同时可借此强制同步原生视图 */
+	const displayValue = ref<string>(safeValue.value)
+
+	watch(safeValue, (val : string) => {
+		displayValue.value = val
+	})
+
+	/** 按 maxlength 安全截断，避免在 UTF-16 代理对（emoji）中间劈裂产生乱码 */
+	function truncateByMaxlength(text : string, max : number) : string {
+		if (max < 0 || text.length <= max) {
+			return text
+		}
+		if (max == 0) {
+			return ''
+		}
+		let end = max
+		const lastCode = text.charCodeAt(end - 1)
+		// 末尾落入高代理区（0xD800-0xDBFF）时退回一位，避免孤立高代理码元
+		if (lastCode >= 0xD800 && lastCode <= 0xDBFF) {
+			end -= 1
+		}
+		return text.substring(0, end)
+	}
+
 	/** 清除按钮是否展示 */
 	const showClear = computed<boolean>(() => {
-		return props.clearable && !props.disabled && !props.readonly && props.modelValue != ''
+		return props.clearable && !props.disabled && !props.readonly && safeValue.value != ''
 	})
 
 	/** 当前是否以明文显示（密码框点击眼睛后为 true） */
 	const showPassword = ref<boolean>(false)
+
+	// 退出密码模式或进入不可编辑态时复位为密文，避免明文密码永久暴露
+	watch(() => [props.password, props.disabled, props.readonly], () => {
+		if (!props.password || props.disabled || props.readonly) {
+			showPassword.value = false
+		}
+	})
 
 	/** 是否按掩码显示：密码框且未切到明文 */
 	const isMasked = computed<boolean>(() => {
@@ -543,6 +579,18 @@
 			classes.push('vp-input--readonly')
 		}
 		return joinClasses(classes, props.customClass)
+	})
+
+	const labelClass = computed<string>(() => {
+		return joinClasses(['vp-input__label--' + props.size], props.customLabelClass)
+	})
+
+	const prefixClass = computed<string>(() => {
+		return joinClasses(['vp-input__prefix--' + props.size], props.customPrefixClass)
+	})
+
+	const suffixClass = computed<string>(() => {
+		return joinClasses(['vp-input__suffix--' + props.size], props.customSuffixClass)
 	})
 
 	/**
@@ -584,10 +632,20 @@
 	})
 
 	function onInput(event: UniInputEvent) {
+		if (isDisabled.value) {
+			return
+		}
 		// 原生 maxlength 只截断显示：部分输入法 / 快速输入时，事件里的值仍可能超出上限，按上限收敛
-		let value = event.detail.value
-		if (props.maxlength > 0 && value.length > props.maxlength) {
-			value = value.substring(0, props.maxlength)
+		const raw = event.detail.value == null ? '' : String(event.detail.value)
+		const value = props.maxlength >= 0 ? truncateByMaxlength(raw, props.maxlength) : raw
+		if (value != raw && value == displayValue.value) {
+			// 截断后与原值相同，先更新为原始值再下一帧回正，强制原生 input 同步刷新
+			displayValue.value = raw
+			nextTick(() => {
+				displayValue.value = value
+			})
+		} else {
+			displayValue.value = value
 		}
 		emit('update:modelValue', value)
 		emit('change', value)
@@ -600,9 +658,9 @@
 
 	function onBlur(event: UniInputBlurEvent) {
 		emit('blur', event)
-		// 失焦时把最新值交给表单项，按 blur 触发时机校验
+		// 失焦仅触发表单项 blur 校验，不再用原生事件快照覆盖模型（避免打断 submit 校验或复活已清除内容）
 		if (formField != null) {
-			formField.onFieldBlur(event.detail.value)
+			formField.onFieldBlur()
 		}
 	}
 
@@ -633,6 +691,9 @@
 
 	/** 获取焦点 */
 	function focus() {
+		if (isDisabled.value) {
+			return
+		}
 		inputRef.value?.focus()
 	}
 

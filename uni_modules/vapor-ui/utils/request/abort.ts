@@ -19,7 +19,14 @@ export function isAbortError(error : any) : boolean {
 
 /** 把任意中断原因转成统一的错误对象；传入 config 时一并记到 error.config 上（请求 / 下载 / 上传通用） */
 export function toAbortError(reason : any, config : any = null) : RequestError {
-	if (isRequestError(reason)) return reason as RequestError
+	if (isRequestError(reason)) {
+		const existing = reason as RequestError
+		// 中断令牌创建错误时尚无具体请求 config；传入 config 时构造独立副本，避免丢失 config 或多请求共享可变对象
+		if (config != null) {
+			return new RequestError(existing.message, config as RequestConfig, existing.response, existing.code || 'ERR_ABORTED', existing.cause)
+		}
+		return existing
+	}
 	let message = 'Request aborted'
 	if (typeof reason == 'string' && reason != '') {
 		message = reason

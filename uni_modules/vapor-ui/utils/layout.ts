@@ -14,6 +14,8 @@ export const VAPOR_LAYOUT_GUTTER_KEY = 'vaporLayoutGutterHalf'
 export type LayoutContext = {
 	/** 读取当前 gutter 的一半，返回可直接写入 padding 的值 */
 	gutterHalf() : string
+	/** 子列被点击时通知行容器跳过本次冒泡，避免 col 用 .stop 吞掉更外层容器（如 vp-card）的点击 */
+	markColClicked?() : void
 }
 
 /**
@@ -25,16 +27,16 @@ export type LayoutContext = {
 const GRID_PERCENT : string[] = [
 	'',
 	'8.333333%',
-	'16.666667%',
+	'16.666666%',
 	'25%',
 	'33.333333%',
-	'41.666667%',
+	'41.666666%',
 	'50%',
 	'58.333333%',
-	'66.666667%',
+	'66.666666%',
 	'75%',
 	'83.333333%',
-	'91.666667%',
+	'91.666666%',
 	'100%'
 ]
 

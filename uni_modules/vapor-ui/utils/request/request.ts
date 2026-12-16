@@ -23,7 +23,7 @@
  *   - index.ts       统一出口
  */
 
-import type { DownloadConfig, DownloadPromise, HttpClient, HttpResponse, Interceptor, InterceptorChainItem, RequestConfig, RequestPromise, TaskHolder, UploadConfig, UploadPromise } from './types'
+import type { DownloadConfig, DownloadPromise, HttpClient, HttpResponse, Interceptor, RequestConfig, RequestPromise, TaskHolder, UploadConfig, UploadPromise } from './types'
 import { toAbortError } from './abort'
 import { RequestError } from './error'
 import { defaultValidateStatus, isBinaryData } from './validate'
@@ -129,7 +129,7 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 				try {
 					for (let i = 0; i < reqTransforms.length; i++) {
 						const next = reqTransforms[i](data, headers)
-						if (next != null) data = next
+						if (next !== undefined) data = next
 					}
 				} catch (e) {
 					settled = true
@@ -144,7 +144,13 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 				if (getHeader(headers, 'Content-Type') == null) {
 					setHeader(headers, 'Content-Type', 'application/json;charset=utf-8')
 				}
-				data = JSON.stringify(data)
+				try {
+					data = JSON.stringify(data)
+				} catch (e) {
+					settled = true
+					reject(new RequestError('Request transform failed: ' + String(e), config, null, 'TRANSFORM_REQUEST_FAILED', e))
+					return
+				}
 			}
 
 			const onSuccess = function(res : any) : void {
@@ -169,7 +175,7 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 						let value : any = response.data
 						for (let i = 0; i < resTransforms.length; i++) {
 							const next = resTransforms[i](value, response)
-							if (next != null) value = next
+							if (next !== undefined) value = next
 						}
 						response.data = value
 					} catch (e) {
@@ -210,31 +216,40 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 				console.warn('[request] enableChunked 已开启但没有提供 onChunkReceived，分片数据会被丢弃（需服务端返回 Transfer-Encoding: chunked）')
 			}
 
-			// 回写 header：headers 是 mergeHeaders() 造出来的副本，transformRequest 与上面的兜底分支
-			// 都会往里补键（典型是 Content-Type）。不回写的话 response.config.headers / error.config.headers
-			// 里看不到真正发出去的请求头，排查「Content-Type 到底发的是什么」时会得出错误结论
-			config.headers = headers
+			// 回写归一后的 header：response.config.headers / error.config.headers 与真实发出的请求头完全一致
+			const normalizedHeaders = normalizeHeaderValues(headers)
+			config.headers = normalizedHeaders
 
-			// App 端 uni.request 的参数必须是真正的 RequestOptions 强类型对象：
-			// 动态拼一个对象再 as any 传进去，平台侧转换失败会直接抛 Request init failed
+			let finalUrl = ''
+			try {
+				finalUrl = buildURL(config)
+			} catch (e) {
+				settled = true
+				const detail = e != null ? String(e) : ''
+				const message = detail != '' ? 'Request init failed: ' + detail : 'Request init failed'
+				reject(new RequestError(message, config, null, 'REQUEST_INIT_FAILED', e))
+				return
+			}
+
+			// 仅在可选字段非空时写入：微信小程序 wx.request 对 null 值会直接报 parameter type error
 			const options : RequestOptions<any> = {
-				url : buildURL(config),
+				url : finalUrl,
 				method : finalMethod,
 				// header 值必须是字符串，数字 / 布尔统一转掉，否则 App 端转换会失败
-				header : normalizeHeaderValues(headers) as UTSJSONObject,
-				data : data,
+				header : normalizedHeaders as UTSJSONObject,
 				timeout : config.timeout != null ? config.timeout : 60000,
 				dataType : config.dataType != null ? config.dataType : 'json',
-				responseType : config.responseType != null ? config.responseType : null,
-				sslVerify : config.sslVerify != null ? config.sslVerify : null,
-				withCredentials : config.withCredentials != null ? config.withCredentials : null,
-				firstIpv4 : config.firstIpv4 != null ? config.firstIpv4 : null,
-				enableChunked : enableChunked ? true : null,
-				enableQuic : config.enableQuic != null ? config.enableQuic : null,
 				success : onSuccess,
 				fail : onFail,
 				complete : onComplete
 			}
+			if (data != null) options.data = data
+			if (config.responseType != null) options.responseType = config.responseType
+			if (config.sslVerify != null) options.sslVerify = config.sslVerify
+			if (config.withCredentials != null) options.withCredentials = config.withCredentials
+			if (config.firstIpv4 != null) options.firstIpv4 = config.firstIpv4
+			if (enableChunked) options.enableChunked = true
+			if (config.enableQuic != null) options.enableQuic = config.enableQuic
 
 			try {
 				task = uni.request<any>(options)
@@ -284,64 +299,100 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 		// 已中断的令牌在这里只置标记，交给链头守卫统一拒绝（同步短路会绕过响应拦截器，与 abort() 不一致）
 		const releaseToken : (() => void) | null = bindAbortToken(holder, finalConfig.abortToken)
 
-		// 请求拦截器后加先执行（与 axios 一致），响应拦截器按注册顺序执行
-		const chain : InterceptorChainItem[] = []
-		// 链头守卫：链的第一跳就检查中断，提前 abort() 时直接跳过全部请求拦截器。
-		// 用 return Promise.reject 而不是 throw：UTS 的 throw 只接受 Error 类型，
-		// RequestError 不继承 Error（跨端妥协），throw 会编译不过。
-		// 返回 rejected promise 与 axios 的 throwIfCancellationRequested 等价，中断错误同样会流过响应拦截器。
-		chain.push({
-			fulfilled : function(value : any) : any {
-				if (holder.abortRequested) {
-					return Promise.reject(toAbortError(holder.abortReason, holder.config))
-				}
-				return value
-			},
-			rejected : null
-		})
+		// 请求拦截器后加先执行（与 axios 一致），响应拦截器按注册顺序执行。
+		// 将前置阶段（请求拦截器 + dispatchRequest）与响应拦截器拆成两段，
+		// 并在前置阶段套一层 abort 竞速：
+		//   1) 发起前已中断：完全跳过所有请求拦截器（含其 rejected 分支），直接进入响应拦截器 rejected；
+		//   2) 异步请求拦截器挂起期间调用 abort()：立即拒绝并直接进入响应拦截器 rejected，不再等拦截器完成。
 		const reqHandlers : Array<Interceptor<RequestConfig>> = []
 		requestInterceptors.forEach(function(handler) {
 			reqHandlers.push(handler)
-		})
-		for (let i = reqHandlers.length - 1; i >= 0; i--) {
-			chain.push({ fulfilled : reqHandlers[i].fulfilled as any, rejected : reqHandlers[i].rejected })
-		}
-		chain.push({
-			fulfilled : function(value : any) : any {
-				return dispatchRequest(value, holder)
-			},
-			rejected : null
 		})
 		const resHandlers : Array<Interceptor<HttpResponse>> = []
 		responseInterceptors.forEach(function(handler) {
 			resHandlers.push(handler)
 		})
-		for (let i = 0; i < resHandlers.length; i++) {
-			chain.push({ fulfilled : resHandlers[i].fulfilled as any, rejected : resHandlers[i].rejected })
-		}
 
-		let promise : Promise<any> = new Promise<any>(function(resolve) {
-			resolve(finalConfig)
+		let promise : Promise<any> = new Promise<any>(function(resolve, reject) {
+			let preSettled = false
+			function settleResolve(value : any) : void {
+				if (preSettled) return
+				preSettled = true
+				resolve(value)
+			}
+			function settleReject(error : any) : void {
+				if (preSettled) return
+				preSettled = true
+				reject(error)
+			}
+
+			// 挂载前置阶段的中断出口：异步请求拦截器等待期间调用 abort() 也能立即结算
+			holder.reject = settleReject
+			holder.isSettled = function() : boolean {
+				return preSettled
+			}
+			holder.markSettled = function() : void {
+				preSettled = true
+			}
+
+			if (holder.abortRequested) {
+				settleReject(toAbortError(holder.abortReason, holder.config))
+				return
+			}
+
+			let reqChain : Promise<any> = Promise.resolve(finalConfig)
+			for (let i = reqHandlers.length - 1; i >= 0; i--) {
+				const handler = reqHandlers[i]
+				reqChain = reqChain.then(
+					function(cfg : any) : any {
+						if (holder.abortRequested) {
+							return Promise.reject(toAbortError(holder.abortReason, holder.config))
+						}
+						if (cfg != null && typeof cfg == 'object') {
+							holder.config = cfg
+						}
+						return handler.fulfilled(cfg)
+					},
+					handler.rejected != null
+						? function(err : any) : any {
+							if (holder.abortRequested) {
+								return Promise.reject(toAbortError(holder.abortReason, holder.config))
+							}
+							return handler.rejected!(err)
+						}
+						: null
+				)
+			}
+
+			reqChain
+				.then(function(cfg : any) : any {
+					if (holder.abortRequested) {
+						return Promise.reject(toAbortError(holder.abortReason, holder.config))
+					}
+					return dispatchRequest(cfg, holder)
+				})
+				.then(settleResolve, settleReject)
 		})
-		for (let i = 0; i < chain.length; i++) {
-			const item = chain[i]
-			promise = promise.then(item.fulfilled, item.rejected)
+
+		for (let i = 0; i < resHandlers.length; i++) {
+			const item = resHandlers[i]
+			promise = promise.then(item.fulfilled as any, item.rejected)
 		}
 
-		// 链尾解绑：成功 / 失败 / 中断都会经过这里，两个分支只会执行一个
+		// 链尾统一清理：无论成功、失败、拦截器抛错还是前置中断，都释放令牌监听与 holder 引用
 		const release : (() => void) | null = releaseToken
-		if (release != null) {
-			promise = promise.then(
-				function(value : any) : any {
-					release()
-					return value
-				},
-				function(error : any) : any {
-					release()
-					return Promise.reject(error)
-				}
-			)
-		}
+		promise = promise.then(
+			function(value : any) : any {
+				if (release != null) release()
+				releaseHolder(holder)
+				return value
+			},
+			function(error : any) : any {
+				if (release != null) release()
+				releaseHolder(holder)
+				return Promise.reject(error)
+			}
+		)
 
 		return attachControls(promise as Promise<HttpResponse<T>>, holder)
 	}
@@ -349,15 +400,18 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 	/** 快捷方法统一入口：同时兼容 (url, data, config) 与 (config, data?, config?) 两种写法 */
 	function methodRequest<T = any>(method : string, urlOrConfig : string | RequestConfig, data? : any, config? : RequestConfig) : RequestPromise<T> {
 		if (typeof urlOrConfig == 'string') {
-			return request<T>(mergeConfig({ url : urlOrConfig, method : method, data : data }, config != null ? config : {}))
+			const explicit : RequestConfig = { url : urlOrConfig, method : method }
+			if (data !== undefined) {
+				explicit.data = data
+			}
+			// 快捷方法显式参数优先，防止 config.method / config.url / config.data 反向覆盖
+			return request<T>(mergeConfig(config != null ? config : {}, explicit))
 		}
 		// 对象入参：第二个参数一律当作请求体，配置只从第三个参数取。
 		// 不靠「键名像配置」去猜，否则 body 里出现 data / params / url 这类键会被当成配置，请求被静默改写。
-		let merged = mergeConfig(urlOrConfig, { method : method })
-		if (config != null) {
-			merged = mergeConfig(merged, config)
-		}
-		if (data != null) {
+		let merged = config != null ? mergeConfig(urlOrConfig, config) : mergeConfig(urlOrConfig, {})
+		merged.method = method
+		if (data !== undefined) {
 			merged.data = data
 		}
 		return request<T>(merged)
@@ -393,14 +447,22 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 
 	/** 下载：同时兼容 (url, config?) 与 (config) 两种写法，配置先与实例 defaults 合并 */
 	function download(urlOrConfig : string | DownloadConfig, config? : DownloadConfig) : DownloadPromise {
-		const base : DownloadConfig = typeof urlOrConfig == 'string' ? { url : urlOrConfig } as DownloadConfig : urlOrConfig
+		if (typeof urlOrConfig == 'string') {
+			const finalConfig = mergeConfig(config != null ? config : {}, { url : urlOrConfig }) as DownloadConfig
+			return downloadTransfer(finalConfig, defaults)
+		}
+		const base : DownloadConfig = urlOrConfig != null ? urlOrConfig : {} as DownloadConfig
 		const finalConfig = config != null ? mergeConfig(base, config) as DownloadConfig : base
 		return downloadTransfer(finalConfig, defaults)
 	}
 
 	/** 上传：同时兼容 (url, config?) 与 (config) 两种写法，配置先与实例 defaults 合并 */
 	function upload(urlOrConfig : string | UploadConfig, config? : UploadConfig) : UploadPromise {
-		const base : UploadConfig = typeof urlOrConfig == 'string' ? { url : urlOrConfig } as UploadConfig : urlOrConfig
+		if (typeof urlOrConfig == 'string') {
+			const finalConfig = mergeConfig(config != null ? config : {}, { url : urlOrConfig }) as UploadConfig
+			return uploadTransfer(finalConfig, defaults)
+		}
+		const base : UploadConfig = urlOrConfig != null ? urlOrConfig : {} as UploadConfig
 		const finalConfig = config != null ? mergeConfig(base, config) as UploadConfig : base
 		return uploadTransfer(finalConfig, defaults)
 	}

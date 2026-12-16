@@ -1,9 +1,9 @@
 <template>
 	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stay-time="props.hoverStayTime" @click="onClick">
-		<view class="vp-button__loading-wrap" v-if="props.loading">
-			<loading class="vp-button__loading" :class="loadingClass"></loading>
+		<view class="vp-button__loading-wrap" :class="hasContent ? '' : 'vp-button__loading-wrap--only'" v-if="props.loading">
+			<loading class="vp-button__loading" :class="loadingClass" style="width: 14px; height: 14px;"></loading>
 		</view>
-		<view class="vp-button__icon-wrap" v-if="hasIcon">
+		<view class="vp-button__icon-wrap" :class="hasContent ? '' : 'vp-button__icon-wrap--only'" v-if="hasIcon">
 			<vp-icon :name="props.icon" :size="iconSize" :type="iconType" :on-bg="props.variant == 'solid'" />
 		</view>
 		<!--
@@ -12,7 +12,7 @@
 			因此小程序改用 view 包裹（文字样式通过继承生效）。
 		-->
 		<!-- #ifndef MP -->
-		<text class="vp-button__text" :class="textClass">
+		<text class="vp-button__text" :class="textClass" v-if="hasContent">
 			<text class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
 				<slot
 					:text="props.text"
@@ -27,7 +27,7 @@
 		</text>
 		<!-- #endif -->
 		<!-- #ifdef MP -->
-		<view class="vp-button__text" :class="textClass">
+		<view class="vp-button__text" :class="textClass" v-if="hasContent">
 			<view class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
 				<slot
 					:text="props.text"
@@ -247,6 +247,10 @@
 			return 'default'
 		}
 		return props.type
+	})
+
+	const hasContent = computed<boolean>(() => {
+		return hasDefaultSlot.value || props.text != ''
 	})
 
 	const rootClass = computed<string>(() => {

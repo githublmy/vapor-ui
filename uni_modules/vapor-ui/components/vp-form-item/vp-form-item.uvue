@@ -260,7 +260,7 @@
 	const effectiveRules = computed<FormRule[] | null>(() : FormRule[] | null => localRules.value ?? props.rules)
 	const hasLabelSlot = computed<boolean>(() : boolean => slots['label'] != null)
 
-	/** 错误文案：errorMessage 优先；message 方式时才展示内部校验文案 */
+	/** 错误文案：errorMessage 优先；message 方式时才展示内部校验文案，动态切换 error-type 时即时联动 */
 	const message = computed<string>(() : string => {
 		if (props.errorMessage === false) {
 			return ''
@@ -268,7 +268,7 @@
 		if (typeof props.errorMessage == 'string' && props.errorMessage != '') {
 			return props.errorMessage
 		}
-		return localErrorMessage.value
+		return showMessageError.value ? localErrorMessage.value : ''
 	})
 
 	const positionValue = computed<string>(() : string => {
@@ -418,6 +418,10 @@
 		}
 		const hasApplicableRules = hasFormRulesForTrigger(fieldRules, trigger)
 		if (!hasApplicableRules) {
+			// 例如表单为 bind 触发、单条规则声明 trigger: 'submit' 时，修改输入后清除历史错误提示
+			if (trigger == 'bind' && validateState.value == 'error') {
+				clearValidate()
+			}
 			return null
 		}
 		validateState.value = 'validating'
@@ -437,9 +441,9 @@
 		return issue
 	}
 
-	/** 写入错误状态；只有 message 方式时在控件下方展示红字 */
+	/** 写入错误状态；始终保留原始错误文案，展示开关由 message computed 随 error-type 动态响应 */
 	function setError(issue : FormIssue | null) : void {
-		localErrorMessage.value = issue != null && showMessageError.value ? issue.errorMessage : ''
+		localErrorMessage.value = issue != null ? issue.errorMessage : ''
 		validateState.value = issue == null ? 'success' : 'error'
 	}
 
@@ -474,7 +478,11 @@
 	 * @param value 新字段值；不传时使用表单模型中的当前值
 	 */
 	async function onFieldBlur(value? : any) : Promise<FormIssue | null> {
-		if (value !== undefined) {
+		// 正在执行 submit 整表校验时，避免迟到的 blur 通过 setValue 递增表单序号打断提交流程
+		if (activeValidationTrigger == 'submit') {
+			return null
+		}
+		if (value !== undefined && fieldValue.value !== value) {
 			setValue(value)
 		}
 		return validate('blur')
@@ -511,16 +519,21 @@
 		if (form == null || key == fieldContext.key) {
 			return
 		}
-		form.unregisterField(fieldContext)
+		if (fieldContext.key != '') {
+			form.unregisterField(fieldContext)
+		}
 		fieldContext.prop = fieldProp.value
 		fieldContext.key = key
-		form.registerField(fieldContext)
+		if (key != '') {
+			form.registerField(fieldContext)
+		}
 	}
 
 	watch(fieldKey, syncFieldIdentity)
 
 	watch(() : any => fieldValue.value, (value : any, oldValue : any) => {
-		if (value != oldValue) {
+		const unchanged = value === oldValue || (typeof value == 'number' && typeof oldValue == 'number' && isNaN(value) && isNaN(oldValue))
+		if (!unchanged) {
 			if (skipNextModelChange) {
 				return
 			}
@@ -532,14 +545,14 @@
 	})
 
 	onMounted(() => {
-		if (form != null) {
+		if (form != null && fieldContext.key != '') {
 			form.registerField(fieldContext)
 		}
 	})
 
 	onUnmounted(() => {
 		validationSequence += 1
-		if (form != null) {
+		if (form != null && fieldContext.key != '') {
 			form.unregisterField(fieldContext)
 		}
 	})

@@ -10,7 +10,7 @@
 			class="vp-textarea__field"
 			:class="fieldClass"
 			:style="fieldStyle"
-			:value="props.modelValue"
+			:value="displayValue"
 			:placeholder="props.placeholder"
 			placeholder-class="vp-textarea--placeholder"
 			:disabled="isDisabled"
@@ -231,21 +231,49 @@
 		return props.disabled || props.readonly
 	})
 
+	/** 安全字符串值：兜底外部传入 null / undefined，避免 .length 崩溃 */
+	const safeValue = computed<string>(() => {
+		return props.modelValue == null ? '' : String(props.modelValue)
+	})
+
+	/** 绑定到原生 textarea 的显示值 */
+	const displayValue = ref<string>(safeValue.value)
+
+	watch(safeValue, (val : string) => {
+		displayValue.value = val
+	})
+
+	/** 按 maxlength 安全截断，避免在 UTF-16 代理对（emoji）中间劈裂 */
+	function truncateByMaxlength(text : string, max : number) : string {
+		if (max < 0 || text.length <= max) {
+			return text
+		}
+		if (max == 0) {
+			return ''
+		}
+		let end = max
+		const lastCode = text.charCodeAt(end - 1)
+		if (lastCode >= 0xD800 && lastCode <= 0xDBFF) {
+			end -= 1
+		}
+		return text.substring(0, end)
+	}
+
 	/* ---------------- 字数统计 ---------------- */
 
 	/** 当前输入长度 */
 	const currentLength = computed<number>(() => {
-		return props.modelValue.length
+		return safeValue.value.length
 	})
 
 	/** 是否超出上限（程序化赋值可能绕过原生 maxlength，超限时计数字标红） */
 	const isOver = computed<boolean>(() => {
-		return props.maxlength > 0 && currentLength.value > props.maxlength
+		return props.maxlength >= 0 && currentLength.value > props.maxlength
 	})
 
 	/** 计数文案：有上限显示「当前/上限」，无上限只显示当前字数 */
 	const countText = computed<string>(() => {
-		if (props.maxlength > 0) {
+		if (props.maxlength >= 0) {
 			return currentLength.value + '/' + props.maxlength
 		}
 		return String(currentLength.value)
@@ -324,11 +352,20 @@
 	/* ---------------- 事件 ---------------- */
 
 	function onInput(event: UniInputEvent) {
+		if (isDisabled.value) {
+			return
+		}
 		// 原生 maxlength 只截断显示：部分输入法 / 快速输入时，事件里的值仍可能超出上限，
 		// 直接写入 modelValue 会让字数统计出现「21/20」。这里按上限收敛。
-		let value = event.detail.value
-		if (props.maxlength > 0 && value.length > props.maxlength) {
-			value = value.substring(0, props.maxlength)
+		const raw = event.detail.value == null ? '' : String(event.detail.value)
+		const value = props.maxlength >= 0 ? truncateByMaxlength(raw, props.maxlength) : raw
+		if (value != raw && value == displayValue.value) {
+			displayValue.value = raw
+			nextTick(() => {
+				displayValue.value = value
+			})
+		} else {
+			displayValue.value = value
 		}
 		emit('update:modelValue', value)
 		emit('change', value)
@@ -341,9 +378,9 @@
 
 	function onBlur(event: UniTextareaBlurEvent) {
 		emit('blur', event)
-		// 失焦时把最新值交给表单项，按 blur 触发时机校验
+		// 失焦仅触发 blur 校验，避免原生事件快照覆盖模型或打断 submit 校验
 		if (formField != null) {
-			formField.onFieldBlur(event.detail.value)
+			formField.onFieldBlur()
 		}
 	}
 
@@ -363,6 +400,9 @@
 
 	/** 获取焦点 */
 	function focus() {
+		if (isDisabled.value) {
+			return
+		}
 		textareaRef.value?.focus()
 	}
 

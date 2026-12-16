@@ -1,5 +1,16 @@
 <template>
-	<text class="vp-text" :class="rootClass" :style="colorStyle" :max-lines="props.lines" :user-select="props.userSelect">
+	<!-- #ifdef MP -->
+	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，且不支持 max-lines，改用 view 承载并配合 -webkit-line-clamp -->
+	<view class="vp-text" :class="rootClass" :style="rootStyle">
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" :user-select="props.userSelect" v-if="props.prefix != ''">{{ props.prefix }}</text>
+		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :size="props.size"></slot>
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" :user-select="props.userSelect" v-else>{{ props.text }}</text>
+		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" :user-select="props.userSelect" v-if="props.suffix != ''">{{ props.suffix }}</text>
+	</view>
+	<!-- #endif -->
+	<!-- #ifndef MP -->
+	<text v-if="!hasDefaultSlot && props.prefix == '' && props.suffix == ''" class="vp-text" :class="rootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect">{{ props.text }}</text>
+	<text v-else class="vp-text" :class="rootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect">
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="props.prefix != ''">{{ props.prefix }}</text>
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="hasDefaultSlot">
 			<slot :text="props.text" :type="props.type" :size="props.size"></slot>
@@ -7,6 +18,7 @@
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-else>{{ props.text }}</text>
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="props.suffix != ''">{{ props.suffix }}</text>
 	</text>
+	<!-- #endif -->
 </template>
 
 <script setup lang="ts">
@@ -134,9 +146,17 @@
 		return slots['default'] != null
 	})
 
+	/** 归一化最大行数：正数向下取整，0 / 负数 / NaN 统一转为 -1（不限制） */
+	const normalizedLines = computed<number>(() => {
+		if (typeof props.lines != 'number' || !isFinite(props.lines) || props.lines <= 0) {
+			return -1
+		}
+		return Math.floor(props.lines)
+	})
+
 	// 内部 text 需要独立携带排版类（蒸汽模式样式不继承）
 	// 前缀 / 正文 / 后缀三处结构一致，与根节点共用同一套修饰类，仅块名不同
-	const buildClasses = (block : string) : string => {
+	const buildClasses = (block : string, withClamp : boolean) : string => {
 		const classes : string[] = [
 			`${block}--${props.type}`,
 			`${block}--${props.size}`
@@ -147,17 +167,31 @@
 		if (props.decoration != 'none') {
 			classes.push(`${block}--${props.decoration}`)
 		}
+		if (withClamp && normalizedLines.value > 0) {
+			classes.push('vp-text--clamp')
+		}
 		// 蒸汽模式样式不继承：customClass 需合并进内部文字节点，自定义配色才会作用于实际文字
 		return joinClasses(classes, props.customClass)
 	}
 
-	const innerClass = computed<string>(() => buildClasses('vp-text__inner'))
+	const innerClass = computed<string>(() => buildClasses('vp-text__inner', false))
 
-	const rootClass = computed<string>(() => buildClasses('vp-text'))
+	const rootClass = computed<string>(() => buildClasses('vp-text', true))
 
 	// 自定义颜色优先级高于 type 配色，使用内联 style 保证生效
 	const colorStyle = computed<string>(() => {
 		return props.color != '' ? `color: ${props.color};` : ''
+	})
+
+	// Web 与微信小程序不支持 max-lines 属性，通过 -webkit-line-clamp 实现多行省略
+	const rootStyle = computed<string>(() => {
+		let style = colorStyle.value
+		// #ifdef WEB || MP
+		if (normalizedLines.value > 0) {
+			style += ` -webkit-line-clamp: ${normalizedLines.value};`
+		}
+		// #endif
+		return style
 	})
 </script>
 

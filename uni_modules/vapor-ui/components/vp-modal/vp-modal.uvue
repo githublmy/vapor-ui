@@ -255,7 +255,8 @@
 		const classes : string[] = []
 		if (!rendered.value) {
 			classes.push('vp-modal--hidden')
-		} else if (leaving.value) {
+		} else if (leaving.value || !active.value) {
+			// 入场首帧透明态与退场过渡期均禁用点击，避免误触不可见按钮
 			classes.push('vp-modal--leaving')
 		}
 		return joinClasses(classes, props.customClass)
@@ -329,9 +330,10 @@
 	// #ifdef WEB
 	let modalOpened : boolean = false
 	let lockHeld : boolean = false
+	let pageHidden : boolean = false
 
 	function applyScrollLock() : void {
-		if (!lockHeld) {
+		if (!lockHeld && !pageHidden) {
 			lockHeld = true
 			lockPageScroll()
 		}
@@ -354,13 +356,15 @@
 		}
 	}, { immediate: true })
 
-	// 页面隐藏（切 tab、被其他页面盖住、进后台）时释放锁，避免新页面滚不动；
+	// 页面隐藏（切 tab、被其他页面盖住、进后台）时释放锁并标记隐藏，避免后台页误锁前台页滚动；
 	// 回到本页且弹窗仍打开时重新加锁。
 	onPageHide(() => {
+		pageHidden = true
 		releaseScrollLock()
 	})
 
 	onPageShow(() => {
+		pageHidden = false
 		if (modalOpened) {
 			applyScrollLock()
 		}

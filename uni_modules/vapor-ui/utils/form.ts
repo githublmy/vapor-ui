@@ -158,8 +158,12 @@ export function normalizeFormPath(path: FormPath): FormPathToken[] {
 	if (path == null || path == '') {
 		return []
 	}
+	if (typeof path == 'number') {
+		return [path]
+	}
+	const text = typeof path == 'string' ? path : String(path)
 	const tokens: FormPathToken[] = []
-	const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
+	const parts = text.replace(/\[(\d+)\]/g, '.$1').split('.')
 	for (const part of parts) {
 		if (part == '') {
 			continue
@@ -518,12 +522,12 @@ function isNumericValue(value: any): boolean {
 	return false
 }
 
-/** 判断字符串是否能当布尔值用 */
+/** 判断字符串是否能当布尔值用（严格比对，避免空格串、空数组等被宽松 == 误判） */
 function isBooleanValue(value: any): boolean {
 	if (typeof value == 'boolean') {
 		return true
 	}
-	return value == 'true' || value == 'false' || value == 1 || value == 0 || value == '1' || value == '0'
+	return value === 'true' || value === 'false' || value === 1 || value === 0 || value === '1' || value === '0'
 }
 
 /** 按 format 校验类型 / 格式 */
@@ -553,10 +557,10 @@ function isValidFormFormat(value: any, format: string): boolean {
 		return Array.isArray(value)
 	}
 	if (format == 'object') {
-		return typeof value == 'object' && !Array.isArray(value)
+		return value != null && typeof value == 'object' && !Array.isArray(value)
 	}
 	if (format == 'date') {
-		return value instanceof Date
+		return (value instanceof Date && !isNaN(value.getTime()))
 			|| (typeof value == 'string' && value != '' && !isNaN(new Date(value).getTime()))
 			|| (typeof value == 'number' && isFinite(value))
 	}
@@ -629,100 +633,136 @@ function isFormValueInRange(value: any, range: any[]): boolean {
 
 /** 判断一条规则是否命中，命中时返回失败文案，未命中返回空串 */
 async function checkFormRule(rule: FormRule, value: any, allData: any, label: string): Promise<string> {
-	// 与官方一致：同一时刻只按一种类型校验，优先级 required > format > arrayType > range > number > length > pattern
-	if (rule.required == true && isEmptyFormValue(value, rule.format)) {
+	const empty = isEmptyFormValue(value, rule.format)
+	if (rule.required == true && empty) {
 		return formRuleMessage(rule, label)
 	}
-	if (rule.format != null && rule.format != '') {
-		if (!isValidFormFormat(value, rule.format)) {
-			return formRuleMessage(rule, label)
-		}
-	} else if (rule.arrayType != null && rule.arrayType != '') {
-		if (!Array.isArray(value)) {
-			return formRuleMessage(rule, label)
-		}
-		for (const element of value) {
-			if (!isValidFormFormat(element, rule.arrayType)) {
+	// 非必填且值为空时，跳过内置格式 / 范围 / 长度 / 正则校验，但仍执行自定义表达式与函数（支持条件必填）
+	if (!empty) {
+		if (rule.format != null && rule.format != '') {
+			if (!isValidFormFormat(value, rule.format)) {
 				return formRuleMessage(rule, label)
 			}
 		}
-	} else if (rule.range != null) {
-		if (!isFormValueInRange(value, rule.range)) {
-			return formRuleMessage(rule, label)
-		}
-	} else if (rule.minimum != null || rule.maximum != null) {
-		if (!isNumericValue(value)) {
-			return formRuleMessage(rule, label)
-		}
-		const numberValue = Number(value)
-		if (rule.minimum != null) {
-			const tooSmall = rule.exclusiveMinimum == true ? numberValue <= rule.minimum : numberValue < rule.minimum
-			if (tooSmall) {
+		if (rule.arrayType != null && rule.arrayType != '') {
+			if (!Array.isArray(value)) {
 				return formRuleMessage(rule, label)
 			}
-		}
-		if (rule.maximum != null) {
-			const tooLarge = rule.exclusiveMaximum == true ? numberValue >= rule.maximum : numberValue > rule.maximum
-			if (tooLarge) {
-				return formRuleMessage(rule, label)
-			}
-		}
-	} else if (rule.minLength != null || rule.maxLength != null) {
-		if (typeof value != 'string' && !Array.isArray(value)) {
-			return formRuleMessage(rule, label)
-		}
-		const length = value.length
-		if (rule.minLength != null && length < rule.minLength) {
-			return formRuleMessage(rule, label)
-		}
-		if (rule.maxLength != null && length > rule.maxLength) {
-			return formRuleMessage(rule, label)
-		}
-	} else if (rule.pattern != null) {
-		let matched = false
-		if (typeof value == 'string') {
-			try {
-				if (typeof rule.pattern == 'string') {
-					matched = new RegExp(rule.pattern).test(value)
-				} else {
-					matched = (rule.pattern as RegExp).test(value)
+			for (const element of value) {
+				if (!isValidFormFormat(element, rule.arrayType)) {
+					return formRuleMessage(rule, label)
 				}
-			} catch (error) {
-				matched = false
 			}
 		}
-		if (!matched) {
-			return formRuleMessage(rule, label)
+		if (rule.range != null) {
+			if (!isFormValueInRange(value, rule.range)) {
+				return formRuleMessage(rule, label)
+			}
+		}
+		if (rule.minimum != null || rule.maximum != null) {
+			if (!isNumericValue(value)) {
+				return formRuleMessage(rule, label)
+			}
+			const numberValue = Number(value)
+			if (rule.minimum != null) {
+				const tooSmall = rule.exclusiveMinimum == true ? numberValue <= rule.minimum : numberValue < rule.minimum
+				if (tooSmall) {
+					return formRuleMessage(rule, label)
+				}
+			}
+			if (rule.maximum != null) {
+				const tooLarge = rule.exclusiveMaximum == true ? numberValue >= rule.maximum : numberValue > rule.maximum
+				if (tooLarge) {
+					return formRuleMessage(rule, label)
+				}
+			}
+		}
+		if (rule.minLength != null || rule.maxLength != null) {
+			if (typeof value != 'string' && !Array.isArray(value)) {
+				return formRuleMessage(rule, label)
+			}
+			const length = value.length
+			if (rule.minLength != null && length < rule.minLength) {
+				return formRuleMessage(rule, label)
+			}
+			if (rule.maxLength != null && length > rule.maxLength) {
+				return formRuleMessage(rule, label)
+			}
+		}
+		if (rule.pattern != null) {
+			let matched = false
+			if (typeof value == 'string') {
+				try {
+					if (typeof rule.pattern == 'string') {
+						matched = new RegExp(rule.pattern).test(value)
+					} else {
+						const reg = rule.pattern as RegExp
+						// 避免带 /g 或 /y 标志的 RegExp 因 lastIndex 推进导致交替误判
+						if (reg.global || reg.sticky) {
+							matched = new RegExp(reg.source, reg.flags.replace(/[gy]/g, '')).test(value)
+						} else {
+							matched = reg.test(value)
+						}
+					}
+				} catch (error) {
+					matched = false
+				}
+			}
+			if (!matched) {
+				return formRuleMessage(rule, label)
+			}
 		}
 	}
 
 	// 自定义表达式：返回 false 时失败，文案取 errorMessage
 	if (rule.validateExpression != null && typeof rule.validateExpression == 'function') {
 		const exprResult: any = rule.validateExpression(value, allData, Date.now())
-		if (exprResult == false) {
+		if (exprResult === false) {
 			return formRuleMessage(rule, label)
 		}
 	}
 
-	// 自定义函数：返回 true / callback() 通过；返回 false / 字符串 / callback('原因') 失败
+	// 自定义函数：支持同步返回、Promise 返回、以及同步/异步 callback() / callback('原因')
 	if (rule.validateFunction != null && typeof rule.validateFunction == 'function') {
+		const fn = rule.validateFunction
 		let callbackMessage: string = ''
 		let callbackCalled: boolean = false
+		let resolveCallback: (() => void) | null = null
 		const callback = (message?: string): void => {
+			if (callbackCalled) {
+				return
+			}
 			callbackCalled = true
 			if (message != null) {
 				callbackMessage = message
 			}
+			if (resolveCallback != null) {
+				const done = resolveCallback
+				resolveCallback = null
+				done()
+			}
 		}
 		try {
-			const result: any = await rule.validateFunction(rule, value, allData, callback)
+			const rawResult: any = fn(rule, value, allData, callback)
+			const isThenable = rawResult != null && (typeof rawResult == 'object' || typeof rawResult == 'function') && typeof rawResult.then == 'function'
+			const result: any = isThenable ? await rawResult : rawResult
+			// 未返回 Promise/boolean/string 且函数声明了第 4 个 callback 参数：等待异步 callback() 完成
+			if (!callbackCalled && !isThenable && result === undefined && fn.length >= 4) {
+				await new Promise<void>((resolve) => {
+					if (callbackCalled) {
+						resolve()
+						return
+					}
+					resolveCallback = resolve
+				})
+			}
 			if (callbackCalled) {
 				if (callbackMessage != '') {
 					return formRuleMessage(rule, label, callbackMessage)
 				}
 			} else if (typeof result == 'string' && result != '') {
 				return formRuleMessage(rule, label, result)
-			} else if (result == false) {
+			} else if (result === false) {
 				return formRuleMessage(rule, label)
 			}
 		} catch (error) {
@@ -763,17 +803,6 @@ export async function validateFormRules(
 	}
 	const groupLabel = group != null && !Array.isArray(group) ? (group.label ?? '') : ''
 	const label = groupLabel != '' ? groupLabel : defaultLabel
-	let hasRequired = false
-	for (const rule of rules) {
-		if (rule.required == true) {
-			hasRequired = true
-			break
-		}
-	}
-	// 没有必填规则时，空值直接通过，不触发 format / length 等规则
-	if (!hasRequired && isEmptyFormValue(value)) {
-		return null
-	}
 	for (const rule of rules) {
 		const message = await checkFormRule(rule, value, allData, label)
 		if (message != '') {

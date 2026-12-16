@@ -54,6 +54,9 @@
 					</view>
 				</view>
 
+				<view class="vp-upload__row-retry" v-if="item.status == 'fail' && !props.disabled && props.action != ''" @click="onRetry(item)">
+					<text class="vp-upload__row-retry-text">重试</text>
+				</view>
 				<view class="vp-upload__remove" v-if="showDelete" @click="onDelete(item)">
 					<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
 				</view>
@@ -324,20 +327,30 @@
 	/** 内部列表：以它为真值，v-model 只在变更时回写 */
 	const files = ref<VpUploadFile[]>(normalizeInitial(props.modelValue))
 
-	/** 上传任务表：记录 key 与原生 task，删除 / 中断都按 key 定位 */
+	/** 上传任务表：记录 key、原生 task、独立中断态与临时缓存路径 */
 	type TaskRecord = {
 		key : string
 		task : UploadTask | null
-		/** 自增序号：用来确认 complete 清理的是自己那条记录（对象判等在 Kotlin / Swift 行为不一致，比数字最稳） */
+		/** 自增序号：精准定位和清理属于自己的那条记录 */
 		seq : number
+		/** 独立中断态：仅作用于本次任务，不影响同一 key 立刻重传的新任务 */
+		aborted : boolean
+		/** Android content:// 落盘产生的临时缓存路径，任务结束时清理 */
+		tempCachePath : string
 	}
 	const tasks : TaskRecord[] = []
 
 	/** 任务序号发生器 */
 	let taskSeq = 0
 
-	/** 主动中断过的 key：abort 触发的 fail 不得覆盖回退后的 ready 状态 */
-	const abortedKeys : string[] = []
+	/** 组件是否已卸载：卸载后拦截异步回调与事件派发 */
+	let unmounted = false
+
+	/** 最近一次通过 syncModel 派发给父级的快照引用，用于跳过自回流 */
+	let lastEmittedSnapshot : VpUploadFile[] | null = null
+
+	/** 本批次是否有至少一个未中断任务自然结束（避免纯 abort/clear/delete 误派 finish） */
+	let batchHadNormalEnd = false
 
 	/** 正在上传的任务数，归零时派发 finish */
 	const pending = ref<number>(0)
@@ -345,6 +358,9 @@
 	watch(
 		() => props.modelValue,
 		(val : VpUploadFile[]) => {
+			if (val === lastEmittedSnapshot) {
+				return
+			}
 			const incoming = normalizeInitial(val)
 			if (sameFiles(files.value, incoming)) {
 				return
@@ -357,6 +373,7 @@
 	)
 
 	onUnmounted(() => {
+		unmounted = true
 		abortAll()
 	})
 
@@ -458,8 +475,8 @@
 		return -1
 	}
 
-	/** 整项替换，避开 UTS 对嵌套对象属性赋值的响应性差异 */
-	function patchFile(key : string, status : VpUploadStatus, progress : number, url : string, response : string, errorMessage : string) : VpUploadFile | null {
+	/** 整项替换，避开 UTS 对嵌套对象属性赋值的响应性差异；response 传 undefined 表示保留原值，传 '' 表示清空 */
+	function patchFile(key : string, status : VpUploadStatus, progress : number, url : string, response : string | undefined, errorMessage : string) : VpUploadFile | null {
 		const index = indexOfKey(key)
 		if (index < 0) {
 			return null
@@ -475,7 +492,7 @@
 			thumb: old.thumb,
 			status: status,
 			progress: progress,
-			response: response != '' ? response : old.response,
+			response: response !== undefined ? response : old.response,
 			errorMessage: errorMessage
 		}
 		files.value.splice(index, 1, next)
@@ -484,6 +501,7 @@
 
 	function syncModel() {
 		const snapshot = files.value.slice()
+		lastEmittedSnapshot = snapshot
 		emit('update:modelValue', snapshot)
 		emit('change', snapshot)
 	}
@@ -615,8 +633,8 @@
 					chooseMixBySheet(remaining)
 					return
 				}
-				if (err.errCode != 1101001) {
-					emit('reject', [err.errMsg])
+				if (!isChooseCancel(err)) {
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
 			}
 		})
@@ -668,6 +686,23 @@
 		acceptPicked(picked)
 	}
 
+	/** 判断系统选择器失败是否属于用户主动取消（兼容 App errCode 1101001 与 Web / 小程序 errMsg 含 cancel） */
+	function isChooseCancel(err : any) : boolean {
+		if (err == null) return false
+		if (err.errCode == 1101001) return true
+		const msg = err.errMsg != null ? String(err.errMsg).toLowerCase() : ''
+		return msg.indexOf('cancel') >= 0
+	}
+
+	/** 供系统选择器使用的扩展名列表（带前导点，对齐 uni.chooseImage / uni.chooseFile 规范） */
+	function toDotExtnames(exts : string[]) : string[] {
+		const result : string[] = []
+		for (let i = 0; i < exts.length; i++) {
+			result.push('.' + exts[i])
+		}
+		return result
+	}
+
 	function chooseImage(remaining : number) {
 		const exts = parseExtnames(props.fileExtname)
 		if (exts.length > 0) {
@@ -676,11 +711,11 @@
 				sizeType: props.sizeType,
 				sourceType: props.sourceType,
 				albumMode: props.albumMode,
-				extension: exts,
+				extension: toDotExtnames(exts),
 				success: (res) => { applyChooseImageResult(res) },
 				fail: (err) => {
-					if (err.errCode != 1101001) {
-						emit('reject', [err.errMsg])
+					if (!isChooseCancel(err)) {
+						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 					}
 				}
 			})
@@ -695,8 +730,8 @@
 			albumMode: props.albumMode,
 			success: (res) => { applyChooseImageResult(res) },
 			fail: (err) => {
-				if (err.errCode != 1101001) {
-					emit('reject', [err.errMsg])
+				if (!isChooseCancel(err)) {
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
 			}
 		})
@@ -710,19 +745,25 @@
 			albumMode: props.albumMode,
 			success: (res) => {
 				const picked : VpUploadFile[] = []
+				const rawSize = Number(res.size)
+				let bytes = isFinite(rawSize) && rawSize > 0 ? Math.round(rawSize) : 0
+				// App 端 chooseVideo 返回的 size 单位为 KB，Web / 小程序端为字节
+				// #ifdef APP
+				bytes = isFinite(rawSize) && rawSize > 0 ? Math.round(rawSize * 1024) : 0
+				// #endif
 				picked.push(createUploadFile(
 					createId('vpu-', 10),
 					fileNameFromPath(res.tempFilePath),
 					res.tempFilePath,
-					Math.round(Number(res.size) * 1024),
+					bytes,
 					'video',
 					''
 				))
 				acceptPicked(picked)
 			},
 			fail: (err) => {
-				if (err.errCode != 1101001) {
-					emit('reject', [err.errMsg])
+				if (!isChooseCancel(err)) {
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
 			}
 		})
@@ -734,11 +775,12 @@
 		const rawFiles = tempFiles != null ? tempFiles : []
 		for (let i = 0; i < rawFiles.length; i++) {
 			const raw = rawFiles[i]
+			const fileName = raw.name != null ? String(raw.name) : ''
 			const fallback = raw.type != null && raw.type != '' ? raw.type : 'file'
-			const type = mediaTypeOf(raw.name != '' ? raw.name : raw.path, fallback)
+			const type = mediaTypeOf(fileName != '' ? fileName : raw.path, fallback)
 			picked.push(createUploadFile(
 				createId('vpu-', 10),
-				raw.name,
+				fileName,
 				raw.path,
 				Number(raw.size),
 				type,
@@ -753,11 +795,11 @@
 			uni.chooseFile({
 				type: 'all',
 				count: remaining,
-				extension: exts,
+				extension: toDotExtnames(exts),
 				success: (res) => { applyChooseFileResult(res.tempFiles) },
 				fail: (err) => {
-					if (err.errCode != 1101001) {
-						emit('reject', [err.errMsg])
+					if (!isChooseCancel(err)) {
+						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 					}
 				}
 			})
@@ -770,8 +812,8 @@
 			count: remaining,
 			success: (res) => { applyChooseFileResult(res.tempFiles) },
 			fail: (err) => {
-				if (err.errCode != 1101001) {
-					emit('reject', [err.errMsg])
+				if (!isChooseCancel(err)) {
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
 			}
 		})
@@ -822,33 +864,55 @@
 		return -1
 	}
 
-	function indexOfTask(key : string) : number {
+	function removeTaskBySeq(seq : number) {
 		for (let i = 0; i < tasks.length; i++) {
-			if (tasks[i].key == key) {
-				return i
+			if (tasks[i].seq == seq) {
+				tasks.splice(i, 1)
+				return
 			}
 		}
-		return -1
 	}
 
 	function isUploading(key : string) : boolean {
-		// 已中断的任务视为空闲：complete 回调可能还没到，
-		// 不能让它挡住用户立刻重传或删除
-		if (isAborted(key)) {
-			return false
+		// 只要存在未中断的任务（含 Android 落盘拷贝阶段），都视为正在上传
+		for (let i = 0; i < tasks.length; i++) {
+			if (tasks[i].key == key && !tasks[i].aborted) {
+				return true
+			}
 		}
-		const index = indexOfTask(key)
-		return index >= 0 && tasks[index].task != null
+		return false
 	}
 
-	function isAborted(key : string) : boolean {
-		return abortedKeys.indexOf(key) >= 0
+	function cleanupTempCache(cachePath : string) {
+		if (cachePath == '') return
+		// #ifdef APP-ANDROID
+		try {
+			uni.getFileSystemManager().unlink({
+				filePath: cachePath,
+				fail: () => {}
+			})
+		} catch (_e) {}
+		// #endif
 	}
 
-	function unmarkAborted(key : string) {
-		const index = abortedKeys.indexOf(key)
-		if (index >= 0) {
-			abortedKeys.splice(index, 1)
+	function settleTaskPending(record : TaskRecord, normalEnd : boolean) {
+		removeTaskBySeq(record.seq)
+		if (record.tempCachePath != '') {
+			const cachePath = record.tempCachePath
+			record.tempCachePath = ''
+			cleanupTempCache(cachePath)
+		}
+		if (normalEnd) {
+			batchHadNormalEnd = true
+		}
+		pending.value--
+		if (pending.value <= 0) {
+			pending.value = 0
+			const shouldEmitFinish = batchHadNormalEnd && !unmounted
+			batchHadNormalEnd = false
+			if (shouldEmitFinish) {
+				emit('finish', files.value.slice())
+			}
 		}
 	}
 
@@ -874,11 +938,20 @@
 		if (current == null || current.status == 'success') {
 			return
 		}
-		unmarkAborted(current.key)
+		// 重试开始时清空上次失败残留的 response 与 errorMessage
 		const started = patchFile(current.key, 'uploading', 0, '', '', '')
 		if (started == null) {
 			return
 		}
+		taskSeq++
+		const record : TaskRecord = {
+			key: current.key,
+			task: null,
+			seq: taskSeq,
+			aborted: false,
+			tempCachePath: ''
+		}
+		tasks.push(record)
 		pending.value++
 
 		// 安卓从系统文件选择器拿到的多是 content://（小米文件管理器、DocumentsProvider 等）。
@@ -887,32 +960,44 @@
 		// 所以先落到应用缓存目录，再用真实文件路径上传。
 		// #ifdef APP-ANDROID
 		if (current.path.indexOf('content://') == 0) {
-			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + fileNameFromPath(current.path)
+			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + record.seq + '-' + fileNameFromPath(current.path)
+			record.tempCachePath = dest
+			const onCopied = function () {
+				if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
+					settleTaskPending(record, false)
+					return
+				}
+				startHttpUpload(current, dest, record)
+			}
 			uni.getFileSystemManager().copyFile({
 				srcPath: current.path,
 				destPath: dest,
-				success: function () {
-					startHttpUpload(current, dest)
-				},
-				fail: function (error : any) {
+				success: onCopied,
+				fail: function (_error : any) {
+					if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
+						settleTaskPending(record, false)
+						return
+					}
 					// copyFile 打不开时退一步：整块读成 ArrayBuffer 再写出去
 					uni.getFileSystemManager().readFile({
 						filePath: current.path,
 						success: function (res : any) {
+							if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
+								settleTaskPending(record, false)
+								return
+							}
 							uni.getFileSystemManager().writeFile({
 								filePath: dest,
 								// readFile 不传 encoding 时按二进制返回 ArrayBuffer
 								data: res.data as ArrayBuffer,
-								success: function () {
-									startHttpUpload(current, dest)
-								},
+								success: onCopied,
 								fail: function (writeError : any) {
-									finishWithError(current, writeError)
+									finishWithError(current, writeError, record)
 								}
 							})
 						},
 						fail: function (readError : any) {
-							finishWithError(current, readError)
+							finishWithError(current, readError, record)
 						}
 					})
 				}
@@ -921,30 +1006,26 @@
 		}
 		// #endif
 
-		startHttpUpload(current, current.path)
+		startHttpUpload(current, current.path, record)
 	}
 
 	/** content:// 落地失败时立刻置失败，避免任务无声挂着直到 120s 超时 */
-	function finishWithError(item : VpUploadFile, error : any) {
+	function finishWithError(item : VpUploadFile, error : any, record : TaskRecord) {
+		if (record.aborted || unmounted) {
+			settleTaskPending(record, false)
+			return
+		}
 		const message = '无法读取所选文件：' + (error != null && error.errMsg != null ? String(error.errMsg) : '未知错误')
 		const next = patchFile(item.key, 'fail', 0, '', '', message)
 		if (next != null) {
 			emit('fail', next, message)
 			syncModel()
 		}
-		pending.value--
-		if (pending.value <= 0) {
-			pending.value = 0
-			emit('finish', files.value.slice())
-		}
+		settleTaskPending(record, true)
 	}
 
 	/** 真正发起 HTTP 上传，filePath 必须是本地可读路径 */
-	function startHttpUpload(current : VpUploadFile, filePath : string) {
-		taskSeq++
-		const record : TaskRecord = { key: current.key, task: null, seq: taskSeq }
-		tasks.push(record)
-
+	function startHttpUpload(current : VpUploadFile, filePath : string, record : TaskRecord) {
 		const task = uni.uploadFile({
 			url: props.action,
 			filePath: filePath,
@@ -953,12 +1034,12 @@
 			formData: props.formData as UTSJSONObject,
 			timeout: props.timeout,
 			success: (res) => {
-				if (isAborted(current.key)) {
+				if (record.aborted || unmounted) {
 					return
 				}
 				const status = res.statusCode
 				if (status != 0 && (status < 200 || status >= 300)) {
-					const next = patchFile(current.key, 'fail', 0, '', String(res.data), 'HTTP ' + status)
+					const next = patchFile(current.key, 'fail', 0, '', res.data != null ? String(res.data) : '', 'HTTP ' + status)
 					if (next != null) {
 						emit('fail', next, 'HTTP ' + status)
 						syncModel()
@@ -974,7 +1055,7 @@
 				}
 			},
 			fail: (err) => {
-				if (isAborted(current.key)) {
+				if (record.aborted || unmounted) {
 					return
 				}
 				const message = err != null && err.errMsg != null ? String(err.errMsg) : '上传失败'
@@ -985,27 +1066,15 @@
 				}
 			},
 			complete: () => {
-				// iOS 4.25+ 上传完成后原生 task 会自动释放，这里同步丢弃引用，避免后续调用报错。
-				// 只清理属于自己的那条记录：中断后立刻重传时，旧任务的 complete 可能
-				// 晚于新任务的 push 到达，按 key 盲删会把新记录删掉，让新任务失去中断能力。
-				const index = indexOfTask(current.key)
-				if (index >= 0 && tasks[index].seq == record.seq) {
-					tasks.splice(index, 1)
-					// 只清自己的中断标记：旧任务晚到时若误清，新任务的中断标记会失效，
-					// 它的 fail 回调就会把退回的 ready 覆盖成失败
-					unmarkAborted(current.key)
-				}
-				pending.value--
-				if (pending.value <= 0) {
-					pending.value = 0
-					emit('finish', files.value.slice())
-				}
+				// 按 record.seq 精准清理自身记录；若任务是主动中断则不记作正常结束，避免误派 finish
+				record.task = null
+				settleTaskPending(record, !record.aborted)
 			}
 		})
 		record.task = task
 		if (task != null) {
 			task.onProgressUpdate((res : OnProgressUpdateResult) => {
-				if (isAborted(current.key)) {
+				if (record.aborted || unmounted) {
 					return
 				}
 				// success / fail 之后迟到的进度回调不得把状态改回 uploading，
@@ -1014,7 +1083,7 @@
 				if (index < 0 || files.value[index].status != 'uploading') {
 					return
 				}
-				const next = patchFile(current.key, 'uploading', res.progress, '', '', '')
+				const next = patchFile(current.key, 'uploading', res.progress, '', undefined, '')
 				if (next != null) {
 					emit('progress', {
 						file: next,
@@ -1030,19 +1099,19 @@
 	function abort(key : string = '') {
 		const targets : TaskRecord[] = []
 		for (let i = 0; i < tasks.length; i++) {
-			if (key == '' || tasks[i].key == key) {
+			if (!tasks[i].aborted && (key == '' || tasks[i].key == key)) {
 				targets.push(tasks[i])
 			}
 		}
 		for (let i = 0; i < targets.length; i++) {
 			const target = targets[i]
-			// 同一 key 反复中断会重复入栈，而清理只 splice 一个，
-			// 残留标记会让该项后续的 fail / progress 回调被永久吞掉
-			if (abortedKeys.indexOf(target.key) < 0) {
-				abortedKeys.push(target.key)
-			}
+			target.aborted = true
 			if (target.task != null) {
-				target.task.abort()
+				const rawTask = target.task
+				target.task = null
+				try {
+					rawTask.abort()
+				} catch (_e) {}
 			}
 			const next = patchFile(target.key, 'ready', 0, '', '', '')
 			if (next != null) {

@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-col" :class="rootClass" :style="colStyle" @click.stop="onClick">
+	<view class="vp-col" :class="rootClass" :style="colStyle" @click="onClick">
 		<slot :span="spanValue" :offset="offsetValue"></slot>
 	</view>
 </template>
@@ -101,13 +101,11 @@
 		return style
 	})
 
-	/**
-	 * col 的点击不冒泡到 row。
-	 * 阻止冒泡放在模板的 @click.stop 上：stopPropagation 定义于 UniEvent，
-	 * 而 @click 参数类型 UniPointerEvent 未声明该方法，用 JS 调用有编译/运行期风险；
-	 * @click.stop 是项目 checkbox / radio 已验证的跨端写法。
-	 */
+	/** 仅抑制所属 vp-row 的重复 click，不再用 @click.stop 阻断更外层容器（如 vp-card / 列表项）的事件冒泡 */
 	function onClick(event : UniPointerEvent) {
+		if (layout != null && layout.markColClicked != null) {
+			layout.markColClicked()
+		}
 		emit('click', event)
 	}
 </script>

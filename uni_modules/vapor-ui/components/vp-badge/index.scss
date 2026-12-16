@@ -27,14 +27,21 @@ $vp-badge-colors: (
 	overflow: visible;
 }
 
-/* 数字 / 文字气泡：16px 高，单字符时 min-width 撑成圆形 */
+/* 数字 / 文字气泡：view 承载定位与 transform（避免 App 端 text transform 不移动字形），内部 text 承载文字样式 */
 .vp-badge__bubble {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
 	box-sizing: border-box;
 	min-width: 16px;
 	height: 16px;
 	padding-left: 4px;
 	padding-right: 4px;
 	border-radius: 8px;
+}
+
+.vp-badge__bubble-text {
 	font-size: 10px;
 	line-height: 16px;
 	text-align: center;
@@ -63,7 +70,8 @@ $vp-badge-colors: (
 		background-color: var(--vp-badge-#{$type}-bg, #{nth($cfg, 1)});
 	}
 
-	.vp-badge__bubble--#{$type} {
+	.vp-badge__bubble--#{$type},
+	.vp-badge__bubble-text--#{$type} {
 		color: var(--vp-badge-#{$type}-text, #ffffff);
 	}
 }
@@ -76,7 +84,8 @@ $vp-badge-colors: (
 			background-color: var(--vp-badge-#{$type}-bg-dark, #{nth($cfg, 2)});
 		}
 
-		.vp-badge__bubble--#{$type} {
+		.vp-badge__bubble--#{$type},
+		.vp-badge__bubble-text--#{$type} {
 			color: var(--vp-badge-#{$type}-text-dark, #{$vp-bg-dark});
 		}
 	}

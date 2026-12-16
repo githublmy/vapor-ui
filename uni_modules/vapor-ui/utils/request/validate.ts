@@ -24,8 +24,10 @@ export function isAbsoluteURL(url : string) : boolean {
 	const hash = url.indexOf('#')
 	if (hash >= 0 && hash < colon) return false
 	const scheme = url.substring(0, colon)
-	const allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-.'
-	for (let i = 0; i < scheme.length; i++) {
+	const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+	if (scheme.length == 0 || letters.indexOf(scheme.charAt(0)) < 0) return false
+	const allowed = letters + '0123456789+-.'
+	for (let i = 1; i < scheme.length; i++) {
 		if (allowed.indexOf(scheme.charAt(i)) < 0) return false
 	}
 	return true

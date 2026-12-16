@@ -2,7 +2,9 @@
 	<view class="vp-badge" :class="rootClass">
 		<slot></slot>
 		<view v-if="visible && props.dot" class="vp-badge__dot" :class="dotClass"></view>
-		<text v-else-if="visible" class="vp-badge__bubble" :class="bubbleClass">{{ displayText }}</text>
+		<view v-else-if="visible" class="vp-badge__bubble" :class="bubbleClass">
+			<text class="vp-badge__bubble-text" :class="bubbleTextClass">{{ displayText }}</text>
+		</view>
 	</view>
 </template>
 
@@ -92,12 +94,15 @@
 		let numeric = -1
 		let text = ''
 		if (typeof raw == 'number') {
+			if (!isFinite(raw)) {
+				return ''
+			}
 			numeric = raw
 			text = `${raw}`
 		} else {
-			text = raw
-			if (/^[0-9]+$/.test(raw)) {
-				numeric = parseFloat(raw)
+			text = raw == null ? '' : String(raw)
+			if (/^[0-9]+$/.test(text)) {
+				numeric = parseFloat(text)
 			}
 		}
 		if (numeric >= 0 && props.max > 0 && numeric > props.max) {
@@ -120,6 +125,10 @@
 			classes.push('vp-badge__bubble--float')
 		}
 		return joinClasses(classes, props.customClass)
+	})
+
+	const bubbleTextClass = computed<string>(() => {
+		return joinClasses([`vp-badge__bubble-text--${props.type}`], props.customClass)
 	})
 
 	const dotClass = computed<string>(() => {

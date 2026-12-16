@@ -8,7 +8,7 @@
 					<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
 						:style="itemStyle" hover-class="none" @click="onTabClick(index)">
 						<view class="vp-tabs__text-wrap" :class="isAutoWidth ? 'vp-tabs__text-wrap--auto' : ''">
-							<text ref="textRefs" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+							<text :ref="(el) => setTextRef(index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
 							<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
 							<slot name="badge" :item="item" :index="index">
 								<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
@@ -27,7 +27,7 @@
 				<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
 					hover-class="none" @click="onTabClick(index)">
 					<view class="vp-tabs__text-wrap">
-						<text ref="textRefs" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+						<text :ref="(el) => setTextRef(index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
 						<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
 						<slot name="badge" :item="item" :index="index">
 							<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
@@ -158,7 +158,7 @@
 	const indicatorRef = ref<UniElement | null>(null)
 
 	const rootClass = computed<string>(() => {
-		return joinClasses(['vp-tabs'], props.customClass)
+		return joinClasses([], props.customClass)
 	})
 
 	/** 标签实际的绑定值：传了 value 用它，否则回退为索引 */
@@ -198,12 +198,18 @@
 				return i
 			}
 		}
-		const index = Math.floor(parseFloat(key))
-		// 负数与 NaN 都按 0 处理
-		if (!(index > 0)) {
-			return 0
+		// 仅在传入数字或纯整数字符串时按索引兜底，避免 parseFloat 把 "2_deleted" 误解析成索引 2
+		if (typeof props.modelValue == 'number' && isFinite(props.modelValue)) {
+			const index = Math.floor(props.modelValue)
+			if (index <= 0) return 0
+			return index >= count ? count - 1 : index
 		}
-		return index >= count ? count - 1 : index
+		if (/^-?\d+$/.test(key)) {
+			const index = parseInt(key, 10)
+			if (index <= 0) return 0
+			return index >= count ? count - 1 : index
+		}
+		return 0
 	})
 
 	/** 尺寸转 px：数字按 px，字符串支持 px / rpx；无法换算的单位返回 0，仅影响布局计算 */
@@ -226,7 +232,7 @@
 			return 0
 		}
 		if (isRpx) {
-			num = num * uni.getSystemInfoSync().windowWidth / 750
+			num = num * uni.getWindowInfo().windowWidth / 750
 		}
 		return num
 	}
@@ -302,7 +308,14 @@
 
 	const rootRef = ref<UniElement | null>(null)
 	const contentRef = ref<UniElement | null>(null)
-	const textRefs = ref<UniTextElement[] | null>(null)
+	/** 按索引稳定维护每个标签文字元素引用，避免 v-for 数组 ref 动态增删乱序 */
+	const textEls : Array<UniTextElement | null> = []
+	function setTextRef(index : number, el : any) {
+		textEls[index] = el as UniTextElement | null
+	}
+	onBeforeUpdate(() => {
+		textEls.length = props.items.length
+	})
 	const viewportWidth = ref<number>(0)
 	/** 滚动内容实测总宽度：徽标等非文字内容也会计入，避免滚动目标被过早收敛 */
 	let contentWidth = 0
@@ -310,6 +323,9 @@
 	let animTask = 0
 	let animRunning = false
 	let hasMeasured = false
+	let unmounted = false
+	let measureSeq = 0
+	let measureRetryTimer = 0
 	/** 指示器当前左偏移与宽度（px） */
 	let indicatorPos = 0
 	let indicatorW = 0
@@ -321,6 +337,13 @@
 
 	/** 当前滚动位置：小程序端无法直接读取 scroll-view.scrollLeft，通过 scroll 事件维护 */
 	let scrollLeftNow = 0
+
+	function clearMeasureRetryTimer() {
+		if (measureRetryTimer != 0) {
+			clearTimeout(measureRetryTimer)
+			measureRetryTimer = 0
+		}
+	}
 
 	function onScroll(e : UniScrollEvent) {
 		scrollLeftNow = e.detail.scrollLeft
@@ -351,23 +374,24 @@
 
 	/** App 端（蒸汽模式）不支持 currentColor：读取选中文字的实际颜色写入下划线背景，只取颜色 */
 	function syncIndicatorColor() {
-		if (props.activeClass == '') {
+		const el = indicatorRef.value
+		if (el == null) {
 			return
 		}
-		const el = indicatorRef.value
-		const refs = textRefs.value
-		if (el == null || refs == null) {
+		if (props.activeClass == '') {
+			// 清空 activeClass 时移除之前写入的内联背景色，恢复默认/深色主题色
+			el.style?.setProperty('background-color', '')
 			return
 		}
 		const index = activeIndex.value
-		if (index < 0 || index >= refs.length) {
+		if (index < 0 || index >= textEls.length) {
 			return
 		}
-		const style = refs[index].style
-		if (style == null) {
+		const targetEl = textEls[index]
+		if (targetEl == null || targetEl.style == null) {
 			return
 		}
-		const color = style.getPropertyValue('color')
+		const color = targetEl.style.getPropertyValue('color')
 		if (color != '') {
 			el.style?.setProperty('background-color', color)
 		}
@@ -472,39 +496,85 @@
 		return target > 0 ? target : 0
 	}
 
-	/** 测量容器与文字实际位置、宽度；统一用异步矩形测量，兼容 App 与小程序 */
-	async function measureLayout(callback : () => void) {
+	/** 测量容器与文字实际位置、宽度；统一用异步矩形测量，带代次与卸载守卫 */
+	async function measureLayout(seq : number, callback : () => void) {
+		if (unmounted || seq != measureSeq) {
+			return
+		}
+		if (props.items.length == 0) {
+			textXs = []
+			textWidths = []
+			contentWidth = 0
+			scrollLeftNow = 0
+			return
+		}
 		let rootLeft = 0
 		const root = rootRef.value
 		if (root != null) {
-			const rootRect = await root.getBoundingClientRectAsync()!
-			viewportWidth.value = rootRect.width
-			rootLeft = rootRect.left
+			const pendingRoot = root.getBoundingClientRectAsync()
+			if (pendingRoot != null) {
+				try {
+					const rootRect = await pendingRoot
+					if (unmounted || seq != measureSeq) return
+					if (rootRect != null) {
+						viewportWidth.value = rootRect.width
+						rootLeft = rootRect.left
+					}
+				} catch (_e) {
+					return
+				}
+			}
 		}
-		const content = contentRef.value
-		if (content != null) {
-			const contentRect = await content.getBoundingClientRectAsync()!
-			contentWidth = contentRect.width
+		if (props.scrollable) {
+			const content = contentRef.value
+			if (content != null) {
+				const pendingContent = content.getBoundingClientRectAsync()
+				if (pendingContent != null) {
+					try {
+						const contentRect = await pendingContent
+						if (unmounted || seq != measureSeq) return
+						if (contentRect != null) {
+							contentWidth = contentRect.width
+						}
+					} catch (_e) {
+						return
+					}
+				}
+			}
+			// 内容变窄（含小于视口宽度）时将滚动位置收敛到 [0, maxScroll]，避免过期偏移把指示器推飞
+			const maxScroll = Math.max(0, contentWidth - viewportWidth.value)
+			if (scrollLeftNow > maxScroll) {
+				setScrollLeft(maxScroll)
+			}
+		} else {
+			// 非滚动模式下强制归零，避免由 scrollable=true 切回 false 时残留旧滚动偏移
+			contentWidth = 0
+			scrollLeftNow = 0
 		}
-		// 标签数量/宽度变化后内容变窄时，scroll-view 会被动收敛滚动位置，
-		// 这里同步收敛记录的滚动值，避免用旧位置换算文字坐标导致下划线错位
-		const maxScroll = contentWidth - viewportWidth.value
-		if (maxScroll >= 0 && scrollLeftNow > maxScroll) {
-			scrollLeftNow = maxScroll
+
+		const count = props.items.length
+		const scrollLeft = scrollLeftNow
+		const pendingRects : Array<Promise<DOMRect | null>> = []
+		for (let i = 0; i < count; i++) {
+			const el = textEls[i]
+			const p = el != null ? el.getBoundingClientRectAsync() : null
+			pendingRects.push(p != null ? p.catch(() => null) : Promise.resolve(null))
 		}
-		let scrollLeft = scrollLeftNow
-		const refs = textRefs.value
+		const rects = await Promise.all(pendingRects)
+		if (unmounted || seq != measureSeq) {
+			return
+		}
 		const xs : number[] = []
 		const widths : number[] = []
-		if (refs != null) {
-			for (let i = 0; i < refs.length; i++) {
-				const rect = await refs[i].getBoundingClientRectAsync()!
+		for (let i = 0; i < rects.length; i++) {
+			const rect = rects[i]
+			if (rect != null) {
 				xs.push(rect.left - rootLeft + scrollLeft)
 				widths.push(rect.width)
 			}
 		}
-		// 测量为空时保留上一次的有效数据，避免下划线回退成整格宽度
-		if (xs.length > 0) {
+		// 测量有效时更新坐标数组
+		if (xs.length == count) {
 			textXs = xs
 			textWidths = widths
 		}
@@ -543,6 +613,9 @@
 		const startTime = Date.now()
 		animRunning = true
 		const step = () => {
+			if (!animRunning || unmounted) {
+				return
+			}
 			const elapsed = Date.now() - startTime
 			const t = elapsed >= duration ? 1 : elapsed / duration
 			// easeOutCubic
@@ -572,32 +645,47 @@
 		requestFrame(step)
 	}
 
-	// 标签数量、宽度、文案或滚动模式变化后重新测量文字宽度并定位
+	// 标签数量、宽度、文案或滚动模式变化后重新测量文字宽度并定位（统一带重试，支持异步加载 items）
 	watch(
 		() => `${props.scrollable}-${props.items.length}-${tabWidthCss.value}-${indicatorWidthFixed.value}-${props.showIndicator}-${props.activeClass}-${titleKey.value}`,
 		() => {
 			hasMeasured = false
 			cancelScrollAnimation()
-			nextTick(() => {
-				measureLayout(() => {
-					animateTo(activeIndex.value, false)
-					hasMeasured = true
-					syncIndicatorColor()
-				})
-			})
+			if (props.items.length == 0) {
+				measureSeq++
+				clearMeasureRetryTimer()
+				textXs = []
+				textWidths = []
+				contentWidth = 0
+				scrollLeftNow = 0
+				return
+			}
+			restartMeasure()
 		}
 	)
 
+	function restartMeasure() {
+		measureSeq++
+		clearMeasureRetryTimer()
+		measureUntilReady(0, measureSeq)
+	}
+
 	/**
-	 * 首屏挂载时布局可能尚未完成，测量为空会导致下划线宽度为 0；
-	 * 未拿到有效尺寸时延迟重试，确保基础等宽模式也能正常显示。
+	 * 首屏挂载或异步加载 items 时布局可能尚未完成，测量为空会导致下划线宽度为 0；
+	 * 未拿到有效尺寸时延迟重试，同时通过 seq 与 unmounted 防止并发竞态和卸载后执行。
 	 */
-	function measureUntilReady(attempt : number) {
-		if (props.items.length == 0) {
+	function measureUntilReady(attempt : number, seq : number) {
+		if (unmounted || seq != measureSeq || props.items.length == 0) {
 			return
 		}
 		nextTick(() => {
-			measureLayout(() => {
+			if (unmounted || seq != measureSeq) {
+				return
+			}
+			measureLayout(seq, () => {
+				if (unmounted || seq != measureSeq) {
+					return
+				}
 				const ready = viewportWidth.value > 0
 					&& textXs.length == props.items.length
 					&& textWidths.length == props.items.length
@@ -607,8 +695,10 @@
 					animateTo(activeIndex.value, false)
 					syncIndicatorColor()
 				} else {
-					setTimeout(() => {
-						measureUntilReady(attempt + 1)
+					clearMeasureRetryTimer()
+					measureRetryTimer = setTimeout(() => {
+						measureRetryTimer = 0
+						measureUntilReady(attempt + 1, seq)
 					}, 50)
 				}
 			})
@@ -616,33 +706,39 @@
 	}
 
 	onMounted(() => {
-		measureUntilReady(0)
+		restartMeasure()
 	})
 
 	// 选中项变化：同步动画推进下划线位置、宽度与滚动位置
 	watch(
 		() => activeIndex.value,
 		(index : number) => {
-			if (!hasMeasured) {
+			if (!hasMeasured || unmounted) {
 				return
 			}
 			animateTo(index, true)
 			// 激活类渲染完成后同步下划线颜色
 			nextTick(() => {
-				syncIndicatorColor()
+				if (!unmounted) {
+					syncIndicatorColor()
+				}
 			})
 		}
 	)
 
 	onUnmounted(() => {
+		unmounted = true
+		measureSeq++
+		clearMeasureRetryTimer()
 		cancelScrollAnimation()
 	})
 
 	function onTabClick(index : number) {
-		if (index == activeIndex.value) {
+		const value = valueAt(index)
+		// 若父级传入了越界值被收敛到当前 index，再次点击该项仍允许回写修正父级 modelValue
+		if (index == activeIndex.value && valueKey(props.modelValue) == valueKey(value)) {
 			return
 		}
-		const value = valueAt(index)
 		emit('update:modelValue', value)
 		emit('change', value, index, props.items[index])
 	}

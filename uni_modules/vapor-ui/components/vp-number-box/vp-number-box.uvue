@@ -4,7 +4,7 @@
 			class="vp-number-box__btn vp-number-box__minus"
 			:class="btnClass"
 		<!-- #ifdef WEB -->
-			@pointerdown="onMinus"
+			@pointerdown.prevent="onMinus"
 		<!-- #endif -->
 		<!-- #ifndef WEB -->
 			@click="onMinus"
@@ -33,7 +33,7 @@
 			class="vp-number-box__btn vp-number-box__plus"
 			:class="btnClass"
 		<!-- #ifdef WEB -->
-			@pointerdown="onPlus"
+			@pointerdown.prevent="onPlus"
 		<!-- #endif -->
 		<!-- #ifndef WEB -->
 			@click="onPlus"
@@ -62,6 +62,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 
 	type NumberBoxSize = 'mini' | 'small' | 'medium' | 'large'
 
@@ -172,6 +173,9 @@
 		externalClasses: ['custom-class', 'custom-btn-class', 'custom-input-class', 'custom-icon-class']
 	})
 
+	/** 所属表单项：放在 vp-form-item 内时自动接上失焦校验 */
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
 	/** 内部输入值：字符串形态，保留用户输入过程中的中间态（空串 / "-" / "1."） */
 	const inputValue = ref<string>('')
 
@@ -180,25 +184,43 @@
 
 	/** 是否设置了上限：max 不传（undefined / null）时为无上限，所有上限判断都要先过这一关 */
 	function hasMax() : boolean {
-		return props.max != null
+		return props.max != null && isFinite(props.max)
 	}
 
-	/** 取步长的十进制位数：step=0.1 → 1，step=0.01 → 2，整数 → 0 */
-	function getStepDecimalPlaces() : number {
-		if (Math.floor(props.step) == props.step) {
+	/** 计算任意有限数值的十进制小数位数，兼容科学计数法（如 1e-7 → 7） */
+	function decimalPlacesOf(num : number) : number {
+		if (!isFinite(num)) {
 			return 0
 		}
-		const stepStr = props.step.toString()
-		const dotIndex = stepStr.indexOf('.')
+		const text = num.toString().toLowerCase()
+		const expIndex = text.indexOf('e')
+		if (expIndex >= 0) {
+			const mantissa = text.substring(0, expIndex)
+			const exponent = parseInt(text.substring(expIndex + 1), 10)
+			const dot = mantissa.indexOf('.')
+			const mantissaDecimals = dot >= 0 ? mantissa.length - dot - 1 : 0
+			const total = mantissaDecimals - exponent
+			return total > 0 ? Math.min(total, 10) : 0
+		}
+		const dotIndex = text.indexOf('.')
 		if (dotIndex == -1) {
 			return 0
 		}
-		return stepStr.substring(dotIndex + 1).length
+		return Math.min(text.length - dotIndex - 1, 10)
 	}
 
-	/** 取步长的缩放倍率：scale = 10^小数位，按钮增减在整数域完成，规避浮点尾差 */
-	function getDecimalScale() : number {
-		return Math.pow(10, getStepDecimalPlaces()) as number
+	/** 取步长的十进制位数：step=0.1 → 1，step=0.01 → 2，1e-7 → 7，整数 → 0 */
+	function getStepDecimalPlaces() : number {
+		return decimalPlacesOf(props.step)
+	}
+
+	/** 取运算缩放倍率：覆盖 current / step / min / max 的最大小数位，在整数域计算避免 IEEE-754 边界误差 */
+	function getOperationScale(current : number) : number {
+		let places = Math.max(getStepDecimalPlaces(), decimalPlacesOf(current), decimalPlacesOf(props.min))
+		if (hasMax()) {
+			places = Math.max(places, decimalPlacesOf(props.max as number))
+		}
+		return Math.pow(10, Math.min(places, 10)) as number
 	}
 
 	/**
@@ -252,43 +274,51 @@
 	})
 
 	function onMinus() : void {
-		if (props.disabled) {
+		if (minusDisabled.value) {
 			return
 		}
-		const scale = getDecimalScale()
-		let current = parseFloat(inputValue.value)
+		const current = parseFloat(inputValue.value)
 		if (isNaN(current)) {
-			current = props.min
-		}
-		const scaled = current * scale - props.step * scale
-		if (scaled < props.min * scale) {
 			return
 		}
-		if (hasMax() && scaled > (props.max as number) * scale) {
-			emitChange(props.max as number)
-			return
-		}
-		emitChange(scaled / scale)
-	}
-
-	function onPlus() : void {
-		if (props.disabled) {
-			return
-		}
-		const scale = getDecimalScale()
-		let current = parseFloat(inputValue.value)
-		if (isNaN(current)) {
-			current = props.min
-		}
-		const scaled = current * scale + props.step * scale
-		if (hasMax() && scaled > (props.max as number) * scale) {
-			return
-		}
-		if (scaled < props.min * scale) {
+		const scale = getOperationScale(current)
+		const stepScaled = Math.round(props.step * scale)
+		const minScaled = Math.round(props.min * scale)
+		const nextScaled = Math.round(current * scale) - stepScaled
+		// 步长超出剩余距离时收敛到 min，避免永远减不到下限
+		if (nextScaled < minScaled) {
 			emitChange(props.min)
 			return
 		}
-		emitChange(scaled / scale)
+		if (hasMax() && nextScaled > Math.round((props.max as number) * scale)) {
+			emitChange(props.max as number)
+			return
+		}
+		emitChange(nextScaled / scale)
+	}
+
+	function onPlus() : void {
+		if (plusDisabled.value) {
+			return
+		}
+		const current = parseFloat(inputValue.value)
+		if (isNaN(current)) {
+			return
+		}
+		const scale = getOperationScale(current)
+		const stepScaled = Math.round(props.step * scale)
+		const minScaled = Math.round(props.min * scale)
+		const nextScaled = Math.round(current * scale) + stepScaled
+		// 步长超出剩余距离时收敛到 max，避免永远加不到上限
+		if (hasMax() && nextScaled > Math.round((props.max as number) * scale)) {
+			emitChange(props.max as number)
+			return
+		}
+		if (nextScaled < minScaled) {
+			emitChange(props.min)
+			return
+		}
+		emitChange(nextScaled / scale)
 	}
 
 	function onInput(event : UniInputEvent) : void {
@@ -323,20 +353,30 @@
 		// 回写值与 emitChange 已写好的格式化显示值一致（幂等），不影响收敛结果。
 		isFocused = false
 		emit('blur', event)
+		const currentBound = props.modelValue != null ? props.modelValue : props.value
 		if (isNaN(value)) {
-			// 空串或非法输入回退到初始值，且不派发变更事件
-			inputValue.value = formatValue(props.modelValue != null ? props.modelValue : props.value)
+			// 空串或非法输入回退到当前绑定值，且不派发变更事件
+			inputValue.value = formatValue(currentBound)
+			if (formField != null) {
+				formField.onFieldBlur()
+			}
 			return
 		}
-		if (hasMax() && value > (props.max as number)) {
-			emitChange(props.max as number)
-			return
+		let target = value
+		if (hasMax() && target > (props.max as number)) {
+			target = props.max as number
+		} else if (target < props.min) {
+			target = props.min
 		}
-		if (value < props.min) {
-			emitChange(props.min)
-			return
+		const normalized = Number(formatValue(target))
+		inputValue.value = formatValue(normalized)
+		if (normalized !== currentBound) {
+			emit('update:modelValue', normalized)
+			emit('change', normalized)
 		}
-		emitChange(value)
+		if (formField != null) {
+			formField.onFieldBlur()
+		}
 	}
 
 	// 父组件更新绑定值时同步显示：onShow / navigateBack 等路径都会触发这里
@@ -352,8 +392,11 @@
 		inputValue.value = formatValue(newValue)
 	})
 
-	/** 输入框类型：显示精度 > 0 时用 digit 允许小数录入，否则用 number（整数键盘） */
+	/** 输入框类型：允许负数时回退 text（iOS/小程序数字键盘无负号键）；否则小数用 digit、整数用 number */
 	const inputType = computed<string>(() => {
+		if (props.min < 0) {
+			return 'text'
+		}
 		return getDisplayPrecision() > 0 ? 'digit' : 'number'
 	})
 

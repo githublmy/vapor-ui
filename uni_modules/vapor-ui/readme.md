@@ -50,12 +50,13 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
-| `request` / `createRequest()` | axios 风格网络请求：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、可中断；实现集中在 `utils/request/` |
+| `request` / `createRequest()` / `download()` / `upload()` | axios 风格网络请求与文件传输：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、Promise 化、进度回调、可中断；实现集中在 `utils/request/` |
 | `toast` | 全局轻提示：`toast.show('已保存')` / `toast.show({ message, type, position, duration, icon, iconSize })`，页面根节点需放置 `<vp-toast />` 作为渲染宿主 |
+| `utils/upload.ts` 辅助函数 | 供 `vp-upload` 与业务层复用的文件项构造、回显归一化、扩展名解析与响应 URL 提取 |
 
 ### 网络请求
 
-请求模块按职责拆分在 `utils/request/`：`types.ts` 类型、`validate.ts` 校验、`error.ts` 错误类型、`interceptors.ts` 拦截器管理器、`utils.ts` 内部工具、`request.ts` 实现、`index.ts` 统一出口。
+请求模块按职责拆分在 `utils/request/`：`types.ts` 类型、`validate.ts` 校验、`error.ts` 错误类型、`abort.ts` 中断令牌、`interceptors.ts` 拦截器管理器、`task.ts` 任务状态与中断结算、`utils.ts` 内部工具、`request.ts` 请求实现、`transfer.ts` 上传下载、`index.ts` 统一出口。
 
 ```ts
 import { request, createRequest, isRequestError, createAbortSource, isAbortError } from '@/uni_modules/vapor-ui/utils'

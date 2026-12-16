@@ -53,6 +53,10 @@
 	color: var(--vp-card-subtitle-color, #{$vp-text-secondary});
 }
 
+.vp-card__subtitle--no-title {
+	margin-top: 0px;
+}
+
 .vp-card__body {
 	flex-direction: column;
 	padding-left: 16px;

@@ -25,10 +25,18 @@ export const VAPOR_RADIO_GROUP_KEY = 'vaporRadioGroup'
 /** 单项与组约定的字段值类型：表单里常见的 string / number / boolean */
 export type FieldValue = string | number | boolean
 
-/** 组内已登记的单项：值 + 该项显式设置的 type（空串表示跟随组） */
+/** 组内已登记的单项：可选实例 uid + 值 + 该项显式设置的 type（空串表示跟随组） */
 type FormGroupEntry = {
+	uid : number | null
 	value : FieldValue
 	explicitType : string
+}
+
+let nextFormGroupEntryUid = 1
+
+/** 为表单组内子项生成唯一实例编号，用于重排/交换 value 时稳定定位登记位 */
+export function createFormGroupEntryUid() : number {
+	return nextFormGroupEntryUid++
 }
 
 /** 组向单项暴露的能力 */
@@ -58,31 +66,13 @@ export type FormGroupContext = {
 	 * @param explicitType 单项显式设置的形态，空串表示跟随组；
 	 * 组内混合形态（部分项改回圆环）时，圆环项会把两侧的按钮隔断成独立的首末段
 	 */
-	track(value : FieldValue, explicitType? : string) : number
-	/**
-	 * 改写已登记单项的值与显式形态，保留原有登记位置。
-	 *
-	 * 单项的 value / type 在运行时变化时调用：不改写的话登记表里仍是旧值，
-	 * 旧值会永远命中 hasValue、新值永远不命中，卸载时按新值 untrack 还会漏掉旧登记项。
-	 *
-	 * 与「先 untrack 再 track」的区别：后者会把该项挪到登记表末尾，
-	 * 破坏登记顺序即模板书写顺序的约定——多选组据此把输出数组排成模板顺序，
-	 * 按钮形态的单选项据此判断紧邻分段的首末位置。
-	 *
-	 * @param value 单项的新值
-	 * @param oldValue 单项的旧值
-	 * @param explicitType 单项显式设置的形态，空串表示跟随组
-	 */
-	retrack(value : FieldValue, oldValue : FieldValue, explicitType? : string) : void
-	/**
-	 * 注销单项：组件卸载时调用。
-	 * 不注销会让登记表随列表增删无限增长，并把末段判断停在已卸载的项上。
-	 */
-	untrack(value : FieldValue) : void
+	track(value : FieldValue, explicitType? : string, uid? : number) : number
+	retrack(value : FieldValue, oldValue : FieldValue, explicitType? : string, uid? : number) : void
+	untrack(value : FieldValue, uid? : number) : void
 	/** 紧邻的前一项是否是按钮分段（相邻判断，不是「前面存在任意分段」） */
-	hasSegmentBefore(value : FieldValue) : boolean
+	hasSegmentBefore(value : FieldValue, uid? : number) : boolean
 	/** 紧邻的后一项是否是按钮分段 */
-	hasSegmentAfter(value : FieldValue) : boolean
+	hasSegmentAfter(value : FieldValue, uid? : number) : boolean
 	/**
 	 * 登记数量变化时的回调：有新单项登记 / 注销时逐个触发，
 	 * 已登记的单项据此重算首末位置。
@@ -174,6 +164,16 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		}
 	}
 
+	/** 按实例 uid 查找登记项，未登记返回 -1 */
+	function indexOfUid(uid : number) : number {
+		for (let i = 0; i < entries.length; i++) {
+			if (entries[i].uid == uid) {
+				return i
+			}
+		}
+		return -1
+	}
+
 	/** 按值与类型查找登记项，未登记返回 -1 */
 	function indexOfValue(value : FieldValue) : number {
 		for (let i = 0; i < entries.length; i++) {
@@ -184,6 +184,14 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		return -1
 	}
 
+	/** 优先按 uid 定位，未传 uid 时退回按值定位（向后兼容旧调用） */
+	function findEntryIndex(value : FieldValue, uid? : number) : number {
+		if (uid != null) {
+			return indexOfUid(uid)
+		}
+		return indexOfValue(value)
+	}
+
 	/** 该项在当前组配置下是否按按钮分段渲染（显式 type 优先，空串跟随组） */
 	function isSegmentEntry(entry : FormGroupEntry) : boolean {
 		const type = entry.explicitType != '' ? entry.explicitType : groupType()
@@ -191,8 +199,8 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 	}
 
 	/** 前后紧邻项是否是按钮分段 */
-	function neighborIsSegment(value : FieldValue, offset : number) : boolean {
-		const index = indexOfValue(value)
+	function neighborIsSegment(value : FieldValue, offset : number, uid? : number) : boolean {
+		const index = findEntryIndex(value, uid)
 		if (index == -1) {
 			return false
 		}
@@ -219,50 +227,50 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		direction() : string {
 			return groupDirection()
 		},
-		track(value : FieldValue, explicitType : string = '') : number {
-			const index = indexOfValue(value)
+		track(value : FieldValue, explicitType : string = '', uid? : number) : number {
+			const index = findEntryIndex(value, uid)
 			if (index != -1) {
-				// 重复登记（重新挂载等场景）：更新显式 type，保持原位置
+				// 重复登记（重新挂载等场景）：更新值与显式 type，保持原位置
+				entries[index].value = value
 				entries[index].explicitType = explicitType
 				notifyCount()
 				return index
 			}
-			entries.push({ value : value, explicitType : explicitType })
+			entries.push({ uid : uid != null ? uid : null, value : value, explicitType : explicitType })
 			notifyCount()
 			return entries.length - 1
 		},
-		untrack(value : FieldValue) : void {
-			const index = indexOfValue(value)
+		untrack(value : FieldValue, uid? : number) : void {
+			const index = findEntryIndex(value, uid)
 			if (index == -1) {
 				return
 			}
 			entries.splice(index, 1)
 			notifyCount()
 		},
-		retrack(value : FieldValue, oldValue : FieldValue, explicitType : string = '') : void {
-			const oldIndex = indexOfValue(oldValue)
+		retrack(value : FieldValue, oldValue : FieldValue, explicitType : string = '', uid? : number) : void {
+			const oldIndex = uid != null ? indexOfUid(uid) : indexOfValue(oldValue)
 			if (oldIndex == -1) {
-				// 旧值不在登记表里（首次登记失败等异常场景）：退化成新增
-				const newIndex = indexOfValue(value)
+				// 旧项不在登记表里（首次登记失败等异常场景）：退化成新增
+				const newIndex = uid != null ? -1 : indexOfValue(value)
 				if (newIndex != -1) {
 					entries[newIndex].explicitType = explicitType
 				} else {
-					entries.push({ value : value, explicitType : explicitType })
+					entries.push({ uid : uid != null ? uid : null, value : value, explicitType : explicitType })
 				}
 				notifyCount()
 				return
 			}
-			// 原地改写，保留登记位置：登记顺序即模板书写顺序，不能因为值变化就挪到末尾。
-			// 登记表与单项保持一一对应，untrack 才能按值准确注销对应项。
+			// 原地改写，保留登记位置：使用 uid 时即使列表项动态互换 value 也不会串台
 			entries[oldIndex].value = value
 			entries[oldIndex].explicitType = explicitType
 			notifyCount()
 		},
-		hasSegmentBefore(value : FieldValue) : boolean {
-			return neighborIsSegment(value, -1)
+		hasSegmentBefore(value : FieldValue, uid? : number) : boolean {
+			return neighborIsSegment(value, -1, uid)
 		},
-		hasSegmentAfter(value : FieldValue) : boolean {
-			return neighborIsSegment(value, 1)
+		hasSegmentAfter(value : FieldValue, uid? : number) : boolean {
+			return neighborIsSegment(value, 1, uid)
 		},
 		onCountChanged(callback : () => void) : () => void {
 			countListeners.push(callback)

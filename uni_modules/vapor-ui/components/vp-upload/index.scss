@@ -249,6 +249,26 @@
 	background-color: var(--vp-upload-progress, #{$vp-color-primary});
 }
 
+.vp-upload__row-retry {
+	flex-shrink: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 2px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	padding-right: 8px;
+	margin-right: 8px;
+	border-radius: 4px;
+	background-color: var(--vp-upload-retry-bg, #{$vp-color-primary-light});
+}
+
+.vp-upload__row-retry-text {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-upload-retry-text, #{$vp-color-primary-text});
+}
+
 .vp-upload__remove {
 	flex-shrink: 0;
 	flex-direction: row;
@@ -348,5 +368,13 @@
 	.vp-upload__progress-fill,
 	.vp-upload__row-fill {
 		background-color: var(--vp-upload-progress-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-upload__row-retry {
+		background-color: var(--vp-upload-retry-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-upload__row-retry-text {
+		color: var(--vp-upload-retry-text-dark, #{$vp-color-primary-dark});
 	}
 }

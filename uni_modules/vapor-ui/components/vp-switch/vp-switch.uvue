@@ -198,6 +198,13 @@
 	/** 正在等待 beforeChange 结果：期间到达的点击一律丢弃，避免并发弹出多个确认框 */
 	const changing = ref<boolean>(false)
 
+	/** 组件是否已卸载：异步 beforeChange 回来后不再提交变更 */
+	let unmounted = false
+
+	onUnmounted(() => {
+		unmounted = true
+	})
+
 	const rootClass = computed<string>(() => {
 		return joinClasses(['vp-switch--' + props.size], props.customClass)
 	})
@@ -316,14 +323,13 @@
 		let allowed : boolean = true
 		try {
 			const result : any = await hook(next)
-			// 只有显式返回 false 才拦截：undefined / null / true 都放行，
-			// 这样「只上报不拦截」的钩子不必写 return true
-			allowed = result != false
+			// 只有严格返回 false 才拦截：0 / '' / [] / undefined / null / true 都放行
+			allowed = result !== false
 		} catch (error) {
 			allowed = false
 		}
 		changing.value = false
-		if (!allowed) {
+		if (!allowed || unmounted || props.disabled) {
 			return
 		}
 		// 等待期间绑定值可能已被父级改动：已经是目标值就不再重复派发，

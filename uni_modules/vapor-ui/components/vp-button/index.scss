@@ -78,6 +78,10 @@ $vp-button-sizes: (
 	margin-right: 6px;
 }
 
+.vp-button__icon-wrap--only {
+	margin-right: 0px;
+}
+
 /*
  * 图标与文字的光学对齐：
  * App 端图标字形比文字低约 1px —— 图标字体 ascent 0.875em / descent 0.125em，
@@ -108,6 +112,10 @@ $vp-button-sizes: (
 	flex-direction: row;
 	align-items: center;
 	margin-right: 6px;
+}
+
+.vp-button__loading-wrap--only {
+	margin-right: 0px;
 }
 
 /* loading 组件仅支持 width / height / border-color / color，
@@ -146,6 +154,7 @@ $vp-button-sizes: (
 
 	.vp-button__text--#{$size} {
 		font-size: $font-size;
+		line-height: $line-height;
 	}
 
 	.vp-button__label--#{$size} {

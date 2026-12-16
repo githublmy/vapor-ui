@@ -28,6 +28,7 @@
 	flex: 1;
 	height: 34px;
 	font-size: map-get($vp-size-font, small);
+	color: var(--vp-tree-search-input-color, #{$vp-text-primary});
 	padding-left: 8px;
 	padding-right: 8px;
 	border-radius: 6px;
@@ -223,7 +224,12 @@
 	}
 
 	.vp-tree__search-input {
+		color: var(--vp-tree-search-input-color-dark, #{$vp-text-primary-dark});
 		background-color: var(--vp-tree-search-input-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-tree__search-clear {
+		color: var(--vp-tree-primary-text-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-tree__row {

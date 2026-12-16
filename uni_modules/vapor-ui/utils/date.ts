@@ -23,8 +23,8 @@ export type DateUnit = 'day' | 'month' | 'year'
 /** add / subtract 支持的时间单位 */
 export type DateAddUnit = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
 
-/** 日期字符串解析：支持 `YYYY-MM-DD` / `YYYY/MM/DD`，可带时间与毫秒 */
-const DATE_TEXT_PATTERN = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?)?$/
+/** 日期字符串解析：支持 `YYYY-MM-DD` / `YYYY/MM/DD`，可带时间与任意位数小数秒 */
+const DATE_TEXT_PATTERN = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?$/
 
 /**
  * 秒级时间戳阈值：正数小于该值视为秒级时间戳（10 位秒级时间戳最大约 9999999999）。
@@ -83,8 +83,8 @@ function parseDate(input : DateInput) : Date | null {
 		if (!isFinite(input)) {
 			return null
 		}
-		// 正数且小于阈值时按秒级时间戳处理，其余（含负数）按毫秒处理
-		const timestamp = input > 0 && input < SECOND_TIMESTAMP_LIMIT ? input * 1000 : input
+		// 绝对值小于阈值的非零时间戳按秒级处理（正负对称），0 及 11 位以上按毫秒处理
+		const timestamp = input != 0 && Math.abs(input) < SECOND_TIMESTAMP_LIMIT ? input * 1000 : input
 		const date = new Date(timestamp)
 		return isNaN(date.getTime()) ? null : date
 	}
@@ -93,10 +93,10 @@ function parseDate(input : DateInput) : Date | null {
 		if (text == '') {
 			return null
 		}
-		// 纯数字字符串按时间戳处理；过短的串（如 "2026"）不是合法时间戳，直接视为非法，
-		// 避免被误解析成 1970 年
-		if (/^-?\d+$/.test(text)) {
-			if (text.replace('-', '').length < 10) {
+		// 纯数字字符串（含小数秒级时间戳）按时间戳处理；有效整数位不足 10 位（如 "2026"、"0000000001"）直接视为非法
+		if (/^-?\d+(?:\.\d+)?$/.test(text)) {
+			const intPart = text.replace('-', '').split('.')[0].replace(/^0+/, '')
+			if (intPart.length < 10) {
 				return null
 			}
 			return parseDate(parseFloat(text))
@@ -109,12 +109,13 @@ function parseDate(input : DateInput) : Date | null {
 			const hour = match[4] != null ? parseInt(match[4]) : 0
 			const minute = match[5] != null ? parseInt(match[5]) : 0
 			const second = match[6] != null ? parseInt(match[6]) : 0
-			// 毫秒不足 3 位时右侧补零：`1` 表示 100ms，`12` 表示 120ms
+			// 小数秒截断/补零到 3 位毫秒：`1` → 100ms，`123456` → 123ms
 			const millisecond = match[7] != null ? parseInt((match[7] + '00').slice(0, 3)) : 0
 			return buildDate(year, month, day, hour, minute, second, millisecond)
 		}
-		// 其他格式（如 ISO 8601）交给运行时解析，失败时返回 null
-		const date = new Date(text)
+		// 其他格式（如 ISO 8601 或空格分隔带时区串）：将日期与时间间的空格规范为 T，兼容 iOS/Safari
+		const normalized = /^\d{4}-\d{1,2}-\d{1,2} \d{1,2}:\d{1,2}/.test(text) ? text.replace(' ', 'T') : text
+		const date = new Date(normalized)
 		return isNaN(date.getTime()) ? null : date
 	}
 	return null
@@ -219,7 +220,12 @@ export class DateTime {
 		if (date == null || pattern == null || pattern == '') {
 			return ''
 		}
-		return pattern.replace(/SSS|YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s/g, (token : string) : string => tokenValue(token, date))
+		return pattern.replace(/\[([^\]]+)\]|SSS|YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s/g, (token : string, escaped? : string) : string => {
+			if (escaped !== undefined) {
+				return escaped
+			}
+			return tokenValue(token, date)
+		})
 	}
 
 	/**

@@ -1,10 +1,19 @@
 <template>
-	<text class="vp-tag" :class="rootClass">
-		<text class="vp-tag__inner" :class="innerClass" v-if="hasDefaultSlot">
+	<!-- #ifdef MP -->
+	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，改用 view 承载 -->
+	<view class="vp-tag" :class="rootClass">
+		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
+		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
+	</view>
+	<!-- #endif -->
+	<!-- #ifndef MP -->
+	<text v-if="!hasDefaultSlot" class="vp-tag" :class="rootClass">{{ props.text }}</text>
+	<text v-else class="vp-tag" :class="rootClass">
+		<text class="vp-tag__inner" :class="innerClass">
 			<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
 		</text>
-		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
 	</text>
+	<!-- #endif -->
 </template>
 
 <script setup lang="ts">
@@ -124,7 +133,7 @@
 	})
 
 	// 内部 text 不继承父级样式，需独立携带尺寸与配色类；
-	// customClass 同时挂到内部文本，便于外部样式定制可见文字的外观
+	// customClass 只挂在外层根节点，避免 padding / border / margin 在 Web 和小程序端双重叠加
 	const innerClass = computed<string>(() => {
 		const classes: string[] = [
 			`vp-tag__inner--${props.type}`,
@@ -133,7 +142,7 @@
 		if (!props.plain) {
 			classes.push('vp-tag__inner--filled')
 		}
-		return joinClasses(classes, props.customClass)
+		return classes.join(' ')
 	})
 </script>
 

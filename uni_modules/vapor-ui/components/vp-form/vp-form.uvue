@@ -267,14 +267,22 @@
 		return getFormPath(currentModel.value, prop)
 	}
 
+	/** 记录最近一次内部派发的 model 引用，跳过自回流导致的重复序号递增 */
+	let lastEmittedModel : FormModel | null = null
+
 	/** 写入字段值并派发 v-model 更新 */
 	function setFieldValue(prop : FormPath, value : any) : void {
+		const prev = getFieldValue(prop)
+		if (prev === value || (typeof prev == 'number' && typeof value == 'number' && isNaN(prev) && isNaN(value))) {
+			return
+		}
 		notifyModelChange()
 		const source = currentModel.value
 		const next = updateFormPath(source ?? {}, prop, value)
 		if (source != null) {
 			setFormPath(source, prop, value)
 		}
+		lastEmittedModel = next
 		if (props.modelValue == null) {
 			fallbackModel.value = next
 		}
@@ -352,9 +360,12 @@
 	/** 当前表单的错误展示方式 */
 	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => normalizeErrorTypes(props.errorType))
 
-	/** 弹出第一条错误；只有 toast 方式时弹，已经弹过的不再重复 */
-	function showValidationPopup(message : string) : void {
-		if (message == '' || lastPopupMessage.value != '' || errorTypes.value.indexOf('toast') == -1) {
+	/** 弹出错误提示；单字段校验允许覆盖弹出，整表校验批次内只弹第一条 */
+	function showValidationPopup(message : string, allowOverride : boolean = false) : void {
+		if (message == '' || errorTypes.value.indexOf('toast') == -1) {
+			return
+		}
+		if (!allowOverride && lastPopupMessage.value != '') {
 			return
 		}
 		lastPopupMessage.value = message
@@ -375,11 +386,14 @@
 			}
 			return
 		}
-		showValidationPopup(issue.errorMessage)
+		showValidationPopup(issue.errorMessage, emitEvent)
 	}
 
 	/** 注册表单项 */
 	function registerField(field : FormFieldContext) : void {
+		if (field.key == '') {
+			return
+		}
 		validationSequence += 1
 		let existingIndex = -1
 		for (let index = 0; index < fields.value.length; index++) {
@@ -403,6 +417,9 @@
 
 	/** 注销表单项 */
 	function unregisterField(field : FormFieldContext) : void {
+		if (field.key == '') {
+			return
+		}
 		validationSequence += 1
 		const nextFields : FormFieldContext[] = []
 		for (const item of fields.value) {
@@ -411,16 +428,6 @@
 			}
 		}
 		fields.value = nextFields
-		let stillUsed = false
-		for (const item of fields.value) {
-			if (item.key == field.key) {
-				stillUsed = true
-				break
-			}
-		}
-		if (!stillUsed) {
-			deleteFormPath(initialModel.value, field.prop)
-		}
 	}
 
 	/** 取当前表单模型 */
@@ -428,7 +435,7 @@
 		return currentModel.value
 	}
 
-	/** 把 keepItem 参数归一化为路径数组 */
+	/** 把 keepItem / names 参数归一化为路径数组；兼容单条路径数组（如 ['users', 0, 'name']） */
 	function resolveNameList(value : any) : FormPath[] {
 		const list : FormPath[] = []
 		if (value == null || value == '') {
@@ -439,8 +446,24 @@
 			return list
 		}
 		if (Array.isArray(value)) {
+			// 若数组包含数字下标（且无嵌套数组），按单条嵌套字段路径处理，如 ['users', 0, 'name']
+			let hasNumber = false
+			let hasNestedArray = false
 			for (const item of value) {
-				list.push(item)
+				if (typeof item == 'number') {
+					hasNumber = true
+				} else if (Array.isArray(item)) {
+					hasNestedArray = true
+				}
+			}
+			if (hasNumber && !hasNestedArray) {
+				list.push(value)
+				return list
+			}
+			for (const item of value) {
+				if (item != null && item !== '') {
+					list.push(item)
+				}
 			}
 		}
 		return list
@@ -610,6 +633,7 @@
 	 */
 	function clearValidate(names? : any) : void {
 		validationSequence += 1
+		lastPopupMessage.value = ''
 		const requested = resolveNameList(names)
 		for (const field of fields.value) {
 			if (requested.length == 0) {
@@ -639,6 +663,7 @@
 				}
 			}
 		}
+		lastEmittedModel = next
 		if (props.modelValue == null) {
 			fallbackModel.value = next
 		}
@@ -650,6 +675,7 @@
 	 * @param names 字段路径或字段路径数组
 	 */
 	function resetFields(names? : any) : void {
+		lastPopupMessage.value = ''
 		const requested = resolveNameList(names)
 		const selected : FormFieldContext[] = []
 		for (const field of fields.value) {
@@ -667,6 +693,8 @@
 		const next = cloneFormModel(currentModel.value ?? {}) as FormModel
 		const changedProps : FormPath[] = []
 		for (const field of selected) {
+			// 重置写回模型前跳过 bind 监听，防止重置瞬间误触发校验弹窗与 validate 错误事件
+			field.skipNextChange()
 			const initialValue = getFormPath(initialModel.value, field.prop)
 			if (initialValue === undefined) {
 				deleteFormPath(next, field.prop)
@@ -780,10 +808,13 @@
 
 	provide(VAPOR_FORM_CONTEXT_KEY, formContext)
 
-	// 替换整个模型时递增校验序号，旧校验结果会被丢弃
-	watch(() => currentModel.value, () => {
+	// 外部替换整个模型时同步递增校验序号，避免微任务延迟把紧随其后的 validate() 误判为 stale
+	watch(() => currentModel.value, (val) => {
+		if (val === lastEmittedModel) {
+			return
+		}
 		notifyModelChange()
-	})
+	}, { flush: 'sync' })
 
 	// 规则变化后清空对应字段的错误：仅清真正变化或已移除规则的字段，
 	// 避免 computed/动态规则每次产生新对象时误清整表单的校验提示

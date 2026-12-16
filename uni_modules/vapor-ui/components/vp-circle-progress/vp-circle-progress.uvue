@@ -127,12 +127,13 @@
 	})
 
 	watch(percentageValue, (value : number, oldValue : number) : void => {
-		smooth.value = Math.abs(value - oldValue) <= 10
+		const crossesHalf = (oldValue < 50 && value > 50) || (oldValue > 50 && value < 50)
+		smooth.value = !crossesHalf && Math.abs(value - oldValue) <= 10
 	})
 
-	/** 有默认插槽时即使关闭 showText 也展示中心内容 */
+	/** 按 showText 契约控制中心内容显隐（默认 true，有插槽且未关闭时显示插槽） */
 	const showContent = computed<boolean>(() => {
-		return props.showText || slots['default'] != null
+		return props.showText
 	})
 
 	/**

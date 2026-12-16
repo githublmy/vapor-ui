@@ -76,6 +76,15 @@ $vp-read-more-toggle-half-leading: 3.5px;
 	text-overflow: ellipsis;
 }
 
+/* #ifdef WEB || MP */
+.vp-read-more__text--clamp {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* #endif */
+
 /* 水平对齐：align 属性映射到 text-align。
    justify 只拉伸中间各行，最后一行（折叠时即截断行）保持自然宽度；
    Android 端 justify 对连续中文不生效（官方已知差异），需要各端一致时改用 left。 */
@@ -150,6 +159,8 @@ $vp-read-more-toggle-half-leading: 3.5px;
 }
 
 .vp-read-more__toggle-icon {
+	flex-direction: row;
+	align-items: center;
 	margin-left: 2px;
 }
 

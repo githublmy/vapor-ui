@@ -11,6 +11,7 @@
 	left: 0;
 	right: 0;
 	z-index: 9999;
+	pointer-events: none;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -43,6 +44,9 @@
 	padding-bottom: 10px;
 	border-radius: 6px;
 	background-color: var(--vp-toast-bg, rgba(0, 0, 0, 0.76));
+	/* type="none" 搭配自定义 icon 时，图标与文字保持同色，避免深色模式下 on-bg 黑底黑图标 */
+	--vp-icon-default-color: var(--vp-toast-text-color, #ffffff);
+	--vp-icon-default-color-dark: var(--vp-toast-text-color-dark, #{$vp-text-primary-dark});
 }
 
 .vp-toast__icon {

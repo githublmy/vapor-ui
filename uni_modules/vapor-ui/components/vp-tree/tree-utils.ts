@@ -52,12 +52,18 @@ export type TreeMatch = {
  *
  * 只递归一次，后续的索引、拍平、勾选推导都复用同一份结构。
  */
-export function toItems(nodes : any[], getChildren : (node : any) => any[]) : TreeItem[] {
+export function toItems(nodes : any[], getChildren : (node : any) => any[], ancestors : Set<any> = new Set<any>()) : TreeItem[] {
 	const items : TreeItem[] = []
 	for (const node of nodes) {
+		if (node == null || ancestors.has(node)) {
+			continue
+		}
+		ancestors.add(node)
+		const children = toItems(getChildren(node), getChildren, ancestors)
+		ancestors.delete(node)
 		items.push({
 			node : node,
-			children : toItems(getChildren(node), getChildren)
+			children : children
 		})
 	}
 	return items
@@ -67,13 +73,19 @@ function collectParentKeysInto(
 	nodes : any[],
 	getNodeKey : (node : any) => string,
 	getChildren : (node : any) => any[],
-	keys : string[]
+	keys : string[],
+	ancestors : Set<any>
 ) : void {
 	for (const node of nodes) {
+		if (node == null || ancestors.has(node)) {
+			continue
+		}
 		const children = getChildren(node)
 		if (children.length > 0) {
 			keys.push(getNodeKey(node))
-			collectParentKeysInto(children, getNodeKey, getChildren, keys)
+			ancestors.add(node)
+			collectParentKeysInto(children, getNodeKey, getChildren, keys, ancestors)
+			ancestors.delete(node)
 		}
 	}
 }
@@ -85,7 +97,7 @@ export function collectParentKeys(
 	getChildren : (node : any) => any[]
 ) : string[] {
 	const keys : string[] = []
-	collectParentKeysInto(nodes, getNodeKey, getChildren, keys)
+	collectParentKeysInto(nodes, getNodeKey, getChildren, keys, new Set<any>())
 	return keys
 }
 
@@ -101,9 +113,13 @@ export function collectExpandKeysByLevel(
 	getChildren : (node : any) => any[],
 	maxLevel : number,
 	currentLevel : number,
-	keys : string[]
+	keys : string[],
+	ancestors : Set<any> = new Set<any>()
 ) : void {
 	for (const node of nodes) {
+		if (node == null || ancestors.has(node)) {
+			continue
+		}
 		const children = getChildren(node)
 		if (children.length === 0) {
 			continue
@@ -111,7 +127,9 @@ export function collectExpandKeysByLevel(
 		// maxLevel <= 0 时不限制层级，展开全部
 		if (maxLevel <= 0 || currentLevel <= maxLevel) {
 			keys.push(getNodeKey(node))
-			collectExpandKeysByLevel(children, getNodeKey, getChildren, maxLevel, currentLevel + 1, keys)
+			ancestors.add(node)
+			collectExpandKeysByLevel(children, getNodeKey, getChildren, maxLevel, currentLevel + 1, keys, ancestors)
+			ancestors.delete(node)
 		}
 	}
 }
@@ -124,7 +142,7 @@ export function computeDefaultExpandKeys(
 	maxLevel : number
 ) : string[] {
 	const keys : string[] = []
-	collectExpandKeysByLevel(nodes, getNodeKey, getChildren, maxLevel, 1, keys)
+	collectExpandKeysByLevel(nodes, getNodeKey, getChildren, maxLevel, 1, keys, new Set<any>())
 	return keys
 }
 
@@ -138,16 +156,19 @@ export function collectSelfAndDescendantKeys(
 	getNodeKey : (node : any) => string,
 	getChildren : (node : any) => any[],
 	isDisabled : (node : any) => boolean,
-	keys : string[]
+	keys : string[],
+	ancestors : Set<any> = new Set<any>()
 ) : void {
-	if (isDisabled(node)) {
+	if (node == null || isDisabled(node) || ancestors.has(node)) {
 		return
 	}
 	keys.push(getNodeKey(node))
+	ancestors.add(node)
 	const children = getChildren(node)
 	for (const child of children) {
-		collectSelfAndDescendantKeys(child, getNodeKey, getChildren, isDisabled, keys)
+		collectSelfAndDescendantKeys(child, getNodeKey, getChildren, isDisabled, keys, ancestors)
 	}
+	ancestors.delete(node)
 }
 
 /**
@@ -179,6 +200,15 @@ export function buildCheckStateMap(
 				continue
 			}
 			build(item.children)
+			if (disabled) {
+				// 禁用父节点不参与勾选推导，避免被子节点带成已选或半选
+				map.set(key, {
+					checked : false,
+					indeterminate : false
+				})
+				continue
+			}
+			let enabledCount = 0
 			let allChecked = true
 			let anyChecked = false
 			for (const child of item.children) {
@@ -186,6 +216,7 @@ export function buildCheckStateMap(
 				if (isDisabled(child.node)) {
 					continue
 				}
+				enabledCount++
 				const state = map.get(getNodeKey(child.node))
 				if (state == null || !state.checked) {
 					allChecked = false
@@ -193,6 +224,14 @@ export function buildCheckStateMap(
 				if (state != null && (state.checked || state.indeterminate)) {
 					anyChecked = true
 				}
+			}
+			if (enabledCount === 0) {
+				// 所有子节点均禁用时，禁止空循环默认 allChecked = true，退回节点自身勾选状态
+				map.set(key, {
+					checked : checked.has(key),
+					indeterminate : false
+				})
+				continue
 			}
 			map.set(key, {
 				checked : allChecked,

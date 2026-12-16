@@ -56,6 +56,14 @@ export const toastType = ref<ToastType>('none')
 export const toastPosition = ref<ToastPosition>('center')
 export const toastIcon = ref<string>('')
 export const toastIconSize = ref<number | string>(TOAST_DEFAULT_ICON_SIZE)
+/** 当前活跃（可见）的 vp-toast 宿主编号：避免路由栈中隐藏页冗余渲染 */
+export const activeToastHostId = ref<number>(0)
+
+let nextToastHostId = 1
+const activeHostStack : number[] = []
+/** 当前正在展示的提示是否属于常驻（duration <= 0）及归属宿主 */
+let currentPersistent = false
+let currentOwnerHostId = 0
 
 let hideTimer : ReturnType<typeof setTimeout> | null = null
 let leaveTimer : ReturnType<typeof setTimeout> | null = null
@@ -71,6 +79,44 @@ function clearTimers() : void {
 	}
 }
 
+/** 立即清空提示与定时器（页面隐藏/卸载常驻提示清理用） */
+export function resetToastImmediate() : void {
+	clearTimers()
+	currentPersistent = false
+	currentOwnerHostId = 0
+	toastLeaving.value = false
+	toastVisible.value = false
+}
+
+/** 注册并激活一个页面级 vp-toast 宿主，返回其唯一 id */
+export function registerToastHost() : number {
+	const id = nextToastHostId++
+	activateToastHost(id)
+	return id
+}
+
+/** 页面可见时将该页宿主置顶为当前活跃渲染宿主 */
+export function activateToastHost(id : number) : void {
+	const index = activeHostStack.indexOf(id)
+	if (index >= 0) {
+		activeHostStack.splice(index, 1)
+	}
+	activeHostStack.push(id)
+	activeToastHostId.value = id
+}
+
+/** 页面隐藏或卸载时停用宿主：若当前显示的是该页发起的常驻提示或已无存活宿主，则立刻清理 */
+export function deactivateToastHost(id : number) : void {
+	const index = activeHostStack.indexOf(id)
+	if (index >= 0) {
+		activeHostStack.splice(index, 1)
+	}
+	activeToastHostId.value = activeHostStack.length > 0 ? activeHostStack[activeHostStack.length - 1] : 0
+	if (toastVisible.value && ((currentPersistent && currentOwnerHostId == id) || activeHostStack.length == 0)) {
+		resetToastImmediate()
+	}
+}
+
 /** 显示提示：重复调用会立即覆盖上一条并重新计时 */
 export function showToast(options : ToastOptions | string) : void {
 	const opts : ToastOptions = typeof options == 'string' ? { message: options } : options
@@ -83,7 +129,10 @@ export function showToast(options : ToastOptions | string) : void {
 	toastLeaving.value = false
 	toastVisible.value = true
 
-	const duration = opts.duration ?? TOAST_DEFAULT_DURATION
+	const rawDuration = opts.duration ?? TOAST_DEFAULT_DURATION
+	const duration = typeof rawDuration == 'number' && isFinite(rawDuration) ? rawDuration : TOAST_DEFAULT_DURATION
+	currentPersistent = duration <= 0
+	currentOwnerHostId = activeToastHostId.value
 	if (duration > 0) {
 		hideTimer = setTimeout(() => {
 			hideTimer = null
@@ -92,12 +141,13 @@ export function showToast(options : ToastOptions | string) : void {
 	}
 }
 
-/** 关闭提示（带淡出动画）；未显示时调用无副作用 */
+/** 关闭提示（带淡出动画）；未显示或已处于淡出阶段时调用无副作用 */
 export function hideToast() : void {
-	if (!toastVisible.value) {
+	if (!toastVisible.value || toastLeaving.value) {
 		return
 	}
 	clearTimers()
+	currentPersistent = false
 	toastLeaving.value = true
 	leaveTimer = setTimeout(() => {
 		leaveTimer = null

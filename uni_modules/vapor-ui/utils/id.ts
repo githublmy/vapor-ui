@@ -12,13 +12,13 @@
 /** ID 字母大小写：lower 全小写，upper 全大写 */
 export type IdCase = 'lower' | 'upper'
 
-/** 自增序号，配合随机串保证同一毫秒内的唯一性 */
-let idCounter = 0
-
 /** 计数器固定宽度（base36 4 位，约 168 万个取值） */
 const COUNTER_WIDTH = 4
 const MAX_COUNTER = 1679616
 const MAX_LENGTH = 128
+
+/** 自增序号，随机初值避免重启后短 ID 冷启动撞车，配合随机串保证同毫秒唯一 */
+let idCounter = Math.floor(Math.random() * MAX_COUNTER)
 
 /** 生成指定长度的 base36 随机串 */
 function randomChunk(length : number) : string {
@@ -48,7 +48,8 @@ function padStart(text : string, width : number) : string {
  * @returns 例如 `3f9k2j1a8c3d9e2b`
  */
 export function createId(prefix : string = '', length : number = 16, idCase : IdCase = 'lower') : string {
-	const size = isFinite(length) ? Math.min(MAX_LENGTH, Math.max(1, Math.floor(length))) : 16
+	const safePrefix = prefix != null ? String(prefix) : ''
+	const size = typeof length == 'number' && isFinite(length) ? Math.min(MAX_LENGTH, Math.max(1, Math.floor(length))) : 16
 	idCounter = (idCounter + 1) % MAX_COUNTER
 	const counter = padStart(idCounter.toString(36), COUNTER_WIDTH)
 
@@ -61,5 +62,5 @@ export function createId(prefix : string = '', length : number = 16, idCase : Id
 		body = randomChunk(size - COUNTER_WIDTH) + counter
 	}
 
-	return prefix + (idCase == 'upper' ? body.toUpperCase() : body)
+	return safePrefix + (idCase == 'upper' ? body.toUpperCase() : body)
 }

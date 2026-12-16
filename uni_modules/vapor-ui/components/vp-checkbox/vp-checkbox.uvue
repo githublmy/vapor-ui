@@ -27,7 +27,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { FieldValue, FormGroupContext, VAPOR_CHECKBOX_GROUP_KEY } from '../../utils/form-field'
+	import { FieldValue, FormGroupContext, VAPOR_CHECKBOX_GROUP_KEY, createFormGroupEntryUid } from '../../utils/form-field'
 	import { joinClasses } from '../../utils/style'
 
 	type CheckboxSize = 'mini' | 'small' | 'medium' | 'large'
@@ -124,6 +124,7 @@
 
 	/** 找到所属组；不在组内时为 null，组件退化为独立的受控组件 */
 	const group = inject<FormGroupContext | null>(VAPOR_CHECKBOX_GROUP_KEY, null)
+	const entryUid = createFormGroupEntryUid()
 
 	/**
 	 * 登记自身到组，组据此把已选值数组排成模板书写顺序输出。
@@ -136,17 +137,12 @@
 		if (value == null) {
 			console.warn('vp-checkbox：在 vp-checkbox-group 内使用时应提供 value，当前项不参与组取值')
 		} else {
-			group.track(value)
+			group.track(value, '', entryUid)
 		}
 	}
 
 	/**
 	 * 值变化时改写登记项
-	 *
-	 * 不改写的话登记表里仍是旧值：旧值会永远命中 hasValue、新值永远不命中，
-	 * 卸载时按新值 untrack 还会漏掉旧登记项，登记表随列表增删无限增长。
-	 * 用 retrack 而不是「先 untrack 再 track」：后者把该项挪到登记表末尾，
-	 * 破坏「登记顺序即模板书写顺序」的约定（组据此把输出数组排成模板顺序）。
 	 */
 	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
 		if (group == null) {
@@ -157,15 +153,15 @@
 		// 缺省值不登记：由 null 变为有值才开始登记，由有值变为 null 则注销
 		if (prev == null) {
 			if (next != null) {
-				group.track(next)
+				group.track(next, '', entryUid)
 			}
 			return
 		}
 		if (next == null) {
-			group.untrack(prev)
+			group.untrack(prev, entryUid)
 			return
 		}
-		group.retrack(next, prev)
+		group.retrack(next, prev, '', entryUid)
 	})
 
 	const hasDefaultSlot = computed<boolean>(() => {
@@ -284,6 +280,7 @@
 				return
 			}
 			group.toggle(value)
+			emit('change', value)
 			emit('click', value)
 			return
 		}
@@ -297,7 +294,7 @@
 		// 注销登记：不注销会让组的登记表随列表增删无限增长
 		const value = props.value
 		if (group != null && value != null) {
-			group.untrack(value)
+			group.untrack(value, entryUid)
 		}
 	})
 </script>

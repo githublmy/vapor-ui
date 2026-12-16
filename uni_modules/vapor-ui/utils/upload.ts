@@ -208,30 +208,37 @@ export function normalizeUploadFile(raw : any, key : string) : VpUploadFile | nu
 	const path = stringField(raw, 'path')
 	const tempPath = stringField(raw, 'tempFilePath')
 	const filePath = stringField(raw, 'filePath')
-	const source = url != '' ? url : (path != '' ? path : (tempPath != '' ? tempPath : filePath))
-	if (source == '') {
+	// 优先保留本地原始 path，避免并发上传时首个文件回写 url 导致 path 被改写、触发 sameFiles 误判
+	const resolvedPath = path != '' ? path : (tempPath != '' ? tempPath : (filePath != '' ? filePath : url))
+	if (resolvedPath == '') {
 		return null
 	}
 	const rawStatus = stringField(raw, 'status')
 	let status : VpUploadStatus = 'success'
-	if (rawStatus == 'ready' || rawStatus == 'fail') {
+	if (rawStatus == 'ready' || rawStatus == 'uploading' || rawStatus == 'fail' || rawStatus == 'success') {
 		status = rawStatus
 	}
 	const size = Number(raw.size)
+	const rawProgress = Number(raw.progress)
+	let progress = status == 'success' ? 100 : 0
+	if (status == 'uploading' && isFinite(rawProgress)) {
+		progress = Math.min(100, Math.max(0, Math.round(rawProgress)))
+	}
 	const declaredType = stringField(raw, 'fileType') != '' ? stringField(raw, 'fileType') : stringField(raw, 'type')
 	// 外部没声明类型时按路径后缀推断，让只传 url/path 的图片回显也能出缩略图
-	const fileType = declaredType != '' ? declaredType : mediaTypeOf(source, 'file')
+	const fileType = declaredType != '' ? declaredType : mediaTypeOf(resolvedPath, 'file')
 	const thumb = stringField(raw, 'thumb') != '' ? stringField(raw, 'thumb') : stringField(raw, 'thumbTempFilePath')
+	const rawName = stringField(raw, 'name')
 	return {
 		key: stringField(raw, 'key') != '' ? stringField(raw, 'key') : key,
-		name: stringField(raw, 'name'),
-		path: source,
+		name: rawName != '' ? rawName : fileNameFromPath(resolvedPath),
+		path: resolvedPath,
 		url: url,
 		size: isFinite(size) && size > 0 ? size : 0,
 		fileType: fileType,
 		thumb: thumb,
 		status: status,
-		progress: status == 'success' ? 100 : 0,
+		progress: progress,
 		response: stringField(raw, 'response'),
 		errorMessage: stringField(raw, 'errorMessage')
 	}

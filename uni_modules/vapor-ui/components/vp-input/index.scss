@@ -78,7 +78,8 @@ $vp-input-sizes: (
 /* #ifdef APP */
 .vp-input__prefix-icon,
 .vp-input__suffix-icon,
-.vp-input__clear {
+.vp-input__clear,
+.vp-input__password-toggle {
 	transform: translateY(-1px);
 }
 /* #endif */

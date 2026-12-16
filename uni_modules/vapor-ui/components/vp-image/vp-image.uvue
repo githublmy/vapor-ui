@@ -1,6 +1,7 @@
 <template>
 	<view class="vp-image" :class="rootClass" :style="rootStyle">
 		<image
+			:key="retryKey"
 			class="vp-image__img"
 			:class="imgClass"
 			:src="imgSrc"
@@ -138,31 +139,52 @@
 		error() : void
 	}>()
 
-	const status = ref<ImageStatus>('loading')
+	const status = ref<ImageStatus>(props.src === '' ? 'error' : 'loading')
 
-	// 用 ref 跟踪实际传给原生 image 的 src，重试时先清空再恢复以强制重新请求
+	// 用 ref 跟踪实际传给原生 image 的 src，重试时先清空再跨帧恢复并递增 key 强制重新请求
 	const imgSrc = ref<string>(props.src)
+	const retryKey = ref<number>(0)
+	let retryTimer : number = 0
 
-	// src 变化时重新进入加载中并更新 imgSrc（用于动态切换图片）
+	function clearRetryTimer() {
+		if (retryTimer != 0) {
+			clearTimeout(retryTimer)
+			retryTimer = 0
+		}
+	}
+
+	// src 变化时重新进入加载中（空 src 直接置 error，避免永久停在 loading）
 	watch(
 		() => props.src,
 		(val: string) => {
-			status.value = 'loading'
+			clearRetryTimer()
 			imgSrc.value = val
+			status.value = val === '' ? 'error' : 'loading'
 		}
 	)
+
+	onUnmounted(() => {
+		clearRetryTimer()
+	})
 
 	const rootClass = computed<string>(() => {
 		const classes: string[] = []
 		if (typeof props.radius == 'string') {
 			classes.push(`vp-image--radius-${props.radius}`)
 		}
+		// widthFix / heightFix 在未加载完成时图片尺寸为 0，给容器保底最小尺寸避免失败重试区塌缩不可点
+		if ((props.mode === 'widthFix' || props.mode === 'heightFix') && status.value !== 'loaded') {
+			classes.push('vp-image--placeholder-min')
+		}
 		return joinClasses(classes, props.customClass)
 	})
 
-	// 数字圆角走内联样式，预设档位走 class
+	// 数字圆角走内联样式（显式支持 0px 清除圆角），预设档位走 class
 	const rootStyle = computed<string>(() => {
 		if (typeof props.radius == 'number') {
+			if (props.radius === 0) {
+				return 'border-radius: 0px;'
+			}
 			const radius = normalizeSize(props.radius)
 			return radius != '' ? `border-radius: ${radius};` : ''
 		}
@@ -198,13 +220,23 @@
 		emit('error', event)
 	}
 
-	// 失败重试：先清空 imgSrc 再延迟恢复，强制原生 image 层重新发起请求
+	// 失败重试：空 src 不重试；通过跨帧清空 + 递增 key 强制原生 / 小程序重新发起请求
 	function onRetry() {
+		if (props.src === '') {
+			return
+		}
+		clearRetryTimer()
 		status.value = 'loading'
 		imgSrc.value = ''
-		nextTick(() => {
+		retryKey.value += 1
+		retryTimer = setTimeout(() => {
+			retryTimer = 0
+			if (props.src === '') {
+				status.value = 'error'
+				return
+			}
 			imgSrc.value = props.src
-		})
+		}, 30)
 		emit('retry')
 	}
 </script>
