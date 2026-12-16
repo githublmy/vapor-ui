@@ -53,4 +53,4 @@ vapor-ui 面向 uni-app x **蒸汽（Vapor）模式**。生成代码时必须遵
 - 输入类组件（`vp-input`、`vp-textarea`、`vp-tree` 的搜索框）基于内置 `input` / `textarea`，App 端依赖 `uni-form` 模块。
 - 若提示「uni-form 模块不存在」，需重新制作包含该模块的自定义调试基座。
 - `vp-tree` 目前仅 App-Android 实测通过，其他平台未验证。
-- `vp-page-list` 基于内置 `list-view` / `list-item`，仅 App / Web，微信小程序不支持；`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白加在 `list-item` 内部元素上；页面根节点需有确定高度，组件靠 `flex: 1` 撑满。
+- `vp-page-list` 基于内置 `list-view` / `list-item`，支持 App / Web / 微信小程序（微信小程序端 `list-view` 不触发 `@refresherpulling`）；`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白加在 `list-item` 内部元素上；页面根节点需有确定高度，组件靠 `flex: 1` 撑满。

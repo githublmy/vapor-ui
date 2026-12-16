@@ -10,7 +10,7 @@ pageClass: has-phone-preview
 
 | Web | 微信小程序 | Android | iOS | HarmonyOS |
 | :- | :- | :- | :- | :- |
-| 5.38 | - | 5.38 | 5.38 | 5.38 |
+| 5.38 | 5.38 | 5.38 | 5.38 | 5.38 |
 
 <PhonePreview name="page-list" title="PageList 分页列表" />
 
@@ -51,11 +51,12 @@ async function requestPage(page: number, size: number) {
 
 请求 reject 或同步抛错都会进入失败态：
 
-- 列表为空（首屏失败）时，空态区显示失败图标 + `errorText`，点击整块区域重试；
-- 列表非空时，底部状态条显示重试按钮；
-- 重试会重新请求**失败的那一页**：下拉刷新失败重试第 1 页并覆盖列表，加载更多失败重试对应页并追加。
+- 列表为空（首屏失败）时，空态区显示失败图标 + `errorText`（可通过 `error` 插槽自定义），点击整块区域重试；
+- 列表非空时下拉刷新第 1 页失败，保留旧列表与原底部状态，在列表顶部展示可点击重试的轻提示条（文案支持 `refreshErrorText`，结构可通过 `refresh-error` 插槽自定义）；
+- 加载更多（第 2 页及以后）失败时，底部状态条显示重试按钮；
+- 静默刷新（`silentRefresh()`）失败时保持旧列表与原状态不变，仅派发 `@error`。
 
-空态（`empty`）与首屏失败共用同一块区域：撑满列表视口、内容居中，默认渲染图标（空态 `file-text`、失败 `warning-circle`，size 44）+ 文案。传 `empty` 插槽只替换空态内容，首屏失败仍用 `errorText`。
+空态（`empty`）与首屏失败（`error`）在视口撑满的居中容器内渲染；自定义首屏加载（`loading`）采用顶部对齐 + `min-height` 撑满容器，便于直接放置骨架屏而不被悬空或裁切。
 
 ## 常见用法
 
@@ -85,7 +86,7 @@ function onTabChange() : void {
 }
 ```
 
-**自定义插槽**：`refresher` 作用域给出 `text` / `refreshing` / `distance`，`empty` 与 `back-top` 无作用域。
+**自定义插槽**：`refresher` 作用域给出 `text` / `refreshing` / `distance`，`empty`、`loading` 与 `back-top` 无作用域。
 
 ```html
 <vp-page-list :request="requestPage" :refresher-threshold="72" :back-top-show-distance="120">
@@ -96,6 +97,12 @@ function onTabChange() : void {
 		<view class="my-refresher">
 			<vp-icon :name="refreshing ? 'sync' : 'reload'" :size="16" type="primary" />
 			<text>{{ text }}（{{ distance }}px）</text>
+		</view>
+	</template>
+	<template #loading>
+		<view class="my-loading">
+			<vp-icon name="sync" :size="20" type="primary" />
+			<text>正在加载列表数据…</text>
 		</view>
 	</template>
 	<template #empty>
@@ -133,23 +140,28 @@ function loadFirstPage() : void {
 | `refresherThreshold` | `number` | `60` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
 | `refresherBackground` | `string` | `'transparent'` | 刷新区背景色 |
 | `lowerThreshold` | `number` | `100` | 距底部多少 px 触发加载更多 |
+| `showScrollbar` | `boolean` | `false` | 是否显示滚动条 |
+| `scrollWithAnimation` | `boolean` | `true` | 滚动定位（如回到顶部）是否使用过渡动画 |
 | `showBackTop` | `boolean` | `true` | 是否启用回到顶部按钮 |
 | `backTopShowDistance` | `number` | `400` | 滚动超过该距离后显示回到顶部 |
-| `backTopHideDistance` | `number` | `300` | 滚动低于该距离后隐藏回到顶部（与显示阈值形成迟滞） |
+| `backTopHideDistance` | `number` | `300` | 滚动低于该距离后隐藏回到顶部（若不小于显示阈值，内部自动按 `backTopShowDistance * 0.75` 兜底，避免临界闪烁） |
 | `loadingText` | `string` | `'正在加载…'` | 加载中文案 |
-| `moreText` | `string` | `'上滑加载更多'` | 可继续加载时的文案 |
+| `moreText` | `string` | `'上滑加载更多'` | 可继续加载时的文案（内容不足一屏时也支持直接点击触发加载） |
 | `noMoreText` | `string` | `'没有更多了'` | 没有更多文案 |
 | `errorText` | `string` | `'加载失败，点击重试'` | 加载失败重试文案 |
+| `refreshErrorText` | `string` | `''` | 已有数据时顶部下拉刷新失败提示条文案（为空时回退使用 `errorText`） |
 | `emptyText` | `string` | `'暂无数据'` | 空数据文案 |
 | `refresherPullingText` | `string` | `'下拉刷新'` | 下拉未达阈值文案 |
 | `refresherReleaseText` | `string` | `'松手立即刷新'` | 超过阈值文案 |
 | `refresherRefreshingText` | `string` | `'正在刷新…'` | 刷新中文案 |
 | `emptyHeight` | `number` | `320` | 空态高度兜底值（px）。正常按列表视口实测高度撑满，测量失败时才用它 |
+| `safeAreaInsetBottom` | `boolean` | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启，避免底部状态条与回到顶部按钮贴近手势条） |
 | `customClass` | `string` | `''` | 根节点样式类 |
 | `customListClass` | `string` | `''` | `list-view` 样式类 |
 | `customStatusClass` | `string` | `''` | 加载状态条样式类 |
-| `customEmptyClass` | `string` | `''` | 空态 / 首屏失败容器样式类 |
+| `customEmptyClass` | `string` | `''` | 空态 / 首屏失败 / 首屏加载容器样式类 |
 | `customBackTopClass` | `string` | `''` | 回到顶部按钮样式类 |
+| `customRefreshErrorClass` | `string` | `''` | 顶部下拉刷新失败提示条样式类 |
 
 > 修改 `request` / `pageSize` 不会自动重新加载，需要时请调用 `reload()`。
 
@@ -162,6 +174,7 @@ function loadFirstPage() : void {
 | `success` | 一次请求成功 | `{ page, list, hasMore, total }`（`total` 为 -1 表示请求未提供） |
 | `error` | 一次请求失败 | `{ page, error }` |
 | `to-top` | 点击回到顶部 | - |
+| `scroll` | 列表滚动时触发 | `UniScrollEvent` |
 
 ## 插槽
 
@@ -169,21 +182,28 @@ function loadFirstPage() : void {
 | --- | --- | --- |
 | `default` | 列表内容，自行编写 `list-item` + `v-for` | `{ list }` |
 | `empty` | 空态内容（首屏加载中与失败时不使用） | - |
+| `loading` | 自定义首屏加载中内容（如骨架屏或加载动效；顶部对齐且按 `min-height` 撑满） | - |
+| `error` | 自定义首屏加载失败内容 | `{ retry }` |
+| `refresh-error` | 自定义顶部下拉刷新失败提示条内容（已有数据时刷新第 1 页失败） | `{ retry }` |
+| `status` | 自定义底部加载状态条内容 | `{ status, retry, loadMore }` |
 | `refresher` | 自定义刷新区 | `{ text, refreshing, distance }` |
 | `back-top` | 自定义回到顶部按钮内容 | - |
 
 ## 组件方法
 
-通过 ref 调用：
+通过 ref 调用（组件目录内 `types.ts` 导出了 `PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions` 供 TypeScript 标注）：
 
 | 方法 | 说明 |
 | --- | --- |
-| `refresh()` | 刷新第一页（带下拉刷新动画） |
-| `loadMore()` | 加载下一页；刷新中、加载中、没有更多、失败状态下忽略 |
-| `retry()` | 失败后重试失败的那一页 |
+| `refresh()` | 刷新第一页（开启 `refresherEnabled` 时带下拉刷新动画，关闭时退化为普通第 1 页加载；两种模式均派发 `refresher-refresh` 事件并允许打断第 2 页及以后的翻页加载） |
+| `silentRefresh()` | 静默刷新第一页（不清空列表、不弹下拉动画，成功后无缝替换；失败时保留旧数据与状态；进行中会暂停翻页加载） |
+| `loadMore()` | 加载下一页；刷新中、静默刷新中、加载中、没有更多、失败状态下忽略 |
+| `retry()` | 失败后重试；同时存在顶部刷新失败与底部翻页失败时，优先重试顶部刷新 |
 | `reload()` | 清空列表并重新加载第一页 |
 | `scrollToTop()` | 滚动回顶部 |
-| `getList()` / `getPageNo()` / `getTotal()` / `getStatus()` / `isRefreshing()` | 读取当前列表、页码、总数（未提供时为 0）、状态（`idle` / `more` / `loading` / `noMore` / `error`）、是否刷新中 |
+| `setList(nextList, options?)` | 手动更新当前列表数据（局部增删改，不丢失滚动位置）；`options` 可选传 `{ total?, status?, pageNo?, abortPending? }` 同步分页状态（`abortPending` 默认 `true`，自动作废在途请求避免旧响应回写覆盖） |
+| `measure()` | 重新测量列表视口高度（横竖屏旋转、分屏或容器由隐藏变为可见后调用） |
+| `getList()` / `getPageNo()` / `getTotal()` / `getStatus()` / `isRefreshing()` | 读取当前列表（浅拷贝，更新请调 `setList`）、页码、总数（未提供时为 0）、状态（`idle` / `more` / `loading` / `noMore` / `error`）、是否刷新中 |
 
 ## 主题变量
 
@@ -193,10 +213,14 @@ function loadFirstPage() : void {
 | `--vp-page-list-retry-color` / `--vp-page-list-retry-bg` / `--vp-page-list-retry-border` | 重试按钮文字 / 底色 / 描边 |
 | `--vp-page-list-empty-color` | 空态文字色 |
 | `--vp-page-list-refresher-color` | 刷新区文字色 |
+| `--vp-page-list-refresh-error-bg` / `--vp-page-list-refresh-error-color` | 已有数据时顶部刷新失败提示条底色 / 文字色 |
 | `--vp-page-list-back-top-bg` | 回到顶部按钮底色，默认 `rgba(0,0,0,0.5)`，图标固定白色（深浅色一致） |
+| `--vp-page-list-back-top-right` / `--vp-page-list-back-top-bottom` | 回到顶部按钮右侧 / 底部定位间距，默认 `16px` / `24px` |
 
-深色模式对应变量加 `-dark` 后缀（`--vp-page-list-back-top-bg` 除外，深浅色共用）。
+深色模式对应变量加 `-dark` 后缀（`--vp-page-list-back-top-*` 除外，深浅色共用）。
 
 ## 说明
 
-> 组件基于内置 `list-view` / `list-item` 实现，目前 App-Android 实测通过，其余端使用同一套能力；微信小程序不支持。`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白请加在 `list-item` 内部元素上。
+> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白请加在 `list-item` 内部元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义多类型 `list-item` 时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松手立即刷新」文案与实时 `distance`。
+>
+> **蒸汽模式超长列表提示**：uni-app x 蒸汽模式中，官方规范要求 `list-view` 与带 `:key` 的 `list-item` 写在同一个 `.uvue` 文件内才能触发编译期 DOM/实例复用；通过跨文件默认插槽传入 `list-item` 时，若业务存在千级以上超长列表，建议在真机 Release 包通过 DevTools 核验复用状态，或直接在业务页面中编写 `list-view`。

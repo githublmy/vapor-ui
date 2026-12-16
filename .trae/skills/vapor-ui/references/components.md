@@ -594,7 +594,7 @@ toast.hide()                                           // 手动关闭（150ms �
 
 ## vp-page-list
 
-分页列表：内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 失败重试 / 空态与回到顶部，基于内置 `list-view` 虚拟列表。**仅 App / Web**，微信小程序不支持。
+分页列表：内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 失败重试 / 空态与回到顶部，基于内置 `list-view` 虚拟列表，支持 App / Web / 微信小程序（微信小程序端 `list-view` 不触发 `@refresherpulling`）。
 
 ```html
 <view style="flex: 1">
@@ -632,23 +632,26 @@ async function requestPage(page : number, size : number) {
 | `refresherThreshold` | number | `60` | 下拉触发阈值（px），刷新区高度同值 |
 | `refresherBackground` | string | `'transparent'` | 刷新区背景色 |
 | `lowerThreshold` | number | `100` | 距底部多少 px 触发加载更多 |
+| `showScrollbar` | boolean | `false` | 是否显示滚动条 |
+| `scrollWithAnimation` | boolean | `true` | 滚动定位是否使用过渡动画 |
 | `showBackTop` | boolean | `true` | 是否启用回到顶部 |
 | `backTopShowDistance` / `backTopHideDistance` | number | `400` / `300` | 显示 / 隐藏回到顶部的滚动距离（形成迟滞） |
-| `loadingText` / `moreText` / `noMoreText` / `errorText` / `emptyText` | string | `'正在加载…'` / `'上滑加载更多'` / `'没有更多了'` / `'加载失败，点击重试'` / `'暂无数据'` | 状态与空态文案 |
+| `loadingText` / `moreText` / `noMoreText` / `errorText` / `refreshErrorText` / `emptyText` | string | `'正在加载…'` / `'上滑加载更多'` / `'没有更多了'` / `'加载失败，点击重试'` / `''` / `'暂无数据'` | 状态、顶部刷新失败（为空时回退 `errorText`）与空态文案 |
 | `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松手立即刷新'` / `'正在刷新…'` | 下拉三态文案 |
 | `emptyHeight` | number | `320` | 空态高度兜底值（px）；正常按列表视口实测高度撑满，测量失败才用它 |
-| `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部样式类 |
+| `safeAreaInsetBottom` | boolean | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启） |
+| `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` / `customRefreshErrorClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部 / 顶部刷新失败提示条样式类 |
 
-事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`。
-插槽：`default`（作用域 `list`，自行写 `list-item` + `v-for`）、`empty`、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
-方法：`refresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`getList()`、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`。
+事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`、`scroll(event)`。
+插槽：`default`（作用域 `list`，自行写 `list-item` + `v-for`）、`empty`、`loading`（首屏加载骨架屏/动效，顶部对齐 + `min-height`）、`error`（`{ retry }`）、`refresh-error`（`{ retry }`）、`status`（`{ status, retry, loadMore }`）、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
+方法：`refresh()`、`silentRefresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`setList(nextList, options?)`、`measure()`、`getList()`（返回浅拷贝）、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`；组件目录 `types.ts` 导出 `PageListInstance` 等类型。
 
 状态机 `getStatus()` 返回 `idle` / `more` / `loading` / `noMore` / `error`。改 `request` / `pageSize` 或切换数据维度（如顶部 tab）不会自动重载，需调 `reload()`。
-主题变量：`--vp-page-list-status-color`、`--vp-page-list-retry-color` / `-retry-bg` / `-retry-border`、`--vp-page-list-empty-color`、`--vp-page-list-refresher-color`、`--vp-page-list-back-top-bg`（默认半透明黑底 + 白色图标，深浅色一致）及对应 `-dark`。
+主题变量：`--vp-page-list-status-color`、`--vp-page-list-retry-color` / `-retry-bg` / `-retry-border`、`--vp-page-list-empty-color`、`--vp-page-list-refresher-color`、`--vp-page-list-refresh-error-bg` / `-refresh-error-color`、`--vp-page-list-back-top-bg`（默认半透明黑底 + 白色图标，深浅色一致）、`--vp-page-list-back-top-right` / `-bottom` 及对应 `-dark`。
 
 约束：
 - 页面根节点要有确定高度，组件靠 `flex: 1` 撑满；`list-view` 需要确定高度才能滚动。
-- 列表项必须由使用方在默认插槽里写 `list-item`，`:key` 用唯一值，不要用下标。
+- 列表项必须由使用方在默认插槽里写 `list-item`，`:key` 用唯一值，不要用下标；组件内部占用 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义类型请避开。
 - `list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，留白写在 `list-item` 内部元素上。
 - 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
-- 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试，列表非空时底部状态条显示重试；重试只重发失败的那一页。
+- 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。

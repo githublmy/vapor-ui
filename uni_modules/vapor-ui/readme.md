@@ -34,7 +34,7 @@
 
 共 28 个组件：`vp-button`、`vp-text`、`vp-read-more`、`vp-tag`、`vp-badge`、`vp-circle-progress`、`vp-line-progress`、`vp-card`、`vp-cell`、`vp-image`、`vp-tree`、`vp-page-list`、`vp-input`、`vp-textarea`、`vp-number-box`、`vp-checkbox`、`vp-radio`、`vp-switch`、`vp-icon`、`vp-form`、`vp-form-item`、`vp-cell-group`、`vp-toast`、`vp-modal`、`vp-tabs`、`vp-row`、`vp-col`、`vp-upload`（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）。
 
-> `vp-tree`、`vp-page-list` 依赖 App 内置 `list-view` 虚拟列表，仅支持 App / Web，微信小程序不支持，详见各组件的「平台支持」。
+> `vp-tree` 依赖 App 内置 `list-view` 虚拟列表，仅支持 App / Web，微信小程序暂不支持，详见各组件的「平台支持」。
 
 各组件的属性、事件、插槽与主题变量速查见在线文档。
 

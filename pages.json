@@ -196,7 +196,7 @@
 		{
 			"path": "pages/component/page-list/page-list",
 			"style": {
-				"navigationBarTitleText": "分页列表"
+				"navigationBarTitleText": "vp-page-list"
 			}
 		}
 	],

@@ -105,7 +105,7 @@
 
 ## 分页列表
 
-`--vp-page-list-status-color`、`-retry-color` / `-retry-bg` / `-retry-border`、`-empty-color`、`-refresher-color`、`-back-top-bg`（默认半透明黑底，深浅色一致），以及 `-dark`。
+`--vp-page-list-status-color`、`-retry-color` / `-retry-bg` / `-retry-border`、`-empty-color`、`-refresher-color`、`-refresh-error-bg` / `-refresh-error-color`、`-back-top-bg`（默认半透明黑底，深浅色一致），以及 `-dark`。
 
 ## 图标
 

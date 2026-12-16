@@ -1,21 +1,35 @@
 <template>
 	<view class="vp-page-list" :class="props.customClass">
+		<!-- 已有数据时下拉刷新失败：展示在列表顶部，避免错误重试按钮藏在最底部 -->
+		<view class="vp-page-list__refresh-error-wrap" :class="props.customRefreshErrorClass"
+			v-if="refreshFailed && list.length > 0">
+			<slot name="refresh-error" :retry="retryRefresh">
+				<view class="vp-page-list__refresh-error" hover-class="vp-page-list__refresh-error--hover"
+					:hover-stay-time="100" @click="retryRefresh">
+					<vp-icon name="warning-circle" :size="14" type="danger" />
+					<text class="vp-page-list__refresh-error-text">{{ effectiveRefreshErrorText }}</text>
+				</view>
+			</slot>
+		</view>
+
 		<!--
-			分页列表：基于 list-view 虚拟列表，列表项复用回收，长列表下只渲染可见行。
+			分页列表：基于 list-view 虚拟列表。
 			list-view 的子节点只能是 list-item / sticky-header / sticky-section，
-			因此刷新区、状态条、空态都要各自包一层 list-item。
+			因此刷新区、状态条、空态、首屏加载都要各自包一层 list-item，并赋予独立 type 避免与业务项共享缓存池。
 		-->
 		<list-view ref="listRef" class="vp-page-list__list" :class="props.customListClass" direction="vertical"
-			:refresher-enabled="props.refresherEnabled" :refresher-threshold="props.refresherThreshold"
-			refresher-default-style="none" :refresher-triggered="refreshing"
-			:refresher-background="props.refresherBackground" :show-scrollbar="false" :scroll-top="scrollTop"
-			:scroll-with-animation="true" :lower-threshold="props.lowerThreshold" @refresherrefresh="onRefresh"
+			:refresher-enabled="props.refresherEnabled" :refresher-threshold="safeRefresherThreshold"
+			refresher-default-style="none" :refresher-triggered="props.refresherEnabled && refreshing"
+			:refresher-background="props.refresherBackground" :show-scrollbar="props.showScrollbar"
+			:scroll-top="scrollTop" :scroll-with-animation="props.scrollWithAnimation"
+			:lower-threshold="props.lowerThreshold" @refresherrefresh="onRefresh"
 			@refresherpulling="onRefresherPulling" @refresherrestore="onRefresherRestore"
-			@scrolltolower="onLoadMore" @scroll="onScroll">
+			@refresherabort="onRefresherRestore" @scrolltolower="onScrollToLower" @scroll="onScroll"
+			@scrollend="onScrollEnd">
 			<!--
 				列表内容：由使用方在默认插槽内自己写 list-item 与 v-for。
-				插槽展开后 list-item 仍是 list-view 的直接子节点，复用不受影响；
 				把 list-item 交给使用方后，key 策略、list-item 的 type、sticky-header 等都能由使用方自行决定。
+				注：蒸汽模式超长列表若需严格触发编译期 DOM/实例复用，需将 list-view 与 list-item 写在同一 .uvue 文件内。
 			-->
 			<slot :list="list"></slot>
 
@@ -24,14 +38,23 @@
 				这里刻意不拍平：容器靠 flex 做水平居中，而 view 拍平后 display / flex 不会作用于非拍平的子元素；
 				error 分支的 retry 块带 @click，拍平后事件失效，不能一起拍，布局就会不一致。
 			-->
-			<list-item v-if="list.length > 0">
-				<view class="vp-page-list__status" :class="props.customStatusClass">
-					<text class="vp-page-list__status-text" v-if="status === 'loading'">{{ props.loadingText }}</text>
-					<text class="vp-page-list__status-text" v-else-if="status === 'noMore'">{{ props.noMoreText }}</text>
-					<view class="vp-page-list__retry" v-else-if="status === 'error'" @click="retryLoad">
-						<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+			<list-item v-if="list.length > 0" :type="9001">
+				<view class="vp-page-list__status-wrap">
+					<view class="vp-page-list__status" :class="props.customStatusClass">
+						<slot name="status" :status="status" :retry="retryLoadMore" :loadMore="onLoadMore">
+							<text class="vp-page-list__status-text" v-if="status === 'loading'">{{ props.loadingText }}</text>
+							<text class="vp-page-list__status-text" v-else-if="status === 'noMore'">{{ props.noMoreText }}</text>
+							<view class="vp-page-list__retry" hover-class="vp-page-list__retry--hover" :hover-stay-time="100"
+								v-else-if="status === 'error'" @click="retryLoadMore">
+								<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+							</view>
+							<view class="vp-page-list__more" hover-class="vp-page-list__more--hover" :hover-stay-time="100"
+								v-else @click="onLoadMore">
+								<text class="vp-page-list__status-text">{{ props.moreText }}</text>
+							</view>
+						</slot>
 					</view>
-					<text class="vp-page-list__status-text" v-else>{{ props.moreText }}</text>
+					<view v-if="props.safeAreaInsetBottom" class="vp-page-list__safe-bottom"></view>
 				</view>
 			</list-item>
 
@@ -39,21 +62,40 @@
 				首屏加载失败：与空态同样的图标 + 文案布局，整块可点重试。
 				不能落到「暂无数据」，否则用户分不清是没数据还是没请求成功。
 			-->
-			<list-item v-else-if="status === 'error'">
+			<list-item v-else-if="status === 'error'" :type="9002">
 				<view class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
-					<view class="vp-page-list__empty-body" @click="retryLoad">
-						<vp-icon name="warning-circle" :size="44" type="info" />
-						<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.errorText }}</text>
-					</view>
+					<slot name="error" :retry="retryLoad">
+						<view class="vp-page-list__empty-body" hover-class="vp-page-list__empty-body--hover"
+							:hover-stay-time="100" @click="retryLoad">
+							<vp-icon name="warning-circle" :size="44" type="info" />
+							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.errorText }}</text>
+						</view>
+					</slot>
 				</view>
 			</list-item>
 
 			<!--
-				空态 / 首屏加载 / 未请求。
-				idle 表示一次请求都没发过（autoLoad 为 false 时的初始态），此时不能显示「暂无数据」，
-				只留一块可下拉的空白区域。
+				首屏加载中（非下拉刷新中）：独立 type 避免与空态共享缓存池。
+				自定义 #loading 插槽（如骨架屏）顶部对齐且按 min-height 撑开，避免高屏悬空、矮屏被居中裁切；
+				默认加载文案则沿用居中撑满布局。
+				空态下拉刷新中（refreshing 为 true）时不渲染此块，避免顶部「正在刷新…」与中间加载态双重叠加。
 			-->
-			<list-item v-else>
+			<list-item v-else-if="status === 'loading' && !refreshing" :type="9004">
+				<view v-if="hasLoadingSlot" class="vp-page-list__loading-custom" :class="props.customEmptyClass"
+					:style="loadingCustomStyle">
+					<slot name="loading"></slot>
+				</view>
+				<view v-else class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
+					<text class="vp-page-list__empty-text">{{ props.loadingText }}</text>
+				</view>
+			</list-item>
+
+			<!--
+				空态 / 未请求（idle）/ 空态下拉刷新占位。
+				idle 表示一次请求都没发过（autoLoad 为 false 时的初始态），此时不能显示「暂无数据」，
+				只留一块撑满视口、可下拉的空白区域；空态下拉刷新中同样只留空白占位。
+			-->
+			<list-item v-else :type="9003">
 				<view class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
 					<slot name="empty" v-if="status !== 'loading' && status !== 'idle'">
 						<view class="vp-page-list__empty-body">
@@ -61,15 +103,15 @@
 							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.emptyText }}</text>
 						</view>
 					</slot>
-					<text class="vp-page-list__empty-text" v-else-if="status === 'loading'">{{ props.loadingText }}</text>
 				</view>
 			</list-item>
 
 			<!--
-				自定义刷新区：list-view 下必须用 list-item 承载，且宽高需显式给出。
+				自定义刷新区：list-view 下必须用 list-item 承载，且宽高需显式挂在 list-item 自身。
 				位置与 demo 保持一致（末尾），避免自定义刷新元素在安卓 / iOS 下显示异常。
 			-->
-			<list-item slot="refresher" v-if="props.refresherEnabled">
+			<list-item slot="refresher" class="vp-page-list__refresher-item" :style="refresherStyle"
+				v-if="props.refresherEnabled">
 				<view class="vp-page-list__refresher" :style="refresherStyle">
 					<slot name="refresher" :text="refresherText" :refreshing="refreshing" :distance="pullingDistance">
 						<text class="vp-page-list__refresher-text">{{ refresherText }}</text>
@@ -79,7 +121,8 @@
 		</list-view>
 
 		<!-- 回到顶部：滚动超过设定距离后出现 -->
-		<view class="vp-page-list__back-top" :class="props.customBackTopClass" v-if="props.showBackTop && backTopVisible" @click="scrollToTop">
+		<view :class="backTopClass" hover-class="vp-page-list__back-top--hover" :hover-stay-time="100"
+			v-if="props.showBackTop && backTopVisible" @click="scrollToTop">
 			<slot name="back-top">
 				<vp-icon name="totop" :size="24" color="#ffffff" />
 			</slot>
@@ -100,22 +143,32 @@
 	 *     "ios": { "unixVpVer": "5.38" },
 	 *     "harmony": { "unixVpVer": "5.38" }
 	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
 	 *   "web": { "unixVer": "5.38" }
 	 * }
 	 *
-	 * 平台范围：组件基于内置 list-view / list-item（虚拟列表）实现，声明支持 App（Android / iOS / HarmonyOS）与 Web；
-	 * 目前 App-Android 实测通过，其余端使用同一套 list-view 能力；微信小程序不支持。
+	 * 平台范围：组件基于内置 list-view / list-item（虚拟列表）实现，声明支持 App（Android / iOS / HarmonyOS）、
+	 * Web 与微信小程序；微信小程序端 list-view 不触发 refresherpulling 事件，下拉过程中不切换「松手立即刷新」中间态文案。
 	 *
 	 * 实现要点：
-	 * 1. list-item 交给使用方在默认插槽内书写，插槽展开后它仍是 list-view 的直接子节点，复用不受影响；
-	 *    key 策略、list-item 的 type、sticky-header 等由使用方自行决定（v-for 必须带 :key，
-	 *    且不要用下标当 key，iOS 下可能显示顺序错乱）；
+	 * 1. list-item 交给使用方在默认插槽内书写，key 策略、list-item 的 type、sticky-header 等由使用方自行决定
+	 *    （v-for 必须带 :key，且不要用下标当 key，iOS 下可能显示顺序错乱）；
+	 *    蒸汽模式若需严格触发千级以上超长列表的编译期 DOM/实例复用，建议直接在页面内编写 list-view 与 list-item；
 	 * 2. list-view 在 App 端不支持 padding，左右留白请在使用方 list-item 内的元素上加 margin；
 	 * 3. 下拉刷新期间（含下拉手势未结束）不放行上滑加载，避免内容位移误触 scrolltolower 连续翻页；
 	 * 4. 回到顶部动画期间冻结按钮显隐，并用两个阈值做迟滞，避免滚动事件把图标反复点亮导致闪烁。
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
+	import type {
+		PageListStatus,
+		PageListResult,
+		PageListRequest,
+		PageListSuccessEvent,
+		PageListErrorEvent,
+		PageListSetListOptions
+	} from './types'
 
 	defineOptions({
 		name: 'VpPageList',
@@ -124,36 +177,10 @@
 			'custom-list-class',
 			'custom-status-class',
 			'custom-empty-class',
-			'custom-back-top-class'
+			'custom-back-top-class',
+			'custom-refresh-error-class'
 		]
 	})
-
-	/** 列表加载状态：idle 未请求过 / more 可继续加载 / loading 加载中 / noMore 没有更多 / error 加载失败 */
-	type PageListStatus = 'idle' | 'more' | 'loading' | 'noMore' | 'error'
-
-	/** 分页请求的归一化结果 */
-	type PageListResult = {
-		list : any[]
-		/** 总条数，-1 表示外部未提供 */
-		total : number
-		/** 是否还有下一页，null 表示外部未提供 */
-		hasMore : boolean | null
-	}
-
-	/** 一次请求成功的参数 */
-	type PageListSuccessEvent = {
-		page : number
-		list : any[]
-		hasMore : boolean
-		/** 总条数，-1 表示请求未提供 */
-		total : number
-	}
-
-	/** 一次请求失败的参数 */
-	type PageListErrorEvent = {
-		page : number
-		error : any
-	}
 
 	type Props = {
 		/**
@@ -161,7 +188,7 @@
 		 * 返回值可以是数组，也可以是 { list, total?, hasMore? } 对象 ——
 		 * 数组或未给 total / hasMore 时按「返回条数 < pageSize 视为没有更多」判断
 		 */
-		request : (page : number, size : number) => any,
+		request : PageListRequest,
 		/**
 		 * @description 每页条数；默认值为 20
 		 */
@@ -186,6 +213,14 @@
 		 * @description 触底触发加载的距离（像素），值越大越早触发；默认值为 100
 		 */
 		lowerThreshold? : number,
+		/**
+		 * @description 是否显示滚动条；默认值为 false
+		 */
+		showScrollbar? : boolean,
+		/**
+		 * @description 滚动定位（如回到顶部）是否使用过渡动画；默认值为 true
+		 */
+		scrollWithAnimation? : boolean,
 		/**
 		 * @description 是否显示回到顶部按钮；默认值为 true
 		 */
@@ -215,6 +250,10 @@
 		 */
 		errorText? : string,
 		/**
+		 * @description 已有数据时顶部下拉刷新失败提示条文案；为空时回退使用 errorText；默认值为空字符串
+		 */
+		refreshErrorText? : string,
+		/**
 		 * @description 空数据文案；默认值为 "暂无数据"
 		 */
 		emptyText? : string,
@@ -236,6 +275,10 @@
 		 */
 		emptyHeight? : number,
 		/**
+		 * @description 是否适配底部安全区（全屏无 tabBar 页面建议开启，避免底部状态条与回到顶部按钮贴近手势条）；默认值为 false
+		 */
+		safeAreaInsetBottom? : boolean,
+		/**
 		 * @description 组件根节点样式类；默认值为空字符串
 		 */
 		customClass? : string.ClassString,
@@ -254,7 +297,11 @@
 		/**
 		 * @description 回到顶部按钮样式类；默认值为空字符串
 		 */
-		customBackTopClass? : string.ClassString
+		customBackTopClass? : string.ClassString,
+		/**
+		 * @description 顶部下拉刷新失败提示条样式类；默认值为空字符串
+		 */
+		customRefreshErrorClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -264,6 +311,8 @@
 		refresherThreshold: 60,
 		refresherBackground: 'transparent',
 		lowerThreshold: 100,
+		showScrollbar: false,
+		scrollWithAnimation: true,
 		showBackTop: true,
 		backTopShowDistance: 400,
 		backTopHideDistance: 300,
@@ -271,16 +320,19 @@
 		moreText: '上滑加载更多',
 		noMoreText: '没有更多了',
 		errorText: '加载失败，点击重试',
+		refreshErrorText: '',
 		emptyText: '暂无数据',
 		refresherPullingText: '下拉刷新',
 		refresherReleaseText: '松手立即刷新',
 		refresherRefreshingText: '正在刷新…',
 		emptyHeight: 320,
+		safeAreaInsetBottom: false,
 		customClass: '',
 		customListClass: '',
 		customStatusClass: '',
 		customEmptyClass: '',
-		customBackTopClass: ''
+		customBackTopClass: '',
+		customRefreshErrorClass: ''
 	})
 
 	const emit = defineEmits<{
@@ -294,6 +346,8 @@
 		error: [event : PageListErrorEvent]
 		/** 点击回到顶部 */
 		'to-top': []
+		/** 列表滚动事件 */
+		scroll: [event : UniScrollEvent]
 	}>()
 
 	defineSlots<{
@@ -328,10 +382,51 @@
 		 */
 		empty() : void
 		/**
+		 * @description 自定义首屏加载中内容（如骨架屏或加载动效）
+		 */
+		loading() : void
+		/**
+		 * @description 自定义首屏加载失败内容
+		 */
+		error(props : {
+			/**
+			 * @description 点击重试触发重新加载
+			 */
+			retry : () => void
+		}) : void
+		/**
+		 * @description 自定义底部加载状态条内容
+		 */
+		status(props : {
+			/**
+			 * @description 当前列表状态
+			 */
+			status : PageListStatus
+			/**
+			 * @description 失败时触发重试
+			 */
+			retry : () => void
+			/**
+			 * @description 触发加载下一页
+			 */
+			loadMore : () => void
+		}) : void
+		/**
 		 * @description 自定义回到顶部按钮内容
 		 */
 		'back-top'() : void
+		/**
+		 * @description 自定义顶部下拉刷新失败提示条内容（已有数据时刷新第 1 页失败）
+		 */
+		'refresh-error'(props : {
+			/**
+			 * @description 点击重试触发重新刷新
+			 */
+			retry : () => void
+		}) : void
 	}>()
+
+	const slots = useSlots()
 
 	const list = ref<any[]>([])
 	const pageNo = ref<number>(0)
@@ -339,75 +434,172 @@
 	/** 初始为 idle：一次请求都没发过，不能当成「暂无数据」（autoLoad 为 false 时） */
 	const status = ref<PageListStatus>('idle')
 	const refreshing = ref<boolean>(false)
+	/** 已有数据时下拉刷新第 1 页失败：在顶部展示轻提示，不覆盖底部加载状态 */
+	const refreshFailed = ref<boolean>(false)
 	const pullingDistance = ref<number>(0)
 	const scrollTop = ref<number>(0)
-	/** 列表视口高度：空态区取它与 emptyHeight 的较大值 */
+	/** 列表视口高度：实测大于 0 时优先使用，测量失败时回退到 emptyHeight */
 	const listHeight = ref<number>(0)
 	const listRef = ref<UniListViewElement | null>(null)
 	/** 回到顶部按钮的滚动显隐状态（与 props.showBackTop 同时为真才渲染；不能与 prop 同名，否则模板会遮蔽 prop） */
 	const backTopVisible = ref<boolean>(false)
-	/** 最近一次失败的页码：重试时重新请求这一页（刷新失败重试第 1 页，而不是追加下一页） */
+	/** 最近一次非顶部刷新失败的页码：重试时重新请求这一页 */
 	let failedPage : number = 0
+	/** 最近一次稳定落定的状态：用于下拉刷新打断进行中的分页加载且刷新失败时恢复底部状态，避免永久停在 loading */
+	let lastSettledStatus : PageListStatus = 'idle'
+	/** 静默刷新进行中标记：防止并发重入与误打断首屏加载 */
+	let silentRefreshing : boolean = false
+	/** 当前正在进行的非静默请求页码（0 表示无在途非静默请求），用于精准防止第 1 页重入同时允许刷新打断翻页加载 */
+	let currentLoadingPage : number = 0
 	/** 当前实际滚动位置：回到顶部时先同步一次，避免把滚动事件写回 scroll-top 造成抖动 */
 	let currentTop : number = 0
 	/** 回到顶部的滚动动画进行中，期间冻结按钮显隐逻辑 */
 	let backTopLocked : boolean = false
+	/** 回顶动画期间上次看到的 scrollTop，用于识别用户主动反向滚动打断动画 */
+	let backTopLastTop : number = 0
 	/** 回到顶部后的兜底解锁定时器 */
 	let backTopTimer : number = 0
+	/** 列表缩短后复核回到顶部按钮的延时定时器 */
+	let shrinkCheckTimer : number = 0
+	/** 跨帧复位 scrollTop 的定时器 */
+	let scrollResetTimer : number = 0
+	/** 跨帧复位序号：避免连续调用时前一次 nextTick 回调串台 */
+	let scrollResetToken : number = 0
+	/** 高度测量重试定时器 */
+	let measureTimer : number = 0
+	/** 高度测量序号：丢弃过期测量回调 */
+	let measureToken : number = 0
+	/** 组件是否已卸载，避免卸载后异步测量回调再次启动定时器 */
+	let unmounted : boolean = false
 	/** 请求序号：并发或页面卸载后返回的旧响应直接丢弃 */
 	let requestSeq : number = 0
+
+	/** 合法每页条数：兜底防止 pageSize <= 0 或 NaN 导致无限翻页 */
+	const safePageSize = computed<number>(() => {
+		return Number.isFinite(props.pageSize) && props.pageSize > 0 ? props.pageSize : 20
+	})
+
+	/** 合法下拉刷新阈值：防止 <= 0 或 NaN 导致刷新区高度非法与初始即显示「松手立即刷新」 */
+	const safeRefresherThreshold = computed<number>(() => {
+		return Number.isFinite(props.refresherThreshold) && props.refresherThreshold > 0 ? props.refresherThreshold : 60
+	})
+
+	/** 合法空态兜底高度：防止 <= 0 或 NaN 导致测量失败时空态高度坍塌 */
+	const safeEmptyHeight = computed<number>(() => {
+		return Number.isFinite(props.emptyHeight) && props.emptyHeight > 0 ? props.emptyHeight : 320
+	})
+
+	/** 顶部刷新失败文案：未单独配置时回退 errorText */
+	const effectiveRefreshErrorText = computed<string>(() => {
+		return props.refreshErrorText != '' ? props.refreshErrorText : props.errorText
+	})
+
+	/** 是否传入了自定义首屏 #loading 插槽（如骨架屏） */
+	const hasLoadingSlot = computed<boolean>(() => {
+		return slots['loading'] != null
+	})
+
+	/** 实际生效的回到顶部隐藏阈值：保证严格小于显示阈值，避免仅调小 backTopShowDistance 时在区间内反复闪烁 */
+	const effectiveBackTopHideDistance = computed<number>(() => {
+		if (props.backTopShowDistance <= 0) {
+			return 0
+		}
+		if (props.backTopHideDistance >= props.backTopShowDistance) {
+			return Math.floor(props.backTopShowDistance * 0.75)
+		}
+		return Math.max(0, props.backTopHideDistance)
+	})
 
 	/** 刷新区文案：由下拉距离与刷新状态共同决定 */
 	const refresherText = computed<string>(() => {
 		if (refreshing.value) {
 			return props.refresherRefreshingText
 		}
-		return pullingDistance.value >= props.refresherThreshold ? props.refresherReleaseText : props.refresherPullingText
+		return pullingDistance.value >= safeRefresherThreshold.value ? props.refresherReleaseText : props.refresherPullingText
 	})
 
 	/** 刷新区高度必须与触发阈值一致，否则松手位置与刷新判定会对不上 */
 	const refresherStyle = computed<string>(() => {
-		return 'height: ' + props.refresherThreshold.toString() + 'px'
+		return 'height: ' + safeRefresherThreshold.value.toString() + 'px'
 	})
 
 	const emptyStyle = computed<string>(() => {
 		// 空态区正好撑满列表视口：再高就会多出滚动余量，明明没有内容却能上下滑
-		const height = listHeight.value > 0 ? listHeight.value : props.emptyHeight
+		const height = listHeight.value > 0 ? listHeight.value : safeEmptyHeight.value
 		return 'height: ' + height.toString() + 'px'
+	})
+
+	/** 自定义首屏 #loading（如骨架屏）容器样式：使用 min-height 避免内容高于视口时被裁切 */
+	const loadingCustomStyle = computed<string>(() => {
+		const height = listHeight.value > 0 ? listHeight.value : safeEmptyHeight.value
+		return 'min-height: ' + height.toString() + 'px'
+	})
+
+	/** 回到顶部按钮样式类：按需叠加底部安全区适配与外部自定义类 */
+	const backTopClass = computed<string>(() => {
+		const classes : string[] = ['vp-page-list__back-top']
+		if (props.safeAreaInsetBottom) {
+			classes.push('vp-page-list__back-top--safe')
+		}
+		return joinClasses(classes, props.customBackTopClass)
 	})
 
 	/**
 	 * 测量列表视口高度。
 	 * 空态区用它撑满视口（内容不足一屏时也能下拉刷新）；
 	 * 挂载时布局可能还没完成，拿不到高度就延迟重试，仍拿不到才退回 emptyHeight。
-	 * ponytail: 只在挂载时测一次，旋转 / 分屏改变视口后仍用旧值（emptyHeight 兜底）；
-	 * 需要时改为页面 onResize 里再调一次即可。
+	 * 横竖屏旋转、分屏或容器由隐藏变为可见时，可调用对外暴露的 measure() 重测。
 	 */
-	async function measureListHeight(attempt : number) {
-		const el = listRef.value
-		if (el == null) {
+	async function measureListHeight(attempt : number, token : number = 0) {
+		let currentToken = token
+		if (attempt == 0) {
+			measureToken = measureToken + 1
+			currentToken = measureToken
+			if (measureTimer != 0) {
+				clearTimeout(measureTimer)
+				measureTimer = 0
+			}
+		}
+		if (unmounted || currentToken != measureToken) {
 			return
 		}
-		// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到
-		const pending = el.getBoundingClientRectAsync()
-		if (pending == null) {
-			retryMeasure(attempt)
+		const el = listRef.value as any
+		if (el == null || typeof el.getBoundingClientRectAsync != 'function') {
 			return
 		}
-		const rect = await pending
-		if (rect.height > 0) {
-			listHeight.value = rect.height
-		} else {
-			retryMeasure(attempt)
+		try {
+			// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到
+			const pending = el.getBoundingClientRectAsync()
+			if (pending == null) {
+				retryMeasure(attempt, currentToken)
+				return
+			}
+			const rect = await pending
+			if (unmounted || currentToken != measureToken) {
+				return
+			}
+			if (rect != null && rect.height > 0) {
+				listHeight.value = rect.height
+			} else {
+				retryMeasure(attempt, currentToken)
+			}
+		} catch (_) {
+			if (!unmounted && currentToken == measureToken) {
+				retryMeasure(attempt, currentToken)
+			}
 		}
 	}
 
-	function retryMeasure(attempt : number) {
-		if (attempt >= 3) {
+	function retryMeasure(attempt : number, token : number) {
+		if (attempt >= 3 || unmounted || token != measureToken) {
 			return
 		}
-		setTimeout(() => {
-			measureListHeight(attempt + 1)
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+		}
+		measureTimer = setTimeout(() => {
+			measureTimer = 0
+			measureListHeight(attempt + 1, token)
 		}, 50)
 	}
 
@@ -418,7 +610,9 @@
 		}
 		const obj = res as any
 		const rows : any[] = obj != null && Array.isArray(obj.list) ? obj.list as any[] : []
-		const totalValue : number = obj != null && typeof obj.total == 'number' ? obj.total as number : -1
+		const totalValue : number = obj != null && typeof obj.total == 'number' && Number.isFinite(obj.total) && obj.total >= 0
+			? obj.total as number
+			: -1
 		const hasMoreValue : boolean | null = obj != null && typeof obj.hasMore == 'boolean' ? obj.hasMore as boolean : null
 		return { list: rows, total: totalValue, hasMore: hasMoreValue } as PageListResult
 	}
@@ -430,7 +624,7 @@
 	 */
 	function runRequest(page : number) : Promise<PageListResult> {
 		return new Promise<any>((resolve) => {
-			resolve(props.request(page, props.pageSize))
+			resolve(props.request(page, safePageSize.value))
 		}).then((res : any) => normalizeResult(res))
 	}
 
@@ -441,19 +635,138 @@
 		}
 	}
 
-	/** 统一加载：page == 1 视为刷新并覆盖列表，否则追加 */
-	function loadPage(page : number) : void {
+	/** 清理跨帧回顶定时器 */
+	function clearScrollResetTimer() : void {
+		scrollResetToken = scrollResetToken + 1
+		if (scrollResetTimer != 0) {
+			clearTimeout(scrollResetTimer)
+			scrollResetTimer = 0
+		}
+	}
+
+	/** 跨帧复位 scrollTop 到 0：通过 nextTick + 跨帧延迟避免批处理把 fromTop -> 0 合并导致不触发滚动 */
+	function resetScrollTop(fromTop : number) : void {
+		clearScrollResetTimer()
+		if (fromTop <= 0) {
+			scrollTop.value = 0
+			return
+		}
+		const token = scrollResetToken
+		scrollTop.value = fromTop
+		nextTick(() => {
+			if (unmounted || token != scrollResetToken) {
+				return
+			}
+			scrollResetTimer = setTimeout(() => {
+				scrollResetTimer = 0
+				if (!unmounted && token == scrollResetToken) {
+					scrollTop.value = 0
+				}
+			}, 32)
+		})
+	}
+
+	/** 清理列表缩短复核定时器 */
+	function clearShrinkCheckTimer() : void {
+		if (shrinkCheckTimer != 0) {
+			clearTimeout(shrinkCheckTimer)
+			shrinkCheckTimer = 0
+		}
+	}
+
+	/** 尝试读取 list-view 真实 scrollTop（不支持同步属性的端返回 -1） */
+	function readNativeScrollTop() : number {
+		const el = listRef.value as any
+		if (el != null && typeof el.scrollTop == 'number' && Number.isFinite(el.scrollTop)) {
+			return el.scrollTop as number
+		}
+		return -1
+	}
+
+	/**
+	 * 列表条数明显缩短后复核回到顶部按钮显隐：
+	 * 当 silentRefresh / refresh / setList 把长列表截短时，原生视口可能自动回弹但不再派发 @scroll，
+	 * 在下一帧及排版稳定后尝试读取 list-view 真实 scrollTop 以避免按钮残留卡死。
+	 */
+	function syncBackTopAfterShrink() : void {
+		clearShrinkCheckTimer()
+		const checkOnce = () : boolean => {
+			if (unmounted || !backTopVisible.value) {
+				return true
+			}
+			const realTop = readNativeScrollTop()
+			if (realTop >= 0) {
+				currentTop = realTop
+				if (realTop < effectiveBackTopHideDistance.value) {
+					backTopVisible.value = false
+					return true
+				}
+			}
+			return false
+		}
+		nextTick(() => {
+			if (checkOnce()) {
+				return
+			}
+			shrinkCheckTimer = setTimeout(() => {
+				shrinkCheckTimer = 0
+				checkOnce()
+			}, 80)
+		})
+	}
+
+	/** 解除回到顶部动画锁并清理兜底定时器 */
+	function unlockBackTop() : void {
+		backTopLocked = false
+		backTopLastTop = 0
+		if (backTopTimer != 0) {
+			clearTimeout(backTopTimer)
+			backTopTimer = 0
+		}
+	}
+
+	/** 统一加载：page == 1 视为刷新并覆盖列表，否则追加；silent 为静默刷新模式 */
+	function loadPage(page : number, silent : boolean = false) : void {
+		if (page == 1 && listHeight.value <= 0) {
+			// 初始在隐藏容器中挂载时可能超过 150ms 未测到高度，在拉第 1 页时补测一次
+			measureListHeight(0)
+		}
 		requestSeq = requestSeq + 1
 		const seq = requestSeq
-		status.value = 'loading'
+		silentRefreshing = silent
+		currentLoadingPage = silent ? 0 : page
+		const hasExistingList = list.value.length > 0
+		if (!silent) {
+			refreshFailed.value = false
+			if (page == 1 && hasExistingList && refreshing.value) {
+				// 已有数据时通过下拉刷新第 1 页，顶部已有刷新指示，不把底部状态条切成 loading；
+				// 若之前正处于分页 loading 中（原请求已被 requestSeq 作废），先还原稳定态避免刷新失败后底部永久死锁在 loading
+				if (status.value === 'loading') {
+					status.value = lastSettledStatus === 'noMore' || lastSettledStatus === 'error' ? lastSettledStatus : 'more'
+				}
+			} else {
+				status.value = 'loading'
+			}
+		}
 		runRequest(page).then((result : PageListResult) => {
 			if (seq != requestSeq) {
 				return
 			}
-			const nextList : any[] = page == 1 ? result.list : list.value.concat(result.list)
+			silentRefreshing = false
+			currentLoadingPage = 0
+			const prevListLength = list.value.length
+			const nextList : any[] = page == 1 ? result.list.slice() : list.value.concat(result.list)
 			list.value = nextList
 			pageNo.value = page
 			failedPage = 0
+			refreshFailed.value = false
+			if (page == 1 && nextList.length == 0) {
+				clearShrinkCheckTimer()
+				backTopVisible.value = false
+				currentTop = 0
+			} else if (page == 1 && nextList.length < prevListLength && backTopVisible.value) {
+				syncBackTopAfterShrink()
+			}
 			if (result.total >= 0) {
 				total.value = result.total
 			} else if (page == 1) {
@@ -463,34 +776,68 @@
 			let hasMore : boolean = false
 			if (result.hasMore != null) {
 				hasMore = result.hasMore as boolean
+			} else if (result.list.length == 0) {
+				// 返回空列表且未显式声明 hasMore：无论首屏还是翻页均视为没有更多，避免空态与 status='more' 语义分裂或无限空翻页
+				hasMore = false
 			} else if (result.total >= 0) {
 				hasMore = nextList.length < result.total
 			} else {
-				hasMore = result.list.length >= props.pageSize
+				hasMore = result.list.length >= safePageSize.value
 			}
 			status.value = hasMore ? 'more' : 'noMore'
+			lastSettledStatus = status.value
 			finishRefresh()
-			emit('success', { page: page, list: result.list, hasMore: hasMore, total: total.value } as PageListSuccessEvent)
+			emit('success', { page: page, list: result.list, hasMore: hasMore, total: result.total } as PageListSuccessEvent)
 		}).catch((err : any) => {
 			if (seq != requestSeq) {
 				return
 			}
-			failedPage = page
-			status.value = 'error'
+			silentRefreshing = false
+			currentLoadingPage = 0
 			finishRefresh()
+			if (silent) {
+				// 静默刷新失败：保留现有数据与状态，仅派发 error 事件
+				emit('error', { page: page, error: err } as PageListErrorEvent)
+				return
+			}
+			if (page == 1 && list.value.length > 0) {
+				// 已有数据时刷新第 1 页失败：在顶部展示轻提示，不覆盖底部加载状态与 failedPage；
+				// 若因 refresherEnabled=false 将底部切为 loading，需还原回上次稳定态避免永久停在 loading
+				if (status.value === 'loading') {
+					status.value = lastSettledStatus === 'noMore' || lastSettledStatus === 'error' ? lastSettledStatus : 'more'
+				}
+				refreshFailed.value = true
+			} else {
+				failedPage = page
+				status.value = 'error'
+				lastSettledStatus = 'error'
+			}
 			emit('error', { page: page, error: err } as PageListErrorEvent)
 		})
 	}
 
 	/** 下拉刷新 */
 	function onRefresh() : void {
-		if (refreshing.value) {
+		// 正在下拉刷新或正在加载第 1 页时不重入（允许已有数据时打断第 2+ 页的翻页加载）
+		if (refreshing.value || currentLoadingPage == 1) {
 			return
 		}
+		refreshFailed.value = false
 		pullingDistance.value = 0
-		refreshing.value = true
+		// 仅在开启下拉刷新时置 refreshing=true 展示顶部刷新动画；关闭时退化为普通第 1 页加载，仍统一派发 refresher-refresh
+		if (props.refresherEnabled) {
+			refreshing.value = true
+		}
 		emit('refresher-refresh')
 		loadPage(1)
+	}
+
+	/** 顶部刷新失败条点击重试 */
+	function retryRefresh() : void {
+		if (refreshing.value || silentRefreshing) {
+			return
+		}
+		onRefresh()
 	}
 
 	/** 下拉过程中同步拖拽距离，用于切换「下拉刷新 / 松手立即刷新」文案 */
@@ -503,26 +850,34 @@
 		pullingDistance.value = 0
 	}
 
-	/** 上滑加载更多（触底事件与对外 loadMore() 共用同一套守卫） */
+	/** 触底事件回调：仅已有数据且可继续加载时触发，避免 autoLoad=false 的 idle 态被空态滚动误触发 */
+	function onScrollToLower() : void {
+		if (list.value.length == 0 || status.value !== 'more') {
+			return
+		}
+		onLoadMore()
+	}
+
+	/** 上滑加载更多（对外 loadMore() 与底部点击加载共用） */
 	function onLoadMore() : void {
-		// idle 表示还没请求过（autoLoad 为 false），此时允许开始加载第一页
+		// idle 表示还没请求过（autoLoad 为 false），允许手动调用 loadMore() 拉起第一页
 		if (status.value !== 'more' && status.value !== 'idle') {
 			return
 		}
-		// 下拉刷新相关手势期间列表内容位移，会误触发触底事件，此时不应继续翻页
-		if (refreshing.value || pullingDistance.value > 0) {
+		// 下拉刷新相关手势期间或静默刷新进行中不放行翻页，避免误触或作废进行中的静默刷新
+		if (refreshing.value || silentRefreshing || pullingDistance.value > 0) {
 			return
 		}
-		emit('load-more', pageNo.value + 1)
-		loadPage(pageNo.value + 1)
+		const nextPage = pageNo.value + 1
+		if (nextPage > 1) {
+			emit('load-more', nextPage)
+		}
+		loadPage(nextPage)
 	}
 
-	/**
-	 * 加载失败后点击重试：重新请求失败的那一页。
-	 * 第 1 页失败（首屏或下拉刷新）按刷新处理、覆盖列表；其余页按加载更多处理并派发 load-more。
-	 */
-	function retryLoad() : void {
-		if (status.value !== 'error' || refreshing.value) {
+	/** 底部状态条失败重试：仅重试失败的分页请求，不被顶部刷新失败状态劫持 */
+	function retryLoadMore() : void {
+		if (refreshing.value || silentRefreshing || status.value !== 'error') {
 			return
 		}
 		const page = failedPage > 0 ? failedPage : pageNo.value + 1
@@ -532,24 +887,72 @@
 		loadPage(page)
 	}
 
+	/**
+	 * 对外 retry() 与首屏失败点击重试：
+	 * 已有数据时下拉刷新失败走 retryRefresh；首屏失败重拉第 1 页；其余页按加载更多处理并派发 load-more。
+	 */
+	function retryLoad() : void {
+		if (refreshing.value || silentRefreshing) {
+			return
+		}
+		if (refreshFailed.value && list.value.length > 0) {
+			retryRefresh()
+			return
+		}
+		retryLoadMore()
+	}
+
 	/** 滚动时同步位置，同时控制回到顶部按钮显隐 */
 	function onScroll(e : UniScrollEvent) : void {
 		const top = e.detail.scrollTop
 		currentTop = top
+		// 已进入正常向下滚动时，兜底清零可能残留的下拉距离，避免部分端漏派 refresherabort 导致触底加载被永久拦截
+		if (top > 0 && pullingDistance.value > 0) {
+			pullingDistance.value = 0
+		}
+		const hideDistance = effectiveBackTopHideDistance.value
 		// 回到顶部的滚动动画进行中：前几帧 scrollTop 仍大于阈值，若此时改写显隐会导致图标反复闪现
 		if (backTopLocked) {
-			if (top < props.backTopHideDistance) {
-				backTopLocked = false
-				if (backTopTimer != 0) {
-					clearTimeout(backTopTimer)
-					backTopTimer = 0
+			if (top < hideDistance) {
+				unlockBackTop()
+			} else if (backTopLastTop > 0 && top > backTopLastTop + 20) {
+				// 用户主动反向向下滚动打断回顶动画：立即解锁并按当前位置恢复显隐判定
+				unlockBackTop()
+				if (top > props.backTopShowDistance) {
+					backTopVisible.value = true
 				}
+			} else {
+				backTopLastTop = top
+			}
+		} else if (backTopVisible.value) {
+			// 显隐使用两个阈值做迟滞，避免停在临界位置时反复切换
+			if (top < hideDistance) {
+				backTopVisible.value = false
+			}
+		} else if (top > props.backTopShowDistance) {
+			backTopVisible.value = true
+		}
+		emit('scroll', e)
+	}
+
+	/** 滚动停止时同步最终位置并配合解锁回到顶部动画（App / 微信小程序） */
+	function onScrollEnd(e : UniScrollEvent) : void {
+		const hasTop = e.detail != null && typeof e.detail.scrollTop == 'number'
+		const top = hasTop ? e.detail.scrollTop : currentTop
+		currentTop = top
+		if (backTopLocked) {
+			unlockBackTop()
+			if (top > props.backTopShowDistance) {
+				backTopVisible.value = true
 			}
 			return
 		}
-		// 显隐使用两个阈值做迟滞，避免停在临界位置时反复切换
+		if (!hasTop) {
+			return
+		}
+		const hideDistance = effectiveBackTopHideDistance.value
 		if (backTopVisible.value) {
-			if (top < props.backTopHideDistance) {
+			if (top < hideDistance) {
 				backTopVisible.value = false
 			}
 		} else if (top > props.backTopShowDistance) {
@@ -557,28 +960,46 @@
 		}
 	}
 
-	/** 回到顶部：先把 scroll-top 置回当前位置再置 0，避免两次点击之间值未变化导致不触发滚动 */
+	/** 回到顶部：已在顶部直接忽略，否则跨帧先把 scroll-top 置回当前位置再置 0 */
 	function scrollToTop() : void {
+		if (currentTop <= 0) {
+			backTopVisible.value = false
+			return
+		}
 		backTopLocked = true
+		backTopLastTop = currentTop
 		backTopVisible.value = false
 		emit('to-top')
-		scrollTop.value = currentTop
-		nextTick(() => {
-			scrollTop.value = 0
-		})
-		// 兜底解锁：若滚动动画未派发足够的 @scroll 事件，避免按钮此后永久不出现
+		resetScrollTop(currentTop)
+		// 兜底解锁：若滚动动画未派发足够的 @scroll / @scrollend 事件，避免按钮此后永久不出现
 		if (backTopTimer != 0) {
 			clearTimeout(backTopTimer)
 		}
 		backTopTimer = setTimeout(() => {
 			backTopTimer = 0
 			backTopLocked = false
-		}, 600)
+			backTopLastTop = 0
+			if (unmounted) {
+				return
+			}
+			const realTop = readNativeScrollTop()
+			if (realTop >= 0) {
+				currentTop = realTop
+			}
+			if (currentTop > props.backTopShowDistance && list.value.length > 0) {
+				backTopVisible.value = true
+			}
+		}, 1200)
 	}
 
 	/** 清空并重新加载第一页（对外方法） */
 	function reload() : void {
 		requestSeq = requestSeq + 1
+		silentRefreshing = false
+		currentLoadingPage = 0
+		clearShrinkCheckTimer()
+		finishRefresh()
+		refreshFailed.value = false
 		list.value = []
 		pageNo.value = 0
 		total.value = 0
@@ -586,15 +1007,97 @@
 		pullingDistance.value = 0
 		// 回到未请求态：重置后由 loadPage(1) 立即接管为 loading，语义上不经过「可加载更多」
 		status.value = 'idle'
+		lastSettledStatus = 'idle'
 		backTopVisible.value = false
-		scrollTop.value = 0
+		unlockBackTop()
+		const prevTop = currentTop
 		currentTop = 0
+		// 列表已清空，仅在之前有滚动偏移时做极小微扰后归零，避免把空容器先拉到 prevTop 造成闪烁
+		resetScrollTop(prevTop > 0 ? 0.01 : 0)
 		loadPage(1)
 	}
 
 	/** 主动刷新第一页（对外方法，会显示下拉刷新动画） */
 	function refresh() : void {
 		onRefresh()
+	}
+
+	/** 静默刷新第一页（不清空旧列表、不弹出下拉刷新动画，成功后无缝替换） */
+	function silentRefresh() : void {
+		if (refreshing.value || silentRefreshing || status.value === 'loading') {
+			return
+		}
+		loadPage(1, true)
+	}
+
+	/** 手动更新当前列表数据（用于局部增删改，无需整页 reload 丢失滚动位置） */
+	function setList(nextList : any[], options? : PageListSetListOptions) : void {
+		const shouldAbort = options == null || options.abortPending !== false
+		if (shouldAbort) {
+			// 默认作废在途请求并收起刷新动画，避免旧响应回写覆盖本次局部更新
+			requestSeq = requestSeq + 1
+			silentRefreshing = false
+			currentLoadingPage = 0
+			finishRefresh()
+		}
+		const prevLen = list.value.length
+		const safeList = Array.isArray(nextList) ? nextList.slice() : []
+		list.value = safeList
+		if (options != null && typeof options.total == 'number' && Number.isFinite(options.total) && options.total >= 0) {
+			total.value = options.total
+		}
+		if (options != null && typeof options.pageNo == 'number' && Number.isFinite(options.pageNo) && options.pageNo >= 0) {
+			pageNo.value = Math.floor(options.pageNo)
+		}
+		if (safeList.length == 0) {
+			clearShrinkCheckTimer()
+			backTopVisible.value = false
+			currentTop = 0
+			refreshFailed.value = false
+			failedPage = 0
+			if (options == null || typeof options.pageNo != 'number') {
+				pageNo.value = 0
+			}
+			if (options != null && options.status != null) {
+				status.value = options.status
+				if (options.status !== 'loading') {
+					lastSettledStatus = options.status
+				}
+			} else if (status.value === 'error' || status.value === 'more' || (shouldAbort && status.value === 'loading')) {
+				status.value = 'noMore'
+				lastSettledStatus = 'noMore'
+			}
+			return
+		}
+		if (options != null && options.status != null) {
+			status.value = options.status
+			if (options.status !== 'loading') {
+				lastSettledStatus = options.status
+			}
+		} else if (status.value === 'idle') {
+			// 初始 idle 态手动灌入数据时落定为 noMore，避免点击底部「上滑加载更多」把第 1 页直接覆盖
+			status.value = 'noMore'
+			lastSettledStatus = 'noMore'
+		} else if (shouldAbort && status.value === 'loading') {
+			// 作废了在途加载且未显式指定 status：恢复到上次稳定态，避免底部永久停在 loading
+			status.value = lastSettledStatus === 'noMore' || lastSettledStatus === 'error' ? lastSettledStatus : 'more'
+		}
+		if (safeList.length < prevLen && backTopVisible.value) {
+			syncBackTopAfterShrink()
+		}
+	}
+
+	/** 动态关闭下拉刷新时及时清零拖拽残留，防止 onLoadMore 被误拦截 */
+	watch(() => props.refresherEnabled, (enabled : boolean) => {
+		if (!enabled) {
+			pullingDistance.value = 0
+			finishRefresh()
+		}
+	})
+
+	/** 重新测量列表视口高度（容器旋转、分屏或由隐藏变为可见时调用） */
+	function measure() : void {
+		measureListHeight(0)
 	}
 
 	onMounted(() => {
@@ -605,27 +1108,40 @@
 	})
 
 	onUnmounted(() => {
-		// 卸载后旧响应一律丢弃，同时清掉回到顶部的兜底定时器
+		// 卸载后旧响应一律丢弃，同时清掉定时任务
+		unmounted = true
 		requestSeq = requestSeq + 1
-		if (backTopTimer != 0) {
-			clearTimeout(backTopTimer)
-			backTopTimer = 0
+		measureToken = measureToken + 1
+		silentRefreshing = false
+		currentLoadingPage = 0
+		clearScrollResetTimer()
+		clearShrinkCheckTimer()
+		unlockBackTop()
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+			measureTimer = 0
 		}
 	})
 
 	defineExpose({
-		/** 刷新第一页（带下拉刷新动画） */
+		/** 刷新第一页（带下拉刷新动画；refresherEnabled 为 false 时退化为普通第 1 页加载） */
 		refresh,
+		/** 静默刷新第一页（不清空列表、不弹刷新动画，成功后无缝替换） */
+		silentRefresh,
 		/** 加载下一页（刷新中、加载中、没有更多、失败状态下忽略） */
 		loadMore: onLoadMore,
-		/** 失败后重试失败的那一页 */
+		/** 失败后重试失败的那一页（同时存在顶部刷新失败与底部翻页失败时，优先重试顶部刷新） */
 		retry: retryLoad,
 		/** 清空列表并重新加载第一页 */
 		reload,
 		/** 滚动回顶部 */
 		scrollToTop,
-		/** 当前列表数据 */
-		getList: () => list.value,
+		/** 手动更新当前列表数据（局部增删改，支持可选同步 total / status / pageNo） */
+		setList,
+		/** 重新测量列表视口高度 */
+		measure,
+		/** 当前列表数据浅拷贝（如需更新请调用 setList） */
+		getList: () => list.value.slice(),
 		/** 当前页码 */
 		getPageNo: () => pageNo.value,
 		/** 总条数（外部未提供时为 0） */

@@ -1,7 +1,12 @@
+## 1.14.2 (2026-12-16)
+- `vp-page-list` 新增微信小程序（5.38）支持，覆盖 App / Web / 微信小程序；独立导出 `types.ts`（`PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions`）。
+- `vp-page-list` 增强能力：新增 `silentRefresh()` 静默刷新、`setList(nextList, options?)` 局部更新（默认 `abortPending: true` 作废在途请求防回写覆盖）与 `measure()` 视口重测；新增 `loading`（适配骨架屏）、`error`、`refresh-error`、`status` 插槽，以及 `showScrollbar`、`scrollWithAnimation`、`refreshErrorText`、`safeAreaInsetBottom`、`customRefreshErrorClass` 属性和底部/顶部提示相关 CSS 变量。
+- 修复 `vp-page-list` 边界与竞态问题：已有数据时下拉刷新第 1 页失败改为顶部轻提示条重试，保留旧列表与底部状态；`refresh()` 在关闭 `refresherEnabled` 时统一派发 `refresher-refresh` 并允许打断第 2+ 页加载；首屏返回空列表（未显式声明 `hasMore`）时直接判定无更多；增强回到顶部迟滞阈值兜底、1200ms 兜底解锁复核与列表缩短后的延时复核。
+- 调整 `vp-page-list` 默认中性提示配色为更柔和的浅灰：空态 / 首屏失败大图标浅色 `#c0c4cc`、深色 `#64748b`，空态 / 首屏失败 / 首屏加载、底部状态条、重试按钮与下拉刷新文案浅色 `#aaaaaa`、深色 `#64748b`（保留 CSS 变量覆盖与顶部刷新失败警告条红色语义）。
 ## 1.14.1 (2026-12-16)
 - `vp-page-list` 的 `reset()` 更名为 `reload()`。
 ## 1.14.0 (2026-12-16)
-- 新增 `vp-page-list` 分页列表：基于 `list-view` 虚拟列表，仅支持 App / Web；由 `request(page, size)` 拉数，返回数组或 `{ list, total }`，默认插槽写 `list-item`。
+- 新增 `vp-page-list` 分页列表：基于 `list-view` 虚拟列表，支持 App / Web / 微信小程序；由 `request(page, size)` 拉数，返回数组或 `{ list, total }`，默认插槽写 `list-item`。
 - 内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 失败重试、空态与回到顶部；空态与首屏失败态按列表视口撑满、图标 + 文案居中，回到顶部为半透明黑底白图标。
 - 提供 `idle` 未请求态（`auto-load="false"` 时不误报空数据）与 `retry()` 失败重试；事件与插槽统一横线命名（`refresher-refresh` / `load-more` / `to-top` / `back-top`），`success` 回传 `total`。
 ## 1.13.1 (2026-12-14)

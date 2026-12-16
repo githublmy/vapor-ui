@@ -13,7 +13,7 @@
 				最小用法：提供 request 函数 + 在默认插槽里自己写 list-item 与 v-for。
 				下拉刷新、上滑加载、失败重试、回到顶部都由组件内部处理。
 			-->
-			<vp-page-list v-slot="{ list }" :request="requestPage" :page-size="PAGE_SIZE" refresher-background="#f5f6f8">
+			<vp-page-list v-slot="{ list }" :request="requestPage" :page-size="PAGE_SIZE">
 				<!--
 					v-slot 直接写在组件上，省掉 <template #default>，子节点即默认插槽内容。
 					v-for 必须带 :key，且不要用下标当 key（iOS 下可能显示顺序错乱）。
@@ -49,8 +49,7 @@
 				注意：同一个组件上既有默认插槽又有具名插槽时，必须全部写成 <template> 形式，
 				否则编译报 Mixed v-slot usage。
 			-->
-			<vp-page-list ref="tabListRef" v-slot="{ list }" :request="requestByType" :page-size="PAGE_SIZE"
-				refresher-background="#f5f6f8">
+			<vp-page-list ref="tabListRef" v-slot="{ list }" :request="requestByType" :page-size="PAGE_SIZE">
 				<list-item v-for="item in list" :key="item.id">
 					<view class="db-page-list-item">
 						<view class="db-page-list-item-top">
@@ -74,8 +73,7 @@
 				本案例同时用了默认插槽与具名插槽，因此默认插槽也要写成 <template #default>，
 				不能把 v-slot 直接写在组件标签上（编译器报 Mixed v-slot usage）。
 			-->
-			<vp-page-list :request="requestPage" :page-size="PAGE_SIZE" :refresher-threshold="72"
-				refresher-background="#f5f6f8">
+			<vp-page-list :request="requestNormalPage" :page-size="PAGE_SIZE" :refresher-threshold="72">
 				<template #default="{ list }">
 					<list-item v-for="item in list" :key="item.id">
 						<view class="db-page-list-item">
@@ -101,7 +99,7 @@
 
 		<view class="db-page-list-box">
 			<!-- 接口返回空列表（type=empty）时，优先渲染 empty 插槽，未传插槽才显示 empty-text -->
-			<vp-page-list :request="requestEmpty" :page-size="PAGE_SIZE" refresher-background="#f5f6f8">
+			<vp-page-list :request="requestEmpty" :page-size="PAGE_SIZE">
 				<template #default="{ list }">
 					<list-item v-for="item in list" :key="item.id">
 						<view class="db-page-list-item">
@@ -128,8 +126,8 @@
 
 		<view class="db-page-list-box">
 			<!-- back-top 插槽替换默认图标；把显示阈值调小，滚一点就出现，方便验证 -->
-			<vp-page-list :request="requestPage" :page-size="PAGE_SIZE" :back-top-show-distance="120"
-				:back-top-hide-distance="80" refresher-background="#f5f6f8">
+			<vp-page-list :request="requestNormalPage" :page-size="PAGE_SIZE" :back-top-show-distance="120"
+				:back-top-hide-distance="80">
 				<template #default="{ list }">
 					<list-item v-for="item in list" :key="item.id">
 						<view class="db-page-list-item">
@@ -162,7 +160,7 @@
 			-->
 			<vp-page-list ref="textListRef" v-slot="{ list }" :request="requestDone" :page-size="10" :auto-load="false"
 				:lower-threshold="200" loading-text="努力加载中…" more-text="继续上滑" no-more-text="已经到底啦"
-				error-text="出错了，点我重试" empty-text="这里空空如也" refresher-background="#f5f6f8">
+				error-text="出错了，点我重试" empty-text="这里空空如也">
 				<list-item v-for="item in list" :key="item.id">
 					<view class="db-page-list-item">
 						<view class="db-page-list-item-top">
@@ -180,10 +178,10 @@
 
 		<view class="db-page-list-box">
 			<!--
-				fail=first：接口让第 1 页始终返回 HTTP 500，组件落到 error 态（不是空态），
+				fail=first：模拟第 1 页始终失败，组件落到 error 态（不是空态），
 				显示默认的图标 + error-text；点重试或下拉刷新会再次请求第 1 页，仍然是失败。
 			-->
-			<vp-page-list :request="requestFirstFail" :page-size="PAGE_SIZE" refresher-background="#f5f6f8">
+			<vp-page-list :request="requestFirstFail" :page-size="PAGE_SIZE">
 				<template #default="{ list }">
 					<list-item v-for="item in list" :key="item.id">
 						<view class="db-page-list-item">
@@ -197,15 +195,164 @@
 				</template>
 			</vp-page-list>
 		</view>
+
+		<!-- 案例八：自定义首屏加载插槽（#loading） -->
+		<text class="db-page-list-title">自定义首屏加载插槽</text>
+
+		<view class="db-page-list-box">
+			<view class="db-page-list-actions">
+				<vp-button size="small" @click="reloadLoadingList">重新加载</vp-button>
+			</view>
+			<!--
+				通过 #loading 插槽替换首屏默认加载文案，适合放骨架屏或自定义加载动效；
+				这里把模拟延迟调到 1200ms，点「重新加载」可随时反复观察首屏骨架屏效果。
+			-->
+			<vp-page-list ref="loadingListRef" :request="requestSlowPage" :page-size="PAGE_SIZE">
+				<template #default="{ list }">
+					<list-item v-for="item in list" :key="item.id">
+						<view class="db-page-list-item">
+							<view class="db-page-list-item-top">
+								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
+							</view>
+							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+						</view>
+					</list-item>
+				</template>
+				<template #loading>
+					<view class="db-page-list-skeleton">
+						<view class="db-page-list-skeleton-card" v-for="n in 3" :key="n">
+							<view class="db-page-list-skeleton-row">
+								<view class="db-page-list-skeleton-title"></view>
+								<view class="db-page-list-skeleton-time"></view>
+							</view>
+							<view class="db-page-list-skeleton-line"></view>
+							<view class="db-page-list-skeleton-line db-page-list-skeleton-line--short"></view>
+						</view>
+						<text class="db-page-list-skeleton-tip">正在加载列表数据…</text>
+					</view>
+				</template>
+			</vp-page-list>
+		</view>
+
+		<!-- 案例九：综合演练（Tab 切换 + 全场景失败重试 + 全部对外方法与事件） -->
+		<text class="db-page-list-title">综合演练（Tab / 失败场景 / 完整方法）</text>
+
+		<view class="db-page-list-box db-page-list-box--tall">
+			<vp-tabs v-model="fullTab" :items="FULL_TABS" scrollable @change="onFullTabChange"></vp-tabs>
+
+			<!-- 实时状态与事件回显：读取 getPageNo / getList / getTotal / getStatus / isRefreshing -->
+			<view class="db-page-list-full-status">
+				<text class="db-page-list-full-status-text">页:{{ fullStatePage }} · 条:{{ fullStateCount }}/{{ fullStateTotal }} · 态:{{ fullStateStatus }} · 刷:{{ fullStateRefreshing ? '是' : '否' }} · Y:{{ fullScrollY }}</text>
+				<text class="db-page-list-full-event-text">{{ fullLastEvent }}</text>
+			</view>
+
+			<!-- 全部对外方法按钮区 -->
+			<view class="db-page-list-full-toolbar">
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullReload">reload</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullRefresh">refresh</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullSilentRefresh">silentRefresh</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullLoadMore">loadMore</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullRetry">retry</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullScrollToTop">scrollToTop</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullPrependItem">setList(+1)</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullRemoveFirst">setList(-1)</vp-button>
+				</view>
+				<view class="db-page-list-full-btn">
+					<vp-button size="mini" @click="callFullMeasure">measure</vp-button>
+				</view>
+			</view>
+
+			<vp-page-list ref="fullListRef" :request="requestFullDemo" :page-size="10" :back-top-show-distance="160"
+				:show-scrollbar="true" refresh-error-text="刷新失败，点击重试" @refresher-refresh="onFullRefresherRefresh"
+				@load-more="onFullLoadMore" @success="onFullSuccess" @error="onFullError" @to-top="onFullToTop"
+				@scroll="onFullScroll">
+				<template #default="{ list }">
+					<list-item v-for="item in list" :key="item.id">
+						<view class="db-page-list-item">
+							<view class="db-page-list-item-top">
+								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
+							</view>
+							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+						</view>
+					</list-item>
+				</template>
+				<template #loading>
+					<view class="db-page-list-skeleton">
+						<view class="db-page-list-skeleton-card" v-for="n in 2" :key="n">
+							<view class="db-page-list-skeleton-row">
+								<view class="db-page-list-skeleton-title"></view>
+								<view class="db-page-list-skeleton-time"></view>
+							</view>
+							<view class="db-page-list-skeleton-line"></view>
+						</view>
+						<text class="db-page-list-skeleton-tip">综合演练数据加载中…</text>
+					</view>
+				</template>
+			</vp-page-list>
+		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
-	import { getPageList } from '@/api'
+	import type {
+		PageListInstance,
+		PageListSuccessEvent,
+		PageListErrorEvent
+	} from '../../uni_modules/vapor-ui/components/vp-page-list/types'
+
+	type PageItem = {
+		id : string
+		title : string
+		desc : string
+		time : string
+	}
+
+	type MockPageType = {
+		key : string
+		name : string
+		total : number
+	}
+
+	type MockPageResult = {
+		page : number
+		size : number
+		total : number
+		hasMore : boolean
+		list : PageItem[]
+	}
 
 	const PAGE_SIZE : number = 20
+	const MOCK_DELAY : number = 1000
 
-	/** tab 的 value 直接当数据维度传给接口 */
+	/** 模拟数据的标题池 */
+	const PAGE_TITLES : string[] = ['需求评审', '接口联调', '缺陷修复', '版本发布', '数据核对', '方案讨论', '代码评审', '用户反馈']
+
+	/** 按维度配置不同总量：供 tab 切换分页、一页到底与空态演示使用 */
+	const PAGE_TYPES : MockPageType[] = [
+		{ key: 'all', name: '全部', total: 68 },
+		{ key: 'todo', name: '待处理', total: 24 },
+		{ key: 'done', name: '已完成', total: 9 },
+		{ key: 'empty', name: '空数据', total: 0 }
+	]
+
+	/** tab 的 value 直接作为模拟数据维度 */
 	const TABS = [
 		{ title: '全部', value: 'all' },
 		{ title: '待处理', value: 'todo' },
@@ -214,50 +361,138 @@
 	]
 
 	const activeTab = ref<string>('all')
-	const tabListRef = ref<any>(null)
-	const textListRef = ref<any>(null)
+	const tabListRef = ref<PageListInstance | null>(null)
+	const textListRef = ref<PageListInstance | null>(null)
+	const loadingListRef = ref<PageListInstance | null>(null)
+
+	/** 案例九：综合演练 Tab 定义 */
+	const FULL_TABS = [
+		{ title: '首次失败', value: 'first-fail' },
+		{ title: '第二页失败', value: 'page2-fail' },
+		{ title: '切换失败', value: 'tab-fail' },
+		{ title: '刷新失败', value: 'refresh-fail' },
+		{ title: '正常分页', value: 'normal' }
+	]
+
+	const fullTab = ref<string>('first-fail')
+	const fullListRef = ref<PageListInstance | null>(null)
+	const fullStatePage = ref<number>(0)
+	const fullStateCount = ref<number>(0)
+	const fullStateTotal = ref<number>(0)
+	const fullStateStatus = ref<string>('idle')
+	const fullStateRefreshing = ref<boolean>(false)
+	const fullScrollY = ref<number>(0)
+	const fullLastEvent = ref<string>('事件：等待首次加载…')
+
+	/** 案例九失败状态开关（触发一次后自动放行，便于演示失败 → 重试成功；切回对应 Tab 时重新武装） */
+	let fullFirstFailPending : boolean = true
+	let fullPage2FailPending : boolean = true
+	let fullTabFailPending : boolean = true
+	/** 已有数据时下拉刷新失败开关：首屏加载完成后置为 true，下一次刷新第 1 页触发顶部失败条 */
+	let fullRefreshFailArmed : boolean = false
+	/** 静默刷新 / 刷新批次版本号，便于肉眼验证数据无缝更新 */
+	let fullBatchVersion : number = 1
+	/** 局部插入演示记录的自增序号 */
+	let fullCustomSeq : number = 0
+
+	/** fail=once 只让第 3 页首次失败，点重试后放行 */
+	let failedPageOnce : boolean = false
 
 	/**
-	 * 真实接口：GET /api/page-list?page=1&size=20
+	 * 本地模拟分页请求（不依赖后端服务，App / Web / 小程序均可直接运行）
 	 *
-	 * 先运行 node scripts/mock-api.js，接口地址取 utils/request.ts 里的 DEFAULT_HOST。
-	 * request 返回的是整个响应包 { code, message, data }，这里剥出 data ——
-	 * 它正好是组件认的 { list, total, hasMore } 结构。
-	 *
-	 * fail=once 让第 3 页首次返回 HTTP 500，用于演示「加载失败点击重试」。
+	 * @param page 页码（从 1 开始）
+	 * @param size 每页条数
+	 * @param failMode 失败模拟模式：'once' 第 3 页首次失败 / 'first' 第 1 页始终失败
+	 * @param typeKey 数据维度：all / todo / done / empty
 	 */
-	async function requestPage(page : number, size : number) : Promise<any> {
-		const res : any = await getPageList(page, size, 'once')
-		return res.data
+	function mockPageList(page : number, size : number, failMode : string = '', typeKey : string = 'all', delay : number = MOCK_DELAY) : Promise<MockPageResult> {
+		return new Promise<MockPageResult>((resolve, reject) => {
+			setTimeout(() => {
+				if (failMode == 'once' && page == 3 && !failedPageOnce) {
+					failedPageOnce = true
+					reject(new Error('模拟分页请求失败'))
+					return
+				}
+				if (failMode == 'first' && page == 1) {
+					reject(new Error('模拟首屏加载失败'))
+					return
+				}
+
+				let currentType : MockPageType = PAGE_TYPES[0]
+				for (let i = 0; i < PAGE_TYPES.length; i++) {
+					if (PAGE_TYPES[i].key == typeKey) {
+						currentType = PAGE_TYPES[i]
+						break
+					}
+				}
+
+				const total = currentType.total
+				const start = (page - 1) * size
+				const end = Math.min(start + size, total)
+				const list : PageItem[] = []
+				const prefix = currentType.key == 'all' ? '' : '[' + currentType.name + '] '
+				for (let i = start; i < end; i++) {
+					const day = (i % 28) + 1
+					list.push({
+						id: currentType.key + '-' + (i + 1),
+						title: prefix + '第 ' + (i + 1) + ' 条 · ' + PAGE_TITLES[i % PAGE_TITLES.length],
+						desc: '这是模拟生成的第 ' + (i + 1) + ' 条数据，用于演示下拉刷新与上滑加载的衔接效果。',
+						time: '2026-12-' + (day < 10 ? '0' : '') + day
+					} as PageItem)
+				}
+
+				resolve({
+					page: page,
+					size: size,
+					total: total,
+					hasMore: end < total,
+					list: list
+				} as MockPageResult)
+			}, delay)
+		})
+	}
+
+	/**
+	 * 模拟分页加载（案例一独享）：共 68 条，1000ms 异步延迟。
+	 * fail=once 让第 3 页首次失败，用于演示「加载失败点击重试」。
+	 */
+	function requestPage(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, 'once', 'all')
+	}
+
+	/** 正常分页加载（供自定义下拉刷新、回到顶部等案例使用，不与案例一共享失败状态） */
+	function requestNormalPage(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, '', 'all')
 	}
 
 	/** 按当前 tab 的维度分页：request 里读 activeTab，切换后由 reload() 重新请求 */
-	async function requestByType(page : number, size : number) : Promise<any> {
-		const res : any = await getPageList(page, size, '', activeTab.value)
-		return res.data
+	function requestByType(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, '', activeTab.value)
 	}
 
-	/** 空数据维度：接口返回 total 0，用于演示自定义空态 */
-	async function requestEmpty(page : number, size : number) : Promise<any> {
-		const res : any = await getPageList(page, size, '', 'empty')
-		return res.data
+	/** 空数据维度：total 为 0，用于演示自定义空态 */
+	function requestEmpty(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, '', 'empty')
 	}
 
-	/** 少量数据维度：total 9，一页就能到底，便于观察自定义的「没有更多了」文案 */
-	async function requestDone(page : number, size : number) : Promise<any> {
-		const res : any = await getPageList(page, size, '', 'done')
-		return res.data
+	/** 少量数据维度：total 为 9，一页就能到底，便于观察自定义的「没有更多了」文案 */
+	function requestDone(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, '', 'done')
 	}
 
-	/** fail=first：第 1 页始终返回 HTTP 500，演示首屏加载失败的默认样式 */
-	async function requestFirstFail(page : number, size : number) : Promise<any> {
-		const res : any = await getPageList(page, size, 'first')
-		return res.data
+	/** fail=first：第 1 页始终失败，演示首屏加载失败的默认样式 */
+	function requestFirstFail(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, 'first', 'all')
+	}
+
+	/** 慢速模拟请求（1200ms），便于观察自定义 #loading 骨架屏与上滑加载中状态 */
+	function requestSlowPage(page : number, size : number) : Promise<MockPageResult> {
+		return mockPageList(page, size, '', 'all', 1200)
 	}
 
 	function onTabChange(value : number | string, index : number, item : any) : void {
 		activeTab.value = `${value}`
-		console.log('PAGE_LIST_TAB', activeTab.value, index)
 		// request 是函数引用，维度变化不会自动重新请求，切换 tab 后要主动重置
 		if (tabListRef.value != null) {
 			tabListRef.value.reload()
@@ -269,11 +504,232 @@
 			textListRef.value.reload()
 		}
 	}
+
+	function reloadLoadingList() : void {
+		if (loadingListRef.value != null) {
+			loadingListRef.value.reload()
+		}
+	}
+
+	/** 同步案例九状态摘要（通过组件暴露的 getter 方法读取） */
+	function syncFullState() : void {
+		const inst = fullListRef.value
+		if (inst == null) {
+			return
+		}
+		fullStatePage.value = inst.getPageNo()
+		fullStateCount.value = inst.getList().length
+		fullStateTotal.value = inst.getTotal()
+		fullStateStatus.value = inst.getStatus()
+		fullStateRefreshing.value = inst.isRefreshing()
+	}
+
+	/** 案例九模拟数据请求：覆盖首屏失败、切换 Tab 失败、第 2 页失败、刷新失败与正常分页 */
+	function requestFullDemo(page : number, size : number) : Promise<MockPageResult> {
+		const tab = fullTab.value
+		const version = fullBatchVersion
+		return new Promise<MockPageResult>((resolve, reject) => {
+			setTimeout(() => {
+				if (tab == 'first-fail' && page == 1 && fullFirstFailPending) {
+					fullFirstFailPending = false
+					reject(new Error('首次加载失败（点击重试即可成功）'))
+					return
+				}
+				if (tab == 'tab-fail' && page == 1 && fullTabFailPending) {
+					fullTabFailPending = false
+					reject(new Error('切换 Tab 加载失败（点击重试即可成功）'))
+					return
+				}
+				if (tab == 'page2-fail' && page == 2 && fullPage2FailPending) {
+					fullPage2FailPending = false
+					reject(new Error('第 2 页上滑加载失败（点底部重试即可继续）'))
+					return
+				}
+				if (tab == 'refresh-fail' && page == 1 && fullRefreshFailArmed) {
+					fullRefreshFailArmed = false
+					reject(new Error('下拉刷新失败（点顶部提示条重试即可恢复）'))
+					return
+				}
+
+				let total = 35
+				let tabLabel = '正常'
+				if (tab == 'first-fail') {
+					total = 24
+					tabLabel = '首屏恢复'
+				} else if (tab == 'page2-fail') {
+					total = 28
+					tabLabel = '二页测试'
+				} else if (tab == 'tab-fail') {
+					total = 18
+					tabLabel = '切Tab恢复'
+				} else if (tab == 'refresh-fail') {
+					total = 22
+					tabLabel = '刷新测试'
+					fullRefreshFailArmed = true
+				}
+
+				const start = (page - 1) * size
+				const end = Math.min(start + size, total)
+				const list : PageItem[] = []
+				for (let i = start; i < end; i++) {
+					const day = (i % 28) + 1
+					list.push({
+						id: tab + '-v' + version + '-' + (i + 1),
+						title: '[' + tabLabel + ' v' + version + '] 第 ' + (i + 1) + ' 条 · ' + PAGE_TITLES[i % PAGE_TITLES.length],
+						desc: 'Tab=' + tab + '，第 ' + page + ' 页模拟数据（共 ' + total + ' 条）。',
+						time: '2026-12-' + (day < 10 ? '0' : '') + day
+					} as PageItem)
+				}
+
+				resolve({
+					page: page,
+					size: size,
+					total: total,
+					hasMore: end < total,
+					list: list
+				} as MockPageResult)
+			}, MOCK_DELAY)
+		})
+	}
+
+	function onFullTabChange(value : number | string) : void {
+		const nextTab = `${value}`
+		fullTab.value = nextTab
+		// 切回各测试 Tab 时重新武装对应的失败场景，便于反复验证
+		if (nextTab == 'first-fail') {
+			fullFirstFailPending = true
+		} else if (nextTab == 'page2-fail') {
+			fullPage2FailPending = true
+		} else if (nextTab == 'tab-fail') {
+			fullTabFailPending = true
+		} else if (nextTab == 'refresh-fail') {
+			fullRefreshFailArmed = false
+		}
+		fullLastEvent.value = '事件：切换 Tab → ' + nextTab
+		if (fullListRef.value != null) {
+			fullListRef.value.reload()
+			syncFullState()
+		}
+	}
+
+	function onFullRefresherRefresh() : void {
+		fullBatchVersion = fullBatchVersion + 1
+		fullLastEvent.value = '事件：refresher-refresh（v' + fullBatchVersion + '）'
+		syncFullState()
+	}
+
+	function onFullLoadMore(page : number) : void {
+		fullLastEvent.value = '事件：load-more（请求第 ' + page + ' 页）'
+		syncFullState()
+	}
+
+	function onFullSuccess(e : PageListSuccessEvent) : void {
+		fullLastEvent.value = '事件：success（第 ' + e.page + ' 页，+' + e.list.length + ' 条，hasMore=' + e.hasMore + '）'
+		syncFullState()
+	}
+
+	function onFullError(e : PageListErrorEvent) : void {
+		const msg = e.error != null && e.error.message != null ? e.error.message : '请求异常'
+		fullLastEvent.value = '事件：error（第 ' + e.page + ' 页：' + msg + '）'
+		syncFullState()
+	}
+
+	function onFullToTop() : void {
+		fullLastEvent.value = '事件：to-top（已触发回到顶部）'
+		syncFullState()
+	}
+
+	function onFullScroll(e : UniScrollEvent) : void {
+		fullScrollY.value = Math.round(e.detail.scrollTop)
+	}
+
+	function callFullReload() : void {
+		fullBatchVersion = fullBatchVersion + 1
+		if (fullTab.value == 'refresh-fail') {
+			fullRefreshFailArmed = false
+		}
+		fullLastEvent.value = '方法：reload()（v' + fullBatchVersion + '）'
+		fullListRef.value?.reload()
+		syncFullState()
+	}
+
+	function callFullRefresh() : void {
+		fullLastEvent.value = '方法：refresh()'
+		fullListRef.value?.refresh()
+		syncFullState()
+	}
+
+	function callFullSilentRefresh() : void {
+		fullBatchVersion = fullBatchVersion + 1
+		fullLastEvent.value = '方法：silentRefresh()（后台拉取 v' + fullBatchVersion + '）'
+		fullListRef.value?.silentRefresh()
+		syncFullState()
+	}
+
+	function callFullLoadMore() : void {
+		fullLastEvent.value = '方法：loadMore()'
+		fullListRef.value?.loadMore()
+		syncFullState()
+	}
+
+	function callFullRetry() : void {
+		fullLastEvent.value = '方法：retry()'
+		fullListRef.value?.retry()
+		syncFullState()
+	}
+
+	function callFullScrollToTop() : void {
+		fullLastEvent.value = '方法：scrollToTop()'
+		fullListRef.value?.scrollToTop()
+		syncFullState()
+	}
+
+	function callFullPrependItem() : void {
+		const inst = fullListRef.value
+		if (inst == null) {
+			return
+		}
+		fullCustomSeq = fullCustomSeq + 1
+		const current : PageItem[] = inst.getList() as PageItem[]
+		const item : PageItem = {
+			id: 'local-add-' + fullCustomSeq,
+			title: '[局部插入 #' + fullCustomSeq + '] setList 无刷新新增',
+			desc: '通过 setList() 局部更新列表数据，不清空列表也不丢失滚动位置。',
+			time: '2026-12-16'
+		}
+		const nextTotal = inst.getTotal() > 0 ? inst.getTotal() + 1 : current.length + 1
+		inst.setList([item].concat(current), { total: nextTotal })
+		fullLastEvent.value = '方法：setList() 顶部插入 1 条'
+		syncFullState()
+	}
+
+	function callFullRemoveFirst() : void {
+		const inst = fullListRef.value
+		if (inst == null) {
+			return
+		}
+		const current : PageItem[] = inst.getList() as PageItem[]
+		if (current.length == 0) {
+			fullLastEvent.value = '方法：setList() 当前列表为空'
+			return
+		}
+		const nextTotal = Math.max(0, inst.getTotal() - 1)
+		inst.setList(current.slice(1), { total: nextTotal })
+		fullLastEvent.value = '方法：setList() 移除首条'
+		syncFullState()
+	}
+
+	function callFullMeasure() : void {
+		fullListRef.value?.measure()
+		fullLastEvent.value = '方法：measure() 已重新测量视口高度'
+		syncFullState()
+	}
 </script>
 
 <style lang="scss">
 	/* 演示块根节点：按案例纵向排列，高度由各案例容器自己给定 */
 	.demo-page-list {
+		display: flex;
 		flex-direction: column;
 		padding: 0 16px 16px;
 		background-color: #f5f6f8;
@@ -289,14 +745,20 @@
 
 	/* 固定高度容器：内部 list-view 靠它拿到确定高度，才能滚动与触发下拉 */
 	.db-page-list-box {
+		display: flex;
 		height: 320px;
 		flex-direction: column;
 		border-radius: 12px;
 		overflow: hidden;
 	}
 
+	.db-page-list-box--tall {
+		height: 480px;
+	}
+
 	/* list-view 在 App 端不支持 padding 属性，左右留白下放到每个列表项上 */
 	.db-page-list-item {
+		display: flex;
 		flex-direction: column;
 		padding: 12px;
 		margin: 8px 16px 0;
@@ -305,6 +767,7 @@
 	}
 
 	.db-page-list-item-top {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
 	}
@@ -331,6 +794,7 @@
 
 	/* 自定义刷新区：宽高由组件内联样式给出（与 refresher-threshold 一致） */
 	.db-page-list-refresher {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
@@ -344,6 +808,7 @@
 
 	/* 自定义空态：纵向居中排布 */
 	.db-page-list-empty {
+		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
@@ -365,6 +830,8 @@
 	.db-page-list-back-top {
 		width: 100%;
 		height: 100%;
+		display: flex;
+		flex-direction: row;
 		align-items: center;
 		justify-content: center;
 		border-radius: 22px;
@@ -372,9 +839,99 @@
 	}
 
 	.db-page-list-actions {
+		display: flex;
 		flex-direction: row;
 		padding: 12px 16px;
 		background-color: #f5f6f8;
+	}
+
+	/* 自定义首屏骨架屏占位 */
+	.db-page-list-skeleton {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		padding: 8px 16px;
+	}
+
+	.db-page-list-skeleton-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		margin-bottom: 8px;
+		background-color: #ffffff;
+		border-radius: 8px;
+	}
+
+	.db-page-list-skeleton-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-page-list-skeleton-title {
+		width: 52%;
+		height: 14px;
+		border-radius: 4px;
+		background-color: #e5e7eb;
+	}
+
+	.db-page-list-skeleton-time {
+		width: 64px;
+		height: 12px;
+		border-radius: 4px;
+		background-color: #eef0f3;
+	}
+
+	.db-page-list-skeleton-line {
+		width: 100%;
+		height: 11px;
+		margin-top: 8px;
+		border-radius: 4px;
+		background-color: #eef0f3;
+	}
+
+	.db-page-list-skeleton-line--short {
+		width: 68%;
+	}
+
+	.db-page-list-skeleton-tip {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #909399;
+		text-align: center;
+	}
+
+	/* 综合演练：状态回显条与方法操作栏 */
+	.db-page-list-full-status {
+		display: flex;
+		flex-direction: column;
+		padding: 6px 12px;
+		background-color: #eef2f7;
+	}
+
+	.db-page-list-full-status-text {
+		font-size: 11px;
+		color: #303133;
+	}
+
+	.db-page-list-full-event-text {
+		margin-top: 2px;
+		font-size: 11px;
+		color: #2563eb;
+	}
+
+	.db-page-list-full-toolbar {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		padding: 8px 12px 2px;
+		background-color: #ffffff;
+	}
+
+	.db-page-list-full-btn {
+		margin-right: 6px;
+		margin-bottom: 6px;
 	}
 
 	/* 深色模式：容器与文字同步切到深色档，组件自身深色样式由 vp-page-list 内部媒体查询处理 */
@@ -414,6 +971,39 @@
 
 		.db-page-list-actions {
 			background-color: #0f1216;
+		}
+
+		.db-page-list-skeleton-card {
+			background-color: #1a1e24;
+		}
+
+		.db-page-list-skeleton-title {
+			background-color: #2b323b;
+		}
+
+		.db-page-list-skeleton-time,
+		.db-page-list-skeleton-line {
+			background-color: #222830;
+		}
+
+		.db-page-list-skeleton-tip {
+			color: #64748b;
+		}
+
+		.db-page-list-full-status {
+			background-color: #161b22;
+		}
+
+		.db-page-list-full-status-text {
+			color: #cbd5e1;
+		}
+
+		.db-page-list-full-event-text {
+			color: #5b9bff;
+		}
+
+		.db-page-list-full-toolbar {
+			background-color: #1a1e24;
 		}
 	}
 </style>

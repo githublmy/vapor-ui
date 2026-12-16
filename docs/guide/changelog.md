@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.14.2 (2026-12-16)
+
+- **平台与类型**：`vp-page-list` 新增微信小程序（5.38）支持，覆盖 App / Web / 微信小程序；新增 `types.ts` 导出 `PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions`。
+- **能力增强**：`vp-page-list` 新增 `silentRefresh()` 静默刷新、`setList(nextList, options?)` 局部更新（默认 `abortPending: true` 作废在途请求）与 `measure()` 视口重测；新增 `loading`、`error`、`refresh-error`、`status` 插槽，以及 `showScrollbar`、`scrollWithAnimation`、`refreshErrorText`、`safeAreaInsetBottom`、`customRefreshErrorClass` 属性。
+- **边界修复**：已有数据时刷新第 1 页失败改为顶部轻提示条重试；`refresh()` 在关闭 `refresherEnabled` 时统一派发 `refresher-refresh` 并允许打断翻页加载；首屏返回空列表（未显式声明 `hasMore`）时直接判定无更多；增强回到顶部兜底解锁与列表缩短后的显隐复核。
+- **视觉调整**：`vp-page-list` 默认中性提示改为柔和浅灰（空态 / 首屏失败大图标浅色 `#c0c4cc`、深色 `#64748b`；空态 / 首屏失败 / 首屏加载、底部状态条、重试按钮与下拉刷新文案浅色 `#aaaaaa`、深色 `#64748b`）。
+
 ## 1.14.1 (2026-12-16)
 
 - `vp-page-list` 的 `reset()` 更名为 `reload()`。

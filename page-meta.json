@@ -23,7 +23,7 @@
 		{
 			"path": "pages/component/page-list/page-list",
 			"name": "vp-page-list 分页列表",
-			"description": "分页列表演示：下拉刷新、上滑加载更多、加载失败重试、空态与回到顶部（仅 App / Web）"
+			"description": "分页列表演示：下拉刷新、上滑加载更多、加载失败重试、空态与回到顶部"
 		}
 	]
 }
