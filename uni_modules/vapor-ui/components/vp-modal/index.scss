@@ -19,7 +19,12 @@
 	justify-content: center;
 }
 
-/* 关闭态：把整个弹层从渲染层摘掉，不参与布局、也不参与触摸命中。
+/* 退场中：立即可穿透，防止关闭过渡期间（或极端异常下）拦截页面触摸 */
+.vp-modal--leaving {
+	pointer-events: none;
+}
+
+/* 关闭态：把整个弹层从渲染层摘掉，不参与布局、也不参与触摸命中（叠加 pointer-events: none 双保险）。
  *
  * 这里用 display: none，而不是 v-if 卸载 —— App 端反复创建 / 销毁 position: fixed 全屏节点后，
  * 会留下仍在参与触摸命中的原生层（本项目表现为「打开 → 取消」4~5 次后整页点不动；H5 因 DOM
@@ -27,30 +32,30 @@
  * 注意：本规则必须写在上面 .vp-modal 之后 —— 同特异性，靠声明顺序覆盖 display: flex。 */
 .vp-modal--hidden {
 	display: none;
+	pointer-events: none;
 }
 
-/* 不要给遮罩 / 面板加入场动画（opacity / scale 从低到高那类）。
- *
- * 基础态就是最终可见态：节点常驻，显隐由 .vp-modal--hidden 切 display。
- * 一旦挂上 @keyframes 入场动画，App 端的时序是「先按基础态绘制一帧 → 动画启动 → 从 from 帧
- * （透明 / 缩小）重新播到终态」，于是每次打开都先完整可见、再闪回透明、再淡入 ——
- * 用户看到的就是「弹了一次、闪一下、又弹出来」，很容易被当成弹了两次框。
- * 而 from 帧的 opacity: 0 本身又是「节点在、但看不见、却仍参与触摸命中」的中间态来源。
- *
- * 结论：显隐不交给动画与定时器。要动画就接受这类中间态，要可靠就别加 —— 这里选可靠。
- * （animation-fill-mode 的 both / backwards 在 App 也不支持，会让整条动画静默失效。） */
-
+/* 遮罩与面板使用 CSS transition + 内联 :style 驱动入场/退场：
+ * 基础态即为透明/微缩起始态，且声明在 transition-property 之前（兼容 HarmonyOS 首帧规则），
+ * 避免 @keyframes 在 App 端先按终态画一帧再回跳透明的「弹两次」闪烁。节点常驻、播完退场后切 display: none。 */
 .vp-modal__mask {
 	position: absolute;
 	top: 0;
 	right: 0;
 	bottom: 0;
 	left: 0;
+	z-index: 0;
 	background-color: var(--vp-modal-mask, rgba(0, 0, 0, 0.5));
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: 180ms;
+	transition-timing-function: ease-out;
 }
 
-/* 面板固定 300px：App 端 max-width 只支持 px，避免小屏再算百分比 */
+/* 面板固定 300px：App 端 max-width 只支持 px，避免小屏再算百分比；显式 relative + z-index 保证压在遮罩之上 */
 .vp-modal__panel {
+	position: relative;
+	z-index: 1;
 	width: 300px;
 	display: flex;
 	flex-direction: column;
@@ -58,11 +63,12 @@
 	border-radius: 12px;
 	overflow: hidden;
 	box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.12);
+	opacity: 0;
+	transform: scale(0.92);
+	transition-property: opacity, transform;
+	transition-duration: 180ms;
+	transition-timing-function: ease-out;
 }
-
-/* 不提供退场动画：关闭即卸载节点。原实现靠 --leave 反向动画 + 180ms 定时器才卸载，
- * 定时器一旦丢失，节点会停在 opacity: 0 却仍是全屏 fixed 触摸层（整页点不动）。
- * 少一段 150ms 淡出，换「关掉就真的不存在」。 */
 
 .vp-modal__header {
 	display: flex;

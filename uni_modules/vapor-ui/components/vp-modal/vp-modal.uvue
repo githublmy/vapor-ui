@@ -1,9 +1,9 @@
 ﻿<template>
 	<view class="vp-modal" :class="containerClass">
 		<!-- 遮罩拦截 touchmove：阻止页面跟随手势滚动；不能加在根节点上，否则会连带锁死插槽里的 scroll-view -->
-		<view class="vp-modal__mask" @click="onMaskClick" @touchmove.stop.prevent="onTouchMove"></view>
+		<view class="vp-modal__mask" :style="maskStyle" @click="onMaskClick" @touchmove.stop.prevent="onTouchMove"></view>
 		<!-- 面板只做 stop（小程序编译为 catchtouchmove，阻止页面滚动），不加 prevent，避免锁死插槽里的 scroll-view -->
-		<view class="vp-modal__panel" @touchmove.stop="onTouchMove">
+		<view class="vp-modal__panel" :style="panelStyle" @touchmove.stop="onTouchMove">
 			<view class="vp-modal__header" v-if="hasHeader">
 				<slot name="header" :title="props.title">
 					<text class="vp-modal__title">{{ props.title }}</text>
@@ -47,6 +47,7 @@
 	 * }
 	 */
 
+	import { joinClasses } from '../../utils/style'
 	import { lockPageScroll, unlockPageScroll } from './scroll-lock'
 
 	type Props = {
@@ -212,38 +213,115 @@
 	function onTouchMove() : void {
 	}
 
-	// 显隐只有一个真值：rendered 严格等于 modelValue，只用来切 display: none。
-	//
-	// 为什么关闭是「隐藏」而不是「卸载」：
-	// 原实现用 rendered / leaving / shown / pendingOpen + 260ms、180ms 两个定时器做淡入淡出，
-	// 定时器一丢，节点就以 opacity: 0 停在 position: fixed 的全屏层上继续吃触摸（整页点不动）。
-	// 改成 v-if 严格等于 modelValue 后仍有残留：App 端反复创建 / 销毁 position: fixed 全屏节点，
-	// 4~5 次后整页点不动，H5 因 DOM 卸载彻底而不复现 —— 说明薄弱点不再是状态机，而是「销毁」
-	// 这个动作在 App 原生层走不彻底。只要残留的原生层还在，它就会参与触摸命中。
-	//
-	// 现在节点常驻，关闭只切 .vp-modal--hidden 的 display: none：由渲染层直接跳过该节点，
-	// 既不依赖销毁是否彻底，也不可能出现「节点在、看不见、仍吃触摸」的中间态
-	// （display: none 不参与布局与命中测试，这是渲染层的强语义，比"卸载成功"更可控）。
-	// 代价：每个使用处多一个常驻空节点（不布局、不命中），换来开关任意次都幂等。
+	// 显隐与过渡动画策略（整合最优方案）：
+	// 1. 节点常驻，关闭态通过 .vp-modal--hidden 的 display: none 摘出渲染层，而不是 v-if 销毁重建 ——
+	//    App 端反复创建/销毁 position: fixed 全屏节点 4~5 次后会残留原生触摸层导致整页点不动。
+	// 2. 动画用 CSS transition + 内联 :style 驱动（不用 @keyframes，也不依赖动态 class 重算样式表）：
+	//    基础态与初始 :style 均为透明/微缩，先切 display: flex 落地首帧，nextTick + 30ms 后再切终态，
+	//    既避免 App 不支持 animation-fill-mode: backwards 导致的「弹两次」闪烁，又确保跨端稳定触发过渡。
+	// 3. 关闭瞬间立即挂 .vp-modal--leaving（pointer-events: none），退场期间即可穿透且永不吃触摸，
+	//    过渡播完后切回 display: none（双保险叠加 pointer-events: none）；退场中途重开可直接平滑回弹。
+
+	/** 首帧提交延时（ms）：等 display: flex + 初始透明微缩态落地后再切终态，稳定触发入场 transition */
+	const ENTER_DELAY = 30
+
+	/** 退场隐藏延时（ms）：180ms 过渡 + 20ms 余量，与连续弹窗 200ms 间隔对齐 */
+	const LEAVE_DURATION = 200
+
 	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+	let enterTimer : number = 0
+	let leaveTimer : number = 0
+	/** 动画代次：每次状态切换或卸载递增，让历史 nextTick / 定时器回调自动失效，避免同帧抖动产生孤儿定时器 */
+	let animSeq : number = 0
+
+	function clearAnimTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+	}
 
 	/**
-	 * 根节点样式类：透传 custom-class（externalClasses 通道，与 vp-tree 的 customClass 处理一致），
-	 * 关闭时追加 vp-modal--hidden，把整个弹层从渲染层摘掉。
+	 * 根节点样式类：通过公共工具 joinClasses 透传 custom-class（externalClasses 通道），
+	 * 关闭态挂 vp-modal--hidden（display: none），退场过渡期挂 vp-modal--leaving（pointer-events: none）。
 	 */
 	const containerClass = computed<string>(() : string => {
-		const base : string = props.customClass
-		if (rendered.value) {
-			return base
+		const classes : string[] = []
+		if (!rendered.value) {
+			classes.push('vp-modal--hidden')
+		} else if (leaving.value) {
+			classes.push('vp-modal--leaving')
 		}
-		return base == '' ? 'vp-modal--hidden' : base + ' vp-modal--hidden'
+		return joinClasses(classes, props.customClass)
+	})
+
+	/** 遮罩过渡值：内联样式直接改 opacity，确保原生渲染层稳定走 transition 路径 */
+	const maskStyle = computed<string>(() : string => {
+		return active.value ? 'opacity:1;' : 'opacity:0;'
+	})
+
+	/** 面板过渡值：opacity 与 scale(0.92 -> 1) 同步过渡，克制细腻 */
+	const panelStyle = computed<string>(() : string => {
+		return active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);'
 	})
 
 	watch(() => props.modelValue, (visible : boolean) => {
+		animSeq++
+		const seq : number = animSeq
+		clearAnimTimers()
+
 		if (visible) {
 			closing = false
+			if (rendered.value) {
+				// 节点已在渲染层（如退场中途重新打开），取消隐藏并直接反向平滑过渡回全显
+				leaving.value = false
+				active.value = true
+				return
+			}
+			leaving.value = false
+			active.value = false
+			rendered.value = true
+			nextTick(() => {
+				if (seq != animSeq) {
+					return
+				}
+				enterTimer = setTimeout(() => {
+					enterTimer = 0
+					if (seq != animSeq) {
+						return
+					}
+					active.value = true
+				}, ENTER_DELAY)
+			})
+		} else {
+			if (!rendered.value) {
+				active.value = false
+				leaving.value = false
+				return
+			}
+			// 入场首帧尚未提交就关闭：此时本就透明不可见，直接隐藏，无需等待退场动画
+			if (!active.value && !leaving.value) {
+				rendered.value = false
+				return
+			}
+			// 立即释放触摸拦截并反向过渡，播完后切 display: none
+			leaving.value = true
+			active.value = false
+			leaveTimer = setTimeout(() => {
+				leaveTimer = 0
+				if (seq != animSeq) {
+					return
+				}
+				rendered.value = false
+				leaving.value = false
+			}, LEAVE_DURATION)
 		}
-		rendered.value = visible
 	}, { immediate: true })
 
 	// H5 的页面滚动在文档级，遮罩拦不住面板区域拖动，这里锁 body 的 overflow；
@@ -290,8 +368,10 @@
 
 	// #endif
 
-	// 卸载时释放 H5 滚动锁（本组件已无定时器需要清理：节点生死完全由 modelValue 决定）
+	// 卸载时使历史异步回调失效、清理动画定时器并释放 H5 滚动锁
 	onUnmounted(() => {
+		animSeq++
+		clearAnimTimers()
 		// #ifdef WEB
 		releaseScrollLock()
 		// #endif
