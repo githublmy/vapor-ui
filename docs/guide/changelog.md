@@ -3,6 +3,7 @@
 ## 1.14.8 (2026-12-16)
 
 - **修复（H5 下拉刷新限高）**：修复 `vp-page-list` 在 Web（H5）端下拉刷新可一路拉到底的问题；新增 `refresherMaxDragDistance` 属性（默认取 `refresherThreshold × 2`，即 `120px`，不小于 `refresherThreshold`），App / 微信小程序透传至 `list-view`，Web 端直接限制内置 `.uni-scroll-view-refresher` 容器的 `maxHeight` 并同步收敛 `refresher` 插槽的 `distance`。
+- **优化（`vp-modal` 平滑过渡）**：在保持节点常驻、`display: none` 隐藏规避 App 端残留触摸层的前提下，改用 CSS `transition`（`180ms` ease-out）实现遮罩渐显与面板 `0.9 → 1` 缩放过渡；关闭时立即设为 `pointer-events: none` 防止过渡期拦截触摸，退场期间再次打开可直接从中间态平滑回弹。
 
 ## 1.14.7 (2026-12-16)
 
