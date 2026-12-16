@@ -24,6 +24,7 @@
 		-->
 		<list-view ref="listRef" class="vp-page-list__list" :class="props.customListClass" direction="vertical"
 			:refresher-enabled="effectiveRefresherEnabled" :refresher-threshold="safeRefresherThreshold"
+			:refresher-max-drag-distance="safeRefresherMaxDragDistance"
 			refresher-default-style="none" :refresher-triggered="effectiveRefresherEnabled && refreshing"
 			:refresher-background="props.refresherBackground" :show-scrollbar="props.showScrollbar"
 			:scroll-top="scrollTop" :scroll-with-animation="props.scrollWithAnimation"
@@ -266,6 +267,11 @@
 		 */
 		refresherThreshold? : number,
 		/**
+		 * @description 下拉刷新最大拖拽距离（像素）；未传或 <= 0 时默认取 refresherThreshold × 2（不小于 refresherThreshold），
+		 * App / 微信小程序透传至 list-view，Web 端同步限制刷新区最大视觉高度避免下拉拉到底；默认值为 0
+		 */
+		refresherMaxDragDistance? : number,
+		/**
 		 * @description 刷新区背景色；默认值为 transparent
 		 */
 		refresherBackground? : string,
@@ -373,6 +379,7 @@
 		autoLoad: true,
 		refresherEnabled: true,
 		refresherThreshold: 60,
+		refresherMaxDragDistance: 0,
 		refresherBackground: 'transparent',
 		lowerThreshold: 100,
 		showScrollbar: false,
@@ -603,6 +610,41 @@
 	const safeRefresherThreshold = computed<number>(() => {
 		return Number.isFinite(props.refresherThreshold) && props.refresherThreshold > 0 ? props.refresherThreshold : 60
 	})
+
+	/** 合法最大下拉拖拽距离：默认刷新阈值的 2 倍（默认 120px），且不小于刷新阈值 */
+	const safeRefresherMaxDragDistance = computed<number>(() => {
+		const minDistance = safeRefresherThreshold.value
+		if (Number.isFinite(props.refresherMaxDragDistance) && props.refresherMaxDragDistance > 0) {
+			return Math.max(minDistance, props.refresherMaxDragDistance)
+		}
+		return Math.round(minDistance * 2)
+	})
+
+	/** Web 端直接给内置 .uni-scroll-view-refresher 容器设置 maxHeight（绕开 styleIsolationVersion=2 自动加 scoped 属性导致样式无法穿透） */
+	function syncWebRefresherMaxHeight() : void {
+		// #ifdef WEB
+		const raw = listRef.value as any
+		if (raw == null) {
+			return
+		}
+		const rootEl = typeof raw.querySelector == 'function'
+			? raw
+			: (raw.$el != null && typeof raw.$el.querySelector == 'function' ? raw.$el : null)
+		if (rootEl == null) {
+			return
+		}
+		const refresherEl = rootEl.querySelector('.uni-scroll-view-refresher') as any
+		if (refresherEl != null && refresherEl.style != null) {
+			const maxH = safeRefresherMaxDragDistance.value.toString() + 'px'
+			if (refresherEl.style.maxHeight != maxH) {
+				refresherEl.style.maxHeight = maxH
+			}
+			if (refresherEl.style.overflow != 'hidden') {
+				refresherEl.style.overflow = 'hidden'
+			}
+		}
+		// #endif
+	}
 
 	/** 合法空态兜底高度：防止 <= 0 或 NaN 导致测量失败时空态高度坍塌 */
 	const safeEmptyHeight = computed<number>(() => {
@@ -980,9 +1022,11 @@
 		onRefresh()
 	}
 
-	/** 下拉过程中同步拖拽距离，用于切换「下拉刷新 / 松开立即刷新」文案 */
+	/** 下拉过程中同步拖拽距离，用于切换「下拉刷新 / 松开立即刷新」文案（上限收敛到最大拖拽距离） */
 	function onRefresherPulling(e : UniRefresherEvent) : void {
-		pullingDistance.value = e.detail.dy
+		syncWebRefresherMaxHeight()
+		const dy = e.detail.dy
+		pullingDistance.value = dy > 0 ? Math.min(dy, safeRefresherMaxDragDistance.value) : 0
 	}
 
 	/** 下拉复位（未触发刷新或刷新结束）时清掉拖拽距离 */
@@ -1266,7 +1310,13 @@
 		if (!enabled) {
 			pullingDistance.value = 0
 			finishRefresh()
+		} else {
+			nextTick(() => syncWebRefresherMaxHeight())
 		}
+	})
+
+	watch(safeRefresherMaxDragDistance, () => {
+		nextTick(() => syncWebRefresherMaxHeight())
 	})
 
 	watch(() => props.listOnly, (only : boolean) => {
@@ -1284,6 +1334,7 @@
 
 	onMounted(() => {
 		measureListHeight(0)
+		nextTick(() => syncWebRefresherMaxHeight())
 		if (props.list == null && props.autoLoad && typeof props.request == 'function') {
 			loadPage(1)
 		}

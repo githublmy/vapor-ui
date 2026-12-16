@@ -1,3 +1,5 @@
+## 1.14.8 (2026-12-16)
+- 修复 `vp-page-list` 在 H5（Web）端下拉刷新可无限拉到底的问题：新增 `refresherMaxDragDistance` 属性（默认取 `refresherThreshold × 2`，即 `120px`，不小于 `refresherThreshold`），App / 微信小程序透传至 `list-view`，Web 端直接限制内置 `.uni-scroll-view-refresher` 的 `maxHeight` 并同步收敛 `distance`。
 ## 1.14.7 (2026-12-16)
 - 优化 `vp-page-list` 的 `list` 属性数据链路：通过 `renderList` 直接透传外部响应式数组（零拷贝），完整支持初始空数组及后续 `push` / `splice` / 原地替换元素 / 修改单条字段 / `sort` / `reverse` / 重新赋值，同时保留列表清空或缩短时对回到顶部按钮的联动复核。
 ## 1.14.6 (2026-12-16)
