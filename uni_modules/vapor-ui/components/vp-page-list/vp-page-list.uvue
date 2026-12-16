@@ -32,11 +32,13 @@
 			@refresherabort="onRefresherRestore" @scrolltolower="onScrollToLower" @scroll="onScroll"
 			@scrollend="onScrollEnd">
 			<!--
-				列表内容：由使用方在默认插槽内自己写 list-item 与 v-for。
-				把 list-item 交给使用方后，key 策略、list-item 的 type、sticky-header 等都能由使用方自行决定。
-				注：蒸汽模式超长列表若需严格触发编译期 DOM/实例复用，需将 list-view 与 list-item 写在同一 .uvue 文件内。
+				列表内容：在组件同文件内直接编写 list-view 的第一个带 :key 的 list-item v-for，
+				确保 App 蒸汽模式触发编译期 DOM / 实例回收复用；单行内容由默认作用域插槽渲染。
+				注：若需在 list-view 下直接使用 sticky-header / sticky-section，请在业务页面直接编写 list-view。
 			-->
-			<slot :list="list"></slot>
+			<list-item v-for="(item, index) in list" :key="resolveItemKey(item, index)" :type="resolveItemType(item, index)">
+				<slot :item="item" :index="index"></slot>
+			</list-item>
 
 			<!--
 				加载更多状态条。
@@ -167,8 +169,7 @@
 	 * vp-page-list 分页列表
 	 * @description 通用分页列表容器，内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 加载失败重试 / 空态，
 	 * 以及滚动超过阈值后出现的回到顶部按钮。分页数据由外部传入的 request 函数拉取，
-	 * 列表内容由默认插槽渲染 —— 使用方在插槽内自行编写 list-item 与 v-for，
-	 * 基于 list-view 虚拟列表实现，长列表下只渲染可见行
+	 * 组件内部基于 list-view + 同文件 list-item v-for 实现虚拟列表回收复用，单行内容由默认作用域插槽渲染
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -183,10 +184,10 @@
 	 * Web 与微信小程序；微信小程序端 list-view 不触发 refresherpulling 事件，下拉过程中不切换「松开立即刷新」中间态文案。
 	 *
 	 * 实现要点：
-	 * 1. list-item 交给使用方在默认插槽内书写，key 策略、list-item 的 type、sticky-header 等由使用方自行决定
-	 *    （v-for 必须带 :key，且不要用下标当 key，iOS 下可能显示顺序错乱）；
-	 *    蒸汽模式若需严格触发千级以上超长列表的编译期 DOM/实例复用，建议直接在页面内编写 list-view 与 list-item；
-	 * 2. list-view 在 App 端不支持 padding，左右留白请在使用方 list-item 内的元素上加 margin；
+	 * 1. list-view 与第一个带 :key 的 list-item v-for 写在组件同一 .uvue 文件内，触发 App 蒸汽模式编译期 DOM/实例回收复用；
+	 *    通过 itemKey（默认 'id'）指定唯一键，通过 itemType 为多样式卡片拆分缓存池（避开 9001~9004）；
+	 *    若业务需要在 list-view 下直接使用 sticky-header / sticky-section，请在业务页面自行编写 list-view；
+	 * 2. list-view 在 App 端不支持 padding，左右留白请在默认插槽内的行容器元素上加 margin；
 	 * 3. 下拉刷新期间（含下拉手势未结束）不放行上滑加载，避免内容位移误触 scrolltolower 连续翻页；
 	 * 4. 回到顶部动画期间冻结按钮显隐，并用两个阈值做迟滞，避免滚动事件把图标反复点亮导致闪烁。
 	 */
@@ -197,6 +198,8 @@
 		PageListStatus,
 		PageListResult,
 		PageListRequest,
+		PageListItemKey,
+		PageListItemType,
 		PageListSuccessEvent,
 		PageListErrorEvent,
 		PageListSetListOptions
@@ -225,6 +228,16 @@
 		 * @description 每页条数；默认值为 20
 		 */
 		pageSize? : number,
+		/**
+		 * @description 列表项唯一 key 的字段名或取值函数，用于 list-item 的 :key 回收复用标识；
+		 * 取不到值时回退使用下标（建议始终保证数据含唯一键，避免 iOS 顺序错乱）；默认值为 "id"
+		 */
+		itemKey? : PageListItemKey,
+		/**
+		 * @description 列表项复用池 type 的字段名或取值函数，多样式卡片按不同整数拆分缓存池（请避开 9001~9004）；
+		 * 默认值为空字符串（统一使用 0）
+		 */
+		itemType? : PageListItemType,
 		/**
 		 * @description 是否在组件挂载后自动加载第一页；默认值为 true
 		 */
@@ -338,6 +351,8 @@
 
 	const props = withDefaults(defineProps<Props>(), {
 		pageSize: 20,
+		itemKey: 'id',
+		itemType: '',
 		autoLoad: true,
 		refresherEnabled: true,
 		refresherThreshold: 60,
@@ -384,13 +399,17 @@
 
 	defineSlots<{
 		/**
-		 * @description 默认插槽，使用方在此自行编写 list-item 与 v-for 渲染列表
+		 * @description 默认插槽，渲染单条列表项内容（组件内部已包裹 list-item 并自动处理回收复用）
 		 */
 		default(props : {
 			/**
-			 * @description 当前列表数据，直接用它做 v-for
+			 * @description 当前列表项数据
 			 */
-			list : any[]
+			item : any
+			/**
+			 * @description 当前列表项下标（从 0 开始）
+			 */
+			index : number
 		}) : void
 		/**
 		 * @description 自定义刷新区内容
@@ -505,6 +524,40 @@
 	let unmounted : boolean = false
 	/** 请求序号：并发或页面卸载后返回的旧响应直接丢弃 */
 	let requestSeq : number = 0
+
+	/** 提取列表项唯一 key（供 list-item :key 使用；取不到时回退下标） */
+	function resolveItemKey(item : any, index : number) : string | number {
+		const keyProp = props.itemKey
+		if (typeof keyProp == 'function') {
+			const val = keyProp(item, index)
+			if ((typeof val == 'string' && val != '') || (typeof val == 'number' && Number.isFinite(val))) {
+				return val
+			}
+			return index
+		}
+		if (typeof keyProp == 'string' && keyProp != '' && item != null && typeof item == 'object') {
+			const val = (item as any)[keyProp]
+			if ((typeof val == 'string' && val != '') || (typeof val == 'number' && Number.isFinite(val))) {
+				return val as string | number
+			}
+		}
+		return index
+	}
+
+	/** 提取列表项复用池 type（多结构卡片拆分缓存池，未配置或非法时回退 0） */
+	function resolveItemType(item : any, index : number) : number {
+		const typeProp = props.itemType
+		if (typeProp == null || typeProp === '') {
+			return 0
+		}
+		let raw : any = null
+		if (typeof typeProp == 'function') {
+			raw = typeProp(item, index)
+		} else if (typeof typeProp == 'string' && item != null && typeof item == 'object') {
+			raw = (item as any)[typeProp]
+		}
+		return typeof raw == 'number' && Number.isFinite(raw) ? Math.floor(raw) : 0
+	}
 
 	/** 合法每页条数：兜底防止 pageSize <= 0 或 NaN 导致无限翻页 */
 	const safePageSize = computed<number>(() => {

@@ -10,29 +10,25 @@
 
 		<view class="db-page-list-box">
 			<!--
-				最小用法：提供 request 函数 + 在默认插槽里自己写 list-item 与 v-for。
+				最小用法：提供 request 函数 + 在默认插槽里直接渲染单条内容（组件内部已包裹 list-item 与 v-for，
+				通过 item-key 默认按 id 提取唯一键，自动触发蒸汽模式回收复用）。
 				下拉刷新、上滑加载、失败重试、回到顶部都由组件内部处理。
 			-->
-			<vp-page-list v-slot="{ list }" :request="requestPage" :page-size="PAGE_SIZE">
+			<vp-page-list v-slot="{ item }" :request="requestPage" :page-size="PAGE_SIZE">
 				<!--
-					v-slot 直接写在组件上，省掉 <template #default>，子节点即默认插槽内容。
-					v-for 必须带 :key，且不要用下标当 key（iOS 下可能显示顺序错乱）。
-					一条数据一个 list-item，行内的视觉全部放在内层 view 上。
-
+					v-slot 直接写在组件上，省掉 <template #default>，子节点即单条默认插槽内容。
 					拍平说明：只拍叶子 text，且成对拍。
 					title 与 time 是兄弟节点，同时拍平才有收益（鸿蒙要求至少两个相邻节点同时拍平）；
 					desc 单独一个，属孤立节点，拍平反而可能降性能，因此保留普通节点。
-					容器 view 一律不拍：它们承载 flex 布局与 list-item 的高度测量，拍平后行为不可控。
+					容器 view 一律不拍：它们承载 flex 布局与高度测量，拍平后行为不可控。
 				-->
-				<list-item v-for="item in list" :key="item.id">
-					<view class="db-page-list-item">
-						<view class="db-page-list-item-top">
-							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-						</view>
-						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<view class="db-page-list-item">
+					<view class="db-page-list-item-top">
+						<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+						<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 					</view>
-				</list-item>
+					<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				</view>
 			</vp-page-list>
 		</view>
 
@@ -49,16 +45,14 @@
 				注意：同一个组件上既有默认插槽又有具名插槽时，必须全部写成 <template> 形式，
 				否则编译报 Mixed v-slot usage。
 			-->
-			<vp-page-list ref="tabListRef" v-slot="{ list }" :request="requestByType" :page-size="PAGE_SIZE">
-				<list-item v-for="item in list" :key="item.id">
-					<view class="db-page-list-item">
-						<view class="db-page-list-item-top">
-							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-						</view>
-						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+			<vp-page-list ref="tabListRef" v-slot="{ item }" :request="requestByType" :page-size="PAGE_SIZE">
+				<view class="db-page-list-item">
+					<view class="db-page-list-item-top">
+						<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+						<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 					</view>
-				</list-item>
+					<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				</view>
 			</vp-page-list>
 		</view>
 
@@ -74,16 +68,14 @@
 				不能把 v-slot 直接写在组件标签上（编译器报 Mixed v-slot usage）。
 			-->
 			<vp-page-list :request="requestNormalPage" :page-size="PAGE_SIZE" :refresher-threshold="72">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 				<template #refresher="{ text, refreshing, distance }">
 					<view class="db-page-list-refresher">
@@ -100,16 +92,14 @@
 		<view class="db-page-list-box">
 			<!-- 接口返回空列表（type=empty）时，优先渲染 empty 插槽，未传插槽才显示 empty-text -->
 			<vp-page-list :request="requestEmpty" :page-size="PAGE_SIZE">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 				<template #empty>
 					<view class="db-page-list-empty">
@@ -128,16 +118,14 @@
 			<!-- back-top 插槽替换默认图标；把显示阈值调小，滚一点就出现，方便验证 -->
 			<vp-page-list :request="requestNormalPage" :page-size="PAGE_SIZE" :back-top-show-distance="120"
 				:back-top-hide-distance="80">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 				<template #back-top>
 					<view class="db-page-list-back-top">
@@ -158,18 +146,16 @@
 				auto-load=false：挂载后不请求，处于 idle 态（不显示「暂无数据」）；
 				点按钮调用 reload() 才开始拉第一页。其余文案 / 阈值 / 每页条数全部走 props。
 			-->
-			<vp-page-list ref="textListRef" v-slot="{ list }" :request="requestDone" :page-size="10" :auto-load="false"
+			<vp-page-list ref="textListRef" v-slot="{ item }" :request="requestDone" :page-size="10" :auto-load="false"
 				:lower-threshold="200" loading-text="努力加载中…" more-text="继续上滑" no-more-text="已经到底啦"
 				error-text="出错了，点我重试" empty-text="这里空空如也">
-				<list-item v-for="item in list" :key="item.id">
-					<view class="db-page-list-item">
-						<view class="db-page-list-item-top">
-							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-						</view>
-						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<view class="db-page-list-item">
+					<view class="db-page-list-item-top">
+						<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+						<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 					</view>
-				</list-item>
+					<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				</view>
 			</vp-page-list>
 		</view>
 
@@ -182,16 +168,14 @@
 				显示默认的图标 + error-text；点重试或下拉刷新会再次请求第 1 页，仍然是失败。
 			-->
 			<vp-page-list :request="requestFirstFail" :page-size="PAGE_SIZE">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 			</vp-page-list>
 		</view>
@@ -208,16 +192,14 @@
 				这里把模拟延迟调到 1200ms，点「重新加载」可随时反复观察首屏骨架屏效果。
 			-->
 			<vp-page-list ref="loadingListRef" :request="requestSlowPage" :page-size="PAGE_SIZE">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 				<template #loading>
 					<view class="db-page-list-skeleton">
@@ -282,16 +264,14 @@
 				:show-scrollbar="true" refresh-error-text="刷新失败，点击重试" @refresher-refresh="onFullRefresherRefresh"
 				@load-more="onFullLoadMore" @success="onFullSuccess" @error="onFullError" @to-top="onFullToTop"
 				@scroll="onFullScroll">
-				<template #default="{ list }">
-					<list-item v-for="item in list" :key="item.id">
-						<view class="db-page-list-item">
-							<view class="db-page-list-item-top">
-								<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
-								<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
-							</view>
-							<text class="db-page-list-item-desc">{{ item.desc }}</text>
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
 						</view>
-					</list-item>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
 				</template>
 				<template #loading>
 					<view class="db-page-list-skeleton">
@@ -306,6 +286,50 @@
 					</view>
 				</template>
 			</vp-page-list>
+		</view>
+
+		<!-- 案例十：list-item 回收复用验证（vp-page-list 内封 list-item vs 直写 list-view） -->
+		<text class="db-page-list-title">回收复用验证（100 条对照，仅 App 蒸汽模式）</text>
+
+		<view class="db-page-list-box db-page-list-box--tall">
+			<vp-tabs v-model="reuseMode" :items="REUSE_TABS" @change="onReuseModeChange"></vp-tabs>
+
+			<view class="db-page-list-full-status">
+				<view class="db-page-list-reuse-stat-row">
+					<text class="db-page-list-full-status-text">共 {{ REUSE_TOTAL }} 条 · 当前模式：{{ reuseMode == 'vp' ? 'vp-page-list' : '直写 list-view' }}</text>
+					<vp-button size="mini" @click="resetReuseDemo">重建</vp-button>
+				</view>
+				<text class="db-page-list-reuse-hint">行内容直接平铺原生 view/text；App 蒸汽模式可在 DevTools Elements 查看 list-item 节点复用数</text>
+			</view>
+
+			<!-- vp-page-list：内部已同文件封装 list-item v-for，默认触发蒸汽模式回收复用 -->
+			<vp-page-list v-if="reuseMode == 'vp'" :key="'vp-' + reuseRenderKey" :request="requestReuseAll"
+				:page-size="REUSE_TOTAL" item-key="id" :refresher-enabled="false" :show-scrollbar="true"
+				:show-back-top="false">
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>数据 #{{ item.index }} · {{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.id }}</text>
+						</view>
+						<text class="db-page-list-item-desc">vp-page-list 内封 list-item 复用演示，无需再包一层行组件</text>
+					</view>
+				</template>
+			</vp-page-list>
+
+			<!-- 对照基准：同文件直写 list-view + list-item -->
+			<list-view v-else :key="'native-' + reuseRenderKey" class="db-page-list-reuse-lv" direction="vertical"
+				:show-scrollbar="true">
+				<list-item v-for="item in reuseItems" :key="item.id">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>数据 #{{ item.index }} · {{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.id }}</text>
+						</view>
+						<text class="db-page-list-item-desc">同文件直写 list-view 对照基准</text>
+					</view>
+				</list-item>
+			</list-view>
 		</view>
 	</view>
 </template>
@@ -724,6 +748,48 @@
 		fullLastEvent.value = '方法：measure() 已重新测量视口高度'
 		syncFullState()
 	}
+
+	/** 案例十：100 条数据对照（vp-page-list 内封 list-item vs 同文件直写 list-view） */
+	type ReuseDemoItem = {
+		id : string
+		index : number
+		title : string
+	}
+
+	const REUSE_TOTAL : number = 100
+	const REUSE_TABS = [
+		{ title: 'vp-page-list', value: 'vp' },
+		{ title: '直写 list-view', value: 'native' }
+	]
+
+	const reuseItems : ReuseDemoItem[] = []
+	for (let i = 1; i <= REUSE_TOTAL; i++) {
+		reuseItems.push({
+			id: 'reuse-' + i,
+			index: i,
+			title: PAGE_TITLES[(i - 1) % PAGE_TITLES.length]
+		} as ReuseDemoItem)
+	}
+
+	const reuseMode = ref<string>('vp')
+	const reuseRenderKey = ref<number>(1)
+
+	function onReuseModeChange(value : number | string) : void {
+		reuseMode.value = `${value}`
+		reuseRenderKey.value = reuseRenderKey.value + 1
+	}
+
+	function resetReuseDemo() : void {
+		reuseRenderKey.value = reuseRenderKey.value + 1
+	}
+
+	/** 一次性返回全部 100 条并显式声明 hasMore=false */
+	function requestReuseAll() : Promise<{ list : ReuseDemoItem[], hasMore : boolean }> {
+		return Promise.resolve({
+			list: reuseItems,
+			hasMore: false
+		})
+	}
 </script>
 
 <style lang="scss">
@@ -934,6 +1000,26 @@
 		margin-bottom: 6px;
 	}
 
+	/* 案例十：回收复用验证 */
+	.db-page-list-reuse-stat-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-page-list-reuse-hint {
+		margin-top: 2px;
+		font-size: 11px;
+		color: #606266;
+	}
+
+	.db-page-list-reuse-lv {
+		flex: 1;
+		width: 100%;
+		min-height: 0;
+	}
+
 	/* 深色模式：容器与文字同步切到深色档，组件自身深色样式由 vp-page-list 内部媒体查询处理 */
 	@media (prefers-color-scheme: dark) {
 		.demo-page-list {
@@ -1004,6 +1090,10 @@
 
 		.db-page-list-full-toolbar {
 			background-color: #1a1e24;
+		}
+
+		.db-page-list-reuse-hint {
+			color: #94a3b8;
 		}
 	}
 </style>

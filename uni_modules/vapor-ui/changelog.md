@@ -1,3 +1,6 @@
+## 1.14.5 (2026-12-16)
+- **Breaking Change**：重构 `vp-page-list` 列表项渲染方式以原生支持 App 蒸汽模式编译期 DOM / 实例回收复用——组件在同文件 `<list-view>` 第一个子节点内直接封装 `<list-item v-for>`，默认插槽作用域由 `{ list }` 升级为单行 `{ item, index }`（使用方无需再手写 `<list-item>` 与 `v-for`）。
+- `vp-page-list` 新增 `itemKey`（默认 `'id'`，支持字段名或取值函数）与 `itemType`（多样式卡片拆分复用缓存池，避开内部保留的 `9001~9004`）属性，并在 `types.ts` 导出 `PageListItemKey` / `PageListItemType` 类型；同步更新演示页、文档与 AI Skill 速查包。
 ## 1.14.4 (2026-12-16)
 - 优化 `vp-page-list` 默认视觉与图标提示：下拉刷新增加箭头旋转指示与中性灰旋转圆环，首屏加载升级为居中旋转圆环 + 文案，底部加载状态补齐加载圆环、`arrowup` 上滑提示、左右分割线（没有更多）及透明底带 `reload` 图标的重试胶囊，首屏失败改为失败图标 + 透明底重试胶囊，顶部刷新失败条补齐右侧 `reload` 图标与细底边线，并新增 `--vp-page-list-spinner-color` / `-spinner-track`、`--vp-page-list-divider-color` 等主题变量（含深色模式）。
 ## 1.14.3 (2026-12-16)

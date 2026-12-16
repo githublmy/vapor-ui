@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # PageList 分页列表
 
-分页列表容器：内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 加载失败重试 / 空态，以及滚动后出现的回到顶部按钮。分页数据由传入的 `request` 函数拉取，列表项由默认插槽渲染，基于 `list-view` 虚拟列表实现。
+分页列表容器：内置下拉刷新（三态文案）、上滑加载更多、加载中 / 没有更多 / 加载失败重试 / 空态，以及滚动后出现的回到顶部按钮。分页数据由传入的 `request` 函数拉取，组件内部基于 `list-view` + 同文件 `list-item` 实现虚拟列表回收复用，单行内容由默认作用域插槽渲染。
 
 ## 平台支持
 
@@ -16,17 +16,15 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-页面根节点需要有确定高度（如 `flex: 1`），组件靠 `flex: 1` 撑满剩余空间。列表项在默认插槽里自行编写 `list-item` 与 `v-for`，`v-for` 必须带唯一 `:key`（不要用下标）：
+页面根节点需要有确定高度（如 `flex: 1`），组件靠 `flex: 1` 撑满剩余空间。组件内部已自动包裹 `list-item` 与 `v-for`（默认按 `item-key="id"` 提取唯一键并触发 App 蒸汽模式回收复用），使用方在默认插槽中直接编写单行内容即可：
 
 ```html
 <view style="flex: 1">
-	<vp-page-list :request="requestPage" :page-size="20">
-		<template #default="{ list }">
-			<list-item v-for="item in list" :key="item.id">
-				<view class="row">
-					<text>{{ item.title }}</text>
-				</view>
-			</list-item>
+	<vp-page-list :request="requestPage" :page-size="20" item-key="id">
+		<template #default="{ item, index }">
+			<view class="row">
+				<text>{{ item.title }}</text>
+			</view>
 		</template>
 	</vp-page-list>
 </view>
@@ -65,10 +63,10 @@ async function requestPage(page: number, size: number) {
 ```html
 <vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
 <vp-page-list ref="listRef" :request="requestByType">
-	<template #default="{ list }">
-		<list-item v-for="item in list" :key="item.id">
+	<template #default="{ item }">
+		<view class="row">
 			<text>{{ item.title }}</text>
-		</list-item>
+		</view>
 	</template>
 </vp-page-list>
 ```
@@ -90,8 +88,8 @@ function onTabChange() : void {
 
 ```html
 <vp-page-list :request="requestPage" :refresher-threshold="72" :back-top-show-distance="120">
-	<template #default="{ list }">
-		<list-item v-for="item in list" :key="item.id"><text>{{ item.title }}</text></list-item>
+	<template #default="{ item }">
+		<view class="row"><text>{{ item.title }}</text></view>
 	</template>
 	<template #refresher="{ text, refreshing, distance }">
 		<view class="my-refresher">
@@ -135,6 +133,8 @@ function loadFirstPage() : void {
 | --- | --- | --- | --- |
 | `request` | `(page, size) => any` | - | 必填，分页请求函数 |
 | `pageSize` | `number` | `20` | 每页条数 |
+| `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 的字段名或取值函数（取不到值时兜底下标，建议保证数据含唯一键避免 iOS 顺序错乱） |
+| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片按不同整数拆分 `list-item` 复用缓存池（请避开组件内置的 `9001`～`9004`；未配置时统一为 `0`） |
 | `autoLoad` | `boolean` | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | `boolean` | `true` | 是否开启下拉刷新 |
 | `refresherThreshold` | `number` | `60` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
@@ -180,7 +180,7 @@ function loadFirstPage() : void {
 
 | 插槽 | 说明 | 参数 |
 | --- | --- | --- |
-| `default` | 列表内容，自行编写 `list-item` + `v-for` | `{ list }` |
+| `default` | 单条列表项内容（组件内部已包裹 `list-item` 并处理回收复用） | `{ item, index }` |
 | `empty` | 空态内容（首屏加载中与失败时不使用） | - |
 | `loading` | 自定义首屏加载中内容（如骨架屏或加载动效；顶部对齐且按 `min-height` 撑满） | - |
 | `error` | 自定义首屏加载失败内容 | `{ retry }` |
@@ -191,7 +191,7 @@ function loadFirstPage() : void {
 
 ## 组件方法
 
-通过 ref 调用（组件目录内 `types.ts` 导出了 `PageListInstance`、`PageListStatus`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions` 供 TypeScript 标注）：
+通过 ref 调用（组件目录内 `types.ts` 导出了 `PageListInstance`、`PageListStatus`、`PageListItemKey`、`PageListItemType`、`PageListSuccessEvent`、`PageListErrorEvent`、`PageListSetListOptions` 供 TypeScript 标注）：
 
 | 方法 | 说明 |
 | --- | --- |
@@ -223,6 +223,6 @@ function loadFirstPage() : void {
 
 ## 说明
 
-> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，左右留白请加在 `list-item` 内部元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义多类型 `list-item` 时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
+> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态与首屏加载分别保留了 `list-item` 的 `type` 值 `9001`～`9004`，使用 `itemType` 自定义多类型卡片时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
-> **蒸汽模式超长列表提示**：uni-app x 蒸汽模式中，官方规范要求 `list-view` 与带 `:key` 的 `list-item` 写在同一个 `.uvue` 文件内才能触发编译期 DOM/实例复用；通过跨文件默认插槽传入 `list-item` 时，若业务存在千级以上超长列表，建议在真机 Release 包通过 DevTools 核验复用状态，或直接在业务页面中编写 `list-view`。
+> **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。

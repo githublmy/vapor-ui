@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.14.5 (2026-12-16)
+
+- **Breaking Change（蒸汽模式真回收复用）**：重构 `vp-page-list` 列表项渲染方式，将 `<list-item v-for>` 直接封装在组件同文件 `<list-view>` 的第一个子节点内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；默认插槽作用域由 `{ list }` 升级为单行 `{ item, index }`，业务方无需再自行编写 `<list-item>` 与 `v-for`。
+- **新增属性与类型**：`vp-page-list` 新增 `itemKey`（默认 `'id'`，支持字段名或取值函数）与 `itemType`（多样式卡片按不同整数拆分缓存池，避开内部保留的 `9001`～`9004`），`types.ts` 同步导出 `PageListItemKey`、`PageListItemType`。
+- **同步**：更新 `vp-page-list` 演示页、文档说明、Web 在线预览产物与 AI Skill 速查包。
+
 ## 1.14.4 (2026-12-16)
 
 - **视觉与图标优化**：升级 `vp-page-list` 各默认提示态表现，补充图标与动效指引：

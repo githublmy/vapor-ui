@@ -109,8 +109,8 @@
 }
 
 /*
- * 列表项不在组件内渲染：使用方在默认插槽里自己写 list-item。
- * list-view 在 App 端不支持 padding，左右留白由使用方在 list-item 内的元素上加 margin。
+ * 列表项由组件内部 list-item v-for 包裹，单行内容由默认作用域插槽渲染。
+ * list-view 在 App 端不支持 padding，左右留白由使用方在插槽内的行容器上加 margin。
  */
 
 /* 加载更多状态条 */

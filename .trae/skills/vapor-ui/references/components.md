@@ -598,13 +598,11 @@ toast.hide()                                           // 手动关闭（150ms �
 
 ```html
 <view style="flex: 1">
-	<vp-page-list :request="requestPage" :page-size="20">
-		<template #default="{ list }">
-			<list-item v-for="item in list" :key="item.id">
-				<view class="row">
-					<text>{{ item.title }}</text>
-				</view>
-			</list-item>
+	<vp-page-list :request="requestPage" :page-size="20" item-key="id">
+		<template #default="{ item, index }">
+			<view class="row">
+				<text>{{ item.title }}</text>
+			</view>
 		</template>
 	</vp-page-list>
 </view>
@@ -627,6 +625,8 @@ async function requestPage(page : number, size : number) {
 | --- | --- | --- | --- |
 | `request` | `(page, size) => any` | - | 必填，分页请求函数，`page` 从 1 开始 |
 | `pageSize` | number | `20` | 每页条数 |
+| `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 每行唯一 `:key` 字段名或取值函数（取不到时兜底下标） |
+| `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片复用池 `type` 字段名或取值函数（避开 `9001`～`9004`） |
 | `autoLoad` | boolean | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | boolean | `true` | 是否开启下拉刷新 |
 | `refresherThreshold` | number | `60` | 下拉触发阈值（px），刷新区高度同值 |
@@ -643,7 +643,7 @@ async function requestPage(page : number, size : number) {
 | `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` / `customRefreshErrorClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部 / 顶部刷新失败提示条样式类 |
 
 事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`、`scroll(event)`。
-插槽：`default`（作用域 `list`，自行写 `list-item` + `v-for`）、`empty`、`loading`（首屏加载骨架屏/动效，顶部对齐 + `min-height`）、`error`（`{ retry }`）、`refresh-error`（`{ retry }`）、`status`（`{ status, retry, loadMore }`）、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
+插槽：`default`（作用域 `{ item, index }`，组件内部已同文件包裹 `list-item v-for` 触发蒸汽模式回收复用）、`empty`、`loading`（首屏加载骨架屏/动效，顶部对齐 + `min-height`）、`error`（`{ retry }`）、`refresh-error`（`{ retry }`）、`status`（`{ status, retry, loadMore }`）、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
 方法：`refresh()`、`silentRefresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`setList(nextList, options?)`、`measure()`、`getList()`（返回浅拷贝）、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`；组件目录 `types.ts` 导出 `PageListInstance` 等类型。
 
 状态机 `getStatus()` 返回 `idle` / `more` / `loading` / `noMore` / `error`。改 `request` / `pageSize` 或切换数据维度（如顶部 tab）不会自动重载，需调 `reload()`。
@@ -651,7 +651,7 @@ async function requestPage(page : number, size : number) {
 
 约束：
 - 页面根节点要有确定高度，组件靠 `flex: 1` 撑满；`list-view` 需要确定高度才能滚动。
-- 列表项必须由使用方在默认插槽里写 `list-item`，`:key` 用唯一值，不要用下标；组件内部占用 `list-item` 的 `type` 值 `9001`～`9004`，业务自定义类型请避开。
-- `list-view` 在 App 端不支持 `padding`，`list-item` 不支持 `margin` / `position`，留白写在 `list-item` 内部元素上。
+- 组件内部已在同文件包裹 `list-item v-for`，请通过 `itemKey` 保证数据含唯一键，不要依赖下标；组件内部占用 `list-item` 的 `type` 值 `9001`～`9004`，使用 `itemType` 自定义多类型卡片请避开；如需在 `list-view` 下直接插 `sticky-header` / `sticky-section`，请直接在页面编写 `list-view`。
+- `list-view` 在 App 端不支持 `padding`，留白写在默认插槽内的行容器元素上。
 - 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
 - 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。
