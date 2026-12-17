@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.15.2 (2026-12-17)
+
+- **修复（`vp-tabs` App 端下划线不显示）**：
+  - 修复未传入 `active-class` 时 `syncIndicatorColor()` 调用 `setProperty('background-color', '')` 导致 App 原生渲染层将默认下划线清空为透明的问题，未写入过自定义颜色时不再覆盖 `.vp-tabs__indicator` 默认/深色主题背景。
+  - 修复动态清空 `active-class` 后的颜色恢复策略：Web 端调用 `removeProperty`，App 端自动从激活文字读取默认主题色回填；微信小程序端保留 `#ifdef MP-WEIXIN` 下的 `currentColor` 通道并锁定高度/内边距/边框防外部样式污染。
+
 ## 1.15.1 (2026-12-17)
 
 - **核心缺陷修复（上传与展开更多）**：

@@ -276,8 +276,14 @@
 		return 'flex-grow:0;flex-shrink:0;flex-basis:auto;padding-left:12px;padding-right:12px;'
 	})
 
-	/** 指示器样式类：不再直接挂载 activeClass 避免外部 padding/background 破坏下划线外观，颜色由 syncIndicatorColor 从激活文字提取 */
+	/** 指示器样式类：App / Web 由 syncIndicatorColor 提取激活文字色避免外部 padding 污染；小程序端无法读取 class 计算色，走 currentColor 通道 */
 	const indicatorClass = computed<string>(() => {
+		// #ifdef MP-WEIXIN
+		const custom = joinClasses([], props.activeClass)
+		if (custom != '') {
+			return 'vp-tabs__indicator ' + custom + ' vp-tabs__indicator--follow'
+		}
+		// #endif
 		return 'vp-tabs__indicator'
 	})
 
@@ -385,24 +391,13 @@
 		}
 	}
 
-	/** 读取选中文字的实际颜色同步写入下划线背景（全端一致且避免外部 activeClass 样式污染下划线几何尺寸） */
-	function syncIndicatorColor() {
-		const el = indicatorRef.value
-		if (el == null) {
-			return
-		}
-		if (joinClasses([], props.activeClass) == '') {
-			// 清空 activeClass 时移除之前写入的内联背景色，恢复默认/深色主题色
-			el.style?.setProperty('background-color', '')
-			return
-		}
-		const index = activeIndex.value
-		if (index < 0 || index >= props.items.length) {
-			return
-		}
-		const targetEl = getTextEl(index)
+	/** 是否曾向指示器写入过自定义背景色；未传 activeClass 时严禁调用 setProperty('', '')，否则 App 端会把 class 默认背景色清空为透明 */
+	let customIndicatorBgApplied = false
+
+	/** 读取目标文字节点的计算颜色 */
+	function readTextColor(targetEl : UniTextElement | null) : string {
 		if (targetEl == null) {
-			return
+			return ''
 		}
 		let color = ''
 		if (targetEl.style != null) {
@@ -415,7 +410,49 @@
 			} catch (_e) {}
 		}
 		// #endif
+		return color
+	}
+
+	/** 读取选中文字的实际颜色同步写入下划线背景（App / Web 生效；小程序端走 currentColor） */
+	function syncIndicatorColor() {
+		// #ifdef MP-WEIXIN
+		return
+		// #endif
+		const el = indicatorRef.value
+		if (el == null) {
+			return
+		}
+		const hasActiveClass = joinClasses([], props.activeClass) != ''
+		if (!hasActiveClass) {
+			if (!customIndicatorBgApplied) {
+				// 从未写过内联色，直接保留 .vp-tabs__indicator 默认/深色主题背景色
+				return
+			}
+			customIndicatorBgApplied = false
+			// #ifdef WEB
+			if (typeof (el.style as any)?.removeProperty == 'function') {
+				;(el.style as any).removeProperty('background-color')
+			} else {
+				el.style?.setProperty('background-color', '')
+			}
+			// #endif
+			// #ifndef WEB
+			// App 端 setProperty('background-color', '') 会清空为透明而非回退 class，改为回填当前默认激活文字色
+			const index = activeIndex.value
+			const fallbackColor = index >= 0 && index < props.items.length ? readTextColor(getTextEl(index)) : ''
+			if (fallbackColor != '') {
+				el.style?.setProperty('background-color', fallbackColor)
+			}
+			// #endif
+			return
+		}
+		const index = activeIndex.value
+		if (index < 0 || index >= props.items.length) {
+			return
+		}
+		const color = readTextColor(getTextEl(index))
 		if (color != '') {
+			customIndicatorBgApplied = true
 			el.style?.setProperty('background-color', color)
 		}
 	}

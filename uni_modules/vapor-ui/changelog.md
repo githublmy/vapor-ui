@@ -1,3 +1,5 @@
+## 1.15.2 (2026-12-17)
+- 修复 `vp-tabs` 在 App 端未传 `active-class` 时默认下划线指示器不显示的问题：避免无条件调用 `setProperty('background-color', '')` 将默认背景色清空为透明；动态清空 `active-class` 时 App 端自动回填默认激活文字色，微信小程序端保留 `currentColor` 跟随并锁定指示器几何尺寸。
 ## 1.15.1 (2026-12-17)
 - 上传与展开更多核心修复：修复 `vp-upload` 中断/卸载/清空时反向覆盖父级 `v-model` 与多发中间态事件，补齐选择器与上传生命周期守卫、异常兜底、微信 `mix` 与原图预览优先；修复 `vp-read-more` 受控展开语义（`expanded` 默认 `null`）、空文本清零高度、拆分 `customTextClass` 防测量污染并监听窗口变化重测。
 - 表单、输入与选择器修复：修复 `vp-form` / `vp-form-item` / `utils/form.ts` 规则查表、reactive 规则快照、`RegExp`/`Date` 比对、危险路径全量预检、`validateExpression` 异常保护与 `Error` 回调归一化；修复 `vp-input` / `vp-textarea` / `vp-number-box` / `vp-checkbox` / `vp-radio` / `vp-switch` 的聚焦兼容、Web 端 IME 组词保护、键盘失焦丢 `@change`、禁用态对比度与卸载注销；修复 `vp-picker` / `vp-datetime-picker` 空 `children` 识别、级联失配不沿用旧分支、`minuteStep` 下界进位、倒置边界、自定义 `valueFormat` 反向解析、暗黑蒙层适配与跨帧禁用回弹。

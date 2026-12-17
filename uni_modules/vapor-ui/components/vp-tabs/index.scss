@@ -119,11 +119,16 @@
 	background-color: var(--vp-tabs-active, #{$vp-color-primary});
 }
 
-/* 使用方传入 active-class 时，下划线只跟随其 color；
-   App 端不支持 currentColor，改由脚本读取文字颜色写入，这里只对小程序/Web 生效 */
-/* #ifndef APP */
+/* 微信小程序端无法通过脚本读取外部 class 计算色，改用 currentColor 跟随 active-class 的 color，并锁定几何尺寸防外部样式污染 */
+/* #ifdef MP-WEIXIN */
 .vp-tabs__indicator--follow {
 	background-color: currentColor;
+	height: 2px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	border-width: 0px;
 }
 /* #endif */
 
