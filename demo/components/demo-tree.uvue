@@ -167,12 +167,14 @@
 		color: #606266;
 	}
 
-	/* 外部样式类：作用于组件根节点 / 节点行 */
+	/* 外部样式类：作用于组件根节点 / 节点行（避免直接覆盖背景色导致单选高亮被遮挡） */
 	.db-tree-custom {
 		background-color: #f3f4f6;
 	}
 
 	.db-tree-custom-node {
-		background-color: #f3f4f6;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #ebeef5;
 	}
 </style>

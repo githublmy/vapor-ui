@@ -2,8 +2,8 @@
 	<view class="vp-tree" :class="props.customClass">
 		<!-- 搜索栏 -->
 		<view class="vp-tree__search-bar" :class="props.customSearchClass" v-if="searchable && !isLoading">
-			<input class="vp-tree__search-input" type="text" v-model="searchKeyword" placeholder="输入关键字搜索" />
-			<text class="vp-tree__search-clear" :style="themeTextStyle" @click="clearSearch">清除</text>
+			<input class="vp-tree__search-input" type="text" v-model="searchKeyword" :placeholder="searchPlaceholder" />
+			<text class="vp-tree__search-clear" v-if="searchKeyword.length > 0" :style="themeTextStyle" @click="clearSearch">清除</text>
 		</view>
 
 		<!-- 树列表：list-view + list-item 必须在同一个文件内，否则 list-item 不复用；空态隐藏避免挤占空态居中空间 -->
@@ -38,11 +38,16 @@
 						</view>
 					</view>
 
-					<!-- 标签（命中关键字高亮；禁用 / 不可选节点置灰） -->
+					<!-- 标签（未命中时单节点省略号截断；命中时支持多次关键字高亮，禁用态保持置灰） -->
 					<view class="vp-tree__label-wrap">
-						<text class="vp-tree__label" :class="labelClass(row)">{{ row.before }}</text>
-						<text class="vp-tree__label-match" v-if="row.match" :style="themeTextStyle">{{ row.match }}</text>
-						<text class="vp-tree__label" :class="labelClass(row)">{{ row.after }}</text>
+						<text v-if="!row.hasMatch" class="vp-tree__label vp-tree__label--single" :class="labelClass(row)">{{ row.label }}</text>
+						<view class="vp-tree__label-segments" v-else>
+							<text
+								v-for="(seg, segIdx) in row.segments"
+								:key="segIdx"
+								:class="segmentClass(row, seg.match)"
+								:style="seg.match && !row.disabled ? themeTextStyle : {}">{{ seg.text }}</text>
+						</view>
 					</view>
 				</view>
 			</list-item>
@@ -56,7 +61,7 @@
 
 		<!-- 空态 -->
 		<view class="vp-tree__empty" v-if="!isLoading && visibleRows.length === 0">
-			<text class="vp-tree__empty-text">{{ emptyText }}</text>
+			<text class="vp-tree__empty-text">{{ displayEmptyText }}</text>
 		</view>
 	</view>
 </template>
@@ -121,6 +126,7 @@
 	import { joinClasses } from '../../utils/style'
 	import {
 		TreeItem,
+		TreeLabelSegment,
 		TreeParentCtx,
 		buildCheckStateMap,
 		buildPathInfo,
@@ -128,7 +134,7 @@
 		collectSelfAndDescendantKeys,
 		computeDefaultExpandKeys,
 		filterItems,
-		splitLabelByKeyword,
+		splitLabelSegments,
 		toItems,
 		withAlpha
 	} from './tree-utils'
@@ -241,9 +247,8 @@
 		parentLabel: string
 		parentPath: string
 		parentNode: TreeNode
-		before: string
-		match: string
-		after: string
+		hasMatch: boolean
+		segments: TreeLabelSegment[]
 		rowStyle: any
 	}
 
@@ -256,6 +261,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -268,6 +274,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -280,6 +287,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -292,6 +300,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -304,6 +313,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -316,6 +326,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -328,6 +339,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -340,6 +352,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -352,10 +365,37 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		searchable?: boolean,
+		/**
+		 * @description 搜索框占位提示文案；默认值为 "输入关键字搜索"
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		searchPlaceholder?: string,
+		/**
+		 * @description 搜索无匹配结果时的提示文案；默认值为 "未找到匹配结果"
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		searchEmptyText?: string,
 		/**
 		 * @description 是否默认展开全部节点；设为 true 时首次加载（以及树数据异步加载完成后）自动展开所有父节点，与 defaultExpandLevel 同时存在时以 defaultExpandLevel 的层级限制为准；默认值为 false
 		 * @uniPlatform {
@@ -364,6 +404,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -376,6 +417,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -388,6 +430,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -400,6 +443,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -412,6 +456,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -424,12 +469,22 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		emptyText?: string,
 		/**
 		 * @description 组件根节点的自定义样式类（外部样式类）；默认值为空字符串
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
 		 */
 		customClass?: string.ClassString,
 		/**
@@ -440,6 +495,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -452,6 +508,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -464,6 +521,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -480,6 +538,8 @@
 		themeColor: '',
 		checkable: false,
 		searchable: false,
+		searchPlaceholder: '输入关键字搜索',
+		searchEmptyText: '未找到匹配结果',
 		defaultExpandAll: false,
 		defaultExpandLevel: 0,
 		expandedKeys: (): (string | number)[] => [],
@@ -502,10 +562,25 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		'update:modelValue': [value: TreeModelValue],
+		/**
+		 * @description expandedKeys 双向绑定同步事件（仅正常态触发，搜索态临时折叠不污染正常态）
+		 * @param keys 已展开的节点 key 列表（还原节点原始 key 类型）
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		'update:expandedKeys': [keys: any[]],
 		/**
 		 * @description 选中值变化事件；单选模式下选中节点、多选模式下勾选状态变化时触发，参数与 v-model 绑定值一致
 		 * @param value 选中值，单选为节点原始 key，多选为完全勾选的节点 key 数组（不含半选态节点）
@@ -515,6 +590,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -528,6 +604,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -541,6 +618,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -554,6 +632,7 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -561,6 +640,11 @@
 	}>()
 
 	const searchKeyword = ref<string>('')
+
+	/** 空态实际展示文案：搜索态无命中时优先使用 searchEmptyText */
+	const displayEmptyText = computed<string>(() => {
+		return searchKeyword.value.trim() !== '' ? props.searchEmptyText : props.emptyText
+	})
 
 	/** 组件内部维护的加载状态（可由 setLoading 方法控制） */
 	const innerLoading = ref<boolean>(false)
@@ -679,7 +763,7 @@
 	 */
 	function buildRowStyle(level: number, selected: boolean): any {
 		const style: any = {
-			paddingLeft: ((level - 1) * props.indentWidth) + 'px',
+			paddingLeft: (8 + (level - 1) * props.indentWidth) + 'px',
 			height: props.rowHeight + 'px'
 		}
 		// 仅单选模式（未开启复选框）高亮选中行；多选模式下不做行高亮
@@ -726,26 +810,48 @@
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * 遍历完整树，建立 key -> 节点信息 与 key -> TreeItem 索引（与 checkStateMap 解耦，勾选时不重建整棵树索引）
+	 * 遍历完整树，建立 key -> 节点信息 / TreeItem / 禁用态（含祖先继承）/ 子节点标识索引
+	 * （与 checkStateMap 解耦，勾选时不重建整棵树索引）
 	 */
 	const treeIndex = computed(() => {
 		const infoMap = new Map<string, TreeNodeInfo>()
 		const itemMap = new Map<string, TreeItem>()
-		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, infoMap, itemMap, 1)
+		const disabledMap = new Map<string, boolean>()
+		const hasChildrenMap = new Map<string, boolean>()
+		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, false, infoMap, itemMap, disabledMap, hasChildrenMap, 1)
 		return {
 			infoMap: infoMap,
-			itemMap: itemMap
+			itemMap: itemMap,
+			disabledMap: disabledMap,
+			hasChildrenMap: hasChildrenMap
 		}
 	})
 
-	function buildIndex(items: TreeItem[], parentCtx: TreeParentCtx, infoMap: Map<string, TreeNodeInfo>, itemMap: Map<string, TreeItem>, level: number): void {
+	function buildIndex(
+		items: TreeItem[],
+		parentCtx: TreeParentCtx,
+		ancestorDisabled: boolean,
+		infoMap: Map<string, TreeNodeInfo>,
+		itemMap: Map<string, TreeItem>,
+		disabledMap: Map<string, boolean>,
+		hasChildrenMap: Map<string, boolean>,
+		level: number
+	): void {
 		for (const item of items) {
 			const node = item.node
 			const key = getNodeKey(node)
 			const label = getLabel(node)
+			const disabled = ancestorDisabled || isDisabled(node)
+			const hasChildren = item.children.length > 0
 			const pathInfo = buildPathInfo(parentCtx, key, label)
 
+			if (infoMap.has(key)) {
+				console.warn('[vp-tree] 检测到重复的节点 key: "' + key + '"，可能导致展开或选中状态异常')
+			}
+
 			itemMap.set(key, item)
+			disabledMap.set(key, disabled)
+			hasChildrenMap.set(key, hasChildren)
 			infoMap.set(key, {
 				key: key,
 				// 节点原始的 key 值（保留数字等原始类型），用于 v-model 输出时还原类型
@@ -768,8 +874,28 @@
 				labels: pathInfo.pathLabels,
 				keys: pathInfo.pathKeys,
 				node: node
-			}, infoMap, itemMap, level + 1)
+			}, disabled, infoMap, itemMap, disabledMap, hasChildrenMap, level + 1)
 		}
+	}
+
+	/** 判断节点在全树中是否处于禁用态（包含祖先禁用继承） */
+	function isKeyDisabled(key: string): boolean {
+		return treeIndex.value.disabledMap.get(key) === true
+	}
+
+	/** 判断节点是否可被选中/勾选（存在、非禁用，且符合 selectableType 约束） */
+	function isKeySelectable(key: string): boolean {
+		const idx = treeIndex.value
+		if (!idx.infoMap.has(key)) {
+			return false
+		}
+		if (idx.disabledMap.get(key) === true) {
+			return false
+		}
+		if (props.selectableType === 'leaf' && idx.hasChildrenMap.get(key) === true) {
+			return false
+		}
+		return true
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -782,9 +908,64 @@
 	const innerCheckedKeys = ref<string[]>([])
 	const innerSelectedKey = ref<string>('')
 
-	/** 把外部传入的多选 key 规范化：过滤不存在的 key，并把传入的父节点 key 向下展开至非禁用后代 */
+	/** 构建 modelValue 内容签名，用于准确识别自回流（不吞父组件原地 pop/splice 修正） */
+	function buildModelSignature(value: TreeModelValue): string {
+		if (Array.isArray(value)) {
+			return 'A:' + value.map((item) => String(item)).join('\u0001')
+		}
+		return 'S:' + (value == null || value === '' ? '' : String(value))
+	}
+
+	/** 构建 key 数组内容签名 */
+	function buildKeysSignature(keys: (string | number)[]): string {
+		return keys.map((item) => String(item)).join('\u0001')
+	}
+
+	/** 记录最近一次内部派发的 modelValue / expandedKeys 内容签名，跳过无变更的自回流 */
+	let lastEmittedModelSignature: string | null = null
+	let lastEmittedExpandedSignature: string | null = null
+
+	/** 同步派发 update:modelValue 与 change，并记录内容签名 */
+	function emitModelValue(value: TreeModelValue): void {
+		const signature = buildModelSignature(value)
+		lastEmittedModelSignature = signature
+		nextTick(() => {
+			if (lastEmittedModelSignature === signature) {
+				lastEmittedModelSignature = null
+			}
+		})
+		emit('update:modelValue', value)
+		emit('change', value)
+	}
+
+	/** 同步派发 update:expandedKeys，并记录内容签名 */
+	function emitExpandedKeysUpdate(rawKeys: any[]): void {
+		const signature = buildKeysSignature(rawKeys)
+		lastEmittedExpandedSignature = signature
+		nextTick(() => {
+			if (lastEmittedExpandedSignature === signature) {
+				lastEmittedExpandedSignature = null
+			}
+		})
+		emit('update:expandedKeys', rawKeys)
+	}
+
+	/** 把外部传入的单选 key 规范化：校验节点存在性、禁用态（含祖先）与 selectableType */
+	function normalizeExternalSelectedKey(value: TreeModelValue, filterByTree: boolean): string {
+		if (value == null || value === '' || Array.isArray(value)) {
+			return ''
+		}
+		const key = String(value)
+		if (!filterByTree) {
+			return key
+		}
+		return isKeySelectable(key) ? key : ''
+	}
+
+	/** 把外部传入的多选 key 规范化：过滤不存在/禁用（含祖先）/不可选节点，并在 all 模式下向下展开父节点 */
 	function normalizeExternalCheckedKeys(rawKeys: (string | number)[], filterByTree: boolean): string[] {
 		const itemMap = treeIndex.value.itemMap
+		const leafOnly = props.selectableType === 'leaf'
 		const set = new Set<string>()
 		for (const raw of rawKeys) {
 			const key = String(raw)
@@ -798,10 +979,14 @@
 				}
 				continue
 			}
-			if (isDisabled(item.node)) {
+			if (isKeyDisabled(key)) {
 				continue
 			}
 			if (item.children.length > 0) {
+				// leaf 模式下父节点不可勾选，跳过直接传入的父节点 key
+				if (leafOnly) {
+					continue
+				}
 				const expanded: string[] = []
 				collectSelfAndDescendantKeys(item.node, getNodeKey, getChildren, isDisabled, expanded)
 				for (const descKey of expanded) {
@@ -814,7 +999,7 @@
 		return Array.from(set)
 	}
 
-	/** 树结构 key 签名：仅节点拓扑变化时才重建展开态，普通字段更新不重置用户手工展开/收起态 */
+	/** 树结构 key 签名：仅节点拓扑变化时才调和结构状态，普通字段更新不重置用户手工展开/收起态 */
 	function buildStructureSignature(items: TreeItem[]): string {
 		const keys: string[] = []
 		function visit(nodes: TreeItem[]): void {
@@ -828,9 +1013,12 @@
 	}
 
 	let lastStructureSignature = buildStructureSignature(treeItems.value)
+	/** 是否已完成过一次非空树数据初始化，用于区分“异步首次加载完成”与“已有树的局部增删” */
+	let hasInitializedData = treeItems.value.length > 0
 
 	function initFromProps(): void {
-		// 展开：defaultExpandAll > 受控 expandedKeys > 默认 expandedKeys
+		const hasData = treeItems.value.length > 0
+		// 展开：defaultExpandAll > 受控 expandedKeys > 默认收起
 		if (props.defaultExpandAll) {
 			innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
 		} else if (props.expandedKeys.length > 0) {
@@ -840,15 +1028,13 @@
 		if (props.checkable) {
 			// 多选：v-model 绑定数组
 			if (Array.isArray(props.modelValue)) {
-				innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, treeItems.value.length > 0)
+				innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, hasData)
 			} else {
 				innerCheckedKeys.value = []
 			}
 		} else {
 			// 单选：v-model 绑定 key
-			innerSelectedKey.value = props.modelValue == null || props.modelValue === ''
-				? ''
-				: String(props.modelValue)
+			innerSelectedKey.value = normalizeExternalSelectedKey(props.modelValue, hasData)
 		}
 	}
 
@@ -861,85 +1047,112 @@
 		}
 	})
 
-	// props 变化时同步回内部状态（外部受控时以 props 为准）
+	// props 变化时同步回内部状态（外部受控时以 props 为准，跳过内容一致的自回流）
 	watch(() => props.expandedKeys, (value: (string | number)[]) => {
+		const sig = buildKeysSignature(value)
+		if (lastEmittedExpandedSignature != null && sig === lastEmittedExpandedSignature) {
+			lastEmittedExpandedSignature = null
+			return
+		}
+		lastEmittedExpandedSignature = null
 		innerExpandedKeys.value = value.map((key) => String(key))
 	}, { deep: true })
 
-	/** 记录最近一次内部派发的 modelValue 快照，跳过自回流避免多选每次勾选双倍重算 */
-	let lastEmittedModelValue: TreeModelValue = null
-
-	// v-model 同步
+	// v-model 同步（按内容签名比对，父组件在回调中原地 pop/splice 修正数组不会被跳过）
 	watch(() => props.modelValue, (value: TreeModelValue) => {
-		if (value === lastEmittedModelValue) {
-			lastEmittedModelValue = null
+		const sig = buildModelSignature(value)
+		if (lastEmittedModelSignature != null && sig === lastEmittedModelSignature) {
+			lastEmittedModelSignature = null
 			return
 		}
-		lastEmittedModelValue = null
+		lastEmittedModelSignature = null
+		const hasData = treeItems.value.length > 0
 		if (props.checkable) {
 			// 多选：仅在传入数组时同步；未绑定 v-model（保持 null）时保留内部状态
 			if (Array.isArray(value)) {
-				innerCheckedKeys.value = normalizeExternalCheckedKeys(value, treeItems.value.length > 0)
+				innerCheckedKeys.value = normalizeExternalCheckedKeys(value, hasData)
 			}
 			return
 		}
 		// 单选
-		innerSelectedKey.value = value == null || value === '' ? '' : String(value)
+		innerSelectedKey.value = normalizeExternalSelectedKey(value, hasData)
 	}, { deep: true })
 
-	/** 收集整棵树所有节点 key（字符串索引） */
-	function collectAllKeys(items: TreeItem[]): Set<string> {
-		const set = new Set<string>()
-		function visit(nodes: TreeItem[]): void {
-			for (const item of nodes) {
-				set.add(getNodeKey(item.node))
-				visit(item.children)
-			}
-		}
-		visit(items)
-		return set
-	}
-
 	/**
-	 * 树数据变化时（含异步加载完成）调和内部状态：
-	 * - 仅在树结构 key 集合发生变化时重算展开态，避免修改 badge 等普通字段重置用户手工展开/收起态；
-	 * - 单选模式优先按受控 props.modelValue 重新匹配新树，修复异步加载数据后选中态永久丢失；
-	 * - 多选模式按新树过滤失效 key 并展开父节点 key。
+	 * 树数据或字段映射变化时（含异步加载完成）调和内部状态：
+	 * - 仅在首次从空树加载出数据时应用 defaultExpandAll / 初始 expandedKeys，局部增删保留用户手工展开/收起态；
+	 * - 多选模式在已有数据局部增删时仅清理失效/禁用 key（不强行自动勾选新增子节点），并与受控 v-model 同步；
+	 * - 单选模式校验选中节点仍存在且可选，失效时同步清空受控 v-model。
 	 */
 	function reconcileStateWithData(): void {
-		const keys = collectAllKeys(treeItems.value)
+		const idx = treeIndex.value
+		const hasData = treeItems.value.length > 0
+		const wasEmpty = !hasInitializedData
+		if (hasData) {
+			hasInitializedData = true
+		}
+
 		const nextSignature = buildStructureSignature(treeItems.value)
 		const structureChanged = nextSignature !== lastStructureSignature
 		lastStructureSignature = nextSignature
 
 		if (structureChanged) {
-			if (props.defaultExpandAll) {
-				innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
-			} else if (props.expandedKeys.length > 0) {
-				innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
+			if (wasEmpty && hasData) {
+				if (props.defaultExpandAll) {
+					innerExpandedKeys.value = computeDefaultExpandKeys(props.data, getNodeKey, getChildren, props.defaultExpandLevel)
+				} else if (props.expandedKeys.length > 0) {
+					innerExpandedKeys.value = props.expandedKeys.map((key) => String(key))
+				}
 			} else if (innerExpandedKeys.value.length > 0) {
-				innerExpandedKeys.value = innerExpandedKeys.value.filter((key) => keys.has(key))
+				innerExpandedKeys.value = innerExpandedKeys.value.filter((key) => idx.hasChildrenMap.get(key) === true)
+			}
+			if (searchCollapsedKeys.value.length > 0) {
+				searchCollapsedKeys.value = searchCollapsedKeys.value.filter((key) => idx.hasChildrenMap.get(key) === true)
 			}
 		}
 
 		if (props.checkable) {
-			if (Array.isArray(props.modelValue)) {
+			if (wasEmpty && hasData && Array.isArray(props.modelValue)) {
 				innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, true)
 			} else if (innerCheckedKeys.value.length > 0) {
-				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => keys.has(key))
+				const leafOnly = props.selectableType === 'leaf'
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => {
+					if (!idx.infoMap.has(key) || idx.disabledMap.get(key) === true) {
+						return false
+					}
+					if (leafOnly && idx.hasChildrenMap.get(key) === true) {
+						return false
+					}
+					return true
+				})
 			}
 			innerSelectedKey.value = ''
+
+			// 受控多选：数据变化导致有效勾选集合改变时同步回父组件，避免内外失步或残留脏 key
+			if (Array.isArray(props.modelValue) && hasData) {
+				const rawCheckedKeys = toRawKeys(getFullyCheckedKeys())
+				if (buildModelSignature(rawCheckedKeys) !== buildModelSignature(props.modelValue)) {
+					emitModelValue(rawCheckedKeys)
+				}
+			}
 		} else {
-			const controlledKey = props.modelValue == null || props.modelValue === '' || Array.isArray(props.modelValue)
+			const controlledRaw = props.modelValue == null || props.modelValue === '' || Array.isArray(props.modelValue)
 				? ''
 				: String(props.modelValue)
-			if (controlledKey !== '' && keys.has(controlledKey)) {
-				innerSelectedKey.value = controlledKey
-			} else if (innerSelectedKey.value !== '' && !keys.has(innerSelectedKey.value)) {
+			if (wasEmpty && hasData && controlledRaw !== '') {
+				const validKey = isKeySelectable(controlledRaw) ? controlledRaw : ''
+				innerSelectedKey.value = validKey
+				if (validKey === '') {
+					emitModelValue(null)
+				}
+			} else if (innerSelectedKey.value !== '' && hasData && !isKeySelectable(innerSelectedKey.value)) {
 				innerSelectedKey.value = ''
+				if (controlledRaw !== '') {
+					emitModelValue(null)
+				}
 			}
 			if (innerCheckedKeys.value.length > 0) {
-				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => keys.has(key))
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => idx.infoMap.has(key) && idx.disabledMap.get(key) !== true)
 			}
 		}
 	}
@@ -960,22 +1173,52 @@
 		return joinClasses(classes, props.customLabelClass)
 	}
 
-	// 树数据变化（含原地增删与懒加载写入 node.children）：调和展开状态与选中 / 勾选 key
-	watch(treeItems, () => {
+	function segmentClass(row: TreeRow, isMatch: boolean): string {
+		const classes: string[] = [isMatch ? 'vp-tree__label-match' : 'vp-tree__label']
+		if (row.disabled) {
+			classes.push('vp-tree__label--disabled')
+		}
+		return joinClasses(classes, props.customLabelClass)
+	}
+
+	// 树数据或 treeProps 映射变化（含原地增删与懒加载写入 node.children）：调和展开状态与选中 / 勾选 key
+	watch(treeIndex, () => {
 		reconcileStateWithData()
+	})
+
+	// selectableType 动态切换：过滤不再可选的选中 / 勾选态并同步受控值
+	watch(() => props.selectableType, () => {
+		if (treeItems.value.length === 0) {
+			return
+		}
+		if (props.checkable) {
+			if (props.selectableType === 'leaf') {
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => isKeySelectable(key))
+			}
+			if (Array.isArray(props.modelValue)) {
+				const rawCheckedKeys = toRawKeys(getFullyCheckedKeys())
+				if (buildModelSignature(rawCheckedKeys) !== buildModelSignature(props.modelValue)) {
+					emitModelValue(rawCheckedKeys)
+				}
+			}
+		} else if (innerSelectedKey.value !== '' && !isKeySelectable(innerSelectedKey.value)) {
+			innerSelectedKey.value = ''
+			if (props.modelValue != null && props.modelValue !== '' && !Array.isArray(props.modelValue)) {
+				emitModelValue(null)
+			}
+		}
 	})
 
 	// checkable 动态切换：在单选 / 多选两种状态模型之间迁移绑定值
 	watch(() => props.checkable, (checkable: boolean) => {
+		const hasData = treeItems.value.length > 0
 		if (checkable) {
 			innerCheckedKeys.value = Array.isArray(props.modelValue)
-				? normalizeExternalCheckedKeys(props.modelValue, treeItems.value.length > 0)
+				? normalizeExternalCheckedKeys(props.modelValue, hasData)
 				: []
 			innerSelectedKey.value = ''
 		} else {
-			innerSelectedKey.value = props.modelValue == null || props.modelValue === '' || Array.isArray(props.modelValue)
-				? ''
-				: String(props.modelValue)
+			innerSelectedKey.value = normalizeExternalSelectedKey(props.modelValue, hasData)
 			innerCheckedKeys.value = []
 		}
 	})
@@ -1029,8 +1272,11 @@
 		return buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, currentCheckedKeys())
 	})
 
-	/** 独立的半选 key 列表：避免与 treeIndex 耦合导致勾选时全树重建索引 */
+	/** 独立的半选 key 列表：leaf 模式下父节点不可选且不展示半选态，返回空列表以保持语义一致 */
 	const indeterminateKeysList = computed<string[]>(() => {
+		if (props.selectableType === 'leaf') {
+			return []
+		}
 		const result: string[] = []
 		const stateMap = checkStateMap.value
 		function collect(nodes: TreeItem[]): void {
@@ -1105,20 +1351,18 @@
 			const parentPath = cachedInfo != null ? cachedInfo.parentPath : parentCtx.labels.join(' / ')
 			const parentNode = cachedInfo != null ? cachedInfo.parentNode : parentCtx.node
 
-			// 关键字命中：拆成「命中前 / 命中 / 命中后」三段，供高亮渲染
-			const labelMatch = splitLabelByKeyword(label, keyword)
-			const before = labelMatch.before
-			const match = labelMatch.match
-			const after = labelMatch.after
+			// 关键字命中：按所有命中位置拆成片段，支持多次高亮；未命中时退化为单节点省略号渲染
+			const segments = splitLabelSegments(label, keyword)
+			const hasMatch = segments.some((seg) => seg.match)
 
 			// 搜索态默认展开，但允许通过 searchCollapsedKeys 临时折叠而不污染正常态展开集
 			const isExpanded = keyword !== '' ? !searchCollapsed.has(key) : expanded.has(key)
 			const state = checkStateMap.value.get(key)
 			const checked = state != null ? state.checked : false
 			const indeterminate = state != null ? state.indeterminate : false
-			const selected = innerSelectedKey.value === key
 			// 'leaf' 策略下，原始全树中的父节点不可被选中 / 勾选
 			const selectable = props.selectableType !== 'leaf' || !realHasChildren
+			const selected = !disabled && selectable && innerSelectedKey.value === key
 
 			result.push({
 				key: key,
@@ -1142,9 +1386,8 @@
 				parentLabel: parentLabel,
 				parentPath: parentPath,
 				parentNode: parentNode,
-				before: before,
-				match: match,
-				after: after,
+				hasMatch: hasMatch,
+				segments: segments,
 				rowStyle: buildRowStyle(level, selected)
 			})
 
@@ -1162,11 +1405,19 @@
 	/* 交互                                                                */
 	/* ------------------------------------------------------------------ */
 
+	/** 获取搜索过滤态下当前实际处于展开状态的父节点 key 列表 */
+	function getSearchExpandedKeys(): string[] {
+		const filteredParents: string[] = []
+		collectFilteredParentKeys(filteredTreeItems.value, filteredParents)
+		const collapsedSet = new Set<string>(searchCollapsedKeys.value)
+		return filteredParents.filter((key) => !collapsedSet.has(key))
+	}
+
 	function toggleExpand(row: TreeRow): void {
 		if (!row.hasChildren) {
 			return
 		}
-		// 搜索过滤态下仅操作临时折叠集，避免污染正常态 innerExpandedKeys
+		// 搜索过滤态下仅操作临时折叠集，避免污染正常态 innerExpandedKeys，并派发搜索视图实际展开列表
 		if (searchKeyword.value.trim() !== '') {
 			const collapsedSet = new Set<string>(searchCollapsedKeys.value)
 			if (collapsedSet.has(row.key)) {
@@ -1180,7 +1431,7 @@
 				key: row.key,
 				label: row.label,
 				expanded: expanded,
-				expandedKeys: toRawKeys(innerExpandedKeys.value),
+				expandedKeys: toRawKeys(getSearchExpandedKeys()),
 				level: row.level,
 				path: row.path,
 				pathLabels: row.pathLabels,
@@ -1201,12 +1452,14 @@
 		}
 		const expanded = set.has(row.key)
 		innerExpandedKeys.value = Array.from(set)
+		const rawExpandedKeys = toRawKeys(innerExpandedKeys.value)
+		emitExpandedKeysUpdate(rawExpandedKeys)
 		emit('expand', {
 			key: row.key,
 			label: row.label,
 			expanded: expanded,
 			// 对外输出还原节点原始 key 类型，与 v-model / 受控 expandedKeys 保持一致
-			expandedKeys: toRawKeys(innerExpandedKeys.value),
+			expandedKeys: rawExpandedKeys,
 			level: row.level,
 			path: row.path,
 			pathLabels: row.pathLabels,
@@ -1224,15 +1477,16 @@
 		toggleExpand(row)
 	}
 
-	/** 点击复选框：级联勾选 / 取消 */
+	/** 点击复选框：级联勾选 / 取消；不可选节点（如 leaf 模式的父节点）改为切换展开/收起 */
 	function onCheckClick(row: TreeRow): void {
 		if (!props.checkable) {
 			return
 		}
-		if (row.disabled) {
+		if (!row.selectable) {
+			toggleExpand(row)
 			return
 		}
-		if (!row.selectable) {
+		if (row.disabled) {
 			return
 		}
 		// 半选态与未勾选都视为「勾选」，已勾选则取消
@@ -1258,14 +1512,7 @@
 		const fullyCheckedKeys = getFullyCheckedKeys()
 		// v-model：多选模式输出「完全勾选」的 key 数组（不含半选态节点），还原原始类型
 		const rawCheckedKeys = toRawKeys(fullyCheckedKeys)
-		lastEmittedModelValue = rawCheckedKeys
-		nextTick(() => {
-			if (lastEmittedModelValue === rawCheckedKeys) {
-				lastEmittedModelValue = null
-			}
-		})
-		emit('update:modelValue', rawCheckedKeys)
-		emit('change', rawCheckedKeys)
+		emitModelValue(rawCheckedKeys)
 		emit('check', {
 			key: row.key,
 			label: row.label,
@@ -1299,7 +1546,7 @@
 			return null
 		}
 		const info = treeIndex.value.infoMap.get(key)
-		if (info != null && info.rawKey != null) {
+		if (info != null && info.rawKey != null && info.rawKey !== '') {
 			return info.rawKey
 		}
 		return key
@@ -1332,8 +1579,7 @@
 		}
 		innerSelectedKey.value = row.key
 		// v-model：单选模式输出选中的 key
-		emit('update:modelValue', toRawKey(row.key))
-		emit('change', toRawKey(row.key))
+		emitModelValue(toRawKey(row.key))
 		emit('node-click', {
 			key: row.key,
 			label: row.label,
@@ -1362,11 +1608,11 @@
 	 * 获取当前选中节点
 	 *
 	 * @return 选中节点的完整信息（含 key / label / node / 路径 / 父级信息），
-	 *         未选中时返回 null
+	 *         未选中或节点不可选时返回 null
 	 */
 	function getSelectedNode(): TreeNodeInfo | null {
 		const key = innerSelectedKey.value
-		if (key == null || key == '') {
+		if (key == null || key == '' || !isKeySelectable(key)) {
 			return null
 		}
 		const info = treeIndex.value.infoMap.get(key)
@@ -1423,28 +1669,45 @@
 		}
 	}
 
-	/** 展开全部节点（搜索态同步清空临时折叠集） */
+	/** 展开全部节点（搜索态仅操作临时折叠集，不污染正常态展开列表） */
 	function expandAll(): void {
+		if (searchKeyword.value.trim() !== '') {
+			searchCollapsedKeys.value = []
+			emit('expand', {
+				key: '',
+				expanded: true,
+				expandedKeys: toRawKeys(getSearchExpandedKeys())
+			})
+			return
+		}
 		searchCollapsedKeys.value = []
 		const keys = collectParentKeys(props.data, getNodeKey, getChildren)
 		innerExpandedKeys.value = keys
+		const rawKeys = toRawKeys(keys)
+		emitExpandedKeysUpdate(rawKeys)
 		emit('expand', {
 			key: '',
 			expanded: true,
-			expandedKeys: toRawKeys(keys)
+			expandedKeys: rawKeys
 		})
 	}
 
-	/** 收起全部节点（搜索态同步收起当前过滤树的全部父节点） */
+	/** 收起全部节点（搜索态仅收起当前过滤树，不污染正常态展开列表） */
 	function collapseAll(): void {
-		innerExpandedKeys.value = []
 		if (searchKeyword.value.trim() !== '') {
 			const filteredParents: string[] = []
 			collectFilteredParentKeys(filteredTreeItems.value, filteredParents)
 			searchCollapsedKeys.value = filteredParents
-		} else {
-			searchCollapsedKeys.value = []
+			emit('expand', {
+				key: '',
+				expanded: false,
+				expandedKeys: []
+			})
+			return
 		}
+		innerExpandedKeys.value = []
+		searchCollapsedKeys.value = []
+		emitExpandedKeysUpdate([])
 		emit('expand', {
 			key: '',
 			expanded: false,
@@ -1455,15 +1718,11 @@
 	/**
 	 * 获取当前选中的 key（对外输出还原节点原始 key 类型，与 v-model 一致）
 	 *
-	 * 树数据刷新后若原选中节点已不存在，返回 null，避免残留失效 key。
+	 * 树数据刷新后若原选中节点已不存在或不可选，返回 null，避免残留失效 key。
 	 */
 	function getSelectedKey(): any {
 		const key = innerSelectedKey.value
-		if (key == null || key === '') {
-			return null
-		}
-		// 数据整体替换后节点可能已不在树中
-		if (!treeIndex.value.infoMap.has(key)) {
+		if (key == null || key === '' || !isKeySelectable(key)) {
 			return null
 		}
 		return toRawKey(key)

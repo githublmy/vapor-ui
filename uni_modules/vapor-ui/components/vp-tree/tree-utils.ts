@@ -47,6 +47,12 @@ export type TreeMatch = {
 	after : string
 }
 
+/** 关键字多次命中拆分后的文本片段 */
+export type TreeLabelSegment = {
+	text : string
+	match : boolean
+}
+
 /**
  * 把原始节点数组转成 { node, children } 结构的统一中间形态
  *
@@ -300,6 +306,37 @@ export function splitLabelByKeyword(label : string, keyword : string) : TreeMatc
 		match : label.substring(index, index + keyword.length),
 		after : label.substring(index + keyword.length)
 	}
+}
+
+/** 把节点文本按关键字所有命中位置拆成片段，支持同一节点多次高亮 */
+export function splitLabelSegments(label : string, keyword : string) : TreeLabelSegment[] {
+	if (keyword === '' || label === '') {
+		return [{ text : label, match : false }]
+	}
+	const lowerLabel = label.toLowerCase()
+	const lowerKeyword = keyword.toLowerCase()
+	const keyLen = lowerKeyword.length
+	if (keyLen === 0) {
+		return [{ text : label, match : false }]
+	}
+	const segments : TreeLabelSegment[] = []
+	let start = 0
+	let index = lowerLabel.indexOf(lowerKeyword, start)
+	if (index < 0) {
+		return [{ text : label, match : false }]
+	}
+	while (index >= 0) {
+		if (index > start) {
+			segments.push({ text : label.substring(start, index), match : false })
+		}
+		segments.push({ text : label.substring(index, index + keyLen), match : true })
+		start = index + keyLen
+		index = lowerLabel.indexOf(lowerKeyword, start)
+	}
+	if (start < label.length) {
+		segments.push({ text : label.substring(start), match : false })
+	}
+	return segments
 }
 
 /**

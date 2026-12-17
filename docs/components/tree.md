@@ -55,7 +55,9 @@ const treeData = [
 | `checkable` | `boolean` | `false` | 是否显示复选框（多选模式） |
 | `selectableType` | `string` | `'all'` | 节点可选策略：`all` 全部可选；`leaf` 只能选中叶子节点，父节点仅可展开 |
 | `searchable` | `boolean` | `false` | 是否显示搜索框 |
-| `expandedKeys` | `Array` | `[]` | 已展开的节点 key 列表（受控） |
+| `searchPlaceholder` | `string` | `'输入关键字搜索'` | 搜索框占位提示文案 |
+| `searchEmptyText` | `string` | `'未找到匹配结果'` | 搜索无匹配结果时的提示文案 |
+| `expandedKeys` | `Array` | `[]` | 已展开的节点 key 列表（支持 `v-model:expandedKeys` 双向绑定） |
 | `defaultExpandAll` | `boolean` | `false` | 是否默认展开全部节点（异步加载完成后同样生效） |
 | `defaultExpandLevel` | `number` | `0` | 默认展开的层级上限，`0` 表示不限制 |
 | `loading` | `boolean` | `false` | 是否加载中，加载时隐藏列表与搜索框 |
@@ -76,6 +78,7 @@ const treeData = [
 | `node-click` | 单选模式下点击了节点文本 | `{ key, label, node, level, path, pathLabels, pathKeys, parentKey, parentKeys, parentLabel, parentPath, parentNode }` |
 | `check` | 多选模式下勾选状态变化 | 同上 + `checked`、`checkedKeys`（不含半选态，还原节点原始 key 类型） |
 | `expand` | 展开状态变化 | 同上 + `expanded`、`expandedKeys`（还原节点原始 key 类型） |
+| `update:expandedKeys` | 正常态展开列表变化，供 `v-model:expandedKeys` 使用 | 已展开节点原始 key 数组（搜索态临时折叠不触发） |
 | `change` | 选中值变化，与 `v-model` 一致 | 单选为节点原始 key，多选为已勾选 key 数组 |
 
 ## 组件方法

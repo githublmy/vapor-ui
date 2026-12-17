@@ -94,6 +94,8 @@
 	display: flex;
 	flex-direction: row;
 	align-items: center;
+	padding-right: 12px;
+	overflow: hidden;
 	background-color: var(--vp-tree-row-bg, #{$vp-bg});
 }
 
@@ -113,6 +115,7 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	flex-shrink: 0;
 	width: 18px;
 	height: 32px;
 	margin-right: 5px;
@@ -158,6 +161,7 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	flex-shrink: 0;
 	width: 26px;
 	height: 32px;
 	margin-right: 4px;
@@ -196,25 +200,45 @@
 
 .vp-tree__label-wrap {
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
+	overflow: hidden;
+}
+
+.vp-tree__label-segments {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	overflow: hidden;
 }
 
 .vp-tree__label {
 	font-size: map-get($vp-size-font, base);
 	color: var(--vp-tree-label-color, #{$vp-text-primary});
+	white-space: nowrap;
 }
 
-/* 禁用节点文字置灰：失效控件文字按 WCAG 1.4.3 不作对比度要求 */
-.vp-tree__label--disabled {
-	color: var(--vp-tree-label-disabled-color, #{$vp-text-muted});
+.vp-tree__label--single {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .vp-tree__label-match {
 	font-size: map-get($vp-size-font, base);
 	color: var(--vp-tree-primary-text, #{$vp-color-primary-text});
 	font-weight: bold;
+	white-space: nowrap;
+}
+
+/* 禁用节点文字置灰（放在 label-match 之后，保证禁用节点命中搜索时仍保持置灰） */
+.vp-tree__label--disabled {
+	color: var(--vp-tree-label-disabled-color, #{$vp-text-muted});
 }
 
 .vp-tree__empty {
@@ -278,12 +302,12 @@
 		color: var(--vp-tree-label-color-dark, #{$vp-text-primary-dark});
 	}
 
-	.vp-tree__label--disabled {
-		color: var(--vp-tree-label-disabled-color-dark, #{$vp-text-muted-dark});
-	}
-
 	.vp-tree__label-match {
 		color: var(--vp-tree-primary-text-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tree__label--disabled {
+		color: var(--vp-tree-label-disabled-color-dark, #{$vp-text-muted-dark});
 	}
 
 	.vp-tree__loading-text {
