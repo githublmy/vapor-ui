@@ -252,14 +252,19 @@
 	 * 关闭态挂 vp-modal--hidden（display: none），退场过渡期挂 vp-modal--leaving（pointer-events: none）。
 	 */
 	const containerClass = computed<string>(() : string => {
-		const classes : string[] = []
+		const stateClasses : string[] = []
 		if (!rendered.value) {
-			classes.push('vp-modal--hidden')
+			stateClasses.push('vp-modal--hidden')
 		} else if (leaving.value || !active.value) {
 			// 入场首帧透明态与退场过渡期均禁用点击，避免误触不可见按钮
-			classes.push('vp-modal--leaving')
+			stateClasses.push('vp-modal--leaving')
 		}
-		return joinClasses(classes, props.customClass)
+		// 外部类放在前面，状态类放末尾，避免外部类里的 display 覆盖关闭态 vp-modal--hidden
+		const custom = joinClasses([], props.customClass)
+		if (custom != '') {
+			stateClasses.unshift(custom)
+		}
+		return stateClasses.join(' ')
 	})
 
 	/** 遮罩过渡值：内联样式直接改 opacity，确保原生渲染层稳定走 transition 路径 */
@@ -267,9 +272,32 @@
 		return active.value ? 'opacity:1;' : 'opacity:0;'
 	})
 
-	/** 面板过渡值：opacity 与 scale(0.92 -> 1) 同步过渡，克制细腻 */
+	/** 窗口最大面板高度（px）：App 端 max-height 不支持百分比，按视口高度 82% 计算 */
+	function resolveModalMaxHeight() : number {
+		try {
+			const info : any = typeof uni.getWindowInfo == 'function' ? uni.getWindowInfo() : null
+			if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
+				return Math.max(200, Math.round(info.windowHeight * 0.82))
+			}
+		} catch (_e) {}
+		return 560
+	}
+
+	const panelMaxHeightPx = ref<number>(resolveModalMaxHeight())
+
+	const onWindowResize = () : void => {
+		panelMaxHeightPx.value = resolveModalMaxHeight()
+	}
+	try {
+		if (typeof uni.onWindowResize == 'function') {
+			uni.onWindowResize(onWindowResize)
+		}
+	} catch (_e) {}
+
+	/** 面板过渡值：opacity 与 scale(0.92 -> 1) 同步过渡，同时写入最大高度防止长内容将按钮推出视口 */
 	const panelStyle = computed<string>(() : string => {
-		return active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);'
+		const motion = active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);'
+		return `${motion}max-height:${panelMaxHeightPx.value}px;`
 	})
 
 	watch(() => props.modelValue, (visible : boolean) => {
@@ -372,10 +400,15 @@
 
 	// #endif
 
-	// 卸载时使历史异步回调失效、清理动画定时器并释放 H5 滚动锁
+	// 卸载时使历史异步回调失效、清理动画定时器、注销窗口监听并释放 H5 滚动锁
 	onUnmounted(() => {
 		animSeq++
 		clearAnimTimers()
+		try {
+			if (typeof uni.offWindowResize == 'function') {
+				uni.offWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
 		// #ifdef WEB
 		releaseScrollLock()
 		// #endif

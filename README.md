@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 35 个组件（另有 `vp-checkbox-group`、`vp-radio-group` 两个组组件，与单项配套使用）：
+共 37 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -45,7 +45,7 @@
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 
-完整 API、主题变量与样式约定见 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
+完整 API、主题变量与样式约定见在线文档 [`docs/`](docs/guide/getting-started.md) 及插件说明 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 
 ## 工具方法
 
@@ -59,7 +59,9 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
+| `request` / `createRequest()` / `download()` / `upload()` | axios 风格网络请求与文件传输：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、进度回调与 `abort()` 中断 |
 | `toast` | 全局轻提示：`toast.show('已保存')` 或 `toast.show({ message, type, position, duration, icon, iconSize })`，需在页面放置 `<vp-toast />` |
+| `utils/upload.ts` | 供 `vp-upload` 与业务层复用的文件项构造、回显归一化、扩展名解析与响应 URL 提取 |
 
 ## 环境要求
 
@@ -79,14 +81,20 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 ├── docs/                    # VitePress 文档站（public/demo 为构建产物）
 ├── tools/
 │   ├── build-demo.mjs       # H5 demo 发行 + 覆盖构建
+│   ├── build-icons.js       # 图标映射表与 @font-face 自动生成
 │   ├── demo-integrity.mjs   # demo 产物完整性检查
-│   └── contrast-check.js    # 对比度回归检查
+│   ├── pack-skill.mjs       # 打包 AI Skill 速查包
+│   ├── contrast-check.js    # WCAG 对比度回归检查
+│   ├── verify-request.mjs   # 请求与上传下载模块回归测试
+│   ├── verify-form-group.mjs # 表单选择组通信回归测试
+│   ├── verify-picker.mjs    # 选择器与日期时间选择器纯逻辑回归测试
+│   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 35 个组件 + checkbox-group / radio-group
-    ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化
+    ├── components/          # 37 个组件
+    ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token
-    ├── readme.md            # 组件 API 文档
-    └── changelog.md           # 当前组件清单
+    ├── readme.md            # 插件市场与基础用法说明
+    └── changelog.md         # 版本更新日志
 ```
 
 ## 运行
@@ -111,8 +119,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 
 组件已内置 `@media (prefers-color-scheme: dark)` 样式。
 
-**本仓库作为宿主工程已在 `manifest.json` 里开启 `app.defaultAppTheme: "auto"`**，App 端跟随系统主题，深色模式会随系统夜间模式切换生效；Web 端由浏览器系统主题决定。使用组件库到自己的工程时，`theme.json`、`defaultAppTheme` 这些仍属于**宿主工程**的职责（框架层的导航栏、页面背景不在组件库的管辖范围内），需要在自己的工程里按需开启。具体配置见
-[`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md) 的「宿主工程的深色模式」一节。
+**本仓库作为宿主工程已在 `manifest.json` 里开启 `app.defaultAppTheme: "auto"`**，App 端跟随系统主题，深色模式会随系统夜间模式切换生效；Web 端由浏览器系统主题决定。使用组件库到自己的工程时，`theme.json`、`defaultAppTheme` 这些仍属于**宿主工程**的职责（框架层的导航栏、页面背景不在组件库的管辖范围内），需要在自己的工程里按需开启。具体配置见在线文档 [`docs/guide/theming.md`](docs/guide/theming.md)。
 
 ## H5 演示构建
 

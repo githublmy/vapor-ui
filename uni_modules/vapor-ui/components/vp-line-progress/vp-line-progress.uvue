@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-line-progress" :class="customClass">
+	<view class="vp-line-progress" :class="rootClass">
 		<view class="vp-line-progress__track" :style="trackStyle">
 			<view class="vp-line-progress__bar" :style="barStyle"></view>
 		</view>
@@ -23,7 +23,7 @@
 	 * }
 	 */
 
-	import { normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -72,10 +72,14 @@
 		externalClasses: ['custom-class']
 	})
 
-	/** 进度值收敛到 0-100，NaN 与负数按 0 处理 */
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
 	const percentageValue = computed<number>(() => {
 		const value = props.percentage
-		if (!(value > 0)) {
+		if (typeof value != 'number' || !Number.isFinite(value) || value <= 0) {
 			return 0
 		}
 		return value > 100 ? 100 : value

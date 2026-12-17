@@ -8,6 +8,11 @@
  *   - Web 用本地 woff2，体积更小
  *   - 小程序端 @font-face 无法引用本地字体文件，改用 base64 内嵌 woff2
  *
+ * 包体提示（小程序主包治理）：
+ *   内嵌全量图标库 woff2 base64 约占 70KB+ 主包体积，且若业务未用到全部图标，
+ *   生产小程序推荐按需子集裁剪 tools/icons/iconfont.json 后重新执行 node tools/build-icons.js，
+ *   或改用 uni.loadFontFace 从 HTTPS CDN 按需加载字体，并将未使用的静态字体从主包移除。
+ *
  * 字体族名沿用字体二进制文件内的真实名称，App 平台按此名注册到系统，
  * 不宜随意改动，否则可能与系统内其它同名字体冲突导致字符显示为「?」。
  */

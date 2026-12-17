@@ -4,6 +4,8 @@
  * 这里只放固定不变的基础样式。
  */
 .vp-col {
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
 	min-width: 0;
 }

@@ -30,7 +30,7 @@
 		 */
 		span? : number | string
 		/**
-		 * @description 左侧偏移的栏数，计算方式与 span 相同，取值 0-12
+		 * @description 左侧偏移的栏数，计算方式与 span 相同，取值 0-12；当 span > 0 时自动约束 span + offset <= 12
 		 * @default 0
 		 */
 		offset? : number | string
@@ -73,7 +73,14 @@
 	}>()
 
 	const spanValue = computed<number>(() => toGridCount(props.span))
-	const offsetValue = computed<number>(() => toGridCount(props.offset))
+	const offsetValue = computed<number>(() => {
+		const rawOffset = toGridCount(props.offset)
+		if (spanValue.value > 0) {
+			const maxOffset = Math.max(0, 12 - spanValue.value)
+			return rawOffset > maxOffset ? maxOffset : rawOffset
+		}
+		return rawOffset
+	})
 
 	const rootClass = computed<string>(() => {
 		return joinClasses([], props.customClass)

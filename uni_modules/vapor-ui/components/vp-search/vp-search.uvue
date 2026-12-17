@@ -56,7 +56,7 @@
 			<slot name="action">
 				<view
 					class="vp-search__action"
-					hover-class="vp-search__action--pressing"
+					:hover-class="props.disabled ? '' : 'vp-search__action--pressing'"
 					:hover-stay-time="60"
 					@click="onActionClick"
 				>
@@ -83,6 +83,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { FormFieldContext, VAPOR_FORM_FIELD_KEY } from '../../utils/form'
 	import { joinClasses } from '../../utils/style'
 
 	type SearchShape = 'round' | 'square'
@@ -226,6 +227,7 @@
 	}>()
 
 	const slots = useSlots()
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 	const inputRef = ref<any>(null)
 	const innerFocus = ref<boolean>(props.focus)
 
@@ -233,9 +235,31 @@
 		innerFocus.value = val
 	})
 
-	const displayValue = computed<string>(() => {
+	const safeValue = computed<string>(() => {
 		return props.modelValue == null ? '' : String(props.modelValue)
 	})
+
+	const displayValue = ref<string>(safeValue.value)
+
+	watch(safeValue, (val : string) => {
+		displayValue.value = val
+	})
+
+	function truncateByMaxlength(text : string, max : number) : string {
+		const limit = Math.floor(max)
+		if (limit < 0 || text.length <= limit) {
+			return text
+		}
+		if (limit == 0) {
+			return ''
+		}
+		let end = limit
+		const lastCode = text.charCodeAt(end - 1)
+		if (lastCode >= 0xD800 && lastCode <= 0xDBFF) {
+			end -= 1
+		}
+		return text.substring(0, end)
+	}
 
 	const isInputDisabled = computed<boolean>(() => {
 		return props.disabled || props.readonly
@@ -311,18 +335,35 @@
 	}
 
 	function onInput(event : UniInputEvent) : void {
-		const val = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
+		if (isInputDisabled.value) {
+			return
+		}
+		const raw = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
+		const max = typeof props.maxlength == 'number' && isFinite(props.maxlength) ? Math.floor(props.maxlength) : -1
+		const val = max >= 0 ? truncateByMaxlength(raw, max) : raw
+		if (val != raw && val == displayValue.value) {
+			displayValue.value = raw
+			nextTick(() => {
+				displayValue.value = safeValue.value
+			})
+		} else {
+			displayValue.value = val
+		}
 		emit('update:modelValue', val)
 		emit('input', val)
 	}
 
 	function onFocus(event : UniInputFocusEvent) : void {
+		innerFocus.value = true
 		emit('focus', event)
 	}
 
 	function onBlur(event : UniInputBlurEvent) : void {
 		innerFocus.value = false
 		emit('blur', event)
+		if (formField != null) {
+			formField.onFieldBlur()
+		}
 	}
 
 	function onConfirm(event : UniInputConfirmEvent) : void {
@@ -334,6 +375,7 @@
 		if (props.disabled || props.readonly) {
 			return
 		}
+		displayValue.value = ''
 		emit('update:modelValue', '')
 		emit('input', '')
 		emit('clear')
@@ -348,17 +390,26 @@
 
 	function focus() : void {
 		if (isInputDisabled.value) return
-		innerFocus.value = true
 		if (inputRef.value != null && typeof inputRef.value.focus == 'function') {
 			inputRef.value.focus()
+		}
+		if (innerFocus.value) {
+			innerFocus.value = false
+			nextTick(() => {
+				if (!isInputDisabled.value) {
+					innerFocus.value = true
+				}
+			})
+		} else {
+			innerFocus.value = true
 		}
 	}
 
 	function blur() : void {
-		innerFocus.value = false
 		if (inputRef.value != null && typeof inputRef.value.blur == 'function') {
 			inputRef.value.blur()
 		}
+		innerFocus.value = false
 	}
 
 	function clear() : void {

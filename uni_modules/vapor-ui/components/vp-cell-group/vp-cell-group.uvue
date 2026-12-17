@@ -1,8 +1,8 @@
 <template>
-	<view class="vp-cell-group" :class="props.customClass">
+	<view class="vp-cell-group" :class="rootClass">
 		<view class="vp-cell-group__title" v-if="hasTitle">
 			<slot name="title" :title="props.title">
-				<text class="vp-cell-group__title-text" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
+				<text class="vp-cell-group__title-text" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
 			</slot>
 		</view>
 		<view class="vp-cell-group__body" :class="bodyClass">
@@ -82,9 +82,15 @@
 
 	const slots = useSlots()
 
+	// 向下传递分组边框开关，让未显式配置 border 的子 vp-cell 与分组边框保持联动
+	provide('vaporCellGroupBorder', () : boolean => props.border)
+
 	const hasTitle = computed<boolean>(() : boolean => {
 		return slots['title'] != null || props.title != ''
 	})
+
+	const rootClass = computed<string>(() : string => joinClasses([], props.customClass))
+	const titleClass = computed<string>(() : string => joinClasses([], props.customTitleClass))
 
 	const bodyClass = computed<string>(() : string => {
 		const classes : string[] = []

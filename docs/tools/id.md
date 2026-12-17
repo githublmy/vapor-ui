@@ -26,9 +26,9 @@ import { createId } from '@/uni_modules/vapor-ui/utils'
 
 ```ts
 createId()                          // 3f9k2j1a8c3d9e2b（16 位小写）
-createId('user-', 12)               // user-3f9k2j1a8c3
+createId('user-', 12)               // user-3f9k2j1a8c3d（12 位小写）
 createId('row-', 6)                 // row-3f9k2j
-createId('user-', 12, 'upper')      // user-3F9K2J1A8C3
+createId('user-', 12, 'upper')      // user-3F9K2J1A8C3D（12 位大写）
 ```
 
 ## 短位数说明

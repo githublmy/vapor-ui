@@ -12,10 +12,12 @@
 }
 
 .vp-loading--horizontal {
+	display: flex;
 	flex-direction: row;
 }
 
 .vp-loading--vertical {
+	display: flex;
 	flex-direction: column;
 }
 
@@ -37,7 +39,7 @@
 }
 
 .vp-loading__ring--primary {
-	border-top-color: var(--vp-loading-primary-color, #{$vp-color-primary});
+	border-top-color: var(--vp-loading-primary-color, var(--vp-loading-color, #{$vp-color-primary}));
 }
 
 .vp-loading__ring--success {
@@ -45,7 +47,8 @@
 }
 
 .vp-loading__ring--warning {
-	border-top-color: var(--vp-loading-warning-color, #{$vp-color-warning});
+	/* 使用加深档 $vp-color-warning-active（3.59:1），确保在 #f8f8f8 浅底上满足 WCAG 1.4.11 3:1 */
+	border-top-color: var(--vp-loading-warning-color, #{$vp-color-warning-active});
 }
 
 .vp-loading__ring--danger {
@@ -53,7 +56,8 @@
 }
 
 .vp-loading__ring--info {
-	border-top-color: var(--vp-loading-info-color, #{$vp-color-info});
+	/* 使用加深档 $vp-color-info-text（4.67:1），确保在 #f8f8f8 浅底上满足 WCAG 1.4.11 3:1 */
+	border-top-color: var(--vp-loading-info-color, #{$vp-color-info-text});
 }
 
 @keyframes vp-loading-spin {
@@ -98,7 +102,7 @@
 }
 
 .vp-loading__dot--primary {
-	background-color: var(--vp-loading-primary-color, #{$vp-color-primary});
+	background-color: var(--vp-loading-primary-color, var(--vp-loading-color, #{$vp-color-primary}));
 }
 
 .vp-loading__dot--success {
@@ -106,7 +110,7 @@
 }
 
 .vp-loading__dot--warning {
-	background-color: var(--vp-loading-warning-color, #{$vp-color-warning});
+	background-color: var(--vp-loading-warning-color, #{$vp-color-warning-active});
 }
 
 .vp-loading__dot--danger {
@@ -114,7 +118,7 @@
 }
 
 .vp-loading__dot--info {
-	background-color: var(--vp-loading-info-color, #{$vp-color-info});
+	background-color: var(--vp-loading-info-color, #{$vp-color-info-text});
 }
 
 @keyframes vp-loading-pulse {
@@ -197,7 +201,7 @@
 	}
 
 	.vp-loading__ring--primary {
-		border-top-color: var(--vp-loading-primary-color-dark, #{$vp-color-primary-dark});
+		border-top-color: var(--vp-loading-primary-color-dark, var(--vp-loading-color-dark, #{$vp-color-primary-dark}));
 	}
 
 	.vp-loading__ring--success {
@@ -217,7 +221,7 @@
 	}
 
 	.vp-loading__dot--primary {
-		background-color: var(--vp-loading-primary-color-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-loading-primary-color-dark, var(--vp-loading-color-dark, #{$vp-color-primary-dark}));
 	}
 
 	.vp-loading__dot--success {
@@ -246,6 +250,7 @@
 
 	.vp-loading-card {
 		background-color: var(--vp-loading-card-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.4);
 	}
 
 	.vp-loading__text--overlay {

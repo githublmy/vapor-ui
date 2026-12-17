@@ -155,8 +155,9 @@ function runCli(cli, args, options = {}) {
 		if (allowFail) return result;
 		fail(`执行 ${path.basename(cli)} 失败: ${result.error.message}`);
 	}
-	if (typeof result.status === 'number' && result.status !== 0 && !allowFail) {
-		fail(`命令退出码 ${result.status}: ${path.basename(cli)} ${args.join(' ')}`);
+	if ((result.status !== 0 || result.signal != null) && !allowFail) {
+		const reason = result.signal != null ? `信号 ${result.signal}` : `退出码 ${result.status}`;
+		fail(`命令异常结束（${reason}）: ${path.basename(cli)} ${args.join(' ')}`);
 	}
 	return result;
 }

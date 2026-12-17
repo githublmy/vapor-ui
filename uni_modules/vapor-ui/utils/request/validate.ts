@@ -36,7 +36,13 @@ export function isAbsoluteURL(url : string) : boolean {
 /** 判断是否为二进制数据，默认转换不会对其做 JSON.stringify */
 export function isBinaryData(data : any) : boolean {
 	if (data == null || typeof data != 'object') return false
-	return typeof data.byteLength == 'number' || typeof data.byteOffset == 'number'
+	if (typeof ArrayBuffer != 'undefined' && (data instanceof ArrayBuffer || ArrayBuffer.isView(data))) {
+		return true
+	}
+	if (typeof SharedArrayBuffer != 'undefined' && data instanceof SharedArrayBuffer) {
+		return true
+	}
+	return false
 }
 
 /** 判断是否为请求模块抛出的错误 */

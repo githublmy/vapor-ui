@@ -93,8 +93,8 @@ export const useCartStore = defineStore('cart', () => {
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `persist` | `boolean \| PersistOptions` | `false` | `false` 或不声明则不持久化 |
-| `persist.paths` | `string[]` | `null` | 只持久化这些字段，不传则持久化整个 state |
-| `persist.prefix` | `string` | 全局 `prefix` | 当前 store 的 key 前缀 |
+| `persist.paths` | `string[]` | `null` | 只持久化这些字段，支持点号嵌套路径（如 `'user.token'`）；不传则持久化整个 state；传空数组 `[]` 则不持久化任何字段 |
+| `persist.prefix` | `string` | 全局 `prefix` | 当前 store 的 key 前缀；传空串 `''` 时直接使用 `store.$id` 不拼下划线 |
 | `persist.key` | `string` | - | 完整 storage key，指定后不再拼接前缀和 store id |
 | `persist.debounce` | `number` | 全局 `debounce` | 当前 store 的写入防抖毫秒数 |
 
@@ -103,7 +103,8 @@ export const useCartStore = defineStore('cart', () => {
 优先级：`persist.key` > `persist.prefix` > 全局 `prefix`。
 
 - 指定 `key`：直接作为 storage key，例如 `key: 'my_cart'` → `my_cart`
-- 未指定 `key`：`${prefix}_${store.$id}`，例如默认前缀 + `user` → `pinia_user`
+- 未指定 `key` 且 `prefix` 非空：`${prefix}_${store.$id}`，例如默认前缀 + `user` → `pinia_user`
+- 未指定 `key` 且 `prefix: ''`：直接使用 `${store.$id}`，不额外拼接下划线
 
 需要清除某个 store 的持久化数据时，用相同的 key 调用 `uni.removeStorageSync(key)`。
 

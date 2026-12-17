@@ -68,7 +68,7 @@
 				<vp-icon name="star" size="40rpx" @click="copyIconName('star')"></vp-icon>
 			</view>
 			<view class="db-icon-item">
-				<vp-icon name="star" size="1.5rem" @click="copyIconName('star')"></vp-icon>
+				<vp-icon name="star" size="56rpx" @click="copyIconName('star')"></vp-icon>
 			</view>
 		</view>
 
@@ -135,28 +135,33 @@
 				<text class="db-icon-grid-label">{{ item }}</text>
 			</view>
 		</view>
+
+		<vp-toast />
 	</view>
 </template>
 
 <script setup lang="ts">
-	// 图标清单来自组件库内自动生成的映射表，路径与官方组件库保持一致写法
-	import { iconNames } from '../../uni_modules/vapor-ui/components/vp-icon/icons'
+	// 图标清单来自组件库内自动生成的映射表，直接取键名避免在 icons.ts 中引入顶层副作用
+	import { iconGlyphs } from '../../uni_modules/vapor-ui/components/vp-icon/icons'
+	import { toast } from '@/uni_modules/vapor-ui/utils'
+
+	const iconNames = Object.keys(iconGlyphs)
 
 	function onIconClick() {
 		uni.showToast({ title: '图标被点击', icon: 'none' })
 	}
 
-	// 点击图标复制其名称，方便快速取用。蒸汽模式下 uni.showToast 可用；
-	// setClipboardData 成功后手动 toast，避免与各端默认提示叠加。
+	// 点击图标复制其名称，方便快速取用；
+	// setClipboardData 成功后使用 vp-toast 默认提示，避免与各端默认提示叠加。
 	function copyIconName(name : string) {
 		uni.setClipboardData({
 			data: name,
 			showToast: false,
 			success() {
-				uni.showToast({ title: `已复制 ${name}`, icon: 'none' })
+				toast.show(`已复制 ${name}`)
 			},
 			fail() {
-				uni.showToast({ title: '复制失败', icon: 'none' })
+				toast.show('复制失败')
 			}
 		})
 	}

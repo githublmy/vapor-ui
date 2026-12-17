@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/row/col/form/form-item/input/number-box/textarea/checkbox/radio/switch/search/picker/datetime-picker/tree/icon/toast/modal/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/row/col/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/search/picker/datetime-picker/tree/icon/toast/modal/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -38,15 +38,15 @@ license: MIT
 - App 端不支持 `:active` 伪类，点击态用 `hover-class`。
 - 组件根节点定制用 `custom-class` 或组件提供的 `customXxxClass`，也可以直接写内联 `style`。
 - 图标统一用 `vp-icon`，不要混用其他图标库。
-- `vp-tree` 目前仅在 App-Android 实测通过；输入类组件在 App 端依赖 `uni-form` 模块。
+- 输入类组件（`vp-input` / `vp-textarea` / `vp-number-box` / `vp-search` / `vp-tree` 搜索框）在 App 端依赖 `uni-form` 模块。
 
 ## 组件速查
 
 | 组件 | 用途 |
 | --- | --- |
 | `vp-button` | 按钮：5 类型 × 5 变体 × 4 尺寸，图标、加载、禁用 |
-| `vp-icon` | 图标：599 个内置字形，6 档配色 |
-| `vp-text` | 文本：5 类型 × 5 字号，省略、前后缀 |
+| `vp-icon` | 图标：599 个内置字形（含标准别名共 601 个名称），6 档配色 |
+| `vp-text` | 文本：7 类型（含 danger / info）× 5 字号，省略、前后缀 |
 | `vp-read-more` | 展开更多：超过 `lines` 行折叠并显示「展开更多」，展开后可收起，短文本自动隐藏按钮 |
 | `vp-tag` | 标签：朴素 / 实心，胶囊圆角 |
 | `vp-badge` | 徽标：数字 / 文字 / 圆点，可包裹内容定位右上角 |
@@ -54,7 +54,7 @@ license: MIT
 | `vp-line-progress` | 线性进度：条形填充 + 右侧百分比 |
 | `vp-card` | 卡片：标题 / 副标题 / 页头 / 页尾 |
 | `vp-row` / `vp-col` | 布局：12 分栏，span / offset / gutter / justify / align，列点击不冒泡 |
-| `vp-cell` | 单元格：标题 / 内容值 / 说明 / 箭头 |
+| `vp-cell` / `vp-cell-group` | 单元格与分组：标题 / 内容值 / 说明 / 箭头 / 组级边框联动 |
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
@@ -75,7 +75,7 @@ license: MIT
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与 `minuteStep` 步长 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-upload` | 上传：图片 / 视频 / 任意文件选择（`file-type` 决定系统面板），宫格 / 列表，进度、中断、失败重试 |
-| `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽写 `list-item` |
+| `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽 `{ item, index }` 直接写行内容（组件内置 `list-item`，勿手写 `list-item`） |
 
 完整属性见 `references/components.md`。
 

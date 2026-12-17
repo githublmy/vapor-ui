@@ -436,9 +436,8 @@
 			stopCountListen()
 			stopCountListen = null
 		}
-		const value = props.value
-		if (group != null && value != null) {
-			group.untrack(value, entryUid)
+		if (group != null) {
+			group.untrack(props.value != null ? props.value : '', entryUid)
 		}
 	})
 </script>

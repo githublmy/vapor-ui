@@ -219,12 +219,15 @@ export function setFormPath(source: any, path: FormPath, value: any): void {
 	if (tokens.length == 0 || source == null) {
 		return
 	}
-	let current: any = source
-	for (let index = 0; index < tokens.length; index++) {
-		const token = tokens[index]
+	// 先全量预检危险路径段，避免半路失败在对象上留下脏中间节点
+	for (const token of tokens) {
 		if (isUnsafeToken(token)) {
 			return
 		}
+	}
+	let current: any = source
+	for (let index = 0; index < tokens.length; index++) {
+		const token = tokens[index]
 		if (index == tokens.length - 1) {
 			current[token] = value
 			return
@@ -266,14 +269,16 @@ export function updateFormPath(source: any, path: FormPath, value: any): any {
 	if (tokens.length == 0 || source == null) {
 		return source
 	}
+	for (const token of tokens) {
+		if (isUnsafeToken(token)) {
+			return source
+		}
+	}
 	const result = copyFormContainer(source, Array.isArray(source))
 	let currentResult: any = result
 	let currentSource: any = source
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index]
-		if (isUnsafeToken(token)) {
-			return source
-		}
 		if (index == tokens.length - 1) {
 			currentResult[token] = value
 			break
@@ -714,27 +719,35 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 		}
 	}
 
-	// 自定义表达式：返回 false 时失败，文案取 errorMessage
+	// 自定义表达式：返回 false 或抛错时失败，文案优先取异常信息或 errorMessage
 	if (rule.validateExpression != null && typeof rule.validateExpression == 'function') {
-		const exprResult: any = rule.validateExpression(value, allData, Date.now())
-		if (exprResult === false) {
-			return formRuleMessage(rule, label)
+		try {
+			const exprResult: any = rule.validateExpression(value, allData, Date.now())
+			if (exprResult === false) {
+				return formRuleMessage(rule, label)
+			}
+		} catch (error) {
+			const errorValue: any = error
+			const message: string = errorValue != null && errorValue.message != null ? String(errorValue.message) : ''
+			return formRuleMessage(rule, label, message != '' ? message : undefined)
 		}
 	}
 
-	// 自定义函数：支持同步返回、Promise 返回、以及同步/异步 callback() / callback('原因')
+	// 自定义函数：支持同步返回、Promise 返回、以及同步/异步 callback() / callback('原因') / callback(new Error('原因'))
 	if (rule.validateFunction != null && typeof rule.validateFunction == 'function') {
 		const fn = rule.validateFunction
 		let callbackMessage: string = ''
 		let callbackCalled: boolean = false
 		let resolveCallback: (() => void) | null = null
-		const callback = (message?: string): void => {
+		const callback = (message?: any): void => {
 			if (callbackCalled) {
 				return
 			}
 			callbackCalled = true
-			if (message != null) {
-				callbackMessage = message
+			if (message instanceof Error) {
+				callbackMessage = message.message != null ? String(message.message) : ''
+			} else if (message != null) {
+				callbackMessage = String(message)
 			}
 			if (resolveCallback != null) {
 				const done = resolveCallback

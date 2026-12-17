@@ -54,10 +54,15 @@
 		 */
 		type? : BadgeType
 		/**
-		 * @description 徽标气泡样式类，可用于定制背景与文字配色
+		 * @description 徽标气泡/圆点容器样式类（仅挂在气泡或圆点节点，避免边框/内边距/transform 在文字节点双重叠加）
 		 * @default ""
 		 */
-		customClass? : string
+		customClass? : string.ClassString
+		/**
+		 * @description 徽标内部文字样式类，用于定制文字颜色与字号
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -66,12 +71,13 @@
 		max: 99,
 		show: true,
 		type: 'danger',
-		customClass: ''
+		customClass: '',
+		customTextClass: ''
 	})
 
 	defineOptions({
 		name: 'VpBadge',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	defineSlots<{
@@ -88,25 +94,32 @@
 		return slots['default'] != null
 	})
 
-	// 纯数字（number 或纯数字字符串）才参与上限截断，其余文本原样展示
+	// 纯数字（number 或去掉前后空格后的数字字符串）才参与上限截断，其余文本原样展示
 	const displayText = computed<string>(() => {
 		const raw = props.text
-		let numeric = -1
+		let numeric : number | null = null
 		let text = ''
 		if (typeof raw == 'number') {
-			if (!isFinite(raw)) {
+			if (!Number.isFinite(raw)) {
 				return ''
 			}
 			numeric = raw
 			text = `${raw}`
 		} else {
-			text = raw == null ? '' : String(raw)
-			if (/^[0-9]+$/.test(text)) {
-				numeric = parseFloat(text)
+			text = raw == null ? '' : String(raw).trim()
+			if (text == '') {
+				return ''
+			}
+			if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
+				const parsed = parseFloat(text)
+				if (Number.isFinite(parsed)) {
+					numeric = parsed
+				}
 			}
 		}
-		if (numeric >= 0 && props.max > 0 && numeric > props.max) {
-			return `${props.max}+`
+		const maxVal = typeof props.max == 'number' && Number.isFinite(props.max) ? Math.floor(props.max) : 0
+		if (numeric != null && numeric >= 0 && maxVal > 0 && numeric > maxVal) {
+			return `${maxVal}+`
 		}
 		return text
 	})
@@ -128,7 +141,7 @@
 	})
 
 	const bubbleTextClass = computed<string>(() => {
-		return joinClasses([`vp-badge__bubble-text--${props.type}`], props.customClass)
+		return joinClasses([`vp-badge__bubble-text--${props.type}`], props.customTextClass)
 	})
 
 	const dotClass = computed<string>(() => {

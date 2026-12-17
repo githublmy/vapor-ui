@@ -44,8 +44,22 @@ const GRID_PERCENT : string[] = [
  * 归一化栅格栏数：数字或纯数字字符串转整数，收敛到 0-12。
  * 0 表示不设置宽度（内容自适应）。
  */
-export function toGridCount(raw : number | string) : number {
-	const value = typeof raw == 'number' ? raw : parseFloat(raw)
+export function toGridCount(raw : number | string | null | undefined) : number {
+	if (raw == null) {
+		return 0
+	}
+	let value : number
+	if (typeof raw == 'number') {
+		value = raw
+	} else if (typeof raw == 'string') {
+		const text = raw.trim()
+		if (!/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
+			return 0
+		}
+		value = parseFloat(text)
+	} else {
+		return 0
+	}
 	if (!isFinite(value) || value <= 0) {
 		return 0
 	}
@@ -74,15 +88,18 @@ export function gridPercent(count : number) : string {
  *   "16rpx" → "8rpx"；"1.2rem" → "0.6rem"；"30%" → "15%"。
  * 无法解析或小于等于 0 的值回退 "0px"，保证 col 可单独使用。
  */
-export function halfSize(raw : number | string) : string {
+export function halfSize(raw : number | string | null | undefined) : string {
 	const size = normalizeSize(raw)
 	if (size == '') {
 		return '0px'
 	}
-	const matched = /^(\d+(?:\.\d+)?)([a-z%]*)$/i.exec(size)
+	const matched = /^\+?(\d+(?:\.\d+)?|\.\d+)([a-z%]*)$/i.exec(size)
 	if (matched == null) {
 		return '0px'
 	}
 	const value = parseFloat(matched[1]) / 2
+	if (!isFinite(value) || value <= 0) {
+		return '0px'
+	}
 	return value + (matched[2] == '' ? 'px' : matched[2])
 }

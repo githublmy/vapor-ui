@@ -1,5 +1,5 @@
 <template>
-	<text class="vp-icon" :class="rootClass" :style="iconStyle" @click="onClick">{{ glyph }}</text>
+	<text v-if="glyph != ''" class="vp-icon" :class="rootClass" :style="iconStyle" @click="onClick">{{ glyph }}</text>
 </template>
 
 <script setup lang="ts">
@@ -24,13 +24,13 @@
 
 	type Props = {
 		/**
-		 * @description 图标名称，取值为图标映射表中的键名（如 search、close、home）；名称不存在时不渲染图标
+		 * @description 图标名称，取值为图标映射表中的键名（如 search、close、home）；名称为空或不存在时不渲染图标
 		 * @default ""
 		 */
-		name : string
+		name? : string
 		/**
-		 * @description 图标尺寸，数字按 px 处理，纯数字字符串同样按 px 处理，带单位（如 20px、2rem、30rpx）的字符串原样透传给 CSS
-		 * @default 16
+		 * @description 图标尺寸，数字按 px 处理，纯数字字符串同样按 px 处理，带单位（如 20px、2rem、30rpx）的字符串原样透传给 CSS；留空时使用样式默认 16px，可由 customClass 覆盖
+		 * @default ""
 		 */
 		size? : number | string
 		/**
@@ -53,11 +53,12 @@
 		 * @description 图标根节点样式类，可用于定制图标外观
 		 * @default ""
 		 */
-		customClass? : string
+		customClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
-		size: 16,
+		name: '',
+		size: '',
 		type: 'default',
 		color: '',
 		onBg: false,
@@ -79,7 +80,9 @@
 	 * 因此这里不能沿用 iconfont 默认的 Font Class 写法（.vp-xxx::before { content }）。
 	 */
 	const glyph = computed<string>(() => {
-		return Object.prototype.hasOwnProperty.call(iconGlyphs, props.name) ? iconGlyphs[props.name] : ''
+		const name = props.name != null ? props.name.trim() : ''
+		if (name == '') return ''
+		return Object.prototype.hasOwnProperty.call(iconGlyphs, name) ? iconGlyphs[name] : ''
 	})
 
 	const rootClass = computed<string>(() => {
@@ -99,12 +102,16 @@
 
 	// 尺寸与自定义颜色走内联样式：
 	// 蒸汽模式下 text 的 font-size 与 color 不继承父级，必须落在 text 节点自身；
-	// 内联样式优先级高于类型配色类，因此 color 可覆盖 type 的配色。
+	// 仅在显式传入合法 size 时输出内联 font-size，未传时交给 .vp-icon 默认 16px，避免压制 customClass 的 font-size；
+	// 内联 color 优先级高于类型配色类，因此 color 可覆盖 type 的配色。
 	const iconStyle = computed<string>(() => {
-		const fontSize = normalizeSize(props.size) || '16px'
-		let style = `font-size: ${fontSize};`
+		const fontSize = normalizeSize(props.size)
+		let style = ''
+		if (fontSize != '') {
+			style += `font-size: ${fontSize};`
+		}
 		if (props.color != '') {
-			style += ` color: ${props.color};`
+			style += (style != '' ? ' ' : '') + `color: ${props.color};`
 		}
 		return style
 	})

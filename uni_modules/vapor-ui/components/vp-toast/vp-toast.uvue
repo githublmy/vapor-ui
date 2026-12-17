@@ -38,6 +38,7 @@
 		activateToastHost,
 		deactivateToastHost
 	} from '../../utils/toast'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { iconGlyphs } from '../vp-icon/icons'
 
 	defineOptions({
@@ -60,9 +61,9 @@
 	})
 
 	// 模块级 ref 直接在模板里使用时依赖编译器解包行为，
-	// 这里统一包成组件内 computed，保证各平台表现一致
+	// 这里统一包成组件内 computed，保证各平台表现一致；严格匹配当前活跃宿主，不渲染隐藏页
 	const visible = computed<boolean>(() : boolean => {
-		return toastVisible.value && (activeToastHostId.value == hostId || activeToastHostId.value == 0)
+		return toastVisible.value && activeToastHostId.value == hostId
 	})
 	const isColoredType = computed<boolean>(() : boolean => toastType.value != 'none')
 	const message = computed<string>(() : string => toastMessage.value)

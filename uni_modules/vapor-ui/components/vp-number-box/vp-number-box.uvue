@@ -2,13 +2,11 @@
 	<view class="vp-number-box" :class="rootClass">
 		<view
 			class="vp-number-box__btn vp-number-box__minus"
-			:class="btnClass"
+			:class="minusBtnClass"
 		<!-- #ifdef WEB -->
-			@pointerdown.prevent="onMinus"
+			@mousedown.prevent
 		<!-- #endif -->
-		<!-- #ifndef WEB -->
 			@click="onMinus"
-		<!-- #endif -->
 		>
 			<!--
 				图标走 vp-icon 的 type 配色通道：蒸汽模式样式隔离 2.0 下，
@@ -31,13 +29,11 @@
 
 		<view
 			class="vp-number-box__btn vp-number-box__plus"
-			:class="btnClass"
+			:class="plusBtnClass"
 		<!-- #ifdef WEB -->
-			@pointerdown.prevent="onPlus"
+			@mousedown.prevent
 		<!-- #endif -->
-		<!-- #ifndef WEB -->
 			@click="onPlus"
-		<!-- #endif -->
 		>
 			<vp-icon name="plus" :size="iconSize" :type="plusIconType" :custom-class="numberBoxIconClass" />
 		</view>
@@ -236,22 +232,41 @@
 		return Math.min(Math.max(Math.floor(props.precision), stepPlaces), 100)
 	}
 
-	/** 按显示精度格式化：precision=0 时输出整数字符串 */
-	function formatValue(value : number) : string {
-		return value.toFixed(getDisplayPrecision())
+	/** 按显示精度格式化：precision=0 时输出整数字符串；非法/非有限值安全兜底 */
+	function formatValue(value : any) : string {
+		let num = typeof value == 'number' ? value : Number(value)
+		if (!isFinite(num)) {
+			num = isFinite(props.min) ? props.min : 0
+		}
+		return num.toFixed(getDisplayPrecision())
 	}
+
+	function getBoundValue() : number {
+		const raw : any = props.modelValue != null ? props.modelValue : props.value
+		const num = typeof raw == 'number' ? raw : Number(raw)
+		if (!isFinite(num)) {
+			return isFinite(props.min) ? props.min : 0
+		}
+		return num
+	}
+
+	let focusStartValue : number = getBoundValue()
+	let lastEmittedValue : number | null = null
 
 	/** 统一出口：显示值与派发值都走这里，避免把浮点尾差 emit 给父组件 */
 	function emitChange(value : number) : void {
 		const normalized = Number(formatValue(value))
 		inputValue.value = formatValue(normalized)
+		lastEmittedValue = normalized
+		focusStartValue = normalized
 		emit('update:modelValue', normalized)
 		emit('change', normalized)
 	}
 
 	/** 初始值：modelValue 显式传入时优先，否则取 value */
 	function initValue() : void {
-		const val = props.modelValue != null ? props.modelValue : props.value
+		const val = getBoundValue()
+		focusStartValue = val
 		inputValue.value = formatValue(val)
 	}
 
@@ -274,7 +289,7 @@
 	})
 
 	function onMinus() : void {
-		if (minusDisabled.value) {
+		if (minusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
 			return
 		}
 		const current = parseFloat(inputValue.value)
@@ -298,7 +313,7 @@
 	}
 
 	function onPlus() : void {
-		if (plusDisabled.value) {
+		if (plusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
 			return
 		}
 		const current = parseFloat(inputValue.value)
@@ -323,14 +338,14 @@
 
 	function onInput(event : UniInputEvent) : void {
 		// 显示层不做 clamp：用户要能输入 "-" / "1." 这类中间态或多位数中途态
-		const text = event.detail.value
+		const text = event.detail.value == null ? '' : String(event.detail.value)
 		inputValue.value = text
 		// 派发层做 clamp：聚焦期间父组件 v-model 也必须拿到合法范围内的值。
 		// 例如 max=20 时输入 100，派发 20 而非 100；显示仍保留 "100" 便于继续编辑，
 		// 失焦时 onBlur 再把显示收敛到边界。
 		// "-" / "." / 空串 parseFloat 为 NaN，此时只更新显示不派发，待 onBlur 统一收敛。
 		const value = parseFloat(text)
-		if (!isNaN(value)) {
+		if (!isNaN(value) && isFinite(value)) {
 			let bounded = value
 			if (hasMax() && bounded > (props.max as number)) {
 				bounded = props.max as number
@@ -338,12 +353,15 @@
 			if (bounded < props.min) {
 				bounded = props.min
 			}
-			emit('update:modelValue', Number(formatValue(bounded)))
+			const normalized = Number(formatValue(bounded))
+			lastEmittedValue = normalized
+			emit('update:modelValue', normalized)
 		}
 	}
 
 	function onFocus(event : UniInputFocusEvent) : void {
 		isFocused = true
+		focusStartValue = getBoundValue()
 		emit('focus', event)
 	}
 
@@ -353,10 +371,14 @@
 		// 回写值与 emitChange 已写好的格式化显示值一致（幂等），不影响收敛结果。
 		isFocused = false
 		emit('blur', event)
-		const currentBound = props.modelValue != null ? props.modelValue : props.value
-		if (isNaN(value)) {
+		const currentBound = getBoundValue()
+		if (isNaN(value) || !isFinite(value)) {
 			// 空串或非法输入回退到当前绑定值，且不派发变更事件
 			inputValue.value = formatValue(currentBound)
+			if (currentBound !== focusStartValue) {
+				focusStartValue = currentBound
+				emit('change', currentBound)
+			}
 			if (formField != null) {
 				formField.onFieldBlur()
 			}
@@ -371,7 +393,11 @@
 		const normalized = Number(formatValue(target))
 		inputValue.value = formatValue(normalized)
 		if (normalized !== currentBound) {
+			lastEmittedValue = normalized
 			emit('update:modelValue', normalized)
+		}
+		if (normalized !== focusStartValue) {
+			focusStartValue = normalized
 			emit('change', normalized)
 		}
 		if (formField != null) {
@@ -381,15 +407,21 @@
 
 	// 父组件更新绑定值时同步显示：onShow / navigateBack 等路径都会触发这里
 	watch(() : number => {
-		return props.modelValue != null ? props.modelValue : props.value
+		return getBoundValue()
 	}, (newValue : number) => {
-		// 聚焦中跳过回写：此刻的 modelValue 变化多由本组件 onInput 实时派发上去的，
-		// 回写 formatValue(newValue) 会冲掉用户正在输入的中间态（"1." 会被改成 "1"）。
-		// 失焦时 onBlur 已解除标志并写好收敛值，外部改值也能正常同步。
-		if (isFocused) {
+		// 聚焦中仅跳过本组件 onInput 实时派发产生的回流，防止冲掉用户正在输入的中间态；
+		// 外部程序化改值（如 resetFields / 异步回填）仍正常同步到显示层。
+		if (isFocused && lastEmittedValue === newValue) {
 			return
 		}
+		focusStartValue = newValue
 		inputValue.value = formatValue(newValue)
+	})
+
+	watch(() => [props.precision, props.step], () => {
+		if (!isFocused) {
+			inputValue.value = formatValue(getBoundValue())
+		}
 	})
 
 	/** 输入框类型：允许负数时回退 text（iOS/小程序数字键盘无负号键）；否则小数用 digit、整数用 number */
@@ -433,9 +465,17 @@
 		return joinClasses(classes, props.customClass)
 	})
 
-	const btnClass = computed<string>(() => {
+	const minusBtnClass = computed<string>(() => {
 		const classes : string[] = ['vp-number-box__btn--' + props.size]
-		if (props.disabled) {
+		if (minusDisabled.value) {
+			classes.push('vp-number-box__btn--disabled')
+		}
+		return joinClasses(classes, props.customBtnClass)
+	})
+
+	const plusBtnClass = computed<string>(() => {
+		const classes : string[] = ['vp-number-box__btn--' + props.size]
+		if (plusDisabled.value) {
 			classes.push('vp-number-box__btn--disabled')
 		}
 		return joinClasses(classes, props.customBtnClass)

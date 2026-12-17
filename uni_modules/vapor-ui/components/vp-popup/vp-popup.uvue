@@ -38,19 +38,17 @@
 				</slot>
 			</view>
 
-			<!-- 无标题栏但开启 closeable：右上角悬浮关闭按钮 -->
-			<view
-				v-if="props.closeable && !hasHeaderBar"
-				class="vp-popup__close vp-popup__close--floating"
-				hover-class="vp-popup__close--pressing"
-				:hover-stay-time="60"
-				@click="onCloseClick"
-			>
-				<vp-icon :name="props.closeIcon" :size="18" type="info" />
-			</view>
-
-			<!-- 主体内容 -->
+			<!-- 主体内容：悬浮关闭按钮置于主体容器内，天然位于 .vp-popup__safe-top 下方避免被状态栏遮挡 -->
 			<view class="vp-popup__body">
+				<view
+					v-if="props.closeable && !hasHeaderBar"
+					class="vp-popup__close vp-popup__close--floating"
+					hover-class="vp-popup__close--pressing"
+					:hover-stay-time="60"
+					@click="onCloseClick"
+				>
+					<vp-icon :name="props.closeIcon" :size="18" type="info" />
+				</view>
 				<slot></slot>
 			</view>
 

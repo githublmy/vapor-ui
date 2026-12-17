@@ -188,10 +188,10 @@ export function buildCheckStateMap(
 	// 用 Set 做存在性查找，避免逐节点 indexOf 造成的 O(n²)
 	const checked = new Set<string>(checkedKeys)
 
-	function build(nodes : TreeItem[]) : void {
+	function build(nodes : TreeItem[], ancestorDisabled : boolean) : void {
 		for (const item of nodes) {
 			const key = getNodeKey(item.node)
-			const disabled = isDisabled(item.node)
+			const disabled = ancestorDisabled || isDisabled(item.node)
 			if (item.children.length === 0) {
 				map.set(key, {
 					checked : !disabled && checked.has(key),
@@ -199,9 +199,9 @@ export function buildCheckStateMap(
 				})
 				continue
 			}
-			build(item.children)
+			build(item.children, disabled)
 			if (disabled) {
-				// 禁用父节点不参与勾选推导，避免被子节点带成已选或半选
+				// 禁用父节点及其后代均不参与勾选推导，避免出现无法被父级取消的孤立勾选态
 				map.set(key, {
 					checked : false,
 					indeterminate : false
@@ -240,7 +240,7 @@ export function buildCheckStateMap(
 		}
 	}
 
-	build(items)
+	build(items, false)
 	return map
 }
 

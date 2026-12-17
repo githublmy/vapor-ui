@@ -32,6 +32,7 @@ $vp-radio-lines: (
 );
 
 .vp-radio {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	/* 根节点不定宽：横向排列时按内容自适应，纵向排列时由父容器决定占位 */
@@ -110,6 +111,7 @@ $vp-radio-lines: (
 
 /* 自定义内容插槽的包裹层，与文案保持同一对齐基线 */
 .vp-radio__slot {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	flex: 1;
@@ -244,6 +246,7 @@ $vp-radio-button-radius: 4px;
 
 /* 按钮形态下插槽内容的包裹层，与文案保持同一基线 */
 .vp-radio__button-slot {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }

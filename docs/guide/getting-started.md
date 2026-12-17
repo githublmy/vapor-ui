@@ -29,26 +29,42 @@
 </template>
 ```
 
-## 组件清单
+## 组件清单（共 37 个）
 
 | 组件 | 说明 |
 | --- | --- |
-| [vp-button](/components/button) | 按钮，5 档语义色 × 5 种变体 × 4 档尺寸，支持图标 |
-| [vp-text](/components/text) | 文本，5 档语义色 × 5 档字号，支持装饰线 / 超行省略 / 前后缀 |
+| [vp-button](/components/button) | 按钮，5 档语义色 × 5 种变体 × 4 档尺寸，支持图标、加载与禁用 |
+| [vp-icon](/components/icon) | 图标，内置 599 个 iconfont 字形（含标准别名共 601 个名称），6 档语义色 |
+| [vp-text](/components/text) | 文本，7 档语义色 × 5 档字号，支持装饰线 / 超行省略 / 前后缀 |
+| [vp-read-more](/components/read-more) | 展开更多，超行折叠省略与展开/收起切换 |
 | [vp-tag](/components/tag) | 标签，朴素与实心两种风格，支持胶囊圆角 |
 | [vp-badge](/components/badge) | 徽标，数字 / 文字 / 圆点角标，支持最大值截断与包裹内容 |
+| [vp-circle-progress](/components/circle-progress) | 环形进度，纯 CSS 圆弧进度与中心自定义插槽 |
+| [vp-line-progress](/components/line-progress) | 线性进度，条形填充与右侧百分比展示 |
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
-| [vp-cell](/components/cell) | 单元格，标题 / 内容值 / 说明 / 跳转箭头，三个具名插槽 |
+| [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
+| [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
-| [vp-form](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
+| [vp-tabs](/components/tabs) | 标签栏，等宽与横向滚动模式、下划线指示器、徽标与红点 |
+| [vp-toast](/components/toast) | 轻提示，配合 `toast.show()` 使用，支持类型图标与位置 |
+| [vp-modal](/components/modal) | 模态框，居中对话框，支持页头 / 内容 / 页脚插槽 |
+| [vp-popup](/components/popup) | 弹出层，上下左右居中五向弹层与抽屉、圆角与安全区适配 |
+| [vp-action-sheet](/components/action-sheet) | 动作面板，底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
+| [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |
+| [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
+| [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 3 外观 × 4 尺寸 |
+| [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |
 | [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 3 外观 × 4 尺寸 |
-| [vp-checkbox](/components/checkbox) | 多选框，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |
-| [vp-radio](/components/radio) | 单选框，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
-| [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 4 尺寸 / 颜色定制 |
-| [vp-icon](/components/icon) | 图标，内置 599 个 iconfont 字形，6 档语义色 |
+| [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |
+| [vp-radio / vp-radio-group](/components/radio) | 单选框与组，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
+| [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 异步 `beforeChange` / 4 尺寸 |
+| [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
+| [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
+| [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
+| [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
 
 ## 运行演示
 
@@ -56,7 +72,7 @@
 2. 「运行 → 运行到浏览器」可在 Web 端快速预览；「运行到手机或模拟器」可验证 App 端。
 3. 首页可进入各组件的演示页。
 
-> `vp-tree` 的搜索示例、`vp-input` 与 `vp-textarea` 用到内置 `input` / `textarea`（App 端属 `uni-form` 模块）。App 端若报「uni-form 模块不存在，请重新打自定义基座」，需重新制作包含该模块的自定义调试基座；不开启相关功能时组件不渲染 `input` / `textarea`，不依赖该模块。
+> `vp-tree` 的搜索示例、`vp-input`、`vp-textarea`、`vp-number-box` 与 `vp-search` 用到内置 `input` / `textarea`（App 端属 `uni-form` 模块）。App 端若报「uni-form 模块不存在，请重新打自定义基座」，需重新制作包含该模块的自定义调试基座；不开启相关功能时组件不渲染 `input` / `textarea`，不依赖该模块。
 
 ## 许可
 

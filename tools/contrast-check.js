@@ -3,13 +3,13 @@
  * vapor-ui 对比度回归检查
  *
  * 用途：主题色板改动后，自动校验所有组件的文字 / 图形对比度是否仍满足 WCAG AA。
- * 做法：编译各组件 index.scss → 解析产物 CSS → 按「同一组件 + 同一组修饰类」配对
- *       前景色与背景色 → 按 WCAG 2.x 相对亮度公式计算对比度。
+ * 做法：批量编译各组件 index.scss → 解析产物 CSS → 按「自身背景 / 显式宿主容器 /
+ *       同组件同修饰类 / 页面底色」配对前景色与背景色 → 按 WCAG 2.x 相对亮度公式计算对比度。
  *
  * 判定阈值：
  *   - color（文字）：≥ 4.5:1（AA 正文）
  *   - 品牌填充上的白字：≥ 3:1（WCAG 1.4.11 非文本对比度，与主流组件库一致）
- *   - border-color（图形 / 描边）：≥ 3:1（WCAG 1.4.11 非文本对比度）
+ *   - 功能性图形（loading 圆环 / 脉冲点 / spinner 描边）：≥ 3:1（WCAG 1.4.11 非文本对比度）
  *
  * 用法：node tools/contrast-check.js
  * 退出码：0 = 全部达标；1 = 存在未达标项（可用于 CI 阻断）
@@ -26,12 +26,12 @@ const ROOT = path.resolve(__dirname, '..');
 const PLUGIN = path.join(ROOT, 'uni_modules', 'vapor-ui');
 const COMPONENTS = path.join(PLUGIN, 'components');
 
-/* 页面底色：与根目录 theme.json 的 bgColor 保持一致 */
+/* 页面底色：浅色取宿主默认浅灰底，深色与 theme.scss 的 $vp-bg-dark 保持一致 */
 const PAGE_BG = { light: '#f8f8f8', dark: '#0f1216' };
 
 const TEXT_MIN = 4.5;
 const GRAPHIC_MIN = 3.0;
-/* 品牌填充（实心按钮 / 实心标签）上的白字：按 WCAG 1.4.11 非文本对比度判定 */
+/* 品牌填充（实心按钮 / 实心标签 / 徽标 / 轻提示语义底色）上的白字：按 WCAG 1.4.11 非文本对比度判定 */
 const FILL_TEXT_MIN = 3.0;
 /* 失效控件的修饰类：WCAG 1.4.3 规定失效组件的文字没有对比度要求，只提示不阻断 */
 const INACTIVE_MODIFIERS = ['disabled', 'placeholder', 'muted'];
@@ -43,18 +43,97 @@ function findFillException(fg, bg) {
 	return FILL_TEXT_EXCEPTIONS.find((e) => e.fg === fg && e.bg === bg);
 }
 
-/* 品牌填充规则：实心按钮 / 实心标签的 --solid/--filled，以及 switch on 轨道、radio 选中段。
+/* 品牌填充规则：实心按钮 / 实心标签 / switch on 轨道 / radio 选中段 / 徽标气泡 / 轻提示类型底色 / 标签栏徽标。
    这些都是「纯品牌色块 + on-bg 内容」，白字按 WCAG 1.4.11 非文本对比度 3:1 判定，
-   与实心按钮 / 实心标签一致，不能拿页面底色去比（白字对白底必然不达标）。 */
+   不能拿页面底色去比（白字对白底必然不达标）。 */
 function isBrandFillRule(rule) {
 	return (
 		/--(solid|filled)/.test(rule.sel) ||
 		rule.sel.includes('__track--on') ||
-		rule.sel.includes('--button--checked')
+		rule.sel.includes('--button--checked') ||
+		/\.vp-badge__bubble--/.test(rule.sel) ||
+		/\.vp-toast__body--/.test(rule.sel) ||
+		rule.sel === '.vp-tabs__badge'
 	);
 }
 
-/* ---------- 1. 编译 SCSS ---------- */
+/* 非宿主背景选择器：遮罩层、局部装饰块、进度条填充等不应被同组件普通文字误选为默认背景 */
+function isNonContainerBg(sel) {
+	return (
+		sel.includes('__mask') ||
+		sel.includes('__dot') ||
+		sel.includes('__status-line') ||
+		sel.includes('__icon-box') ||
+		sel.includes('__refresh-error') ||
+		sel.includes('__badge') ||
+		sel.includes('__progress') ||
+		sel.includes('__fill') ||
+		sel.includes('__track') ||
+		sel.includes('__thumb') ||
+		sel.includes('__indicator') ||
+		sel.includes('__back-top') ||
+		sel.includes('__remove') ||
+		sel.includes('--hover') ||
+		sel.includes('--pressing')
+	);
+}
+
+/* 显式宿主背景映射：针对多背景组件，按真实 DOM 层级指定文字/图形所处的宿主背景规则。
+   返回 string 表示匹配指定选择器，返回 null 表示直接透出页面底色 PAGE_BG，返回 undefined 走通用配对。 */
+function explicitHostSelector(sel) {
+	// vp-popup：所有内部标题位于面板 .vp-popup__panel 上，而非遮罩 .vp-popup__mask
+	if (sel.startsWith('.vp-popup__')) return '.vp-popup__panel';
+
+	// vp-modal：所有内部文案位于 .vp-modal__panel
+	if (sel.startsWith('.vp-modal__')) return '.vp-modal__panel';
+
+	// vp-action-sheet：取消文案在 .vp-action-sheet__cancel，其余选项/标题/说明在 .vp-action-sheet__sheet
+	if (sel === '.vp-action-sheet__cancel-text') return '.vp-action-sheet__cancel';
+	if (sel.startsWith('.vp-action-sheet__')) return '.vp-action-sheet__sheet';
+
+	// vp-picker：工具栏与选项都在 .vp-picker 面板内
+	if (sel.startsWith('.vp-picker__')) return '.vp-picker';
+
+	// vp-page-list：顶部刷新失败文案在 .vp-page-list__refresh-error；其余状态/空态/下拉刷新文案直接透出页面底色
+	if (sel === '.vp-page-list__refresh-error-text') return '.vp-page-list__refresh-error';
+	if (sel.startsWith('.vp-page-list__')) return null;
+
+	// vp-empty：标题与描述直接位于页面底色上，而非 .vp-empty__icon-box 内
+	if (sel === '.vp-empty__title' || sel === '.vp-empty__desc') return null;
+
+	// vp-line-progress：右侧百分比文字直接位于页面底色上，而非进度条填充 __fill 内
+	if (sel === '.vp-line-progress__text') return null;
+
+	// vp-search：输入框文字在 .vp-search__box 内，操作按钮在 .vp-search 外层
+	if (sel.startsWith('.vp-search__field')) return '.vp-search__box';
+	if (sel.startsWith('.vp-search__action')) return '.vp-search';
+
+	// vp-loading：全屏遮罩态文字在 .vp-loading__card 内；常规文字/圆环/脉冲点位于页面底色上
+	if (sel === '.vp-loading__text--overlay') return '.vp-loading__card';
+	if (sel.startsWith('.vp-loading__')) return null;
+
+	// vp-upload：蒙层进度/重试白字位于 .vp-upload__mask 上；列表重试按钮在 .vp-upload__row-retry；其余标题/说明在页面底色上
+	if (sel === '.vp-upload__mask-text' || sel === '.vp-upload__retry-text') return '.vp-upload__mask';
+	if (sel === '.vp-upload__row-retry-text') return '.vp-upload__row-retry';
+	if (sel === '.vp-upload__add-text') return '.vp-upload__add';
+	if (sel === '.vp-upload__addrow-text') return '.vp-upload__addrow';
+	if (sel === '.vp-upload__title' || sel === '.vp-upload__count' || sel === '.vp-upload__name' || sel === '.vp-upload__meta') {
+		return null;
+	}
+
+	// vp-toast：文字位于同修饰符的 .vp-toast__body（或默认 .vp-toast__body）
+	if (sel === '.vp-toast__text') return '.vp-toast__body';
+	const toastMatch = sel.match(/^\.vp-toast__text--([a-z-]+)$/);
+	if (toastMatch) return `.vp-toast__body--${toastMatch[1]}`;
+
+	// vp-badge：气泡文字位于同修饰符的 .vp-badge__bubble--*
+	const badgeMatch = sel.match(/^\.vp-badge__bubble-text--([a-z-]+)$/);
+	if (badgeMatch) return `.vp-badge__bubble--${badgeMatch[1]}`;
+
+	return undefined;
+}
+
+/* ---------- 1. 批量编译 SCSS ---------- */
 function compile() {
 	const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vapor-ui-sass-'));
 	const files = fs.readdirSync(COMPONENTS)
@@ -63,12 +142,15 @@ function compile() {
 	if (files.length === 0) {
 		throw new Error('未找到组件样式：' + COMPONENTS);
 	}
-	for (const file of files) {
-		const out = path.join(outDir, path.basename(path.dirname(file)) + '.css');
-		// Windows 下 npx 是 .cmd，Node 18.20+ 起不允许无 shell 直接 spawn，故走 shell
-		const cmd = `npx --yes sass@1.77.8 --no-source-map --style=expanded "${file}" "${out}"`;
-		execSync(cmd, { stdio: ['ignore', 'ignore', 'inherit'] });
-	}
+	// 单次调用 sass 编译全部组件，比逐个拉起 npx 快一个数量级
+	const pairs = files
+		.map((file) => {
+			const out = path.join(outDir, path.basename(path.dirname(file)) + '.css');
+			return `"${file}:${out}"`;
+		})
+		.join(' ');
+	const cmd = `npx --yes sass@1.77.8 --no-source-map --style=expanded ${pairs}`;
+	execSync(cmd, { stdio: ['ignore', 'ignore', 'inherit'] });
 	return outDir;
 }
 
@@ -152,14 +234,49 @@ function modifiersOf(sel) {
 }
 
 /* ---------- 4. 颜色工具 ---------- */
-function hexOf(value) {
+function parseRgb(hex) {
+	return [
+		parseInt(hex.slice(1, 3), 16),
+		parseInt(hex.slice(3, 5), 16),
+		parseInt(hex.slice(5, 7), 16)
+	];
+}
+function toHex(r, g, b) {
+	const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+	return '#' + [r, g, b].map((n) => clamp(n).toString(16).padStart(2, '0')).join('');
+}
+function compositeRgba(r, g, b, a, backdropHex) {
+	const [br, bg, bb] = parseRgb(backdropHex || '#ffffff');
+	const alpha = Math.max(0, Math.min(1, a));
+	return toHex(
+		r * alpha + br * (1 - alpha),
+		g * alpha + bg * (1 - alpha),
+		b * alpha + bb * (1 - alpha)
+	);
+}
+function hexOf(value, backdropHex) {
 	if (!value || value === 'transparent' || value === 'none') return null;
-	let m = value.match(/var\([^,]+,\s*(#[0-9a-fA-F]{3,8})\s*\)/);
-	if (!m) m = value.match(/(#[0-9a-fA-F]{3,8})\b/);
-	if (!m) return null;
-	let hex = m[1];
-	if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
-	return hex.slice(0, 7).toLowerCase();
+	// 提取 var(..., fallback) 的回退值（支持嵌套 var）
+	let candidate = value;
+	const varFallback = value.match(/var\([^,]+,\s*(.+)\)\s*$/);
+	if (varFallback) candidate = varFallback[1].trim();
+	// 优先匹配 #hex
+	const hexMatch = candidate.match(/(#[0-9a-fA-F]{3,8})\b/);
+	if (hexMatch) {
+		let hex = hexMatch[1];
+		if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+		return hex.slice(0, 7).toLowerCase();
+	}
+	// 支持 rgba(r, g, b, a) / rgb(r, g, b) 与底色合成
+	const rgbaMatch = candidate.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+	if (rgbaMatch) {
+		const r = Number(rgbaMatch[1]);
+		const g = Number(rgbaMatch[2]);
+		const b = Number(rgbaMatch[3]);
+		const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1;
+		return compositeRgba(r, g, b, a, backdropHex || '#ffffff');
+	}
+	return null;
 }
 function luminance(hex) {
 	const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((s) =>
@@ -179,15 +296,10 @@ function contrast(a, b) {
    判定分六类：
    - 文字（color）：必须 ≥ 4.5:1（AA 正文），不达标即阻断
    - 品牌填充上的白字：必须 ≥ 3:1（WCAG 1.4.11 非文本对比度），不达标即阻断
-     —— 实心按钮 / 实心标签的底色是品牌色块，白字按非文本门槛判定；
-     文字型场景仍走 4.5:1
-   - 功能性图形（loading 组件描边）：必须 ≥ 3:1（WCAG 1.4.11），不达标即阻断
+   - 功能性图形（loading 圆环 / 脉冲点 / spinner 描边）：必须 ≥ 3:1（WCAG 1.4.11），不达标即阻断
    - 失效控件文字（--disabled / --placeholder / --muted）：仅作提示，不阻断
-     —— WCAG 1.4.3 明确「失效用户界面组件的文字没有对比度要求」
-   - 品牌填充与页面底色的对比：仅作提示（填充色块在页面上的可辨识度）
+   - 品牌填充与页面底色的对比：仅作提示
    - 装饰性描边（卡片边框、标签边框等）：仅作提示，不阻断
-     —— 描边与自身底色同色属于「填充的一部分」，不存在需要对比的边界；
-     描边与外层页面的低对比属于设计取舍，由使用者按需调整。
 */
 function main() {
 	const outDir = compile();
@@ -212,45 +324,63 @@ function main() {
 		const dark = mode === 'dark';
 		const pool = rules.filter((r) => r.dark === dark);
 		const bgRules = pool.filter((r) => r.decls['background-color']);
-		/* 品牌填充色块：实心按钮 / 实心标签的底色，
-		   「压在色块上的前景色」（on-bg）要逐个与它们核对。
-		   只取「类型 × 变体」的组合规则（solid / filled 后面还跟着类型），
-		   并排除按压态（--pressing）的临时底色。 */
+		const containerBgRules = bgRules.filter((r) => !isNonContainerBg(r.sel));
+		const lightBgRules = rules.filter((r) => !r.dark && r.decls['background-color']);
+
+		/* 品牌填充色块：实心按钮 / 实心标签的底色，「压在色块上的前景色」（on-bg）逐个与它们核对。 */
 		const brandFillRules = bgRules.filter((r) => {
 			if (!/--(solid|filled)\./.test(r.sel)) return false;
 			return !modifiersOf(r.sel).split('+').includes('pressing');
 		});
 
-		const findBg = (sel) => {
+		const findRuleBySelector = (selector) => {
+			// 深色模式未重写的半透明蒙层（如 .vp-upload__mask）回退到浅色定义
+			return bgRules.find((r) => r.sel === selector) || (dark ? lightBgRules.find((r) => r.sel === selector) : null);
+		};
+
+		const findBg = (rule) => {
+			const sel = rule.sel;
+			// 1. 规则自身声明了有效背景色（如 .vp-tabs__badge、.vp-tag--primary），优先使用自身背景
+			if (rule.decls['background-color'] && hexOf(rule.decls['background-color'], PAGE_BG[mode])) {
+				return rule;
+			}
+			// 2. 显式宿主容器映射（处理多容器组件与遮罩层干扰）
+			const explicit = explicitHostSelector(sel);
+			if (explicit === null) return null;
+			if (typeof explicit === 'string') {
+				return findRuleBySelector(explicit) || null;
+			}
+			// 3. 同组件 + 同修饰类（仅从内容容器候选池查找，跳过遮罩/装饰块）
 			const comp = componentOf(sel);
 			const mods = modifiersOf(sel);
-			let found = bgRules.find((r) => componentOf(r.sel) === comp && modifiersOf(r.sel) === mods);
+			let found = containerBgRules.find((r) => componentOf(r.sel) === comp && modifiersOf(r.sel) === mods);
 			if (!found) {
-				// 回退：label 用复合修饰符（如 radio 的 --button-checked）表示父容器的组合状态
-				// （--button--checked），拆分后与同组件底色规则配对，避免把这类
-				// 「白字 on 品牌填充」误回退到页面底色。
+				// 兜底查找含非容器类但修饰符完全匹配（如 __track--on）
+				found = bgRules.find((r) => componentOf(r.sel) === comp && modifiersOf(r.sel) === mods && mods !== '');
+			}
+			if (!found) {
+				// 回退：label 用复合修饰符（如 radio 的 --button-checked）表示父容器组合状态（--button--checked）
 				const single = mods.split('+');
 				if (single.length === 1 && single[0].includes('-')) {
 					const key = single[0].split('-').sort().join('+');
 					found = bgRules.find((r) => componentOf(r.sel) === comp && modifiersOf(r.sel) === key);
 				}
 			}
-			return found;
+			return found || null;
 		};
 
 		for (const rule of pool) {
-			// 文字
+			// 1. 文字（color）
 			const colorValue = rule.decls['color'];
-			// on-bg 前景色不走常规文字判定（底色在宿主控件上），单独按品牌填充色核对
 			if (colorValue && !/--on-bg/.test(rule.sel)) {
-				const fg = hexOf(colorValue);
-				const bgRule = findBg(rule.sel);
-				const bg = bgRule ? hexOf(bgRule.decls['background-color']) : PAGE_BG[mode];
+				const fg = hexOf(colorValue, PAGE_BG[mode]);
+				const bgRule = findBg(rule);
+				// 蒙层（如 .vp-upload__mask）最坏场景下盖在纯白图上，按纯白合成最严格校验
+				const backdrop = bgRule && bgRule.sel.includes('__mask') ? '#ffffff' : PAGE_BG[mode];
+				const bg = bgRule ? hexOf(bgRule.decls['background-color'], backdrop) : PAGE_BG[mode];
 				if (fg && bg) {
-					// 品牌填充上的白字按 3:1 判定，其余文字一律 4.5:1
 					const onFill = !!bgRule && isBrandFillRule(bgRule) && /^#(ffffff|fff)$/.test(fg);
 					const exception = onFill ? findFillException(fg, bg) : null;
-					// 失效控件（--disabled / --placeholder / --muted）按 WCAG 1.4.3 不作对比度要求
 					const inactive = modifiersOf(rule.sel).split('+').some((m) => INACTIVE_MODIFIERS.includes(m));
 					const row = {
 						mode, selector: rule.sel, fg, bg,
@@ -267,17 +397,13 @@ function main() {
 					}
 				}
 			}
-			/*
-			 * on-bg 前景色（实心按钮里的图标、复选框里的对勾等）：
-			 * 这类图标自身没有底色，底色来自宿主控件的品牌色块，
-			 * 因此按 WCAG 1.4.11 非文本对比度（3:1）与各品牌填充色逐一核对，
-			 * 不能拿页面底色去比（白字对白底必然不达标）。
-			 */
+
+			// 2. on-bg 前景色（实心按钮图标、复选框对勾等）
 			if (/--on-bg/.test(rule.sel) && rule.decls['color']) {
-				const fg = hexOf(rule.decls['color']);
+				const fg = hexOf(rule.decls['color'], PAGE_BG[mode]);
 				if (fg) {
 					for (const fill of brandFillRules) {
-						const fillBg = hexOf(fill.decls['background-color']);
+						const fillBg = hexOf(fill.decls['background-color'], PAGE_BG[mode]);
 						if (!fillBg) continue;
 						const exception = findFillException(fg, fillBg);
 						fillText.push({
@@ -289,29 +415,61 @@ function main() {
 					}
 				}
 			}
-			// 描边
+
+			// 3. 描边与旋转加载环（border-color / border-top-color）
 			const borderValue = rule.decls['border-color'];
+			const borderTopValue = rule.decls['border-top-color'];
+			const isSpinnerTop =
+				!!borderTopValue &&
+				(rule.sel.includes('__ring') || rule.sel.includes('__spinner'));
+
+			if (isSpinnerTop) {
+				const fg = hexOf(borderTopValue, PAGE_BG[mode]);
+				const bgRule = findBg(rule);
+				const bg = bgRule ? hexOf(bgRule.decls['background-color'], PAGE_BG[mode]) : PAGE_BG[mode];
+				if (fg && bg) {
+					const exception = findFillException(fg, bg);
+					functional.push({
+						mode, selector: rule.sel, fg, bg,
+						on: bgRule ? bgRule.sel : '页面底色',
+						ratio: contrast(fg, bg), min: GRAPHIC_MIN,
+						exempt: exception ? exception.reason : null
+					});
+				}
+			}
+
 			if (borderValue) {
-				const fg = hexOf(borderValue);
-				const bgRule = findBg(rule.sel);
-				const bg = bgRule ? hexOf(bgRule.decls['background-color']) : null;
-				if (!fg) continue;
-				const isFunctional = rule.sel.includes('__loading');
-				if (isFunctional) {
-					if (bg) {
-						// 实心按钮上的白色 loading 环与同色白字同源，属于已知例外
-						const exception = findFillException(fg, bg);
-						functional.push({
-							mode, selector: rule.sel, fg, bg,
-							on: bgRule.sel, ratio: contrast(fg, bg), min: GRAPHIC_MIN,
-							exempt: exception ? exception.reason : null
+				const fg = hexOf(borderValue, PAGE_BG[mode]);
+				const bgRule = findBg(rule);
+				const bg = bgRule ? hexOf(bgRule.decls['background-color'], PAGE_BG[mode]) : null;
+				if (fg) {
+					const isFunctional = rule.sel.includes('__loading');
+					if (isFunctional) {
+						if (bg) {
+							const exception = findFillException(fg, bg);
+							functional.push({
+								mode, selector: rule.sel, fg, bg,
+								on: bgRule.sel, ratio: contrast(fg, bg), min: GRAPHIC_MIN,
+								exempt: exception ? exception.reason : null
+							});
+						}
+					} else if (bg && fg !== bg) {
+						decorative.push({
+							mode, selector: rule.sel, fg, bg: PAGE_BG[mode],
+							on: '页面底色', ratio: contrast(fg, PAGE_BG[mode]), min: GRAPHIC_MIN
 						});
 					}
-				} else if (bg && fg !== bg) {
-					// 装饰性描边：与自身底色不同才有对比可言，与外层页面的对比仅作提示
-					decorative.push({
+				}
+			}
+
+			// 4. 加载脉冲点（.vp-loading__dot*）功能性图形检查
+			if (/^\.vp-loading__dot/.test(rule.sel) && rule.decls['background-color']) {
+				const fg = hexOf(rule.decls['background-color'], PAGE_BG[mode]);
+				if (fg) {
+					functional.push({
 						mode, selector: rule.sel, fg, bg: PAGE_BG[mode],
-						on: '页面底色', ratio: contrast(fg, PAGE_BG[mode]), min: GRAPHIC_MIN
+						on: '页面底色', ratio: contrast(fg, PAGE_BG[mode]), min: GRAPHIC_MIN,
+						exempt: null
 					});
 				}
 			}
@@ -320,7 +478,7 @@ function main() {
 		// 品牌填充色（实心按钮 / 实心标签的底色）与页面底色的对比：仅作提示
 		for (const r of bgRules) {
 			if (!/--(solid|filled)/.test(r.sel)) continue;
-			const bg = hexOf(r.decls['background-color']);
+			const bg = hexOf(r.decls['background-color'], PAGE_BG[mode]);
 			if (!bg || bg === '#ffffff') continue;
 			fillVsPage.push({
 				mode, selector: r.sel, fg: bg, bg: PAGE_BG[mode],

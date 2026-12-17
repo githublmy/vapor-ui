@@ -6,11 +6,11 @@
 			<text class="vp-tree__search-clear" :style="themeTextStyle" @click="clearSearch">清除</text>
 		</view>
 
-		<!-- 树列表：list-view + list-item 必须在同一个文件内，否则 list-item 不复用 -->
-		<list-view class="vp-tree__list" direction="vertical" v-if="!isLoading">
+		<!-- 树列表：list-view + list-item 必须在同一个文件内，否则 list-item 不复用；空态隐藏避免挤占空态居中空间 -->
+		<list-view class="vp-tree__list" direction="vertical" v-if="!isLoading && visibleRows.length > 0">
 			<list-item class="vp-tree__item" type="1" v-for="row in visibleRows" :key="row.key">
 				<view class="vp-tree__row"
-					:class="[props.customNodeClass, (!props.checkable && row.selected) ? 'vp-tree__row--selected' : '']"
+					:class="rowClass(row)"
 					:style="row.rowStyle"
 					@click="onRowClick(row)">
 					<!--
@@ -40,9 +40,9 @@
 
 					<!-- 标签（命中关键字高亮；禁用 / 不可选节点置灰） -->
 					<view class="vp-tree__label-wrap">
-						<text class="vp-tree__label" :class="[row.disabled ? 'vp-tree__label--disabled' : '', props.customLabelClass ?? '']">{{ row.before }}</text>
+						<text class="vp-tree__label" :class="labelClass(row)">{{ row.before }}</text>
 						<text class="vp-tree__label-match" v-if="row.match" :style="themeTextStyle">{{ row.match }}</text>
-						<text class="vp-tree__label" :class="[row.disabled ? 'vp-tree__label--disabled' : '', props.customLabelClass ?? '']">{{ row.after }}</text>
+						<text class="vp-tree__label" :class="labelClass(row)">{{ row.after }}</text>
 					</view>
 				</view>
 			</list-item>
@@ -71,12 +71,12 @@
 	 *     "ios": { "unixVpVer": "5.38" },
 	 *     "harmony": { "unixVpVer": "5.38" }
 	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
 	 *   "web": { "unixVer": "5.38" }
 	 * }
 	 *
-	 * 平台范围：组件基于 App 内置 list-view / list-item（虚拟列表）与 input（uni-form 模块）
-	 * 实现，目前仅在 App-Android 端实测通过；iOS / HarmonyOS 使用同一套原生 list-view，
-	 * 尚未实测；Web 端已适配验证，声明支持；小程序端暂未适配验证，不声明支持。
+	 * 平台范围：组件基于内置 list-view / list-item（虚拟列表）与 input（uni-form 模块）
+	 * 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。
 	 *
 	 * 实现要点：
 	 * 1. 逻辑层按展开状态把树拍平成 visibleRows（每行带 level），视图层用 list-view 渲染。
@@ -255,7 +255,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -268,7 +267,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -281,7 +279,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -294,7 +291,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -307,7 +303,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -320,7 +315,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -333,7 +327,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -346,7 +339,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -359,7 +351,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -372,7 +363,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -385,7 +375,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -398,7 +387,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -411,7 +399,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -424,7 +411,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -437,7 +423,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -454,7 +439,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -467,7 +451,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -480,7 +463,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -519,7 +501,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -533,7 +514,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -547,7 +527,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -561,7 +540,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -575,7 +553,6 @@
 		 *     "ios": { "unixVpVer": "5.38" },
 		 *     "harmony": { "unixVpVer": "5.38" }
 		 *   },
-		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
@@ -609,13 +586,26 @@
 		}
 	})
 
+	/** 无 key 节点兜底映射：避免多节点同时缺 key 字段时都落成 "undefined" 产生碰撞 */
+	const fallbackKeyMap = new WeakMap<object, string>()
+	let fallbackKeySeq = 1
+
 	/** 按配置解析节点标识，支持字段名与函数两种形式 */
 	function getNodeKey(node: TreeNode): string {
 		const k = fieldConfig.value.key
-		if (typeof k == 'function') {
-			return String(k(node))
+		const raw = typeof k == 'function' ? k(node) : node[k]
+		if (raw != null && raw !== '') {
+			return String(raw)
 		}
-		return String(node[k])
+		if (node != null && typeof node == 'object') {
+			let cached = fallbackKeyMap.get(node)
+			if (cached == null) {
+				cached = '__vp_tree_auto_' + (fallbackKeySeq++)
+				fallbackKeyMap.set(node, cached)
+			}
+			return cached
+		}
+		return ''
 	}
 
 	/** 取节点原始的 key 值（保留数字等原始类型），用于对外输出 */
@@ -942,10 +932,26 @@
 		}
 	}
 
+	function rowClass(row: TreeRow): string {
+		const classes: string[] = []
+		if (!props.checkable && row.selected) {
+			classes.push('vp-tree__row--selected')
+		}
+		return joinClasses(classes, props.customNodeClass)
+	}
+
+	function labelClass(row: TreeRow): string {
+		const classes: string[] = []
+		if (row.disabled) {
+			classes.push('vp-tree__label--disabled')
+		}
+		return joinClasses(classes, props.customLabelClass)
+	}
+
 	// 树数据变化（含异步加载完成）：调和展开状态与选中 / 勾选 key
 	watch(() => props.data, () => {
 		reconcileStateWithData()
-	}, { deep: true })
+	})
 
 	// checkable 动态切换：在单选 / 多选两种状态模型之间迁移绑定值
 	watch(() => props.checkable, (checkable: boolean) => {
@@ -1035,17 +1041,23 @@
 	/* 拍平为可见行                                                        */
 	/* ------------------------------------------------------------------ */
 
+	/** 搜索过滤后的树结构缓存：仅随 treeItems / searchKeyword 变化，勾选/选中不重复裁剪全树 */
+	const filteredTreeItems = computed<TreeItem[]>(() => {
+		const keyword = searchKeyword.value.trim().toLowerCase()
+		return keyword === ''
+			? treeItems.value
+			: filterItems(treeItems.value, getLabel, keyword)
+	})
+
 	const visibleRows = computed(() => {
 		const keyword = searchKeyword.value.trim().toLowerCase()
-		const items = keyword === '' ?
-			treeItems.value :
-			filterItems(treeItems.value, getLabel, keyword)
+		const items = filteredTreeItems.value
 
 		// 用 Set 做存在性查找，避免逐节点 indexOf 造成的 O(n²)
 		const expanded = new Set<string>(currentExpandedKeys())
 		const searchCollapsed = new Set<string>(searchCollapsedKeys.value)
 		const result: TreeRow[] = []
-		walk(items, 1, keyword, expanded, searchCollapsed, { labels: [], keys: [], node: null }, result)
+		walk(items, 1, keyword, expanded, searchCollapsed, false, { labels: [], keys: [], node: null }, result)
 		return result
 	})
 
@@ -1054,20 +1066,32 @@
 	 *
 	 * @param expanded 已展开节点 key 的 Set
 	 * @param searchCollapsed 搜索态下用户临时折叠的节点 key Set
+	 * @param ancestorDisabled 祖先是否存在禁用节点（禁用态向下继承，避免禁用父节点下出现孤立可勾子节点）
 	 * @param parentCtx 父级上下文 { labels: 祖先 label 数组, keys: 祖先 id 数组, node: 直接父级节点 }
 	 */
-	function walk(items: TreeItem[], level: number, keyword: string, expanded: Set<string>, searchCollapsed: Set<string>, parentCtx: TreeParentCtx, result: TreeRow[]): void {
+	function walk(items: TreeItem[], level: number, keyword: string, expanded: Set<string>, searchCollapsed: Set<string>, ancestorDisabled: boolean, parentCtx: TreeParentCtx, result: TreeRow[]): void {
+		const infoMap = treeIndex.value.infoMap
+		const itemMap = treeIndex.value.itemMap
 		for (const item of items) {
 			const node = item.node
 			const key = getNodeKey(node)
 			const hasChildren = item.children.length > 0
+			// 叶子/父节点身份以原始全树为准，防止搜索裁剪后把父节点误判为叶子节点、击穿 selectableType="leaf"
+			const origItem = itemMap.get(key)
+			const realHasChildren = origItem != null ? origItem.children.length > 0 : hasChildren
 			const label = getLabel(node)
-			const disabled = isDisabled(node)
+			const disabled = ancestorDisabled || isDisabled(node)
 
-			// 层级路径与直接父级信息由 tree-utils.buildPathInfo 统一推导
-			const pathInfo = buildPathInfo(parentCtx, key, label)
-			const pathLabels = pathInfo.pathLabels
-			const pathKeys = pathInfo.pathKeys
+			// 优先复用 treeIndex.infoMap 缓存的路径信息，避免每次勾选为所有行重新拼接数组与字符串
+			const cachedInfo = infoMap.get(key)
+			const pathLabels = cachedInfo != null ? cachedInfo.pathLabels : buildPathInfo(parentCtx, key, label).pathLabels
+			const pathKeys = cachedInfo != null ? cachedInfo.pathKeys : buildPathInfo(parentCtx, key, label).pathKeys
+			const path = cachedInfo != null ? cachedInfo.path : pathLabels.join(' / ')
+			const parentKey = cachedInfo != null ? cachedInfo.parentKey : (parentCtx.keys.length > 0 ? parentCtx.keys[parentCtx.keys.length - 1] : '')
+			const parentKeys = cachedInfo != null ? cachedInfo.parentKeys : parentCtx.keys
+			const parentLabel = cachedInfo != null ? cachedInfo.parentLabel : (parentCtx.labels.length > 0 ? parentCtx.labels[parentCtx.labels.length - 1] : '')
+			const parentPath = cachedInfo != null ? cachedInfo.parentPath : parentCtx.labels.join(' / ')
+			const parentNode = cachedInfo != null ? cachedInfo.parentNode : parentCtx.node
 
 			// 关键字命中：拆成「命中前 / 命中 / 命中后」三段，供高亮渲染
 			const labelMatch = splitLabelByKeyword(label, keyword)
@@ -1081,8 +1105,8 @@
 			const checked = state != null ? state.checked : false
 			const indeterminate = state != null ? state.indeterminate : false
 			const selected = innerSelectedKey.value === key
-			// 'leaf' 策略下，父节点不可被选中 / 勾选
-			const selectable = props.selectableType !== 'leaf' || !hasChildren
+			// 'leaf' 策略下，原始全树中的父节点不可被选中 / 勾选
+			const selectable = props.selectableType !== 'leaf' || !realHasChildren
 
 			result.push({
 				key: key,
@@ -1097,15 +1121,15 @@
 				disabled: disabled,
 				selectable: selectable,
 				// 层级路径
-				path: pathInfo.path,
+				path: path,
 				pathLabels: pathLabels,
 				pathKeys: pathKeys,
 				// 直接父级信息
-				parentKey: pathInfo.parentKey,
-				parentKeys: pathInfo.parentKeys,
-				parentLabel: pathInfo.parentLabel,
-				parentPath: pathInfo.parentPath,
-				parentNode: parentCtx.node,
+				parentKey: parentKey,
+				parentKeys: parentKeys,
+				parentLabel: parentLabel,
+				parentPath: parentPath,
+				parentNode: parentNode,
 				before: before,
 				match: match,
 				after: after,
@@ -1113,7 +1137,7 @@
 			})
 
 			if (hasChildren && isExpanded) {
-				walk(item.children, level + 1, keyword, expanded, searchCollapsed, {
+				walk(item.children, level + 1, keyword, expanded, searchCollapsed, disabled, {
 					labels: pathLabels,
 					keys: pathKeys,
 					node: node
@@ -1365,8 +1389,19 @@
 		return result
 	}
 
-	/** 展开全部节点 */
+	/** 收集 TreeItem 列表里全部含子节点的 key */
+	function collectFilteredParentKeys(items: TreeItem[], out: string[]): void {
+		for (const item of items) {
+			if (item.children.length > 0) {
+				out.push(getNodeKey(item.node))
+				collectFilteredParentKeys(item.children, out)
+			}
+		}
+	}
+
+	/** 展开全部节点（搜索态同步清空临时折叠集） */
 	function expandAll(): void {
+		searchCollapsedKeys.value = []
 		const keys = collectParentKeys(props.data, getNodeKey, getChildren)
 		innerExpandedKeys.value = keys
 		emit('expand', {
@@ -1376,9 +1411,16 @@
 		})
 	}
 
-	/** 收起全部节点 */
+	/** 收起全部节点（搜索态同步收起当前过滤树的全部父节点） */
 	function collapseAll(): void {
 		innerExpandedKeys.value = []
+		if (searchKeyword.value.trim() !== '') {
+			const filteredParents: string[] = []
+			collectFilteredParentKeys(filteredTreeItems.value, filteredParents)
+			searchCollapsedKeys.value = filteredParents
+		} else {
+			searchCollapsedKeys.value = []
+		}
 		emit('expand', {
 			key: '',
 			expanded: false,

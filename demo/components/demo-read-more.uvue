@@ -65,7 +65,7 @@
 		<text class="db-read-more-title">自定义样式类与按钮颜色</text>
 
 		<view class="db-read-more-block">
-			<vp-read-more :text="longText" :lines="2" custom-class="db-read-more-custom" toggle-color="#107a45" />
+			<vp-read-more :text="longText" :lines="2" custom-text-class="db-read-more-custom" toggle-color="#107a45" />
 		</view>
 	</view>
 </template>

@@ -404,8 +404,9 @@
 		if (form == null || fieldKey.value == '') {
 			return null
 		}
-		// 点击提交按钮引起的 blur 不能打断正在进行的 submit 校验
-		if (trigger != 'submit' && activeValidationTrigger == 'submit') {
+		// 点击提交按钮引起的 blur 不能打断正在进行的 submit 校验；
+		// 但 bind（字段值确实改变）必须作废旧的 submit 异步校验，防止过期报错覆写新值
+		if (trigger == 'blur' && activeValidationTrigger == 'submit') {
 			return null
 		}
 		const fieldRules = form.getFieldRules(fieldProp.value, effectiveRules.value)
@@ -427,11 +428,17 @@
 		validateState.value = 'validating'
 		const currentSequence = ++validationSequence
 		activeValidationTrigger = trigger
-		const issue = await form.validateFieldValue(fieldProp.value, fieldValue.value, effectiveRules.value, props.validateTrigger, trigger)
+		let issue : FormIssue | null = null
+		try {
+			issue = await form.validateFieldValue(fieldProp.value, fieldValue.value, effectiveRules.value, props.validateTrigger, trigger)
+		} finally {
+			if (currentSequence == validationSequence) {
+				activeValidationTrigger = null
+			}
+		}
 		if (currentSequence != validationSequence) {
 			return null
 		}
-		activeValidationTrigger = null
 		setError(issue)
 		if (notify) {
 			form.notifyValidation(issue)
@@ -514,11 +521,12 @@
 
 	provide(VAPOR_FORM_FIELD_KEY, fieldContext)
 
-	/** 字段路径变化后重新注册 */
+	/** 字段路径变化后重新注册，并清理旧字段残留的错误状态与在途校验 */
 	function syncFieldIdentity(key : string) : void {
 		if (form == null || key == fieldContext.key) {
 			return
 		}
+		clearValidate()
 		if (fieldContext.key != '') {
 			form.unregisterField(fieldContext)
 		}
@@ -537,6 +545,9 @@
 			if (skipNextModelChange) {
 				return
 			}
+			// 值变化立刻作废在途异步校验（含 submit 异步校验），防止旧值错误在后续回写
+			validationSequence += 1
+			activeValidationTrigger = null
 			if (form != null) {
 				form.notifyModelChange()
 			}

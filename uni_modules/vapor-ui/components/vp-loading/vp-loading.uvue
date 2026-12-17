@@ -224,9 +224,16 @@
 			const match = /^([0-9]+(?:\.[0-9]+)?)([a-z%]*)$/i.exec(normalized)
 			if (match != null) {
 				const num = parseFloat(match[1])
-				const unit = match[2] || 'px'
+				const unit = (match[2] || 'px').toLowerCase()
 				if (isFinite(num) && num > 0) {
-					const d = Math.max(4, Math.round(num / 3))
+					let d : number
+					if (unit == 'px') {
+						d = Math.max(4, Math.round(num / 3))
+					} else if (unit == 'rpx' || unit == 'upx') {
+						d = Math.max(8, Math.round(num / 3))
+					} else {
+						d = Number((num / 3).toFixed(3))
+					}
 					parts.push(`width:${d}${unit};height:${d}${unit};border-radius:9999px;`)
 				}
 			}

@@ -6,6 +6,7 @@
 @import '../../theme.scss';
 
 .vp-card {
+	display: flex;
 	flex-direction: column;
 	background-color: var(--vp-card-bg, #{$vp-bg});
 	border-radius: 10px;
@@ -20,7 +21,7 @@
 }
 
 .vp-card--shadow {
-	box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: var(--vp-card-shadow, 0px 2px 8px rgba(0, 0, 0, 0.08));
 }
 
 .vp-card--hover {
@@ -28,6 +29,7 @@
 }
 
 .vp-card__header {
+	display: flex;
 	flex-direction: column;
 	padding-left: 16px;
 	padding-right: 16px;
@@ -36,20 +38,21 @@
 }
 
 .vp-card__header-inner {
+	display: flex;
 	flex-direction: column;
 }
 
 .vp-card__title {
 	font-size: map-get($vp-size-font, medium);
 	font-weight: 600;
-	line-height: 24px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-card-title-color, #{$vp-text-primary});
 }
 
 .vp-card__subtitle {
 	margin-top: 4px;
 	font-size: map-get($vp-size-font, small);
-	line-height: 18px;
+	line-height: map-get($vp-size-line-height, small);
 	color: var(--vp-card-subtitle-color, #{$vp-text-secondary});
 }
 
@@ -58,6 +61,7 @@
 }
 
 .vp-card__body {
+	display: flex;
 	flex-direction: column;
 	padding-left: 16px;
 	padding-right: 16px;
@@ -66,6 +70,7 @@
 }
 
 .vp-card__footer {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	padding-left: 16px;
@@ -82,6 +87,10 @@
 	.vp-card {
 		background-color: var(--vp-card-bg-dark, #{$vp-bg-dark});
 		border-color: var(--vp-card-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-card--shadow {
+		box-shadow: var(--vp-card-shadow-dark, 0px 4px 12px rgba(0, 0, 0, 0.45));
 	}
 
 	.vp-card--hover {

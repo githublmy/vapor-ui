@@ -1,5 +1,22 @@
 # 更新日志
 
+## 1.15.1 (2026-12-17)
+
+- **核心缺陷修复（上传与展开更多）**：
+  - `vp-upload`：拆分静默内部中断 `abortInternal`，修复外部 `v-model` 更新、卸载或 `clear()` 时中断任务反向覆盖父级绑定值与多发事件的问题；补齐选择器/上传生命周期守卫、`startHttpUpload` 异常兜底、Android `content://` 安全扩展名、鸿蒙 `tempFilePaths` 兜底、微信 `mix` 与原图预览优先。
+  - `vp-read-more`：`expanded` 默认值改为 `null` 区分非受控与受控模式；空文本与测量重试失败自动清零高度；拆分 `customTextClass` 防容器内边距污染行高测量，并监听 `uni.onWindowResize` 随视口重测。
+- **表单、输入与选择器增强**：
+  - `vp-form` / `vp-form-item` / `utils/form.ts`：修复规则查表、reactive 规则快照、`RegExp`/`Date` 比对、失焦去重范围、换 `prop` 清理校验、危险路径全量预检、`validateExpression` 异常保护与 `validateFunction` 支持 `Error` 实例。
+  - `vp-input` / `vp-textarea` / `vp-number-box` / `vp-checkbox` / `vp-radio` / `vp-switch`：补齐 `innerFocus` 聚焦兼容、受控过滤回正、Web 端 IME 组词保护、数字框失焦 `@change` 与外部改值同步、禁用态对比度及卸载可靠注销。
+  - `vp-picker` / `vp-datetime-picker`：修复空 `children: []` 按单列识别、级联父层失配不沿用旧分支子值、异步列加载初值回显、跨帧禁用回弹、暗黑主题蒙层适配、`minuteStep` 下界进位、倒置边界重解析及自定义 `valueFormat`（含 `[...]` 转义）反向解析。
+- **弹层、容器、展示、布局与图标优化**：
+  - `vp-popup` / `vp-action-sheet` / `vp-modal` / `vp-loading` / `vp-empty` / `vp-search`：修复悬浮关闭按钮避让安全区、超 7 项动作面板纵向滚动（`direction="vertical"`）、模态框按 `uni.getWindowInfo()` 动态计算最大高度（规避 App 端不支持百分比 `max-height`）、加载指示器浅色 3:1 对比度、空态大图标自动扩圆与搜索框表单失焦校验联动。
+  - `vp-page-list` / `vp-tree` / `vp-tabs` / `vp-image` / `vp-toast` / `vp-circle-progress` / `vp-line-progress`：升级分页列表浅/深色状态文案与加载环对比度达标 WCAG AA、修复回顶与在途请求竞态、树形组件搜索态全树可选性判定与禁用继承、标签栏分离 `Map` ref 与视口变化重测。
+  - `vp-button` / `vp-text` / `vp-tag` / `vp-badge` / `vp-card` / `vp-cell` / `vp-cell-group` / `vp-row` / `vp-col` / `vp-icon`：解耦卡片/单元格 `click` 与 `hover`、`vp-cell-group` 联动子项边框、移除 `vp-cell` 不支持的百分比 `max-width`、嵌套栅格点击防穿透与 `span + offset <= 12` 收敛、补齐 `customTextClass` 与小程序端排版；`vp-icon` 默认字号不压制 `customClass`、补充截断图标名标准别名并移除 `icons.ts` 顶层副作用恢复 Tree-Shaking；全库 37 组件 SCSS 显式补齐 `display: flex`。
+- **公共工具、质检门禁与文档同步**：
+  - 修复 `utils/request` 上传下载 `abort()` 令牌监听器泄漏、`isBinaryData` 误判与 `fulfilled: null` 拦截器兼容；加固 `style.ts` / `layout.ts` / `scroll-lock.ts` / `toast.ts` / `persist.ts`。
+  - 升级 `tools/contrast-check.js`（批量编译提速、覆盖 `rgba` 与多容器宿主及全部加载图形，434/434 全部达标），新增 `tools/verify-utils.mjs` 并接入 GitHub Actions 质量门禁；同步更新 `page-meta.json`、精简 `uni_modules/vapor-ui/readme.md`、完善在线文档与 AI Skill 速查包。
+
 ## 1.15.0 (2026-12-16)
 
 - **新增弹层底座与动作面板**：

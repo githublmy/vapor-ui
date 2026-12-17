@@ -50,6 +50,17 @@ $vp-tag-sizes: (
 	white-space: nowrap;
 }
 
+/* #ifdef MP */
+/* 小程序分支根节点为 view，ucss 默认 column 会把多节点默认插槽竖排堆叠；显式改为横排并按内容收缩 */
+.vp-tag {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+}
+/* #endif */
+
 /* 内部 text 不继承父级样式，inner 需独立携带尺寸与配色类 */
 .vp-tag__inner {
 	color: $vp-text-primary;

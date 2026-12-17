@@ -18,6 +18,8 @@ on:
       - 'tools/build-demo.mjs'
       - 'tools/demo-integrity.mjs'
       - 'tools/pack-skill.mjs'
+      - 'tools/contrast-check.js'
+      - 'tools/verify-*.mjs'
       - '.trae/skills/**'
       - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
@@ -124,7 +126,16 @@ jobs:
         working-directory: docs
         run: npm ci
 
-      # 技能包源文件在 skills/vapor-ui，构建前重新打包，保证下载地址始终是最新内容。
+      # 运行组件库与工具回归测试及 WCAG 对比度门禁，任一失败阻断发布
+      - name: Run quality checks
+        run: |
+          node tools/verify-request.mjs
+          node tools/verify-form-group.mjs
+          node tools/verify-picker.mjs
+          node tools/verify-utils.mjs
+          node tools/contrast-check.js
+
+      # 技能包源文件在 .trae/skills/vapor-ui，构建前重新打包，保证下载地址始终是最新内容。
       - name: Pack AI skill
         run: node tools/pack-skill.mjs
 

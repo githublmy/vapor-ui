@@ -17,8 +17,8 @@
 				<text class="vp-image__loading-text">{{ props.loadingText }}</text>
 			</slot>
 		</view>
-		<!-- 加载失败占位 -->
-		<view class="vp-image__error" v-if="status === 'error'" @click="onRetry">
+		<!-- 加载失败占位：.stop 阻止点击重试时冒泡触发外层卡片/列表项跳转 -->
+		<view class="vp-image__error" v-if="status === 'error'" @click.stop="onRetry">
 			<slot name="error">
 				<vp-icon name="close-circle" :size="24" type="info" />
 				<text class="vp-image__error-text">{{ props.errorText }}</text>
@@ -103,7 +103,7 @@
 		 * @description 图片根节点样式类，可用于定制外观
 		 * @default ""
 		 */
-		customClass? : string
+		customClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -139,10 +139,15 @@
 		error() : void
 	}>()
 
-	const status = ref<ImageStatus>(props.src === '' ? 'error' : 'loading')
+	function cleanSrc(raw : string | null | undefined) : string {
+		return raw == null ? '' : String(raw).trim()
+	}
 
-	// 用 ref 跟踪实际传给原生 image 的 src，重试时先清空再跨帧恢复并递增 key 强制重新请求
-	const imgSrc = ref<string>(props.src)
+	const initialSrc = cleanSrc(props.src)
+	const status = ref<ImageStatus>(initialSrc === '' ? 'error' : 'loading')
+
+	// 用 ref 跟踪实际传给原生 image 的 src，切图 / 重试时递增 retryKey 重建节点以彻底隔离旧图慢回调竞态
+	const imgSrc = ref<string>(initialSrc)
 	const retryKey = ref<number>(0)
 	let retryTimer : number = 0
 
@@ -153,13 +158,15 @@
 		}
 	}
 
-	// src 变化时重新进入加载中（空 src 直接置 error，避免永久停在 loading）
+	// src 变化时递增 key 并重新进入加载中（空 src / 纯空格直接置 error，避免永久停在 loading）
 	watch(
 		() => props.src,
 		(val: string) => {
 			clearRetryTimer()
-			imgSrc.value = val
-			status.value = val === '' ? 'error' : 'loading'
+			const nextSrc = cleanSrc(val)
+			imgSrc.value = nextSrc
+			retryKey.value += 1
+			status.value = nextSrc === '' ? 'error' : 'loading'
 		}
 	)
 
@@ -206,6 +213,9 @@
 	})
 
 	function onLoad(event: ImageLoadEvent) {
+		if (imgSrc.value === '') {
+			return
+		}
 		status.value = 'loaded'
 		emit('load', event)
 	}
@@ -222,7 +232,8 @@
 
 	// 失败重试：空 src 不重试；通过跨帧清空 + 递增 key 强制原生 / 小程序重新发起请求
 	function onRetry() {
-		if (props.src === '') {
+		const target = cleanSrc(props.src)
+		if (target === '') {
 			return
 		}
 		clearRetryTimer()
@@ -231,11 +242,12 @@
 		retryKey.value += 1
 		retryTimer = setTimeout(() => {
 			retryTimer = 0
-			if (props.src === '') {
+			const latest = cleanSrc(props.src)
+			if (latest === '') {
 				status.value = 'error'
 				return
 			}
-			imgSrc.value = props.src
+			imgSrc.value = latest
 		}, 30)
 		emit('retry')
 	}

@@ -24,6 +24,12 @@ if (!existsSync(esbuildEntry)) {
 const require = createRequire(import.meta.url)
 const esbuild = require(esbuildEntry)
 const outDir = mkdtempSync(join(tmpdir(), 'vapor-picker-test-'))
+const cleanupOutDir = () => {
+	try {
+		rmSync(outDir, { recursive: true, force: true })
+	} catch {}
+}
+process.on('exit', cleanupOutDir)
 
 const pickerOut = join(outDir, 'picker-logic.cjs')
 const dtOut = join(outDir, 'datetime-logic.cjs')
@@ -236,7 +242,81 @@ test('timestamp 输出与自定义模板格式化', () => {
 	assertEq(ts.date.getDate(), 16)
 })
 
-rmSync(outDir, { recursive: true, force: true })
+test('空 children 数组按单列识别而非级联', () => {
+	const cols = [
+		{ label: '北京', value: 'bj', children: [] },
+		{ label: '上海', value: 'sh', children: [] }
+	]
+	assertEq(picker.detectColumnsMode(cols), 'single', 'children 全为空数组应为 single')
+})
+
+test('级联父层失配回退后子层不沿用旧分支目标值', () => {
+	const cascadeCols = [
+		{
+			label: 'A省',
+			value: 'a',
+			children: [
+				{ label: 'A1', value: 'x' },
+				{ label: 'A2', value: 'y' }
+			]
+		},
+		{
+			label: 'B省',
+			value: 'b',
+			children: [
+				{ label: 'B1', value: 'b1' },
+				{ label: 'B2', value: 'y' }
+			]
+		}
+	]
+	const resolved = picker.resolvePickerByValue(cascadeCols, ['missing', 'y'])
+	const payload = picker.buildPickerPayload(resolved)
+	assertEq(payload.values[0], 'a', '第一层失配回退到首个可用项')
+	assertEq(payload.values[1], 'x', '父层已回退后子层应取新分支首个可用项而非残留 y')
+})
+
+test('datetime：minuteStep 下界自动对齐与跨小时进位', () => {
+	const rawBounds = dt.resolveDatetimeBounds('datetime', '2026-05-01 10:55', '2026-05-01 12:30')
+	const clamped = dt.clampDatetimeParts('datetime', { year: 2026, month: 5, day: 1, hour: 10, minute: 0 }, rawBounds, 15)
+	const cols = dt.buildDatetimeColumns('datetime', clamped, rawBounds, 15)
+	// 10:55 在步长 15 下没有合法分钟（下一个是 11:00），下界小时应进位到 11
+	assertEq(clamped.hour, 11, '10:55 步长 15 下界应进位到 11 点')
+	assertEq(clamped.minute, 0, '进位后最小分钟应为 0')
+	assertEq(cols.columns[3][0].value, 11, '小时列首项应为 11')
+})
+
+test('datetime：自定义 valueFormat 反向解析与 [...] 字面量转义', () => {
+	const bounds = dt.resolveDatetimeBounds('datetime', '2020-01-01', '2030-12-31')
+	const parsed = dt.parseDatetimeModelValue(
+		'datetime',
+		'2026年08月15日T09点45分',
+		bounds,
+		1,
+		new Date(2026, 0, 1),
+		'YYYY年MM月DD日[T]HH点mm分'
+	)
+	assertEq(parsed.year, 2026)
+	assertEq(parsed.month, 8)
+	assertEq(parsed.day, 15)
+	assertEq(parsed.hour, 9)
+	assertEq(parsed.minute, 45)
+	const formatted = dt.formatDatetimeParts('datetime', parsed, 'YYYY年MM月DD日[T]HH点mm分')
+	assertEq(formatted.value, '2026年08月15日T09点45分')
+})
+
+test('datetime：倒置边界与 time 模式倒置范围自动纠正', () => {
+	const dBounds = dt.resolveDatetimeBounds('date', '2028-06-15', '2024-03-10')
+	assertEq(dBounds.minYear, 2024)
+	assertEq(dBounds.maxYear, 2028)
+
+	const tBounds = dt.resolveDatetimeBounds('time', '', '', 18, 9, 45, 15)
+	assertEq(tBounds.minHour, 9)
+	assertEq(tBounds.maxHour, 18)
+	assertEq(tBounds.minMinute, 15)
+	assertEq(tBounds.maxMinute, 45)
+})
+
+cleanupOutDir()
 
 if (failed > 0) {
 	console.error(`❌ verify-picker 失败：${passed} 通过，${failed} 失败`)

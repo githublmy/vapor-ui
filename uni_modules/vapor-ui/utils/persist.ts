@@ -150,9 +150,9 @@ export function createPersistedState(globalOptions : GlobalPersistOptions = {}) 
 		const hasExplicitPaths = Array.isArray(config.paths)
 		const paths = hasExplicitPaths ? (config.paths as string[]) : null
 		const debounce = config.debounce != null ? config.debounce : globalDebounce
-		const wait = debounce > 0 ? debounce : 0
-		// key 优先：指定了完整 key 直接用；prefix 允许显式传 '' 清空前缀
-		const keyPrefix = config.prefix !== undefined ? config.prefix : globalPrefix
+		const wait = typeof debounce == 'number' && isFinite(debounce) && debounce > 0 ? debounce : 0
+		// key 优先：指定了完整 key 直接用；prefix 允许显式传 '' 清空前缀，传 null/undefined 回退全局前缀
+		const keyPrefix = config.prefix != null ? config.prefix : globalPrefix
 		const storageKey = config.key != null && config.key != ''
 			? config.key
 			: (keyPrefix != '' ? keyPrefix + '_' + store.$id : store.$id)

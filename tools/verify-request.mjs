@@ -31,6 +31,12 @@ const require = createRequire(import.meta.url)
 const esbuild = require(esbuildEntry)
 
 const outDir = mkdtempSync(join(tmpdir(), 'vapor-request-test-'))
+const cleanupOutDir = () => {
+	try {
+		rmSync(outDir, { recursive: true, force: true })
+	} catch {}
+}
+process.on('exit', cleanupOutDir)
 const outFile = join(outDir, 'request.cjs')
 
 esbuild.buildSync({
@@ -806,6 +812,67 @@ test('upload：网络失败复用错误码中文映射', async function() {
 	assert.eq(error.code, '600003', 'code 不对')
 })
 
+test('transfer：download / upload 手动 abort() 后释放 abortToken 监听', async function() {
+	const http = req.createRequest()
+	const dlSource = req.createAbortSource()
+	const dlPromise = http.download({ url: '/files/a.zip', abortToken: dlSource.token })
+	await tick()
+	dlPromise.abort('手动取消下载')
+	try { await dlPromise } catch {}
+	// 再次触发令牌 abort 不应重复影响已结束的任务，且无未捕获异常
+	dlSource.abort('后续令牌通知')
+
+	const ulSource = req.createAbortSource()
+	const ulPromise = http.upload({ url: '/upload', filePath: '/tmp/a.bin', abortToken: ulSource.token })
+	await tick()
+	ulPromise.abort('手动取消上传')
+	try { await ulPromise } catch {}
+	ulSource.abort('后续令牌通知')
+})
+
+test('JSON 请求体含 byteLength 属性时不应被误判为二进制', async function() {
+	const http = req.createRequest()
+	const promise = http.post('/meta', { name: 'doc.pdf', byteLength: 1024 })
+	await tick()
+	assert.eq(typeof captured.data, 'string', '含 byteLength 的普通对象仍应序列化为 JSON 字符串')
+	assert.eq(captured.data, JSON.stringify({ name: 'doc.pdf', byteLength: 1024 }), 'JSON 内容不对')
+	captured.success({ data: { ok: true }, statusCode: 200, header: {} })
+	captured.complete({})
+	await promise
+})
+
+test('配置合并：自定义扩展字段为 undefined 时不应覆盖默认值', async function() {
+	const http = req.createRequest({ customFlag: true })
+	const promise = http.get('/ping', { customFlag: undefined })
+	await tick()
+	captured.success({ data: { ok: true }, statusCode: 200, header: {} })
+	captured.complete({})
+	const res = await promise
+	assert.eq(res.config.customFlag, true, 'undefined 扩展字段不应覆盖实例默认扩展字段')
+})
+
+test('拦截器与空参：请求拦截器 fulfilled 为 null 及 http.get() 无参调用安全', async function() {
+	const http = req.createRequest({ baseURL: 'https://a.test' })
+	http.interceptors.request.use(null, (err) => Promise.reject(err))
+	// 1. 正常带 url 的请求经过 fulfilled: null 拦截器应正常放行
+	const okPromise = http.get('/ping')
+	await tick()
+	assert.eq(captured.url, 'https://a.test/ping', 'fulfilled 为 null 时应透传 config')
+	captured.success({ data: { ok: true }, statusCode: 200, header: {} })
+	captured.complete({})
+	const res = await okPromise
+	assert.eq(res.status, 200, '响应状态应正常')
+
+	// 2. http.get() 无参调用不应抛同步 TypeError，应以 INVALID_URL 异步拒绝
+	let emptyErr = null
+	try {
+		await http.get()
+	} catch (e) {
+		emptyErr = e
+	}
+	assert.ok(req.isRequestError(emptyErr) && emptyErr.code === 'INVALID_URL', '无参调用应安全拒绝为 INVALID_URL')
+})
+
 // ============ 执行 ============
 
 let passed = 0
@@ -830,7 +897,7 @@ for (const item of tests) {
 	}
 }
 
-rmSync(outDir, { recursive: true, force: true })
+cleanupOutDir()
 
 console.log('\n' + passed + ' / ' + tests.length + ' passed')
 if (failures.length > 0) {

@@ -8,9 +8,11 @@
 @import '../../theme.scss';
 
 .vp-checkbox-group {
+	display: flex;
 	flex-direction: column;
 }
 
 .vp-checkbox-group--row {
+	display: flex;
 	flex-direction: row;
 }

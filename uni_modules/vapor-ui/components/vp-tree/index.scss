@@ -11,6 +11,7 @@
 @import '../../theme.scss';
 
 .vp-tree {
+	display: flex;
 	flex-direction: column;
 	flex: 1;
 	overflow: hidden;
@@ -47,6 +48,7 @@
 
 /* 加载中：居中的旋转圆环 + 文案 */
 .vp-tree__loading {
+	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
@@ -83,6 +85,7 @@
 }
 
 .vp-tree__item {
+	display: flex;
 	flex-direction: column;
 }
 
@@ -104,6 +107,7 @@
  * 间距加在热区上，箭头自身位置不动，父子层级的缩进不受影响。
  */
 .vp-tree__arrow-hit {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
@@ -121,6 +125,7 @@
 .vp-tree__arrow-icon {
 	width: 19px;
 	height: 19px;
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
@@ -147,6 +152,7 @@
 
 /* 复选框点击热区：比视觉方框大，便于手指点击 */
 .vp-tree__check-hit {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
@@ -187,6 +193,7 @@
 
 .vp-tree__label-wrap {
 	flex: 1;
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }
@@ -208,8 +215,12 @@
 }
 
 .vp-tree__empty {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
 	padding: 20px;
 	align-items: center;
+	justify-content: center;
 }
 
 .vp-tree__empty-text {

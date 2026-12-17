@@ -17,6 +17,7 @@ $vp-badge-colors: (
 	display: flex;
 	flex-direction: row;
 	align-items: center;
+	align-self: flex-start;
 }
 
 /* 包裹模式：根节点相对定位，宽度收缩到内容，避免在纵向容器里被拉满；
@@ -55,12 +56,13 @@ $vp-badge-colors: (
 	border-radius: 4px;
 }
 
-/* 包裹模式：徽标中心对准内容右上角 */
+/* 包裹模式：徽标中心对准内容右上角，显式 z-index 避免被插槽内定位元素盖住 */
 .vp-badge__bubble--float,
 .vp-badge__dot--float {
 	position: absolute;
 	top: 0;
 	right: 0;
+	z-index: 1;
 	transform: translate(50%, -50%);
 }
 
@@ -70,7 +72,6 @@ $vp-badge-colors: (
 		background-color: var(--vp-badge-#{$type}-bg, #{nth($cfg, 1)});
 	}
 
-	.vp-badge__bubble--#{$type},
 	.vp-badge__bubble-text--#{$type} {
 		color: var(--vp-badge-#{$type}-text, #ffffff);
 	}
@@ -84,7 +85,6 @@ $vp-badge-colors: (
 			background-color: var(--vp-badge-#{$type}-bg-dark, #{nth($cfg, 2)});
 		}
 
-		.vp-badge__bubble--#{$type},
 		.vp-badge__bubble-text--#{$type} {
 			color: var(--vp-badge-#{$type}-text-dark, #{$vp-bg-dark});
 		}

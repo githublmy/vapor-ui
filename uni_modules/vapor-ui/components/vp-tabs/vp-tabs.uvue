@@ -8,7 +8,7 @@
 					<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
 						:style="itemStyle" hover-class="none" @click="onTabClick(index)">
 						<view class="vp-tabs__text-wrap" :class="isAutoWidth ? 'vp-tabs__text-wrap--auto' : ''">
-							<text :ref="(el) => setTextRef(index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+							<text :ref="(el) => setTextRef('scroll', index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
 							<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
 							<slot name="badge" :item="item" :index="index">
 								<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
@@ -27,7 +27,7 @@
 				<view class="vp-tabs__item" v-for="(item, index) in props.items" :key="index"
 					hover-class="none" @click="onTabClick(index)">
 					<view class="vp-tabs__text-wrap">
-						<text :ref="(el) => setTextRef(index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
+						<text :ref="(el) => setTextRef('equal', index, el)" class="vp-tabs__text" :class="textClass(index)">{{ item.title }}</text>
 						<!-- 徽标：默认按 badge / dot 渲染，使用方可传入 badge 插槽完全自定义 -->
 						<slot name="badge" :item="item" :index="index">
 							<text v-if="badgeText(item) != ''" class="vp-tabs__badge">{{ badgeText(item) }}</text>
@@ -212,23 +212,26 @@
 		return 0
 	})
 
-	/** 尺寸转 px：数字按 px，字符串支持 px / rpx；无法换算的单位返回 0，仅影响布局计算 */
+	/** 尺寸转 px：数字按 px，字符串严格支持 px / rpx；无法换算的单位返回 0，仅影响布局计算 */
 	function sizeToPx(raw : number | string) : number {
 		if (typeof raw == 'number') {
-			return raw > 0 ? raw : 0
+			return Number.isFinite(raw) && raw > 0 ? raw : 0
+		}
+		if (typeof raw != 'string') {
+			return 0
 		}
 		const text = raw.trim()
 		if (text == '') {
 			return 0
 		}
-		const isPx = /px$/i.test(text)
-		const isRpx = /rpx$/i.test(text)
+		const isRpx = /^[0-9]+(\.[0-9]+)?rpx$/i.test(text)
+		const isPx = /^[0-9]+(\.[0-9]+)?px$/i.test(text)
 		const isNumber = /^[0-9]+(\.[0-9]+)?$/.test(text)
 		if (!isPx && !isRpx && !isNumber) {
 			return 0
 		}
 		let num = parseFloat(text)
-		if (!(num > 0)) {
+		if (!Number.isFinite(num) || !(num > 0)) {
 			return 0
 		}
 		if (isRpx) {
@@ -237,8 +240,12 @@
 		return num
 	}
 
-	/** 标签宽度的 CSS 值；空串表示按文字自适应 */
+	/** 标签宽度的 CSS 值；仅允许能转成 px 的长度，避免百分比/rem 等导致 CSS 与布局测量口径分裂 */
 	const tabWidthCss = computed<string>(() => {
+		const px = sizeToPx(props.tabWidth)
+		if (px <= 0) {
+			return ''
+		}
 		return normalizeSize(props.tabWidth)
 	})
 
@@ -269,12 +276,9 @@
 		return 'flex-grow:0;flex-shrink:0;flex-basis:auto;padding-left:12px;padding-right:12px;'
 	})
 
-	/** 选中激活样式类：下划线同时挂载该类，并用 currentColor 只取其中的 color */
+	/** 指示器样式类：不再直接挂载 activeClass 避免外部 padding/background 破坏下划线外观，颜色由 syncIndicatorColor 从激活文字提取 */
 	const indicatorClass = computed<string>(() => {
-		if (props.activeClass == '') {
-			return 'vp-tabs__indicator'
-		}
-		return 'vp-tabs__indicator ' + props.activeClass + ' vp-tabs__indicator--follow'
+		return 'vp-tabs__indicator'
 	})
 
 	/** 徽标文案：无值返回空串表示不显示 */
@@ -288,7 +292,7 @@
 	/** 标签文字样式类：选中合并内置激活类与 activeClass，未选中使用 inactiveClass */
 	function textClass(index : number) : string {
 		if (index != activeIndex.value) {
-			return props.inactiveClass
+			return joinClasses([], props.inactiveClass)
 		}
 		const base = isAutoWidth.value ? 'vp-tabs__text--active-plain' : 'vp-tabs__text--active'
 		return joinClasses([base], props.activeClass)
@@ -308,14 +312,23 @@
 
 	const rootRef = ref<UniElement | null>(null)
 	const contentRef = ref<UniElement | null>(null)
-	/** 按索引稳定维护每个标签文字元素引用，避免 v-for 数组 ref 动态增删乱序 */
-	const textEls : Array<UniTextElement | null> = []
-	function setTextRef(index : number, el : any) {
-		textEls[index] = el as UniTextElement | null
+	/** 按「分支:索引」隔离存储标签文字元素引用，防止 scrollable 切换或 items 缩容时旧分支卸载回调清空新引用 */
+	const textElMap = new Map<string, UniTextElement>()
+	function currentBranch() : string {
+		return props.scrollable ? 'scroll' : 'equal'
 	}
-	onBeforeUpdate(() => {
-		textEls.length = props.items.length
-	})
+	function setTextRef(branch : string, index : number, el : any) {
+		const key = branch + ':' + index
+		if (el != null) {
+			textElMap.set(key, el as UniTextElement)
+		} else {
+			textElMap.delete(key)
+		}
+	}
+	function getTextEl(index : number) : UniTextElement | null {
+		const el = textElMap.get(currentBranch() + ':' + index)
+		return el != null ? el : null
+	}
 	const viewportWidth = ref<number>(0)
 	/** 滚动内容实测总宽度：徽标等非文字内容也会计入，避免滚动目标被过早收敛 */
 	let contentWidth = 0
@@ -372,26 +385,36 @@
 		}
 	}
 
-	/** App 端（蒸汽模式）不支持 currentColor：读取选中文字的实际颜色写入下划线背景，只取颜色 */
+	/** 读取选中文字的实际颜色同步写入下划线背景（全端一致且避免外部 activeClass 样式污染下划线几何尺寸） */
 	function syncIndicatorColor() {
 		const el = indicatorRef.value
 		if (el == null) {
 			return
 		}
-		if (props.activeClass == '') {
+		if (joinClasses([], props.activeClass) == '') {
 			// 清空 activeClass 时移除之前写入的内联背景色，恢复默认/深色主题色
 			el.style?.setProperty('background-color', '')
 			return
 		}
 		const index = activeIndex.value
-		if (index < 0 || index >= textEls.length) {
+		if (index < 0 || index >= props.items.length) {
 			return
 		}
-		const targetEl = textEls[index]
-		if (targetEl == null || targetEl.style == null) {
+		const targetEl = getTextEl(index)
+		if (targetEl == null) {
 			return
 		}
-		const color = targetEl.style.getPropertyValue('color')
+		let color = ''
+		if (targetEl.style != null) {
+			color = targetEl.style.getPropertyValue('color')
+		}
+		// #ifdef WEB
+		if (color == '' && typeof window != 'undefined' && typeof window.getComputedStyle == 'function') {
+			try {
+				color = window.getComputedStyle(targetEl as any).color || ''
+			} catch (_e) {}
+		}
+		// #endif
 		if (color != '') {
 			el.style?.setProperty('background-color', color)
 		}
@@ -525,6 +548,8 @@
 				}
 			}
 		}
+		let originLeft = rootLeft
+		let hasContentLeft = false
 		if (props.scrollable) {
 			const content = contentRef.value
 			if (content != null) {
@@ -535,6 +560,8 @@
 						if (unmounted || seq != measureSeq) return
 						if (contentRect != null) {
 							contentWidth = contentRect.width
+							originLeft = contentRect.left
+							hasContentLeft = true
 						}
 					} catch (_e) {
 						return
@@ -553,10 +580,10 @@
 		}
 
 		const count = props.items.length
-		const scrollLeft = scrollLeftNow
+		const scrollLeft = hasContentLeft ? 0 : scrollLeftNow
 		const pendingRects : Array<Promise<DOMRect | null>> = []
 		for (let i = 0; i < count; i++) {
-			const el = textEls[i]
+			const el = getTextEl(i)
 			const p = el != null ? el.getBoundingClientRectAsync() : null
 			pendingRects.push(p != null ? p.catch(() => null) : Promise.resolve(null))
 		}
@@ -569,7 +596,7 @@
 		for (let i = 0; i < rects.length; i++) {
 			const rect = rects[i]
 			if (rect != null) {
-				xs.push(rect.left - rootLeft + scrollLeft)
+				xs.push(rect.left - originLeft + scrollLeft)
 				widths.push(rect.width)
 			}
 		}
@@ -705,8 +732,30 @@
 		})
 	}
 
+	let resizeTimer = 0
+	const onWindowResize = () => {
+		if (resizeTimer != 0) {
+			clearTimeout(resizeTimer)
+		}
+		resizeTimer = setTimeout(() => {
+			resizeTimer = 0
+			if (!unmounted) {
+				restartMeasure()
+			}
+		}, 120)
+	}
+
 	onMounted(() => {
 		restartMeasure()
+		try {
+			if (typeof uni.onWindowResize == 'function') {
+				uni.onWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
+	})
+
+	defineExpose({
+		measure: restartMeasure
 	})
 
 	// 选中项变化：同步动画推进下划线位置、宽度与滚动位置
@@ -728,6 +777,15 @@
 
 	onUnmounted(() => {
 		unmounted = true
+		if (resizeTimer != 0) {
+			clearTimeout(resizeTimer)
+			resizeTimer = 0
+		}
+		try {
+			if (typeof uni.offWindowResize == 'function') {
+				uni.offWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
 		measureSeq++
 		clearMeasureRetryTimer()
 		cancelScrollAnimation()

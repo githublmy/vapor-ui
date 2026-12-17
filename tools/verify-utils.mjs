@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+/**
+ * 通用工具模块回归测试
+ *
+ *   node tools/verify-utils.mjs
+ *
+ * 覆盖：utils/style.ts、utils/layout.ts、utils/date.ts、utils/function.ts、
+ *       utils/id.ts、utils/persist.ts、utils/form.ts。
+ */
+
+import { createRequire } from 'node:module'
+import { mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const esbuildEntry = join(root, 'docs/node_modules/esbuild/lib/main.js')
+
+if (!existsSync(esbuildEntry)) {
+	console.error('[verify-utils] 找不到 ' + esbuildEntry + '，请先在 docs 目录执行 npm install')
+	process.exit(1)
+}
+
+const require = createRequire(import.meta.url)
+const esbuild = require(esbuildEntry)
+const outDir = mkdtempSync(join(tmpdir(), 'vapor-utils-test-'))
+const cleanupOutDir = () => {
+	try {
+		rmSync(outDir, { recursive: true, force: true })
+	} catch {}
+}
+process.on('exit', cleanupOutDir)
+
+function loadModule(relPath) {
+	const name = relPath.replace(/[^a-zA-Z0-9]+/g, '_') + '.cjs'
+	const outFile = join(outDir, name)
+	esbuild.buildSync({
+		entryPoints: [join(root, relPath)],
+		bundle: true,
+		platform: 'node',
+		format: 'cjs',
+		target: 'node18',
+		logLevel: 'warning',
+		outfile: outFile
+	})
+	return require(outFile)
+}
+
+// 假 uni storage，供 persist.ts 使用
+const memStorage = new Map()
+globalThis.uni = {
+	getStorageSync(key) {
+		return memStorage.has(key) ? memStorage.get(key) : ''
+	},
+	setStorageSync(key, val) {
+		memStorage.set(key, val)
+	},
+	removeStorageSync(key) {
+		memStorage.delete(key)
+	}
+}
+
+const styleMod = loadModule('uni_modules/vapor-ui/utils/style.ts')
+const layoutMod = loadModule('uni_modules/vapor-ui/utils/layout.ts')
+const dateMod = loadModule('uni_modules/vapor-ui/utils/date.ts')
+const fnMod = loadModule('uni_modules/vapor-ui/utils/function.ts')
+const idMod = loadModule('uni_modules/vapor-ui/utils/id.ts')
+const persistMod = loadModule('uni_modules/vapor-ui/utils/persist.ts')
+const formMod = loadModule('uni_modules/vapor-ui/utils/form.ts')
+
+let passed = 0
+let failed = 0
+const failures = []
+
+function assert(cond, msg) {
+	if (!cond) throw new Error(msg || 'assertion failed')
+}
+function assertEq(actual, expected, msg) {
+	if (actual !== expected) {
+		throw new Error((msg || 'assertEq') + '：期望 ' + JSON.stringify(expected) + '，实际 ' + JSON.stringify(actual))
+	}
+}
+async function test(name, fn) {
+	try {
+		await fn()
+		passed++
+		console.log('  ✓ ' + name)
+	} catch (error) {
+		failed++
+		failures.push({ name, message: error?.message || String(error) })
+		console.log('  ✗ ' + name + '\n      ' + (error?.message || String(error)))
+	}
+}
+
+console.log('\n通用工具模块回归测试\n')
+
+// ---------- style.ts ----------
+await test('style.joinClasses：忽略非字符串、空串与多空白', () => {
+	assertEq(styleMod.joinClasses(['a', '', '  b  '], 'c  d'), 'a b c d')
+	assertEq(styleMod.joinClasses(['a', null, undefined, 123, true], '  '), 'a')
+})
+
+await test('style.normalizeSize：严格校验带单位正值并拦截非法注入', () => {
+	assertEq(styleMod.normalizeSize(16), '16px')
+	assertEq(styleMod.normalizeSize('24'), '24px')
+	assertEq(styleMod.normalizeSize('32rpx'), '32rpx')
+	assertEq(styleMod.normalizeSize('50%'), '50%')
+	assertEq(styleMod.normalizeSize('var(--w, 20px)'), 'var(--w, 20px)')
+	assertEq(styleMod.normalizeSize('env(safe-area-inset-bottom)'), 'env(safe-area-inset-bottom)')
+	assertEq(styleMod.normalizeSize(0), '')
+	assertEq(styleMod.normalizeSize(-10), '')
+	assertEq(styleMod.normalizeSize('-10px'), '')
+	assertEq(styleMod.normalizeSize('0px'), '')
+	assertEq(styleMod.normalizeSize('10px; color:red'), '')
+	assertEq(styleMod.normalizeSize('abc'), '')
+})
+
+// ---------- layout.ts ----------
+await test('layout.toGridCount：null/undefined/混合串安全收敛', () => {
+	assertEq(layoutMod.toGridCount(6), 6)
+	assertEq(layoutMod.toGridCount('4'), 4)
+	assertEq(layoutMod.toGridCount(15), 12)
+	assertEq(layoutMod.toGridCount(-3), 0)
+	assertEq(layoutMod.toGridCount(null), 0)
+	assertEq(layoutMod.toGridCount(undefined), 0)
+	assertEq(layoutMod.toGridCount('6px'), 0, '混合串 6px 不应被误解析为 6 栏')
+	assertEq(layoutMod.toGridCount(''), 0)
+})
+
+await test('layout.halfSize：支持 .5 / +16 并拦截 0 与负数', () => {
+	assertEq(layoutMod.halfSize(16), '8px')
+	assertEq(layoutMod.halfSize('+16px'), '8px')
+	assertEq(layoutMod.halfSize('.5rem'), '0.25rem')
+	assertEq(layoutMod.halfSize('24rpx'), '12rpx')
+	assertEq(layoutMod.halfSize(0), '0px')
+	assertEq(layoutMod.halfSize('-12px'), '0px')
+	assertEq(layoutMod.halfSize('0px'), '0px')
+})
+
+// ---------- date.ts ----------
+await test('date.createDate：格式化、转义、月末收敛与正负秒级时间戳', () => {
+	const d = dateMod.createDate('2026-01-31 08:05:09')
+	assert(d.isValid(), '应为合法日期')
+	assertEq(d.format('YYYY-MM-DD [at] HH:mm:ss'), '2026-01-31 at 08:05:09')
+	assertEq(d.add(1, 'month').format('YYYY-MM-DD'), '2026-02-28')
+	assertEq(dateMod.createDate('2026-02-30').isValid(), false)
+	// 秒级时间戳正负对称（绝对值 < 1e10）
+	const negSec = dateMod.createDate(-86400)
+	assert(negSec.isValid(), '负秒级时间戳应合法')
+	assertEq(negSec.valueOf(), -86400 * 1000)
+})
+
+// ---------- function.ts ----------
+await test('function.debounce / throttle：基础防抖节流与 cancel/flush/pending', async () => {
+	let calls = 0
+	let lastArg = ''
+	const d = fnMod.debounce((v) => {
+		calls++
+		lastArg = v
+	}, 20)
+	d('a')
+	d('b')
+	assertEq(d.pending(), true)
+	d.flush()
+	assertEq(calls, 1)
+	assertEq(lastArg, 'b')
+	assertEq(d.pending(), false)
+
+	let tCalls = 0
+	const t = fnMod.throttle(() => { tCalls++ }, 30)
+	t()
+	t()
+	assertEq(tCalls, 1)
+	t.cancel()
+	assertEq(t.pending(), false)
+})
+
+// ---------- id.ts ----------
+await test('id.createId：前缀、长度、大小写与不重复', () => {
+	const id1 = idMod.createId('usr_', 12, 'lower')
+	const id2 = idMod.createId('usr_', 12, 'upper')
+	assert(id1.startsWith('usr_') && id1.length === 16, 'lower 长度不对')
+	assert(id2.startsWith('usr_') && id2.length === 16, 'upper 长度不对')
+	assertEq(id2.slice(4), id2.slice(4).toUpperCase(), 'upper 应全大写')
+	assert(id1 !== id2, '连续生成不应重复')
+})
+
+// ---------- persist.ts ----------
+await test('persist.createPersistedState：prefix: null 不拼出 null_ 且 debounce: Infinity 安全回退', () => {
+	memStorage.clear()
+	const plugin = persistMod.createPersistedState({ prefix: 'pinia', debounce: 0 })
+	let subscribeFn = null
+	const store = {
+		$id: 'demo',
+		$state: { count: 1, nested: { name: 'a' } },
+		$patch(patch) {
+			Object.assign(this.$state, patch)
+		},
+		$subscribe(cb) {
+			subscribeFn = cb
+		}
+	}
+	plugin({ store, options: { persist: { prefix: null, debounce: Infinity } } })
+	store.$state.count = 2
+	subscribeFn({}, store.$state)
+	assert(memStorage.has('pinia_demo'), 'prefix: null 应回退全局前缀 pinia_demo 而非 null_demo')
+	assert(!memStorage.has('null_demo'), '不应写出 null_demo 键')
+	const saved = JSON.parse(memStorage.get('pinia_demo'))
+	assertEq(saved.count, 2, 'debounce: Infinity 应回退为立即写入 0')
+})
+
+// ---------- form.ts ----------
+await test('form.setFormPath：危险路径全量预检不产生脏中间对象', () => {
+	const target = {}
+	formMod.setFormPath(target, 'safe.deep.__proto__.polluted', true)
+	assertEq('safe' in target, false, '拦截危险路径时不应提前创建 safe 中间对象')
+	assertEq(({}).polluted, undefined, '不应污染 Object.prototype')
+	formMod.setFormPath(target, 'user.profile.name', 'Alice')
+	assertEq(target.user.profile.name, 'Alice')
+})
+
+await test('form.validateFormRules：validateExpression 异常保护与 validateFunction 传 Error', async () => {
+	const badExpr = await formMod.validateFormRules(
+		18,
+		[{ validateExpression: () => { throw new Error('boom') }, errorMessage: '表达式失败' }],
+		'submit',
+		{ age: 18 },
+		'年龄',
+		'age'
+	)
+	assert(badExpr != null && badExpr.errorMessage === 'boom', 'validateExpression 抛错应优先提取异常信息而非未捕获异常')
+
+	const emptyErrExpr = await formMod.validateFormRules(
+		18,
+		[{ validateExpression: () => { throw new Error('') }, errorMessage: '表达式失败' }],
+		'submit',
+		{ age: 18 },
+		'年龄',
+		'age'
+	)
+	assert(emptyErrExpr != null && emptyErrExpr.errorMessage === '表达式失败', '空异常消息应回退规则 errorMessage')
+
+	const errCb = await formMod.validateFormRules(
+		'x',
+		[{
+			validateFunction(_rule, _val, _data, callback) {
+				callback(new Error('自定义错误实例'))
+			}
+		}],
+		'submit',
+		{ name: 'x' },
+		'姓名',
+		'name'
+	)
+	assert(errCb != null && errCb.errorMessage === '自定义错误实例', 'callback(new Error(...)) 应提取 message')
+})
+
+cleanupOutDir()
+
+console.log('\n' + passed + ' / ' + (passed + failed) + ' passed\n')
+if (failed > 0) {
+	console.error('❌ verify-utils 失败：')
+	for (const f of failures) console.error('  - ' + f.name + ': ' + f.message)
+	process.exit(1)
+}

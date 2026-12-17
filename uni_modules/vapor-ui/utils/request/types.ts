@@ -248,20 +248,20 @@ export type UploadPromise = ControlledPromise<UploadResponse>
 /** 单个拦截器 */
 export type Interceptor<T> = {
 	id : number
-	fulfilled : (value : T) => any
+	fulfilled : ((value : T) => any) | null
 	rejected : ((error : any) => any) | null
 }
 
 /** 拦截器链节点（请求/响应拦截器与真正发起请求按此顺序串成 Promise 链） */
 export type InterceptorChainItem = {
-	fulfilled : (value : any) => any
+	fulfilled : ((value : any) => any) | null
 	rejected : ((error : any) => any) | null
 }
 
 /** 拦截器管理器 */
 export type InterceptorManager<T> = {
 	/** 注册拦截器，返回 id，可用于 eject */
-	use(fulfilled : (value : T) => any, rejected? : ((error : any) => any) | null) : number
+	use(fulfilled : ((value : T) => any) | null | undefined, rejected? : ((error : any) => any) | null) : number
 	/** 按 id 移除拦截器 */
 	eject(id : number) : void
 	/** 清空全部拦截器 */
@@ -291,11 +291,11 @@ export type HttpClient = {
 	options<T = any>(url : string, config? : RequestConfig) : RequestPromise<T>
 	options<T = any>(config : RequestConfig) : RequestPromise<T>
 	post<T = any>(url : string, data? : any, config? : RequestConfig) : RequestPromise<T>
-	post<T = any>(config : RequestConfig) : RequestPromise<T>
+	post<T = any>(config : RequestConfig, data? : any, extraConfig? : RequestConfig) : RequestPromise<T>
 	put<T = any>(url : string, data? : any, config? : RequestConfig) : RequestPromise<T>
-	put<T = any>(config : RequestConfig) : RequestPromise<T>
+	put<T = any>(config : RequestConfig, data? : any, extraConfig? : RequestConfig) : RequestPromise<T>
 	patch<T = any>(url : string, data? : any, config? : RequestConfig) : RequestPromise<T>
-	patch<T = any>(config : RequestConfig) : RequestPromise<T>
+	patch<T = any>(config : RequestConfig, data? : any, extraConfig? : RequestConfig) : RequestPromise<T>
 	/** 下载文件（uni.downloadFile），支持进度与中断 */
 	download(config : DownloadConfig) : DownloadPromise
 	download(url : string, config? : DownloadConfig) : DownloadPromise

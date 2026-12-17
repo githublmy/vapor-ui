@@ -73,6 +73,7 @@ $vp-button-sizes: (
 
 /* 按钮图标：字体图标（vp-icon），只负责留白与对齐，颜色由图标自身配色决定 */
 .vp-button__icon-wrap {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-right: 6px;
@@ -86,29 +87,43 @@ $vp-button-sizes: (
  * 图标与文字的光学对齐：
  * App 端图标字形比文字低约 1px —— 图标字体 ascent 0.875em / descent 0.125em，
  * 字形在 em 框内居中；而文字字形偏 em 框上方，两者差约 0.09em。
- * 这里把图标整体上移 1px 抵消；Web 端两者本身基本对齐，不做修正。
- * 修正加在包裹 view 上而不是图标 text 节点上：App 端 text 节点上的 transform
- * 几乎不改变字形的实际位置。
+ * 这里把图标整体上移 1px 抵消；纯图标按钮无需与文字对齐，重置为 0px。
  */
 /* #ifdef APP */
 .vp-button__icon-wrap {
 	transform: translateY(-1px);
 }
+
+.vp-button__icon-wrap--only {
+	transform: translateY(0px);
+}
 /* #endif */
 
 .vp-button__text {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: $vp-text-primary;
 	text-align: center;
 }
 
 .vp-button__label {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 }
 
+/* #ifdef MP */
+/* 小程序分支文字容器为 view，显式改为横排居中，避免多节点默认插槽竖排堆叠并被裁切 */
+.vp-button__text,
+.vp-button__label {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+/* #endif */
+
 .vp-button__loading-wrap {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-right: 6px;
@@ -240,15 +255,15 @@ $vp-button-sizes: (
 		border-color: #{$text-fg};
 	}
 
-	/* 按下态：实心按钮切到按下态色，其余变体沿用透明度反馈 */
-	.vp-button--pressing.vp-button--solid {
-		opacity: 1;
-	}
-
 	.vp-button--pressing.vp-button--solid.vp-button--#{$type} {
 		background-color: var(--vp-button-#{$type}-bg-active, #{$active});
 		border-color: var(--vp-button-#{$type}-bg-active, #{$active});
 	}
+}
+
+/* 按下态：实心按钮切到按下态色，不叠加透明度反馈（放在循环外避免重复生成 5 份） */
+.vp-button--pressing.vp-button--solid {
+	opacity: 1;
 }
 
 .vp-button--dashed {

@@ -3,22 +3,162 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部组件入口"
+			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 37 个组件入口"
+		},
+		{
+			"path": "pages/tool/index",
+			"name": "vapor-ui 工具总览",
+			"description": "工具方法首页，展示时间工具、防抖、节流、随机 ID、Pinia 持久化与网络请求入口"
+		},
+		{
+			"path": "pages/tool/date",
+			"name": "createDate 时间工具",
+			"description": "链式日期工具演示：格式化模板、时间边界、日期加减与跨端兼容"
+		},
+		{
+			"path": "pages/tool/debounce",
+			"name": "debounce 防抖",
+			"description": "防抖工具演示：leading / trailing 策略与 cancel / flush / pending 控制"
+		},
+		{
+			"path": "pages/tool/throttle",
+			"name": "throttle 节流",
+			"description": "节流工具演示：leading / trailing 策略与 cancel / flush / pending 控制"
+		},
+		{
+			"path": "pages/tool/id",
+			"name": "createId 随机 ID",
+			"description": "随机 ID 工具演示：前缀、长度、大小写与短位数去重"
+		},
+		{
+			"path": "pages/tool/persist",
+			"name": "Pinia 状态持久化",
+			"description": "Pinia 持久化插件演示：全量/指定路径持久化、前缀与防抖写入"
+		},
+		{
+			"path": "pages/tool/request",
+			"name": "request 网络请求",
+			"description": "网络请求模块演示：GET/POST、拦截器、params、中断请求与上传下载"
 		},
 		{
 			"path": "pages/component/button/button",
 			"name": "vp-button 按钮",
-			"description": "按钮演示：实心、朴素、虚线变体，尺寸与图标"
+			"description": "按钮演示：实心、朴素、虚线、浅底、文字五种变体，尺寸、图标、禁用与加载态"
+		},
+		{
+			"path": "pages/component/text/text",
+			"name": "vp-text 文本",
+			"description": "文本演示：语义配色、字号档位、加粗、装饰线、超行省略与前后缀"
+		},
+		{
+			"path": "pages/component/read-more/read-more",
+			"name": "vp-read-more 展开更多",
+			"description": "展开更多演示：超过指定行数自动折叠省略、展开收起切换与受控状态"
+		},
+		{
+			"path": "pages/component/tag/tag",
+			"name": "vp-tag 标签",
+			"description": "标签演示：朴素与实心样式、语义配色、尺寸档位与胶囊圆角"
+		},
+		{
+			"path": "pages/component/badge/badge",
+			"name": "vp-badge 徽标",
+			"description": "徽标演示：数字、文字、圆点角标，max 截断与包裹内容右上角定位"
+		},
+		{
+			"path": "pages/component/card/card",
+			"name": "vp-card 卡片",
+			"description": "卡片演示：标题与副标题、边框与阴影、点击态与页头/正文/页尾插槽"
+		},
+		{
+			"path": "pages/component/layout/layout",
+			"name": "vp-row / vp-col 布局",
+			"description": "12 分栏栅格布局演示：span、offset、gutter 分栏间隔与主轴/交叉轴对齐"
+		},
+		{
+			"path": "pages/component/cell/cell",
+			"name": "vp-cell / vp-cell-group 单元格",
+			"description": "单元格与分组演示：标题、内容值、辅助说明、跳转箭头与自定义插槽"
+		},
+		{
+			"path": "pages/component/tree/tree",
+			"name": "vp-tree 树形视图",
+			"description": "树形视图演示：展开收起、单选、多选与半选、关键字搜索与虚拟列表"
 		},
 		{
 			"path": "pages/component/input/input",
 			"name": "vp-input 输入框",
-			"description": "输入框演示：清除按钮、密码明文切换、前后缀、外观与尺寸"
+			"description": "输入框演示：清除按钮、密码明文切换、前后缀、三种外观与四档尺寸"
+		},
+		{
+			"path": "pages/component/number-box/number-box",
+			"name": "vp-number-box 数字输入框",
+			"description": "数字输入框演示：加减步进、上下界限制、小数步长、精度显示与禁用态"
+		},
+		{
+			"path": "pages/component/textarea/textarea",
+			"name": "vp-textarea 文本域",
+			"description": "多行文本域演示：字数统计、最大长度限制、自动增高、外观与尺寸"
+		},
+		{
+			"path": "pages/component/checkbox/checkbox",
+			"name": "vp-checkbox / vp-checkbox-group 多选框",
+			"description": "多选框演示：方形与圆形、独立与组内数组绑定、排列方向与禁用态"
+		},
+		{
+			"path": "pages/component/radio/radio",
+			"name": "vp-radio / vp-radio-group 单选框",
+			"description": "单选框演示：圆环与连体按钮形态、组内单选绑定、排列方向与禁用态"
+		},
+		{
+			"path": "pages/component/switch/switch",
+			"name": "vp-switch 开关",
+			"description": "开关演示：状态切换、轨道文案自适应、尺寸配色、禁用态与异步 beforeChange"
+		},
+		{
+			"path": "pages/component/circle-progress/circle-progress",
+			"name": "vp-circle-progress 环形进度",
+			"description": "环形进度演示：纯 CSS 圆弧进度、尺寸线宽、自定义配色与中心插槽"
+		},
+		{
+			"path": "pages/component/line-progress/line-progress",
+			"name": "vp-line-progress 线性进度",
+			"description": "线性进度演示：条形填充进度、轨道高度、自定义颜色与百分比显示"
+		},
+		{
+			"path": "pages/component/tabs/tabs",
+			"name": "vp-tabs 标签页",
+			"description": "标签栏演示：等宽与横向滚动模式、下划线指示器、徽标与红点"
 		},
 		{
 			"path": "pages/component/form/form",
-			"name": "vp-form 表单",
-			"description": "表单演示：校验规则、错误提示与提交"
+			"name": "vp-form / vp-form-item 表单",
+			"description": "表单演示：嵌套路径字段收集、同步/异步规则校验、错误提示与重置"
+		},
+		{
+			"path": "pages/component/icon/icon",
+			"name": "vp-icon 图标",
+			"description": "字体图标演示：内置 601 个图标名称检索、尺寸、语义配色与点击复制"
+		},
+		{
+			"path": "pages/component/upload/upload",
+			"name": "vp-upload 上传",
+			"description": "文件上传演示：图片/视频/文件/混合选择、宫格与列表模式、进度中断与失败重试"
+		},
+		{
+			"path": "pages/component/toast/toast",
+			"name": "vp-toast 轻提示",
+			"description": "轻提示演示：文本与语义类型图标提示、上中下位置、时长与手动关闭"
+		},
+		{
+			"path": "pages/component/image/image",
+			"name": "vp-image 图片",
+			"description": "图片演示：裁剪模式、预设圆角与圆形、加载中占位与失败点击重试"
+		},
+		{
+			"path": "pages/component/modal/modal",
+			"name": "vp-modal 模态框",
+			"description": "模态框演示：居中对话框、确认/取消操作、遮罩关闭与自定义页头/内容/页脚插槽"
 		},
 		{
 			"path": "pages/component/page-list/page-list",

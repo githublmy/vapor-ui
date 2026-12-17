@@ -1,14 +1,14 @@
 <template>
 	<!-- #ifdef MP -->
 	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，改用 view 承载 -->
-	<view class="vp-tag" :class="rootClass">
+	<view class="vp-tag" :class="rootClass" @click="onClick">
 		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
 		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
 	</view>
 	<!-- #endif -->
 	<!-- #ifndef MP -->
-	<text v-if="!hasDefaultSlot" class="vp-tag" :class="rootClass">{{ props.text }}</text>
-	<text v-else class="vp-tag" :class="rootClass">
+	<text v-if="!hasDefaultSlot" class="vp-tag" :class="singleRootClass" @click="onClick">{{ props.text }}</text>
+	<text v-else class="vp-tag" :class="rootClass" @click="onClick">
 		<text class="vp-tag__inner" :class="innerClass">
 			<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
 		</text>
@@ -63,10 +63,15 @@
 		 */
 		size? : TagSize
 		/**
-		 * @description 标签根节点样式类，可用于定制标签外观
+		 * @description 标签根节点样式类，可用于定制容器外观
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 标签内部文字样式类，用于定制文字配色与字号（蒸汽模式文字样式不继承）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -75,12 +80,18 @@
 		plain: true,
 		round: false,
 		size: 'medium',
-		customClass: ''
+		customClass: '',
+		customTextClass: ''
 	})
+
+	const emit = defineEmits<{
+		/** 点击标签时触发 */
+		click: [event: UniPointerEvent]
+	}>()
 
 	defineOptions({
 		name: 'VpTag',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	// 默认插槽透传标签自身状态，便于插槽内容跟随标签样式
@@ -132,7 +143,11 @@
 		return joinClasses(classes, props.customClass)
 	})
 
-	// 内部 text 不继承父级样式，需独立携带尺寸与配色类；
+	const singleRootClass = computed<string>(() => {
+		return joinClasses([rootClass.value], props.customTextClass)
+	})
+
+	// 内部 text 不继承父级样式，需独立携带尺寸与配色类，并通过 customTextClass 开放文字样式定制；
 	// customClass 只挂在外层根节点，避免 padding / border / margin 在 Web 和小程序端双重叠加
 	const innerClass = computed<string>(() => {
 		const classes: string[] = [
@@ -142,8 +157,12 @@
 		if (!props.plain) {
 			classes.push('vp-tag__inner--filled')
 		}
-		return classes.join(' ')
+		return joinClasses(classes, props.customTextClass)
 	})
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
 </script>
 
 <style lang="scss">

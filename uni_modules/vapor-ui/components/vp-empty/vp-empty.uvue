@@ -10,7 +10,7 @@
 					:src="props.image"
 					mode="aspectFit"
 				/>
-				<view v-else class="vp-empty__icon-box">
+				<view v-else class="vp-empty__icon-box" :style="iconBoxStyle">
 					<vp-icon :name="resolvedIcon" :size="props.iconSize" type="info" />
 				</view>
 			</slot>
@@ -180,7 +180,7 @@
 	})
 
 	const resolvedDescription = computed<string>(() => {
-		if (props.description === null) {
+		if (props.description == null) {
 			return preset.value.description
 		}
 		return props.description
@@ -201,6 +201,22 @@
 	const imageStyle = computed<string>(() => {
 		const size = normalizeSize(props.imageSize) || '120px'
 		return `width:${size};height:${size};`
+	})
+
+	/** 图标较大时按比例自动扩展底圆，避免溢出固定 84px 底圆 */
+	const iconBoxStyle = computed<string>(() => {
+		const normalized = normalizeSize(props.iconSize)
+		const matched = /^([0-9]+(?:\.[0-9]+)?)px$/i.exec(normalized)
+		if (matched == null) {
+			return ''
+		}
+		const iconPx = parseFloat(matched[1])
+		if (!isFinite(iconPx) || iconPx <= 48) {
+			return ''
+		}
+		const boxPx = Math.round(iconPx * 1.75)
+		const radius = Math.ceil(boxPx / 2)
+		return `width:${boxPx}px;height:${boxPx}px;border-radius:${radius}px;`
 	})
 
 	function onAction() : void {

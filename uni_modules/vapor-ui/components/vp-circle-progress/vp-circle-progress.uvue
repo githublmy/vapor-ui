@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-circle-progress" :class="customClass" :style="rootStyle">
+	<view class="vp-circle-progress" :class="rootClass" :style="rootStyle">
 		<!-- 轨道：完整圆环，作为未完成部分的底色 -->
 		<view class="vp-circle-progress__track" :style="trackStyle"></view>
 		<!-- 左右两个半圆裁剪窗口，各自容纳一段 180° 彩边圆环，旋转角度决定露出多少 -->
@@ -33,7 +33,7 @@
 	 * }
 	 */
 
-	import { normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -100,12 +100,14 @@
 		}) : void
 	}>()
 
-	const slots = useSlots()
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
 
-	/** 进度值收敛到 0-100，NaN 与负数按 0 处理 */
+	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
 	const percentageValue = computed<number>(() => {
 		const value = props.percentage
-		if (!(value > 0)) {
+		if (typeof value != 'number' || !Number.isFinite(value) || value <= 0) {
 			return 0
 		}
 		return value > 100 ? 100 : value
@@ -156,7 +158,18 @@
 
 	const stroke = computed<string>(() => {
 		const value = normalizeSize(props.strokeWidth)
-		return value == '' ? '6px' : value
+		const rawStroke = value == '' ? '6px' : value
+		// 同单位（px / rpx）下限制线宽不超过半径，避免双半圆边框之和超过直径产生畸变
+		const dm = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)$/i.exec(diameter.value)
+		const sm = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)$/i.exec(rawStroke)
+		if (dm != null && sm != null && dm[2].toLowerCase() == sm[2].toLowerCase()) {
+			const maxStroke = parseFloat(dm[1]) / 2
+			const strokeNum = parseFloat(sm[1])
+			if (strokeNum > maxStroke) {
+				return maxStroke + sm[2]
+			}
+		}
+		return rawStroke
 	})
 
 	const rootStyle = computed<string>(() => {

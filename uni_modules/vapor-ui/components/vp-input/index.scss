@@ -46,6 +46,7 @@ $vp-input-sizes: (
 
 /* 前缀图标：字体图标（vp-icon），只负责留白与对齐，颜色由图标自身配色决定 */
 .vp-input__prefix-icon {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	flex-shrink: 0;
@@ -62,6 +63,7 @@ $vp-input-sizes: (
 
 /* 后缀图标 */
 .vp-input__suffix-icon {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	flex-shrink: 0;
@@ -129,6 +131,7 @@ $vp-input-sizes: (
 
 /* 清除按钮：点击热区比叉号大，便于手指点击 */
 .vp-input__clear {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
@@ -141,6 +144,7 @@ $vp-input-sizes: (
 
 /* 密码明文切换：眼睛图标，点击热区与清除按钮一致，便于手指点击 */
 .vp-input__password-toggle {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;

@@ -46,16 +46,19 @@ $vp-read-more-toggle-half-leading: 3.5px;
 
 .vp-read-more {
 	position: relative;
+	display: flex;
 	flex-direction: column;
 }
 
 /* 测量副本的定位上下文：高度由裁剪区撑开，副本绝对定位不参与布局 */
 .vp-read-more__body {
 	position: relative;
+	display: flex;
 	flex-direction: column;
 }
 
 .vp-read-more__clip {
+	display: flex;
 	flex-direction: column;
 	/* 关键：作为 flex 子项，min-height:auto 会把它锁死在内容高度，
 	   导致 max-height 失效、展开按钮被顶到一整行之后（小程序端 text 外层包装会让
@@ -101,6 +104,8 @@ $vp-read-more-toggle-half-leading: 3.5px;
 	position: absolute;
 	top: 0;
 	left: 0;
+	display: flex;
+	flex-direction: column;
 	width: 100%;
 	height: 0px;
 	min-height: 0px;
@@ -112,6 +117,7 @@ $vp-read-more-toggle-half-leading: 3.5px;
 	padding: 0px;
 	overflow: hidden;
 	opacity: 0;
+	pointer-events: none;
 }
 
 /*
@@ -130,10 +136,12 @@ $vp-read-more-toggle-half-leading: 3.5px;
 .vp-read-more__toggle {
 	position: relative;
 	z-index: 1;
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-top: 3px;
 	padding: 0px;
+	--vp-icon-primary-color: var(--vp-read-more-toggle-color, #{$vp-color-primary-text});
 }
 
 .vp-read-more__toggle--left {
@@ -159,6 +167,7 @@ $vp-read-more-toggle-half-leading: 3.5px;
 }
 
 .vp-read-more__toggle-icon {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-left: 2px;
@@ -197,6 +206,10 @@ $vp-read-more-toggle-half-leading: 3.5px;
 		.vp-read-more__text--#{$type} {
 			color: var(--vp-read-more-#{$type}-color-dark, #{$color});
 		}
+	}
+
+	.vp-read-more__toggle {
+		--vp-icon-primary-color-dark: var(--vp-read-more-toggle-color-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-read-more__toggle-text {

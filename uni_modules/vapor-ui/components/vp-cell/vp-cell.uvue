@@ -1,35 +1,35 @@
 <template>
 	<view
 		class="vp-cell"
-		:class="props.customClass"
-		:hover-class="props.hover ? 'vp-cell--hover' : 'none'"
+		:class="rootClass"
+		:hover-class="hoverClass"
 		:hover-stay-time="props.hoverStayTime"
 		@click="onClick"
 	>
 		<view class="vp-cell__body">
-			<view class="vp-cell__left" :class="props.customLeftClass">
+			<view class="vp-cell__left" :class="leftClass">
 				<view class="vp-cell__title-area">
 					<slot name="title" :title="props.title">
-						<text class="vp-cell__title" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
+						<text class="vp-cell__title" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
 					</slot>
 				</view>
 				<view class="vp-cell__label-area" v-if="props.label != '' || slots['label'] != null">
 					<slot name="label" :label="props.label">
-						<text class="vp-cell__label" :class="props.customLabelClass">{{ props.label }}</text>
+						<text class="vp-cell__label" :class="labelClass">{{ props.label }}</text>
 					</slot>
 				</view>
 			</view>
 
-			<view class="vp-cell__right" :class="props.customRightClass" v-if="props.value != '' || slots['value'] != null || props.isLink">
+			<view class="vp-cell__right" :class="rightClass" v-if="props.value != '' || slots['value'] != null || props.isLink">
 				<slot name="value" :value="props.value">
-					<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
+					<text class="vp-cell__value" :class="valueClass" v-if="props.value != ''">{{ props.value }}</text>
 				</slot>
 				<view class="vp-cell__arrow" v-if="props.isLink">
 					<vp-icon name="right" :size="18" type="info" />
 				</view>
 			</view>
 		</view>
-		<view class="vp-cell__divider" v-if="props.border"></view>
+		<view class="vp-cell__divider" v-if="showBorder"></view>
 	</view>
 </template>
 
@@ -49,6 +49,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -72,15 +73,15 @@
 		 */
 		isLink? : boolean
 		/**
-		 * @description 是否可点击（点击时展示点击态并触发 click 事件）
+		 * @description 是否展示点击按压态反馈（isLink 为 true 时默认开启；click 事件始终可触发）
 		 * @default false
 		 */
 		hover? : boolean
 		/**
-		 * @description 是否显示底部分隔线（放在 vp-cell-group 内时用于分隔相邻单元格）
-		 * @default true
+		 * @description 是否显示底部分隔线；未显式传入时跟随外层 vp-cell-group 的 border 配置，独立使用时默认 true
+		 * @default null
 		 */
-		border? : boolean
+		border? : boolean | null
 		/**
 		 * @description 单元格根节点样式类
 		 * @default ""
@@ -124,7 +125,7 @@
 		label: '',
 		isLink: false,
 		hover: false,
-		border: true,
+		border: null,
 		customClass: '',
 		customLeftClass: '',
 		customRightClass: '',
@@ -174,11 +175,30 @@
 	}>()
 
 	const slots = useSlots()
+	const getGroupBorder = inject<(() => boolean) | null>('vaporCellGroupBorder', null)
+
+	const showBorder = computed<boolean>(() => {
+		if (props.border != null) {
+			return props.border
+		}
+		if (getGroupBorder != null) {
+			return getGroupBorder()
+		}
+		return true
+	})
+
+	const hoverClass = computed<string>(() => {
+		return props.hover || props.isLink ? 'vp-cell--hover' : 'none'
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+	const leftClass = computed<string>(() => joinClasses([], props.customLeftClass))
+	const rightClass = computed<string>(() => joinClasses([], props.customRightClass))
+	const titleClass = computed<string>(() => joinClasses([], props.customTitleClass))
+	const valueClass = computed<string>(() => joinClasses([], props.customValueClass))
+	const labelClass = computed<string>(() => joinClasses([], props.customLabelClass))
 
 	function onClick(event : UniPointerEvent) {
-		if (!props.hover) {
-			return
-		}
 		emit('click', event)
 	}
 </script>

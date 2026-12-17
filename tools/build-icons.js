@@ -119,6 +119,19 @@ function main() {
 		entries.push({ name, hex: hex.toLowerCase(), code });
 	}
 
+	// iconfont 原始 font_class 中存在个别超长截断名，补充标准语义别名并保留原名向下兼容
+	const ICON_ALIASES = {
+		'vertical-align-bottom': 'vertical-align-botto',
+		'vertical-align-middle': 'vertical-align-middl'
+	};
+	for (const [alias, sourceName] of Object.entries(ICON_ALIASES)) {
+		if (!seen.has(alias) && seen.has(sourceName)) {
+			const hex = seen.get(sourceName);
+			seen.set(alias, hex);
+			entries.push({ name: alias, hex: hex.toLowerCase(), code: parseInt(hex, 16) });
+		}
+	}
+
 	// 按名称排序，保证生成结果稳定可比对
 	entries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
@@ -162,8 +175,11 @@ function main() {
 		lines.push(`\t| '${e.name}'`);
 	});
 	lines.push('');
-	lines.push('/** 全部图标名（数组形式，便于演示页遍历渲染） */');
-	lines.push('export const iconNames: IconName[] = Object.keys(iconGlyphs) as IconName[]');
+	lines.push('/**');
+	lines.push(' * 注：不在此文件顶层执行 Object.keys(iconGlyphs) 导出数组，');
+	lines.push(' * 以保持模块无顶层副作用、便于构建器 Tree-Shaking。');
+	lines.push(' * 演示页或需要全量清单时可直接调用 Object.keys(iconGlyphs)。');
+	lines.push(' */');
 	lines.push('');
 
 	fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -188,6 +204,11 @@ function main() {
 	scss.push(' *   - App 三端用插件自带的 ttf（Android 不支持 woff/woff2）');
 	scss.push(' *   - Web 用本地 woff2，体积更小');
 	scss.push(' *   - 小程序端 @font-face 无法引用本地字体文件，改用 base64 内嵌 woff2');
+	scss.push(' *');
+	scss.push(' * 包体提示（小程序主包治理）：');
+	scss.push(' *   内嵌全量图标库 woff2 base64 约占 70KB+ 主包体积，且若业务未用到全部图标，');
+	scss.push(' *   生产小程序推荐按需子集裁剪 tools/icons/iconfont.json 后重新执行 node tools/build-icons.js，');
+	scss.push(' *   或改用 uni.loadFontFace 从 HTTPS CDN 按需加载字体，并将未使用的静态字体从主包移除。');
 	scss.push(' *');
 	scss.push(' * 字体族名沿用字体二进制文件内的真实名称，App 平台按此名注册到系统，');
 	scss.push(' * 不宜随意改动，否则可能与系统内其它同名字体冲突导致字符显示为「?」。');

@@ -6,11 +6,13 @@
 @import '../../theme.scss';
 
 .vp-cell-group {
+	display: flex;
 	flex-direction: column;
 	background-color: var(--vp-cell-group-bg, #{$vp-bg});
 }
 
 .vp-cell-group__title {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	padding-left: 16px;
@@ -21,17 +23,21 @@
 
 .vp-cell-group__title-text {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 20px;
+	line-height: map-get($vp-size-line-height, base);
 	color: var(--vp-cell-group-title-color, #{$vp-text-secondary});
 }
 
 .vp-cell-group__body {
+	display: flex;
 	flex-direction: column;
 }
 
 /* 分组外边框：只画顶部分隔线，底部分隔线由最后一个 vp-cell 的 border 提供 */
 .vp-cell-group__body--border {
 	border-top-width: 0.5px;
+	/* #ifdef WEB */
+	border-top-width: 1px;
+	/* #endif */
 	border-top-style: solid;
 	border-top-color: var(--vp-cell-group-border-color, #{$vp-divider});
 }

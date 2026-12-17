@@ -13,7 +13,9 @@ $vp-text-colors: (
 	primary: $vp-color-primary-text,
 	success: $vp-color-success-text,
 	warning: $vp-color-warning-text,
-	error: $vp-color-danger-text
+	danger: $vp-color-danger-text,
+	error: $vp-color-danger-text,
+	info: $vp-color-info-text
 );
 
 /* 类型配色（深色模式） */
@@ -22,7 +24,9 @@ $vp-text-colors-dark: (
 	primary: $vp-color-primary-dark,
 	success: $vp-color-success-dark,
 	warning: $vp-color-warning-dark,
-	error: $vp-color-danger-dark
+	danger: $vp-color-danger-dark,
+	error: $vp-color-danger-dark,
+	info: $vp-color-info-dark
 );
 
 /* 尺寸：(字号, 行高)，取值来自 theme.scss 公用尺寸 token */
@@ -39,6 +43,18 @@ $vp-text-sizes: (
 	/* max-lines 只负责裁剪行数，省略号由 text-overflow 绘制（官方示例组合用法） */
 	text-overflow: ellipsis;
 }
+
+/* #ifdef MP */
+/* 微信小程序分支根节点为 view，ucss 默认 flex-direction: column 会把 prefix/正文/suffix 竖排拆行；
+   显式改为 block 让内部 text 保持内联流式排布，同时后面的 .vp-text--clamp 可正常覆盖为 -webkit-box */
+.vp-text {
+	display: block;
+}
+
+.vp-text--selectable {
+	user-select: text;
+}
+/* #endif */
 
 /* #ifdef WEB || MP */
 .vp-text--clamp {

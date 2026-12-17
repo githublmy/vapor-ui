@@ -31,6 +31,7 @@ $vp-checkbox-lines: (
 );
 
 .vp-checkbox {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	/* 根节点不定宽：横向排列时按内容自适应，纵向排列时由父容器决定占位 */
@@ -102,6 +103,7 @@ $vp-checkbox-lines: (
 
 /* 自定义内容插槽的包裹层，与文案保持同一对齐基线 */
 .vp-checkbox__slot {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	flex: 1;

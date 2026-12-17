@@ -25,22 +25,25 @@ export function joinClasses(classes : string[], customClass : any = '') : string
 	const result : string[] = []
 	for (let i = 0; i < classes.length; i++) {
 		const cls = classes[i]
-		if (cls != null && cls != '') {
-			result.push(cls)
+		if (typeof cls == 'string') {
+			const text = cls.trim().replace(/\s+/g, ' ')
+			if (text != '') {
+				result.push(text)
+			}
 		}
 	}
 	if (Array.isArray(customClass)) {
 		for (let i = 0; i < customClass.length; i++) {
 			const item = customClass[i]
-			if (item != null) {
-				const text = String(item).trim()
+			if (typeof item == 'string') {
+				const text = item.trim().replace(/\s+/g, ' ')
 				if (text != '') {
 					result.push(text)
 				}
 			}
 		}
-	} else if (customClass != null) {
-		const text = String(customClass).trim()
+	} else if (typeof customClass == 'string') {
+		const text = customClass.trim().replace(/\s+/g, ' ')
 		if (text != '') {
 			result.push(text)
 		}
@@ -52,9 +55,9 @@ export function joinClasses(classes : string[], customClass : any = '') : string
  * 尺寸归一化
  *
  * - 数字：大于 0 时按 px 输出，否则返回空串；
- * - 纯数字字符串（如 "24"）：按 px 输出，否则返回空串；
- * - 带单位的字符串（如 "24px" / "2rem" / "30rpx"）：原样透传；
- * - 空串：返回空串。
+ * - 纯数字字符串（如 "24"）：大于 0 时按 px 输出，否则返回空串；
+ * - 带合法单位的正值字符串（如 "24px" / "2rem" / "30rpx" / "50%"）或 var()/env()：原样透传；
+ * - 0、负数、非法字符串或空串：返回空串。
  *
  * 返回空串表示「未提供有效尺寸」，由调用方决定是否回退到默认值。
  */
@@ -77,6 +80,15 @@ export function normalizeSize(raw : number | string | null | undefined) : string
 		const num = parseFloat(text)
 		return isFinite(num) && num > 0 ? num + 'px' : ''
 	}
-	// 带单位的写法原样透传
-	return text
+	// 允许 CSS 变量 / 环境变量
+	if (/^(var|env)\(.+\)$/i.test(text)) {
+		return text
+	}
+	// 带单位的长度值：要求数值有限且大于 0、单位合法
+	const matched = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(px|rpx|upx|%|rem|em|vw|vh|vmin|vmax|pt|cm|mm|in|pc|ch|ex)$/i.exec(text)
+	if (matched == null) {
+		return ''
+	}
+	const num = parseFloat(matched[1])
+	return isFinite(num) && num > 0 ? text : ''
 }

@@ -55,7 +55,17 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 	const holder = createTaskHolder()
 	holder.config = merged
 
-	const promise = new Promise<DownloadResponse>(function(resolve, reject) {
+	let releaseToken : (() => void) | null = null
+	const cleanup = function() : void {
+		if (releaseToken != null) {
+			const fn = releaseToken
+			releaseToken = null
+			fn()
+		}
+		releaseHolder(holder)
+	}
+
+	const rawPromise = new Promise<DownloadResponse>(function(resolve, reject) {
 		let settled = false
 		holder.reject = reject
 		holder.isSettled = function() : boolean {
@@ -63,16 +73,6 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 		}
 		holder.markSettled = function() : void {
 			settled = true
-		}
-
-		let releaseToken : (() => void) | null = null
-		const cleanup = function() : void {
-			if (releaseToken != null) {
-				const fn = releaseToken
-				releaseToken = null
-				fn()
-			}
-			releaseHolder(holder)
 		}
 
 		if (merged.url == null || merged.url == '') {
@@ -172,6 +172,18 @@ export function downloadTransfer(config : DownloadConfig, defaults : RequestConf
 		}
 	})
 
+	// 链尾兜底清理：即使底层 task.abort() 未触发 complete 回调，也立即解绑 abortToken 与 holder 引用
+	const promise = rawPromise.then(
+		function(value : DownloadResponse) : DownloadResponse {
+			cleanup()
+			return value
+		},
+		function(error : any) : Promise<never> {
+			cleanup()
+			return Promise.reject(error)
+		}
+	)
+
 	return attachControls(promise, holder)
 }
 
@@ -186,7 +198,17 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 	const holder = createTaskHolder()
 	holder.config = merged
 
-	const promise = new Promise<UploadResponse>(function(resolve, reject) {
+	let releaseToken : (() => void) | null = null
+	const cleanup = function() : void {
+		if (releaseToken != null) {
+			const fn = releaseToken
+			releaseToken = null
+			fn()
+		}
+		releaseHolder(holder)
+	}
+
+	const rawPromise = new Promise<UploadResponse>(function(resolve, reject) {
 		let settled = false
 		holder.reject = reject
 		holder.isSettled = function() : boolean {
@@ -194,16 +216,6 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 		}
 		holder.markSettled = function() : void {
 			settled = true
-		}
-
-		let releaseToken : (() => void) | null = null
-		const cleanup = function() : void {
-			if (releaseToken != null) {
-				const fn = releaseToken
-				releaseToken = null
-				fn()
-			}
-			releaseHolder(holder)
 		}
 
 		if (merged.url == null || merged.url == '') {
@@ -304,6 +316,18 @@ export function uploadTransfer(config : UploadConfig, defaults : RequestConfig) 
 			}
 		}
 	})
+
+	// 链尾兜底清理：即使底层 task.abort() 未触发 complete 回调，也立即解绑 abortToken 与 holder 引用
+	const promise = rawPromise.then(
+		function(value : UploadResponse) : UploadResponse {
+			cleanup()
+			return value
+		},
+		function(error : any) : Promise<never> {
+			cleanup()
+			return Promise.reject(error)
+		}
+	)
 
 	return attachControls(promise, holder)
 }

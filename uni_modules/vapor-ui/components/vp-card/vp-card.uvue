@@ -1,21 +1,21 @@
 <template>
 	<view class="vp-card" :class="rootClass" :hover-class="hoverClass" :hover-stay-time="props.hoverStayTime" @click="onClick">
-		<view class="vp-card__header" v-if="hasHeader">
+		<view class="vp-card__header" :class="headerClass" v-if="hasHeader">
 			<slot name="header" :title="props.title" :subtitle="props.subtitle">
 				<view class="vp-card__header-inner">
 					<text class="vp-card__title" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
-					<text class="vp-card__subtitle" :class="[subtitleClass, props.title == '' ? 'vp-card__subtitle--no-title' : '']" v-if="props.subtitle != ''">
+					<text class="vp-card__subtitle" :class="subtitleClass" v-if="props.subtitle != ''">
 						{{ props.subtitle }}
 					</text>
 				</view>
 			</slot>
 		</view>
 
-		<view class="vp-card__body" :class="bodyClass">
+		<view class="vp-card__body" :class="bodyClass" v-if="hasBody">
 			<slot :title="props.title" :subtitle="props.subtitle"></slot>
 		</view>
 
-		<view class="vp-card__footer" v-if="hasFooter">
+		<view class="vp-card__footer" :class="footerClass" v-if="hasFooter">
 			<slot name="footer" :title="props.title"></slot>
 		</view>
 	</view>
@@ -60,7 +60,7 @@
 		 */
 		shadow? : boolean
 		/**
-		 * @description 是否可点击（点击时展示点击态并触发 click 事件）
+		 * @description 是否展示点击按压态反馈（click 事件始终可触发）
 		 * @default false
 		 */
 		hover? : boolean
@@ -69,6 +69,11 @@
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 卡片页头样式类
+		 * @default ""
+		 */
+		customHeaderClass? : string.ClassString
 		/**
 		 * @description 卡片标题样式类
 		 * @default ""
@@ -85,6 +90,11 @@
 		 */
 		customBodyClass? : string.ClassString
 		/**
+		 * @description 卡片页尾样式类
+		 * @default ""
+		 */
+		customFooterClass? : string.ClassString
+		/**
 		 * @description 手指松开后点击态保留时间，单位毫秒
 		 * @default 100
 		 */
@@ -98,9 +108,11 @@
 		shadow: false,
 		hover: false,
 		customClass: '',
+		customHeaderClass: '',
 		customTitleClass: '',
 		customSubtitleClass: '',
 		customBodyClass: '',
+		customFooterClass: '',
 		hoverStayTime: 100
 	})
 
@@ -110,7 +122,7 @@
 
 	defineOptions({
 		name: 'VpCard',
-		externalClasses: ['custom-class', 'custom-title-class', 'custom-subtitle-class', 'custom-body-class']
+		externalClasses: ['custom-class', 'custom-header-class', 'custom-title-class', 'custom-subtitle-class', 'custom-body-class', 'custom-footer-class']
 	})
 
 	// 具名插槽与默认插槽均透传标题相关 props，便于插槽内容自适应
@@ -158,6 +170,10 @@
 		return slots['header'] != null || props.title != '' || props.subtitle != ''
 	})
 
+	const hasBody = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
 	const hasFooter = computed<boolean>(() => {
 		return slots['footer'] != null
 	})
@@ -180,25 +196,31 @@
 
 	// 点击态保留时间直接取 props.hoverStayTime（默认 100ms，比原生 view 的 400ms 更快消失）
 
-	// 外部样式类：标题
+	const headerClass = computed<string>(() => {
+		return joinClasses([], props.customHeaderClass)
+	})
+
 	const titleClass = computed<string>(() => {
-		return props.customTitleClass
+		return joinClasses([], props.customTitleClass)
 	})
 
-	// 外部样式类：副标题
 	const subtitleClass = computed<string>(() => {
-		return props.customSubtitleClass
+		const classes : string[] = []
+		if (props.title == '') {
+			classes.push('vp-card__subtitle--no-title')
+		}
+		return joinClasses(classes, props.customSubtitleClass)
 	})
 
-	// 外部样式类：内容区
 	const bodyClass = computed<string>(() => {
-		return props.customBodyClass
+		return joinClasses([], props.customBodyClass)
+	})
+
+	const footerClass = computed<string>(() => {
+		return joinClasses([], props.customFooterClass)
 	})
 
 	function onClick(event : UniPointerEvent) {
-		if (!props.hover) {
-			return
-		}
 		emit('click', event)
 	}
 </script>

@@ -91,8 +91,14 @@
 
 .vp-search__field {
 	flex: 1;
+	width: auto;
 	height: 100%;
 	min-width: 0;
+	border-width: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
 	font-size: map-get($vp-size-font, base);
 	color: var(--vp-search-color, #{$vp-text-primary});
 	background-color: transparent;

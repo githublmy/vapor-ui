@@ -20,7 +20,7 @@
 | `iconSize` | number \| string | `''` | 图标尺寸，留空跟随字号档 |
 | `hover` | boolean | `true` | 按压态 |
 | `hoverStayTime` | number | `60` | 按压态保留毫秒 |
-| `customClass` | string | `''` | 根节点样式类 |
+| `customClass` / `customTextClass` | string | `''` | 根节点 / 文字样式类 |
 
 事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/variant/size/disabled/loading`。
 
@@ -31,7 +31,7 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `name` | string | `''` | 图标名；不存在时不渲染 |
-| `size` | number \| string | `16` | 数字按 px，带单位原样透传 |
+| `size` | number \| string | `''` | 数字按 px，带单位原样透传；留空走样式默认 16px，不压制 `customClass` |
 | `type` | `default \| primary \| success \| warning \| danger \| info` | `default` | 配色 |
 | `color` | string | `''` | 自定义颜色，优先级高于 type |
 | `onBg` | boolean | `false` | 压在品牌色块上的前景色 |
@@ -46,7 +46,7 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `text` | string | `''` | 内容；默认插槽优先 |
-| `type` | `default \| primary \| success \| warning \| error` | `default` | 配色 |
+| `type` | `default \| primary \| success \| warning \| danger \| error \| info` | `default` | 配色 |
 | `size` | `mini \| small \| base \| medium \| large` | `medium` | 字号 |
 | `bold` | boolean | `false` | 加粗 |
 | `decoration` | `none \| underline \| line-through` | `none` | 装饰线 |
@@ -54,9 +54,9 @@
 | `lines` | number | `-1` | 最大行数，超出省略 |
 | `userSelect` | boolean | `false` | 可选中 |
 | `prefix` / `suffix` | string | `''` | 前后缀文本 |
-| `customClass` | string | `''` | 根节点样式类 |
+| `customClass` / `customTextClass` | string | `''` | 外层容器 / 内部文字样式类 |
 
-插槽：`default`，作用域 `text/type/size`。
+事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/size`。
 
 ## vp-read-more
 
@@ -66,7 +66,7 @@
 | --- | --- | --- | --- |
 | `text` | string | `''` | 正文；只支持字符串（组件会复制一份用于测量行数），不支持插槽 |
 | `lines` | number | `3` | 折叠行数，最小 1 |
-| `expanded` | boolean | `false` | 是否展开；点击先更新内部状态再派发 `change`，回调中回写即为受控 |
+| `expanded` | boolean \| null | `null` | 是否展开；留空（`null`）为非受控，显式传 `true` / `false` 为受控模式，由外部在 `change` 中回写 |
 | `expandText` / `collapseText` | string | `'展开更多'` / `'收起'` | 两种状态的按钮文案 |
 | `size` | `mini \| small \| base \| medium \| large` | `medium` | 正文字号，与 vp-text 同档 |
 | `type` | `default \| primary \| success \| warning \| error` | `default` | 正文配色 |
@@ -76,7 +76,7 @@
 | `iconSize` | number | `12` | 箭头尺寸 |
 | `toggleAlign` | `left \| center \| right` | `right` | 按钮对齐 |
 | `toggleColor` | string | `''` | 按钮文字与箭头颜色，空则用主题色 |
-| `customClass` / `customToggleClass` | string | `''` | 正文 / 按钮附加样式类 |
+| `customClass` / `customTextClass` / `customToggleClass` | string | `''` | 根容器 / 正文文字 / 按钮附加样式类 |
 
 事件：`change(expanded)`；方法：`measure()`（容器宽度变化后重新测量）。
 主题变量：`--vp-read-more-{type}-color`、`--vp-read-more-toggle-color`，以及对应 `-dark` 版本。
@@ -97,9 +97,9 @@
 | `plain` | boolean | `true` | true 浅底彩字，false 实心 |
 | `round` | boolean | `false` | 胶囊圆角 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `customClass` | string | `''` | 根节点样式类 |
+| `customClass` / `customTextClass` | string | `''` | 根节点 / 文字样式类 |
 
-插槽：`default`，作用域 `text/type/plain/round/size`。
+事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/plain/round/size`。
 
 ## vp-badge
 
@@ -112,7 +112,7 @@
 | `max` | number | `99` | 数字上限，`0` 不限制 |
 | `show` | boolean | `true` | 是否显示 |
 | `type` | `primary \| success \| warning \| danger \| info` | `danger` | 配色 |
-| `customClass` | string | `''` | 徽标气泡样式类 |
+| `customClass` / `customTextClass` | string | `''` | 徽标气泡 / 气泡文字样式类 |
 
 插槽：`default`，被标记内容；传入后徽标定位到内容右上角。
 
@@ -192,7 +192,7 @@
 | `customClass` | string | `''` | 根节点样式类 |
 
 列内文字对齐请在 `text` 组件上写 `text-align`（样式不继承，`text-align` 不适用于列容器 `view`）。
-事件：`vp-row` 与 `vp-col` 均派发 `click(UniPointerEvent)`，`vp-col` 用 `@click.stop` 模板修饰符阻止冒泡到 `vp-row`（勿用 JS 调 `stopPropagation`，该方法定义在 `UniEvent` 而非 `UniPointerEvent`）。
+事件：`vp-row` 与 `vp-col` 均派发 `click(UniPointerEvent)`，`vp-col` 通过 `vp-row` 提供的上下文标记防重复触发（并向嵌套外层 `vp-row` 级联），不阻断更外层容器（如 `vp-card` / 列表项）的点击冒泡。
 插槽：`vp-row` 默认插槽放 `vp-col`；`vp-col` 默认插槽作用域 props 为 `span` / `offset`。
 实现：宽度用预置百分比表（`span/12`），gutter 用每栏左右 padding 各半，uvue 默认 `box-sizing: border-box`，不依赖 `gap`（蒸汽模式 5.33+ 才支持）/ `calc()` / 负 margin。gutter 尺寸复用统一 `normalizeSize` 约定（数字/纯数字按 px，带单位原样透传后折半）。
 
@@ -206,12 +206,12 @@
 | `subtitle` | string | `''` | 副标题 |
 | `border` | boolean | `true` | 边框 |
 | `shadow` | boolean | `false` | 阴影 |
-| `hover` | boolean | `false` | 可点击，派发 click |
+| `hover` | boolean | `false` | 是否开启点击按压态（`click` 事件独立派发，不再受 `hover` 限制） |
 | `hoverStayTime` | number | `100` | 点击态保留毫秒 |
 | `customClass` | string | `''` | 根节点样式类 |
-| `customTitleClass` / `customSubtitleClass` / `customBodyClass` | string | `''` | 局部样式类 |
+| `customHeaderClass` / `customTitleClass` / `customSubtitleClass` / `customBodyClass` / `customFooterClass` | string | `''` | 局部样式类 |
 
-事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
+事件：`click(UniPointerEvent)`。
 插槽：`default`（作用域 `title/subtitle`）、`header`（`title/subtitle`）、`footer`（`title`）。
 
 ## vp-cell / vp-cell-group
@@ -226,13 +226,13 @@
 | `value` | string | `''` | 右侧内容值 |
 | `label` | string | `''` | 标题下方说明 |
 | `isLink` | boolean | `false` | 右侧箭头 |
-| `hover` | boolean | `false` | 可点击，派发 click |
-| `border` | boolean | `true` | 底部分隔线 |
+| `hover` | boolean | `false` | 是否开启点击按压态（`isLink` 为 true 时默认也有按压态；`click` 始终派发） |
+| `border` | boolean | `true` | 底部分隔线（位于 `vp-cell-group` 内时随组 `border` 联动） |
 | `hoverStayTime` | number | `100` | 点击态保留毫秒 |
 | `customClass` | string | `''` | 根节点样式类 |
 | `customLeftClass` / `customRightClass` / `customTitleClass` / `customValueClass` / `customLabelClass` | string | `''` | 局部样式类 |
 
-事件：`click(UniPointerEvent)`，仅 `hover` 为 true 时派发。
+事件：`click(UniPointerEvent)`。
 插槽：`title`、`label`、`value`（各自带同名作用域 prop）。
 
 ### vp-cell-group 属性
@@ -469,7 +469,7 @@
 事件：`node-click`、`check`、`expand`、`change`，回调对象含 `key/label/node/level/path/pathLabels/pathKeys/parentKey/parentKeys/parentLabel/parentPath/parentNode`。
 方法：`setLoading`、`isLoading`、`expandAll`、`collapseAll`、`getCheckedKeys`、`getCheckedNodes`、`getIndeterminateKeys`、`getIndeterminateNodes`、`getSelectedKey`、`getSelectedNode`。
 
-> `vp-tree` 仅在 App-Android 实测通过，iOS / HarmonyOS / 小程序未验证；搜索框依赖 `uni-form` 模块。
+> `vp-tree` 支持 App / Web / 微信小程序；搜索框在 App 端依赖 `uni-form` 模块。
 
 ## vp-form / vp-form-item
 
@@ -554,7 +554,7 @@ toast.hide()                                           // 手动关闭（150ms �
 | `maskClosable` | boolean | `false` | 点击遮罩关闭（按取消处理） |
 | `customClass` | string | `''` | 根节点样式类 |
 
-事件：`confirm`、`cancel`，两者都会先把 `v-model` 回写为 `false`，事件里不必再手动关闭。入场渐显 + 缩放 150ms，退场反向 150ms 后卸载；连续弹窗需在关闭后延时约 200ms 再开下一个。
+事件：`confirm`、`cancel`，两者都会先把 `v-model` 回写为 `false`，事件里不必再手动关闭。节点常驻，隐藏态以 `display: none` 脱离文档流，入场/退场 180ms 过渡，支持连续切换不丢失动画。
 插槽：`default`（作用域 `title/content`）、`header`（`title`）、`footer`（`title`，替代默认按钮；需要异步按钮时用 `vp-button` 的 `loading` 自行控制，完成后置 `v-model` 为 `false`）。
 
 ```html

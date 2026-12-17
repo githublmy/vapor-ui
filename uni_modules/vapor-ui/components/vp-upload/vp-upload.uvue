@@ -16,10 +16,11 @@
 
 					<view class="vp-upload__mask" v-if="item.status == 'uploading' || item.status == 'fail'">
 						<text class="vp-upload__mask-text" v-if="item.status == 'uploading'">{{ item.progress }}%</text>
-						<view class="vp-upload__retry" v-else @click="onRetry(item)">
+						<view class="vp-upload__retry" v-else-if="!props.disabled && props.action != ''" @click="onRetry(item)">
 							<vp-icon name="reload" :size="20" color="#ffffff"></vp-icon>
 							<text class="vp-upload__retry-text">重新上传</text>
 						</view>
+						<text class="vp-upload__mask-text" v-else>上传失败</text>
 					</view>
 					<view class="vp-upload__progress" v-if="item.status == 'uploading'">
 						<view class="vp-upload__progress-fill" :style="progressStyle(item.progress)"></view>
@@ -31,10 +32,12 @@
 				</view>
 			</view>
 
-			<view class="vp-upload__add" :class="props.placeholderClass" :style="cellStyle" hover-class="vp-upload__add--hover"
-				:hover-stay-time="100" v-if="canAdd" @click="onChoose">
-				<vp-icon name="plus" :size="24" type="info"></vp-icon>
-				<text class="vp-upload__add-text">{{ addText }}</text>
+			<view class="vp-upload__cell" :style="cellStyle" v-if="canAdd">
+				<view class="vp-upload__add" :class="props.placeholderClass" hover-class="vp-upload__add--hover"
+					:hover-stay-time="100" @click="onChoose">
+					<vp-icon name="plus" :size="24" type="info"></vp-icon>
+					<text class="vp-upload__add-text">{{ addText }}</text>
+				</view>
 			</view>
 		</view>
 
@@ -94,6 +97,7 @@
 	import {
 		createUploadFile,
 		deriveUploadKey,
+		fileExtOf,
 		fileNameFromPath,
 		formatFileSize,
 		matchExt,
@@ -365,16 +369,16 @@
 			if (sameFiles(files.value, incoming)) {
 				return
 			}
-			// 外部确实换了列表：先把旧任务全部中断，再整体替换，
-			// 避免旧回调把新列表里的同 key 项改错状态
-			abortAll()
+			// 外部确实换了列表：先替换列表再静默中断旧任务，
+			// 避免 abortAll() 触发 syncModel() 反向把旧列表写回父级 v-model
 			files.value = incoming
+			abortInternal('', true)
 		}
 	)
 
 	onUnmounted(() => {
 		unmounted = true
-		abortAll()
+		abortInternal('', true)
 	})
 
 	const rootClass = computed<string>(() => {
@@ -514,6 +518,17 @@
 		return item.thumb != '' ? item.thumb : item.path
 	}
 
+	/** 图片大图预览地址：优先取已上传原图 url，其次本地原图 path，最后才回退缩略图 */
+	function previewSrcOf(item : VpUploadFile) : string {
+		if (item.url != '') {
+			return item.url
+		}
+		if (item.path != '') {
+			return item.path
+		}
+		return item.thumb
+	}
+
 	function iconOf(item : VpUploadFile) : string {
 		if (item.fileType == 'video') {
 			return 'video'
@@ -561,12 +576,12 @@
 		}
 		const exts = parseExtnames(props.fileExtname)
 
-		// mix 仅 App 支持 chooseMedia；其余端回退到 chooseFile，handled 保证只走一条分支
+		// mix 在 App 与微信小程序均支持 chooseMedia；其余端回退到 chooseFile，handled 保证只走一条分支
 		let handled = false
-		// #ifdef APP
+		// #ifdef APP || MP-WEIXIN
 		if (props.fileType == 'mix') {
 			handled = true
-			// chooseMedia 由独立原生模块 uni-chooseMedia 提供，标准基座没内置时调用会同步抛
+			// chooseMedia 在 App 端由独立原生模块 uni-chooseMedia 提供，标准基座没内置时调用会同步抛
 			// 「模块不存在，请重新打自定义基座」。这里兜住并降级为分流选择，
 			// 保证不开自定义基座也能同时选图片和视频。
 			let opened = false
@@ -596,7 +611,7 @@
 		chooseFile(remaining, exts)
 	}
 
-	// #ifdef APP
+	// #ifdef APP || MP-WEIXIN
 	/**
 	 * 调起系统「图片 / 视频」混选面板。
 	 * chooseMedia 属于独立原生模块 uni-chooseMedia，标准基座未内置时会在调用处同步抛错，
@@ -610,17 +625,26 @@
 			camera: props.camera,
 			maxDuration: props.maxDuration,
 			success: (res) => {
+				if (unmounted || props.disabled) {
+					return
+				}
 				const picked : VpUploadFile[] = []
 				const list : ChooseMediaTempFile[] = res.tempFiles as ChooseMediaTempFile[]
 				for (let i = 0; i < list.length; i++) {
 					const raw = list[i]
 					const type = raw.fileType == 'video' ? 'video' : 'image'
-					const size = Number(raw.byteSize != null ? raw.byteSize : raw.size) * (raw.byteSize != null ? 1 : 1024)
+					let size = Number(raw.byteSize != null ? raw.byteSize : raw.size)
+					// App 端无 byteSize 时 size 单位为 KB；微信小程序端 size 单位直接为字节
+					// #ifdef APP
+					if (raw.byteSize == null) {
+						size = size * 1024
+					}
+					// #endif
 					picked.push(createUploadFile(
 						createId('vpu-', 10),
 						fileNameFromPath(raw.tempFilePath),
 						raw.tempFilePath,
-						size,
+						isFinite(size) && size > 0 ? Math.round(size) : 0,
 						type,
 						type == 'video' ? (raw.thumbTempFilePath != null ? raw.thumbTempFilePath : '') : raw.tempFilePath
 					))
@@ -628,13 +652,19 @@
 				acceptPicked(picked)
 			},
 			fail: (err) => {
+				if (unmounted) {
+					return
+				}
+				const errMsg = err != null && err.errMsg != null ? String(err.errMsg) : ''
 				// 部分基座不是同步抛错，而是走 fail 回调报「模块不存在」，同样降级
-				if (err.errMsg.indexOf('模块不存在') >= 0) {
-					chooseMixBySheet(remaining)
+				if (errMsg.indexOf('模块不存在') >= 0) {
+					if (!props.disabled) {
+						chooseMixBySheet(remaining)
+					}
 					return
 				}
 				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+					emit('reject', [errMsg != '' ? errMsg : '选择失败'])
 				}
 			}
 		})
@@ -648,13 +678,16 @@
 		uni.showActionSheet({
 			itemList: ['选择图片', '选择视频'],
 			success: (res) => {
+				if (unmounted || props.disabled) {
+					return
+				}
 				if (res.tapIndex == 0) {
 					chooseImage(remaining)
 				} else {
 					chooseVideo()
 				}
 			},
-			fail: (err) => {
+			fail: (_err) => {
 				// 用户取消，不产生事件
 			}
 		})
@@ -663,6 +696,9 @@
 
 	/** 把 chooseImage 返回的 tempFiles / tempFilePaths 转成文件项并入列 */
 	function applyChooseImageResult(res : any) {
+		if (unmounted || props.disabled) {
+			return
+		}
 		const picked : VpUploadFile[] = []
 		const rawFiles = res.tempFiles != null ? res.tempFiles : []
 		if (rawFiles.length > 0) {
@@ -677,7 +713,7 @@
 					raw.path
 				))
 			}
-		} else {
+		} else if (res.tempFilePaths != null) {
 			for (let i = 0; i < res.tempFilePaths.length; i++) {
 				const path = res.tempFilePaths[i]
 				picked.push(createUploadFile(createId('vpu-', 10), '', path, 0, 'image', path))
@@ -714,6 +750,9 @@
 				extension: toDotExtnames(exts),
 				success: (res) => { applyChooseImageResult(res) },
 				fail: (err) => {
+					if (unmounted) {
+						return
+					}
 					if (!isChooseCancel(err)) {
 						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 					}
@@ -730,6 +769,9 @@
 			albumMode: props.albumMode,
 			success: (res) => { applyChooseImageResult(res) },
 			fail: (err) => {
+				if (unmounted) {
+					return
+				}
 				if (!isChooseCancel(err)) {
 					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
@@ -744,6 +786,9 @@
 			maxDuration: props.maxDuration,
 			albumMode: props.albumMode,
 			success: (res) => {
+				if (unmounted || props.disabled) {
+					return
+				}
 				const picked : VpUploadFile[] = []
 				const rawSize = Number(res.size)
 				let bytes = isFinite(rawSize) && rawSize > 0 ? Math.round(rawSize) : 0
@@ -762,6 +807,9 @@
 				acceptPicked(picked)
 			},
 			fail: (err) => {
+				if (unmounted) {
+					return
+				}
 				if (!isChooseCancel(err)) {
 					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
@@ -769,23 +817,52 @@
 		})
 	}
 
-	/** 把 chooseFile 返回的 tempFiles 转成文件项并入列 */
-	function applyChooseFileResult(tempFiles : ChooseFileTempFile[]) {
+	/** 把 chooseFile 返回的 tempFiles / tempFilePaths（鸿蒙兜底）转成文件项并入列 */
+	function applyChooseFileResult(res : any) {
+		if (unmounted || props.disabled) {
+			return
+		}
 		const picked : VpUploadFile[] = []
-		const rawFiles = tempFiles != null ? tempFiles : []
-		for (let i = 0; i < rawFiles.length; i++) {
-			const raw = rawFiles[i]
-			const fileName = raw.name != null ? String(raw.name) : ''
-			const fallback = raw.type != null && raw.type != '' ? raw.type : 'file'
-			const type = mediaTypeOf(fileName != '' ? fileName : raw.path, fallback)
-			picked.push(createUploadFile(
-				createId('vpu-', 10),
-				fileName,
-				raw.path,
-				Number(raw.size),
-				type,
-				type == 'image' ? raw.path : ''
-			))
+		const rawFiles : ChooseFileTempFile[] = res != null && res.tempFiles != null ? res.tempFiles : []
+		const rawPaths : string[] = res != null && res.tempFilePaths != null ? res.tempFilePaths : []
+		if (rawFiles.length > 0) {
+			for (let i = 0; i < rawFiles.length; i++) {
+				const raw = rawFiles[i]
+				const path = raw != null && raw.path != null && raw.path != ''
+					? String(raw.path)
+					: (i < rawPaths.length && rawPaths[i] != null ? String(rawPaths[i]) : '')
+				if (path == '') {
+					continue
+				}
+				const fileName = raw != null && raw.name != null ? String(raw.name) : ''
+				const fallback = raw != null && raw.type != null && raw.type != '' ? raw.type : 'file'
+				const type = mediaTypeOf(fileName != '' ? fileName : path, fallback)
+				const size = raw != null && raw.size != null ? Number(raw.size) : 0
+				picked.push(createUploadFile(
+					createId('vpu-', 10),
+					fileName,
+					path,
+					isFinite(size) && size > 0 ? size : 0,
+					type,
+					type == 'image' ? path : ''
+				))
+			}
+		} else if (rawPaths.length > 0) {
+			for (let i = 0; i < rawPaths.length; i++) {
+				const path = String(rawPaths[i])
+				if (path == '') {
+					continue
+				}
+				const type = mediaTypeOf(path, 'file')
+				picked.push(createUploadFile(
+					createId('vpu-', 10),
+					'',
+					path,
+					0,
+					type,
+					type == 'image' ? path : ''
+				))
+			}
 		}
 		acceptPicked(picked)
 	}
@@ -796,8 +873,11 @@
 				type: 'all',
 				count: remaining,
 				extension: toDotExtnames(exts),
-				success: (res) => { applyChooseFileResult(res.tempFiles) },
+				success: (res) => { applyChooseFileResult(res) },
 				fail: (err) => {
+					if (unmounted) {
+						return
+					}
 					if (!isChooseCancel(err)) {
 						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 					}
@@ -810,8 +890,11 @@
 		uni.chooseFile({
 			type: 'all',
 			count: remaining,
-			success: (res) => { applyChooseFileResult(res.tempFiles) },
+			success: (res) => { applyChooseFileResult(res) },
 			fail: (err) => {
+				if (unmounted) {
+					return
+				}
 				if (!isChooseCancel(err)) {
 					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
 				}
@@ -821,6 +904,9 @@
 
 	/** 后缀过滤 + 去重 + 数量截断，三道都在组件层完成，不依赖各端 API 的过滤行为 */
 	function acceptPicked(picked : VpUploadFile[]) {
+		if (unmounted || props.disabled) {
+			return
+		}
 		const exts = parseExtnames(props.fileExtname)
 		const rejected : string[] = []
 		const added : VpUploadFile[] = []
@@ -934,6 +1020,9 @@
 	}
 
 	function uploadOne(item : VpUploadFile) {
+		if (unmounted) {
+			return
+		}
 		const current = files.value[indexOfKey(item.key)]
 		if (current == null || current.status == 'success') {
 			return
@@ -957,10 +1046,11 @@
 		// 安卓从系统文件选择器拿到的多是 content://（小米文件管理器、DocumentsProvider 等）。
 		// 直接把它当 filePath 交给 uni.uploadFile，原生侧打不开这个 URI，
 		// 表现是：进度永远 0%、success / fail 都不回调、服务端连 TCP 连接都收不到。
-		// 所以先落到应用缓存目录，再用真实文件路径上传。
+		// 所以先落到应用缓存目录，再用真实文件路径上传；缓存文件名仅保留安全扩展名，避免 URI 中的冒号/斜杠导致写盘失败。
 		// #ifdef APP-ANDROID
 		if (current.path.indexOf('content://') == 0) {
-			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + record.seq + '-' + fileNameFromPath(current.path)
+			const safeExt = fileExtOf(current.name != '' ? current.name : current.path).replace(/[^a-z0-9]/g, '')
+			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + record.seq + (safeExt != '' ? '.' + safeExt : '')
 			record.tempCachePath = dest
 			const onCopied = function () {
 				if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
@@ -1026,51 +1116,65 @@
 
 	/** 真正发起 HTTP 上传，filePath 必须是本地可读路径 */
 	function startHttpUpload(current : VpUploadFile, filePath : string, record : TaskRecord) {
-		const task = uni.uploadFile({
-			url: props.action,
-			filePath: filePath,
-			name: props.name,
-			header: props.header as UTSJSONObject,
-			formData: props.formData as UTSJSONObject,
-			timeout: props.timeout,
-			success: (res) => {
-				if (record.aborted || unmounted) {
-					return
-				}
-				const status = res.statusCode
-				if (status != 0 && (status < 200 || status >= 300)) {
-					const next = patchFile(current.key, 'fail', 0, '', res.data != null ? String(res.data) : '', 'HTTP ' + status)
+		let task : UploadTask | null = null
+		try {
+			task = uni.uploadFile({
+				url: props.action,
+				filePath: filePath,
+				name: props.name,
+				header: props.header as UTSJSONObject,
+				formData: props.formData as UTSJSONObject,
+				timeout: props.timeout,
+				success: (res) => {
+					if (record.aborted || unmounted) {
+						return
+					}
+					const status = res.statusCode
+					if (status != 0 && (status < 200 || status >= 300)) {
+						const next = patchFile(current.key, 'fail', 0, '', res.data != null ? String(res.data) : '', 'HTTP ' + status)
+						if (next != null) {
+							emit('fail', next, 'HTTP ' + status)
+							syncModel()
+						}
+						return
+					}
+					const data = res.data != null ? String(res.data) : ''
+					const url = parseUploadUrl(data, props.urlKey)
+					const next = patchFile(current.key, 'success', 100, url, data, '')
 					if (next != null) {
-						emit('fail', next, 'HTTP ' + status)
+						emit('success', next, data)
 						syncModel()
 					}
-					return
+				},
+				fail: (err) => {
+					if (record.aborted || unmounted) {
+						return
+					}
+					const message = err != null && err.errMsg != null ? String(err.errMsg) : '上传失败'
+					const next = patchFile(current.key, 'fail', 0, '', '', message)
+					if (next != null) {
+						emit('fail', next, message)
+						syncModel()
+					}
+				},
+				complete: () => {
+					// 按 record.seq 精准清理自身记录；若任务是主动中断则不记作正常结束，避免误派 finish
+					record.task = null
+					settleTaskPending(record, !record.aborted)
 				}
-				const data = res.data != null ? String(res.data) : ''
-				const url = parseUploadUrl(data, props.urlKey)
-				const next = patchFile(current.key, 'success', 100, url, data, '')
+			})
+		} catch (e) {
+			const msg = e != null && (e as any).message != null ? String((e as any).message) : '上传初始化失败'
+			if (!record.aborted && !unmounted) {
+				const next = patchFile(current.key, 'fail', 0, '', '', msg)
 				if (next != null) {
-					emit('success', next, data)
+					emit('fail', next, msg)
 					syncModel()
 				}
-			},
-			fail: (err) => {
-				if (record.aborted || unmounted) {
-					return
-				}
-				const message = err != null && err.errMsg != null ? String(err.errMsg) : '上传失败'
-				const next = patchFile(current.key, 'fail', 0, '', '', message)
-				if (next != null) {
-					emit('fail', next, message)
-					syncModel()
-				}
-			},
-			complete: () => {
-				// 按 record.seq 精准清理自身记录；若任务是主动中断则不记作正常结束，避免误派 finish
-				record.task = null
-				settleTaskPending(record, !record.aborted)
 			}
-		})
+			settleTaskPending(record, !record.aborted)
+			return
+		}
 		record.task = task
 		if (task != null) {
 			task.onProgressUpdate((res : OnProgressUpdateResult) => {
@@ -1096,13 +1200,14 @@
 		}
 	}
 
-	function abort(key : string = '') {
+	function abortInternal(key : string = '', silent : boolean = false) {
 		const targets : TaskRecord[] = []
 		for (let i = 0; i < tasks.length; i++) {
 			if (!tasks[i].aborted && (key == '' || tasks[i].key == key)) {
 				targets.push(tasks[i])
 			}
 		}
+		let patched = false
 		for (let i = 0; i < targets.length; i++) {
 			const target = targets[i]
 			target.aborted = true
@@ -1113,15 +1218,24 @@
 					rawTask.abort()
 				} catch (_e) {}
 			}
-			const next = patchFile(target.key, 'ready', 0, '', '', '')
-			if (next != null) {
-				syncModel()
+			if (!silent && !unmounted) {
+				const next = patchFile(target.key, 'ready', 0, '', '', '')
+				if (next != null) {
+					patched = true
+				}
 			}
+		}
+		if (patched && !silent && !unmounted) {
+			syncModel()
 		}
 	}
 
+	function abort(key : string = '') {
+		abortInternal(key, false)
+	}
+
 	function abortAll() {
-		abort()
+		abortInternal('', false)
 	}
 
 	function onRetry(item : VpUploadFile) {
@@ -1140,11 +1254,10 @@
 			return
 		}
 		const removed = files.value[index]
-		// 先移出列表再中断：abort 流程里的 patchFile 会因找不到 key 自动跳过，
-		// 不会把「即将删除的项」以 ready 状态多发一次 v-model
+		// 先移出列表再静默中断，避免多发 ready 中间态
 		files.value.splice(index, 1)
 		if (isUploading(removed.key)) {
-			abort(removed.key)
+			abortInternal(removed.key, true)
 		}
 		emit('delete', removed)
 		syncModel()
@@ -1154,8 +1267,8 @@
 		if (props.disabled) {
 			return
 		}
-		abortAll()
 		files.value = []
+		abortInternal('', true)
 		syncModel()
 	}
 
@@ -1164,11 +1277,11 @@
 			const urls : string[] = []
 			for (let i = 0; i < files.value.length; i++) {
 				if (isImage(files.value[i])) {
-					urls.push(thumbOf(files.value[i]))
+					urls.push(previewSrcOf(files.value[i]))
 				}
 			}
 			uni.previewImage({
-				current: thumbOf(item),
+				current: previewSrcOf(item),
 				urls: urls
 			})
 			return

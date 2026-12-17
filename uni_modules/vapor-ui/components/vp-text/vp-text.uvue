@@ -1,7 +1,7 @@
 <template>
 	<!-- #ifdef MP -->
 	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，且不支持 max-lines，改用 view 承载并配合 -webkit-line-clamp -->
-	<view class="vp-text" :class="rootClass" :style="rootStyle">
+	<view class="vp-text" :class="rootClass" :style="rootStyle" @click="onClick">
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" :user-select="props.userSelect" v-if="props.prefix != ''">{{ props.prefix }}</text>
 		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :size="props.size"></slot>
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" :user-select="props.userSelect" v-else>{{ props.text }}</text>
@@ -9,8 +9,8 @@
 	</view>
 	<!-- #endif -->
 	<!-- #ifndef MP -->
-	<text v-if="!hasDefaultSlot && props.prefix == '' && props.suffix == ''" class="vp-text" :class="rootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect">{{ props.text }}</text>
-	<text v-else class="vp-text" :class="rootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect">
+	<text v-if="!hasDefaultSlot && props.prefix == '' && props.suffix == ''" class="vp-text" :class="singleRootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect" @click="onClick">{{ props.text }}</text>
+	<text v-else class="vp-text" :class="rootClass" :style="rootStyle" :max-lines="normalizedLines" :user-select="props.userSelect" @click="onClick">
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="props.prefix != ''">{{ props.prefix }}</text>
 		<text class="vp-text__inner" :class="innerClass" :style="colorStyle" v-if="hasDefaultSlot">
 			<slot :text="props.text" :type="props.type" :size="props.size"></slot>
@@ -38,7 +38,7 @@
 
 	import { joinClasses } from '../../utils/style'
 
-	type TextType = 'default' | 'primary' | 'success' | 'warning' | 'error'
+	type TextType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'
 	type TextSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
 	type TextDecoration = 'none' | 'underline' | 'line-through'
 
@@ -94,11 +94,15 @@
 		 */
 		suffix? : string
 		/**
-		 * @description 文本根节点样式类；同时挂到内部文字节点（蒸汽模式样式不继承），
-		 * 建议只放颜色 / 字号等文字样式，margin、背景等布局样式会在多段子节点上重复生效
+		 * @description 文本根节点样式类（仅挂根节点，避免多段子节点重复叠加 margin / padding / border）
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 内部文字样式类（多段前后缀/插槽场景下作用于内部文字节点）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -112,12 +116,18 @@
 		userSelect: false,
 		prefix: '',
 		suffix: '',
-		customClass: ''
+		customClass: '',
+		customTextClass: ''
 	})
+
+	const emit = defineEmits<{
+		/** 点击文本时触发 */
+		click: [event: UniPointerEvent]
+	}>()
 
 	defineOptions({
 		name: 'VpText',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	defineSlots<{
@@ -156,7 +166,7 @@
 
 	// 内部 text 需要独立携带排版类（蒸汽模式样式不继承）
 	// 前缀 / 正文 / 后缀三处结构一致，与根节点共用同一套修饰类，仅块名不同
-	const buildClasses = (block : string, withClamp : boolean) : string => {
+	const buildClasses = (block : string, withClamp : boolean, extraClass : any) : string => {
 		const classes : string[] = [
 			`${block}--${props.type}`,
 			`${block}--${props.size}`
@@ -170,13 +180,25 @@
 		if (withClamp && normalizedLines.value > 0) {
 			classes.push('vp-text--clamp')
 		}
-		// 蒸汽模式样式不继承：customClass 需合并进内部文字节点，自定义配色才会作用于实际文字
-		return joinClasses(classes, props.customClass)
+		if (withClamp && props.userSelect) {
+			classes.push('vp-text--selectable')
+		}
+		return joinClasses(classes, extraClass)
 	}
 
-	const innerClass = computed<string>(() => buildClasses('vp-text__inner', false))
+	const innerClass = computed<string>(() => buildClasses('vp-text__inner', false, props.customTextClass))
 
-	const rootClass = computed<string>(() => buildClasses('vp-text', true))
+	const rootClass = computed<string>(() => buildClasses('vp-text', true, props.customClass))
+
+	// 单节点分支无内部子 text，同时合入 customClass 与 customTextClass
+	const singleRootClass = computed<string>(() => {
+		const base = buildClasses('vp-text', true, props.customClass)
+		return joinClasses([base], props.customTextClass)
+	})
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
 
 	// 自定义颜色优先级高于 type 配色，使用内联 style 保证生效
 	const colorStyle = computed<string>(() => {

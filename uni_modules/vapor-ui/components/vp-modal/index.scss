@@ -52,11 +52,11 @@
 	transition-timing-function: ease-out;
 }
 
-/* 面板固定 300px：App 端 max-width 只支持 px，避免小屏再算百分比；显式 relative + z-index 保证压在遮罩之上 */
+/* 面板默认 300px，支持 --vp-modal-width 覆盖；最大高度由逻辑层按窗口高度 82% 动态写入 px（App 端 max-height 不支持 %） */
 .vp-modal__panel {
 	position: relative;
 	z-index: 1;
-	width: 300px;
+	width: var(--vp-modal-width, 300px);
 	display: flex;
 	flex-direction: column;
 	background-color: var(--vp-modal-bg, #{$vp-bg});
@@ -71,6 +71,7 @@
 }
 
 .vp-modal__header {
+	flex-shrink: 0;
 	display: flex;
 	flex-direction: column;
 	padding-left: 24px;
@@ -88,11 +89,14 @@
 }
 
 .vp-modal__body {
+	flex: 1;
+	min-height: 0px;
 	display: flex;
 	flex-direction: column;
 	padding-left: 24px;
 	padding-right: 24px;
 	padding-bottom: 24px;
+	overflow: hidden;
 }
 
 /* 无标题时内容区自己留出顶部间距 */

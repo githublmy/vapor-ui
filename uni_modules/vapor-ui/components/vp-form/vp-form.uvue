@@ -37,7 +37,6 @@
 		formObjectKeys,
 		formPathKey,
 		getFormPath,
-		normalizeFormPath,
 		resolveFormRuleGroup,
 		setFormPath,
 		updateFormPath,
@@ -179,15 +178,12 @@
 	/** 从指定规则表里按字段路径找出规则组（lookupFormRuleGroup 的底层实现） */
 	function lookupRuleGroupFrom(rulesMap : any, prop : FormPath) : FormRuleGroup {
 		const key = formPathKey(prop)
-		let source : any = null
-		if (rulesMap[key] !== undefined) {
-			source = rulesMap[key]
+		if (rulesMap == null || typeof rulesMap != 'object' || key == '') {
+			return { rules: [] }
 		}
-		if (source == null) {
-			const normalizedProp = normalizeFormPath(prop).join('.')
-			if (rulesMap[normalizedProp] !== undefined) {
-				source = rulesMap[normalizedProp]
-			}
+		let source : any = null
+		if (Object.prototype.hasOwnProperty.call(rulesMap, key) && rulesMap[key] !== undefined) {
+			source = rulesMap[key]
 		}
 		if (source == null) {
 			for (const ruleKey of formObjectKeys(rulesMap)) {
@@ -208,7 +204,31 @@
 		return lookupRuleGroupFrom(effectiveRules.value, prop)
 	}
 
-	/** 深度比较两份值是否等价：函数按引用比较，避免 JSON 序列化丢函数导致误判相等 */
+	/** 深拷贝规则值快照（保留函数引用，拷贝 RegExp / Date / 数组 / 普通对象），供 deep watch 比对原地变更 */
+	function cloneRuleValue(value : any) : any {
+		if (value == null || typeof value != 'object') {
+			return value
+		}
+		if (value instanceof RegExp) {
+			return new RegExp(value.source, value.flags)
+		}
+		if (value instanceof Date) {
+			return new Date(value.getTime())
+		}
+		if (Array.isArray(value)) {
+			return value.map((item) => cloneRuleValue(item))
+		}
+		const copy : Record<string, any> = {}
+		for (const key of formObjectKeys(value)) {
+			if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
+				continue
+			}
+			copy[key] = cloneRuleValue(value[key])
+		}
+		return copy
+	}
+
+	/** 深度比较两份值是否等价：函数按引用比较，RegExp/Date 按内容比较，避免 JSON 序列化丢函数导致误判相等 */
 	function rulesValueEqual(left : any, right : any) : boolean {
 		if (left === right) {
 			return true
@@ -218,6 +238,12 @@
 		}
 		if (typeof left == 'function' || typeof right == 'function') {
 			return left === right
+		}
+		if (left instanceof RegExp || right instanceof RegExp) {
+			return left instanceof RegExp && right instanceof RegExp && left.source == right.source && left.flags == right.flags
+		}
+		if (left instanceof Date || right instanceof Date) {
+			return left instanceof Date && right instanceof Date && left.getTime() == right.getTime()
 		}
 		if (typeof left != 'object' || typeof right != 'object') {
 			return left === right
@@ -816,12 +842,14 @@
 		notifyModelChange()
 	}, { flush: 'sync' })
 
-	// 规则变化后清空对应字段的错误：仅清真正变化或已移除规则的字段，
-	// 避免 computed/动态规则每次产生新对象时误清整表单的校验提示
-	watch(() => props.rules, (newRules, oldRules) => {
+	// 规则变化后清空对应字段的错误：基于快照深比较，既能识别 reactive rules 原地修改，
+	// 又避免 computed/动态规则每次产生新对象时误清未变化字段的校验提示
+	let lastRulesSnapshot : any = cloneRuleValue(props.rules)
+	watch(() => props.rules, (newRules) => {
 		validationSequence += 1
-		const prevEffective = mergeRuleMaps(oldRules, localRules.value)
+		const prevEffective = mergeRuleMaps(lastRulesSnapshot, localRules.value)
 		const nextEffective = mergeRuleMaps(newRules, localRules.value)
+		lastRulesSnapshot = cloneRuleValue(newRules)
 		for (const field of fields.value) {
 			const prevGroup = lookupRuleGroupFrom(prevEffective, field.prop)
 			const nextGroup = lookupRuleGroupFrom(nextEffective, field.prop)

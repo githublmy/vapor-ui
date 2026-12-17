@@ -30,6 +30,12 @@ const require = createRequire(import.meta.url)
 const esbuild = require(esbuildEntry)
 
 const outDir = mkdtempSync(join(tmpdir(), 'vapor-form-group-test-'))
+const cleanupOutDir = () => {
+	try {
+		rmSync(outDir, { recursive: true, force: true })
+	} catch {}
+}
+process.on('exit', cleanupOutDir)
 const outFile = join(outDir, 'form-field.cjs')
 
 /**
@@ -304,10 +310,10 @@ await test('toggle：回调收到被点击的值', () => {
 
 console.log('\n' + passed + ' / ' + (passed + failed) + ' passed\n')
 
+cleanupOutDir()
+
 if (failed > 0) {
 	console.log('失败用例：')
 	for (const f of failures) console.log('  - ' + f)
 	process.exit(1)
 }
-
-rmSync(outDir, { recursive: true, force: true })

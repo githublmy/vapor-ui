@@ -14,9 +14,9 @@ export function createInterceptorManager<T>() : InterceptorManager<T> {
 	let handlers : Array<Interceptor<T>> = []
 	let nextId = 1
 
-	function use(fulfilled : (value : T) => any, rejected : ((error : any) => any) | null = null) : number {
+	function use(fulfilled : ((value : T) => any) | null | undefined, rejected : ((error : any) => any) | null = null) : number {
 		const id = nextId++
-		handlers.push({ id : id, fulfilled : fulfilled, rejected : rejected })
+		handlers.push({ id : id, fulfilled : fulfilled != null ? fulfilled : null, rejected : rejected })
 		return id
 	}
 

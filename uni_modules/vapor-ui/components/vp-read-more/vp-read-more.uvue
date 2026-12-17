@@ -7,7 +7,7 @@
 			</view>
 			<!--
 				测量副本：与正文同宽、不限行数，装在 0 高度且 overflow:hidden 的盒子里。
-				同时放置一个单行参考节点，实测实际行高（支持 customClass 修改行高）。
+				同时放置一个单行参考节点，实测实际行高（支持 customTextClass 修改行高）。
 			-->
 			<view class="vp-read-more__measure-box">
 				<text ref="measureRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass"
@@ -74,10 +74,10 @@
 		 */
 		lines? : number
 		/**
-		 * @description 是否展开，配合 change 实现受控；不传时组件自行维护展开状态
-		 * @default false
+		 * @description 是否展开，配合 change / v-model:expanded 实现受控；不传（null）时组件自行维护展开状态
+		 * @default null
 		 */
-		expanded? : boolean
+		expanded? : boolean | null
 		/**
 		 * @description 折叠状态下的展开按钮文案
 		 * @default "展开更多"
@@ -130,11 +130,15 @@
 		 */
 		toggleColor? : string
 		/**
-		 * @description 根节点样式类；同时挂到正文节点（蒸汽模式样式不继承），
-		 * 建议只放颜色 / 字号等文字样式
+		 * @description 根节点容器样式类
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 正文文本样式类（蒸汽模式样式不继承，需改字号/行高/颜色时请使用此属性）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 		/**
 		 * @description 展开 / 收起按钮样式类；同时挂到按钮文字节点，建议只放文字样式
 		 * @default ""
@@ -145,7 +149,7 @@
 	const props = withDefaults(defineProps<Props>(), {
 		text: '',
 		lines: 3,
-		expanded: undefined,
+		expanded: null,
 		expandText: '展开更多',
 		collapseText: '收起',
 		size: 'medium',
@@ -157,6 +161,7 @@
 		toggleAlign: 'right',
 		toggleColor: '',
 		customClass: '',
+		customTextClass: '',
 		customToggleClass: ''
 	})
 
@@ -169,7 +174,7 @@
 
 	defineOptions({
 		name: 'VpReadMore',
-		externalClasses: ['custom-class', 'custom-toggle-class']
+		externalClasses: ['custom-class', 'custom-text-class', 'custom-toggle-class']
 	})
 
 	const measureRef = ref<UniTextElement | null>(null)
@@ -191,16 +196,19 @@
 	let measureToken : number = 0
 
 	const rootClass = computed<string>(() => {
-		return joinClasses(['vp-read-more'], props.customClass)
+		return joinClasses([], props.customClass)
 	})
 
-	/** 折叠行数：至少 1 行，小数向下取整 */
+	/** 折叠行数：至少 1 行，非有限值回退默认 3，小数向下取整 */
 	const maxLines = computed<number>(() => {
+		if (typeof props.lines != 'number' || !Number.isFinite(props.lines)) {
+			return 3
+		}
 		const lines = Math.floor(props.lines)
 		return lines > 0 ? lines : 1
 	})
 
-	/** 有效单行行高：优先用单行参考节点实测值（支持 customClass 改行高），否则回退档位表 */
+	/** 有效单行行高：优先用单行参考节点实测值（支持 customTextClass 改行高），否则回退档位表 */
 	const effectiveLineHeight = computed<number>(() => {
 		return measuredLineHeight.value > 0 ? measuredLineHeight.value : lineHeightOf(props.size)
 	})
@@ -211,7 +219,7 @@
 	})
 
 	const isCollapsed = computed<boolean>(() => {
-		const expanded = props.expanded !== undefined ? props.expanded : innerExpanded.value
+		const expanded = props.expanded != null ? props.expanded : innerExpanded.value
 		return !expanded
 	})
 
@@ -262,13 +270,13 @@
 		return props.toggleColor != '' ? `color:${props.toggleColor};` : ''
 	})
 
-	/** 正文样式类：配色 + 字号各自挂在 text 上（蒸汽模式样式不继承） */
+	/** 正文样式类：配色 + 字号各自挂在 text 上（蒸汽模式样式不继承）；仅合并 customTextClass，避免容器 padding 干扰行高测量 */
 	const textClass = computed<string>(() => {
 		return joinClasses([
 			`vp-read-more__text--${props.type}`,
 			`vp-read-more__text--${props.size}`,
 			`vp-read-more__text--${props.align}`
-		], props.customClass)
+		], props.customTextClass)
 	})
 
 	const displayTextClass = computed<string>(() => {
@@ -280,7 +288,6 @@
 
 	const toggleClass = computed<string>(() => {
 		return joinClasses([
-			'vp-read-more__toggle',
 			`vp-read-more__toggle--${props.toggleAlign}`,
 			// 按档位补偿正文半行留白，保证各字号下的视觉间距一致（样式见 index.scss）
 			`vp-read-more__toggle--${props.size}`
@@ -289,7 +296,7 @@
 
 	/** 按钮文字节点独立挂类，customToggleClass 设的颜色才会作用到文字上 */
 	const toggleTextClass = computed<string>(() => {
-		return joinClasses(['vp-read-more__toggle-text'], props.customToggleClass)
+		return joinClasses([], props.customToggleClass)
 	})
 
 	/** 与 index.scss 的 $vp-read-more-sizes 行高列保持一致 */
@@ -367,7 +374,12 @@
 	}
 
 	function scheduleMeasure(attempt : number, token : number) {
-		if (attempt > 3 || token != measureToken) {
+		if (token != measureToken) {
+			return
+		}
+		if (attempt > 3) {
+			// 隐藏容器（宽度 0）下多次重试仍失败时清零旧高度，避免短文本残留「展开更多」按钮
+			contentHeight.value = 0
 			return
 		}
 		if (measureTimer != 0) {
@@ -387,6 +399,10 @@
 			clearTimeout(measureTimer)
 			measureTimer = 0
 		}
+		if (props.text == '') {
+			contentHeight.value = 0
+			return
+		}
 		const currentToken = measureToken
 		nextTick(() => {
 			measureContent(0, currentToken)
@@ -400,19 +416,18 @@
 
 	function onToggle() {
 		const next = isCollapsed.value
-		// 非受控时更新内部状态；受控时交由父级响应 change / update:expanded 决定是否切换
-		if (props.expanded === undefined) {
+		// 非受控（expanded == null）时更新内部状态；受控时交由父级响应 change / update:expanded 决定是否切换
+		if (props.expanded == null) {
 			innerExpanded.value = next
 		}
 		emit('update:expanded', next)
 		emit('change', next)
 	}
 
-	// 文本、行数、字号或自定义类（可能改字号 / 行高）变化都会影响行数判定，重新测量
+	// 文本、行数、字号或正文自定义类（可能改字号 / 行高）变化都会影响行数判定，重新测量
 	watch(
 		() : string => {
-			// customClass 是 ClassString（数组），先用 joinClasses 收敛成字符串，再拼键值
-			return `${props.text}|${props.lines}|${props.size}|${joinClasses([], props.customClass)}`
+			return `${props.text}|${props.lines}|${props.size}|${joinClasses([], props.customTextClass)}`
 		},
 		() => {
 			refreshMeasure()
@@ -422,12 +437,23 @@
 	// 父级受控值同步
 	watch(
 		() => props.expanded,
-		(value : boolean | undefined) => {
-			if (value !== undefined) {
+		(value : boolean | null | undefined) => {
+			if (value != null) {
 				innerExpanded.value = value
 			}
 		}
 	)
+
+	let resizeTimer : number = 0
+	const onWindowResize = () => {
+		if (resizeTimer != 0) {
+			clearTimeout(resizeTimer)
+		}
+		resizeTimer = setTimeout(() => {
+			resizeTimer = 0
+			refreshMeasure()
+		}, 120)
+	}
 
 	onMounted(() => {
 		refreshMeasure()
@@ -436,6 +462,11 @@
 			settleTimer = 0
 			refreshMeasure()
 		}, 150)
+		try {
+			if (typeof uni.onWindowResize == 'function') {
+				uni.onWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
 	})
 
 	onUnmounted(() => {
@@ -448,6 +479,15 @@
 			clearTimeout(settleTimer)
 			settleTimer = 0
 		}
+		if (resizeTimer != 0) {
+			clearTimeout(resizeTimer)
+			resizeTimer = 0
+		}
+		try {
+			if (typeof uni.offWindowResize == 'function') {
+				uni.offWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
 	})
 </script>
 

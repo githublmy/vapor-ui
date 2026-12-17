@@ -67,6 +67,15 @@ let currentOwnerHostId = 0
 
 let hideTimer : ReturnType<typeof setTimeout> | null = null
 let leaveTimer : ReturnType<typeof setTimeout> | null = null
+/** 无活跃宿主时的短延迟清理定时器：规避路由切换间隙（旧页隐藏到新页显示之间）误杀刚弹出的普通提示 */
+let orphanClearTimer : ReturnType<typeof setTimeout> | null = null
+
+function clearOrphanTimer() : void {
+	if (orphanClearTimer != null) {
+		clearTimeout(orphanClearTimer)
+		orphanClearTimer = null
+	}
+}
 
 function clearTimers() : void {
 	if (hideTimer != null) {
@@ -77,6 +86,7 @@ function clearTimers() : void {
 		clearTimeout(leaveTimer)
 		leaveTimer = null
 	}
+	clearOrphanTimer()
 }
 
 /** 立即清空提示与定时器（页面隐藏/卸载常驻提示清理用） */
@@ -97,6 +107,7 @@ export function registerToastHost() : number {
 
 /** 页面可见时将该页宿主置顶为当前活跃渲染宿主 */
 export function activateToastHost(id : number) : void {
+	clearOrphanTimer()
 	const index = activeHostStack.indexOf(id)
 	if (index >= 0) {
 		activeHostStack.splice(index, 1)
@@ -105,23 +116,43 @@ export function activateToastHost(id : number) : void {
 	activeToastHostId.value = id
 }
 
-/** 页面隐藏或卸载时停用宿主：若当前显示的是该页发起的常驻提示或已无存活宿主，则立刻清理 */
+/** 页面隐藏或卸载时停用宿主：常驻提示归属页离开立即清理；普通提示留出路由切换窗口避免跨页误杀 */
 export function deactivateToastHost(id : number) : void {
 	const index = activeHostStack.indexOf(id)
 	if (index >= 0) {
 		activeHostStack.splice(index, 1)
 	}
 	activeToastHostId.value = activeHostStack.length > 0 ? activeHostStack[activeHostStack.length - 1] : 0
-	if (toastVisible.value && ((currentPersistent && currentOwnerHostId == id) || activeHostStack.length == 0)) {
+	if (!toastVisible.value) {
+		return
+	}
+	if (currentPersistent && currentOwnerHostId == id) {
 		resetToastImmediate()
+		return
+	}
+	if (activeHostStack.length == 0) {
+		clearOrphanTimer()
+		orphanClearTimer = setTimeout(() => {
+			orphanClearTimer = null
+			if (activeHostStack.length == 0 && toastVisible.value) {
+				resetToastImmediate()
+			}
+		}, 160)
 	}
 }
 
 /** 显示提示：重复调用会立即覆盖上一条并重新计时 */
 export function showToast(options : ToastOptions | string) : void {
+	if (options == null) {
+		return
+	}
 	const opts : ToastOptions = typeof options == 'string' ? { message: options } : options
+	const message = opts.message != null ? String(opts.message) : ''
+	if (message == '') {
+		return
+	}
 	clearTimers()
-	toastMessage.value = opts.message
+	toastMessage.value = message
 	toastType.value = opts.type ?? 'none'
 	toastPosition.value = opts.position ?? 'center'
 	toastIcon.value = opts.icon ?? ''

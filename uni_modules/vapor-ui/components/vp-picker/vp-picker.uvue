@@ -27,8 +27,11 @@
 				v-if="resolvedColumns.length > 0"
 				class="vp-picker__view"
 				:style="bodyStyle"
-				:value="innerIndexes"
+				:value="viewIndexes"
 				:indicator-style="indicatorStyle"
+				:mask-style="maskStyle"
+				:mask-top-style="maskTopStyle"
+				:mask-bottom-style="maskBottomStyle"
 				@change="onPickerChange"
 			>
 				<picker-view-column
@@ -66,7 +69,12 @@
 		:mask-closable="props.maskClosable"
 		:z-index="props.zIndex"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
+		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@closed="onPopupClosed"
@@ -99,8 +107,11 @@
 					v-if="pickerReady && resolvedColumns.length > 0"
 					class="vp-picker__view"
 					:style="bodyStyle"
-					:value="innerIndexes"
+					:value="viewIndexes"
 					:indicator-style="indicatorStyle"
+					:mask-style="maskStyle"
+					:mask-top-style="maskTopStyle"
+					:mask-bottom-style="maskBottomStyle"
 					@change="onPickerChange"
 				>
 					<picker-view-column
@@ -325,16 +336,81 @@
 		}
 	}
 
-	/** 从外部 modelValue + columns 同步内部草稿状态 */
+	/** 视图绑定下标（仅在禁用项跨帧回弹时与逻辑下标短暂不同） */
+	const viewIndexes = ref<number[]>([])
+	let reboundSeq : number = 0
+	let reboundTimer : any = 0
+
+	function clearReboundTimer() : void {
+		if (reboundTimer != 0) {
+			clearTimeout(reboundTimer)
+			reboundTimer = 0
+		}
+	}
+
+	/** 检测当前是否为深色主题，用于给原生 picker-view 配置暗色渐隐蒙层避免深色模式下出现刺眼白雾 */
+	const isDarkTheme = ref<boolean>(false)
+
+	function detectDarkTheme() : boolean {
+		// #ifdef WEB
+		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+			return window.matchMedia('(prefers-color-scheme: dark)').matches
+		}
+		// #endif
+		try {
+			const appBase : any = typeof uni.getAppBaseInfo == 'function' ? uni.getAppBaseInfo() : null
+			if (appBase != null && (appBase.theme == 'dark' || appBase.hostTheme == 'dark')) {
+				return true
+			}
+			const sys : any = typeof uni.getSystemInfoSync == 'function' ? uni.getSystemInfoSync() : null
+			if (sys != null && (sys.osTheme == 'dark' || sys.theme == 'dark' || sys.appTheme == 'dark')) {
+				return true
+			}
+		} catch (_e) {}
+		return false
+	}
+
+	isDarkTheme.value = detectDarkTheme()
+
+	// #ifdef WEB
+	let darkMediaQuery : any = null
+	const onDarkMediaChange = (e : any) => {
+		isDarkTheme.value = Boolean(e != null && e.matches)
+	}
+	if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+		darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+		if (typeof darkMediaQuery.addEventListener == 'function') {
+			darkMediaQuery.addEventListener('change', onDarkMediaChange)
+		}
+	}
+	// #endif
+
+	const onUniThemeChange = (res : any) => {
+		if (res != null && res.theme != null) {
+			isDarkTheme.value = res.theme == 'dark'
+		}
+	}
+	try {
+		if (typeof (uni as any).onThemeChange == 'function') {
+			;(uni as any).onThemeChange(onUniThemeChange)
+		}
+	} catch (_e) {}
+
+	/** 根据外部 modelValue 同步列和逻辑/视图下标 */
 	function syncFromModel() : void {
+		reboundSeq++
+		clearReboundTimer()
 		const state = resolvePickerByValue(props.columns as any[], props.modelValue, fieldKeys.value)
 		resolvedMode.value = state.mode
 		resolvedColumns.value = state.columns
 		innerIndexes.value = state.indexes
+		viewIndexes.value = state.indexes.slice()
 	}
 
 	/** 保持当前草稿值重新解析列（避免父级重渲染传入新 columns 引用重置草稿，同时兼容列起点偏移） */
 	function syncColumnsKeepValues() : void {
+		reboundSeq++
+		clearReboundTimer()
 		const draftValues = buildPickerPayload({
 			mode: resolvedMode.value,
 			columns: resolvedColumns.value,
@@ -344,6 +420,7 @@
 		resolvedMode.value = state.mode
 		resolvedColumns.value = state.columns
 		innerIndexes.value = state.indexes
+		viewIndexes.value = state.indexes.slice()
 	}
 
 	function currentPayload() : PickerPayload {
@@ -385,17 +462,18 @@
 		{ immediate: true, deep: true }
 	)
 
-	// 仅 columns 变化时：弹窗已打开并就绪则按当前草稿值重新映射，否则按绑定值同步
+	// 仅 columns 变化时：弹窗已打开、就绪且此前已有列数据时按当前草稿值重新映射；
+	// 异步首次加载（此前列为空）走 syncFromModel 保留初始 modelValue 回显。
+	// 仅浅监听引用与长度，避免大型级联树（省市区数千节点）触发 deep 遍历开销。
 	watch(
-		() => props.columns,
+		() => [props.columns, Array.isArray(props.columns) ? props.columns.length : 0],
 		() => {
-			if (!props.inline && props.show && pickerReady.value) {
+			if (!props.inline && props.show && pickerReady.value && resolvedColumns.value.length > 0) {
 				syncColumnsKeepValues()
 			} else {
 				syncFromModel()
 			}
-		},
-		{ deep: true }
+		}
 	)
 
 	// 弹窗每次打开时，用外部已确认值重置草稿位置，并在 vp-popup 移除 display:none 后的下一拍挂载 picker-view
@@ -427,7 +505,19 @@
 
 	onUnmounted(() => {
 		mountSeq++
+		reboundSeq++
 		clearMountTimer()
+		clearReboundTimer()
+		// #ifdef WEB
+		if (darkMediaQuery != null && typeof darkMediaQuery.removeEventListener == 'function') {
+			darkMediaQuery.removeEventListener('change', onDarkMediaChange)
+		}
+		// #endif
+		try {
+			if (typeof (uni as any).offThemeChange == 'function') {
+				;(uni as any).offThemeChange(onUniThemeChange)
+			}
+		} catch (_e) {}
 	})
 
 	const rootClass = computed<string>(() => {
@@ -451,7 +541,31 @@
 
 	const indicatorStyle = computed<string>(() => {
 		const h = props.itemHeight > 0 ? props.itemHeight : 44
+		if (isDarkTheme.value) {
+			return `height:${h}px;border-top-color:#2b323b;border-bottom-color:#2b323b;`
+		}
 		return `height:${h}px;`
+	})
+
+	const maskStyle = computed<string>(() => {
+		if (!isDarkTheme.value) {
+			return ''
+		}
+		return 'background-image:linear-gradient(180deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45)), linear-gradient(0deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
+	})
+
+	const maskTopStyle = computed<string>(() => {
+		if (!isDarkTheme.value) {
+			return ''
+		}
+		return 'background-image:linear-gradient(180deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
+	})
+
+	const maskBottomStyle = computed<string>(() => {
+		if (!isDarkTheme.value) {
+			return ''
+		}
+		return 'background-image:linear-gradient(0deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
 	})
 
 	function itemTextClass(opt : NormalizedPickerOption, colIndex : number, rowIndex : number) : string {
@@ -473,6 +587,9 @@
 	}
 
 	function onPickerChange(event : UniPickerViewChangeEvent) : void {
+		reboundSeq++
+		const seq = reboundSeq
+		clearReboundTimer()
 		const rawVal = event.detail != null && Array.isArray(event.detail.value) ? event.detail.value : []
 		const state = applyColumnChange(
 			props.columns as any[],
@@ -483,22 +600,27 @@
 		resolvedMode.value = state.mode
 		resolvedColumns.value = state.columns
 
-		// 当原生滚轮停在禁用项并被纠正回原位置时，先同步 rawVal 再 nextTick 写回目标下标，强制原生 picker-view 回弹
-		if (!isSameIndexes(rawVal, state.indexes) && isSameIndexes(innerIndexes.value, state.indexes)) {
-			innerIndexes.value = rawVal.slice()
+		// 逻辑状态始终保持已纠正后的合法下标，避免禁用项污染 canConfirm / getSelected / 样式高亮；
+		// 仅通过 viewIndexes 跨帧回弹驱动原生 picker-view 复位（加 seq 守卫防过期覆盖）。
+		const needRebound = !isSameIndexes(rawVal, state.indexes) && isSameIndexes(innerIndexes.value, state.indexes)
+		innerIndexes.value = state.indexes
+		if (needRebound) {
+			viewIndexes.value = rawVal.slice()
 			nextTick(() => {
-				innerIndexes.value = state.indexes.slice()
+				if (seq != reboundSeq) return
+				reboundTimer = setTimeout(() => {
+					reboundTimer = 0
+					if (seq != reboundSeq) return
+					viewIndexes.value = state.indexes.slice()
+				}, 16)
 			})
 		} else {
-			innerIndexes.value = state.indexes
+			viewIndexes.value = state.indexes.slice()
 		}
 
 		const payload = buildPickerPayload(state)
 		if (props.inline) {
 			emit('update:modelValue', payload.value)
-			if (formField != null) {
-				formField.onFieldChange(payload.value)
-			}
 		}
 		emit('change', payload)
 	}
@@ -530,8 +652,12 @@
 		}
 		const payload = currentPayload()
 		emit('update:modelValue', payload.value)
+		// 不再越权传值覆写 vp-form 模型（v-model 更新由 vp-form-item 监听触发 bind 校验），
+		// 仅在下一拍补齐 blur 校验，与 vp-input / vp-textarea / vp-number-box 保持契约一致
 		if (formField != null) {
-			formField.onFieldChange(payload.value)
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
 		}
 		if (!props.inline) {
 			closing = true

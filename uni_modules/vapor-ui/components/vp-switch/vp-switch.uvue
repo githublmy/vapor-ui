@@ -233,6 +233,9 @@
 		if (isOn.value) {
 			classes.push('vp-switch__text--on')
 		}
+		if (props.disabled) {
+			classes.push('vp-switch__text--disabled')
+		}
 		return joinClasses(classes)
 	})
 

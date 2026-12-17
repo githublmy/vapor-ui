@@ -1,7 +1,7 @@
 <template>
 	<view class="vp-checkbox" :class="rootClass" @click.stop="onTap">
 		<view class="vp-checkbox__box" :class="boxClass" :style="boxStyle">
-			<vp-icon v-if="isChecked" class="vp-checkbox__icon" name="check" :size="iconSize" on-bg />
+			<vp-icon v-if="isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
 		</view>
 		<text class="vp-checkbox__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
 		<view class="vp-checkbox__slot" v-if="hasDefaultSlot">
@@ -291,10 +291,9 @@
 	}
 
 	onUnmounted(() => {
-		// 注销登记：不注销会让组的登记表随列表增删无限增长
-		const value = props.value
-		if (group != null && value != null) {
-			group.untrack(value, entryUid)
+		// 注销登记：按 entryUid 精准注销，即便 props.value 同帧变为 null 也不会漏删登记项
+		if (group != null) {
+			group.untrack(props.value != null ? props.value : '', entryUid)
 		}
 	})
 </script>

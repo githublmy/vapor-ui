@@ -16,11 +16,13 @@
 @import '../../theme.scss';
 
 .vp-switch {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }
 
 .vp-switch__track {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	/* 没有轨道内文案时，滑块的位置靠对齐：关闭贴左、开启贴右；
@@ -76,6 +78,10 @@
 	color: var(--vp-switch-text-on, #{$vp-bg});
 }
 
+.vp-switch__text--disabled {
+	color: var(--vp-switch-text-disabled, #{$vp-text-muted});
+}
+
 @each $size, $font-size in (
 	mini: 10px,
 	small: 11px,
@@ -115,5 +121,9 @@
 
 	.vp-switch__text--on {
 		color: var(--vp-switch-text-on-dark, #{$vp-bg-dark});
+	}
+
+	.vp-switch__text--disabled {
+		color: var(--vp-switch-text-disabled-dark, #{$vp-text-muted-dark});
 	}
 }

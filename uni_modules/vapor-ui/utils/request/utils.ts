@@ -231,8 +231,10 @@ function cloneList<T>(list : T[] | null | undefined) : T[] | null | undefined {
 /** 复制自定义字段，供请求/响应拦截器消费 */
 function copyExtraFields(source : RequestConfig, target : RequestConfig) : void {
 	for (const key in source) {
-		if (isConfigKey(key)) continue
-		;(target as any)[key] = (source as any)[key]
+		if (!Object.prototype.hasOwnProperty.call(source, key) || isConfigKey(key)) continue
+		const val = (source as any)[key]
+		if (val === undefined) continue
+		;(target as any)[key] = val
 	}
 }
 

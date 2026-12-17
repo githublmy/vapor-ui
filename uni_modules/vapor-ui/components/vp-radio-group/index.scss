@@ -6,10 +6,12 @@
 @import '../../theme.scss';
 
 .vp-radio-group {
+	display: flex;
 	flex-direction: column;
 }
 
 .vp-radio-group--row {
+	display: flex;
 	flex-direction: row;
 }
 

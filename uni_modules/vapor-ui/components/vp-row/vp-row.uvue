@@ -93,7 +93,18 @@
 		return `justify-content:${props.justify};align-items:${props.align};`
 	})
 
+	/** 若当前 vp-row 嵌套在另一层 vp-row / vp-col 内，向祖先同步列点击标记，防止点击冒泡触发外层 row click */
+	const parentLayout = inject<LayoutContext | null>(VAPOR_LAYOUT_GUTTER_KEY, null)
+
 	let colClickedInTurn = false
+	let resetTimer : number | null = null
+
+	function clearResetTimer() : void {
+		if (resetTimer != null) {
+			clearTimeout(resetTimer)
+			resetTimer = null
+		}
+	}
 
 	/** gutter 由 row 统一折半后提供给所有 col，避免每栏各算一遍产生偏差 */
 	const layoutContext : LayoutContext = {
@@ -102,16 +113,26 @@
 		},
 		markColClicked() : void {
 			colClickedInTurn = true
-			setTimeout(() => {
+			clearResetTimer()
+			resetTimer = setTimeout(() => {
 				colClickedInTurn = false
+				resetTimer = null
 			}, 0)
+			if (parentLayout != null && parentLayout.markColClicked != null) {
+				parentLayout.markColClicked()
+			}
 		}
 	}
 	provide(VAPOR_LAYOUT_GUTTER_KEY, layoutContext)
 
+	onUnmounted(() => {
+		clearResetTimer()
+	})
+
 	function onClick(event : UniPointerEvent) {
 		if (colClickedInTurn) {
 			colClickedInTurn = false
+			clearResetTimer()
 			return
 		}
 		emit('click', event)

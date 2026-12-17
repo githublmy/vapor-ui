@@ -5,6 +5,7 @@
  * 不依赖 calc() 与负 margin（两者在 App 端不可依赖）。
  */
 .vp-row {
+	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap;
 	width: 100%;

@@ -46,9 +46,11 @@ function pad4(n : number) : string {
 	return n < 0 ? '-' + s : s
 }
 
-/** 返回指定年月的天数（自动处理闰年 2 月） */
+/** 返回指定年月的天数（自动处理闰年 2 月，使用 setFullYear 避免 0–99 年偏移） */
 export function getDaysInMonth(year : number, month : number) : number {
-	return new Date(year, month, 0).getDate()
+	const d = new Date(0)
+	d.setFullYear(year, month, 0)
+	return d.getDate()
 }
 
 /** 返回各模式对应的列类型序列 */
@@ -137,6 +139,7 @@ export function parseLooseDate(input : DatetimeBoundInput, isEndOfRange : boolea
 			const dt = createDate(trimmed)
 			if (!dt.isValid()) return null
 			const d = dt.toDate()
+			if (d == null) return null
 			d.setHours(23, 59, 0, 0)
 			return d
 		}
@@ -159,13 +162,16 @@ export function resolveDatetimeBounds(
 	if (mode == 'time') {
 		let hMin = Math.max(0, Math.min(23, Math.floor(isFinite(minHour) ? minHour : 0)))
 		let hMax = Math.max(0, Math.min(23, Math.floor(isFinite(maxHour) ? maxHour : 23)))
-		if (hMin > hMax) {
-			const t = hMin
-			hMin = hMax
-			hMax = t
-		}
 		let mMin = Math.max(0, Math.min(59, Math.floor(isFinite(minMinute) ? minMinute : 0)))
 		let mMax = Math.max(0, Math.min(59, Math.floor(isFinite(maxMinute) ? maxMinute : 59)))
+		if (hMin > hMax) {
+			const th = hMin
+			hMin = hMax
+			hMax = th
+			const tm = mMin
+			mMin = mMax
+			mMax = tm
+		}
 		if (hMin == hMax && mMin > mMax) {
 			const t = mMin
 			mMin = mMax
@@ -188,15 +194,27 @@ export function resolveDatetimeBounds(
 		}
 	}
 
-	const defaultMin = new Date(now.getFullYear() - 10, 0, 1, 0, 0, 0, 0)
-	const defaultMax = new Date(now.getFullYear() + 10, 11, 31, 23, 59, 0, 0)
+	const defaultMin = new Date(0)
+	defaultMin.setFullYear(now.getFullYear() - 10, 0, 1)
+	defaultMin.setHours(0, 0, 0, 0)
+	const defaultMax = new Date(0)
+	defaultMax.setFullYear(now.getFullYear() + 10, 11, 31)
+	defaultMax.setHours(23, 59, 0, 0)
 
 	let start = parseLooseDate(minDate, false) || defaultMin
 	let end = parseLooseDate(maxDate, true) || defaultMax
 	if (start.getTime() > end.getTime()) {
-		const tmp = start
-		start = end
-		end = tmp
+		// 边界倒置时按交换后的角色重新解析（避免把简写年份/月份的首尾区间吞掉）
+		const swappedStart = parseLooseDate(maxDate, false) || end
+		const swappedEnd = parseLooseDate(minDate, true) || start
+		if (swappedStart.getTime() <= swappedEnd.getTime()) {
+			start = swappedStart
+			end = swappedEnd
+		} else {
+			const tmp = start
+			start = end
+			end = tmp
+		}
 	}
 
 	return {
@@ -249,13 +267,62 @@ function pickNearestNumber(list : number[], target : number) : number {
 	return best
 }
 
+/**
+ * 分钟步长下界进位对齐：
+ * 当 minuteStep > 1 且下界所在小时不存在满足 `m % step == 0 && m >= minMinute` 的合法分钟
+ * （例如 step=15、minDate=14:46）时，将下界向上进位到下一整点（15:00），
+ * 仅当进位后仍不超过上界时生效；避免出现违背 minuteStep 约束的 14:46。
+ */
+function alignBoundsForMinuteStep(
+	mode : DatetimePickerMode,
+	bounds : DatetimeBounds,
+	minuteStep : number
+) : DatetimeBounds {
+	const s = normalizeMinuteStep(minuteStep)
+	if (s <= 1 || (mode != 'datetime' && mode != 'time')) {
+		return bounds
+	}
+	const firstStepMin = Math.ceil(bounds.minMinute / s) * s
+	if (firstStepMin <= 59) {
+		return bounds
+	}
+	if (mode == 'time') {
+		if (bounds.minHour < bounds.maxHour) {
+			return {
+				...bounds,
+				minHour: bounds.minHour + 1,
+				minMinute: 0
+			}
+		}
+		return bounds
+	}
+	const nextMin = new Date(0)
+	nextMin.setFullYear(bounds.minYear, bounds.minMonth - 1, bounds.minDay)
+	nextMin.setHours(bounds.minHour + 1, 0, 0, 0)
+	const maxDateObj = new Date(0)
+	maxDateObj.setFullYear(bounds.maxYear, bounds.maxMonth - 1, bounds.maxDay)
+	maxDateObj.setHours(bounds.maxHour, bounds.maxMinute, 0, 0)
+	if (nextMin.getTime() <= maxDateObj.getTime()) {
+		return {
+			...bounds,
+			minYear: nextMin.getFullYear(),
+			minMonth: nextMin.getMonth() + 1,
+			minDay: nextMin.getDate(),
+			minHour: nextMin.getHours(),
+			minMinute: 0
+		}
+	}
+	return bounds
+}
+
 /** 根据上下界与分钟步长，钳制并修正 DatetimeParts */
 export function clampDatetimeParts(
 	mode : DatetimePickerMode,
 	raw : DatetimeParts,
-	bounds : DatetimeBounds,
+	rawBounds : DatetimeBounds,
 	minuteStep : number = 1
 ) : DatetimeParts {
+	const bounds = alignBoundsForMinuteStep(mode, rawBounds, minuteStep)
 	if (mode == 'time') {
 		const hour = clamp(raw.hour, bounds.minHour, bounds.maxHour)
 		const minM = hour == bounds.minHour ? bounds.minMinute : 0
@@ -305,22 +372,98 @@ export function clampDatetimeParts(
 	return { year, month, day, hour, minute }
 }
 
+/** 按自定义 valueFormat（含中文格式如 YYYY年MM月DD日 / HH时mm分）反向提取日期时间段 */
+function parseByValueFormat(text : string, format : string, fallback : Date) : DatetimeParts | null {
+	if (format == '' || format == 'timestamp') {
+		return null
+	}
+	const tokenOrder : string[] = []
+	let pattern = ''
+	let i = 0
+	while (i < format.length) {
+		if (format[i] == '[') {
+			const close = format.indexOf(']', i + 1)
+			if (close > i) {
+				const literal = format.slice(i + 1, close)
+				pattern += literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+				i = close + 1
+				continue
+			}
+		}
+		const rest = format.slice(i)
+		const matchedToken = /^(YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s|SSS)/.exec(rest)
+		if (matchedToken != null) {
+			const tok = matchedToken[1]
+			tokenOrder.push(tok)
+			if (tok == 'YYYY') pattern += '(\\d{4})'
+			else if (tok == 'SSS') pattern += '(\\d{1,3})'
+			else if (tok == 'YY' || tok == 'MM' || tok == 'DD' || tok == 'HH' || tok == 'mm' || tok == 'ss') pattern += '(\\d{1,2})'
+			else pattern += '(\\d{1,2})'
+			i += tok.length
+		} else {
+			pattern += format[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+			i++
+		}
+	}
+	if (tokenOrder.length == 0) {
+		return null
+	}
+	let regex : RegExp
+	try {
+		regex = new RegExp('^' + pattern + '$')
+	} catch (_e) {
+		return null
+	}
+	const execRes = regex.exec(text)
+	if (execRes == null) {
+		return null
+	}
+	let year = fallback.getFullYear()
+	let month = fallback.getMonth() + 1
+	let day = fallback.getDate()
+	let hour = fallback.getHours()
+	let minute = fallback.getMinutes()
+	for (let k = 0; k < tokenOrder.length; k++) {
+		const tok = tokenOrder[k]
+		const val = parseInt(execRes[k + 1], 10)
+		if (!isFinite(val)) return null
+		if (tok == 'YYYY') year = val
+		else if (tok == 'YY') year = Math.floor(fallback.getFullYear() / 100) * 100 + val
+		else if (tok == 'MM' || tok == 'M') month = val
+		else if (tok == 'DD' || tok == 'D') day = val
+		else if (tok == 'HH' || tok == 'H') hour = val
+		else if (tok == 'mm' || tok == 'm') minute = val
+	}
+	if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+		return null
+	}
+	return { year, month, day, hour, minute }
+}
+
 /** 解析外部 modelValue 为合法且已钳制的 DatetimeParts */
 export function parseDatetimeModelValue(
 	mode : DatetimePickerMode,
 	modelValue : string | number | Date | null | undefined,
 	bounds : DatetimeBounds,
 	minuteStep : number = 1,
-	now : Date = new Date()
+	now : Date = new Date(),
+	valueFormat : string = ''
 ) : DatetimeParts {
 	if (mode == 'time') {
 		let hour = now.getHours()
 		let minute = now.getMinutes()
 		if (typeof modelValue == 'string') {
-			const match = /^(\d{1,2}):(\d{1,2})/.exec(modelValue.trim())
+			const trimmed = modelValue.trim()
+			const match = /^(\d{1,2}):(\d{1,2})/.exec(trimmed)
 			if (match != null) {
-				hour = parseInt(match[1])
-				minute = parseInt(match[2])
+				hour = parseInt(match[1], 10)
+				minute = parseInt(match[2], 10)
+			} else if (valueFormat != '') {
+				const customParsed = parseByValueFormat(trimmed, valueFormat, now)
+				if (customParsed != null) {
+					hour = customParsed.hour
+					minute = customParsed.minute
+				}
 			}
 		} else if (modelValue instanceof Date && !isNaN(modelValue.getTime())) {
 			hour = modelValue.getHours()
@@ -346,7 +489,16 @@ export function parseDatetimeModelValue(
 		)
 	}
 
-	const parsed = parseLooseDate(modelValue as any) || now
+	let parsed = parseLooseDate(modelValue as any)
+	if (parsed == null && typeof modelValue == 'string' && valueFormat != '') {
+		const customParts = parseByValueFormat(modelValue.trim(), valueFormat, now)
+		if (customParts != null) {
+			return clampDatetimeParts(mode, customParts, bounds, minuteStep)
+		}
+	}
+	if (parsed == null) {
+		parsed = now
+	}
 	return clampDatetimeParts(
 		mode,
 		{
@@ -365,10 +517,11 @@ export function parseDatetimeModelValue(
 export function buildDatetimeColumns(
 	mode : DatetimePickerMode,
 	rawParts : DatetimeParts,
-	bounds : DatetimeBounds,
+	rawBounds : DatetimeBounds,
 	minuteStep : number = 1,
 	formatter : DatetimeFormatter = defaultDatetimeFormatter
 ) : DatetimeColumnsResult {
+	const bounds = alignBoundsForMinuteStep(mode, rawBounds, minuteStep)
 	const parts = clampDatetimeParts(mode, rawParts, bounds, minuteStep)
 	const types = getColumnTypes(mode)
 	const columns : PickerOption[][] = []
@@ -476,7 +629,7 @@ export function updatePartsFromValues(
 	return clampDatetimeParts(mode, next, bounds, minuteStep)
 }
 
-/** 按模板格式化 DatetimeParts（支持 YYYY / MM / M / DD / D / HH / H / mm / m / ss / s 或 'timestamp'） */
+/** 按模板格式化 DatetimeParts（复用 utils/date.ts，支持 YYYY / YY / MM / M / DD / D / HH / H / mm / m / ss / s / SSS / [...] 转义或 'timestamp'） */
 export function formatDatetimeParts(
 	mode : DatetimePickerMode,
 	parts : DatetimeParts,
@@ -497,19 +650,7 @@ export function formatDatetimeParts(
 		}
 	}
 
-	const formatted = fmt.replace(/YYYY|MM|M|DD|D|HH|H|mm|m|ss|s/g, (token) => {
-		if (token == 'YYYY') return pad4(parts.year)
-		if (token == 'MM') return pad2(parts.month)
-		if (token == 'M') return String(parts.month)
-		if (token == 'DD') return pad2(parts.day)
-		if (token == 'D') return String(parts.day)
-		if (token == 'HH') return pad2(parts.hour)
-		if (token == 'H') return String(parts.hour)
-		if (token == 'mm') return pad2(parts.minute)
-		if (token == 'm') return String(parts.minute)
-		if (token == 'ss') return '00'
-		return '0'
-	})
+	const formatted = createDate(date).format(fmt)
 
 	return {
 		value: formatted,

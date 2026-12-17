@@ -15,6 +15,7 @@ $vp-number-box-sizes: (
 );
 
 .vp-number-box {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	/* #ifdef WEB */
@@ -23,6 +24,7 @@ $vp-number-box-sizes: (
 }
 
 .vp-number-box__btn {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
@@ -60,6 +62,9 @@ $vp-number-box-sizes: (
 /* 禁用态：底色与文字同时置灰，按钮仍保留占位以免布局跳动 */
 .vp-number-box__btn--disabled {
 	background-color: var(--vp-number-box-btn-bg-disabled, #{$vp-fill-2});
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
 }
 
 .vp-number-box__input--disabled {

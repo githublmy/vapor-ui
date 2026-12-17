@@ -580,7 +580,9 @@ export const iconGlyphs: Record<string, string> = {
 	'user': '\ue7ce',
 	'verified': '\ue992',
 	'vertical-align-botto': '\ue864',
+	'vertical-align-bottom': '\ue864',
 	'vertical-align-middl': '\ue865',
+	'vertical-align-middle': '\ue865',
 	'vertical-align-top': '\ue867',
 	'verticalleft': '\ue855',
 	'verticalright': '\ue854',
@@ -1183,7 +1185,9 @@ export type IconName =
 	| 'user'
 	| 'verified'
 	| 'vertical-align-botto'
+	| 'vertical-align-bottom'
 	| 'vertical-align-middl'
+	| 'vertical-align-middle'
 	| 'vertical-align-top'
 	| 'verticalleft'
 	| 'verticalright'
@@ -1220,5 +1224,8 @@ export type IconName =
 	| 'zoomin'
 	| 'zoomout'
 
-/** 全部图标名（数组形式，便于演示页遍历渲染） */
-export const iconNames: IconName[] = Object.keys(iconGlyphs) as IconName[]
+/**
+ * 注：不在此文件顶层执行 Object.keys(iconGlyphs) 导出数组，
+ * 以保持模块无顶层副作用、便于构建器 Tree-Shaking。
+ * 演示页或需要全量清单时可直接调用 Object.keys(iconGlyphs)。
+ */

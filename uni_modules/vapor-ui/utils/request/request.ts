@@ -351,7 +351,7 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 						if (cfg != null && typeof cfg == 'object') {
 							holder.config = cfg
 						}
-						return handler.fulfilled(cfg)
+						return handler.fulfilled != null ? handler.fulfilled(cfg) : cfg
 					},
 					handler.rejected != null
 						? function(err : any) : any {
@@ -409,7 +409,8 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 		}
 		// 对象入参：第二个参数一律当作请求体，配置只从第三个参数取。
 		// 不靠「键名像配置」去猜，否则 body 里出现 data / params / url 这类键会被当成配置，请求被静默改写。
-		let merged = config != null ? mergeConfig(urlOrConfig, config) : mergeConfig(urlOrConfig, {})
+		const baseConfig : RequestConfig = urlOrConfig != null ? urlOrConfig : {}
+		let merged = config != null ? mergeConfig(baseConfig, config) : mergeConfig(baseConfig, {})
 		merged.method = method
 		if (data !== undefined) {
 			merged.data = data

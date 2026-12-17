@@ -46,7 +46,7 @@ export function normalizeOption(
 	const obj = item as Record<string, any>
 	const rawLabel = obj != null ? obj[keys.labelKey] : ''
 	const label = rawLabel != null ? String(rawLabel) : ''
-	const hasValue = obj != null && Object.prototype.hasOwnProperty.call(obj, keys.valueKey) && obj[keys.valueKey] !== undefined
+	const hasValue = obj != null && Object.prototype.hasOwnProperty.call(obj, keys.valueKey) && obj[keys.valueKey] != null
 	const value : PickerValue = hasValue ? obj[keys.valueKey] : label
 	const rawChildren = obj != null ? obj[keys.childrenKey] : null
 	const children : PickerColumnItem[] = Array.isArray(rawChildren) ? rawChildren : []
@@ -71,10 +71,10 @@ export function detectColumnsMode(
 	if (Array.isArray(columns[0])) {
 		return 'multi'
 	}
-	// 检查是否存在任一项带 children 数组
+	// 检查是否存在任一项带非空 children 数组（叶子节点附带空 children: [] 不应误判为级联模式）
 	for (let i = 0; i < columns.length; i++) {
 		const item = columns[i]
-		if (item != null && typeof item == 'object' && Array.isArray(item[keys.childrenKey])) {
+		if (item != null && typeof item == 'object' && Array.isArray(item[keys.childrenKey]) && item[keys.childrenKey].length > 0) {
 			return 'cascade'
 		}
 	}
@@ -225,15 +225,28 @@ export function resolvePickerByValue(
 	const resolvedIndexes : number[] = []
 	let currentList : PickerColumnItem[] = rawColumns as PickerColumnItem[]
 	let depth = 0
+	let matchedChain = true
 	const MAX_DEPTH = 10
 	while (Array.isArray(currentList) && currentList.length > 0 && depth < MAX_DEPTH) {
 		const col = currentList.map((item) => normalizeOption(item, keys))
 		let idx = 0
-		if (depth < targetValues.length) {
+		if (matchedChain && depth < targetValues.length) {
 			const found = col.findIndex((o) => isSamePickerValue(o.value, targetValues[depth]))
-			if (found >= 0) idx = found
+			if (found >= 0) {
+				idx = found
+				const resolved = findNearestEnabledIndex(col, idx)
+				if (resolved !== found) {
+					// 目标项被禁用发生跳过：后续子级不再沿用旧目标值
+					matchedChain = false
+				}
+				idx = resolved
+			} else {
+				matchedChain = false
+				idx = findNearestEnabledIndex(col, 0)
+			}
+		} else {
+			idx = findNearestEnabledIndex(col, 0)
 		}
-		idx = findNearestEnabledIndex(col, idx)
 		resolvedColumns.push(col)
 		resolvedIndexes.push(idx)
 		const picked = col[idx]

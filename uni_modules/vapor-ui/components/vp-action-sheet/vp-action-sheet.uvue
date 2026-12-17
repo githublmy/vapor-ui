@@ -6,7 +6,12 @@
 		:mask-closable="props.maskClosable"
 		:z-index="props.zIndex"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
+		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@close="onPopupClose"
@@ -20,8 +25,41 @@
 				</slot>
 			</view>
 
-			<!-- 选项列表或自定义内容 -->
-			<view class="vp-action-sheet__content">
+			<!-- 选项列表或自定义内容：超过 7 项启用定高滚动，避免长列表撑出屏幕顶部 -->
+			<scroll-view v-if="useScrollList" direction="vertical" class="vp-action-sheet__content vp-action-sheet__content--scroll">
+				<view
+					v-for="(item, index) in normalizedActions"
+					:key="index"
+					class="vp-action-sheet__item"
+					:class="itemClass(item, index)"
+					:hover-class="isItemClickable(item) ? 'vp-action-sheet__item--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onSelect(item, index)"
+				>
+					<view class="vp-action-sheet__item-main">
+						<view v-if="item.loading" class="vp-action-sheet__spinner"></view>
+						<view v-else-if="item.icon != null && item.icon != ''" class="vp-action-sheet__icon">
+							<vp-icon
+								:name="item.icon"
+								:size="18"
+								:type="iconTypeOf(item)"
+								:color="item.disabled ? '' : (item.color || '')"
+							/>
+						</view>
+						<text
+							class="vp-action-sheet__name"
+							:class="itemNameClass(item)"
+							:style="itemNameStyle(item)"
+						>{{ item.name }}</text>
+					</view>
+					<text
+						v-if="item.subname != null && item.subname != ''"
+						class="vp-action-sheet__subname"
+						:class="item.disabled ? 'vp-action-sheet__subname--disabled' : ''"
+					>{{ item.subname }}</text>
+				</view>
+			</scroll-view>
+			<view v-else class="vp-action-sheet__content">
 				<slot>
 					<view
 						v-for="(item, index) in normalizedActions"
@@ -268,8 +306,12 @@
 		emit('close')
 	}
 
+	const useScrollList = computed<boolean>(() => {
+		return slots['default'] == null && normalizedActions.value.length > 7
+	})
+
 	function onSelect(item : ActionSheetItem, index : number) : void {
-		if (!isItemClickable(item) || closing) {
+		if (!props.modelValue || !isItemClickable(item) || closing) {
 			return
 		}
 		if (props.closeOnClickAction) {

@@ -59,7 +59,7 @@ export default defineConfig({
             { text: 'debounce 防抖', link: '/tools/debounce' },
             { text: 'throttle 节流', link: '/tools/throttle' },
             { text: 'createId 随机 ID', link: '/tools/id' },
-            { text: 'vaporRequest 网络请求', link: '/tools/request' },
+            { text: 'request 网络请求', link: '/tools/request' },
             { text: 'Pinia 状态持久化', link: '/tools/persist' }
           ]
         }

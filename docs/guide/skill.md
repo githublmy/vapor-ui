@@ -2,7 +2,7 @@
 
 给 AI 编码助手用的 vapor-ui 技能包。安装后，AI 在写 uni-app x 页面时会先读 `SKILL.md`，再按需查阅组件 API、蒸汽模式约束、主题变量和工具方法，避免编造组件、属性或写出 App 端不生效的样式。
 
-<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 28 KB）</a>
+<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 31 KB）</a>
 
 包内结构：
 
@@ -10,10 +10,10 @@
 vapor-ui/
 ├── SKILL.md                  # 入口：何时使用、工作流、硬性约定、常见错误
 └── references/
-    ├── components.md         # 28 个组件的属性 / 事件 / 插槽 / 方法
+    ├── components.md         # 37 个组件的属性 / 事件 / 插槽 / 方法
     ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
     ├── theming.md            # 主题色板与各组件 CSS 变量
-    ├── utils.md              # createDate / debounce / throttle / createId / createPersistedState
+    ├── utils.md              # toast / createDate / debounce / throttle / createId / createPersistedState
     └── request.md            # request：调用方式、配置、拦截器、中断、业务封装
 ```
 

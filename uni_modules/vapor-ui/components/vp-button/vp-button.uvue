@@ -1,7 +1,7 @@
 <template>
-	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stay-time="props.hoverStayTime" @click="onClick">
+	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stop-propagation="true" :hover-stay-time="props.hoverStayTime" @click="onClick">
 		<view class="vp-button__loading-wrap" :class="hasContent ? '' : 'vp-button__loading-wrap--only'" v-if="props.loading">
-			<loading class="vp-button__loading" :class="loadingClass" style="width: 14px; height: 14px;"></loading>
+			<loading class="vp-button__loading" :class="loadingClass" :style="loadingStyle"></loading>
 		</view>
 		<view class="vp-button__icon-wrap" :class="hasContent ? '' : 'vp-button__icon-wrap--only'" v-if="hasIcon">
 			<vp-icon :name="props.icon" :size="iconSize" :type="iconType" :on-bg="props.variant == 'solid'" />
@@ -126,6 +126,11 @@
 		 */
 		customClass? : string.ClassString
 		/**
+		 * @description 按钮文字样式类（蒸汽模式文字样式不继承，需改字号/字重/颜色时使用）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+		/**
 		 * @description 是否展示点击按压态反馈（设为 false 时关闭按压态）
 		 * @default true
 		 */
@@ -149,6 +154,7 @@
 		icon: '',
 		iconSize: '',
 		customClass: '',
+		customTextClass: '',
 		hover: true,
 		hoverStayTime: 60
 	})
@@ -159,7 +165,7 @@
 
 	defineOptions({
 		name: 'VpButton',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	// 默认插槽透传按钮自身的状态，便于插槽内容跟随按钮样式
@@ -271,27 +277,33 @@
 		return joinClasses(classes, props.customClass)
 	})
 
+	const loadingStyle = computed<string>(() => {
+		let px = 15
+		if (props.size == 'mini') px = 12
+		else if (props.size == 'small') px = 13
+		else if (props.size == 'large') px = 18
+		return `width: ${px}px; height: ${px}px;`
+	})
+
 	const textClass = computed<string>(() => {
-		return [
-			'vp-button__text',
+		return joinClasses([
 			`vp-button__text--${props.variant}`,
 			`vp-button__text--${props.type}`,
 			`vp-button__text--${props.size}`
-		].join(' ')
+		], props.customTextClass)
 	})
 
 	// 内部 text 需独立携带排版与配色类（App 平台 text 嵌套不继承父级样式）
 	const labelClass = computed<string>(() => {
-		return [
+		return joinClasses([
 			`vp-button__label--${props.size}`,
 			`vp-button__label--${props.variant}`,
 			`vp-button__label--${props.type}`
-		].join(' ')
+		], props.customTextClass)
 	})
 
 	const loadingClass = computed<string>(() => {
 		return [
-			'vp-button__loading',
 			`vp-button__loading--${props.variant}`,
 			`vp-button__loading--${props.type}`
 		].join(' ')
@@ -309,6 +321,7 @@
 
 	function onClick(event : UniPointerEvent) {
 		if (props.disabled || props.loading) {
+			event.stopPropagation()
 			return
 		}
 		emit('click', event)

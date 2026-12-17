@@ -6,15 +6,23 @@
 
 // #ifdef WEB
 let lockCount : number = 0
-let previousOverflow : string = ''
+let previousBodyOverflow : string = ''
+let previousHtmlOverflow : string = ''
 // #endif
 
 /** 加锁：第一个持有者记录原始 overflow 并隐藏页面滚动 */
 export function lockPageScroll() : void {
 	// #ifdef WEB
+	if (typeof document == 'undefined' || document.body == null) {
+		return
+	}
 	if (lockCount == 0) {
-		previousOverflow = document.body.style.overflow
+		previousBodyOverflow = document.body.style.overflow
 		document.body.style.overflow = 'hidden'
+		if (document.documentElement != null) {
+			previousHtmlOverflow = document.documentElement.style.overflow
+			document.documentElement.style.overflow = 'hidden'
+		}
 	}
 	lockCount++
 	// #endif
@@ -27,8 +35,13 @@ export function unlockPageScroll() : void {
 		return
 	}
 	lockCount--
-	if (lockCount == 0) {
-		document.body.style.overflow = previousOverflow
+	if (lockCount == 0 && typeof document != 'undefined') {
+		if (document.body != null) {
+			document.body.style.overflow = previousBodyOverflow
+		}
+		if (document.documentElement != null) {
+			document.documentElement.style.overflow = previousHtmlOverflow
+		}
 	}
 	// #endif
 }
