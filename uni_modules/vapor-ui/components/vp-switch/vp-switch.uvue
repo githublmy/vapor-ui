@@ -295,10 +295,19 @@
 		return style.join('')
 	})
 
-	/** 文案宽度写死为槽宽，不再靠 flex 撑开：轨道宽度已按槽宽算好，避免两端表现不一致 */
+	/** 文案宽度取「滑块以外全部可用空间」与估算槽宽的较大值，确保短文案也能稳定贴靠远端 */
 	const textStyle = computed<string>(() => {
 		const slot = textSlotWidth.value
-		return slot > 0 ? `width: ${slot}px;` : ''
+		if (slot <= 0) {
+			return ''
+		}
+		const cfg = trackConfig.value
+		const thumbSide = cfg[1] - cfg[2] * 2
+		const trackWidth = thumbSide + cfg[2] * 2 + slot + TEXT_MARGIN * 2
+		const width = trackWidth > cfg[0] ? trackWidth : cfg[0]
+		const available = width - cfg[2] * 2 - thumbSide - TEXT_MARGIN * 2
+		const finalWidth = available > slot ? available : slot
+		return `width: ${finalWidth}px;`
 	})
 
 	const thumbStyle = computed<string>(() => {

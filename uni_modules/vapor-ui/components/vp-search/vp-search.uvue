@@ -31,6 +31,10 @@
 				@focus="onFocus"
 				@blur="onBlur"
 				@confirm="onConfirm"
+				<!-- #ifdef WEB -->
+				@compositionstart="onCompositionStart"
+				@compositionend="onCompositionEnd"
+				<!-- #endif -->
 			/>
 
 			<!-- 只读点击拦截层：避免部分平台 disabled 的 input 吞掉点击事件 -->
@@ -239,7 +243,18 @@
 		return props.modelValue == null ? '' : String(props.modelValue)
 	})
 
+	const instance = getCurrentInstance()
+	function isControlledModel() : boolean {
+		const rawProps = instance != null && instance.vnode != null ? instance.vnode.props : null
+		if (rawProps == null) {
+			return false
+		}
+		return 'modelValue' in rawProps || 'model-value' in rawProps || 'onUpdate:modelValue' in rawProps || 'onUpdate:model-value' in rawProps
+	}
+
 	const displayValue = ref<string>(safeValue.value)
+	let isComposing = false
+	let lastComposedValue : string | null = null
 
 	watch(safeValue, (val : string) => {
 		displayValue.value = val
@@ -271,7 +286,8 @@
 	const hasLeftIcon = computed<boolean>(() => slots['left-icon'] != null || props.leftIcon != '')
 
 	const showClear = computed<boolean>(() => {
-		return props.clearable && !props.disabled && !props.readonly && displayValue.value.length > 0
+		const currentText = isControlledModel() ? safeValue.value : displayValue.value
+		return props.clearable && !props.disabled && !props.readonly && currentText.length > 0
 	})
 
 	const iconSize = computed<number>(() => {
@@ -334,24 +350,67 @@
 	function onRightIconClick() : void {
 	}
 
-	function onInput(event : UniInputEvent) : void {
-		if (isInputDisabled.value) {
-			return
-		}
-		const raw = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
+	function commitSearchValue(raw : string) : void {
 		const max = typeof props.maxlength == 'number' && isFinite(props.maxlength) ? Math.floor(props.maxlength) : -1
 		const val = max >= 0 ? truncateByMaxlength(raw, max) : raw
+		const controlled = isControlledModel()
 		if (val != raw && val == displayValue.value) {
 			displayValue.value = raw
 			nextTick(() => {
-				displayValue.value = safeValue.value
+				displayValue.value = controlled ? safeValue.value : val
 			})
 		} else {
 			displayValue.value = val
 		}
 		emit('update:modelValue', val)
 		emit('input', val)
+		if (controlled) {
+			nextTick(() => {
+				if (displayValue.value !== safeValue.value) {
+					displayValue.value = safeValue.value
+				}
+			})
+		}
 	}
+
+	function onInput(event : UniInputEvent) : void {
+		if (isInputDisabled.value) {
+			return
+		}
+		const raw = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
+		if (isComposing) {
+			displayValue.value = raw
+			return
+		}
+		if (lastComposedValue !== null && raw === lastComposedValue) {
+			lastComposedValue = null
+			return
+		}
+		lastComposedValue = null
+		commitSearchValue(raw)
+	}
+
+	// #ifdef WEB
+	function onCompositionStart() : void {
+		isComposing = true
+		lastComposedValue = null
+	}
+
+	function onCompositionEnd(event : any) : void {
+		isComposing = false
+		if (isInputDisabled.value) {
+			return
+		}
+		const targetVal = event != null && event.target != null && event.target.value != null
+			? String(event.target.value)
+			: displayValue.value
+		lastComposedValue = targetVal
+		nextTick(() => {
+			lastComposedValue = null
+		})
+		commitSearchValue(targetVal)
+	}
+	// #endif
 
 	function onFocus(event : UniInputFocusEvent) : void {
 		innerFocus.value = true
@@ -366,8 +425,11 @@
 		}
 	}
 
-	function onConfirm(event : UniInputConfirmEvent) : void {
-		const val = event.detail != null && event.detail.value != null ? String(event.detail.value) : displayValue.value
+	function onConfirm(_event : UniInputConfirmEvent) : void {
+		if (isInputDisabled.value) {
+			return
+		}
+		const val = isControlledModel() ? safeValue.value : displayValue.value
 		emit('search', val)
 	}
 
@@ -375,10 +437,18 @@
 		if (props.disabled || props.readonly) {
 			return
 		}
+		const controlled = isControlledModel()
 		displayValue.value = ''
 		emit('update:modelValue', '')
 		emit('input', '')
 		emit('clear')
+		if (controlled) {
+			nextTick(() => {
+				if (displayValue.value !== safeValue.value) {
+					displayValue.value = safeValue.value
+				}
+			})
+		}
 	}
 
 	function onActionClick() : void {

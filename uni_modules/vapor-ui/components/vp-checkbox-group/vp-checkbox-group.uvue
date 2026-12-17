@@ -118,7 +118,7 @@
 	 * 结果按模板书写顺序输出，不随交互顺序漂移。
 	 */
 	function onToggle(value : FieldValue) : void {
-		if (value == null) {
+		if (props.disabled || value == null) {
 			return
 		}
 		const list = selectedValues.value

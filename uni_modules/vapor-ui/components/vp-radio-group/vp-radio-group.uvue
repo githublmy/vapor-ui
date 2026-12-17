@@ -33,9 +33,9 @@
 	type Props = {
 		/**
 		 * @description 被选项的值，配合 v-model 使用
-		 * @default ""
+		 * @default null
 		 */
-		modelValue? : FieldValue
+		modelValue? : FieldValue | null
 		/**
 		 * @description 是否禁用组内全部单选框
 		 * @default false
@@ -65,7 +65,7 @@
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
-		modelValue: '' as FieldValue,
+		modelValue: null,
 		disabled: false,
 		direction: 'column',
 		wrap: true,
@@ -118,6 +118,9 @@
 
 	/** 单项点击后的取值：单选直接换成被点击的值 */
 	function onToggle(value : FieldValue) : void {
+		if (props.disabled || value == null) {
+			return
+		}
 		emit('update:modelValue', value)
 		emit('change', value)
 	}

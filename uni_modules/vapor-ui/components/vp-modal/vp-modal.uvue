@@ -1,5 +1,5 @@
 ﻿<template>
-	<view class="vp-modal" :class="containerClass">
+	<view class="vp-modal" :class="containerClass" :style="rootStyle">
 		<!-- 遮罩拦截 touchmove：阻止页面跟随手势滚动；不能加在根节点上，否则会连带锁死插槽里的 scroll-view -->
 		<view class="vp-modal__mask" :style="maskStyle" @click="onMaskClick" @touchmove.stop.prevent="onTouchMove"></view>
 		<!-- 面板只做 stop（小程序编译为 catchtouchmove，阻止页面滚动），不加 prevent，避免锁死插槽里的 scroll-view -->
@@ -87,6 +87,11 @@
 		 */
 		maskClosable? : boolean
 		/**
+		 * @description 弹窗层级，默认 9997（高于 vp-popup 9996、低于 vp-toast 9999）
+		 * @default 9997
+		 */
+		zIndex? : number
+		/**
 		 * @description 弹窗根节点样式类，走 externalClasses 的 custom-class 通道，
 		 * 在蒸汽模式样式隔离 2.0 下由页面样式表提供
 		 * @default ""
@@ -102,6 +107,7 @@
 		cancelText: '取消',
 		confirmText: '确定',
 		maskClosable: false,
+		zIndex: 9997,
 		customClass: ''
 	})
 
@@ -265,6 +271,11 @@
 			stateClasses.unshift(custom)
 		}
 		return stateClasses.join(' ')
+	})
+
+	const rootStyle = computed<string>(() : string => {
+		const z = typeof props.zIndex == 'number' && Number.isFinite(props.zIndex) ? Math.floor(props.zIndex) : 9997
+		return `z-index:${z};`
 	})
 
 	/** 遮罩过渡值：内联样式直接改 opacity，确保原生渲染层稳定走 transition 路径 */

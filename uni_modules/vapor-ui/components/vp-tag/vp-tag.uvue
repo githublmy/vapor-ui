@@ -1,17 +1,15 @@
 <template>
 	<!-- #ifdef MP -->
 	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，改用 view 承载 -->
-	<view class="vp-tag" :class="rootClass" @click="onClick">
+	<view class="vp-tag" :class="hasDefaultSlot ? singleRootClass : rootClass" @click="onClick">
 		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
 		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
 	</view>
 	<!-- #endif -->
 	<!-- #ifndef MP -->
 	<text v-if="!hasDefaultSlot" class="vp-tag" :class="singleRootClass" @click="onClick">{{ props.text }}</text>
-	<text v-else class="vp-tag" :class="rootClass" @click="onClick">
-		<text class="vp-tag__inner" :class="innerClass">
-			<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
-		</text>
+	<text v-else class="vp-tag" :class="singleRootClass" @click="onClick">
+		<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
 	</text>
 	<!-- #endif -->
 </template>

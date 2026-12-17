@@ -1,3 +1,7 @@
+## 1.15.3 (2026-12-17)
+- 阻断级与跨端样式修复：修复 `vp-tree` 缺失 `joinClasses` 导入导致非空树渲染报错的问题并补齐搜索栏/节点行/复选框 `display: flex`；修复 `vp-popup` 无遮罩模式在 App 端因父节点 `pointer-events: none` 屏蔽交互的问题并按方向收缩定位容器、补齐安全区回退；消除 `vp-loading`、`vp-checkbox`、`vp-radio` 深色模式中的 App 不支持嵌套 `var()` 回退，消除 `vp-toast` 与 `vp-read-more` 的 CSS 变量嵌套赋值，并补全全库组件遗漏的 `display: flex`。
+- 表单与输入修复：修复 `vp-form` / `vp-form-item` / `utils/form.ts` 的 `skipNextChange()` 微任务顺序倒置、`lastEmittedModel` 改用 `toRaw()` 判等、`formRulesForTrigger` 结合默认触发时机防 `submit` 规则误触发、`props.rules` 动态监听、`blur` 不打断在途 `validating`、`validateFunction` 回调布尔/空 `Error` 语义及数组尾部删除空洞；修复 `vp-search` 非受控 `maxlength` 清空与 Web IME、`vp-number-box` 非受控同步与清空不死锁/严格十进制校验、`vp-input` / `vp-textarea` 下划线禁用态与 `height` 覆写、`vp-switch` 短文案对齐与防折行、选择组禁用防御。
+- 展示、弹层与列表导航修复：修复 `vp-button` 小程序 `stopPropagation` 守卫与 `customTextClass` 单层挂载、`vp-text` / `vp-tag` 跨端插槽样式类与 `lines` 小数边界、`vp-circle-progress` / `vp-line-progress` 单位校验与 `customTextClass`、`vp-card` 副标题换行空格、`vp-row` / `vp-col` 点击去重避免吞掉无监听列冒泡；修复 `vp-toast` 无宿主常驻跨页泄漏、`vp-datetime-picker` 紧凑/欧式自定义 `valueFormat` 优先解析与边界重钳制、`vp-picker` App 暗色渐变与主题监听及多列原地更新、`vp-modal` 支持 `zIndex` 与页脚防压缩、`vp-action-sheet` 动态高度滚动；修复 `vp-tabs` 并发测量与短内容滚动钳制、`vp-tree` 剪枝与懒加载调和、`vp-page-list` 回顶阈值与切入受控归位、`vp-upload` 并发调度队列/幂等结算/微信参数钳制/键名优先级对齐、`vp-image` 与 `vp-cell` 跨端布局；补充回归测试与 `vp-tabs` 的 `measure()` 方法文档。
 ## 1.15.2 (2026-12-17)
 - 修复 `vp-tabs` 在 App 端未传 `active-class` 时默认下划线指示器不显示的问题：避免无条件调用 `setProperty('background-color', '')` 将默认背景色清空为透明；动态清空 `active-class` 时 App 端自动回填默认激活文字色，微信小程序端保留 `currentColor` 跟随并锁定指示器几何尺寸。
 ## 1.15.1 (2026-12-17)

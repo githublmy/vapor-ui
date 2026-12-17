@@ -69,6 +69,8 @@
 	line-height: 16px;
 	margin-left: 4px;
 	margin-right: 4px;
+	white-space: nowrap;
+	overflow: hidden;
 	text-align: right;
 	color: var(--vp-switch-text-off, #{$vp-text-regular});
 }

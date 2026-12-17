@@ -20,6 +20,7 @@
 	 * }
 	 */
 
+	import { toRaw } from 'vue'
 	import {
 		VAPOR_FORM_CONTEXT_KEY,
 		FormContext,
@@ -361,7 +362,8 @@
 	/** 校验单个字段，返回失败项或 null */
 	async function validateFieldValue(prop : FormPath, value : any, itemRules? : FormRule[] | null, itemTrigger? : string, trigger : FormTrigger = 'submit') : Promise<FormIssue | null> {
 		const group = getFieldRules(prop, itemRules)
-		return validateFormRules(value, group, trigger, currentModel.value, labelForField(prop), prop)
+		const fieldTrigger = getFieldTrigger(prop, itemTrigger, itemRules)
+		return validateFormRules(value, group, trigger, currentModel.value, labelForField(prop), prop, fieldTrigger)
 	}
 
 	/** 模型变化：递增校验序号，丢弃正在进行的旧校验结果 */
@@ -732,9 +734,10 @@
 		}
 		validationSequence += 1
 		applyModelUpdate(next, changedProps)
-		// 模型写入后可能触发 bind 校验，下一个时间片再清一次，保证重置不会立刻显示旧错误
+		// 模型写入后再注册 nextTick：保证排在响应式 watch flush 之后兜底清除跳过标记与错误态
 		nextTick(() => {
 			for (const field of selected) {
+				field.resetSkipNextChange()
 				field.clearValidate()
 			}
 		})
@@ -820,6 +823,7 @@
 		getFieldValue,
 		setFieldValue,
 		getFieldRules,
+		getFieldTrigger,
 		shouldValidateField,
 		validateFieldValue,
 		notifyValidation,
@@ -836,7 +840,7 @@
 
 	// 外部替换整个模型时同步递增校验序号，避免微任务延迟把紧随其后的 validate() 误判为 stale
 	watch(() => currentModel.value, (val) => {
-		if (val === lastEmittedModel) {
+		if (lastEmittedModel != null && toRaw(val) === toRaw(lastEmittedModel)) {
 			return
 		}
 		notifyModelChange()

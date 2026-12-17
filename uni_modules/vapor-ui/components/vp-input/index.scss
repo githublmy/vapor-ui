@@ -16,6 +16,7 @@ $vp-input-sizes: (
 
 /* 基础样式取 medium 档 token，与 .vp-input--medium 同源，改一处即全局联动 */
 .vp-input {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	height: map-get($vp-size-height, medium);
@@ -205,9 +206,9 @@ $vp-input-sizes: (
 }
 
 /* 外观：下划线
-   复合选择器提高权重，确保圆角与边框一定被覆盖（尺寸档里也设置了 border-radius）；
-   三边透明 + 底边实色，保证只出现一条直线。 */
-.vp-input.vp-input--underline {
+   置于 @each 尺寸档之后，按源码顺序覆盖 border-radius 且保持单类权重，
+   不压制后续禁用态或外部 customClass；三边透明 + 底边实色，保证只出现一条直线。 */
+.vp-input--underline {
 	border-width: 1px;
 	border-style: solid;
 	border-color: transparent;
@@ -220,6 +221,11 @@ $vp-input-sizes: (
 .vp-input--disabled {
 	background-color: var(--vp-input-bg-disabled, #{$vp-fill});
 	border-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
+}
+
+.vp-input--underline.vp-input--disabled {
+	border-color: transparent;
+	border-bottom-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
 }
 
 /* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
@@ -248,7 +254,7 @@ $vp-input-sizes: (
 		border-color: transparent;
 	}
 
-	.vp-input.vp-input--underline {
+	.vp-input--underline {
 		border-color: transparent;
 		border-bottom-color: var(--vp-input-border-underline-dark, #{$vp-border-dark});
 		background-color: transparent;
@@ -257,6 +263,11 @@ $vp-input-sizes: (
 	.vp-input--disabled {
 		background-color: var(--vp-input-bg-disabled-dark, #{$vp-fill-2-dark});
 		border-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-input--underline.vp-input--disabled {
+		border-color: transparent;
+		border-bottom-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
 	}
 
 	.vp-input--readonly {

@@ -21,16 +21,18 @@
 }
 
 .vp-line-progress__track {
+	display: flex;
 	flex: 1;
+	min-width: 0;
 	flex-direction: row;
 	overflow: hidden;
-	border-radius: 100px;
+	border-radius: 999px;
 	background-color: var(--vp-line-progress-track, #{$vp-fill});
 }
 
 .vp-line-progress__bar {
 	height: 100%;
-	border-radius: 100px;
+	border-radius: 999px;
 	background-color: var(--vp-line-progress-color, #{$vp-color-primary});
 	transition-property: width;
 	transition-duration: 160ms;

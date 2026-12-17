@@ -533,14 +533,15 @@
 		if (rawProps == null) {
 			return false
 		}
-		return 'modelValue' in rawProps || 'model-value' in rawProps || 'onUpdate:modelValue' in rawProps
+		return 'modelValue' in rawProps || 'model-value' in rawProps || 'onUpdate:modelValue' in rawProps || 'onUpdate:model-value' in rawProps
 	}
 
 	/** 绑定到原生 input 的显示值：超限截断后结果与原值相同时可借此强制同步原生视图 */
 	const displayValue = ref<string>(safeValue.value)
 	/** 内部聚焦态：兼容微信小程序 / 鸿蒙蒸汽端 UniElement 不支持 .focus()/.blur() 的限制 */
-	const innerFocus = ref<boolean>(props.focus)
+	const innerFocus = ref<boolean>(props.focus || props.autoFocus)
 	let isComposing = false
+	let lastComposedValue : string | null = null
 
 	watch(safeValue, (val : string) => {
 		displayValue.value = val
@@ -693,12 +694,19 @@
 			emit('input', event)
 			return
 		}
+		if (lastComposedValue !== null && raw === lastComposedValue) {
+			lastComposedValue = null
+			emit('input', event)
+			return
+		}
+		lastComposedValue = null
 		commitInputValue(raw, event)
 	}
 
 	// #ifdef WEB
 	function onCompositionStart() {
 		isComposing = true
+		lastComposedValue = null
 	}
 
 	function onCompositionEnd(event : any) {
@@ -709,6 +717,10 @@
 		const targetVal = event != null && event.target != null && event.target.value != null
 			? String(event.target.value)
 			: displayValue.value
+		lastComposedValue = targetVal
+		nextTick(() => {
+			lastComposedValue = null
+		})
 		commitInputValue(targetVal, null)
 	}
 	// #endif
@@ -739,10 +751,18 @@
 		if (props.disabled || props.readonly) {
 			return
 		}
+		const controlled = isControlledModel()
 		displayValue.value = ''
 		emit('update:modelValue', '')
 		emit('change', '')
 		emit('clear')
+		if (controlled) {
+			nextTick(() => {
+				if (displayValue.value !== safeValue.value) {
+					displayValue.value = safeValue.value
+				}
+			})
+		}
 	}
 
 	/** 点击眼睛图标：在密文 / 明文之间切换 */

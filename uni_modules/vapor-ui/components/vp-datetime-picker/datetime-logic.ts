@@ -397,7 +397,6 @@ function parseByValueFormat(text : string, format : string, fallback : Date) : D
 			tokenOrder.push(tok)
 			if (tok == 'YYYY') pattern += '(\\d{4})'
 			else if (tok == 'SSS') pattern += '(\\d{1,3})'
-			else if (tok == 'YY' || tok == 'MM' || tok == 'DD' || tok == 'HH' || tok == 'mm' || tok == 'ss') pattern += '(\\d{1,2})'
 			else pattern += '(\\d{1,2})'
 			i += tok.length
 		} else {
@@ -434,7 +433,7 @@ function parseByValueFormat(text : string, format : string, fallback : Date) : D
 		else if (tok == 'HH' || tok == 'H') hour = val
 		else if (tok == 'mm' || tok == 'm') minute = val
 	}
-	if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+	if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
 		return null
 	}
 	return { year, month, day, hour, minute }
@@ -449,20 +448,26 @@ export function parseDatetimeModelValue(
 	now : Date = new Date(),
 	valueFormat : string = ''
 ) : DatetimeParts {
+	const hasCustomFormat = valueFormat != '' && valueFormat != 'timestamp'
 	if (mode == 'time') {
 		let hour = now.getHours()
 		let minute = now.getMinutes()
 		if (typeof modelValue == 'string') {
 			const trimmed = modelValue.trim()
-			const match = /^(\d{1,2}):(\d{1,2})/.exec(trimmed)
-			if (match != null) {
-				hour = parseInt(match[1], 10)
-				minute = parseInt(match[2], 10)
-			} else if (valueFormat != '') {
+			let parsedByCustom = false
+			if (hasCustomFormat) {
 				const customParsed = parseByValueFormat(trimmed, valueFormat, now)
 				if (customParsed != null) {
 					hour = customParsed.hour
 					minute = customParsed.minute
+					parsedByCustom = true
+				}
+			}
+			if (!parsedByCustom) {
+				const match = /^(\d{1,2}):(\d{1,2})/.exec(trimmed)
+				if (match != null) {
+					hour = parseInt(match[1], 10)
+					minute = parseInt(match[2], 10)
 				}
 			}
 		} else if (modelValue instanceof Date && !isNaN(modelValue.getTime())) {
@@ -489,13 +494,14 @@ export function parseDatetimeModelValue(
 		)
 	}
 
-	let parsed = parseLooseDate(modelValue as any)
-	if (parsed == null && typeof modelValue == 'string' && valueFormat != '') {
+	// 显式指定自定义字符串格式时优先按 valueFormat 精确解析，避免紧凑数字（YYYYMMDDHHmm）被当成时间戳或欧式 DD/MM/YYYY 误按美式解析
+	if (typeof modelValue == 'string' && hasCustomFormat) {
 		const customParts = parseByValueFormat(modelValue.trim(), valueFormat, now)
 		if (customParts != null) {
 			return clampDatetimeParts(mode, customParts, bounds, minuteStep)
 		}
 	}
+	let parsed = parseLooseDate(modelValue as any)
 	if (parsed == null) {
 		parsed = now
 	}

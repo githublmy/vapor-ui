@@ -1,5 +1,21 @@
 # 更新日志
 
+## 1.15.3 (2026-12-17)
+
+- **阻断与 App 端 CSS 兼容性修复**：
+  - `vp-tree`：补齐缺失的 `joinClasses` 导入（修复非空树渲染抛出 `ReferenceError`），为 `.vp-tree__search-bar` / `.vp-tree__row` / `.vp-tree__check-box` 补齐 `display: flex` 避免微信小程序布局堆叠；同时优化 `normalizeExternalCheckedKeys` 剪枝、跳过 `v-model` 自回流、`watch(treeItems)` 捕获懒加载/原地增删，并在反选子节点时清理祖先残留 key。
+  - `vp-popup`：无遮罩模式改按 `position` 收缩定位容器（替代父级 `pointer-events: none`），修复 App 端面板与关闭按钮无法点击的问题；无遮罩时 Web 端不再锁背景滚动，安全区 `env()` 补齐 `, 0px` 回退。
+  - `vp-loading` / `vp-checkbox` / `vp-radio` / `vp-toast` / `vp-read-more`：全面消除 App 端不支持的嵌套 `var(--a, var(--b, fallback))` 与 CSS 变量嵌套赋值，`vp-loading-card` 的 `max-width` 改为 App 合法的 `260px`；`vp-checkbox` / `vp-radio` 通过内联同步写入 `--vp-*-primary-dark` 保持 `themeColor` 深浅色一致生效。
+- **表单与输入体系修复**：
+  - `vp-form` / `vp-form-item` / `utils/form.ts`：修复 `skipNextChange()` 微任务顺序倒置（防止 `resetFields()` 误触校验与 `setValue()` 重复校验）、`lastEmittedModel` 改用 `toRaw()` 判等避免误取消异步校验、`formRulesForTrigger` 结合字段默认触发时机防 `submit` 规则在 `blur`/`bind` 被误触发、`vp-form-item` 监听自身 `props.rules` 动态变化并避免 `blur` 打断在途 `validating`；修复 `validateFunction` 的 `callback(false)` / `callback(true)` / `callback(new Error())` 语义、`url-https`/`url-web` 大小写不敏感与 `deleteFormPath` 尾部数组收缩。
+  - `vp-search` / `vp-number-box` / `vp-input` / `vp-textarea` / `vp-switch` / 选择组：修复 `vp-search` 非受控 `maxlength` 截断清空内容、补齐 Web IME 保护与受控回正；修复 `vp-number-box` 非受控同步、清空后加减按钮死锁、越界步进偏差与严格十进制校验；修复 `vp-input` / `vp-textarea` 下划线变体禁用态权重、Web IME 防重、`onClear` 受控回正、`autoFocus` 兼容与 `vp-textarea` 较小 `height` 被 `min-height` 锁死问题；修复 `vp-switch` 短文案对齐与折行，补全选择组 `disabled` 防御与全库遗漏的 `display: flex`。
+- **基础展示、弹层与选择器修复**：
+  - `vp-button` / `vp-text` / `vp-tag` / `vp-read-more` / `vp-circle-progress` / `vp-line-progress` / `vp-card` / `vp-row` / `vp-col` / `vp-icon` / `vp-badge`：补齐 `vp-button` 小程序 `stopPropagation` 守卫、`iconGlyphs` 判空与 `customTextClass` 单层挂载；修复 `vp-text` / `vp-tag` 小程序默认插槽 `customTextClass` 丢失与非小程序双层 `<text>` 覆盖 `customClass` 配色、`vp-text` 小数 `lines` 边界、`vp-tag` 全端 `align-self: flex-start`；`vp-read-more` 补齐 `danger`/`info`、`iconSize` 归一化与实测行高复位；`vp-circle-progress` / `vp-line-progress` 收敛合法尺寸并新增 `customTextClass`；修复 `vp-card` 副标题换行空格与 `vp-row` / `vp-col` 按事件引用精准去重（无 `@click` 的列不再吞掉父行点击）。
+  - `vp-toast` / `utils/toast.ts` / `vp-picker` / `vp-datetime-picker` / `vp-modal` / `vp-action-sheet`：修复无宿主或 `onLoad`/`setup` 早于宿主挂载触发常驻提示导致的跨页幽灵弹窗；修复 `vp-datetime-picker` 紧凑数字（`YYYYMMDDHHmm`）与欧式（`DD/MM/YYYY`）格式优先按 `valueFormat` 解析、非法月日校验及边界变化重钳制缓存；修复 `vp-picker` App 端 `linear-gradient(to bottom/to top)` 暗色蒙层、`onAppThemeChange`/`onOsThemeChange` 主题监听与多列原地更新；`vp-modal` 新增 `zIndex` 属性并加固页脚不压缩；`vp-action-sheet` 改按窗口高度与项高动态启用滚动。
+- **列表、媒体、导航与测试文档**：
+  - `vp-tabs` / `vp-page-list` / `vp-upload` / `vp-image` / `vp-cell`：修复 `vp-tabs` 短内容 `targetScrollLeft` 漏钳 `max <= 0`、`measureLayout` 改用同一次 `Promise.all` 并发采样与 `restartMeasure` 清旧坐标；修复 `vp-page-list` 在 `backTopHideDistance === 0` 时无法隐藏回顶按钮及切入受控 `:list` 状态残留；`vp-upload` 新增上传并发队列（上限 4）、`TaskRecord.settled` 幂等结算、对齐 `deriveUploadKey` 字段优先级、`deep` 监听 `modelValue`、微信小程序 `count`/`maxDuration` 参数钳制与预览空串过滤；优化 `vp-image` 同源 `src` 短路及 `vp-cell` 长 `value` 不压没左侧标题。
+  - 同步补充 `tools/verify-utils.mjs` 与 `tools/verify-picker.mjs` 回归用例，并在 `docs/components/tabs.md` 补齐 `measure()` 暴露方法文档。
+
 ## 1.15.2 (2026-12-17)
 
 - **修复（`vp-tabs` App 端下划线不显示）**：

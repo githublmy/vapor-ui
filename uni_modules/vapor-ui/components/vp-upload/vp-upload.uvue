@@ -331,7 +331,7 @@
 	/** 内部列表：以它为真值，v-model 只在变更时回写 */
 	const files = ref<VpUploadFile[]>(normalizeInitial(props.modelValue))
 
-	/** 上传任务表：记录 key、原生 task、独立中断态与临时缓存路径 */
+	/** 上传任务表：记录 key、原生 task、独立中断态、幂等结算态与临时缓存路径 */
 	type TaskRecord = {
 		key : string
 		task : UploadTask | null
@@ -339,10 +339,18 @@
 		seq : number
 		/** 独立中断态：仅作用于本次任务，不影响同一 key 立刻重传的新任务 */
 		aborted : boolean
+		/** 幂等结算标记：防止 abort() 与平台 complete 双重扣减 pending */
+		settled : boolean
 		/** Android content:// 落盘产生的临时缓存路径，任务结束时清理 */
 		tempCachePath : string
 	}
 	const tasks : TaskRecord[] = []
+
+	/** 最大并发上传数：避开微信小程序 10 并发硬限制与 Android 大文件 OOM 风险 */
+	const MAX_UPLOAD_CONCURRENCY = 4
+
+	/** 等待调度上传的文件 key 队列 */
+	const uploadQueue : string[] = []
 
 	/** 任务序号发生器 */
 	let taskSeq = 0
@@ -362,18 +370,18 @@
 	watch(
 		() => props.modelValue,
 		(val : VpUploadFile[]) => {
-			if (val === lastEmittedSnapshot) {
-				return
-			}
 			const incoming = normalizeInitial(val)
 			if (sameFiles(files.value, incoming)) {
+				lastEmittedSnapshot = null
 				return
 			}
-			// 外部确实换了列表：先替换列表再静默中断旧任务，
+			lastEmittedSnapshot = null
+			// 外部确实换了列表（含父级原地 push/splice）：先替换列表再静默中断旧任务，
 			// 避免 abortAll() 触发 syncModel() 反向把旧列表写回父级 v-model
 			files.value = incoming
 			abortInternal('', true)
-		}
+		},
+		{ deep: true }
 	)
 
 	onUnmounted(() => {
@@ -618,12 +626,19 @@
 	 * 所以由 onChoose 用 try/catch 兜住并降级到 chooseMixBySheet。
 	 */
 	function openChooseMedia(remaining : number) {
+		let count = remaining
+		let maxDuration = props.maxDuration
+		// #ifdef MP-WEIXIN
+		// 微信小程序 chooseMedia 要求 count <= 20 且 maxDuration 在 3..30 秒范围内
+		count = Math.min(remaining, 20)
+		maxDuration = Math.min(30, Math.max(3, Math.floor(props.maxDuration)))
+		// #endif
 		uni.chooseMedia({
-			count: remaining,
+			count: count,
 			mediaType: ['image', 'video'],
 			sourceType: props.sourceType,
 			camera: props.camera,
-			maxDuration: props.maxDuration,
+			maxDuration: maxDuration,
 			success: (res) => {
 				if (unmounted || props.disabled) {
 					return
@@ -740,10 +755,14 @@
 	}
 
 	function chooseImage(remaining : number) {
+		let count = remaining
+		// #ifdef MP-WEIXIN
+		count = Math.min(remaining, 20)
+		// #endif
 		const exts = parseExtnames(props.fileExtname)
 		if (exts.length > 0) {
 			uni.chooseImage({
-				count: remaining,
+				count: count,
 				sizeType: props.sizeType,
 				sourceType: props.sourceType,
 				albumMode: props.albumMode,
@@ -763,7 +782,7 @@
 		// H5 / 小程序端会把空数组 extension 判为非法参数（param extension should not be empty），
 		// 省略该参数即表示不过滤；App 端空数组同样表示不过滤，统一走省略分支。
 		uni.chooseImage({
-			count: remaining,
+			count: count,
 			sizeType: props.sizeType,
 			sourceType: props.sourceType,
 			albumMode: props.albumMode,
@@ -981,7 +1000,23 @@
 		// #endif
 	}
 
+	function removeFromQueue(key : string) {
+		for (let i = uploadQueue.length - 1; i >= 0; i--) {
+			if (uploadQueue[i] == key) {
+				uploadQueue.splice(i, 1)
+			}
+		}
+	}
+
+	function isQueued(key : string) : boolean {
+		return uploadQueue.indexOf(key) >= 0
+	}
+
 	function settleTaskPending(record : TaskRecord, normalEnd : boolean) {
+		if (record.settled) {
+			return
+		}
+		record.settled = true
 		removeTaskBySeq(record.seq)
 		if (record.tempCachePath != '') {
 			const cachePath = record.tempCachePath
@@ -991,8 +1026,9 @@
 		if (normalEnd) {
 			batchHadNormalEnd = true
 		}
-		pending.value--
-		if (pending.value <= 0) {
+		pending.value = Math.max(0, pending.value - 1)
+		drainUploadQueue()
+		if (pending.value <= 0 && uploadQueue.length == 0) {
 			pending.value = 0
 			const shouldEmitFinish = batchHadNormalEnd && !unmounted
 			batchHadNormalEnd = false
@@ -1002,7 +1038,23 @@
 		}
 	}
 
-	/** 上传指定文件；已成功或正在上传的跳过，失败项可直接重试 */
+	/** 按并发上限拉起队列中等待上传的文件 */
+	function drainUploadQueue() {
+		while (!unmounted && !props.disabled && props.action != '' && tasks.length < MAX_UPLOAD_CONCURRENCY && uploadQueue.length > 0) {
+			const nextKey = uploadQueue.shift() as string
+			const idx = indexOfKey(nextKey)
+			if (idx < 0 || isUploading(nextKey)) {
+				continue
+			}
+			const source = files.value[idx]
+			if (source.status == 'success') {
+				continue
+			}
+			uploadOne(source)
+		}
+	}
+
+	/** 上传指定文件；已成功、正在上传或已在队列中的跳过，失败项可直接重试 */
 	function uploadFiles(targets : VpUploadFile[]) {
 		// disabled 同时约束内部自动上传与对外暴露的 upload()，
 		// 避免禁用态下仍能从外部触发网络请求
@@ -1011,12 +1063,16 @@
 		}
 		for (let i = 0; i < targets.length; i++) {
 			const key = targets[i].key
-			if (isUploading(key) || indexOfKey(key) < 0) {
+			const idx = indexOfKey(key)
+			if (idx < 0 || isUploading(key) || isQueued(key)) {
 				continue
 			}
-			const source = files.value[indexOfKey(key)]
-			uploadOne(source)
+			if (files.value[idx].status == 'success') {
+				continue
+			}
+			uploadQueue.push(key)
 		}
+		drainUploadQueue()
 	}
 
 	function uploadOne(item : VpUploadFile) {
@@ -1038,6 +1094,7 @@
 			task: null,
 			seq: taskSeq,
 			aborted: false,
+			settled: false,
 			tempCachePath: ''
 		}
 		tasks.push(record)
@@ -1201,6 +1258,15 @@
 	}
 
 	function abortInternal(key : string = '', silent : boolean = false) {
+		if (key == '') {
+			uploadQueue.length = 0
+			if (silent) {
+				// 静默全量中断（clear / 外部替换 v-model / 卸载）清空批次完成标记，防止旧批次误派 finish
+				batchHadNormalEnd = false
+			}
+		} else {
+			removeFromQueue(key)
+		}
 		const targets : TaskRecord[] = []
 		for (let i = 0; i < tasks.length; i++) {
 			if (!tasks[i].aborted && (key == '' || tasks[i].key == key)) {
@@ -1218,6 +1284,8 @@
 					rawTask.abort()
 				} catch (_e) {}
 			}
+			// 立即幂等结算，防止 rawTask.abort() 抛错或某端未补发 complete 导致 pending 永久泄漏
+			settleTaskPending(target, false)
 			if (!silent && !unmounted) {
 				const next = patchFile(target.key, 'ready', 0, '', '', '')
 				if (next != null) {
@@ -1256,7 +1324,7 @@
 		const removed = files.value[index]
 		// 先移出列表再静默中断，避免多发 ready 中间态
 		files.value.splice(index, 1)
-		if (isUploading(removed.key)) {
+		if (isUploading(removed.key) || isQueued(removed.key)) {
 			abortInternal(removed.key, true)
 		}
 		emit('delete', removed)
@@ -1275,13 +1343,23 @@
 	function onPreview(item : VpUploadFile) {
 		if (isImage(item)) {
 			const urls : string[] = []
+			let currentIndex = 0
 			for (let i = 0; i < files.value.length; i++) {
 				if (isImage(files.value[i])) {
-					urls.push(previewSrcOf(files.value[i]))
+					const src = previewSrcOf(files.value[i])
+					if (src != '') {
+						if (files.value[i].key == item.key) {
+							currentIndex = urls.length
+						}
+						urls.push(src)
+					}
 				}
 			}
+			if (urls.length == 0) {
+				return
+			}
 			uni.previewImage({
-				current: previewSrcOf(item),
+				current: currentIndex,
 				urls: urls
 			})
 			return

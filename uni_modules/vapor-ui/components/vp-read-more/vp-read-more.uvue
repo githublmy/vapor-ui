@@ -22,7 +22,7 @@
 			<text class="vp-read-more__toggle-text" :class="toggleTextClass" :style="toggleColorStyle">{{ toggleText }}</text>
 			<view v-if="props.showIcon" class="vp-read-more__toggle-icon">
 				<vp-icon :name="isCollapsed ? 'arrowdown' : 'arrowup'"
-					:size="props.iconSize" :type="props.toggleColor == '' ? 'primary' : 'default'" :color="props.toggleColor" />
+					:size="normalizedIconSize" :type="normalizedToggleColor == '' ? 'primary' : 'default'" :color="normalizedToggleColor" :custom-class="props.customToggleClass" />
 			</view>
 		</view>
 	</view>
@@ -54,10 +54,10 @@
 	 *    保持自然宽度；Android 端 justify 对连续中文不生效，可传 align="left" 保证各端一致。
 	 */
 
-	import { joinClasses } from '../../utils/style'
+	import { joinClasses, normalizeSize } from '../../utils/style'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 
-	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'error'
+	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'
 	type ReadMoreSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
 	type ReadMoreAlign = 'left' | 'center' | 'right' | 'justify'
 	type ToggleAlign = 'left' | 'center' | 'right'
@@ -115,10 +115,10 @@
 		 */
 		showIcon? : boolean
 		/**
-		 * @description 展开 / 收起按钮的箭头尺寸
+		 * @description 展开 / 收起按钮的箭头尺寸，数字按 px 处理，也可传带单位字符串
 		 * @default 12
 		 */
-		iconSize? : number
+		iconSize? : number | string
 		/**
 		 * @description 展开 / 收起按钮的对齐方式
 		 * @default "right"
@@ -251,8 +251,21 @@
 		return isCollapsed.value ? `max-height:${collapsedHeight.value}px;` : ''
 	})
 
+	const normalizedColor = computed<string>(() => {
+		return props.color != null ? String(props.color).trim() : ''
+	})
+
+	const normalizedToggleColor = computed<string>(() => {
+		return props.toggleColor != null ? String(props.toggleColor).trim() : ''
+	})
+
+	const normalizedIconSize = computed<string>(() => {
+		const s = normalizeSize(props.iconSize)
+		return s != '' ? s : '12px'
+	})
+
 	const colorStyle = computed<string>(() => {
-		return props.color != '' ? `color:${props.color};` : ''
+		return normalizedColor.value != '' ? `color:${normalizedColor.value};` : ''
 	})
 
 	const displayTextStyle = computed<string>(() => {
@@ -267,7 +280,7 @@
 	})
 
 	const toggleColorStyle = computed<string>(() => {
-		return props.toggleColor != '' ? `color:${props.toggleColor};` : ''
+		return normalizedToggleColor.value != '' ? `color:${normalizedToggleColor.value};` : ''
 	})
 
 	/** 正文样式类：配色 + 字号各自挂在 text 上（蒸汽模式样式不继承）；仅合并 customTextClass，避免容器 padding 干扰行高测量 */
@@ -286,12 +299,13 @@
 		return textClass.value
 	})
 
+	// 按钮容器不挂载 customToggleClass（该类仅用于文字/箭头样式，避免文字样式挂到 view 且防盒模型双重叠加）
 	const toggleClass = computed<string>(() => {
-		return joinClasses([
+		return [
 			`vp-read-more__toggle--${props.toggleAlign}`,
 			// 按档位补偿正文半行留白，保证各字号下的视觉间距一致（样式见 index.scss）
 			`vp-read-more__toggle--${props.size}`
-		], props.customToggleClass)
+		].join(' ')
 	})
 
 	/** 按钮文字节点独立挂类，customToggleClass 设的颜色才会作用到文字上 */
@@ -378,8 +392,9 @@
 			return
 		}
 		if (attempt > 3) {
-			// 隐藏容器（宽度 0）下多次重试仍失败时清零旧高度，避免短文本残留「展开更多」按钮
+			// 隐藏容器（宽度 0）下多次重试仍失败时清零旧高度与旧实测行高，回退当前档位默认行高
 			contentHeight.value = 0
+			measuredLineHeight.value = 0
 			return
 		}
 		if (measureTimer != 0) {
@@ -399,6 +414,8 @@
 			clearTimeout(measureTimer)
 			measureTimer = 0
 		}
+		// 重置实测行高，避免 size / customTextClass 切换后在异步测量完成前沿用旧行高
+		measuredLineHeight.value = 0
 		if (props.text == '') {
 			contentHeight.value = 0
 			return

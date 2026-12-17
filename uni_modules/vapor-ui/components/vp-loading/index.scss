@@ -39,7 +39,7 @@
 }
 
 .vp-loading__ring--primary {
-	border-top-color: var(--vp-loading-primary-color, var(--vp-loading-color, #{$vp-color-primary}));
+	border-top-color: var(--vp-loading-primary-color, #{$vp-color-primary});
 }
 
 .vp-loading__ring--success {
@@ -83,6 +83,7 @@
 	border-radius: 4px;
 	margin-left: 3px;
 	margin-right: 3px;
+	background-color: var(--vp-loading-color, #{$vp-color-primary});
 	animation-name: vp-loading-pulse;
 	animation-duration: 1.2s;
 	animation-timing-function: ease-in-out;
@@ -102,7 +103,7 @@
 }
 
 .vp-loading__dot--primary {
-	background-color: var(--vp-loading-primary-color, var(--vp-loading-color, #{$vp-color-primary}));
+	background-color: var(--vp-loading-primary-color, #{$vp-color-primary});
 }
 
 .vp-loading__dot--success {
@@ -178,6 +179,8 @@
 
 .vp-loading-card {
 	min-width: 108px;
+	/* App 端 max-width 仅支持 px，不支持 % */
+	max-width: 260px;
 	padding: 20px 24px;
 	border-radius: 12px;
 	display: flex;
@@ -201,7 +204,7 @@
 	}
 
 	.vp-loading__ring--primary {
-		border-top-color: var(--vp-loading-primary-color-dark, var(--vp-loading-color-dark, #{$vp-color-primary-dark}));
+		border-top-color: var(--vp-loading-primary-color-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-loading__ring--success {
@@ -220,8 +223,12 @@
 		border-top-color: var(--vp-loading-info-color-dark, #{$vp-color-info-dark});
 	}
 
+	.vp-loading__dot {
+		background-color: var(--vp-loading-color-dark, #{$vp-color-primary-dark});
+	}
+
 	.vp-loading__dot--primary {
-		background-color: var(--vp-loading-primary-color-dark, var(--vp-loading-color-dark, #{$vp-color-primary-dark}));
+		background-color: var(--vp-loading-primary-color-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-loading__dot--success {

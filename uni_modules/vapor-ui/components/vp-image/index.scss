@@ -9,6 +9,8 @@
 /* 根节点：relative 定位用于叠加加载中/失败占位层 */
 .vp-image {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	overflow: hidden;
 	background-color: var(--vp-image-bg, #{$vp-fill-light});
 }

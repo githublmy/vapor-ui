@@ -79,7 +79,8 @@
 			const maxOffset = Math.max(0, 12 - spanValue.value)
 			return rawOffset > maxOffset ? maxOffset : rawOffset
 		}
-		return rawOffset
+		// span=0（内容自适应）时限制 offset <= 11，避免 margin-left: 100% 将整列推出行容器外部
+		return rawOffset > 11 ? 11 : rawOffset
 	})
 
 	const rootClass = computed<string>(() => {
@@ -88,6 +89,16 @@
 
 	/** row 未提供时回退到 0px，保证 vp-col 可单独使用 */
 	const layout = inject<LayoutContext | null>(VAPOR_LAYOUT_GUTTER_KEY, null)
+	const instance = getCurrentInstance()
+
+	/** 判断当前 vp-col 是否显式绑定了 @click 监听；未绑定时允许点击自然冒泡到父级 vp-row */
+	function hasClickListener() : boolean {
+		const rawProps = instance != null && instance.vnode != null ? instance.vnode.props : null
+		if (rawProps == null) {
+			return false
+		}
+		return typeof rawProps['onClick'] == 'function' || Array.isArray(rawProps['onClick'])
+	}
 
 	/**
 	 * uvue 默认 box-sizing: border-box，百分比宽度包含左右 padding，
@@ -104,14 +115,17 @@
 		if (marginLeft != '') {
 			style += `margin-left:${marginLeft};`
 		}
-		style += `padding-left:${padding};padding-right:${padding};`
+		// gutter 为 0 时不写内联 padding，避免阻挡外部 customClass 定制水平内边距
+		if (padding != '' && padding != '0px') {
+			style += `padding-left:${padding};padding-right:${padding};`
+		}
 		return style
 	})
 
-	/** 仅抑制所属 vp-row 的重复 click，不再用 @click.stop 阻断更外层容器（如 vp-card / 列表项）的事件冒泡 */
+	/** 仅在自身绑定了 @click 时抑制所属 vp-row 的重复 click，避免满 12 栏时无点击列的区域吞掉 vp-row 点击 */
 	function onClick(event : UniPointerEvent) {
-		if (layout != null && layout.markColClicked != null) {
-			layout.markColClicked()
+		if (hasClickListener() && layout != null && layout.markColClicked != null) {
+			layout.markColClicked(event)
 		}
 		emit('click', event)
 	}

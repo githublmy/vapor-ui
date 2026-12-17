@@ -49,6 +49,7 @@
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
 		buildDatetimeColumns,
+		clampDatetimeParts,
 		defaultDatetimeFormatter,
 		formatDatetimeParts,
 		parseDatetimeModelValue,
@@ -269,9 +270,9 @@
 	}
 
 	function syncFromModel() : void {
-		// 若自定义 valueFormat 丢失了部分字段（如 MM-DD），二次打开时如果 modelValue 等于上次确认值，保留原精确 parts
+		// 若自定义 valueFormat 丢失了部分字段（如 MM-DD），二次打开时如果 modelValue 等于上次确认值，保留原精确 parts 并按最新边界重钳制
 		if (lastConfirmedParts != null && lastConfirmedValue !== null && props.modelValue === lastConfirmedValue) {
-			draftParts.value = { ...lastConfirmedParts }
+			draftParts.value = clampDatetimeParts(props.mode, lastConfirmedParts, bounds.value, props.minuteStep)
 			return
 		}
 		draftParts.value = parseDatetimeModelValue(
@@ -317,7 +318,18 @@
 				return
 			}
 			hasEmittedValue = false
-			if (prev != null && (next[1] !== prev[1] || next[9] !== prev[9])) {
+			if (
+				prev != null &&
+				(next[1] !== prev[1] ||
+					next[2] !== prev[2] ||
+					next[3] !== prev[3] ||
+					next[4] !== prev[4] ||
+					next[5] !== prev[5] ||
+					next[6] !== prev[6] ||
+					next[7] !== prev[7] ||
+					next[8] !== prev[8] ||
+					next[9] !== prev[9])
+			) {
 				lastConfirmedValue = null
 				lastConfirmedParts = null
 			}

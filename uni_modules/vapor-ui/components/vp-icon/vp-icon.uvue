@@ -106,12 +106,13 @@
 	// 内联 color 优先级高于类型配色类，因此 color 可覆盖 type 的配色。
 	const iconStyle = computed<string>(() => {
 		const fontSize = normalizeSize(props.size)
+		const color = props.color != null ? String(props.color).trim() : ''
 		let style = ''
 		if (fontSize != '') {
 			style += `font-size: ${fontSize};`
 		}
-		if (props.color != '') {
-			style += (style != '' ? ' ' : '') + `color: ${props.color};`
+		if (color != '') {
+			style += (style != '' ? ' ' : '') + `color: ${color};`
 		}
 		return style
 	})

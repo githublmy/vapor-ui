@@ -12,7 +12,9 @@ $vp-read-more-colors: (
 	primary: $vp-color-primary-text,
 	success: $vp-color-success-text,
 	warning: $vp-color-warning-text,
-	error: $vp-color-danger-text
+	danger: $vp-color-danger-text,
+	error: $vp-color-danger-text,
+	info: $vp-color-info-text
 );
 
 /* 类型配色（深色模式） */
@@ -21,7 +23,9 @@ $vp-read-more-colors-dark: (
 	primary: $vp-color-primary-dark,
 	success: $vp-color-success-dark,
 	warning: $vp-color-warning-dark,
-	error: $vp-color-danger-dark
+	danger: $vp-color-danger-dark,
+	error: $vp-color-danger-dark,
+	info: $vp-color-info-dark
 );
 
 /* 尺寸：(字号, 行高)，与 vp-text 同一套 token */
@@ -141,7 +145,6 @@ $vp-read-more-toggle-half-leading: 3.5px;
 	align-items: center;
 	margin-top: 3px;
 	padding: 0px;
-	--vp-icon-primary-color: var(--vp-read-more-toggle-color, #{$vp-color-primary-text});
 }
 
 .vp-read-more__toggle--left {
@@ -206,10 +209,6 @@ $vp-read-more-toggle-half-leading: 3.5px;
 		.vp-read-more__text--#{$type} {
 			color: var(--vp-read-more-#{$type}-color-dark, #{$color});
 		}
-	}
-
-	.vp-read-more__toggle {
-		--vp-icon-primary-color-dark: var(--vp-read-more-toggle-color-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-read-more__toggle-text {

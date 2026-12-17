@@ -114,6 +114,10 @@ export function activateToastHost(id : number) : void {
 	}
 	activeHostStack.push(id)
 	activeToastHostId.value = id
+	// 若页面在 setup/onLoad 早于子组件 <vp-toast /> 挂载时触发了常驻提示，首宿主激活时认领归属
+	if (toastVisible.value && currentPersistent && currentOwnerHostId == 0) {
+		currentOwnerHostId = id
+	}
 }
 
 /** 页面隐藏或卸载时停用宿主：常驻提示归属页离开立即清理；普通提示留出路由切换窗口避免跨页误杀 */
@@ -169,6 +173,16 @@ export function showToast(options : ToastOptions | string) : void {
 			hideTimer = null
 			hideToast()
 		}, duration)
+	}
+	// 无活跃宿主时仅开放 160ms 挂载认领窗口（兼容同页 setup/onLoad 先于子组件注册），
+	// 超时仍无宿主则清空状态，防止在无 <vp-toast /> 页面调用后泄漏到后续页面弹出
+	if (activeHostStack.length == 0) {
+		orphanClearTimer = setTimeout(() => {
+			orphanClearTimer = null
+			if (activeHostStack.length == 0 && toastVisible.value) {
+				resetToastImmediate()
+			}
+		}, 160)
 	}
 }
 

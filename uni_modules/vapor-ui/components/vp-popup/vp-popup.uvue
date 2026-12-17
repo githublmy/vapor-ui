@@ -298,7 +298,7 @@
 			`vp-popup--${props.position}`
 		]
 		if (!props.mask) {
-			classes.push('vp-popup--no-mask')
+			classes.push(`vp-popup--no-mask-${props.position}`)
 		}
 		if (!rendered.value) {
 			classes.push('vp-popup--hidden')
@@ -422,7 +422,7 @@
 	let pageHidden : boolean = false
 
 	function applyScrollLock() : void {
-		if (props.lockScroll && !lockHeld && !pageHidden) {
+		if (props.lockScroll && props.mask && !lockHeld && !pageHidden) {
 			lockHeld = true
 			lockPageScroll()
 		}
@@ -435,8 +435,8 @@
 		}
 	}
 
-	watch(() => [props.modelValue, props.lockScroll] as [boolean, boolean], ([visible, shouldLock]) => {
-		if (visible && shouldLock) {
+	watch(() => [props.modelValue, props.lockScroll, props.mask] as [boolean, boolean, boolean], ([visible, shouldLock, hasMask]) => {
+		if (visible && shouldLock && hasMask) {
 			popupOpened = true
 			applyScrollLock()
 		} else {
@@ -452,7 +452,7 @@
 
 	onPageShow(() => {
 		pageHidden = false
-		if (popupOpened && props.lockScroll) {
+		if (popupOpened && props.lockScroll && props.mask) {
 			applyScrollLock()
 		}
 	})

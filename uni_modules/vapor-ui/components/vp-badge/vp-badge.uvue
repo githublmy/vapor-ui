@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-badge" :class="rootClass">
+	<view v-if="hasDefaultSlot || visible" class="vp-badge" :class="rootClass">
 		<slot></slot>
 		<view v-if="visible && props.dot" class="vp-badge__dot" :class="dotClass"></view>
 		<view v-else-if="visible" class="vp-badge__bubble" :class="bubbleClass">

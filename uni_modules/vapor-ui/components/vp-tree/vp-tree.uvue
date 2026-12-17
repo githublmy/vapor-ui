@@ -118,6 +118,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
 	import {
 		TreeItem,
 		TreeParentCtx,
@@ -787,6 +788,9 @@
 		const set = new Set<string>()
 		for (const raw of rawKeys) {
 			const key = String(raw)
+			if (set.has(key)) {
+				continue
+			}
 			const item = itemMap.get(key)
 			if (item == null) {
 				if (!filterByTree) {
@@ -862,8 +866,16 @@
 		innerExpandedKeys.value = value.map((key) => String(key))
 	}, { deep: true })
 
+	/** 记录最近一次内部派发的 modelValue 快照，跳过自回流避免多选每次勾选双倍重算 */
+	let lastEmittedModelValue: TreeModelValue = null
+
 	// v-model 同步
 	watch(() => props.modelValue, (value: TreeModelValue) => {
+		if (value === lastEmittedModelValue) {
+			lastEmittedModelValue = null
+			return
+		}
+		lastEmittedModelValue = null
 		if (props.checkable) {
 			// 多选：仅在传入数组时同步；未绑定 v-model（保持 null）时保留内部状态
 			if (Array.isArray(value)) {
@@ -948,8 +960,8 @@
 		return joinClasses(classes, props.customLabelClass)
 	}
 
-	// 树数据变化（含异步加载完成）：调和展开状态与选中 / 勾选 key
-	watch(() => props.data, () => {
+	// 树数据变化（含原地增删与懒加载写入 node.children）：调和展开状态与选中 / 勾选 key
+	watch(treeItems, () => {
 		reconcileStateWithData()
 	})
 
@@ -1235,11 +1247,23 @@
 				set.delete(key)
 			}
 		}
+		// 取消勾选子节点时同步清除祖先残留 key，防止后续子节点被移除或禁用后父节点自发变回勾选态
+		if (!next) {
+			for (const parentKey of row.parentKeys) {
+				set.delete(parentKey)
+			}
+		}
 		innerCheckedKeys.value = Array.from(set)
 		// 完全勾选的 key 列表（不含半选态节点）
 		const fullyCheckedKeys = getFullyCheckedKeys()
 		// v-model：多选模式输出「完全勾选」的 key 数组（不含半选态节点），还原原始类型
 		const rawCheckedKeys = toRawKeys(fullyCheckedKeys)
+		lastEmittedModelValue = rawCheckedKeys
+		nextTick(() => {
+			if (lastEmittedModelValue === rawCheckedKeys) {
+				lastEmittedModelValue = null
+			}
+		})
 		emit('update:modelValue', rawCheckedKeys)
 		emit('change', rawCheckedKeys)
 		emit('check', {

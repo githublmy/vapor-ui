@@ -550,7 +550,10 @@
 			target = tabXAt(index) + tabWidthAt(index) / 2 - viewportWidth.value / 2
 		}
 		const max = contentWidthAt() - viewportWidth.value
-		if (max > 0 && target > max) {
+		if (max <= 0) {
+			return 0
+		}
+		if (target > max) {
 			target = max
 		}
 		return target > 0 ? target : 0
@@ -585,30 +588,31 @@
 				}
 			}
 		}
+		const count = props.items.length
+		const content = props.scrollable ? contentRef.value : null
+		// 将 content 与全部文字节点合并到同一次 Promise.all 并发采样，
+		// 避免先测 originLeft、再改 scrollLeft、后测文字造成坐标基准漂移
+		const contentPending : Promise<DOMRect | null> = content != null
+			? (content.getBoundingClientRectAsync()?.catch(() => null) ?? Promise.resolve(null))
+			: Promise.resolve(null)
+		const pendingRects : Array<Promise<DOMRect | null>> = []
+		for (let i = 0; i < count; i++) {
+			const el = getTextEl(i)
+			const p = el != null ? el.getBoundingClientRectAsync() : null
+			pendingRects.push(p != null ? p.catch(() => null) : Promise.resolve(null))
+		}
+		const [contentRect, ...rects] = await Promise.all([contentPending, ...pendingRects])
+		if (unmounted || seq != measureSeq) {
+			return
+		}
+
 		let originLeft = rootLeft
 		let hasContentLeft = false
 		if (props.scrollable) {
-			const content = contentRef.value
-			if (content != null) {
-				const pendingContent = content.getBoundingClientRectAsync()
-				if (pendingContent != null) {
-					try {
-						const contentRect = await pendingContent
-						if (unmounted || seq != measureSeq) return
-						if (contentRect != null) {
-							contentWidth = contentRect.width
-							originLeft = contentRect.left
-							hasContentLeft = true
-						}
-					} catch (_e) {
-						return
-					}
-				}
-			}
-			// 内容变窄（含小于视口宽度）时将滚动位置收敛到 [0, maxScroll]，避免过期偏移把指示器推飞
-			const maxScroll = Math.max(0, contentWidth - viewportWidth.value)
-			if (scrollLeftNow > maxScroll) {
-				setScrollLeft(maxScroll)
+			if (contentRect != null) {
+				contentWidth = contentRect.width
+				originLeft = contentRect.left
+				hasContentLeft = true
 			}
 		} else {
 			// 非滚动模式下强制归零，避免由 scrollable=true 切回 false 时残留旧滚动偏移
@@ -616,18 +620,7 @@
 			scrollLeftNow = 0
 		}
 
-		const count = props.items.length
 		const scrollLeft = hasContentLeft ? 0 : scrollLeftNow
-		const pendingRects : Array<Promise<DOMRect | null>> = []
-		for (let i = 0; i < count; i++) {
-			const el = getTextEl(i)
-			const p = el != null ? el.getBoundingClientRectAsync() : null
-			pendingRects.push(p != null ? p.catch(() => null) : Promise.resolve(null))
-		}
-		const rects = await Promise.all(pendingRects)
-		if (unmounted || seq != measureSeq) {
-			return
-		}
 		const xs : number[] = []
 		const widths : number[] = []
 		for (let i = 0; i < rects.length; i++) {
@@ -641,6 +634,13 @@
 		if (xs.length == count) {
 			textXs = xs
 			textWidths = widths
+		}
+		// 内容变窄（含小于视口宽度）时将滚动位置收敛到 [0, maxScroll]，避免过期偏移把指示器推飞
+		if (props.scrollable) {
+			const maxScroll = Math.max(0, contentWidthAt() - viewportWidth.value)
+			if (scrollLeftNow > maxScroll) {
+				setScrollLeft(maxScroll)
+			}
 		}
 		callback()
 	}
@@ -731,6 +731,10 @@
 	function restartMeasure() {
 		measureSeq++
 		clearMeasureRetryTimer()
+		// 清空旧坐标，防止 items 同长更新且首测失败时误用过期坐标判定 ready 跳过重试
+		textXs = []
+		textWidths = []
+		contentWidth = 0
 		measureUntilReady(0, measureSeq)
 	}
 

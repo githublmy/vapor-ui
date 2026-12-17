@@ -908,7 +908,7 @@
 			const realTop = readNativeScrollTop()
 			if (realTop >= 0) {
 				currentTop = realTop
-				if (realTop < effectiveBackTopHideDistance.value) {
+				if (realTop <= effectiveBackTopHideDistance.value) {
 					backTopVisible.value = false
 					return true
 				}
@@ -1166,7 +1166,7 @@
 		const hideDistance = effectiveBackTopHideDistance.value
 		// 回到顶部的滚动动画进行中：前几帧 scrollTop 仍大于阈值，若此时改写显隐会导致图标反复闪现
 		if (backTopLocked) {
-			if (top < hideDistance) {
+			if (top <= hideDistance) {
 				unlockBackTop()
 			} else if (backTopLastTop > 0 && top > backTopLastTop + 20) {
 				// 用户主动反向向下滚动打断回顶动画：立即解锁并按当前位置恢复显隐判定
@@ -1179,7 +1179,7 @@
 			}
 		} else if (backTopVisible.value) {
 			// 显隐使用两个阈值做迟滞，避免停在临界位置时反复切换
-			if (top < hideDistance) {
+			if (top <= hideDistance) {
 				backTopVisible.value = false
 			}
 		} else if (top > showDistance) {
@@ -1209,7 +1209,7 @@
 		}
 		const hideDistance = effectiveBackTopHideDistance.value
 		if (backTopVisible.value) {
-			if (top < hideDistance) {
+			if (top <= hideDistance) {
 				backTopVisible.value = false
 			}
 		} else if (top > safeBackTopShowDistance.value) {
@@ -1360,16 +1360,16 @@
 			if (nextLen < 0) {
 				return
 			}
-			// 切入受控 :list 时作废在途内部请求，防止旧响应回写覆盖状态与误发事件
+			// 切入受控 :list 时作废在途内部请求，并无条件归位状态防止从 error/more 残留错误页或死触底提示
 			if (prevLen == null || prevLen < 0) {
 				requestSeq = requestSeq + 1
 				silentRefreshing = false
 				currentLoadingPage = 0
+				failedPage = 0
+				refreshFailed.value = false
 				finishRefresh()
-				if (status.value === 'loading') {
-					status.value = 'noMore'
-					lastSettledStatus = 'noMore'
-				}
+				status.value = 'noMore'
+				lastSettledStatus = 'noMore'
 			}
 			if (nextLen == 0) {
 				clearShrinkCheckTimer()

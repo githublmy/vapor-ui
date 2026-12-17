@@ -68,6 +68,7 @@ const fnMod = loadModule('uni_modules/vapor-ui/utils/function.ts')
 const idMod = loadModule('uni_modules/vapor-ui/utils/id.ts')
 const persistMod = loadModule('uni_modules/vapor-ui/utils/persist.ts')
 const formMod = loadModule('uni_modules/vapor-ui/utils/form.ts')
+const uploadMod = loadModule('uni_modules/vapor-ui/utils/upload.ts')
 
 let passed = 0
 let failed = 0
@@ -254,6 +255,86 @@ await test('form.validateFormRules：validateExpression 异常保护与 validate
 		'name'
 	)
 	assert(errCb != null && errCb.errorMessage === '自定义错误实例', 'callback(new Error(...)) 应提取 message')
+
+	const emptyErrCb = await formMod.validateFormRules(
+		'x',
+		[{
+			errorMessage: '默认错误',
+			validateFunction(_rule, _val, _data, callback) {
+				callback(new Error())
+			}
+		}],
+		'submit',
+		{ name: 'x' },
+		'姓名',
+		'name'
+	)
+	assert(emptyErrCb != null && emptyErrCb.errorMessage === '默认错误', 'callback(new Error()) 应判失败并回退默认文案')
+
+	const falseCb = await formMod.validateFormRules(
+		'x',
+		[{
+			errorMessage: '布尔失败',
+			validateFunction(_rule, _val, _data, callback) {
+				callback(false)
+			}
+		}],
+		'submit',
+		{ name: 'x' },
+		'姓名',
+		'name'
+	)
+	assert(falseCb != null && falseCb.errorMessage === '布尔失败', 'callback(false) 应判失败而不输出字面量 false')
+
+	const trueCb = await formMod.validateFormRules(
+		'x',
+		[{
+			validateFunction(_rule, _val, _data, callback) {
+				callback(true)
+			}
+		}],
+		'submit',
+		{ name: 'x' },
+		'姓名',
+		'name'
+	)
+	assertEq(trueCb, null, 'callback(true) 应判通过')
+})
+
+await test('form.formRulesForTrigger：默认 submit 规则不被 blur 误触发，且 url-https 不区分大小写', async () => {
+	const rules = [
+		{ required: true, errorMessage: '必填' },
+		{ minLength: 6, trigger: 'blur', errorMessage: '至少6位' }
+	]
+	const blurRules = formMod.formRulesForTrigger(rules, 'blur', 'submit')
+	assertEq(blurRules.length, 1, '默认 trigger=submit 时 blur 仅执行显式 trigger: blur 的规则')
+	assertEq(blurRules[0].minLength, 6)
+
+	const httpsPass = await formMod.validateFormRules(
+		'HTTPS://EXAMPLE.COM/path',
+		[{ format: 'url-https', errorMessage: '需 https' }],
+		'submit',
+		{},
+		'链接',
+		'link'
+	)
+	assertEq(httpsPass, null, '大写 HTTPS:// 应通过 url-https 校验')
+
+	const arrTarget = { tags: ['a', 'b', 'c'] }
+	formMod.deleteFormPath(arrTarget, 'tags[2]')
+	assertEq(arrTarget.tags.length, 2, '删除尾部数组元素应收缩 length 不留稀疏空洞')
+})
+
+await test('upload.deriveUploadKey & normalizeUploadFile：path 优先且借 name 推断媒体类型', () => {
+	const before = { path: '/tmp/a.jpg', name: 'a.jpg', size: 100 }
+	const after = { path: '/tmp/a.jpg', url: 'https://cdn.example.com/123', name: 'a.jpg', size: 100 }
+	assertEq(
+		uploadMod.deriveUploadKey(before),
+		uploadMod.deriveUploadKey(after),
+		'并发上传回写 url 后 deriveUploadKey 应保持稳定'
+	)
+	const noExtImg = uploadMod.normalizeUploadFile({ url: 'https://cdn.example.com/download?id=9', name: 'avatar.png' }, 'k1')
+	assertEq(noExtImg.fileType, 'image', '无后缀 URL 配合 name 扩展名应识别为 image')
 })
 
 cleanupOutDir()

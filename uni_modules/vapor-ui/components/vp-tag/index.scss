@@ -48,16 +48,17 @@ $vp-tag-sizes: (
 	line-height: map-get($vp-size-line-height-tag, medium);
 	text-align: center;
 	white-space: nowrap;
+	/* 默认按内容宽度收缩，避免置于纵向 flex 容器时在 App/Web 端被拉满 100% 宽度 */
+	align-self: flex-start;
 }
 
 /* #ifdef MP */
-/* 小程序分支根节点为 view，ucss 默认 column 会把多节点默认插槽竖排堆叠；显式改为横排并按内容收缩 */
+/* 小程序分支根节点为 view，ucss 默认 column 会把多节点默认插槽竖排堆叠；显式改为横排 */
 .vp-tag {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	align-self: flex-start;
 }
 /* #endif */
 

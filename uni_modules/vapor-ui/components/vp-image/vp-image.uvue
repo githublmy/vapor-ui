@@ -162,8 +162,12 @@
 	watch(
 		() => props.src,
 		(val: string) => {
-			clearRetryTimer()
 			const nextSrc = cleanSrc(val)
+			// 规范化后地址未变且已在加载或已成功时不强制重载（避免微信小程序非 v-for 节点 :key 不重建导致永久卡 loading）
+			if (nextSrc !== '' && nextSrc === imgSrc.value && (status.value === 'loaded' || status.value === 'loading')) {
+				return
+			}
+			clearRetryTimer()
 			imgSrc.value = nextSrc
 			retryKey.value += 1
 			status.value = nextSrc === '' ? 'error' : 'loading'

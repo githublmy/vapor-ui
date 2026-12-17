@@ -19,6 +19,7 @@
 
 /* 搜索栏 */
 .vp-tree__search-bar {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	padding: 8px;
@@ -90,6 +91,7 @@
 }
 
 .vp-tree__row {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	background-color: var(--vp-tree-row-bg, #{$vp-bg});
@@ -162,6 +164,7 @@
 }
 
 .vp-tree__check-box {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;

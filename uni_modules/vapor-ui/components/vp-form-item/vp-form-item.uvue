@@ -410,14 +410,15 @@
 			return null
 		}
 		const fieldRules = form.getFieldRules(fieldProp.value, effectiveRules.value)
+		const fieldTrigger = form.getFieldTrigger(fieldProp.value, props.validateTrigger, effectiveRules.value)
 		if (!force && !form.shouldValidateField(trigger, fieldProp.value, props.validateTrigger, effectiveRules.value)) {
-			// 输入变化会使上一次结果失效；但提交中的 blur 不能清掉错误
-			if (trigger == 'bind' || (trigger == 'blur' && validateState.value != 'error')) {
+			// 输入变化会使上一次结果失效；提交中的 blur 不能清掉错误或打断正在进行的 bind 异步校验
+			if (trigger == 'bind' || (trigger == 'blur' && validateState.value != 'error' && validateState.value != 'validating')) {
 				clearValidate()
 			}
 			return null
 		}
-		const hasApplicableRules = hasFormRulesForTrigger(fieldRules, trigger)
+		const hasApplicableRules = hasFormRulesForTrigger(fieldRules, trigger, fieldTrigger)
 		if (!hasApplicableRules) {
 			// 例如表单为 bind 触发、单条规则声明 trigger: 'submit' 时，修改输入后清除历史错误提示
 			if (trigger == 'bind' && validateState.value == 'error') {
@@ -454,10 +455,14 @@
 		validateState.value = issue == null ? 'success' : 'error'
 	}
 
-	/** 忽略这一轮模型写回触发的字段监听，到下一个时间片再恢复 */
+	/** 标记忽略这一轮模型写回触发的字段监听（需在模型写入后配合 resetSkipNextChange 兜底恢复） */
 	function skipNextChange() : void {
 		skipNextModelChange = true
-		nextTick(() => skipNextModelChange = false)
+	}
+
+	/** 清除忽略模型监听的标记 */
+	function resetSkipNextChange() : void {
+		skipNextModelChange = false
 	}
 
 	/** 设置当前字段的值 */
@@ -465,6 +470,10 @@
 		if (form != null) {
 			skipNextChange()
 			form.setFieldValue(fieldProp.value, value)
+			// 必须在模型写入后注册 nextTick，才能排在响应式 watch flush 之后兜底复位
+			nextTick(() => {
+				skipNextModelChange = false
+			})
 		}
 	}
 
@@ -516,7 +525,8 @@
 		setError,
 		getRules: () : FormRule[] | null => effectiveRules.value,
 		getLabel: () : string => props.label,
-		skipNextChange
+		skipNextChange,
+		resetSkipNextChange
 	}
 
 	provide(VAPOR_FORM_FIELD_KEY, fieldContext)
@@ -539,10 +549,18 @@
 
 	watch(fieldKey, syncFieldIdentity)
 
+	// 表单项自身规则动态变化（未由 setRules 覆盖时），清除旧校验状态与在途异步校验
+	watch(() => props.rules, () => {
+		if (localRules.value == null) {
+			clearValidate()
+		}
+	}, { deep: true })
+
 	watch(() : any => fieldValue.value, (value : any, oldValue : any) => {
 		const unchanged = value === oldValue || (typeof value == 'number' && typeof oldValue == 'number' && isNaN(value) && isNaN(oldValue))
 		if (!unchanged) {
 			if (skipNextModelChange) {
+				skipNextModelChange = false
 				return
 			}
 			// 值变化立刻作废在途异步校验（含 submit 异步校验），防止旧值错误在后续回写

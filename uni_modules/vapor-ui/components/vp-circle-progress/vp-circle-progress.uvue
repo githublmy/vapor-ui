@@ -11,7 +11,7 @@
 		</view>
 		<view v-if="showContent" class="vp-circle-progress__content">
 			<slot :percentage="percentageValue">
-				<text class="vp-circle-progress__text">{{ displayText }}</text>
+				<text class="vp-circle-progress__text" :class="textClass">{{ displayText }}</text>
 			</slot>
 		</view>
 	</view>
@@ -71,6 +71,11 @@
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 中心百分比文字样式类（样式隔离 2.0 下用于定制字号/字重/颜色）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -80,12 +85,13 @@
 		color: '',
 		trackColor: '',
 		showText: true,
-		customClass: ''
+		customClass: '',
+		customTextClass: ''
 	})
 
 	defineOptions({
 		name: 'VpCircleProgress',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	defineSlots<{
@@ -151,26 +157,49 @@
 		return -135 + 3.6 * (percentageValue.value > 50 ? percentageValue.value - 50 : 0)
 	})
 
-	const diameter = computed<string>(() => {
-		const value = normalizeSize(props.size)
-		return value == '' ? '120px' : value
+	const textClass = computed<string>(() => {
+		return joinClasses([], props.customTextClass)
 	})
 
+	/** 仅接受合法的 px / rpx 正尺寸（过滤 % / rem / vw 等导致 border-width 失效或圆环塌陷的单位） */
+	function parsePxOrRpx(raw : number | string | null | undefined) : { value : number, unit : string, formatted : string } | null {
+		const normalized = normalizeSize(raw)
+		if (normalized == '') {
+			return null
+		}
+		const m = /^\+?(\d+(?:\.\d+)?|\.\d+)(px|rpx)$/i.exec(normalized)
+		if (m == null) {
+			return null
+		}
+		const num = parseFloat(m[1])
+		if (!Number.isFinite(num) || num <= 0) {
+			return null
+		}
+		const unit = m[2].toLowerCase()
+		return { value: num, unit, formatted: `${num}${unit}` }
+	}
+
+	const parsedDiameter = computed(() => {
+		return parsePxOrRpx(props.size) ?? { value: 120, unit: 'px', formatted: '120px' }
+	})
+
+	const diameter = computed<string>(() => parsedDiameter.value.formatted)
+
 	const stroke = computed<string>(() => {
-		const value = normalizeSize(props.strokeWidth)
-		const rawStroke = value == '' ? '6px' : value
+		const d = parsedDiameter.value
+		const s = parsePxOrRpx(props.strokeWidth) ?? { value: 6, unit: 'px', formatted: '6px' }
 		// 同单位（px / rpx）下限制线宽不超过半径，避免双半圆边框之和超过直径产生畸变
-		const dm = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)$/i.exec(diameter.value)
-		const sm = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)$/i.exec(rawStroke)
-		if (dm != null && sm != null && dm[2].toLowerCase() == sm[2].toLowerCase()) {
-			const maxStroke = parseFloat(dm[1]) / 2
-			const strokeNum = parseFloat(sm[1])
-			if (strokeNum > maxStroke) {
-				return maxStroke + sm[2]
+		if (d.unit == s.unit) {
+			const maxStroke = d.value / 2
+			if (s.value > maxStroke) {
+				return `${maxStroke}${s.unit}`
 			}
 		}
-		return rawStroke
+		return s.formatted
 	})
+
+	const normalizedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')
+	const normalizedTrackColor = computed<string>(() => props.trackColor != null ? String(props.trackColor).trim() : '')
 
 	const rootStyle = computed<string>(() => {
 		return `width:${diameter.value};height:${diameter.value};`
@@ -178,8 +207,8 @@
 
 	const trackStyle = computed<string>(() => {
 		let style = `border-width:${stroke.value};`
-		if (props.trackColor != '') {
-			style += `border-color:${props.trackColor};`
+		if (normalizedTrackColor.value != '') {
+			style += `border-color:${normalizedTrackColor.value};`
 		}
 		return style
 	})
@@ -187,16 +216,16 @@
 	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
 	const rightRingStyle = computed<string>(() => {
 		let color = ''
-		if (props.color != '') {
-			color = `border-top-color:${props.color};border-right-color:${props.color};`
+		if (normalizedColor.value != '') {
+			color = `border-top-color:${normalizedColor.value};border-right-color:${normalizedColor.value};`
 		}
 		return `border-width:${stroke.value};${color}transform: rotate(${rightRotate.value}deg);`
 	})
 
 	const leftRingStyle = computed<string>(() => {
 		let color = ''
-		if (props.color != '') {
-			color = `border-bottom-color:${props.color};border-left-color:${props.color};`
+		if (normalizedColor.value != '') {
+			color = `border-bottom-color:${normalizedColor.value};border-left-color:${normalizedColor.value};`
 		}
 		return `border-width:${stroke.value};${color}transform: rotate(${leftRotate.value}deg);`
 	})

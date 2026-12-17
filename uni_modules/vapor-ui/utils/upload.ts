@@ -188,7 +188,8 @@ export function deriveUploadKey(raw : any) : string {
 	const path = stringField(raw, 'path')
 	const tempPath = stringField(raw, 'tempFilePath')
 	const filePath = stringField(raw, 'filePath')
-	const source = url != '' ? url : (path != '' ? path : (tempPath != '' ? tempPath : filePath))
+	// 与 normalizeUploadFile 保持一致：优先取本地 path，避免并发上传首个文件回写 url 后生成新 key 触发 sameFiles 误判中断其余任务
+	const source = path != '' ? path : (tempPath != '' ? tempPath : (filePath != '' ? filePath : url))
 	if (source == '') {
 		return ''
 	}
@@ -225,10 +226,10 @@ export function normalizeUploadFile(raw : any, key : string) : VpUploadFile | nu
 		progress = Math.min(100, Math.max(0, Math.round(rawProgress)))
 	}
 	const declaredType = stringField(raw, 'fileType') != '' ? stringField(raw, 'fileType') : stringField(raw, 'type')
-	// 外部没声明类型时按路径后缀推断，让只传 url/path 的图片回显也能出缩略图
-	const fileType = declaredType != '' ? declaredType : mediaTypeOf(resolvedPath, 'file')
-	const thumb = stringField(raw, 'thumb') != '' ? stringField(raw, 'thumb') : stringField(raw, 'thumbTempFilePath')
 	const rawName = stringField(raw, 'name')
+	// 外部没声明类型时优先借 name 扩展名推断（兼容无后缀接口 URL 回显），再退回路径后缀
+	const fileType = declaredType != '' ? declaredType : mediaTypeOf(rawName != '' ? rawName : resolvedPath, 'file')
+	const thumb = stringField(raw, 'thumb') != '' ? stringField(raw, 'thumb') : stringField(raw, 'thumbTempFilePath')
 	return {
 		key: stringField(raw, 'key') != '' ? stringField(raw, 'key') : key,
 		name: rawName != '' ? rawName : fileNameFromPath(resolvedPath),

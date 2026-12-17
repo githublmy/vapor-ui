@@ -37,7 +37,10 @@
 .vp-cell__left {
 	display: flex;
 	flex-direction: column;
-	flex: 1;
+	/* 使用 flex-basis: auto 保留左侧自然宽度参与比例收缩，防止右侧超长 value 将左侧标题压至 0px */
+	flex-grow: 1;
+	flex-shrink: 1;
+	flex-basis: auto;
 	min-width: 0;
 	justify-content: center;
 }

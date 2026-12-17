@@ -21,6 +21,7 @@ $vp-textarea-sizes: (
 
 /* 基础样式取 medium 档 token，与 .vp-textarea--medium 同源，改一处即全局联动 */
 .vp-textarea {
+	display: flex;
 	flex-direction: column;
 	padding: 8px map-get($vp-size-padding-x-input, medium);
 	border-width: 1px;
@@ -126,9 +127,9 @@ $vp-textarea-sizes: (
 }
 
 /* 外观：下划线
-   复合选择器提高权重，确保圆角与边框一定被覆盖（尺寸档里也设置了 border-radius）；
-   三边透明 + 底边实色，保证只出现一条直线。 */
-.vp-textarea.vp-textarea--underline {
+   置于 @each 尺寸档之后，按源码顺序覆盖 border-radius 且保持单类权重，
+   不压制后续禁用态或外部 customClass；三边透明 + 底边实色，保证只出现一条直线。 */
+.vp-textarea--underline {
 	border-width: 1px;
 	border-style: solid;
 	border-color: transparent;
@@ -141,6 +142,11 @@ $vp-textarea-sizes: (
 .vp-textarea--disabled {
 	background-color: var(--vp-textarea-bg-disabled, #{$vp-fill});
 	border-color: var(--vp-textarea-border-disabled, #{$vp-border-lighter});
+}
+
+.vp-textarea--underline.vp-textarea--disabled {
+	border-color: transparent;
+	border-bottom-color: var(--vp-textarea-border-disabled, #{$vp-border-lighter});
 }
 
 /* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
@@ -167,7 +173,7 @@ $vp-textarea-sizes: (
 		border-color: transparent;
 	}
 
-	.vp-textarea.vp-textarea--underline {
+	.vp-textarea--underline {
 		border-color: transparent;
 		border-bottom-color: var(--vp-textarea-border-underline-dark, #{$vp-border-dark});
 		background-color: transparent;
@@ -176,6 +182,11 @@ $vp-textarea-sizes: (
 	.vp-textarea--disabled {
 		background-color: var(--vp-textarea-bg-disabled-dark, #{$vp-fill-2-dark});
 		border-color: var(--vp-textarea-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-textarea--underline.vp-textarea--disabled {
+		border-color: transparent;
+		border-bottom-color: var(--vp-textarea-border-disabled-dark, #{$vp-border-lighter-dark});
 	}
 
 	.vp-textarea--readonly {

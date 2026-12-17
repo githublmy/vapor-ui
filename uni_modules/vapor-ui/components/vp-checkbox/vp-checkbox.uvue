@@ -263,8 +263,9 @@
 	/** 选中色与方框尺寸走内联样式：颜色属主题定制项，尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
 		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
-		if (props.themeColor != '') {
-			style.push(`--vp-checkbox-primary: ${props.themeColor};`)
+		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		if (themeColor != '') {
+			style.push(`--vp-checkbox-primary: ${themeColor};--vp-checkbox-primary-dark: ${themeColor};`)
 		}
 		return style.join('')
 	})

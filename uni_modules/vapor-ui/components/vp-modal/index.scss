@@ -97,6 +97,9 @@
 	padding-right: 24px;
 	padding-bottom: 24px;
 	overflow: hidden;
+	/* #ifdef WEB */
+	overflow-y: auto;
+	/* #endif */
 }
 
 /* 无标题时内容区自己留出顶部间距 */
@@ -112,6 +115,7 @@
 }
 
 .vp-modal__footer {
+	flex-shrink: 0;
 	display: flex;
 	flex-direction: row;
 	border-top-width: 1px;

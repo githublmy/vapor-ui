@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stop-propagation="true" :hover-stay-time="props.hoverStayTime" @click="onClick">
+	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stop-propagation="true" :hover-stay-time="safeHoverStayTime" @click="onClick">
 		<view class="vp-button__loading-wrap" :class="hasContent ? '' : 'vp-button__loading-wrap--only'" v-if="props.loading">
 			<loading class="vp-button__loading" :class="loadingClass" :style="loadingStyle"></loading>
 		</view>
@@ -60,6 +60,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 
 	type ButtonType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
@@ -207,9 +208,13 @@
 		return slots['default'] != null
 	})
 
-	/** 是否展示图标：加载态下让位给加载指示器 */
+	/** 是否展示图标：加载态下让位给加载指示器；仅在图标名真实存在时渲染容器，避免无效名称留出 6px 空白 */
 	const hasIcon = computed<boolean>(() => {
-		return props.icon != '' && !props.loading
+		if (props.loading || props.icon == null) {
+			return false
+		}
+		const name = props.icon.trim()
+		return name != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, name)
 	})
 
 	/**
@@ -285,12 +290,13 @@
 		return `width: ${px}px; height: ${px}px;`
 	})
 
+	// customTextClass 仅挂在最内层 labelClass，避免 opacity / padding / margin 在双层节点重复叠加
 	const textClass = computed<string>(() => {
-		return joinClasses([
+		return [
 			`vp-button__text--${props.variant}`,
 			`vp-button__text--${props.type}`,
 			`vp-button__text--${props.size}`
-		], props.customTextClass)
+		].join(' ')
 	})
 
 	// 内部 text 需独立携带排版与配色类（App 平台 text 嵌套不继承父级样式）
@@ -317,11 +323,17 @@
 		return 'vp-button--pressing'
 	})
 
-	// 点击态保留时间直接取 props.hoverStayTime（默认 60ms，比原生 view 的 400ms 更快消失）
+	const safeHoverStayTime = computed<number>(() => {
+		return typeof props.hoverStayTime == 'number' && Number.isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
+			? Math.floor(props.hoverStayTime)
+			: 60
+	})
 
 	function onClick(event : UniPointerEvent) {
 		if (props.disabled || props.loading) {
-			event.stopPropagation()
+			if (event != null && typeof event.stopPropagation == 'function') {
+				event.stopPropagation()
+			}
 			return
 		}
 		emit('click', event)

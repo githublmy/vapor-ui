@@ -84,57 +84,60 @@
 		return joinClasses([], props.customClass)
 	})
 
+	const VALID_JUSTIFY : string[] = ['center', 'flex-start', 'flex-end', 'space-between', 'space-around', 'space-evenly']
+	const VALID_ALIGN : string[] = ['center', 'flex-start', 'flex-end', 'stretch']
+
 	/**
-	 * justify / align 的取值即官方 CSS 属性值，无需映射，直接透传即可。
-	 * justify 默认 flex-start 与官方一致；align 默认取 center 而非官方的 stretch，
-	 * 因为分栏内容通常按内容高度居中，拉伸到等高会破坏多数栅格场景的观感。
+	 * 仅在传入合法且非默认的对齐方式时输出内联样式，避免默认值锁死 customClass 的覆盖能力，
+	 * 同时拦截非法枚举值直出畸形样式。
 	 */
 	const rootStyle = computed<string>(() => {
-		return `justify-content:${props.justify};align-items:${props.align};`
+		const parts : string[] = []
+		if (VALID_JUSTIFY.indexOf(props.justify) >= 0 && props.justify != 'flex-start') {
+			parts.push(`justify-content:${props.justify};`)
+		}
+		if (VALID_ALIGN.indexOf(props.align) >= 0 && props.align != 'center') {
+			parts.push(`align-items:${props.align};`)
+		}
+		return parts.join('')
 	})
 
 	/** 若当前 vp-row 嵌套在另一层 vp-row / vp-col 内，向祖先同步列点击标记，防止点击冒泡触发外层 row click */
 	const parentLayout = inject<LayoutContext | null>(VAPOR_LAYOUT_GUTTER_KEY, null)
 
-	let colClickedInTurn = false
-	let resetTimer : number | null = null
-
-	function clearResetTimer() : void {
-		if (resetTimer != null) {
-			clearTimeout(resetTimer)
-			resetTimer = null
-		}
-	}
+	/** 记录最近一次已由子列处理的事件引用（同对象精确去重）与兜底标志（兼容跨端事件对象克隆场景） */
+	let lastHandledEvent : any = null
+	let colClickedAt : number = 0
 
 	/** gutter 由 row 统一折半后提供给所有 col，避免每栏各算一遍产生偏差 */
 	const layoutContext : LayoutContext = {
 		gutterHalf() : string {
 			return halfSize(props.gutter)
 		},
-		markColClicked() : void {
-			colClickedInTurn = true
-			clearResetTimer()
-			resetTimer = setTimeout(() => {
-				colClickedInTurn = false
-				resetTimer = null
-			}, 0)
+		markColClicked(event? : any) : void {
+			lastHandledEvent = event ?? null
+			colClickedAt = Date.now()
 			if (parentLayout != null && parentLayout.markColClicked != null) {
-				parentLayout.markColClicked()
+				parentLayout.markColClicked(event)
 			}
 		}
 	}
 	provide(VAPOR_LAYOUT_GUTTER_KEY, layoutContext)
 
-	onUnmounted(() => {
-		clearResetTimer()
-	})
-
 	function onClick(event : UniPointerEvent) {
-		if (colClickedInTurn) {
-			colClickedInTurn = false
-			clearResetTimer()
+		if (event != null && lastHandledEvent != null && event === lastHandledEvent) {
+			lastHandledEvent = null
+			colClickedAt = 0
 			return
 		}
+		// 跨端若冒泡阶段事件对象被克隆，保留极短时间窗兜底（仅当子列绑定了 @click 时才会标记）
+		if (colClickedAt > 0 && Date.now() - colClickedAt <= 32) {
+			lastHandledEvent = null
+			colClickedAt = 0
+			return
+		}
+		lastHandledEvent = null
+		colClickedAt = 0
 		emit('click', event)
 	}
 </script>

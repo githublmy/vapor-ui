@@ -359,6 +359,12 @@
 		// #endif
 		try {
 			const appBase : any = typeof uni.getAppBaseInfo == 'function' ? uni.getAppBaseInfo() : null
+			// #ifdef APP
+			if (appBase != null && appBase.appTheme != null) {
+				if (appBase.appTheme == 'dark') return true
+				if (appBase.appTheme == 'light') return false
+			}
+			// #endif
 			if (appBase != null && (appBase.theme == 'dark' || appBase.hostTheme == 'dark')) {
 				return true
 			}
@@ -385,16 +391,46 @@
 	}
 	// #endif
 
-	const onUniThemeChange = (res : any) => {
-		if (res != null && res.theme != null) {
-			isDarkTheme.value = res.theme == 'dark'
+	// #ifdef APP
+	let appThemeCallbackId : any = null
+	let osThemeCallbackId : any = null
+	try {
+		if (typeof (uni as any).onAppThemeChange == 'function') {
+			appThemeCallbackId = (uni as any).onAppThemeChange((res : any) => {
+				if (res != null && res.appTheme != null) {
+					isDarkTheme.value = res.appTheme == 'dark'
+				} else {
+					isDarkTheme.value = detectDarkTheme()
+				}
+			})
 		}
+		if (typeof (uni as any).onOsThemeChange == 'function') {
+			osThemeCallbackId = (uni as any).onOsThemeChange(() => {
+				isDarkTheme.value = detectDarkTheme()
+			})
+		}
+	} catch (_e) {}
+	// #endif
+
+	// #ifndef APP
+	const onUniThemeChange = (res : any) => {
+		if (res != null) {
+			const theme = res.hostTheme ?? res.theme
+			if (theme != null) {
+				isDarkTheme.value = theme == 'dark'
+				return
+			}
+		}
+		isDarkTheme.value = detectDarkTheme()
 	}
 	try {
-		if (typeof (uni as any).onThemeChange == 'function') {
+		if (typeof (uni as any).onHostThemeChange == 'function') {
+			;(uni as any).onHostThemeChange(onUniThemeChange)
+		} else if (typeof (uni as any).onThemeChange == 'function') {
 			;(uni as any).onThemeChange(onUniThemeChange)
 		}
 	} catch (_e) {}
+	// #endif
 
 	/** 根据外部 modelValue 同步列和逻辑/视图下标 */
 	function syncFromModel() : void {
@@ -462,13 +498,28 @@
 		{ immediate: true, deep: true }
 	)
 
-	// 仅 columns 变化时：弹窗已打开、就绪且此前已有列数据时按当前草稿值重新映射；
+	// 仅 columns 变化时：弹窗已打开就绪且已有列数据，或 inline 无 v-model 时按当前草稿值重新映射；
 	// 异步首次加载（此前列为空）走 syncFromModel 保留初始 modelValue 回显。
-	// 仅浅监听引用与长度，避免大型级联树（省市区数千节点）触发 deep 遍历开销。
+	// 多列模式顺带采样各子列引用与长度（O(列数)），既支持 columns[1] = newList 原地更新又不深度遍历大型级联树。
 	watch(
-		() => [props.columns, Array.isArray(props.columns) ? props.columns.length : 0],
 		() => {
-			if (!props.inline && props.show && pickerReady.value && resolvedColumns.value.length > 0) {
+			const cols : any = props.columns
+			if (!Array.isArray(cols)) {
+				return [cols, 0]
+			}
+			const sig : any[] = [cols, cols.length]
+			if (cols.length > 0 && Array.isArray(cols[0])) {
+				for (let i = 0; i < cols.length; i++) {
+					const sub = cols[i]
+					sig.push(sub, Array.isArray(sub) ? sub.length : -1)
+				}
+			}
+			return sig
+		},
+		() => {
+			const keepPopupDraft = !props.inline && props.show && pickerReady.value && resolvedColumns.value.length > 0
+			const keepInlineUncontrolled = props.inline && props.modelValue == null && resolvedColumns.value.length > 0
+			if (keepPopupDraft || keepInlineUncontrolled) {
 				syncColumnsKeepValues()
 			} else {
 				syncFromModel()
@@ -513,11 +564,25 @@
 			darkMediaQuery.removeEventListener('change', onDarkMediaChange)
 		}
 		// #endif
+		// #ifdef APP
 		try {
-			if (typeof (uni as any).offThemeChange == 'function') {
+			if (appThemeCallbackId != null && typeof (uni as any).offAppThemeChange == 'function') {
+				;(uni as any).offAppThemeChange(appThemeCallbackId)
+			}
+			if (osThemeCallbackId != null && typeof (uni as any).offOsThemeChange == 'function') {
+				;(uni as any).offOsThemeChange(osThemeCallbackId)
+			}
+		} catch (_e) {}
+		// #endif
+		// #ifndef APP
+		try {
+			if (typeof (uni as any).offHostThemeChange == 'function') {
+				;(uni as any).offHostThemeChange(onUniThemeChange)
+			} else if (typeof (uni as any).offThemeChange == 'function') {
 				;(uni as any).offThemeChange(onUniThemeChange)
 			}
 		} catch (_e) {}
+		// #endif
 	})
 
 	const rootClass = computed<string>(() => {
@@ -551,21 +616,25 @@
 		if (!isDarkTheme.value) {
 			return ''
 		}
+		// #ifdef WEB || MP
 		return 'background-image:linear-gradient(180deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45)), linear-gradient(0deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
+		// #endif
+		// App 端不支持双层渐变与角度单位，统一走 maskTopStyle / maskBottomStyle
+		return ''
 	})
 
 	const maskTopStyle = computed<string>(() => {
 		if (!isDarkTheme.value) {
 			return ''
 		}
-		return 'background-image:linear-gradient(180deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
+		return 'background-image:linear-gradient(to bottom, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
 	})
 
 	const maskBottomStyle = computed<string>(() => {
 		if (!isDarkTheme.value) {
 			return ''
 		}
-		return 'background-image:linear-gradient(0deg, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
+		return 'background-image:linear-gradient(to top, rgba(28,34,41,0.92), rgba(28,34,41,0.45));'
 	})
 
 	function itemTextClass(opt : NormalizedPickerOption, colIndex : number, rowIndex : number) : string {
@@ -605,7 +674,13 @@
 		const needRebound = !isSameIndexes(rawVal, state.indexes) && isSameIndexes(innerIndexes.value, state.indexes)
 		innerIndexes.value = state.indexes
 		if (needRebound) {
-			viewIndexes.value = rawVal.slice()
+			const clampedRaw : number[] = []
+			for (let c = 0; c < state.columns.length; c++) {
+				const maxIdx = Math.max(0, state.columns[c].length - 1)
+				const rawIdx = c < rawVal.length && typeof rawVal[c] == 'number' && isFinite(rawVal[c]) ? Math.floor(rawVal[c]) : 0
+				clampedRaw.push(Math.min(maxIdx, Math.max(0, rawIdx)))
+			}
+			viewIndexes.value = clampedRaw
 			nextTick(() => {
 				if (seq != reboundSeq) return
 				reboundTimer = setTimeout(() => {

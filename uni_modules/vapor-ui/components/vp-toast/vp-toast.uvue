@@ -90,7 +90,7 @@
 
 	/** 图标名：自定义 icon 优先；名称不在图标映射表中则不显示图标；未传时按类型取默认图标 */
 	const iconName = computed<string>(() : string => {
-		const custom = toastIcon.value
+		const custom = toastIcon.value != null ? toastIcon.value.trim() : ''
 		if (custom != '') {
 			return Object.prototype.hasOwnProperty.call(iconGlyphs, custom) ? custom : ''
 		}

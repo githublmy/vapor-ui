@@ -25,8 +25,8 @@
 				</slot>
 			</view>
 
-			<!-- 选项列表或自定义内容：超过 7 项启用定高滚动，避免长列表撑出屏幕顶部 -->
-			<scroll-view v-if="useScrollList" direction="vertical" class="vp-action-sheet__content vp-action-sheet__content--scroll">
+			<!-- 选项列表或自定义内容：按估算项高与窗口可用高度动态启用滚动，避免带 subname 或小屏/横屏下撑出屏幕顶部 -->
+			<scroll-view v-if="useScrollList" direction="vertical" class="vp-action-sheet__content" :style="scrollListStyle">
 				<view
 					v-for="(item, index) in normalizedActions"
 					:key="index"
@@ -306,8 +306,51 @@
 		emit('close')
 	}
 
+	function resolveMaxListHeight() : number {
+		try {
+			const info : any = typeof uni.getWindowInfo == 'function' ? uni.getWindowInfo() : null
+			if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
+				return Math.max(160, Math.round(info.windowHeight * 0.55))
+			}
+		} catch (_e) {}
+		return 364
+	}
+
+	const maxListHeightPx = ref<number>(resolveMaxListHeight())
+
+	const onWindowResize = () : void => {
+		maxListHeightPx.value = resolveMaxListHeight()
+	}
+	try {
+		if (typeof uni.onWindowResize == 'function') {
+			uni.onWindowResize(onWindowResize)
+		}
+	} catch (_e) {}
+
+	onUnmounted(() => {
+		try {
+			if (typeof uni.offWindowResize == 'function') {
+				uni.offWindowResize(onWindowResize)
+			}
+		} catch (_e) {}
+	})
+
+	/** 估算选项列表自然高度（有 subname 约 68px，否则约 52px） */
+	const estimatedListHeight = computed<number>(() => {
+		let total = 0
+		for (let i = 0; i < normalizedActions.value.length; i++) {
+			const item = normalizedActions.value[i]
+			total += item.subname != null && item.subname != '' ? 68 : 52
+		}
+		return total
+	})
+
 	const useScrollList = computed<boolean>(() => {
-		return slots['default'] == null && normalizedActions.value.length > 7
+		return slots['default'] == null && estimatedListHeight.value > maxListHeightPx.value
+	})
+
+	const scrollListStyle = computed<string>(() => {
+		return `height:${maxListHeightPx.value}px;`
 	})
 
 	function onSelect(item : ActionSheetItem, index : number) : void {

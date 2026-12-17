@@ -250,12 +250,38 @@
 		return num
 	}
 
-	let focusStartValue : number = getBoundValue()
+	const STRICT_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)$/
+
+	/** 严格解析数字文本，拒绝 "12abc" / "1.2.3" 等尾随脏字符 */
+	function parseNumericText(text : string) : number {
+		const trimmed = text.trim()
+		if (!STRICT_NUMBER_RE.test(trimmed)) {
+			return NaN
+		}
+		const num = Number(trimmed)
+		return isFinite(num) ? num : NaN
+	}
+
+	/** 统一边界裁剪（min > max 时以 min 为下限收敛，避免 onInput 与 onBlur 策略不一致） */
+	function clampValue(val : number) : number {
+		let bounded = val
+		if (hasMax() && bounded > (props.max as number)) {
+			bounded = props.max as number
+		}
+		if (bounded < props.min) {
+			bounded = props.min
+		}
+		return bounded
+	}
+
+	const currentValue = ref<number>(getBoundValue())
+	let focusStartValue : number = currentValue.value
 	let lastEmittedValue : number | null = null
 
 	/** 统一出口：显示值与派发值都走这里，避免把浮点尾差 emit 给父组件 */
 	function emitChange(value : number) : void {
 		const normalized = Number(formatValue(value))
+		currentValue.value = normalized
 		inputValue.value = formatValue(normalized)
 		lastEmittedValue = normalized
 		focusStartValue = normalized
@@ -266,36 +292,38 @@
 	/** 初始值：modelValue 显式传入时优先，否则取 value */
 	function initValue() : void {
 		const val = getBoundValue()
+		currentValue.value = val
 		focusStartValue = val
 		inputValue.value = formatValue(val)
 	}
 
-	/** 减号是否不可点：到下限、禁用、或当前输入不是合法数字 */
+	/** 获取用于步进和禁用判定的当前基准值（输入为空/非法时回退 currentValue，避免清空后按钮死锁） */
+	function getEffectiveValue() : number {
+		const parsed = parseNumericText(inputValue.value)
+		return isNaN(parsed) ? clampValue(currentValue.value) : clampValue(parsed)
+	}
+
+	/** 减号是否不可点：到下限或禁用 */
 	const minusDisabled = computed<boolean>(() => {
-		const current = parseFloat(inputValue.value)
-		if (isNaN(current)) {
+		if (props.disabled) {
 			return true
 		}
-		return current <= props.min || props.disabled
+		return getEffectiveValue() <= props.min
 	})
 
-	/** 加号是否不可点：到上限、禁用、或当前输入不是合法数字 */
+	/** 加号是否不可点：到上限或禁用 */
 	const plusDisabled = computed<boolean>(() => {
-		const current = parseFloat(inputValue.value)
-		if (isNaN(current)) {
+		if (props.disabled) {
 			return true
 		}
-		return (hasMax() && current >= (props.max as number)) || props.disabled
+		return hasMax() && getEffectiveValue() >= (props.max as number)
 	})
 
 	function onMinus() : void {
 		if (minusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
 			return
 		}
-		const current = parseFloat(inputValue.value)
-		if (isNaN(current)) {
-			return
-		}
+		const current = getEffectiveValue()
 		const scale = getOperationScale(current)
 		const stepScaled = Math.round(props.step * scale)
 		const minScaled = Math.round(props.min * scale)
@@ -316,10 +344,7 @@
 		if (plusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
 			return
 		}
-		const current = parseFloat(inputValue.value)
-		if (isNaN(current)) {
-			return
-		}
+		const current = getEffectiveValue()
 		const scale = getOperationScale(current)
 		const stepScaled = Math.round(props.step * scale)
 		const minScaled = Math.round(props.min * scale)
@@ -337,23 +362,18 @@
 	}
 
 	function onInput(event : UniInputEvent) : void {
+		if (props.disabled) {
+			return
+		}
 		// 显示层不做 clamp：用户要能输入 "-" / "1." 这类中间态或多位数中途态
-		const text = event.detail.value == null ? '' : String(event.detail.value)
+		const text = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
 		inputValue.value = text
 		// 派发层做 clamp：聚焦期间父组件 v-model 也必须拿到合法范围内的值。
-		// 例如 max=20 时输入 100，派发 20 而非 100；显示仍保留 "100" 便于继续编辑，
-		// 失焦时 onBlur 再把显示收敛到边界。
-		// "-" / "." / 空串 parseFloat 为 NaN，此时只更新显示不派发，待 onBlur 统一收敛。
-		const value = parseFloat(text)
-		if (!isNaN(value) && isFinite(value)) {
-			let bounded = value
-			if (hasMax() && bounded > (props.max as number)) {
-				bounded = props.max as number
-			}
-			if (bounded < props.min) {
-				bounded = props.min
-			}
-			const normalized = Number(formatValue(bounded))
+		// "-" / "." / 空串 / 非法字符 parseNumericText 为 NaN，只更新显示不派发，待 onBlur 统一收敛。
+		const value = parseNumericText(text)
+		if (!isNaN(value)) {
+			const normalized = Number(formatValue(clampValue(value)))
+			currentValue.value = normalized
 			lastEmittedValue = normalized
 			emit('update:modelValue', normalized)
 		}
@@ -361,19 +381,22 @@
 
 	function onFocus(event : UniInputFocusEvent) : void {
 		isFocused = true
-		focusStartValue = getBoundValue()
+		lastEmittedValue = null
+		focusStartValue = currentValue.value
 		emit('focus', event)
 	}
 
 	function onBlur(event : UniInputBlurEvent) : void {
-		const value = parseFloat(event.detail.value)
-		// 失焦即解除聚焦标志：后续 emitChange 触发父组件 modelValue 更新、进而触发 watch 回写时，
-		// 回写值与 emitChange 已写好的格式化显示值一致（幂等），不影响收敛结果。
+		const rawText = event != null && event.detail != null && event.detail.value != null
+			? String(event.detail.value)
+			: inputValue.value
+		const value = parseNumericText(rawText)
 		isFocused = false
+		lastEmittedValue = null
 		emit('blur', event)
-		const currentBound = getBoundValue()
-		if (isNaN(value) || !isFinite(value)) {
-			// 空串或非法输入回退到当前绑定值，且不派发变更事件
+		const currentBound = currentValue.value
+		if (isNaN(value)) {
+			// 空串或非法输入回退到当前有效值
 			inputValue.value = formatValue(currentBound)
 			if (currentBound !== focusStartValue) {
 				focusStartValue = currentBound
@@ -384,13 +407,8 @@
 			}
 			return
 		}
-		let target = value
-		if (hasMax() && target > (props.max as number)) {
-			target = props.max as number
-		} else if (target < props.min) {
-			target = props.min
-		}
-		const normalized = Number(formatValue(target))
+		const normalized = Number(formatValue(clampValue(value)))
+		currentValue.value = normalized
 		inputValue.value = formatValue(normalized)
 		if (normalized !== currentBound) {
 			lastEmittedValue = normalized
@@ -412,15 +430,18 @@
 		// 聚焦中仅跳过本组件 onInput 实时派发产生的回流，防止冲掉用户正在输入的中间态；
 		// 外部程序化改值（如 resetFields / 异步回填）仍正常同步到显示层。
 		if (isFocused && lastEmittedValue === newValue) {
+			lastEmittedValue = null
 			return
 		}
+		lastEmittedValue = null
+		currentValue.value = newValue
 		focusStartValue = newValue
 		inputValue.value = formatValue(newValue)
 	})
 
 	watch(() => [props.precision, props.step], () => {
 		if (!isFocused) {
-			inputValue.value = formatValue(getBoundValue())
+			inputValue.value = formatValue(currentValue.value)
 		}
 	})
 

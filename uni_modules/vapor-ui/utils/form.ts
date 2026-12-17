@@ -85,6 +85,7 @@ export type FormFieldContext = {
 	getRules: () => FormRule[] | null
 	getLabel: () => string
 	skipNextChange: () => void
+	resetSkipNextChange: () => void
 }
 
 /** 表单向下提供的上下文 */
@@ -94,6 +95,7 @@ export type FormContext = {
 	getFieldValue: (prop: FormPath) => any
 	setFieldValue: (prop: FormPath, value: any) => void
 	getFieldRules: (prop: FormPath, itemRules?: FormRule[] | null) => FormRuleGroup
+	getFieldTrigger: (prop: FormPath, itemTrigger?: string, itemRules?: FormRule[] | null) => FormTrigger
 	shouldValidateField: (trigger: FormTrigger, prop: FormPath, itemTrigger?: string, itemRules?: FormRule[] | null) => boolean
 	validateFieldValue: (prop: FormPath, value: any, itemRules?: FormRule[] | null, itemTrigger?: string, trigger?: FormTrigger) => Promise<FormIssue | null>
 	notifyValidation: (issue: FormIssue | null, emitEvent?: boolean) => void
@@ -317,7 +319,18 @@ export function deleteFormPath(source: any, path: FormPath): void {
 		current = current[tokens[index]]
 	}
 	if (current != null) {
-		delete current[tokens[tokens.length - 1]]
+		const lastToken = tokens[tokens.length - 1]
+		if (Array.isArray(current) && typeof lastToken == 'number') {
+			if (lastToken >= 0 && lastToken < current.length) {
+				current[lastToken] = undefined
+				// 裁剪尾部因删除留下的 undefined 空洞，避免数组长度残留脏元素
+				while (current.length > 0 && current[current.length - 1] === undefined) {
+					current.pop()
+				}
+			}
+		} else {
+			delete current[lastToken]
+		}
 	}
 }
 
@@ -409,8 +422,12 @@ export function resolveFormRuleGroup(formGroup: FormRuleGroup | FormRule[] | nul
 	return { rules: itemRules }
 }
 
-/** 按触发时机筛选规则：submit 取全部，bind / blur 取未设置或匹配的规则 */
-export function formRulesForTrigger(group: FormRuleGroup | FormRule[] | null | undefined, trigger: FormTrigger): FormRule[] {
+/** 按触发时机筛选规则：submit 取全部，bind / blur 按单条规则或字段默认触发时机筛选 */
+export function formRulesForTrigger(
+	group: FormRuleGroup | FormRule[] | null | undefined,
+	trigger: FormTrigger,
+	defaultTrigger?: FormTrigger
+): FormRule[] {
 	const rules = formGroupRules(group)
 	if (trigger == 'submit') {
 		return rules
@@ -418,7 +435,8 @@ export function formRulesForTrigger(group: FormRuleGroup | FormRule[] | null | u
 	const filtered: FormRule[] = []
 	for (const rule of rules) {
 		const configured = rule.validateTrigger ?? rule.trigger
-		if (configured == null || configured == trigger) {
+		const effective = configured ?? defaultTrigger
+		if (effective == null || effective == trigger) {
 			filtered.push(rule)
 		}
 	}
@@ -426,8 +444,12 @@ export function formRulesForTrigger(group: FormRuleGroup | FormRule[] | null | u
 }
 
 /** 当前字段在指定触发时机下是否有可执行的规则 */
-export function hasFormRulesForTrigger(group: FormRuleGroup | FormRule[] | null | undefined, trigger: FormTrigger): boolean {
-	return formRulesForTrigger(group, trigger).length > 0
+export function hasFormRulesForTrigger(
+	group: FormRuleGroup | FormRule[] | null | undefined,
+	trigger: FormTrigger,
+	defaultTrigger?: FormTrigger
+): boolean {
+	return formRulesForTrigger(group, trigger, defaultTrigger).length > 0
 }
 
 /* ------------------------------------------------------------------ */
@@ -592,13 +614,17 @@ function isValidFormFormat(value: any, format: string): boolean {
 		return typeof value == 'string' && IDCARD_PATTERN.test(value)
 	}
 	if (format == 'url-https') {
-		return typeof value == 'string' && URL_PATTERN.test(value) && value.indexOf('https://') == 0
+		return typeof value == 'string' && URL_PATTERN.test(value) && value.toLowerCase().indexOf('https://') == 0
 	}
 	if (format == 'url-scheme') {
 		return typeof value == 'string' && value.indexOf('://') > 0
 	}
 	if (format == 'url-web') {
-		return typeof value == 'string' && (value.indexOf('http://') == 0 || value.indexOf('https://') == 0)
+		if (typeof value != 'string') {
+			return false
+		}
+		const lower = value.toLowerCase()
+		return lower.indexOf('http://') == 0 || lower.indexOf('https://') == 0
 	}
 	return true
 }
@@ -737,6 +763,7 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 	if (rule.validateFunction != null && typeof rule.validateFunction == 'function') {
 		const fn = rule.validateFunction
 		let callbackMessage: string = ''
+		let callbackFailed: boolean = false
 		let callbackCalled: boolean = false
 		let resolveCallback: (() => void) | null = null
 		const callback = (message?: any): void => {
@@ -745,8 +772,14 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 			}
 			callbackCalled = true
 			if (message instanceof Error) {
+				callbackFailed = true
 				callbackMessage = message.message != null ? String(message.message) : ''
-			} else if (message != null) {
+			} else if (message === false) {
+				callbackFailed = true
+			} else if (message === true || message == null || message === '') {
+				callbackFailed = false
+			} else {
+				callbackFailed = true
 				callbackMessage = String(message)
 			}
 			if (resolveCallback != null) {
@@ -770,8 +803,8 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 				})
 			}
 			if (callbackCalled) {
-				if (callbackMessage != '') {
-					return formRuleMessage(rule, label, callbackMessage)
+				if (callbackFailed) {
+					return formRuleMessage(rule, label, callbackMessage != '' ? callbackMessage : undefined)
 				}
 			} else if (typeof result == 'string' && result != '') {
 				return formRuleMessage(rule, label, result)
@@ -804,13 +837,14 @@ export async function validateFormRules(
 	trigger: FormTrigger,
 	allData: any,
 	defaultLabel: string,
-	prop: FormPath
+	prop: FormPath,
+	defaultTrigger?: FormTrigger
 ): Promise<FormIssue | null> {
 	const key = formPathKey(prop)
 	if (key == '') {
 		return null
 	}
-	const rules = formRulesForTrigger(group, trigger)
+	const rules = formRulesForTrigger(group, trigger, defaultTrigger)
 	if (rules.length == 0) {
 		return null
 	}

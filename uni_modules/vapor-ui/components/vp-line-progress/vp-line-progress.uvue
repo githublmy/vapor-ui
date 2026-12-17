@@ -3,7 +3,7 @@
 		<view class="vp-line-progress__track" :style="trackStyle">
 			<view class="vp-line-progress__bar" :style="barStyle"></view>
 		</view>
-		<text v-if="showText" class="vp-line-progress__text">{{ displayText }}</text>
+		<text v-if="props.showText" class="vp-line-progress__text" :class="textClass">{{ displayText }}</text>
 	</view>
 </template>
 
@@ -56,6 +56,11 @@
 		 * @default ""
 		 */
 		customClass? : string.ClassString
+		/**
+		 * @description 右侧百分比文字样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -64,16 +69,21 @@
 		color: '',
 		trackColor: '',
 		showText: true,
-		customClass: ''
+		customClass: '',
+		customTextClass: ''
 	})
 
 	defineOptions({
 		name: 'VpLineProgress',
-		externalClasses: ['custom-class']
+		externalClasses: ['custom-class', 'custom-text-class']
 	})
 
 	const rootClass = computed<string>(() => {
 		return joinClasses([], props.customClass)
+	})
+
+	const textClass = computed<string>(() => {
+		return joinClasses([], props.customTextClass)
 	})
 
 	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
@@ -91,13 +101,20 @@
 
 	const barHeight = computed<string>(() => {
 		const value = normalizeSize(props.height)
-		return value == '' ? '6px' : value
+		// 高度拒绝百分比（自适应高度父容器下 height: % 会塌陷为 0）
+		if (value == '' || value.endsWith('%')) {
+			return '6px'
+		}
+		return value
 	})
+
+	const normalizedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')
+	const normalizedTrackColor = computed<string>(() => props.trackColor != null ? String(props.trackColor).trim() : '')
 
 	const trackStyle = computed<string>(() => {
 		let style = `height:${barHeight.value};`
-		if (props.trackColor != '') {
-			style += `background-color:${props.trackColor};`
+		if (normalizedTrackColor.value != '') {
+			style += `background-color:${normalizedTrackColor.value};`
 		}
 		return style
 	})
@@ -105,8 +122,8 @@
 	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
 	const barStyle = computed<string>(() => {
 		let style = `width:${percentageValue.value}%;`
-		if (props.color != '') {
-			style += `background-color:${props.color};`
+		if (normalizedColor.value != '') {
+			style += `background-color:${normalizedColor.value};`
 		}
 		return style
 	})

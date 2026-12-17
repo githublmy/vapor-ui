@@ -316,6 +316,48 @@ test('datetime：倒置边界与 time 模式倒置范围自动纠正', () => {
 	assertEq(tBounds.maxMinute, 45)
 })
 
+test('datetime：紧凑数字格式与欧式日期优先按 valueFormat 精确解析并拒绝非法月日', () => {
+	const bounds = dt.resolveDatetimeBounds('datetime', '2020-01-01', '2030-12-31')
+	const compact = dt.parseDatetimeModelValue(
+		'datetime',
+		'202605090930',
+		bounds,
+		1,
+		new Date(2026, 0, 1),
+		'YYYYMMDDHHmm'
+	)
+	assertEq(compact.year, 2026, '12位紧凑格式不应被误判为毫秒时间戳')
+	assertEq(compact.month, 5)
+	assertEq(compact.day, 9)
+	assertEq(compact.hour, 9)
+	assertEq(compact.minute, 30)
+
+	const euro = dt.parseDatetimeModelValue(
+		'date',
+		'05/06/2026',
+		bounds,
+		1,
+		new Date(2026, 0, 1),
+		'DD/MM/YYYY'
+	)
+	assertEq(euro.year, 2026)
+	assertEq(euro.month, 6, 'DD/MM/YYYY 不应按美式误解为 5 月 6 日')
+	assertEq(euro.day, 5)
+
+	const fallbackNow = new Date(2026, 3, 10, 8, 0)
+	const invalidFeb = dt.parseDatetimeModelValue(
+		'date',
+		'2025年02月30日',
+		bounds,
+		1,
+		fallbackNow,
+		'YYYY年MM月DD日'
+	)
+	assertEq(invalidFeb.year, 2026, '非法日期 2025-02-30 应拒绝并回退 now')
+	assertEq(invalidFeb.month, 4)
+	assertEq(invalidFeb.day, 10)
+})
+
 cleanupOutDir()
 
 if (failed > 0) {

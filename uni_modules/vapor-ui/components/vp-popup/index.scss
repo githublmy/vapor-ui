@@ -40,8 +40,30 @@
 	justify-content: center;
 }
 
-.vp-popup--no-mask {
-	pointer-events: none;
+/* 无遮罩模式：App 端父节点 pointer-events: none 会屏蔽整棵子树交互，
+   因此按弹出方向将容器收缩到边缘/居中包裹区域，避免阻挡底层页面且保留面板点击 */
+.vp-popup--no-mask-bottom {
+	top: auto;
+}
+
+.vp-popup--no-mask-top {
+	bottom: auto;
+}
+
+.vp-popup--no-mask-left {
+	right: auto;
+}
+
+.vp-popup--no-mask-right {
+	left: auto;
+}
+
+.vp-popup--no-mask-center {
+	top: 50%;
+	left: 50%;
+	right: auto;
+	bottom: auto;
+	transform: translate(-50%, -50%);
 }
 
 .vp-popup--leaving {
@@ -214,13 +236,13 @@
 .vp-popup__safe-top {
 	flex-shrink: 0;
 	width: 100%;
-	height: env(safe-area-inset-top);
+	height: env(safe-area-inset-top, 0px);
 }
 
 .vp-popup__safe-bottom {
 	flex-shrink: 0;
 	width: 100%;
-	height: env(safe-area-inset-bottom);
+	height: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-color-scheme: dark) {

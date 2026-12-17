@@ -346,12 +346,13 @@
 		return joinClasses(classes, props.customClass)
 	})
 
-	/** 按钮形态的主题色覆盖注入根节点：选中底色读 --vp-radio-primary */
+	/** 按钮形态的主题色覆盖注入根节点：选中底色读 --vp-radio-primary / --vp-radio-primary-dark */
 	const buttonStyle = computed<string>(() => {
-		if (props.themeColor == '') {
+		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		if (themeColor == '') {
 			return ''
 		}
-		return `--vp-radio-primary: ${props.themeColor};`
+		return `--vp-radio-primary: ${themeColor};--vp-radio-primary-dark: ${themeColor};`
 	})
 
 	const boxClass = computed<string>(() => {
@@ -396,8 +397,9 @@
 	/** 圆环与圆点尺寸走内联样式：尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
 		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
-		if (props.themeColor != '') {
-			style.push(`--vp-radio-primary: ${props.themeColor};`)
+		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		if (themeColor != '') {
+			style.push(`--vp-radio-primary: ${themeColor};--vp-radio-primary-dark: ${themeColor};`)
 		}
 		return style.join('')
 	})

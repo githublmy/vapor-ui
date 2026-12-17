@@ -11,6 +11,7 @@
 @import '../../theme.scss';
 
 .vp-tabs {
+	display: flex;
 	flex-direction: column;
 	background-color: var(--vp-tabs-bg, #{$vp-bg});
 }
