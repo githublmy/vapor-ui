@@ -96,6 +96,14 @@ $vp-select-dropdown-sizes: (
 	overflow: hidden;
 }
 
+.vp-select__tags--align-center {
+	justify-content: center;
+}
+
+.vp-select__tags--align-right {
+	justify-content: flex-end;
+}
+
 .vp-select__tag {
 	display: flex;
 	flex-direction: row;
@@ -178,6 +186,14 @@ $vp-select-dropdown-sizes: (
 
 .vp-select__value--disabled {
 	color: var(--vp-select-color-disabled, #{$vp-text-muted});
+}
+
+.vp-select__value--align-center {
+	text-align: center;
+}
+
+.vp-select__value--align-right {
+	text-align: right;
 }
 
 /* 多选折叠计数徽标：高度与边距对齐 tag 项 */
@@ -274,6 +290,12 @@ $vp-select-dropdown-sizes: (
 	padding-bottom: 3px;
 }
 
+/* 无样式变体去掉触发区水平内边距，置于 @each 之后覆盖尺寸档 padding */
+.vp-select__trigger--none {
+	padding-left: 0px;
+	padding-right: 0px;
+}
+
 /* 各档位标签尺寸 */
 .vp-select__tag--mini,
 .vp-select__count--mini {
@@ -319,7 +341,7 @@ $vp-select-dropdown-sizes: (
 	line-height: 20px;
 }
 
-/* 外观变体：描边 / 浅底 / 下划线 */
+/* 外观变体：描边 / 浅底 / 下划线 / 无样式 */
 .vp-select__field--outlined {
 	background-color: var(--vp-select-bg, #{$vp-bg});
 	border-color: var(--vp-select-border-color, #{$vp-border});
@@ -339,6 +361,14 @@ $vp-select-dropdown-sizes: (
 	background-color: transparent;
 }
 
+.vp-select__field--none {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	border-radius: 0px;
+	background-color: transparent;
+}
+
 /* 展开高亮态 */
 .vp-select__field--open {
 	border-color: var(--vp-select-focus-border, #{$vp-color-primary});
@@ -347,6 +377,13 @@ $vp-select-dropdown-sizes: (
 .vp-select__field--underline.vp-select__field--open {
 	border-color: transparent;
 	border-bottom-color: var(--vp-select-focus-border, #{$vp-color-primary});
+}
+
+.vp-select__field--none.vp-select__field--open {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
 }
 
 /* 禁用态 */
@@ -358,6 +395,13 @@ $vp-select-dropdown-sizes: (
 .vp-select__field--underline.vp-select__field--disabled {
 	border-color: transparent;
 	border-bottom-color: var(--vp-select-border-disabled, #{$vp-border-lighter});
+}
+
+.vp-select__field--none.vp-select__field--disabled {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
 }
 
 /* ===================== 下拉浮层 ===================== */
@@ -769,6 +813,13 @@ $vp-select-dropdown-sizes: (
 		background-color: transparent;
 	}
 
+	.vp-select__field--none {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
 	.vp-select__field--open {
 		border-color: var(--vp-select-focus-border-dark, #{$vp-color-primary-dark});
 	}
@@ -776,6 +827,13 @@ $vp-select-dropdown-sizes: (
 	.vp-select__field--underline.vp-select__field--open {
 		border-color: transparent;
 		border-bottom-color: var(--vp-select-focus-border-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-select__field--none.vp-select__field--open {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
 	}
 
 	.vp-select__field--disabled {
@@ -786,6 +844,13 @@ $vp-select-dropdown-sizes: (
 	.vp-select__field--underline.vp-select__field--disabled {
 		border-color: transparent;
 		border-bottom-color: var(--vp-select-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-select__field--none.vp-select__field--disabled {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
 	}
 
 	.vp-select__value {

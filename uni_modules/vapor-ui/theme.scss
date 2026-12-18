@@ -80,7 +80,7 @@ $vp-fill: #f3f4f6;
 $vp-fill-2: #f1f1f1;
 $vp-border: #dcdfe6;
 $vp-border-lighter: #e4e7ed;
-$vp-divider: #e4e7ed;
+$vp-divider: #dcdfe6;
 
 /* ===================== 中性色（深色模式）===================== */
 $vp-text-primary-dark: #f1f5f9;
@@ -94,7 +94,7 @@ $vp-fill-dark: #161b22;
 $vp-fill-2-dark: #1c2229;
 $vp-border-dark: #2b323b;
 $vp-border-lighter-dark: #1f252d;
-$vp-divider-dark: #1f252d;
+$vp-divider-dark: #2b323b;
 
 /* ===================== 尺寸 Token =====================
    公用原子尺寸，各组件（button / tag 等）由此派生各自的尺寸 map，

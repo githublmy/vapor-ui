@@ -248,7 +248,7 @@
 
 ## vp-input
 
-单行输入框：标签、前后缀、密码、清除、三种外观、四档尺寸。
+单行输入框：标签、前后缀、密码、清除、四种外观、四档尺寸。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -280,7 +280,8 @@
 | `safePasswordCertPath` / `safePasswordNonce` / `safePasswordSalt` / `safePasswordCustomHash` | string | `''` | 安全键盘公钥 / 盐值 / 算法 |
 | `safePasswordLength` / `safePasswordTimeStamp` | number | `0` | 安全键盘密码长度 / 时间戳 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `variant` | `outlined \| filled \| underline` | `outlined` | 外观 |
+| `variant` | `outlined \| filled \| underline \| none` | `outlined` | 外观 |
+| `inputAlign` | `left \| center \| right` | `left` | 输入内容水平对齐 |
 | `label` | string | `''` | 左侧标签 |
 | `labelWidth` | number \| string | `0` | 标签宽度，0 自适应 |
 | `prefix` / `suffix` | string | `''` | 前后缀文本 |
@@ -315,7 +316,7 @@
 
 ## vp-textarea
 
-多行输入框：字数统计、自动增高、三种外观、四档尺寸。
+多行输入框：字数统计、自动增高、四种外观、四档尺寸。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -334,7 +335,7 @@
 | `cursorSpacing` | number | `0` | 光标与键盘距离 px |
 | `adjustPosition` | boolean | `true` | 键盘弹出上推页面 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `variant` | `outlined \| filled \| underline` | `outlined` | 外观 |
+| `variant` | `outlined \| filled \| underline \| none` | `outlined` | 外观 |
 | `themeColor` | string | `''` | 常态边框色 |
 | `customClass` | string | `''` | 根节点样式类 |
 | `customInputClass` / `customCountClass` | string | `''` | 局部样式类 |
@@ -486,7 +487,7 @@
 | `labelPosition` | `left \| top` | `left` | 标签位置 |
 | `labelWidth` | number \| string | `''` | 左布局标签宽度 |
 | `labelAlign` | `left \| center \| right` | `left` | 标签对齐 |
-| `border` | boolean | `false` | 字段分隔线 |
+| `border` | boolean | `false` | 字段分隔线（末项自动隐藏） |
 | `customClass` | string | `''` | 样式类 |
 
 事件：`v-model`、`validate(errors | null)`、`submit({ detail: { value, errors } })`。
@@ -502,6 +503,7 @@
 | `required` | boolean | `false` | 显示红色 `*`（必填仍由 rules 决定） |
 | `label` / `description` | string | `''` | 标签 / 说明 |
 | `showArrow` | boolean | `false` | 左布局行尾箭头 |
+| `border` | boolean \| null | `null` | 底部分隔线，未传时跟随 `vp-form` 且末项自动隐藏 |
 | `labelWidth` / `labelAlign` / `labelPosition` / `validateTrigger` | — | `''` | 不设置时跟随表单 |
 | `errorMessage` | string \| boolean | `''` | 手动覆盖错误文案，`false` 隐藏 |
 | `customClass` / `customLabelClass` / `customDescriptionClass` / `customRequiredClass` / `customContentClass` / `customErrorMessageClass` / `customErrorClass` | string | `''` | 样式类 |
@@ -787,7 +789,8 @@ async function requestPage(page : number, size : number) {
 | `multiple` / `clearable` / `disabled` | boolean | `false` | 多选、可清空、禁用 |
 | `placeholder` | string | `'请选择'` | 占位文案 |
 | `collapseCount` | number | `0` | 多选最大展示标签数（超量折叠 `+N`，每个标签可点 × 单独移除） |
-| `size` / `variant` | 枚举 | `'medium'` / `'outlined'` | 与 `vp-input` 对齐的四档尺寸与三种外观 |
+| `size` / `variant` | 枚举 | `'medium'` / `'outlined'` | 与 `vp-input` 对齐的四档尺寸与四种外观（含 `none`） |
+| `inputAlign` | `left \| center \| right` | `'left'` | 触发框内容与占位文案的水平对齐方式 |
 | `themeColor` | string | `''` | 自定义激活与选中主题色 |
 | `filterMode` | `none \| local \| remote` | `'none'` | 搜索模式 |
 | `searchPlaceholder` / `debounce` | string / number | `'输入关键词搜索'` / `300` | 搜索占位与防抖间隔（ms，本地与远程搜索均生效） |

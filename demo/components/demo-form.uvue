@@ -103,6 +103,38 @@
 			</vp-form>
 		</view>
 
+		<text class="db-form-title">无边框表单（variant="none" + 右对齐）</text>
+		<text class="db-form-hint">开启 vp-form 的 border 后自动隐藏末项底边线，适合卡片内清单式表单</text>
+
+		<view class="db-form-card">
+			<vp-form ref="taskFormRef" v-model="taskData" :rules="taskRules" label-width="76" border>
+				<vp-form-item label="任务名称" prop="title" required>
+					<vp-input v-model="taskData.title" variant="none" input-align="right" placeholder="请输入任务名称" />
+				</vp-form-item>
+
+				<vp-form-item label="开始时间" prop="startTime" required>
+					<vp-select v-model="taskData.startTime" :options="taskTimeOptions" variant="none" input-align="right"
+						placeholder="请选择" />
+				</vp-form-item>
+
+				<vp-form-item label="截止时间" prop="endTime" required>
+					<vp-select v-model="taskData.endTime" :options="taskTimeOptions" variant="none" input-align="right"
+						placeholder="请选择" />
+				</vp-form-item>
+
+				<vp-form-item label="任务备注" prop="remark" label-position="top">
+					<vp-textarea v-model="taskData.remark" variant="none" placeholder="选填，输入任务备注" auto-height
+						:min-height="44" />
+				</vp-form-item>
+			</vp-form>
+		</view>
+
+		<view class="db-form-actions">
+			<vp-button type="primary" custom-class="db-form-action" @click="onTaskSubmit">校验无边框表单</vp-button>
+		</view>
+
+		<text class="db-form-info" v-if="taskSubmitted != ''">{{ taskSubmitted }}</text>
+
 		<text class="db-form-title">自定义校验规则（validateFunction / validateExpression）</text>
 		<text class="db-form-hint">跨字段用回调比较两次密码；用户名走异步校验；表达式返回 false 即失败</text>
 
@@ -204,6 +236,13 @@
 		signature : string
 	}
 
+	type TaskFormData = {
+		title : string
+		startTime : string | null
+		endTime : string | null
+		remark : string
+	}
+
 	type AccountFormData = {
 		username : string
 	}
@@ -241,10 +280,12 @@
 	type DemoErrorType = 'message' | 'border-bottom' | 'toast' | 'none'
 
 	const formRef = ref<any>(null)
+	const taskFormRef = ref<any>(null)
 	const customFormRef = ref<any>(null)
 	const nestedFormRef = ref<any>(null)
 	const memberFormRef = ref<any>(null)
 	const submitted = ref<string>('')
+	const taskSubmitted = ref<string>('')
 	const customSubmitted = ref<string>('')
 	const nestedSubmitted = ref<string>('')
 	const memberSubmitted = ref<string>('')
@@ -270,6 +311,15 @@
 	const profileData = ref<ProfileFormData>({
 		nickname: '',
 		signature: ''
+	})
+
+	const taskTimeOptions = ['今天 09:00', '今天 14:00', '明天 09:00', '明天 18:00']
+
+	const taskData = ref<TaskFormData>({
+		title: '',
+		startTime: null,
+		endTime: null,
+		remark: ''
 	})
 
 	const accountData = ref<AccountFormData>({
@@ -357,6 +407,18 @@
 				{ minLength: 3, maxLength: 10, errorMessage: '用户名长度为 {minLength} 到 {maxLength} 位' },
 				{ pattern: '^[a-zA-Z0-9]+$', errorMessage: '用户名只能包含字母和数字' }
 			]
+		}
+	}
+
+	const taskRules : any = {
+		title: {
+			rules: [{ required: true, errorMessage: '请输入任务名称' }]
+		},
+		startTime: {
+			rules: [{ required: true, errorMessage: '请选择开始时间' }]
+		},
+		endTime: {
+			rules: [{ required: true, errorMessage: '请选择截止时间' }]
 		}
 	}
 
@@ -466,6 +528,20 @@
 			formRef.value.resetFields()
 		}
 		submitted.value = ''
+	}
+
+	function onTaskSubmit() : void {
+		if (taskFormRef.value == null) {
+			return
+		}
+		taskFormRef.value.validate((errors : any, data : any) => {
+			if (errors == null) {
+				taskSubmitted.value = '校验通过：' + data.title + '（' + data.startTime + ' ~ ' + data.endTime + '）'
+				uni.showToast({ title: '校验通过', icon: 'success' })
+			} else {
+				taskSubmitted.value = ''
+			}
+		})
 	}
 
 	function onCustomSubmit() : void {

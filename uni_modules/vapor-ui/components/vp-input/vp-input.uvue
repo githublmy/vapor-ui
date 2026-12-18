@@ -94,7 +94,7 @@
 <script setup lang="ts">
 	/**
 	 * vp-input 输入框
-	 * @description 单行输入框，支持标签、前后缀、清除按钮、禁用 / 只读、聚焦态与三种外观
+	 * @description 单行输入框，支持标签、前后缀、清除按钮、禁用 / 只读、聚焦态与四种外观
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -117,7 +117,9 @@
 	/** 尺寸档 */
 	type VpInputSize = 'mini' | 'small' | 'medium' | 'large'
 	/** 外观样式 */
-	type VpInputVariant = 'outlined' | 'filled' | 'underline'
+	type VpInputVariant = 'outlined' | 'filled' | 'underline' | 'none'
+	/** 输入内容对齐方式 */
+	type VpInputAlign = 'left' | 'center' | 'right'
 	/** 文本区域语义 */
 	type VpInputTextContentType = '' | 'oneTimeCode'
 
@@ -303,10 +305,15 @@
 		 */
 		size? : VpInputSize
 		/**
-		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）
+		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）/ none（无边框、无背景、无水平内边距）
 		 * @default "outlined"
 		 */
 		variant? : VpInputVariant
+		/**
+		 * @description 输入框内容与占位文案的水平对齐方式，可选 left / center / right
+		 * @default "left"
+		 */
+		inputAlign? : VpInputAlign
 		/**
 		 * @description 左侧标签文案
 		 * @default ""
@@ -338,7 +345,7 @@
 		 */
 		suffixIcon? : string
 		/**
-		 * @description 常态边框颜色（下划线变体为底边颜色），留空使用组件库默认边框色；聚焦时不换色
+		 * @description 常态边框颜色（下划线变体为底边颜色；variant 为 none 时不生效），留空使用组件库默认边框色；聚焦时不换色
 		 * @default ""
 		 */
 		themeColor? : string
@@ -412,6 +419,7 @@
 		safePasswordCustomHash: '',
 		size: 'medium',
 		variant: 'outlined',
+		inputAlign: 'left',
 		label: '',
 		labelWidth: 0,
 		prefix: '',
@@ -622,11 +630,18 @@
 	 * 外部类走 externalClasses 通道，蒸汽模式样式隔离 2.0 下由页面样式表提供。
 	 */
 	const placeholderClass = computed<string>(() => {
-		return joinClasses(['vp-input--placeholder'], props.placeholderClass)
+		const classes: string[] = ['vp-input--placeholder']
+		if (props.inputAlign == 'center' || props.inputAlign == 'right') {
+			classes.push('vp-input--placeholder-' + props.inputAlign)
+		}
+		return joinClasses(classes, props.placeholderClass)
 	})
 
 	const fieldClass = computed<string>(() => {
 		const classes: string[] = ['vp-input__field--' + props.size]
+		if (props.inputAlign == 'center' || props.inputAlign == 'right') {
+			classes.push('vp-input__field--align-' + props.inputAlign)
+		}
 		if (props.disabled) {
 			classes.push('vp-input__field--disabled')
 		} else if (props.readonly) {
@@ -646,7 +661,7 @@
 
 	/** 常态边框色：内联覆盖，避免依赖 CSS 变量注入 */
 	const borderStyle = computed(() => {
-		if (props.themeColor == '') {
+		if (props.themeColor == '' || props.variant == 'none') {
 			return {}
 		}
 		if (props.variant == 'underline') {

@@ -162,7 +162,7 @@
 .vp-page-list__status-line {
 	width: 28px;
 	height: 1px;
-	background-color: var(--vp-page-list-divider-color, #{$vp-border-lighter});
+	background-color: var(--vp-page-list-divider-color, #{$vp-divider});
 }
 
 .vp-page-list__no-more-text {

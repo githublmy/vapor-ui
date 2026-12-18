@@ -24,7 +24,7 @@
 			>
 				<view class="vp-select__selection">
 					<!-- 多选已选态：可单独移除的标签列表，超出 collapseCount 时展示 +N -->
-					<view v-if="props.multiple && hasSelection" class="vp-select__tags">
+					<view v-if="props.multiple && hasSelection" class="vp-select__tags" :class="tagsClass">
 						<view
 							v-for="tag in selectionTags.tags"
 							:key="tag.id"
@@ -420,6 +420,7 @@
 		unregisterActiveSelect
 	} from './select-logic'
 	import type {
+		SelectAlign,
 		SelectAnchorRect,
 		SelectDisabledResolver,
 		SelectFieldKeys,
@@ -493,10 +494,15 @@
 		 */
 		size? : SelectSize
 		/**
-		 * @description 外观样式，与 vp-input 对齐：outlined / filled / underline
+		 * @description 外观样式，与 vp-input 对齐：outlined / filled / underline / none（无边框、无背景、无水平内边距）
 		 * @default "outlined"
 		 */
 		variant? : SelectVariant
+		/**
+		 * @description 触发框内容与占位文案的水平对齐方式，与 vp-input 对齐：left / center / right
+		 * @default "left"
+		 */
+		inputAlign? : SelectAlign
 		/**
 		 * @description 自定义选中与激活主题色，留空跟随组件库主题色（自动适配深浅色）
 		 * @default ""
@@ -583,6 +589,7 @@
 		collapseCount: 0,
 		size: 'medium',
 		variant: 'outlined',
+		inputAlign: 'left',
 		themeColor: '',
 		filterMode: 'none',
 		searchPlaceholder: null,
@@ -920,6 +927,9 @@
 
 	const triggerClass = computed<string>(() => {
 		const classes : string[] = [`vp-select__trigger--${props.size}`]
+		if (props.variant == 'none') {
+			classes.push('vp-select__trigger--none')
+		}
 		if (props.multiple && hasSelection.value) {
 			classes.push('vp-select__trigger--tags')
 		}
@@ -930,7 +940,7 @@
 	})
 
 	const fieldInlineStyle = computed<Record<string, string>>(() => {
-		if (!visible.value || props.disabled || normalizedThemeColor.value == '') {
+		if (!visible.value || props.disabled || props.variant == 'none' || normalizedThemeColor.value == '') {
 			return {}
 		}
 		if (props.variant == 'underline') {
@@ -939,8 +949,18 @@
 		return { borderColor: normalizedThemeColor.value }
 	})
 
+	const tagsClass = computed<string>(() => {
+		if (props.inputAlign == 'center' || props.inputAlign == 'right') {
+			return `vp-select__tags--align-${props.inputAlign}`
+		}
+		return ''
+	})
+
 	const valueTextClass = computed<string>(() => {
 		const classes : string[] = [`vp-select__value--${props.size}`]
+		if (props.inputAlign == 'center' || props.inputAlign == 'right') {
+			classes.push(`vp-select__value--align-${props.inputAlign}`)
+		}
 		if (props.disabled) {
 			classes.push('vp-select__value--disabled')
 		} else if (!hasSelection.value) {

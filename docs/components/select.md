@@ -217,7 +217,8 @@ const options = [
 | `placeholder` | string | `'请选择'` | 未选中时的占位文案 |
 | `collapseCount` | number | `0` | 多选最多展示的标签数量，`0` 表示全部展示不折叠 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档位，与 `vp-input` 对齐 |
-| `variant` | `'outlined' \| 'filled' \| 'underline'` | `'outlined'` | 外观样式，与 `vp-input` 对齐 |
+| `variant` | `'outlined' \| 'filled' \| 'underline' \| 'none'` | `'outlined'` | 外观样式，与 `vp-input` 对齐（`none` 为无边框、无背景、无水平内边距） |
+| `inputAlign` | `'left' \| 'center' \| 'right'` | `'left'` | 触发框内容与占位文案的水平对齐方式，与 `vp-input` 对齐 |
 | `themeColor` | string | `''` | 自定义激活与选中主题色，留空跟随组件库主题色 |
 | `filterMode` | `'none' \| 'local' \| 'remote'` | `'none'` | 搜索模式：关闭 / 本地筛选 / 远程搜索 |
 | `searchPlaceholder` | string | `'输入关键词搜索'` | 搜索框占位文案 |

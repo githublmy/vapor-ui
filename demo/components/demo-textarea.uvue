@@ -55,6 +55,10 @@
 			<vp-textarea v-model="variantText" placeholder="下划线 underline" variant="underline"></vp-textarea>
 		</view>
 
+		<view class="db-textarea-block">
+			<vp-textarea v-model="variantText" placeholder="无样式 none" variant="none"></vp-textarea>
+		</view>
+
 		<text class="db-textarea-title">尺寸（size）</text>
 
 		<view class="db-textarea-block">

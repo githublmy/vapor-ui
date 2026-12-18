@@ -134,6 +134,9 @@
 	const fallbackModel = ref<FormModel>({})
 	/** 已注册的表单项 */
 	const fields = ref<FormFieldContext[]>([])
+	/** 所有挂载中的 vp-form-item 登记顺序（含未传 prop 的项），用于自动判断末项分隔线 */
+	const itemIds = ref<number[]>([])
+	let itemSequence = 0
 	/** 表单挂载时的初始值，resetFields 据此恢复 */
 	const initialModel = ref<FormModel>({})
 	/** setRules 写入的运行时规则，null 表示只使用 rules 属性 */
@@ -456,6 +459,31 @@
 			}
 		}
 		fields.value = nextFields
+	}
+
+	/** 登记表单项实例（不依赖 prop），返回唯一序号用于判断末项 */
+	function registerItem() : number {
+		itemSequence += 1
+		const id = itemSequence
+		itemIds.value = itemIds.value.concat([id])
+		return id
+	}
+
+	/** 注销表单项实例 */
+	function unregisterItem(itemId : number) : void {
+		const nextIds : number[] = []
+		for (const id of itemIds.value) {
+			if (id != itemId) {
+				nextIds.push(id)
+			}
+		}
+		itemIds.value = nextIds
+	}
+
+	/** 判断指定表单项是否为当前已登记列表的最后一项 */
+	function isLastItem(itemId : number) : boolean {
+		const list = itemIds.value
+		return list.length > 0 && list[list.length - 1] == itemId
 	}
 
 	/** 取当前表单模型 */
@@ -820,6 +848,9 @@
 	const formContext : FormContext = {
 		registerField,
 		unregisterField,
+		registerItem,
+		unregisterItem,
+		isLastItem,
 		getFieldValue,
 		setFieldValue,
 		getFieldRules,

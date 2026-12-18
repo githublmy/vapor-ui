@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Textarea 文本域
 
-多行输入框：支持字数统计、长度限制、自动增高、禁用 / 只读、三种外观与四档尺寸。
+多行输入框：支持字数统计、长度限制、自动增高、禁用 / 只读、四种外观与四档尺寸。
 
 ## 平台支持
 
@@ -40,7 +40,7 @@ pageClass: has-phone-preview
 
 ## 外观样式
 
-`variant` 支持 `outlined`（描边）/ `filled`（浅灰底）/ `underline`（下划线）。**聚焦时边框不换色**，常态边框色可用 `themeColor` 覆盖。
+`variant` 支持 `outlined`（描边）/ `filled`（浅灰底）/ `underline`（下划线）/ `none`（无边框、无背景、无内边距）。**聚焦时边框不换色**，常态边框色可用 `themeColor` 覆盖（`variant="none"` 时不生效）。
 
 ## 属性
 
@@ -62,8 +62,8 @@ pageClass: has-phone-preview
 | `cursorSpacing` | `number` | `0` | 光标与键盘的距离，单位 px |
 | `adjustPosition` | `boolean` | `true` | 软键盘弹出时是否自动上推页面 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
-| `variant` | `'outlined' \| 'filled' \| 'underline'` | `'outlined'` | 外观样式：描边 / 浅灰底 / 下划线 |
-| `themeColor` | `string` | `''` | 常态边框颜色，留空使用默认边框色；聚焦时不换色 |
+| `variant` | `'outlined' \| 'filled' \| 'underline' \| 'none'` | `'outlined'` | 外观样式：描边 / 浅灰底 / 下划线 / 无样式 |
+| `themeColor` | `string` | `''` | 常态边框颜色，留空使用默认边框色；聚焦时不换色（`variant="none"` 时不生效） |
 | `customClass` | `string` | `''` | 根节点样式类 |
 | `customInputClass` | `string` | `''` | 输入框样式类 |
 | `customCountClass` | `string` | `''` | 字数统计样式类 |

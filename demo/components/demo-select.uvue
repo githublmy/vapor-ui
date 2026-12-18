@@ -78,6 +78,12 @@
 					<vp-select v-model="variantVal" :options="simpleOptions" variant="underline" placeholder="下划线外观" />
 				</view>
 			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">none</text>
+				<view class="db-select-control">
+					<vp-select v-model="variantVal" :options="simpleOptions" variant="none" input-align="right" placeholder="无样式右对齐" />
+				</view>
+			</view>
 			<view class="db-select-row db-select-row--last">
 				<text class="db-select-label">disabled</text>
 				<view class="db-select-control">

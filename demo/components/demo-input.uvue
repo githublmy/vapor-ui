@@ -66,6 +66,14 @@
 			<vp-input v-model="variantText" placeholder="下划线 underline" variant="underline"></vp-input>
 		</view>
 
+		<view class="db-input-block">
+			<vp-input v-model="variantText" placeholder="无样式 none" variant="none"></vp-input>
+		</view>
+
+		<view class="db-input-block">
+			<vp-input v-model="variantText" label="任务名称" placeholder="无样式 + 右对齐" variant="none" input-align="right"></vp-input>
+		</view>
+
 		<text class="db-input-title">尺寸（size）</text>
 
 		<view class="db-input-block">

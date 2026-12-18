@@ -15,7 +15,10 @@ export type SelectFilterMode = 'none' | 'local' | 'remote'
 export type SelectSize = 'mini' | 'small' | 'medium' | 'large'
 
 /** 外观样式，与 vp-input 保持一致 */
-export type SelectVariant = 'outlined' | 'filled' | 'underline'
+export type SelectVariant = 'outlined' | 'filled' | 'underline' | 'none'
+
+/** 触发框内容水平对齐方式，与 vp-input 保持一致 */
+export type SelectAlign = 'left' | 'center' | 'right'
 
 /** 原始选项项（支持对象或字符串/数字简写） */
 export type SelectOption = Record<string, any> | SelectValue

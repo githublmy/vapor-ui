@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Input 输入框
 
-单行输入框：支持左侧标签、前后缀、清除按钮、禁用 / 只读、聚焦态、三种外观与四档尺寸。
+单行输入框：支持左侧标签、前后缀、清除按钮、禁用 / 只读、聚焦态、四种外观与四档尺寸。
 
 ## 平台支持
 
@@ -49,7 +49,7 @@ pageClass: has-phone-preview
 
 ## 外观样式
 
-`variant` 支持 `outlined`（描边）/ `filled`（浅灰底）/ `underline`（下划线）。**聚焦时边框不换色**——边框颜色全程不变，聚焦反馈由原生光标承担，因此滑动页面、划过输入框都不会误亮闪烁；常态边框色可用 `themeColor` 覆盖。
+`variant` 支持 `outlined`（描边）/ `filled`（浅灰底）/ `underline`（下划线）/ `none`（无边框、无背景、无水平内边距）。**聚焦时边框不换色**——边框颜色全程不变，聚焦反馈由原生光标承担，因此滑动页面、划过输入框都不会误亮闪烁；常态边框色可用 `themeColor` 覆盖（`variant="none"` 时不生效）。
 
 ## 属性
 
@@ -91,14 +91,15 @@ pageClass: has-phone-preview
 | `safePasswordSalt` | `string` | `''` | 安全键盘计算 hash 的盐值 |
 | `safePasswordCustomHash` | `string` | `''` | 安全键盘计算 hash 的算法表达式 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
-| `variant` | `'outlined' \| 'filled' \| 'underline'` | `'outlined'` | 外观样式：描边 / 浅灰底 / 下划线 |
+| `variant` | `'outlined' \| 'filled' \| 'underline' \| 'none'` | `'outlined'` | 外观样式：描边 / 浅灰底 / 下划线 / 无样式 |
+| `inputAlign` | `'left' \| 'center' \| 'right'` | `'left'` | 输入框内容与占位文案的水平对齐方式 |
 | `label` | `string` | `''` | 左侧标签文案 |
 | `labelWidth` | `number \| string` | `0` | 标签固定宽度，数字按 px，带单位原样透传；`0` 或空自适应 |
 | `prefix` | `string` | `''` | 前缀文本（配合 `prefix` 插槽使用） |
 | `prefixIcon` | `string` | `''` | 前缀图标名，取 `vp-icon` 的图标名 |
 | `suffix` | `string` | `''` | 后缀文本（配合 `suffix` 插槽使用） |
 | `suffixIcon` | `string` | `''` | 后缀图标名，取 `vp-icon` 的图标名 |
-| `themeColor` | `string` | `''` | 常态边框颜色，留空使用默认边框色；聚焦时不换色 |
+| `themeColor` | `string` | `''` | 常态边框颜色，留空使用默认边框色；聚焦时不换色（`variant="none"` 时不生效） |
 | `customClass` | `string` | `''` | 根节点样式类 |
 | `customInputClass` | `string` | `''` | 输入框样式类 |
 | `customLabelClass` | `string` | `''` | 标签样式类 |

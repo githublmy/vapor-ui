@@ -120,6 +120,23 @@ $vp-input-sizes: (
 	color: var(--vp-input-placeholder-color, #{$vp-text-placeholder});
 }
 
+.vp-input--placeholder-center {
+	text-align: center;
+}
+
+.vp-input--placeholder-right {
+	text-align: right;
+}
+
+/* 输入内容水平对齐 */
+.vp-input__field--align-center {
+	text-align: center;
+}
+
+.vp-input__field--align-right {
+	text-align: right;
+}
+
 /* 只读：文字保持可读（与禁用的置灰区分），仅去掉输入光标 */
 .vp-input__field--readonly {
 	color: var(--vp-input-color-readonly, #{$vp-text-regular});
@@ -217,6 +234,17 @@ $vp-input-sizes: (
 	background-color: transparent;
 }
 
+/* 外观：无样式（去边框、去背景、去圆角与水平内边距，适合嵌在表单项等已有外框容器中） */
+.vp-input--none {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	border-radius: 0px;
+	padding-left: 0px;
+	padding-right: 0px;
+	background-color: transparent;
+}
+
 /* 禁用态 */
 .vp-input--disabled {
 	background-color: var(--vp-input-bg-disabled, #{$vp-fill});
@@ -228,9 +256,23 @@ $vp-input-sizes: (
 	border-bottom-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
 }
 
+.vp-input--none.vp-input--disabled {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
+}
+
 /* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
 .vp-input--readonly {
 	background-color: var(--vp-input-bg-readonly, #{$vp-bg});
+}
+
+.vp-input--none.vp-input--readonly {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
 }
 
 /* 聚焦态：边框保持常态颜色，不换色。
@@ -260,6 +302,13 @@ $vp-input-sizes: (
 		background-color: transparent;
 	}
 
+	.vp-input--none {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
 	.vp-input--disabled {
 		background-color: var(--vp-input-bg-disabled-dark, #{$vp-fill-2-dark});
 		border-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
@@ -270,8 +319,22 @@ $vp-input-sizes: (
 		border-bottom-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
 	}
 
+	.vp-input--none.vp-input--disabled {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
 	.vp-input--readonly {
 		background-color: var(--vp-input-bg-readonly-dark, #{$vp-bg-dark});
+	}
+
+	.vp-input--none.vp-input--readonly {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
 	}
 
 

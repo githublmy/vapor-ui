@@ -138,6 +138,19 @@ $vp-textarea-sizes: (
 	background-color: transparent;
 }
 
+/* 外观：无样式（去边框、去背景、去圆角与内边距，适合嵌在表单项等已有外框容器中） */
+.vp-textarea--none {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	border-radius: 0px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	padding-right: 0px;
+	background-color: transparent;
+}
+
 /* 禁用态 */
 .vp-textarea--disabled {
 	background-color: var(--vp-textarea-bg-disabled, #{$vp-fill});
@@ -149,9 +162,23 @@ $vp-textarea-sizes: (
 	border-bottom-color: var(--vp-textarea-border-disabled, #{$vp-border-lighter});
 }
 
+.vp-textarea--none.vp-textarea--disabled {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
+}
+
 /* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
 .vp-textarea--readonly {
 	background-color: var(--vp-textarea-bg-readonly, #{$vp-bg});
+}
+
+.vp-textarea--none.vp-textarea--readonly {
+	border-width: 0px;
+	border-style: none;
+	border-color: transparent;
+	background-color: transparent;
 }
 
 /* 聚焦态：边框保持常态颜色，不换色，聚焦反馈由原生光标承担 */
@@ -179,6 +206,13 @@ $vp-textarea-sizes: (
 		background-color: transparent;
 	}
 
+	.vp-textarea--none {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
 	.vp-textarea--disabled {
 		background-color: var(--vp-textarea-bg-disabled-dark, #{$vp-fill-2-dark});
 		border-color: var(--vp-textarea-border-disabled-dark, #{$vp-border-lighter-dark});
@@ -189,8 +223,22 @@ $vp-textarea-sizes: (
 		border-bottom-color: var(--vp-textarea-border-disabled-dark, #{$vp-border-lighter-dark});
 	}
 
+	.vp-textarea--none.vp-textarea--disabled {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
 	.vp-textarea--readonly {
 		background-color: var(--vp-textarea-bg-readonly-dark, #{$vp-bg-dark});
+	}
+
+	.vp-textarea--none.vp-textarea--readonly {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
 	}
 
 	.vp-textarea__field {

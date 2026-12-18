@@ -1,3 +1,7 @@
+## 1.17.1 (2026-12-18)
+- `vp-input`、`vp-textarea`、`vp-select` 新增 `variant="none"` 无样式外观变体（去除边框、背景、圆角与内边距，禁用/只读/展开态保持无边框透明底且忽略 `themeColor` 边框色），`vp-input` 与 `vp-select` 新增 `inputAlign`（`'left' | 'center' | 'right'`）内容水平对齐属性。
+- `vp-form` 内部新增表单项顺序登记机制，开启 `border` 时自动隐藏最后一项底部分隔线；`vp-form-item` 新增 `border?: boolean | null` 属性支持单项显式覆盖分隔线显隐。
+- 统一主题分割线配色：`$vp-divider` 与 `$vp-border` 统一为 `#dcdfe6`（深色模式 `#2b323b`），`vp-page-list` 浅色底部分割线同步改用 `$vp-divider`；同步更新演示页、组件文档与 AI Skill 速查包。
 ## 1.17.0 (2026-12-18)
 - 新增零外部依赖的函数式国际化模块 `locale`（同步从 `utils/index.ts` 导出）：默认内置简体中文（`zh-Hans`），英文包（`locale/lang/en.ts`）按需导入并支持 Tree-Shaking；提供 `setLocale`、`addLocale`、`getLocale`、`hasLocale`、`setFallbackLocale`、`getLocaleMessages`、`normalizeLocale`（BCP 47 归一化）、`t`、`useLocale`、`subscribeLocale` 及深合并局部词条热覆写与原型污染防护。
 - 新增跨端系统语言检测与跟随模块 `locale/system.ts`：提供 `getSystemLocale`、`followSystemLocale` 与 `syncSystemLocale`，通过条件编译隔离各端 API 差异（Web / 微信 / 支付宝小程序自动监听 `uni.onLocaleChange`，App 端读取 `uni.getAppBaseInfo` / `uni.getDeviceInfo` 并支持 `onAppShow` 同步）。

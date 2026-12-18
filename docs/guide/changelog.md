@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.17.1 (2026-12-18)
+
+- **输入与选择组件无边框形态及对齐增强**：
+  - `vp-input`、`vp-textarea`、`vp-select` 新增 `variant="none"` 无样式变体，去除边框、背景、圆角与内边距（禁用 / 只读 / 展开态及深色模式均保持无框透明底，且不写入 `themeColor` 边框色），便于直接嵌入卡片表单项等外框容器。
+  - `vp-input` 与 `vp-select` 新增 `inputAlign`（`'left' | 'center' | 'right'`，默认 `'left'`），与 `vp-search` 对齐；`vp-input` 同步对齐输入文字与占位文案，`vp-select` 同时支持单选文案与多选标签对齐。
+- **表单分隔线体验优化**：
+  - `vp-form` 内部维护表单项登记顺序（不依赖 `prop`），开启 `border` 后自动隐藏最后一项底部分隔线；`vp-form-item` 新增 `border?: boolean | null`（默认 `null` 跟随表单），支持单项显式开启或关闭底部分隔线。
+- **主题分割线配色统一**：
+  - `theme.scss` 中 `$vp-divider` / `$vp-divider-dark` 与 `$vp-border` / `$vp-border-dark` 统一为 `#dcdfe6` / `#2b323b`，`vp-page-list` 浅色分割线同步改用 `$vp-divider`；同步补全无边框表单演示、组件文档与 AI Skill 速查包。
+
 ## 1.17.0 (2026-12-18)
 
 - **新增内置轻量函数式国际化体系（`locale`）**：

@@ -305,7 +305,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 | `labelPosition` | `'left' \| 'top'` | `'left'` | 标签位置 |
 | `labelWidth` | `number \| string` | `''` | 左布局标签宽度 |
 | `labelAlign` | `'left' \| 'center' \| 'right'` | `'left'` | 标签文字对齐 |
-| `border` | `boolean` | `false` | 是否显示字段分隔线 |
+| `border` | `boolean` | `false` | 是否显示字段分隔线（末项自动隐藏） |
 | `customClass` | `string` | `''` | 根节点样式类 |
 
 ## vp-form 事件
@@ -326,6 +326,7 @@ formRef.value?.validate(['id', 'createdAt'], (errors, data) => {
 | `label` | `string` | `''` | 标签文字 |
 | `description` | `string` | `''` | 标签下方的说明文字 |
 | `showArrow` | `boolean` | `false` | 左布局行尾是否显示箭头 |
+| `border` | `boolean \| null` | `null` | 是否显示底部分隔线；未传时跟随外层 `vp-form` 的 `border` 配置且末项自动隐藏，显式传入可覆盖 |
 | `labelWidth` | `number \| string` | `''` | 当前项标签宽度，不设置时跟随表单 |
 | `labelAlign` | `'left' \| 'center' \| 'right' \| ''` | `''` | 当前项标签对齐，不设置时跟随表单 |
 | `labelPosition` | `'left' \| 'top' \| ''` | `''` | 当前项标签位置，不设置时跟随表单 |

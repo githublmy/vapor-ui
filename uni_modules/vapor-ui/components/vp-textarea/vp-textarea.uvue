@@ -41,7 +41,7 @@
 <script setup lang="ts">
 	/**
 	 * vp-textarea 多行文本域
-	 * @description 多行输入框，支持字数统计、长度限制、自动增高、禁用 / 只读、三种外观与四档尺寸
+	 * @description 多行输入框，支持字数统计、长度限制、自动增高、禁用 / 只读、四种外观与四档尺寸
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -67,7 +67,7 @@
 	/** 尺寸档 */
 	type VpTextareaSize = 'mini' | 'small' | 'medium' | 'large'
 	/** 外观样式 */
-	type VpTextareaVariant = 'outlined' | 'filled' | 'underline'
+	type VpTextareaVariant = 'outlined' | 'filled' | 'underline' | 'none'
 
 	type Props = {
 		/**
@@ -151,12 +151,12 @@
 		 */
 		size? : VpTextareaSize
 		/**
-		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）
+		 * @description 外观样式，可选 outlined（描边）/ filled（浅灰底）/ underline（下划线）/ none（无边框、无背景、无内边距）
 		 * @default "outlined"
 		 */
 		variant? : VpTextareaVariant
 		/**
-		 * @description 常态边框颜色（下划线变体为底边颜色），留空使用组件库默认边框色；聚焦时不换色
+		 * @description 常态边框颜色（下划线变体为底边颜色；variant 为 none 时不生效），留空使用组件库默认边框色；聚焦时不换色
 		 * @default ""
 		 */
 		themeColor? : string
@@ -370,7 +370,7 @@
 
 	/** 常态边框色：内联覆盖，避免依赖 CSS 变量注入 */
 	const borderStyle = computed(() => {
-		if (props.themeColor == '') {
+		if (props.themeColor == '' || props.variant == 'none') {
 			return {}
 		}
 		if (props.variant == 'underline') {
