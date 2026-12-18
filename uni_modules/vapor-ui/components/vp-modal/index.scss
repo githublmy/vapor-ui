@@ -1,61 +1,19 @@
 /**
  * vp-modal 样式
- * 说明：蒸汽模式仅支持 class 选择器，遮罩与面板拆成两个同级节点，
- * 面板自身不接收遮罩的点击事件；配色统一来自 ../../theme.scss。
+ * 说明：全屏遮罩定位、显隐常驻、touchmove 拦截与背景滚动锁均复用 vp-overlay，
+ * 本文件仅负责模态框遮罩主题变量覆写与对话框面板样式；配色统一来自 ../../theme.scss。
  */
 @import '../../theme.scss';
 
-/* 全屏容器：固定定位 + 居中，z-index 低于 vp-toast（9999），提示始终可见 */
-.vp-modal {
-	position: fixed;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	z-index: 9997;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-}
-
-/* 退场中：立即可穿透，防止关闭过渡期间（或极端异常下）拦截页面触摸 */
-.vp-modal--leaving {
-	pointer-events: none;
-}
-
-/* 关闭态：把整个弹层从渲染层摘掉，不参与布局、也不参与触摸命中（叠加 pointer-events: none 双保险）。
- *
- * 这里用 display: none，而不是 v-if 卸载 —— App 端反复创建 / 销毁 position: fixed 全屏节点后，
- * 会留下仍在参与触摸命中的原生层（本项目表现为「打开 → 取消」4~5 次后整页点不动；H5 因 DOM
- * 卸载彻底，不复现）。display: none 由渲染层直接跳过该节点，不依赖「销毁是否彻底」这条路。
- * 注意：本规则必须写在上面 .vp-modal 之后 —— 同特异性，靠声明顺序覆盖 display: flex。 */
-.vp-modal--hidden {
-	display: none;
-	pointer-events: none;
-}
-
-/* 遮罩与面板使用 CSS transition + 内联 :style 驱动入场/退场：
- * 基础态即为透明/微缩起始态，且声明在 transition-property 之前（兼容 HarmonyOS 首帧规则），
- * 避免 @keyframes 在 App 端先按终态画一帧再回跳透明的「弹两次」闪烁。节点常驻、播完退场后切 display: none。 */
-.vp-modal__mask {
-	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	z-index: 0;
+/* 覆写 vp-overlay 默认遮罩底色，继续支持 --vp-modal-mask / --vp-modal-mask-dark 定制；
+ * 双类选择器（0,2,0）保证无论样式表加载顺序如何都优先于 .vp-overlay__mask（0,1,0）。 */
+.vp-modal__mask.vp-modal__mask {
 	background-color: var(--vp-modal-mask, rgba(0, 0, 0, 0.5));
-	opacity: 0;
-	transition-property: opacity;
-	transition-duration: 180ms;
-	transition-timing-function: ease-out;
 }
 
-/* 面板默认 300px，支持 --vp-modal-width 覆盖；最大高度由逻辑层按窗口高度 82% 动态写入 px（App 端 max-height 不支持 %） */
+/* 面板默认 300px，支持 --vp-modal-width 覆盖；最大高度由逻辑层按窗口高度 82% 动态写入 px（App 端 max-height 不支持 %）。
+ * 起始 transform 声明在 transition-property 之前（兼容 HarmonyOS 首帧规则）；opacity 淡入淡出由 vp-overlay 统一驱动。 */
 .vp-modal__panel {
-	position: relative;
-	z-index: 1;
 	width: var(--vp-modal-width, 300px);
 	display: flex;
 	flex-direction: column;
@@ -63,9 +21,8 @@
 	border-radius: 12px;
 	overflow: hidden;
 	box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.12);
-	opacity: 0;
 	transform: scale(0.92);
-	transition-property: opacity, transform;
+	transition-property: transform;
 	transition-duration: 180ms;
 	transition-timing-function: ease-out;
 }
@@ -159,7 +116,7 @@
 
 /* 深色模式：面板用比页面底色更亮一档的填充色，保证层次 */
 @media (prefers-color-scheme: dark) {
-	.vp-modal__mask {
+	.vp-modal__mask.vp-modal__mask {
 		background-color: var(--vp-modal-mask-dark, rgba(0, 0, 0, 0.6));
 	}
 

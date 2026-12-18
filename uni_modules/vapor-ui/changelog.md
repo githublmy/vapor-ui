@@ -1,3 +1,8 @@
+## 1.18.0 (2026-12-18)
+- 新增 `vp-overlay` 遮罩层组件：采用节点常驻 + `display: none` 隐藏策略规避 App 端反复卸载 `fixed` 节点残留触摸层的问题，遮罩背景与默认插槽内容拆分为同级节点（点击内容区不误触关闭，且背景透明度与毛玻璃模糊不影响插槽清晰度）。
+- 支持 `v-model` 显隐控制、`zIndex`（默认 `9995`）、`duration` 过渡时长（支持 `0` 禁用动画与退场中途平滑回弹）、`opacity` / `background` 定制底色、`blur` 毛玻璃模糊（`backdrop-filter`）、`center` / `position`（五向停靠与左上角自由排布）、`mask` 无遮罩收缩模式、`contentFade` / `contentWidth` / `contentHeight`、`maskClosable`、`lockScroll`（接入共享 Web 滚动锁与 App/小程序手势拦截）、`customMaskClass` 及 `click` / `open` / `opened` / `close` / `closed` / `active-change` 事件，内置浅/深色模式与 `--vp-overlay-bg` / `--vp-overlay-bg-dark` 变量。
+- `vp-modal`、`vp-popup`（及下层依赖它的 `vp-action-sheet` / `vp-picker` / `vp-datetime-picker`）与 `vp-loading`（`overlay` 全屏遮罩模式）均重构为基于 `vp-overlay` 遮罩层实现，移除重复显隐状态机、独立 Web 滚动锁与 `vp-modal/scroll-lock.ts` 垫片，完整保留 `--vp-modal-mask` / `--vp-popup-mask` / `--vp-loading-overlay-bg`、无遮罩收缩交互、面板缩放/五向滑入动效与全部现有 API。
+- 同步新增 `vp-overlay` 演示页、文档、`tools/verify-overlay.mjs` 回归测试与 AI Skill 速查包。
 ## 1.17.1 (2026-12-18)
 - `vp-input`、`vp-textarea`、`vp-select` 新增 `variant="none"` 无样式外观变体（去除边框、背景、圆角与内边距，禁用/只读/展开态保持无边框透明底且忽略 `themeColor` 边框色），`vp-input` 与 `vp-select` 新增 `inputAlign`（`'left' | 'center' | 'right'`）内容水平对齐属性。
 - `vp-form` 内部新增表单项顺序登记机制，开启 `border` 时自动隐藏最后一项底部分隔线；`vp-form-item` 新增 `border?: boolean | null` 属性支持单项显式覆盖分隔线显隐。

@@ -115,6 +115,10 @@
 
 `--vp-toast-bg` / `--vp-toast-text-color`（默认深色半透明底 + 白字）、`--vp-toast-text-on-color-dark`，以及类型背景 `--vp-toast-{success|error|warning|info}-bg` 与对应 `-dark` 版本。
 
+## 遮罩层
+
+`--vp-overlay-bg`（默认 `rgba(0, 0, 0, 0.5)`）、`--vp-overlay-bg-dark`（默认 `rgba(0, 0, 0, 0.6)`）。
+
 ## 宿主深色模式配置
 
 组件内置深色样式，但宿主需开启媒体查询才会生效。

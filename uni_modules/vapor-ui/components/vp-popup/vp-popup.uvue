@@ -1,20 +1,34 @@
 <template>
-	<view class="vp-popup" :class="containerClass" :style="rootStyle">
-		<!-- 遮罩：拦截 touchmove 防止背景跟随滚动；面板为同级节点，点击面板不会冒泡到遮罩 -->
-		<view
-			v-if="props.mask"
-			class="vp-popup__mask"
-			:style="maskStyle"
-			@click="onMaskClick"
-			@touchmove.stop.prevent="onTouchMove"
-		></view>
-
-		<!-- 面板：只 stop 不 prevent，避免锁死插槽里的 scroll-view / picker-view -->
+	<vp-overlay
+		:model-value="props.modelValue"
+		:position="props.position"
+		:mask="props.mask"
+		:mask-closable="false"
+		:z-index="resolvedZIndex"
+		:duration="220"
+		:lock-scroll="props.lockScroll"
+		:content-fade="isCenterPosition"
+		:content-width="normalizedWidth"
+		:content-height="normalizedHeight"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="vp-popup custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		:custom-class="overlayRootClass"
+		<!-- #endif -->
+		custom-mask-class="vp-popup__mask"
+		@open="onOverlayOpen"
+		@opened="onOverlayOpened"
+		@close="onOverlayClose"
+		@closed="onOverlayClosed"
+		@click="onMaskClick"
+		@active-change="onOverlayActiveChange"
+	>
+		<!-- 面板：由 vp-overlay__content 统一拦截 touchmove 冒泡，不锁死插槽里的 scroll-view / picker-view -->
 		<view
 			class="vp-popup__panel"
 			:class="panelClass"
 			:style="panelStyle"
-			@touchmove.stop="onTouchMove"
 		>
 			<!-- 顶部安全区（top / left / right 开启 safeAreaInsetTop 时生效） -->
 			<view v-if="showSafeTop" class="vp-popup__safe-top"></view>
@@ -60,13 +74,13 @@
 			<!-- 底部安全区（bottom / left / right 开启 safeAreaInsetBottom 时生效） -->
 			<view v-if="showSafeBottom" class="vp-popup__safe-bottom"></view>
 		</view>
-	</view>
+	</vp-overlay>
 </template>
 
 <script setup lang="ts">
 	/**
 	 * vp-popup 弹出层
-	 * @description 通用弹层与抽屉容器，支持上/下/左/右/居中五个方向、圆角、遮罩、关闭按钮与安全区适配，
+	 * @description 通用弹层与抽屉容器，基于 vp-overlay 遮罩层构建，支持上/下/左/右/居中五个方向、圆角、遮罩、关闭按钮与安全区适配，
 	 * 可作为动作面板、选择器、筛选抽屉等高级弹层的基础底座
 	 * @uniPlatform {
 	 *   "app": {
@@ -80,8 +94,9 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
+	import { resolveOverlayZIndex } from '../vp-overlay/overlay-logic'
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
 
 	type PopupPosition = 'bottom' | 'top' | 'left' | 'right' | 'center'
 
@@ -234,34 +249,51 @@
 		return props.safeAreaInsetTop && (props.position == 'top' || props.position == 'left' || props.position == 'right')
 	})
 
-	// 与 vp-modal 同源的跨端稳态过渡策略：
-	// 节点常驻，关闭态切 display: none，避免 App 端反复挂载/卸载 fixed 节点残留原生触摸层。
-	const ENTER_DELAY = 30
-	const TRANSITION_DURATION = 220
-	const LEAVE_DURATION = 240
+	const isCenterPosition = computed<boolean>(() => {
+		return props.position == 'center'
+	})
 
-	const rendered = ref<boolean>(false)
-	const active = ref<boolean>(false)
-	const leaving = ref<boolean>(false)
-	let enterTimer : number = 0
-	let openedTimer : number = 0
-	let leaveTimer : number = 0
-	let animSeq : number = 0
+	const resolvedZIndex = computed<number>(() => {
+		return resolveOverlayZIndex(props.zIndex, 9996)
+	})
+
+	const normalizedWidth = computed<string>(() => {
+		return normalizeSize(props.width)
+	})
+
+	const normalizedHeight = computed<string>(() => {
+		return normalizeSize(props.height)
+	})
+
+	const overlayRootClass = computed<string>(() => {
+		return joinClasses(['vp-popup'], props.customClass)
+	})
+
+	/** 同一帧关闭防重入标记，打开时在 onOverlayOpen 复位 */
 	let closing : boolean = false
 
-	function clearAnimTimers() : void {
-		if (enterTimer != 0) {
-			clearTimeout(enterTimer)
-			enterTimer = 0
-		}
-		if (openedTimer != 0) {
-			clearTimeout(openedTimer)
-			openedTimer = 0
-		}
-		if (leaveTimer != 0) {
-			clearTimeout(leaveTimer)
-			leaveTimer = 0
-		}
+	/** 与 vp-overlay 激活态同步，驱动面板滑入/滑出或居中缩放动效 */
+	const panelActive = ref<boolean>(false)
+
+	function onOverlayOpen() : void {
+		closing = false
+		emit('open')
+	}
+
+	function onOverlayOpened() : void {
+		emit('opened')
+	}
+
+	function onOverlayClose() : void {
+		emit('close')
+	}
+
+	function onOverlayClosed() : void {
+		emit('closed')
+	}
+
+	function onOverlayActiveChange(active : boolean) : void {
+		panelActive.value = active
 	}
 
 	function requestClose() : void {
@@ -290,28 +322,6 @@
 		requestClose()
 	}
 
-	function onTouchMove() : void {
-	}
-
-	const containerClass = computed<string>(() : string => {
-		const classes : string[] = [
-			`vp-popup--${props.position}`
-		]
-		if (!props.mask) {
-			classes.push(`vp-popup--no-mask-${props.position}`)
-		}
-		if (!rendered.value) {
-			classes.push('vp-popup--hidden')
-		} else if (leaving.value || !active.value) {
-			classes.push('vp-popup--leaving')
-		}
-		return joinClasses(classes, props.customClass)
-	})
-
-	const rootStyle = computed<string>(() : string => {
-		return `z-index: ${props.zIndex};`
-	})
-
 	const panelClass = computed<string>(() : string => {
 		const classes : string[] = [
 			`vp-popup__panel--${props.position}`
@@ -319,151 +329,42 @@
 		if (props.round) {
 			classes.push(`vp-popup__panel--round-${props.position}`)
 		}
-		if (leaving.value || !active.value) {
+		if (!panelActive.value) {
 			classes.push('vp-popup__panel--leaving')
 		}
 		return joinClasses(classes, props.customPanelClass)
 	})
 
-	const maskStyle = computed<string>(() : string => {
-		return active.value ? 'opacity:1;' : 'opacity:0;'
-	})
-
 	const panelStyle = computed<string>(() : string => {
 		const parts : string[] = []
-		const w = normalizeSize(props.width)
-		const h = normalizeSize(props.height)
-		if (w != '') {
-			parts.push(`width:${w};`)
+		// 显式宽/高由 vp-overlay__content 承载（使百分比相对全屏视口生效），面板随之铺满内容容器；
+		// 动态切换 position 时显式回写 auto，避免 App 端保留上一方向的 100% 尺寸。
+		if (normalizedWidth.value != '' || props.position == 'bottom' || props.position == 'top') {
+			parts.push('width:100%;')
+		} else if (props.position == 'left' || props.position == 'right') {
+			parts.push('width:280px;')
+		} else {
+			parts.push('width:auto;')
 		}
-		if (h != '') {
-			parts.push(`height:${h};`)
+		if (normalizedHeight.value != '' || props.position == 'left' || props.position == 'right') {
+			parts.push('height:100%;')
+		} else {
+			parts.push('height:auto;')
 		}
 
+		// center 模式的 opacity 淡入淡出交由 vp-overlay 内容容器统一驱动，此处仅控制 transform 避免双重透明度叠加
 		if (props.position == 'bottom') {
-			parts.push(active.value ? 'opacity:1;transform:translateY(0);' : 'opacity:1;transform:translateY(100%);')
+			parts.push(panelActive.value ? 'transform:translateY(0);' : 'transform:translateY(100%);')
 		} else if (props.position == 'top') {
-			parts.push(active.value ? 'opacity:1;transform:translateY(0);' : 'opacity:1;transform:translateY(-100%);')
+			parts.push(panelActive.value ? 'transform:translateY(0);' : 'transform:translateY(-100%);')
 		} else if (props.position == 'left') {
-			parts.push(active.value ? 'opacity:1;transform:translateX(0);' : 'opacity:1;transform:translateX(-100%);')
+			parts.push(panelActive.value ? 'transform:translateX(0);' : 'transform:translateX(-100%);')
 		} else if (props.position == 'right') {
-			parts.push(active.value ? 'opacity:1;transform:translateX(0);' : 'opacity:1;transform:translateX(100%);')
+			parts.push(panelActive.value ? 'transform:translateX(0);' : 'transform:translateX(100%);')
 		} else {
-			parts.push(active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);')
+			parts.push(panelActive.value ? 'transform:scale(1);' : 'transform:scale(0.92);')
 		}
 		return parts.join('')
-	})
-
-	watch(() => props.modelValue, (visible : boolean, oldVisible : boolean | undefined) => {
-		animSeq++
-		const seq : number = animSeq
-		clearAnimTimers()
-
-		if (visible) {
-			closing = false
-			emit('open')
-			if (rendered.value) {
-				leaving.value = false
-				active.value = true
-				openedTimer = setTimeout(() => {
-					openedTimer = 0
-					if (seq != animSeq) return
-					emit('opened')
-				}, TRANSITION_DURATION)
-				return
-			}
-			leaving.value = false
-			active.value = false
-			rendered.value = true
-			nextTick(() => {
-				if (seq != animSeq) return
-				enterTimer = setTimeout(() => {
-					enterTimer = 0
-					if (seq != animSeq) return
-					active.value = true
-					openedTimer = setTimeout(() => {
-						openedTimer = 0
-						if (seq != animSeq) return
-						emit('opened')
-					}, TRANSITION_DURATION)
-				}, ENTER_DELAY)
-			})
-		} else {
-			if (oldVisible === true) {
-				emit('close')
-			}
-			if (!rendered.value) {
-				active.value = false
-				leaving.value = false
-				return
-			}
-			if (!active.value && !leaving.value) {
-				rendered.value = false
-				if (oldVisible === true) {
-					emit('closed')
-				}
-				return
-			}
-			leaving.value = true
-			active.value = false
-			leaveTimer = setTimeout(() => {
-				leaveTimer = 0
-				if (seq != animSeq) return
-				rendered.value = false
-				leaving.value = false
-				emit('closed')
-			}, LEAVE_DURATION)
-		}
-	}, { immediate: true })
-
-	// #ifdef WEB
-	let popupOpened : boolean = false
-	let lockHeld : boolean = false
-	let pageHidden : boolean = false
-
-	function applyScrollLock() : void {
-		if (props.lockScroll && props.mask && !lockHeld && !pageHidden) {
-			lockHeld = true
-			lockPageScroll()
-		}
-	}
-
-	function releaseScrollLock() : void {
-		if (lockHeld) {
-			lockHeld = false
-			unlockPageScroll()
-		}
-	}
-
-	watch(() => [props.modelValue, props.lockScroll, props.mask] as [boolean, boolean, boolean], ([visible, shouldLock, hasMask]) => {
-		if (visible && shouldLock && hasMask) {
-			popupOpened = true
-			applyScrollLock()
-		} else {
-			popupOpened = visible
-			releaseScrollLock()
-		}
-	}, { immediate: true })
-
-	onPageHide(() => {
-		pageHidden = true
-		releaseScrollLock()
-	})
-
-	onPageShow(() => {
-		pageHidden = false
-		if (popupOpened && props.lockScroll && props.mask) {
-			applyScrollLock()
-		}
-	})
-	// #endif
-
-	onUnmounted(() => {
-		animSeq++
-		clearAnimTimers()
-		// #ifdef WEB
-		releaseScrollLock()
-		// #endif
 	})
 </script>
 

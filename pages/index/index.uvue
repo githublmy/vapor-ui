@@ -8,11 +8,11 @@
 			<text class="hero-title">vapor-ui</text>
 			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
 			<view class="hero-meta">
-				<text class="hero-meta-text">38 个组件</text>
+				<text class="hero-meta-text">39 个组件</text>
 				<text class="hero-meta-dot">·</text>
 				<text class="hero-meta-text">599 个图标字形</text>
 			</view>
-			<!-- 全局语言快速切换条（由 DEMO_LOCALE_OPTIONS 驱动，切换后全站 38 个组件页实时生效） -->
+			<!-- 全局语言快速切换条（由 DEMO_LOCALE_OPTIONS 驱动，切换后全站 39 个组件页实时生效） -->
 			<view class="hero-locale">
 				<text class="hero-locale-label">语言（{{ currentLocale }}）：</text>
 				<view
@@ -100,6 +100,7 @@
 				{ name: 'vp-icon 图标', desc: '字体图标字形、尺寸与配色', icon: 'appstore', url: '/pages/component/icon/icon' },
 				{ name: 'vp-toast 轻提示', desc: '全局提示、类型图标与展示位置', icon: 'notification', url: '/pages/component/toast/toast' },
 				{ name: 'vp-modal 模态框', desc: '标题、内容、确定取消与自定义插槽', icon: 'message', url: '/pages/component/modal/modal' },
+				{ name: 'vp-overlay 遮罩层', desc: '全屏遮罩、透明度、毛玻璃模糊与嵌入内容', icon: 'block', url: '/pages/component/overlay/overlay' },
 				{ name: 'vp-popup 弹出层', desc: '上下左右居中弹层、抽屉与安全区', icon: 'container', url: '/pages/component/popup/popup' },
 				{ name: 'vp-action-sheet 动作面板', desc: '底部操作菜单、语义色与状态项', icon: 'menu', url: '/pages/component/action-sheet/action-sheet' },
 				{ name: 'vp-loading 加载指示器', desc: '圆环旋转、三点脉冲与全屏遮罩', icon: 'reload', url: '/pages/component/loading/loading' },

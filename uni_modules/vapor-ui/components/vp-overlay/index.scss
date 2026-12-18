@@ -1,0 +1,126 @@
+/**
+ * vp-overlay 遮罩层样式
+ * 说明：蒸汽模式仅支持独立 class 选择器，遮罩背景与插槽内容拆为同级节点，
+ * 点击内容区不会冒泡到遮罩背景，毛玻璃模糊与背景透明度也不会误伤插槽内容。
+ * 配色支持浅色 / 深色模式与 CSS 变量覆写。
+ */
+@import '../../theme.scss';
+
+.vp-overlay {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 9995;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+}
+
+.vp-overlay--center {
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-overlay--bottom {
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.vp-overlay--top {
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.vp-overlay--left {
+	flex-direction: row;
+	align-items: stretch;
+	justify-content: flex-start;
+}
+
+.vp-overlay--right {
+	flex-direction: row;
+	align-items: stretch;
+	justify-content: flex-end;
+}
+
+/* 无遮罩模式：App 端父节点 pointer-events: none 会屏蔽整棵子树交互，
+   因此按停靠方向将容器收缩到边缘/居中包裹区域，避免阻挡底层页面且保留内容点击 */
+.vp-overlay--no-mask-bottom {
+	top: auto;
+}
+
+.vp-overlay--no-mask-top {
+	bottom: auto;
+}
+
+.vp-overlay--no-mask-left {
+	right: auto;
+}
+
+.vp-overlay--no-mask-right {
+	left: auto;
+}
+
+.vp-overlay--no-mask-center {
+	top: 50%;
+	left: 50%;
+	right: auto;
+	bottom: auto;
+	transform: translate(-50%, -50%);
+}
+
+.vp-overlay--no-mask-top-left {
+	right: auto;
+	bottom: auto;
+}
+
+/* 退场过渡与入场首帧透明态期间禁用点击，避免误触不可见内容或阻挡底层页面 */
+.vp-overlay--leaving {
+	pointer-events: none;
+}
+
+/* 必须写在 .vp-overlay 之后以同特异性覆盖 display: flex，避免 App 端反复卸载 fixed 节点残留触摸层 */
+.vp-overlay--hidden {
+	display: none;
+	pointer-events: none;
+}
+
+/* 起始状态 opacity: 0 声明在 transition-property 之前，对齐 HarmonyOS 首帧过渡规范 */
+.vp-overlay__mask {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 0;
+	background-color: var(--vp-overlay-bg, rgba(0, 0, 0, 0.5));
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: 220ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-overlay__content {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	pointer-events: auto;
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: 220ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-overlay__content--leaving {
+	pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-overlay__mask {
+		background-color: var(--vp-overlay-bg-dark, rgba(0, 0, 0, 0.6));
+	}
+}

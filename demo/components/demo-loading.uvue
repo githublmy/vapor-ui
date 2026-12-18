@@ -46,6 +46,7 @@
 			color="#ffffff"
 			text-color="#ffffff"
 			text="处理中，请稍候…"
+			class="db-loading-custom-overlay"
 			custom-class="db-loading-custom-overlay"
 		/>
 	</view>

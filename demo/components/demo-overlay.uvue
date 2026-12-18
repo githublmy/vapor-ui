@@ -1,0 +1,335 @@
+<template>
+	<view class="demo-overlay">
+		<text class="db-overlay-title">基础用法</text>
+		<view class="db-overlay-row">
+			<view class="db-overlay-item">
+				<vp-button size="small" @click="basicVisible = true">显示遮罩层</vp-button>
+			</view>
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="soft" @click="embedVisible = true">嵌入居中内容</vp-button>
+			</view>
+		</view>
+
+		<!-- 基础遮罩：点击任意位置自动关闭 -->
+		<vp-overlay
+			v-model="basicVisible"
+			@open="appendLog('基础遮罩 · open')"
+			@opened="appendLog('基础遮罩 · opened')"
+			@close="appendLog('基础遮罩 · close')"
+			@closed="appendLog('基础遮罩 · closed')"
+			@click="appendLog('基础遮罩 · click')"
+		/>
+
+		<!-- 嵌入内容：遮罩与内容为同级节点，点击卡片不会误触关闭 -->
+		<vp-overlay v-model="embedVisible" @click="appendLog('居中内容 · 点击遮罩关闭')">
+			<view class="db-overlay-card">
+				<view class="db-overlay-badge">
+					<vp-icon name="block" :size="24" type="primary" />
+				</view>
+				<text class="db-overlay-card-title">居中内容卡片</text>
+				<text class="db-overlay-card-desc">点击卡片区域不会冒泡到遮罩，点击卡片外空白遮罩或下方按钮即可关闭。</text>
+				<view class="db-overlay-card-btn">
+					<vp-button size="small" block @click="embedVisible = false">我知道了</vp-button>
+				</view>
+			</view>
+		</vp-overlay>
+
+		<text class="db-overlay-title">透明度与自定义背景</text>
+		<view class="db-overlay-row">
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="soft" @click="lightVisible = true">浅遮罩 0.25</vp-button>
+			</view>
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="soft" @click="darkVisible = true">深遮罩 0.78</vp-button>
+			</view>
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="plain" @click="tintVisible = true">自定义品牌底色</vp-button>
+			</view>
+		</view>
+
+		<vp-overlay v-model="lightVisible" :opacity="0.25">
+			<view class="db-overlay-pill">
+				<text class="db-overlay-pill-text">opacity = 0.25 · 点击空白关闭</text>
+			</view>
+		</vp-overlay>
+
+		<vp-overlay v-model="darkVisible" :opacity="0.78">
+			<view class="db-overlay-pill">
+				<text class="db-overlay-pill-text">opacity = 0.78 · 高对比遮罩</text>
+			</view>
+		</vp-overlay>
+
+		<vp-overlay v-model="tintVisible" background="rgba(30, 58, 138, 0.58)">
+			<view class="db-overlay-pill">
+				<text class="db-overlay-pill-text">background = rgba(30, 58, 138, 0.58)</text>
+			</view>
+		</vp-overlay>
+
+		<text class="db-overlay-title">背景毛玻璃模糊（blur）</text>
+		<view class="db-overlay-row">
+			<view class="db-overlay-item">
+				<vp-button size="small" @click="blurVisible = true">毛玻璃遮罩（8px）</vp-button>
+			</view>
+		</view>
+
+		<vp-overlay v-model="blurVisible" :opacity="0.32" :blur="8">
+			<view class="db-overlay-card">
+				<text class="db-overlay-card-title">毛玻璃背景模糊</text>
+				<text class="db-overlay-card-desc">基于 backdrop-filter 仅模糊遮罩后方页面，卡片内容保持清晰锐利。</text>
+				<view class="db-overlay-card-btn">
+					<vp-button size="small" block @click="blurVisible = false">关闭</vp-button>
+				</view>
+			</view>
+		</vp-overlay>
+
+		<text class="db-overlay-title">禁止点击遮罩关闭与过渡时长</text>
+		<view class="db-overlay-row">
+			<view class="db-overlay-item">
+				<vp-button size="small" type="warning" variant="soft" @click="lockedVisible = true">禁止点击遮罩关闭</vp-button>
+			</view>
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="plain" @click="instantVisible = true">无动画（0ms）</vp-button>
+			</view>
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="plain" @click="slowVisible = true">慢速淡入（600ms）</vp-button>
+			</view>
+		</view>
+
+		<vp-overlay v-model="lockedVisible" :mask-closable="false" @click="onLockedMaskClick">
+			<view class="db-overlay-card">
+				<text class="db-overlay-card-title">强制确认提示</text>
+				<text class="db-overlay-card-desc">已关闭 mask-closable，点击遮罩背景仅派发 click 事件（已拦截 {{ lockedClicks }} 次），请点击下方按钮关闭。</text>
+				<view class="db-overlay-card-btn">
+					<vp-button size="small" type="primary" block @click="closeLocked">手动关闭</vp-button>
+				</view>
+			</view>
+		</vp-overlay>
+
+		<vp-overlay v-model="instantVisible" :duration="0">
+			<view class="db-overlay-pill">
+				<text class="db-overlay-pill-text">duration = 0 · 立即显隐</text>
+			</view>
+		</vp-overlay>
+
+		<vp-overlay v-model="slowVisible" :duration="600">
+			<view class="db-overlay-pill">
+				<text class="db-overlay-pill-text">duration = 600ms · 慢速平滑过渡</text>
+			</view>
+		</vp-overlay>
+
+		<text class="db-overlay-title">非居中排布（新手引导场景）</text>
+		<view class="db-overlay-row">
+			<view class="db-overlay-item">
+				<vp-button size="small" variant="soft" @click="guideVisible = true">打开顶部引导</vp-button>
+			</view>
+		</view>
+
+		<vp-overlay v-model="guideVisible" :center="false" :opacity="0.65">
+			<view class="db-overlay-guide">
+				<text class="db-overlay-guide-title">功能引导提示</text>
+				<text class="db-overlay-guide-desc">关闭 center 后，插槽内容从顶部左上角自然排布，便于定位到导航栏或指定业务区域。</text>
+				<view class="db-overlay-guide-action">
+					<vp-button size="mini" round @click="guideVisible = false">下一步</vp-button>
+				</view>
+			</view>
+		</vp-overlay>
+
+		<text class="db-overlay-title">最近事件</text>
+		<view class="db-overlay-log">
+			<text class="db-overlay-log-text">{{ lastLog }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	const basicVisible = ref<boolean>(false)
+	const embedVisible = ref<boolean>(false)
+	const lightVisible = ref<boolean>(false)
+	const darkVisible = ref<boolean>(false)
+	const tintVisible = ref<boolean>(false)
+	const blurVisible = ref<boolean>(false)
+	const lockedVisible = ref<boolean>(false)
+	const instantVisible = ref<boolean>(false)
+	const slowVisible = ref<boolean>(false)
+	const guideVisible = ref<boolean>(false)
+
+	const lockedClicks = ref<number>(0)
+	const lastLog = ref<string>('暂无事件，点击上方按钮体验遮罩层')
+
+	function appendLog(msg : string) : void {
+		lastLog.value = msg
+	}
+
+	function onLockedMaskClick() : void {
+		lockedClicks.value++
+		appendLog(`已拦截遮罩点击（第 ${lockedClicks.value} 次）`)
+	}
+
+	function closeLocked() : void {
+		lockedVisible.value = false
+		lockedClicks.value = 0
+		appendLog('强制提示 · 手动关闭')
+	}
+</script>
+
+<style lang="scss">
+	.demo-overlay {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 32px;
+	}
+
+	.db-overlay-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-overlay-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 4px;
+	}
+
+	.db-overlay-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-overlay-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 280px;
+		padding: 24px 20px 20px;
+		border-radius: 14px;
+		background-color: #ffffff;
+		box-shadow: 0px 10px 28px rgba(0, 0, 0, 0.16);
+	}
+
+	.db-overlay-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 24px;
+		background-color: #ecf5ff;
+		margin-bottom: 12px;
+	}
+
+	.db-overlay-card-title {
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+		color: #303133;
+		text-align: center;
+	}
+
+	.db-overlay-card-desc {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #606266;
+		text-align: center;
+	}
+
+	.db-overlay-card-btn {
+		margin-top: 18px;
+		width: 100%;
+	}
+
+	.db-overlay-pill {
+		padding: 10px 18px;
+		border-radius: 999px;
+		background-color: rgba(15, 23, 42, 0.85);
+	}
+
+	.db-overlay-pill-text {
+		font-size: 13px;
+		line-height: 20px;
+		color: #ffffff;
+	}
+
+	.db-overlay-guide {
+		display: flex;
+		flex-direction: column;
+		margin-top: 64px;
+		margin-left: 16px;
+		width: 260px;
+		padding: 14px 16px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.2);
+	}
+
+	.db-overlay-guide-title {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-overlay-guide-desc {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.db-overlay-guide-action {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: 12px;
+	}
+
+	.db-overlay-log {
+		padding: 12px 14px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+	}
+
+	.db-overlay-log-text {
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-overlay-title {
+			color: #f1f5f9;
+		}
+
+		.db-overlay-card,
+		.db-overlay-guide,
+		.db-overlay-log {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-overlay-badge {
+			background-color: #1c2a44;
+		}
+
+		.db-overlay-card-title,
+		.db-overlay-guide-title {
+			color: #f1f5f9;
+		}
+
+		.db-overlay-card-desc,
+		.db-overlay-guide-desc,
+		.db-overlay-log-text {
+			color: #cbd5e1;
+		}
+	}
+</style>

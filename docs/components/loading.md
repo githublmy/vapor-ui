@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Loading 加载指示器
 
-独立加载状态组件，支持圆环旋转（`circular`）与三点脉冲（`dots`）两种动效、水平/垂直布局及全屏遮罩卡片模式。
+独立加载状态组件，支持圆环旋转（`circular`）与三点脉冲（`dots`）两种动效、水平/垂直布局及基于 `vp-overlay` 的全屏遮罩卡片模式。
 
 ## 平台支持
 

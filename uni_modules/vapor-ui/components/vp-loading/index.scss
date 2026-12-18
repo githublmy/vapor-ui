@@ -158,23 +158,10 @@
 	color: var(--vp-loading-text-color, #{$vp-text-secondary});
 }
 
-/* 全屏遮罩模式 */
-.vp-loading-overlay {
-	position: fixed;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
+/* 全屏遮罩模式：定位、常驻显隐、手势拦截与滚动锁由 vp-overlay 统一提供；
+ * 双类选择器（0,2,0）覆写 .vp-overlay__mask（0,1,0）底色，保留 --vp-loading-overlay-bg 定制能力。 */
+.vp-loading-overlay__mask.vp-loading-overlay__mask {
 	background-color: var(--vp-loading-overlay-bg, rgba(0, 0, 0, 0.35));
-}
-
-.vp-loading-overlay--hidden {
-	display: none;
-	pointer-events: none;
 }
 
 .vp-loading-card {
@@ -251,7 +238,7 @@
 		color: var(--vp-loading-text-color-dark, #{$vp-text-secondary-dark});
 	}
 
-	.vp-loading-overlay {
+	.vp-loading-overlay__mask.vp-loading-overlay__mask {
 		background-color: var(--vp-loading-overlay-bg-dark, rgba(0, 0, 0, 0.55));
 	}
 

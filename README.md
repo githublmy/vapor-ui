@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 38 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 39 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -34,6 +34,7 @@
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
+| `vp-overlay` | 遮罩层：`v-model` 控制显隐，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入居中/自由排布内容 |
 | `vp-popup` | 弹出层：`bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉，圆角、遮罩、关闭按钮与安全区适配 |
 | `vp-action-sheet` | 动作面板：底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持垂直布局与全屏遮罩 |
@@ -91,10 +92,11 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── verify-form-group.mjs # 表单选择组通信回归测试
 │   ├── verify-picker.mjs    # 选择器与日期时间选择器纯逻辑回归测试
 │   ├── verify-select.mjs    # 下拉选择器纯逻辑回归测试
+│   ├── verify-overlay.mjs   # 遮罩层纯逻辑回归测试
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 38 个组件
+    ├── components/          # 39 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

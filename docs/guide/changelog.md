@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.18.0 (2026-12-18)
+
+- **新增遮罩层组件 `vp-overlay`**：
+  - 全屏遮罩容器，采用与 `vp-popup` / `vp-modal` 同源的节点常驻 + CSS `transition` 策略，规避 App 端反复卸载 `position: fixed` 节点残留原生触摸层的问题；支持退场立即释放触摸（`pointer-events: none`）与退场中途平滑回弹。
+  - **同级分离结构**：遮罩背景与默认插槽内容拆为同级节点，点击插槽内容区域不会误冒泡关闭遮罩；遮罩拦截 `touchmove.stop.prevent` 防背景滚动穿透，内容容器仅 `touchmove.stop` 保持内部 `scroll-view` 正常滚动，Web 端同步接入共享滚动锁 `utils/scroll-lock.ts`。
+  - **视觉与交互能力**：支持 `opacity`（`0 ~ 1`，仅作用于遮罩背景）、`background` 自定义底色、`blur` 背景毛玻璃高斯模糊（基于 `backdrop-filter`，不模糊插槽内容）、`duration` 自定义过渡时长（`0` 为无动画）、`center` / `position`（五向停靠与左上角自由排布）、`mask` 无遮罩收缩模式、`contentFade` / `contentWidth` / `contentHeight`、`maskClosable`、`zIndex`（默认 `9995`）、`customMaskClass` 与 `click` / `open` / `opened` / `close` / `closed` / `active-change` 事件，内置浅/深色模式及 `--vp-overlay-bg` / `--vp-overlay-bg-dark` 主题变量。
+  - **`vp-modal` / `vp-popup` / `vp-loading` 复用重构**：`vp-modal`、`vp-popup`（含其承载的 `vp-action-sheet` / `vp-picker` / `vp-datetime-picker`）与 `vp-loading` 全屏遮罩模式均重构为基于 `vp-overlay` 遮罩层构建，统一复用常驻显隐状态机、触摸拦截与共享 Web 滚动锁（全库消除重复滚动锁代码），同时完整保留 `--vp-modal-mask` / `--vp-popup-mask` / `--vp-loading-overlay-bg` 主题变量、无遮罩容器收缩、面板动效与全部既有 API 行为。
+  - 同步补全演示页、组件文档、`tools/verify-overlay.mjs` 回归测试与 AI Skill 速查包。
+
 ## 1.17.1 (2026-12-18)
 
 - **输入与选择组件无边框形态及对齐增强**：

@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Popup 弹出层
 
-通用弹层与抽屉容器，支持上、下、左、右、居中五个弹出方向，内置圆角、遮罩、可选标题栏、关闭按钮与安全区适配，同时作为 `vp-action-sheet`、`vp-picker`、`vp-datetime-picker` 的底层弹层。
+通用弹层与抽屉容器，基于 `vp-overlay` 遮罩层构建，支持上、下、左、右、居中五个弹出方向，内置圆角、遮罩、可选标题栏、关闭按钮与安全区适配，同时作为 `vp-action-sheet`、`vp-picker`、`vp-datetime-picker` 的底层弹层。
 
 ## 平台支持
 

@@ -1,9 +1,21 @@
 ﻿<template>
-	<view class="vp-modal" :class="containerClass" :style="rootStyle">
-		<!-- 遮罩拦截 touchmove：阻止页面跟随手势滚动；不能加在根节点上，否则会连带锁死插槽里的 scroll-view -->
-		<view class="vp-modal__mask" :style="maskStyle" @click="onMaskClick" @touchmove.stop.prevent="onTouchMove"></view>
-		<!-- 面板只做 stop（小程序编译为 catchtouchmove，阻止页面滚动），不加 prevent，避免锁死插槽里的 scroll-view -->
-		<view class="vp-modal__panel" :style="panelStyle" @touchmove.stop="onTouchMove">
+	<vp-overlay
+		:model-value="props.modelValue"
+		:z-index="resolvedZIndex"
+		:duration="180"
+		:mask-closable="false"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="vp-modal custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		:custom-class="overlayRootClass"
+		<!-- #endif -->
+		custom-mask-class="vp-modal__mask"
+		@open="onOverlayOpen"
+		@click="onMaskClick"
+		@active-change="onOverlayActiveChange"
+	>
+		<view class="vp-modal__panel" :style="panelStyle">
 			<view class="vp-modal__header" v-if="hasHeader">
 				<slot name="header" :title="props.title">
 					<text class="vp-modal__title">{{ props.title }}</text>
@@ -29,13 +41,13 @@
 				</slot>
 			</view>
 		</view>
-	</view>
+	</vp-overlay>
 </template>
 
 <script setup lang="ts">
 	/**
 	 * vp-modal 模态框
-	 * @description 居中模态对话框，内置标题、内容与确定/取消按钮，支持页头、内容、页脚插槽
+	 * @description 居中模态对话框，基于 vp-overlay 遮罩层构建，内置标题、内容与确定/取消按钮，支持页头、内容、页脚插槽
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -47,9 +59,9 @@
 	 * }
 	 */
 
+	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
 	import { joinClasses } from '../../utils/style'
 	import { useLocale } from '../../locale'
-	import { lockPageScroll, unlockPageScroll } from './scroll-lock'
 
 	type Props = {
 		/**
@@ -182,14 +194,33 @@
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
+	const resolvedZIndex = computed<number>(() => {
+		return typeof props.zIndex == 'number' && Number.isFinite(props.zIndex) ? Math.floor(props.zIndex) : 9997
+	})
+
+	const overlayRootClass = computed<string>(() => {
+		return joinClasses(['vp-modal'], props.customClass)
+	})
+
 	/**
 	 * 关闭中的防重入标记
 	 *
 	 * 不能只靠 props.modelValue 判重：emit 只改父级 ref，props 要等下一次渲染才更新，
 	 * 同一帧内连点两次「确定」会派发两次 confirm（本项目 logout 就会 reLaunch 两次）。
-	 * 打开时在 watch 里复位。
+	 * 打开时在 onOverlayOpen 里复位。
 	 */
 	let closing : boolean = false
+
+	/** 与 vp-overlay 激活态同步，驱动面板 scale(0.92 -> 1) 缩放动效 */
+	const panelActive = ref<boolean>(false)
+
+	function onOverlayOpen() : void {
+		closing = false
+	}
+
+	function onOverlayActiveChange(active : boolean) : void {
+		panelActive.value = active
+	}
 
 	/** 关闭弹窗：先回写 v-model，再派发业务事件；同一帧内只允许关一次 */
 	function close(confirmed : boolean) : void {
@@ -224,74 +255,6 @@
 		close(true)
 	}
 
-	/** 仅用于配合遮罩的 touchmove.stop.prevent 与面板的 touchmove.stop，本身不需要做任何事 */
-	function onTouchMove() : void {
-	}
-
-	// 显隐与过渡动画策略（整合最优方案）：
-	// 1. 节点常驻，关闭态通过 .vp-modal--hidden 的 display: none 摘出渲染层，而不是 v-if 销毁重建 ——
-	//    App 端反复创建/销毁 position: fixed 全屏节点 4~5 次后会残留原生触摸层导致整页点不动。
-	// 2. 动画用 CSS transition + 内联 :style 驱动（不用 @keyframes，也不依赖动态 class 重算样式表）：
-	//    基础态与初始 :style 均为透明/微缩，先切 display: flex 落地首帧，nextTick + 30ms 后再切终态，
-	//    既避免 App 不支持 animation-fill-mode: backwards 导致的「弹两次」闪烁，又确保跨端稳定触发过渡。
-	// 3. 关闭瞬间立即挂 .vp-modal--leaving（pointer-events: none），退场期间即可穿透且永不吃触摸，
-	//    过渡播完后切回 display: none（双保险叠加 pointer-events: none）；退场中途重开可直接平滑回弹。
-
-	/** 首帧提交延时（ms）：等 display: flex + 初始透明微缩态落地后再切终态，稳定触发入场 transition */
-	const ENTER_DELAY = 30
-
-	/** 退场隐藏延时（ms）：180ms 过渡 + 20ms 余量，与连续弹窗 200ms 间隔对齐 */
-	const LEAVE_DURATION = 200
-
-	const rendered = ref<boolean>(false)
-	const active = ref<boolean>(false)
-	const leaving = ref<boolean>(false)
-	let enterTimer : number = 0
-	let leaveTimer : number = 0
-	/** 动画代次：每次状态切换或卸载递增，让历史 nextTick / 定时器回调自动失效，避免同帧抖动产生孤儿定时器 */
-	let animSeq : number = 0
-
-	function clearAnimTimers() : void {
-		if (enterTimer != 0) {
-			clearTimeout(enterTimer)
-			enterTimer = 0
-		}
-		if (leaveTimer != 0) {
-			clearTimeout(leaveTimer)
-			leaveTimer = 0
-		}
-	}
-
-	/**
-	 * 根节点样式类：通过公共工具 joinClasses 透传 custom-class（externalClasses 通道），
-	 * 关闭态挂 vp-modal--hidden（display: none），退场过渡期挂 vp-modal--leaving（pointer-events: none）。
-	 */
-	const containerClass = computed<string>(() : string => {
-		const stateClasses : string[] = []
-		if (!rendered.value) {
-			stateClasses.push('vp-modal--hidden')
-		} else if (leaving.value || !active.value) {
-			// 入场首帧透明态与退场过渡期均禁用点击，避免误触不可见按钮
-			stateClasses.push('vp-modal--leaving')
-		}
-		// 外部类放在前面，状态类放末尾，避免外部类里的 display 覆盖关闭态 vp-modal--hidden
-		const custom = joinClasses([], props.customClass)
-		if (custom != '') {
-			stateClasses.unshift(custom)
-		}
-		return stateClasses.join(' ')
-	})
-
-	const rootStyle = computed<string>(() : string => {
-		const z = typeof props.zIndex == 'number' && Number.isFinite(props.zIndex) ? Math.floor(props.zIndex) : 9997
-		return `z-index:${z};`
-	})
-
-	/** 遮罩过渡值：内联样式直接改 opacity，确保原生渲染层稳定走 transition 路径 */
-	const maskStyle = computed<string>(() : string => {
-		return active.value ? 'opacity:1;' : 'opacity:0;'
-	})
-
 	/** 窗口最大面板高度（px）：App 端 max-height 不支持百分比，按视口高度 82% 计算 */
 	function resolveModalMaxHeight() : number {
 		try {
@@ -314,124 +277,18 @@
 		}
 	} catch (_e) {}
 
-	/** 面板过渡值：opacity 与 scale(0.92 -> 1) 同步过渡，同时写入最大高度防止长内容将按钮推出视口 */
+	/** 面板缩放与最大高度：opacity 过渡由底层 vp-overlay 内容容器统一驱动，此处仅控制 scale 避免双重透明度叠加 */
 	const panelStyle = computed<string>(() : string => {
-		const motion = active.value ? 'opacity:1;transform:scale(1);' : 'opacity:0;transform:scale(0.92);'
+		const motion = panelActive.value ? 'transform:scale(1);' : 'transform:scale(0.92);'
 		return `${motion}max-height:${panelMaxHeightPx.value}px;`
 	})
 
-	watch(() => props.modelValue, (visible : boolean) => {
-		animSeq++
-		const seq : number = animSeq
-		clearAnimTimers()
-
-		if (visible) {
-			closing = false
-			if (rendered.value) {
-				// 节点已在渲染层（如退场中途重新打开），取消隐藏并直接反向平滑过渡回全显
-				leaving.value = false
-				active.value = true
-				return
-			}
-			leaving.value = false
-			active.value = false
-			rendered.value = true
-			nextTick(() => {
-				if (seq != animSeq) {
-					return
-				}
-				enterTimer = setTimeout(() => {
-					enterTimer = 0
-					if (seq != animSeq) {
-						return
-					}
-					active.value = true
-				}, ENTER_DELAY)
-			})
-		} else {
-			if (!rendered.value) {
-				active.value = false
-				leaving.value = false
-				return
-			}
-			// 入场首帧尚未提交就关闭：此时本就透明不可见，直接隐藏，无需等待退场动画
-			if (!active.value && !leaving.value) {
-				rendered.value = false
-				return
-			}
-			// 立即释放触摸拦截并反向过渡，播完后切 display: none
-			leaving.value = true
-			active.value = false
-			leaveTimer = setTimeout(() => {
-				leaveTimer = 0
-				if (seq != animSeq) {
-					return
-				}
-				rendered.value = false
-				leaving.value = false
-			}, LEAVE_DURATION)
-		}
-	}, { immediate: true })
-
-	// H5 的页面滚动在文档级，遮罩拦不住面板区域拖动，这里锁 body 的 overflow；
-	// App / 小程序没有 document，由遮罩与面板的 touchmove 拦截处理。
-	// #ifdef WEB
-	let modalOpened : boolean = false
-	let lockHeld : boolean = false
-	let pageHidden : boolean = false
-
-	function applyScrollLock() : void {
-		if (!lockHeld && !pageHidden) {
-			lockHeld = true
-			lockPageScroll()
-		}
-	}
-
-	function releaseScrollLock() : void {
-		if (lockHeld) {
-			lockHeld = false
-			unlockPageScroll()
-		}
-	}
-
-	watch(() => props.modelValue, (visible : boolean) => {
-		if (visible && !modalOpened) {
-			modalOpened = true
-			applyScrollLock()
-		} else if (!visible && modalOpened) {
-			modalOpened = false
-			releaseScrollLock()
-		}
-	}, { immediate: true })
-
-	// 页面隐藏（切 tab、被其他页面盖住、进后台）时释放锁并标记隐藏，避免后台页误锁前台页滚动；
-	// 回到本页且弹窗仍打开时重新加锁。
-	onPageHide(() => {
-		pageHidden = true
-		releaseScrollLock()
-	})
-
-	onPageShow(() => {
-		pageHidden = false
-		if (modalOpened) {
-			applyScrollLock()
-		}
-	})
-
-	// #endif
-
-	// 卸载时使历史异步回调失效、清理动画定时器、注销窗口监听并释放 H5 滚动锁
 	onUnmounted(() => {
-		animSeq++
-		clearAnimTimers()
 		try {
 			if (typeof uni.offWindowResize == 'function') {
 				uni.offWindowResize(onWindowResize)
 			}
 		} catch (_e) {}
-		// #ifdef WEB
-		releaseScrollLock()
-		// #endif
 	})
 </script>
 

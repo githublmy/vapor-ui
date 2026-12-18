@@ -662,6 +662,26 @@ async function requestPage(page : number, size : number) {
 - 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。
 
 
+## vp-overlay
+
+遮罩层：全屏遮罩容器，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入居中/自由排布内容；遮罩与内容为同级节点，点击插槽内容不误触关闭。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | boolean | `false` | 显隐 |
+| `zIndex` | number | `9995` | 遮罩层级（低于 `vp-popup` 9996、`vp-modal` 9997 与 `vp-toast` 9999） |
+| `duration` | number | `220` | 入场/退场过渡时长（ms），`0` 禁用动画 |
+| `opacity` | number \| null | `null` | 黑色背景不透明度（0 ~ 1），未传时跟随浅色 0.5 / 深色 0.6；`background` 优先 |
+| `background` | string | `''` | 自定义遮罩背景色 |
+| `blur` | number \| string | `0` | 背景毛玻璃模糊半径（`backdrop-filter: blur(...)`），数字按 px 处理 |
+| `center` / `position` | boolean / `'' \| center \| bottom \| top \| left \| right` | `true` / `''` | 居中排布或指定五向停靠位置（`position` 优先） |
+| `mask` / `maskClosable` | boolean | `true` / `true` | 是否渲染遮罩（关闭时按方向收缩且不锁滚动）/ 点击遮罩自动关闭 |
+| `contentFade` / `contentWidth` / `contentHeight` | boolean / number \| string | `true` / `''` / `''` | 内容容器是否淡入淡出及显式尺寸（支持 `%` 相对视口） |
+| `lockScroll` | boolean | `true` | Web 端锁定背景页面滚动（App/小程序端由遮罩拦截 touchmove） |
+| `customClass` / `customMaskClass` / `customContentClass` | string | `''` | 根节点 / 遮罩背景层 / 内容容器样式类 |
+
+事件：`click`、`open`、`opened`、`close`、`closed`、`active-change(active: boolean)`。插槽：`default`。主题变量：`--vp-overlay-bg` / `--vp-overlay-bg-dark`。
+
 ## vp-popup
 
 弹出层 / 抽屉：支持 `bottom` / `top` / `left` / `right` / `center` 五向弹出、自动方向圆角、可选标题栏与关闭按钮、安全区适配与 Web 滚动锁。

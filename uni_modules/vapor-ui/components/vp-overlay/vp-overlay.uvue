@@ -1,0 +1,467 @@
+<template>
+	<view class="vp-overlay" :class="containerClass" :style="rootStyle">
+		<!-- 遮罩背景：拦截 touchmove 防止底层页面跟随滚动；与内容容器为同级节点，点击内容不会冒泡到遮罩 -->
+		<view
+			v-if="props.mask"
+			class="vp-overlay__mask"
+			:class="maskClass"
+			:style="maskStyle"
+			@click="onMaskClick"
+			@touchmove.stop.prevent="onTouchMove"
+		></view>
+
+		<!-- 插槽内容容器：仅 stop 不 prevent，避免锁死插槽内部的 scroll-view -->
+		<view
+			class="vp-overlay__content"
+			:class="contentClass"
+			:style="contentStyle"
+			@touchmove.stop="onTouchMove"
+		>
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-overlay 遮罩层
+	 * @description 全屏遮罩容器，用于强调特定页面元素、阻止底层操作或承载自定义浮层内容；
+	 * 支持自定义透明度/背景色、毛玻璃模糊、过渡时长、内容居中与背景滚动锁定
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
+	import {
+		DEFAULT_OVERLAY_DURATION,
+		DEFAULT_OVERLAY_Z_INDEX,
+		type OverlayPosition,
+		buildOverlayContentStyle,
+		buildOverlayMaskStyle,
+		resolveOverlayBlur,
+		resolveOverlayDuration,
+		resolveOverlayPosition,
+		resolveOverlayZIndex
+	} from './overlay-logic'
+
+	type Props = {
+		/**
+		 * @description 是否显示遮罩层，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 遮罩层级，默认 9995（低于 vp-popup 9996、vp-modal 9997、vp-loading 9998 与 vp-toast 9999）
+		 * @default 9995
+		 */
+		zIndex? : number
+		/**
+		 * @description 入场与退场过渡时长（ms），传 0 禁用过渡动画
+		 * @default 220
+		 */
+		duration? : number
+		/**
+		 * @description 遮罩黑色背景不透明度（0 ~ 1）；未传时默认浅色 0.5 / 深色 0.6，传入 background 时以 background 为准
+		 * @default null
+		 */
+		opacity? : number | null
+		/**
+		 * @description 自定义遮罩背景色（如 rgba(15, 23, 42, 0.72)），优先级高于 opacity 与默认深浅色背景
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 背景高斯模糊半径（毛玻璃效果，基于 backdrop-filter），数字按 px 处理，0 或空串不启用
+		 * @default 0
+		 */
+		blur? : number | string
+		/**
+		 * @description 是否将默认插槽内容水平垂直居中，关闭后从左上角自然排布（适合新手引导等自定义定位场景）；传入 position 时以 position 为准
+		 * @default true
+		 */
+		center? : boolean
+		/**
+		 * @description 内容停靠位置（可选 center / bottom / top / left / right）；留空时沿用 center 属性
+		 * @default ""
+		 */
+		position? : OverlayPosition
+		/**
+		 * @description 是否渲染背景遮罩；关闭后容器按停靠方向收缩不拦截底层页面交互，且不锁定页面滚动
+		 * @default true
+		 */
+		mask? : boolean
+		/**
+		 * @description 插槽内容容器是否跟随遮罩执行透明度淡入淡出；关闭后保持不透明，便于子面板仅执行位移动效
+		 * @default true
+		 */
+		contentFade? : boolean
+		/**
+		 * @description 内容容器显式宽度（数字按 px 处理，支持百分比相对视口计算）
+		 * @default ""
+		 */
+		contentWidth? : number | string
+		/**
+		 * @description 内容容器显式高度（数字按 px 处理，支持百分比相对视口计算）
+		 * @default ""
+		 */
+		contentHeight? : number | string
+		/**
+		 * @description 点击遮罩背景是否自动关闭（点击默认插槽内容区域不会误触关闭）
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 打开时是否锁定背景页面滚动（Web 端生效；App / 小程序端由遮罩拦截 touchmove）
+		 * @default true
+		 */
+		lockScroll? : boolean
+		/**
+		 * @description 遮罩根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 遮罩背景层样式类（可用于覆写默认遮罩背景或主题变量）
+		 * @default ""
+		 */
+		customMaskClass? : string.ClassString
+		/**
+		 * @description 内容容器样式类
+		 * @default ""
+		 */
+		customContentClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		zIndex: DEFAULT_OVERLAY_Z_INDEX,
+		duration: DEFAULT_OVERLAY_DURATION,
+		opacity: null,
+		background: '',
+		blur: 0,
+		center: true,
+		position: '',
+		mask: true,
+		contentFade: true,
+		contentWidth: '',
+		contentHeight: '',
+		maskClosable: true,
+		lockScroll: true,
+		customClass: '',
+		customMaskClass: '',
+		customContentClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 显隐变化，供 v-model 使用 */
+		'update:modelValue': [value: boolean]
+		/** 点击遮罩背景时触发 */
+		click: []
+		/** 开始打开时触发 */
+		open: []
+		/** 入场过渡结束时触发 */
+		opened: []
+		/** 开始关闭时触发 */
+		close: []
+		/** 退场过渡结束时触发 */
+		closed: []
+		/** 内部入/退场激活态变化时触发（供上层弹框同步面板缩放等动效） */
+		'active-change': [active: boolean]
+	}>()
+
+	defineOptions({
+		name: 'VpOverlay',
+		externalClasses: ['custom-class', 'custom-mask-class', 'custom-content-class']
+	})
+
+	defineSlots<{
+		/** 嵌入在遮罩层之上的自定义内容 */
+		default() : void
+	}>()
+
+	// 与 vp-popup / vp-modal 同源的跨端稳态过渡策略：
+	// 节点常驻，关闭态切 display: none，避免 App 端反复挂载/卸载 fixed 节点残留原生触摸层。
+	const ENTER_DELAY = 30
+	const LEAVE_BUFFER = 20
+
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+	let enterTimer : number = 0
+	let openedTimer : number = 0
+	let leaveTimer : number = 0
+	let animSeq : number = 0
+	let closing : boolean = false
+	let blurUsed : boolean = false
+	let contentSized : boolean = false
+
+	const resolvedDuration = computed<number>(() => {
+		return resolveOverlayDuration(props.duration)
+	})
+
+	const resolvedPosition = computed<OverlayPosition>(() => {
+		return resolveOverlayPosition(props.position, props.center)
+	})
+
+	function setActive(next : boolean) : void {
+		if (active.value == next) {
+			return
+		}
+		active.value = next
+		emit('active-change', next)
+	}
+
+	function clearAnimTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (openedTimer != 0) {
+			clearTimeout(openedTimer)
+			openedTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+	}
+
+	function requestClose() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		closing = true
+		emit('update:modelValue', false)
+		nextTick(() => {
+			closing = false
+		})
+	}
+
+	function onMaskClick() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		// 先回写 v-model 再派发 click，与 vp-popup / vp-modal 保持「先关状态再派发回调」一致时序
+		if (props.maskClosable) {
+			requestClose()
+		}
+		emit('click')
+	}
+
+	function onTouchMove() : void {
+	}
+
+	const containerClass = computed<string>(() : string => {
+		const classes : string[] = []
+		const pos = resolvedPosition.value
+		if (pos != '') {
+			classes.push(`vp-overlay--${pos}`)
+		}
+		if (!props.mask) {
+			classes.push(pos != '' ? `vp-overlay--no-mask-${pos}` : 'vp-overlay--no-mask-top-left')
+		}
+		const custom = joinClasses([], props.customClass)
+		if (custom != '') {
+			classes.push(custom)
+		}
+		// 状态类放末尾，确保隐藏与退场态语义清晰
+		if (!rendered.value) {
+			classes.push('vp-overlay--hidden')
+		} else if (leaving.value || !active.value) {
+			classes.push('vp-overlay--leaving')
+		}
+		return classes.join(' ')
+	})
+
+	const rootStyle = computed<string>(() : string => {
+		return `z-index:${resolveOverlayZIndex(props.zIndex)};`
+	})
+
+	const maskClass = computed<string>(() : string => {
+		return joinClasses([], props.customMaskClass)
+	})
+
+	const maskStyle = computed<string>(() : string => {
+		const hasBlur = resolveOverlayBlur(props.blur) != ''
+		if (hasBlur) {
+			blurUsed = true
+		}
+		let includeWebkitBlur = false
+		// #ifdef WEB || MP
+		includeWebkitBlur = true
+		// #endif
+		return buildOverlayMaskStyle({
+			active: active.value,
+			duration: resolvedDuration.value,
+			background: props.background,
+			opacity: props.opacity,
+			blur: props.blur,
+			resetBlur: blurUsed && !hasBlur,
+			includeWebkitBlur
+		})
+	})
+
+	const contentClass = computed<string>(() : string => {
+		const classes : string[] = []
+		if (leaving.value || !active.value) {
+			classes.push('vp-overlay__content--leaving')
+		}
+		return joinClasses(classes, props.customContentClass)
+	})
+
+	const contentStyle = computed<string>(() : string => {
+		const pos = resolvedPosition.value
+		const hasSize =
+			pos == 'bottom' ||
+			pos == 'top' ||
+			pos == 'left' ||
+			pos == 'right' ||
+			props.contentWidth != '' ||
+			props.contentHeight != ''
+		if (hasSize) {
+			contentSized = true
+		}
+		return buildOverlayContentStyle(active.value, resolvedDuration.value, {
+			fade: props.contentFade,
+			position: pos,
+			width: props.contentWidth,
+			height: props.contentHeight,
+			resetSize: contentSized
+		})
+	})
+
+	watch(() => props.modelValue, (visible : boolean, oldVisible : boolean | undefined) => {
+		animSeq++
+		const seq : number = animSeq
+		clearAnimTimers()
+
+		const dur = resolvedDuration.value
+
+		if (visible) {
+			closing = false
+			emit('open')
+			if (dur == 0) {
+				leaving.value = false
+				rendered.value = true
+				setActive(true)
+				emit('opened')
+				return
+			}
+			if (rendered.value) {
+				leaving.value = false
+				setActive(true)
+				openedTimer = setTimeout(() => {
+					openedTimer = 0
+					if (seq != animSeq) return
+					emit('opened')
+				}, dur)
+				return
+			}
+			leaving.value = false
+			setActive(false)
+			rendered.value = true
+			nextTick(() => {
+				if (seq != animSeq) return
+				enterTimer = setTimeout(() => {
+					enterTimer = 0
+					if (seq != animSeq) return
+					setActive(true)
+					openedTimer = setTimeout(() => {
+						openedTimer = 0
+						if (seq != animSeq) return
+						emit('opened')
+					}, dur)
+				}, ENTER_DELAY)
+			})
+		} else {
+			if (oldVisible === true) {
+				emit('close')
+			}
+			if (!rendered.value) {
+				setActive(false)
+				leaving.value = false
+				return
+			}
+			if (dur == 0 || (!active.value && !leaving.value)) {
+				setActive(false)
+				leaving.value = false
+				rendered.value = false
+				if (oldVisible === true) {
+					emit('closed')
+				}
+				return
+			}
+			leaving.value = true
+			setActive(false)
+			leaveTimer = setTimeout(() => {
+				leaveTimer = 0
+				if (seq != animSeq) return
+				rendered.value = false
+				leaving.value = false
+				emit('closed')
+			}, dur + LEAVE_BUFFER)
+		}
+	}, { immediate: true })
+
+	// #ifdef WEB
+	let overlayOpened : boolean = false
+	let lockHeld : boolean = false
+	let pageHidden : boolean = false
+
+	function applyScrollLock() : void {
+		if (props.lockScroll && props.mask && !lockHeld && !pageHidden) {
+			lockHeld = true
+			lockPageScroll()
+		}
+	}
+
+	function releaseScrollLock() : void {
+		if (lockHeld) {
+			lockHeld = false
+			unlockPageScroll()
+		}
+	}
+
+	watch(() => [props.modelValue, props.lockScroll, props.mask] as [boolean, boolean, boolean], ([visible, shouldLock, hasMask]) => {
+		if (visible && shouldLock && hasMask) {
+			overlayOpened = true
+			applyScrollLock()
+		} else {
+			overlayOpened = visible
+			releaseScrollLock()
+		}
+	}, { immediate: true })
+
+	onPageHide(() => {
+		pageHidden = true
+		releaseScrollLock()
+	})
+
+	onPageShow(() => {
+		pageHidden = false
+		if (overlayOpened && props.lockScroll && props.mask) {
+			applyScrollLock()
+		}
+	})
+	// #endif
+
+	onUnmounted(() => {
+		animSeq++
+		clearAnimTimers()
+		// #ifdef WEB
+		releaseScrollLock()
+		// #endif
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

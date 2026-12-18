@@ -1,13 +1,21 @@
 <template>
-	<!-- 遮罩模式：节点常驻，关闭态切 display: none，避免 App 端 fixed 残留触摸层 -->
-	<view
+	<!-- 遮罩模式：基于 vp-overlay 统一实现节点常驻、淡入淡出、手势拦截与 Web 滚动锁；
+	     隐藏完成后卸载内部动画卡片（cardMounted），避免不可见状态下无限 keyframes 空转耗电 -->
+	<vp-overlay
 		v-if="props.overlay"
-		class="vp-loading-overlay"
-		:class="overlayClass"
-		:style="overlayStyle"
-		@touchmove.stop.prevent="onTouchMove"
+		:model-value="props.show"
+		:z-index="resolvedZIndex"
+		:duration="160"
+		:mask-closable="false"
+		<!-- #ifdef MP-WEIXIN -->
+		background="var(--vp-loading-overlay-bg, rgba(0, 0, 0, 0.35))"
+		<!-- #endif -->
+		:custom-class="overlayRootClass"
+		custom-mask-class="vp-loading-overlay__mask"
+		@open="onOverlayOpen"
+		@closed="onOverlayClosed"
 	>
-		<view v-if="props.show" class="vp-loading-card">
+		<view v-if="cardMounted" class="vp-loading-card">
 			<view class="vp-loading" :class="rootClass">
 				<view v-if="props.mode == 'circular'" class="vp-loading__ring" :class="ringClass" :style="ringStyle"></view>
 				<view v-else class="vp-loading__dots">
@@ -22,7 +30,7 @@
 				</view>
 			</view>
 		</view>
-	</view>
+	</vp-overlay>
 
 	<!-- 常规内联 / 块级模式 -->
 	<view v-else-if="props.show" class="vp-loading" :class="rootClass">
@@ -43,7 +51,7 @@
 <script setup lang="ts">
 	/**
 	 * vp-loading 加载指示器
-	 * @description 独立加载状态指示器，支持圆环旋转与三点脉冲两种样式、水平/垂直布局与全屏遮罩模式
+	 * @description 独立加载状态指示器，支持圆环旋转与三点脉冲两种样式、水平/垂直布局与基于 vp-overlay 的全屏遮罩模式
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -55,8 +63,9 @@
 	 * }
 	 */
 
+	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
+	import { resolveOverlayZIndex } from '../vp-overlay/overlay-logic'
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
 
 	type LoadingMode = 'circular' | 'dots'
 	type LoadingType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
@@ -167,17 +176,23 @@
 		return null
 	})
 
-	const overlayClass = computed<string>(() => {
-		const classes : string[] = []
-		if (!props.show) {
-			classes.push('vp-loading-overlay--hidden')
-		}
-		return joinClasses(classes, props.customClass)
+	const resolvedZIndex = computed<number>(() => {
+		return resolveOverlayZIndex(props.zIndex, 9998)
 	})
 
-	const overlayStyle = computed<string>(() => {
-		return `z-index: ${props.zIndex};`
+	const overlayRootClass = computed<string>(() => {
+		return joinClasses(['vp-loading-overlay'], props.customClass)
 	})
+
+	const cardMounted = ref<boolean>(props.show)
+
+	function onOverlayOpen() : void {
+		cardMounted.value = true
+	}
+
+	function onOverlayClosed() : void {
+		cardMounted.value = false
+	}
 
 	const rootClass = computed<string>(() => {
 		const classes : string[] = [
@@ -263,46 +278,6 @@
 		}
 		return parts.join('')
 	})
-
-	function onTouchMove() : void {
-	}
-
-	// #ifdef WEB
-	let lockHeld : boolean = false
-	let pageHidden : boolean = false
-
-	function syncScrollLock() : void {
-		const shouldLock = props.overlay && props.show && !pageHidden
-		if (shouldLock && !lockHeld) {
-			lockHeld = true
-			lockPageScroll()
-		} else if (!shouldLock && lockHeld) {
-			lockHeld = false
-			unlockPageScroll()
-		}
-	}
-
-	watch(() => [props.overlay, props.show], () => {
-		syncScrollLock()
-	}, { immediate: true })
-
-	onPageHide(() => {
-		pageHidden = true
-		syncScrollLock()
-	})
-
-	onPageShow(() => {
-		pageHidden = false
-		syncScrollLock()
-	})
-
-	onUnmounted(() => {
-		if (lockHeld) {
-			lockHeld = false
-			unlockPageScroll()
-		}
-	})
-	// #endif
 </script>
 
 <style lang="scss">

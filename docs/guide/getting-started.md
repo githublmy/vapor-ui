@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 38 个）
+## 组件清单（共 39 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -53,6 +53,7 @@
 | [vp-tabs](/components/tabs) | 标签栏，等宽与横向滚动模式、下划线指示器、徽标与红点 |
 | [vp-toast](/components/toast) | 轻提示，配合 `toast.show()` 使用，支持类型图标与位置 |
 | [vp-modal](/components/modal) | 模态框，居中对话框，支持页头 / 内容 / 页脚插槽 |
+| [vp-overlay](/components/overlay) | 遮罩层，全屏遮罩、透明度、自定义背景色、毛玻璃模糊与嵌入内容 |
 | [vp-popup](/components/popup) | 弹出层，上下左右居中五向弹层与抽屉、圆角与安全区适配 |
 | [vp-action-sheet](/components/action-sheet) | 动作面板，底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
 | [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |

@@ -74,6 +74,7 @@ export default defineConfig({
             { text: 'Icon 图标', link: '/components/icon' },
             { text: 'Toast 轻提示', link: '/components/toast' },
             { text: 'Modal 模态框', link: '/components/modal' },
+            { text: 'Overlay 遮罩层', link: '/components/overlay' },
             { text: 'Popup 弹出层', link: '/components/popup' },
             { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
             { text: 'Loading 加载指示器', link: '/components/loading' },

@@ -7,6 +7,7 @@ const COMPONENTS = [
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
 	{ name: 'vp-toast', title: '轻提示', category: '基础组件', summary: '全局提示、类型图标与展示位置' },
 	{ name: 'vp-modal', title: '模态框', category: '基础组件', summary: '居中弹窗（对话框），支持页头、内容与页脚插槽' },
+	{ name: 'vp-overlay', title: '遮罩层', category: '基础组件', summary: '全屏遮罩容器，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入内容' },
 	{ name: 'vp-popup', title: '弹出层', category: '基础组件', summary: '上下左右居中五向弹层与抽屉容器，支持圆角、关闭按钮与安全区' },
 	{ name: 'vp-action-sheet', title: '动作面板', category: '基础组件', summary: '底部操作菜单，支持语义色、图标、二级说明、禁用与加载态' },
 	{ name: 'vp-loading', title: '加载指示器', category: '基础组件', summary: '圆环旋转与三点脉冲两种加载样式，支持垂直排列与全屏遮罩' },
