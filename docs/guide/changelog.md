@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.17.0 (2026-12-18)
+
+- **新增内置轻量函数式国际化体系（`locale`）**：
+  - 零第三方依赖，默认内置简体中文（`zh-Hans`），英文语言包（`@/uni_modules/vapor-ui/locale/lang/en`）及自定义语种按需导入、完整支持 Tree-Shaking；支持 BCP 47 语言标签归一化（`zh-CN`/`zh_CN` → `zh-Hans`、`zh-TW`/`zh-HK` → `zh-Hant`、`en-US` → `en`）、点路径查找、`{var}` 占位符插值、回退链、`addLocale()` 局部词条热覆写及深合并防原型污染。
+  - **跨端系统语言跟随**：新增 `getSystemLocale()`、`followSystemLocale()` 与 `syncSystemLocale()`，Web / 微信 / 支付宝小程序自动通过 `uni.getLocale()` / `uni.onLocaleChange()` 实时同步，App 端通过条件编译读取 `uni.getAppBaseInfo()` / `uni.getDeviceInfo()`（零新增原生模块与权限），未命中已注册语种时静默回退默认语言。
+  - **全库组件与工具全面接入**：完成 `vp-action-sheet`、`vp-modal`、`vp-picker`、`vp-datetime-picker`（含年月日时分滚轮单位）、`vp-empty`（5 种场景预设）、`vp-image`、`vp-page-list`、`vp-read-more`、`vp-search`、`vp-select`、`vp-tree`、`vp-upload` 共 12 个组件，以及 `utils/form.ts`（12 条表单默认校验提示）与 `utils/request/utils.ts`（10 个网络错误码描述）的国际化改造，保留组件显式 `props` 最高优先级及空串隐藏语义。
+
 ## 1.16.0 (2026-12-18)
 
 - **新增表单下拉选择组件 `vp-select`**：

@@ -24,6 +24,37 @@ export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin
 export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION, TOAST_DEFAULT_ICON_SIZE } from './toast'
 export type { ToastType, ToastPosition, ToastOptions } from './toast'
 
+// 国际化模块（也可直接从 '@/uni_modules/vapor-ui/locale' 导入）
+export {
+	useLocale,
+	currentLocale,
+	translate,
+	setLocale,
+	addLocale,
+	getLocale,
+	hasLocale,
+	getFallbackLocale,
+	setFallbackLocale,
+	getLocaleMessages,
+	normalizeLocale,
+	subscribeLocale,
+	resetLocale,
+	getSystemLocale,
+	syncSystemLocale,
+	followSystemLocale,
+	t,
+	zhHans
+} from '../locale'
+export type {
+	DeepPartial,
+	FollowSystemLocaleOptions,
+	LocaleChangeListener,
+	LocaleMessages,
+	LocaleParams,
+	PartialLocaleMessages,
+	UseLocaleReturn
+} from '../locale'
+
 // 请求模块：实现、类型与校验集中在 ./request 目录
 export {
 	request,

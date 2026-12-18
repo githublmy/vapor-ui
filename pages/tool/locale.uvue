@@ -1,0 +1,326 @@
+<template>
+	<view class="tool-page">
+		<view class="tool-hero">
+			<view class="tool-hero-row">
+				<view class="tool-hero-logo">
+					<vp-icon name="setting" :size="22" type="primary"></vp-icon>
+				</view>
+				<view class="tool-hero-main">
+					<text class="tool-hero-title">国际化 locale</text>
+					<text class="tool-hero-sub">全局语言切换、跟随系统、词条覆写与全站组件/工具联动</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 卡片 1：全局语言切换 -->
+		<view class="tool-card">
+			<view class="tool-head">
+				<text class="tool-name">全局语言与系统跟随</text>
+				<text class="tool-desc">调用 followSystemLocale / setLocale 一处切换，全应用所有页面即时生效</text>
+			</view>
+
+			<view class="tool-status">
+				<text class="tool-status-label">系统检测语言</text>
+				<text class="tool-status-value">{{ systemLocale }}</text>
+			</view>
+			<view class="tool-status">
+				<text class="tool-status-label">当前生效语言</text>
+				<text class="tool-status-value">{{ locale }}</text>
+			</view>
+
+			<view class="tool-chip-row">
+				<view
+					v-for="opt in DEMO_LOCALE_OPTIONS"
+					:key="opt.value"
+					class="tool-chip"
+					:class="isModeActive(opt.value) ? 'tool-chip--active' : ''"
+					@click="switchMode(opt.value)"
+				>
+					<text
+						class="tool-chip-text"
+						:class="isModeActive(opt.value) ? 'tool-chip-text--active' : ''"
+					>{{ opt.label }}</text>
+				</view>
+			</view>
+
+			<view class="locale-preview">
+				<vp-search v-model="searchValue" show-action />
+			</view>
+			<view class="locale-preview">
+				<vp-empty type="network" />
+			</view>
+
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" @click="modalShow = true">打开弹窗</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="plain" @click="dateShow = true">日期选择</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="soft" @click="sheetShow = true">动作面板</vp-button>
+				</view>
+			</view>
+
+			<vp-modal
+				v-model="modalShow"
+				title="Modal"
+				content="按钮默认文案随全局语言包实时切换。"
+			/>
+			<vp-datetime-picker
+				v-model="dateValue"
+				v-model:show="dateShow"
+				mode="date"
+				title="Datetime"
+			/>
+			<vp-action-sheet
+				v-model="sheetShow"
+				:actions="sheetActions"
+			/>
+		</view>
+
+		<!-- 卡片 2：局部词条覆写 -->
+		<view class="tool-card">
+			<view class="tool-head">
+				<text class="tool-name">词条热覆写（addLocale）</text>
+				<text class="tool-desc">不替换整份语言包，单独覆写某个组件文案并实时刷新</text>
+			</view>
+
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" @click="overrideConfirmText">覆写确认按钮</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="plain" @click="restoreDefaultText">恢复默认文案</vp-button>
+				</view>
+			</view>
+
+			<text class="tool-note">点击「覆写确认按钮」后再点上方「打开弹窗」，可看到当前语言的 modal.confirm 已即时变化。</text>
+		</view>
+
+		<!-- 卡片 3：注册额外语言包（无需修改组件库源码） -->
+		<view class="tool-card">
+			<view class="tool-head">
+				<text class="tool-name">添加额外语言包（以日语 ja 为例）</text>
+				<text class="tool-desc">业务侧可自行定义新语种（支持全量或局部词条，未翻译项自动回退默认语言），无需修改组件库源码</text>
+			</view>
+
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" @click="applyJapaneseLocale">注册并切到日语（ja）</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="plain" @click="restoreSavedLocale">恢复偏好语言</vp-button>
+				</view>
+			</view>
+
+			<text class="tool-note">切到日语后，上方搜索框、网络空态、弹窗按钮、日期滚轮与下方表单/请求报错会同步显示日语；未翻译的词条自动回退简体中文。</text>
+
+			<view class="tool-code-block tool-code-block--light">
+				<text class="tool-code-line tool-code-line--light" v-for="(line, index) in extraLocaleCode" :key="index">{{ line }}</text>
+			</view>
+		</view>
+
+		<!-- 卡片 4：表单校验与请求错误工具联动 -->
+		<view class="tool-card">
+			<view class="tool-head">
+				<text class="tool-name">工具模块联动（form / request）</text>
+				<text class="tool-desc">未配置自定义 errorMessage 的表单校验规则与网络错误码描述同步切换</text>
+			</view>
+
+			<vp-form ref="formRef" v-model="formData" :rules="formRules" label-width="72">
+				<vp-form-item label="Email" prop="email" required>
+					<vp-input v-model="formData.email" placeholder="留空点校验观察默认错误提示" />
+				</vp-form-item>
+			</vp-form>
+
+			<view class="tool-actions">
+				<view class="tool-action">
+					<vp-button size="small" @click="validateForm">触发表单校验</vp-button>
+				</view>
+				<view class="tool-action">
+					<vp-button size="small" variant="plain" @click="clearForm">清除提示</vp-button>
+				</view>
+			</view>
+
+			<view class="tool-status">
+				<text class="tool-status-label">errCode = "5"</text>
+				<text class="tool-status-value">{{ timeoutErrorText }}</text>
+			</view>
+			<view class="tool-status">
+				<text class="tool-status-label">errCode = "600003"</text>
+				<text class="tool-status-value">{{ networkErrorText }}</text>
+			</view>
+
+			<view class="tool-code-block tool-code-block--light">
+				<text class="tool-code-line tool-code-line--light" v-for="(line, index) in usageCode" :key="index">{{ line }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { addLocale, setLocale, useLocale, zhHans } from '@/uni_modules/vapor-ui/locale'
+	import type { PartialLocaleMessages } from '@/uni_modules/vapor-ui/locale'
+	import en from '@/uni_modules/vapor-ui/locale/lang/en'
+	import { getRequestErrorText } from '@/uni_modules/vapor-ui/utils'
+	import {
+		DEMO_LOCALE_OPTIONS,
+		demoLocaleMode,
+		readDemoSystemLocale,
+		setDemoLocaleMode
+	} from '../../utils/demo-locale'
+	import type { DemoLocaleMode } from '../../utils/demo-locale'
+
+	const { locale } = useLocale()
+	const systemLocale = ref<string>(readDemoSystemLocale())
+
+	const searchValue = ref<string>('')
+	const modalShow = ref<boolean>(false)
+	const dateValue = ref<string>('2026-12-18')
+	const dateShow = ref<boolean>(false)
+	const sheetShow = ref<boolean>(false)
+
+	const sheetActions = [
+		{ name: 'Option A' },
+		{ name: 'Option B' }
+	]
+
+	const formRef = ref<any>(null)
+	const formData = ref<any>({ email: '' })
+	const formRules : any = {
+		email: {
+			rules: [
+				{ required: true },
+				{ format: 'email' }
+			]
+		}
+	}
+
+	const timeoutErrorText = computed<string>(() => {
+		void locale.value
+		return getRequestErrorText('5')
+	})
+
+	const networkErrorText = computed<string>(() => {
+		void locale.value
+		return getRequestErrorText('600003')
+	})
+
+	/** 业务侧自定义额外语言包示例（仅需写用到的词条，其余自动回退 zh-Hans） */
+	const jaMessages : PartialLocaleMessages = {
+		modal: { confirm: '確認', cancel: 'キャンセル' },
+		actionSheet: { cancel: 'キャンセル' },
+		empty: { network: 'ネットワーク接続エラー' },
+		search: { placeholder: 'キーワードを入力', action: '検索' },
+		datetimePicker: {
+			confirm: '確認',
+			cancel: 'キャンセル',
+			year: '{value}年',
+			month: '{value}月',
+			day: '{value}日'
+		},
+		form: {
+			defaultField: 'この項目',
+			required: '{label}は必須です',
+			format: '{label}の形式が正しくありません'
+		},
+		request: {
+			timeout: 'リクエストがタイムアウトしました',
+			networkBroken: 'ネットワークが切断されました'
+		}
+	}
+
+	function isModeActive(mode : DemoLocaleMode) : boolean {
+		if (locale.value == 'ja') {
+			return false
+		}
+		return demoLocaleMode.value == mode
+	}
+
+	function switchMode(mode : DemoLocaleMode) : void {
+		setDemoLocaleMode(mode)
+		systemLocale.value = readDemoSystemLocale()
+		if (formRef.value != null) {
+			formRef.value.clearValidate()
+		}
+	}
+
+	function applyJapaneseLocale() : void {
+		setLocale('ja', jaMessages)
+		if (formRef.value != null) {
+			formRef.value.clearValidate()
+		}
+		uni.showToast({ title: '已切换到自定义语言包 ja', icon: 'none' })
+	}
+
+	function restoreSavedLocale() : void {
+		setDemoLocaleMode(demoLocaleMode.value)
+		if (formRef.value != null) {
+			formRef.value.clearValidate()
+		}
+	}
+
+	function overrideConfirmText() : void {
+		if (locale.value == 'en') {
+			addLocale('en', { modal: { confirm: 'Got it' } })
+		} else if (locale.value == 'ja') {
+			addLocale('ja', { modal: { confirm: '了解しました' } })
+		} else {
+			addLocale('zh-Hans', { modal: { confirm: '我知道了' } })
+		}
+		uni.showToast({ title: '已覆写 modal.confirm', icon: 'none' })
+	}
+
+	function restoreDefaultText() : void {
+		addLocale('zh-Hans', { modal: { confirm: zhHans.modal.confirm } })
+		addLocale('en', { modal: { confirm: en.modal.confirm } })
+		addLocale('ja', { modal: { confirm: '確認' } })
+		uni.showToast({ title: '已恢复默认文案', icon: 'none' })
+	}
+
+	function validateForm() : void {
+		if (formRef.value != null) {
+			formRef.value.validate(() => {})
+		}
+	}
+
+	function clearForm() : void {
+		if (formRef.value != null) {
+			formRef.value.clearValidate()
+		}
+	}
+
+	const extraLocaleCode = [
+		"// 1. 在业务目录（如 locale/ja.ts）定义语言包，无需改组件库源码",
+		"import type { PartialLocaleMessages } from '@/uni_modules/vapor-ui/locale'",
+		"export const ja : PartialLocaleMessages = {",
+		"  modal: { confirm: '確認', cancel: 'キャンセル' },",
+		"  search: { placeholder: 'キーワードを入力', action: '検索' },",
+		"  form: { required: '{label}は必須です' }",
+		"}",
+		"// 2. 手动注册切换，或交给 followSystemLocale 自动跟随系统语言",
+		"import { addLocale, setLocale, followSystemLocale } from '@/uni_modules/vapor-ui/locale'",
+		"import en from '@/uni_modules/vapor-ui/locale/lang/en'",
+		"setLocale('ja', ja)                // 直接切换为日语",
+		"followSystemLocale({ en, ja })     // 系统为 ja-JP 时自动命中 ja"
+	]
+
+	const usageCode = [
+		"import { followSystemLocale, setLocale, addLocale } from '@/uni_modules/vapor-ui/locale'",
+		"import en from '@/uni_modules/vapor-ui/locale/lang/en'",
+		"followSystemLocale({ en })                    // 跟随系统语言",
+		"setLocale('en', en)                           // 手动切英文",
+		"addLocale('zh-Hans', { modal: { confirm: '我知道了' } })"
+	]
+</script>
+
+<style lang="scss">
+	@import './tool-common.scss';
+
+	.locale-preview {
+		display: flex;
+		flex-direction: column;
+		margin-top: 10px;
+	}
+</style>

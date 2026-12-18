@@ -1,4 +1,6 @@
 <script setup>
+	import { syncDemoSystemLocale } from './utils/demo-locale'
+
 	// #ifdef APP-ANDROID || APP-HARMONY
 	let firstBackTime = 0
 	// #endif
@@ -9,6 +11,8 @@
 
 	onAppShow(() => {
 		console.log('App Show')
+		// App 端从系统设置修改语言切回时自动同步
+		syncDemoSystemLocale()
 	})
 
 	onAppHide(() => {

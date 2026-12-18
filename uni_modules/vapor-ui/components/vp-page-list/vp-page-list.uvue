@@ -52,11 +52,11 @@
 						<slot name="status" :status="status" :retry="retryLoadMore" :loadMore="onLoadMore">
 							<view class="vp-page-list__status-row" v-if="status === 'loading'">
 								<view class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
-								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ props.loadingText }}</text>
+								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ resolvedLoadingText }}</text>
 							</view>
 							<view class="vp-page-list__no-more" v-else-if="status === 'noMore'">
 								<view class="vp-page-list__status-line"></view>
-								<text class="vp-page-list__status-text vp-page-list__no-more-text">{{ props.noMoreText }}</text>
+								<text class="vp-page-list__status-text vp-page-list__no-more-text">{{ resolvedNoMoreText }}</text>
 								<view class="vp-page-list__status-line"></view>
 							</view>
 							<view class="vp-page-list__retry" hover-class="vp-page-list__retry--hover" :hover-stay-time="100"
@@ -64,14 +64,14 @@
 								<view class="vp-page-list__inline-icon">
 									<vp-icon name="reload" :size="13" type="info" />
 								</view>
-								<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+								<text class="vp-page-list__retry-text">{{ resolvedErrorText }}</text>
 							</view>
 							<view class="vp-page-list__more" hover-class="vp-page-list__more--hover" :hover-stay-time="100"
 								v-else @click="onLoadMore">
 								<view class="vp-page-list__inline-icon">
 									<vp-icon name="arrowup" :size="13" type="info" />
 								</view>
-								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ props.moreText }}</text>
+								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ resolvedMoreText }}</text>
 							</view>
 						</slot>
 					</view>
@@ -93,7 +93,7 @@
 								<view class="vp-page-list__inline-icon">
 									<vp-icon name="reload" :size="13" type="info" />
 								</view>
-								<text class="vp-page-list__retry-text">{{ props.errorText }}</text>
+								<text class="vp-page-list__retry-text">{{ resolvedErrorText }}</text>
 							</view>
 						</view>
 					</slot>
@@ -114,7 +114,7 @@
 				<view v-else class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
 					<view class="vp-page-list__loading-body">
 						<view class="vp-page-list__spinner vp-page-list__spinner--lg"></view>
-						<text class="vp-page-list__empty-text vp-page-list__loading-label">{{ props.loadingText }}</text>
+						<text class="vp-page-list__empty-text vp-page-list__loading-label">{{ resolvedLoadingText }}</text>
 					</view>
 				</view>
 			</list-item>
@@ -129,7 +129,7 @@
 					<slot name="empty" v-if="status !== 'loading' && status !== 'idle'">
 						<view class="vp-page-list__empty-body">
 							<vp-icon name="file-text" :size="44" type="info" />
-							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ props.emptyText }}</text>
+							<text class="vp-page-list__empty-text vp-page-list__empty-label">{{ resolvedEmptyText }}</text>
 						</view>
 					</slot>
 				</view>
@@ -200,6 +200,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import type {
 		PageListStatus,
 		PageListResult,
@@ -301,41 +302,41 @@
 		 */
 		backTopHideDistance? : number,
 		/**
-		 * @description 加载中文案；默认值为 "正在加载…"
+		 * @description 加载中文案；未传时跟随语言包默认文案
 		 */
-		loadingText? : string,
+		loadingText? : string | null,
 		/**
-		 * @description 上滑加载文案；默认值为 "上滑加载更多"
+		 * @description 上滑加载文案；未传时跟随语言包默认文案
 		 */
-		moreText? : string,
+		moreText? : string | null,
 		/**
-		 * @description 没有更多文案；默认值为 "没有更多了"
+		 * @description 没有更多文案；未传时跟随语言包默认文案
 		 */
-		noMoreText? : string,
+		noMoreText? : string | null,
 		/**
-		 * @description 加载失败重试文案；默认值为 "加载失败，点击重试"
+		 * @description 加载失败重试文案；未传时跟随语言包默认文案
 		 */
-		errorText? : string,
+		errorText? : string | null,
 		/**
 		 * @description 已有数据时顶部下拉刷新失败提示条文案；为空时回退使用 errorText；默认值为空字符串
 		 */
 		refreshErrorText? : string,
 		/**
-		 * @description 空数据文案；默认值为 "暂无数据"
+		 * @description 空数据文案；未传时跟随语言包默认文案
 		 */
-		emptyText? : string,
+		emptyText? : string | null,
 		/**
-		 * @description 下拉未达阈值时的文案；默认值为 "下拉刷新"
+		 * @description 下拉未达阈值时的文案；未传时跟随语言包默认文案
 		 */
-		refresherPullingText? : string,
+		refresherPullingText? : string | null,
 		/**
-		 * @description 下拉超过阈值、松开即可刷新时的文案；默认值为 "松开立即刷新"
+		 * @description 下拉超过阈值、松开即可刷新时的文案；未传时跟随语言包默认文案
 		 */
-		refresherReleaseText? : string,
+		refresherReleaseText? : string | null,
 		/**
-		 * @description 刷新中的文案；默认值为 "正在刷新…"
+		 * @description 刷新中的文案；未传时跟随语言包默认文案
 		 */
-		refresherRefreshingText? : string,
+		refresherRefreshingText? : string | null,
 		/**
 		 * @description 空态区域高度（像素），仅在内联高度测量失败时兜底使用；
 		 * 正常情况下空态区自动撑满列表视口；默认值为 320
@@ -387,15 +388,15 @@
 		showBackTop: null,
 		backTopShowDistance: 400,
 		backTopHideDistance: 300,
-		loadingText: '正在加载…',
-		moreText: '上滑加载更多',
-		noMoreText: '没有更多了',
-		errorText: '加载失败，点击重试',
+		loadingText: null,
+		moreText: null,
+		noMoreText: null,
+		errorText: null,
 		refreshErrorText: '',
-		emptyText: '暂无数据',
-		refresherPullingText: '下拉刷新',
-		refresherReleaseText: '松开立即刷新',
-		refresherRefreshingText: '正在刷新…',
+		emptyText: null,
+		refresherPullingText: null,
+		refresherReleaseText: null,
+		refresherRefreshingText: null,
 		emptyHeight: 320,
 		safeAreaInsetBottom: false,
 		customClass: '',
@@ -502,6 +503,32 @@
 	}>()
 
 	const slots = useSlots()
+	const { t } = useLocale()
+
+	const resolvedLoadingText = computed<string>(() => {
+		return props.loadingText != null && props.loadingText != '' ? props.loadingText : t('pageList.loading')
+	})
+	const resolvedMoreText = computed<string>(() => {
+		return props.moreText != null && props.moreText != '' ? props.moreText : t('pageList.more')
+	})
+	const resolvedNoMoreText = computed<string>(() => {
+		return props.noMoreText != null && props.noMoreText != '' ? props.noMoreText : t('pageList.noMore')
+	})
+	const resolvedErrorText = computed<string>(() => {
+		return props.errorText != null && props.errorText != '' ? props.errorText : t('pageList.error')
+	})
+	const resolvedEmptyText = computed<string>(() => {
+		return props.emptyText != null ? props.emptyText : t('pageList.empty')
+	})
+	const resolvedRefresherPullingText = computed<string>(() => {
+		return props.refresherPullingText != null && props.refresherPullingText != '' ? props.refresherPullingText : t('pageList.refresherPulling')
+	})
+	const resolvedRefresherReleaseText = computed<string>(() => {
+		return props.refresherReleaseText != null && props.refresherReleaseText != '' ? props.refresherReleaseText : t('pageList.refresherRelease')
+	})
+	const resolvedRefresherRefreshingText = computed<string>(() => {
+		return props.refresherRefreshingText != null && props.refresherRefreshingText != '' ? props.refresherRefreshingText : t('pageList.refresherRefreshing')
+	})
 
 	const list = ref<any[]>([])
 	const pageNo = ref<number>(0)
@@ -665,7 +692,7 @@
 
 	/** 顶部刷新失败文案：未单独配置时回退 errorText */
 	const effectiveRefreshErrorText = computed<string>(() => {
-		return props.refreshErrorText != '' ? props.refreshErrorText : props.errorText
+		return props.refreshErrorText != '' ? props.refreshErrorText : resolvedErrorText.value
 	})
 
 	/** 是否传入了自定义首屏 #loading 插槽（如骨架屏） */
@@ -698,9 +725,11 @@
 	/** 刷新区文案：由下拉距离与刷新状态共同决定 */
 	const refresherText = computed<string>(() => {
 		if (refreshing.value) {
-			return props.refresherRefreshingText
+			return resolvedRefresherRefreshingText.value
 		}
-		return pullingDistance.value >= safeRefresherThreshold.value ? props.refresherReleaseText : props.refresherPullingText
+		return pullingDistance.value >= safeRefresherThreshold.value
+			? resolvedRefresherReleaseText.value
+			: resolvedRefresherPullingText.value
 	})
 
 	/** 下拉刷新箭头样式类：超过阈值时旋转 180°，直观提示松开立即刷新 */

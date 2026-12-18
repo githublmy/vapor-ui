@@ -96,7 +96,7 @@
 			</view>
 
 			<!-- 取消按钮 -->
-			<view v-if="props.cancelText != ''" class="vp-action-sheet__cancel-wrap">
+			<view v-if="resolvedCancelText != ''" class="vp-action-sheet__cancel-wrap">
 				<view class="vp-action-sheet__gap"></view>
 				<view
 					class="vp-action-sheet__cancel"
@@ -104,7 +104,7 @@
 					:hover-stay-time="60"
 					@click="onCancel"
 				>
-					<text class="vp-action-sheet__cancel-text">{{ props.cancelText }}</text>
+					<text class="vp-action-sheet__cancel-text">{{ resolvedCancelText }}</text>
 				</view>
 			</view>
 		</view>
@@ -128,6 +128,7 @@
 
 	import VpPopup from '../vp-popup/vp-popup.uvue'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
 	import type { ActionSheetItem } from './types'
 
 	type Props = {
@@ -152,10 +153,10 @@
 		 */
 		description? : string
 		/**
-		 * @description 取消按钮文字，传空串可隐藏取消按钮
-		 * @default "取消"
+		 * @description 取消按钮文字，未传时跟随语言包默认文案；显式传空串 "" 可隐藏取消按钮
+		 * @default null
 		 */
-		cancelText? : string
+		cancelText? : string | null
 		/**
 		 * @description 顶部是否圆角
 		 * @default true
@@ -193,7 +194,7 @@
 		actions: () => [],
 		title: '',
 		description: '',
-		cancelText: '取消',
+		cancelText: null,
 		round: true,
 		maskClosable: true,
 		closeOnClickAction: true,
@@ -225,7 +226,12 @@
 	}>()
 
 	const slots = useSlots()
+	const { t } = useLocale()
 	let closing : boolean = false
+
+	const resolvedCancelText = computed<string>(() => {
+		return props.cancelText != null ? props.cancelText : t('actionSheet.cancel')
+	})
 
 	watch(() => props.modelValue, (visible : boolean) => {
 		if (visible) {

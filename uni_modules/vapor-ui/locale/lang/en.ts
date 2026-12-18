@@ -1,0 +1,126 @@
+import type { LocaleMessages } from '../types'
+
+/**
+ * vapor-ui 英文语言包（按需导入，不引入不进入构建产物）
+ *
+ * 用法：
+ *   import { setLocale } from '@/uni_modules/vapor-ui/locale'
+ *   import en from '@/uni_modules/vapor-ui/locale/lang/en'
+ *   setLocale('en', en)
+ */
+export const en : LocaleMessages = {
+	common: {
+		confirm: 'Confirm',
+		cancel: 'Cancel',
+		retry: 'Retry',
+		clear: 'Clear',
+		loading: 'Loading...',
+		unknownError: 'Unknown error'
+	},
+	actionSheet: {
+		cancel: 'Cancel'
+	},
+	modal: {
+		confirm: 'Confirm',
+		cancel: 'Cancel'
+	},
+	picker: {
+		confirm: 'Confirm',
+		cancel: 'Cancel'
+	},
+	datetimePicker: {
+		confirm: 'Confirm',
+		cancel: 'Cancel',
+		year: '{value}',
+		month: '{value}',
+		day: '{value}',
+		hour: '{value}',
+		minute: '{value}'
+	},
+	empty: {
+		default: 'No data',
+		search: 'No search results',
+		network: 'Network error',
+		error: 'Failed to load, please try again',
+		permission: 'No permission'
+	},
+	image: {
+		loading: 'Loading...',
+		error: 'Failed to load'
+	},
+	pageList: {
+		loading: 'Loading...',
+		more: 'Pull up to load more',
+		noMore: 'No more data',
+		error: 'Failed to load, tap to retry',
+		empty: 'No data',
+		refresherPulling: 'Pull down to refresh',
+		refresherRelease: 'Release to refresh',
+		refresherRefreshing: 'Refreshing...'
+	},
+	readMore: {
+		expand: 'Expand',
+		collapse: 'Collapse'
+	},
+	search: {
+		placeholder: 'Enter search keywords',
+		action: 'Search'
+	},
+	select: {
+		placeholder: 'Please select',
+		searchPlaceholder: 'Search keywords',
+		empty: 'No options',
+		loading: 'Loading...',
+		loadMore: 'Load more',
+		pullUpLoadMore: 'Pull up to load more',
+		noMore: 'No more data'
+	},
+	tree: {
+		loading: 'Loading...',
+		searchPlaceholder: 'Search keywords',
+		searchEmpty: 'No matching results',
+		empty: 'No data'
+	},
+	upload: {
+		chooseImage: 'Choose Image',
+		chooseVideo: 'Choose Video',
+		chooseFile: 'Choose File',
+		uploading: 'Uploading {progress}%',
+		success: 'Uploaded',
+		failed: 'Upload failed',
+		ready: 'Pending',
+		reupload: 'Re-upload',
+		chooseFailed: 'Selection failed',
+		readFileFailed: 'Unable to read selected file: {message}',
+		initFailed: 'Upload initialization failed'
+	},
+	form: {
+		defaultField: 'This field',
+		required: '{label} is required',
+		format: '{label} format is invalid',
+		arrayType: '{label} contains invalid item format',
+		range: '{label} is out of allowed range',
+		between: '{label} must be between {minimum} and {maximum}',
+		min: '{label} cannot be less than {minimum}',
+		max: '{label} cannot be greater than {maximum}',
+		lengthBetween: '{label} length must be between {minLength} and {maxLength}',
+		minLength: '{label} length cannot be less than {minLength}',
+		maxLength: '{label} length cannot be more than {maxLength}',
+		pattern: '{label} format does not match',
+		invalid: '{label} validation failed'
+	},
+	request: {
+		timeout: 'Request timeout',
+		serverError: 'Server system error',
+		parseJsonFailed: 'Failed to parse response JSON',
+		parseErrorJsonFailed: 'Failed to parse error JSON',
+		jsonTypeError: 'JSON type conversion failed',
+		networkBroken: 'Network connection interrupted',
+		invalidData: 'Invalid data parameter type',
+		invalidUrl: 'Invalid URL format',
+		cronetFailed: 'Failed to load Cronet module',
+		systemError: 'Request system error'
+	}
+}
+
+export default en

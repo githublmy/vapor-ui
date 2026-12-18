@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/row/col/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/search/select/picker/datetime-picker/tree/icon/toast/modal/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/row/col/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/search/select/picker/datetime-picker/tree/icon/toast/modal/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -22,7 +22,7 @@ license: MIT
 1. 先读 `references/components.md` 找到目标组件的 API（表单用 `vp-form` / `vp-form-item`），不要凭印象编造属性。
 2. 涉及布局或样式时读 `references/constraints.md`，确认符合蒸汽模式限制。
 3. 需要换肤或深色模式时读 `references/theming.md`。
-4. 需要全局轻提示、日期、防抖、节流、随机 ID 或 Pinia 持久化时读 `references/utils.md`。
+4. 需要全局轻提示、国际化（locale）、日期、防抖、节流、随机 ID 或 Pinia 持久化时读 `references/utils.md`。
 5. 需要发请求、写拦截器、中断或封装 request 时读 `references/request.md`。
 6. 生成代码后自查：数值属性是否用 `:` 绑定、布尔属性是否用简写、是否显式传了默认值、是否用了不存在的组件 / 属性、是否违反蒸汽模式约束。
 

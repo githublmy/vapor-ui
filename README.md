@@ -62,6 +62,7 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
 | `request` / `createRequest()` / `download()` / `upload()` | axios 风格网络请求与文件传输：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、进度回调与 `abort()` 中断 |
 | `toast` | 全局轻提示：`toast.show('已保存')` 或 `toast.show({ message, type, position, duration, icon, iconSize })`，需在页面放置 `<vp-toast />` |
+| `locale` | 内置轻量国际化：`setLocale` / `addLocale` / `followSystemLocale` / `useLocale`，默认内置简中、英文按需导入并支持自定义语种扩展 |
 | `utils/upload.ts` | 供 `vp-upload` 与业务层复用的文件项构造、回显归一化、扩展名解析与响应 URL 提取 |
 
 ## 环境要求
@@ -90,9 +91,11 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── verify-form-group.mjs # 表单选择组通信回归测试
 │   ├── verify-picker.mjs    # 选择器与日期时间选择器纯逻辑回归测试
 │   ├── verify-select.mjs    # 下拉选择器纯逻辑回归测试
+│   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
     ├── components/          # 38 个组件
+    ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 插件市场与基础用法说明

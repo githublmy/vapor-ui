@@ -18,9 +18,9 @@
 						<text class="vp-upload__mask-text" v-if="item.status == 'uploading'">{{ item.progress }}%</text>
 						<view class="vp-upload__retry" v-else-if="!props.disabled && props.action != ''" @click="onRetry(item)">
 							<vp-icon name="reload" :size="20" color="#ffffff"></vp-icon>
-							<text class="vp-upload__retry-text">重新上传</text>
+							<text class="vp-upload__retry-text">{{ t('upload.reupload') }}</text>
 						</view>
-						<text class="vp-upload__mask-text" v-else>上传失败</text>
+						<text class="vp-upload__mask-text" v-else>{{ t('upload.failed') }}</text>
 					</view>
 					<view class="vp-upload__progress" v-if="item.status == 'uploading'">
 						<view class="vp-upload__progress-fill" :style="progressStyle(item.progress)"></view>
@@ -58,7 +58,7 @@
 				</view>
 
 				<view class="vp-upload__row-retry" v-if="item.status == 'fail' && !props.disabled && props.action != ''" @click="onRetry(item)">
-					<text class="vp-upload__row-retry-text">重试</text>
+					<text class="vp-upload__row-retry-text">{{ t('common.retry') }}</text>
 				</view>
 				<view class="vp-upload__remove" v-if="showDelete" @click="onDelete(item)">
 					<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
@@ -94,6 +94,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { createId } from '../../utils/id'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import {
 		createUploadFile,
 		deriveUploadKey,
@@ -404,6 +405,8 @@
 		return 'width:' + (100 / columns) + '%;'
 	})
 
+	const { t } = useLocale()
+
 	const countText = computed<string>(() => {
 		return files.value.length + ' / ' + props.limit
 	})
@@ -415,12 +418,12 @@
 	 */
 	const addText = computed<string>(() => {
 		if (props.fileType == 'image') {
-			return '选择图片'
+			return t('upload.chooseImage')
 		}
 		if (props.fileType == 'video') {
-			return '选择视频'
+			return t('upload.chooseVideo')
 		}
-		return '选择文件'
+		return t('upload.chooseFile')
 	})
 
 	const canAdd = computed<boolean>(() => {
@@ -550,15 +553,15 @@
 
 	function statusText(item : VpUploadFile) : string {
 		if (item.status == 'uploading') {
-			return '上传中 ' + item.progress + '%'
+			return t('upload.uploading', { progress: item.progress })
 		}
 		if (item.status == 'success') {
-			return '已上传'
+			return t('upload.success')
 		}
 		if (item.status == 'fail') {
-			return '上传失败'
+			return t('upload.failed')
 		}
-		return '待上传'
+		return t('upload.ready')
 	}
 
 	function progressStyle(progress : number) : string {
@@ -679,7 +682,7 @@
 					return
 				}
 				if (!isChooseCancel(err)) {
-					emit('reject', [errMsg != '' ? errMsg : '选择失败'])
+					emit('reject', [errMsg != '' ? errMsg : t('upload.chooseFailed')])
 				}
 			}
 		})
@@ -691,7 +694,7 @@
 	 */
 	function chooseMixBySheet(remaining : number) {
 		uni.showActionSheet({
-			itemList: ['选择图片', '选择视频'],
+			itemList: [t('upload.chooseImage'), t('upload.chooseVideo')],
 			success: (res) => {
 				if (unmounted || props.disabled) {
 					return
@@ -773,7 +776,7 @@
 						return
 					}
 					if (!isChooseCancel(err)) {
-						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
 					}
 				}
 			})
@@ -792,7 +795,7 @@
 					return
 				}
 				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
 				}
 			}
 		})
@@ -830,7 +833,7 @@
 					return
 				}
 				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
 				}
 			}
 		})
@@ -898,7 +901,7 @@
 						return
 					}
 					if (!isChooseCancel(err)) {
-						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
 					}
 				}
 			})
@@ -915,7 +918,7 @@
 					return
 				}
 				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : '选择失败'])
+					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
 				}
 			}
 		})
@@ -1162,7 +1165,8 @@
 			settleTaskPending(record, false)
 			return
 		}
-		const message = '无法读取所选文件：' + (error != null && error.errMsg != null ? String(error.errMsg) : '未知错误')
+		const detail = error != null && error.errMsg != null ? String(error.errMsg) : t('common.unknownError')
+		const message = t('upload.readFileFailed', { message: detail })
 		const next = patchFile(item.key, 'fail', 0, '', '', message)
 		if (next != null) {
 			emit('fail', next, message)
@@ -1207,7 +1211,7 @@
 					if (record.aborted || unmounted) {
 						return
 					}
-					const message = err != null && err.errMsg != null ? String(err.errMsg) : '上传失败'
+					const message = err != null && err.errMsg != null ? String(err.errMsg) : t('upload.failed')
 					const next = patchFile(current.key, 'fail', 0, '', '', message)
 					if (next != null) {
 						emit('fail', next, message)
@@ -1221,7 +1225,7 @@
 				}
 			})
 		} catch (e) {
-			const msg = e != null && (e as any).message != null ? String((e as any).message) : '上传初始化失败'
+			const msg = e != null && (e as any).message != null ? String((e as any).message) : t('upload.initFailed')
 			if (!record.aborted && !unmounted) {
 				const next = patchFile(current.key, 'fail', 0, '', '', msg)
 				if (next != null) {

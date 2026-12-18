@@ -14,14 +14,14 @@
 		<!-- 加载中占位 -->
 		<view class="vp-image__loading" v-if="status === 'loading'">
 			<slot name="loading">
-				<text class="vp-image__loading-text">{{ props.loadingText }}</text>
+				<text class="vp-image__loading-text">{{ resolvedLoadingText }}</text>
 			</slot>
 		</view>
 		<!-- 加载失败占位：.stop 阻止点击重试时冒泡触发外层卡片/列表项跳转 -->
 		<view class="vp-image__error" v-if="status === 'error'" @click.stop="onRetry">
 			<slot name="error">
 				<vp-icon name="close-circle" :size="24" type="info" />
-				<text class="vp-image__error-text">{{ props.errorText }}</text>
+				<text class="vp-image__error-text">{{ resolvedErrorText }}</text>
 			</slot>
 		</view>
 	</view>
@@ -43,6 +43,7 @@
 	 */
 
 	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 
 	type ImageMode =
@@ -90,15 +91,15 @@
 		 */
 		fadeShow? : boolean
 		/**
-		 * @description 加载中提示文字
-		 * @default "加载中..."
+		 * @description 加载中提示文字，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		loadingText? : string
+		loadingText? : string | null
 		/**
-		 * @description 加载失败提示文字
-		 * @default "加载失败"
+		 * @description 加载失败提示文字，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		errorText? : string
+		errorText? : string | null
 		/**
 		 * @description 图片根节点样式类，可用于定制外观
 		 * @default ""
@@ -112,9 +113,17 @@
 		radius: 'small',
 		lazyLoad: true,
 		fadeShow: false,
-		loadingText: '加载中...',
-		errorText: '加载失败',
+		loadingText: null,
+		errorText: null,
 		customClass: ''
+	})
+
+	const { t } = useLocale()
+	const resolvedLoadingText = computed<string>(() => {
+		return props.loadingText != null ? props.loadingText : t('image.loading')
+	})
+	const resolvedErrorText = computed<string>(() => {
+		return props.errorText != null ? props.errorText : t('image.error')
 	})
 
 	defineOptions({

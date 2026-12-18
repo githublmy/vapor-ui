@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 38 个组件入口"
+			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 38 个组件入口，并支持全局语言切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -39,6 +39,11 @@
 			"path": "pages/tool/request",
 			"name": "request 网络请求",
 			"description": "网络请求模块演示：GET/POST、拦截器、params、中断请求与上传下载"
+		},
+		{
+			"path": "pages/tool/locale",
+			"name": "国际化 locale",
+			"description": "函数式国际化演示：跟随系统语言、中英切换、词条热覆写与组件/表单/请求错误提示联动"
 		},
 		{
 			"path": "pages/component/button/button",

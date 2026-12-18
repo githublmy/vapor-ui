@@ -12,10 +12,31 @@
 				<text class="hero-meta-dot">·</text>
 				<text class="hero-meta-text">599 个图标字形</text>
 			</view>
+			<!-- 全局语言快速切换条（由 DEMO_LOCALE_OPTIONS 驱动，切换后全站 38 个组件页实时生效） -->
+			<view class="hero-locale">
+				<text class="hero-locale-label">语言（{{ currentLocale }}）：</text>
+				<view
+					v-for="opt in DEMO_LOCALE_OPTIONS"
+					:key="opt.value"
+					class="hero-locale-btn"
+					:class="demoLocaleMode == opt.value ? 'hero-locale-btn--active' : ''"
+					@click="switchLocale(opt.value)"
+				>
+					<text
+						class="hero-locale-btn-text"
+						:class="demoLocaleMode == opt.value ? 'hero-locale-btn-text--active' : ''"
+					>{{ opt.shortLabel }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 组件快速检索：默认 placeholder 与无结果空态自动跟随全局语言 -->
+		<view class="home-search">
+			<vp-search v-model="keyword" background="transparent" />
 		</view>
 
 		<!-- 组件入口：按功能分模块 -->
-		<view class="entry-list" v-for="group in componentGroups" :key="group.title">
+		<view class="entry-list" v-for="group in filteredGroups" :key="group.title">
 			<!-- 分组标题 -->
 			<view class="section">
 				<text class="section-title">{{ group.title }}</text>
@@ -37,10 +58,25 @@
 				</view>
 			</view>
 		</view>
+
+		<view class="home-empty" v-if="filteredGroups.length == 0">
+			<vp-empty type="search" />
+		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
+	import { useLocale } from '@/uni_modules/vapor-ui/locale'
+	import { DEMO_LOCALE_OPTIONS, demoLocaleMode, setDemoLocaleMode } from '../../utils/demo-locale'
+	import type { DemoLocaleMode } from '../../utils/demo-locale'
+
+	const { locale: currentLocale } = useLocale()
+	const keyword = ref<string>('')
+
+	function switchLocale(mode : DemoLocaleMode) : void {
+		setDemoLocaleMode(mode)
+	}
+
 	type ComponentItem = {
 		name : string
 		desc : string
@@ -108,6 +144,32 @@
 			]
 		}
 	]
+
+	const filteredGroups = computed<ComponentGroup[]>(() => {
+		const q = keyword.value.trim().toLowerCase()
+		if (q == '') {
+			return componentGroups
+		}
+		const result : ComponentGroup[] = []
+		for (let i = 0; i < componentGroups.length; i++) {
+			const group = componentGroups[i]
+			const matched : ComponentItem[] = []
+			for (let j = 0; j < group.items.length; j++) {
+				const item = group.items[j]
+				if (item.name.toLowerCase().indexOf(q) >= 0 || item.desc.toLowerCase().indexOf(q) >= 0) {
+					matched.push(item)
+				}
+			}
+			if (matched.length > 0) {
+				result.push({
+					title: group.title,
+					desc: group.desc,
+					items: matched
+				})
+			}
+		}
+		return result
+	})
 
 	function goPage(url : string) {
 		uni.navigateTo({
@@ -185,6 +247,63 @@
 		font-size: 12px;
 		line-height: 18px;
 		color: #c7d9ff;
+	}
+
+	.hero-locale {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: 10px;
+	}
+
+	.hero-locale-label {
+		font-size: 12px;
+		line-height: 18px;
+		color: #dbe7ff;
+		margin-right: 6px;
+	}
+
+	.hero-locale-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: 6px;
+		padding: 3px 10px;
+		border-radius: 999px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: rgba(255, 255, 255, 0.35);
+		background-color: rgba(255, 255, 255, 0.12);
+	}
+
+	.hero-locale-btn--active {
+		border-color: #ffffff;
+		background-color: #ffffff;
+	}
+
+	.hero-locale-btn-text {
+		font-size: 11px;
+		line-height: 16px;
+		color: #ffffff;
+	}
+
+	.hero-locale-btn-text--active {
+		font-weight: 600;
+		color: #1d4ed8;
+	}
+
+	.home-search {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+	}
+
+	.home-empty {
+		display: flex;
+		flex-direction: column;
+		margin-top: 24px;
 	}
 
 	/* ============ 分组标题 ============ */

@@ -55,6 +55,7 @@
 	 */
 
 	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 
 	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'
@@ -79,15 +80,15 @@
 		 */
 		expanded? : boolean | null
 		/**
-		 * @description 折叠状态下的展开按钮文案
-		 * @default "展开更多"
+		 * @description 折叠状态下的展开按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		expandText? : string
+		expandText? : string | null
 		/**
-		 * @description 展开状态下的收起按钮文案
-		 * @default "收起"
+		 * @description 展开状态下的收起按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		collapseText? : string
+		collapseText? : string | null
 		/**
 		 * @description 字号
 		 * @default "medium"
@@ -150,8 +151,8 @@
 		text: '',
 		lines: 3,
 		expanded: null,
-		expandText: '展开更多',
-		collapseText: '收起',
+		expandText: null,
+		collapseText: null,
 		size: 'medium',
 		type: 'default',
 		color: '',
@@ -243,8 +244,13 @@
 		return overflow.value
 	})
 
+	const { t } = useLocale()
+
 	const toggleText = computed<string>(() => {
-		return isCollapsed.value ? props.expandText : props.collapseText
+		if (isCollapsed.value) {
+			return props.expandText != null && props.expandText != '' ? props.expandText : t('readMore.expand')
+		}
+		return props.collapseText != null && props.collapseText != '' ? props.collapseText : t('readMore.collapse')
 	})
 
 	const clipStyle = computed<string>(() => {

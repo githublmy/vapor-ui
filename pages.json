@@ -49,6 +49,12 @@
 			}
 		},
 		{
+			"path": "pages/tool/locale",
+			"style": {
+				"navigationBarTitleText": "国际化 locale"
+			}
+		},
+		{
 			"path": "pages/component/button/button",
 			"style": {
 				"navigationBarTitleText": "vp-button"

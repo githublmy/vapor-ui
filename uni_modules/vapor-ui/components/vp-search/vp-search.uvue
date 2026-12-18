@@ -22,7 +22,7 @@
 				type="text"
 				confirm-type="search"
 				:value="displayValue"
-				:placeholder="props.placeholder"
+				:placeholder="resolvedPlaceholder"
 				placeholder-class="vp-search__field--placeholder"
 				:disabled="isInputDisabled"
 				:focus="innerFocus"
@@ -64,7 +64,7 @@
 					:hover-stay-time="60"
 					@click="onActionClick"
 				>
-					<text class="vp-search__action-text">{{ props.actionText }}</text>
+					<text class="vp-search__action-text">{{ resolvedActionText }}</text>
 				</view>
 			</slot>
 		</view>
@@ -89,6 +89,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { FormFieldContext, VAPOR_FORM_FIELD_KEY } from '../../utils/form'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 
 	type SearchShape = 'round' | 'square'
 	type SearchSize = 'small' | 'medium' | 'large'
@@ -101,10 +102,10 @@
 		 */
 		modelValue? : string
 		/**
-		 * @description 占位提示文案
-		 * @default "请输入搜索关键词"
+		 * @description 占位提示文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		placeholder? : string
+		placeholder? : string | null
 		/**
 		 * @description 搜索框形状，可选 round（胶囊）/ square（常规圆角）
 		 * @default "round"
@@ -161,10 +162,10 @@
 		 */
 		showAction? : boolean
 		/**
-		 * @description 右侧操作按钮文案
-		 * @default "搜索"
+		 * @description 右侧操作按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		actionText? : string
+		actionText? : string | null
 		/**
 		 * @description 左侧搜索图标名称，传空串隐藏
 		 * @default "search"
@@ -179,7 +180,7 @@
 
 	const props = withDefaults(defineProps<Props>(), {
 		modelValue: '',
-		placeholder: '请输入搜索关键词',
+		placeholder: null,
 		shape: 'round',
 		size: 'medium',
 		background: '',
@@ -191,9 +192,17 @@
 		focus: false,
 		maxlength: -1,
 		showAction: false,
-		actionText: '搜索',
+		actionText: null,
 		leftIcon: 'search',
 		customClass: ''
+	})
+
+	const { t } = useLocale()
+	const resolvedPlaceholder = computed<string>(() => {
+		return props.placeholder != null ? props.placeholder : t('search.placeholder')
+	})
+	const resolvedActionText = computed<string>(() => {
+		return props.actionText != null && props.actionText != '' ? props.actionText : t('search.action')
 	})
 
 	const emit = defineEmits<{

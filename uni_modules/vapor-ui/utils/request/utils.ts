@@ -7,6 +7,7 @@
 
 import type { ParamsSerializer, RequestConfig, HttpHeaders, HttpParams, ValidateStatus } from './types'
 import { isAbsoluteURL, isBinaryData } from './validate'
+import { t } from '../../locale/core'
 
 /**
  * 状态码文本
@@ -81,24 +82,24 @@ export function getStatusText(status : number) : string {
 	return text != null ? text : ''
 }
 
-/** uni.request 失败错误码 → 描述（对齐官方 uni-network/utssdk/unierror.uts） */
-const REQUEST_ERROR_TEXT : Record<string, string> = {
-	'5' : '请求超时',
-	'1000' : '服务端系统错误',
-	'100001' : '响应 JSON 解析失败',
-	'100002' : '错误信息 JSON 解析失败',
-	'100003' : 'JSON 解析类型转换失败',
-	'600003' : '网络中断',
-	'600008' : 'data 参数类型不合法',
-	'600009' : 'URL 格式不合法',
-	'600010' : 'Cronet 模块加载失败',
-	'602001' : '请求系统错误'
+/** uni.request 失败错误码 → 语言包键（对齐官方 uni-network/utssdk/unierror.uts） */
+const REQUEST_ERROR_KEY : Record<string, string> = {
+	'5' : 'request.timeout',
+	'1000' : 'request.serverError',
+	'100001' : 'request.parseJsonFailed',
+	'100002' : 'request.parseErrorJsonFailed',
+	'100003' : 'request.jsonTypeError',
+	'600003' : 'request.networkBroken',
+	'600008' : 'request.invalidData',
+	'600009' : 'request.invalidUrl',
+	'600010' : 'request.cronetFailed',
+	'602001' : 'request.systemError'
 }
 
-/** 把 errCode 转成可读文案，未收录的错误码返回空串 */
+/** 把 errCode 转成当前语言的可读文案，未收录的错误码返回空串 */
 export function getRequestErrorText(code : string) : string {
-	const text = REQUEST_ERROR_TEXT[code]
-	return text != null ? text : ''
+	const key = REQUEST_ERROR_KEY[code]
+	return key != null ? t(key) : ''
 }
 
 /** 拼接 baseURL 与相对 url */

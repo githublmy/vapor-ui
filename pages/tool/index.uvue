@@ -8,7 +8,7 @@
 				</view>
 				<view class="tool-hero-main">
 					<text class="tool-hero-title">工具方法</text>
-					<text class="tool-hero-sub">纯函数工具、Pinia 持久化与网络请求示例，点击查看独立示例</text>
+					<text class="tool-hero-sub">纯函数工具、Pinia 持久化、网络请求与国际化示例，点击查看独立示例</text>
 				</view>
 			</view>
 		</view>
@@ -74,6 +74,12 @@
 			desc: 'axios 风格封装、全局拦截器、token 注入、abort 中断',
 			icon: 'cloud',
 			url: '/pages/tool/request'
+		},
+		{
+			name: '国际化 locale',
+			desc: '全局语言切换、跟随系统、词条热覆写与组件/工具联动',
+			icon: 'setting',
+			url: '/pages/tool/locale'
 		}
 	]
 

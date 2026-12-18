@@ -153,3 +153,36 @@ hideToast()
 - 状态是模块级 `ref` 单例，任何 `.ts`（含请求封装）都能直接调用，不需要组件实例；但页面必须放置 `<vp-toast />` 才会渲染。
 - 同一时刻只保留一条，重复调用会覆盖并重新计时。
 - 导入路径统一用 `@/uni_modules/vapor-ui/utils`，避免出现多份模块实例导致单例分裂。
+
+## locale 国际化
+
+零依赖内置函数式国际化，默认内置简体中文（`zh-Hans`），英文包（`@/uni_modules/vapor-ui/locale/lang/en`）与自定义语种按需导入，支持 Tree-Shaking。
+
+```ts
+import {
+	setLocale,
+	addLocale,
+	followSystemLocale,
+	syncSystemLocale,
+	getSystemLocale,
+	useLocale
+} from '@/uni_modules/vapor-ui/locale' // 也可从 '@/uni_modules/vapor-ui/utils' 导入
+import en from '@/uni_modules/vapor-ui/locale/lang/en'
+
+// 1. 跟随系统语言（Web / 小程序自动监听 onLocaleChange；App 端在 App.uvue onAppShow 调 syncSystemLocale()）
+followSystemLocale({ en })
+
+// 2. 手动切换或局部词条热覆写
+setLocale('en', en)
+setLocale('zh-Hans')
+addLocale('zh-Hans', { modal: { confirm: '我知道了' } })
+
+// 3. 业务侧扩展新语种（无需修改组件库源码，未翻译项自动回退 zh-Hans）
+setLocale('ja', { modal: { confirm: '確認', cancel: 'キャンセル' } })
+```
+
+要点：
+
+- 覆盖 12 个含内置文案组件（`vp-action-sheet` / `vp-modal` / `vp-picker` / `vp-datetime-picker` / `vp-empty` / `vp-image` / `vp-page-list` / `vp-read-more` / `vp-search` / `vp-select` / `vp-tree` / `vp-upload`）及 `utils/form.ts`、`utils/request/utils.ts`。
+- 优先级：组件显式 `props` > 当前语言包 > `fallbackLocale`（默认 `zh-Hans`）。
+- BCP 47 自动归一化：`zh-CN`/`zh_CN` → `zh-Hans`，`zh-TW`/`zh-HK` → `zh-Hant`，`en-US`/`en-GB` → `en`。

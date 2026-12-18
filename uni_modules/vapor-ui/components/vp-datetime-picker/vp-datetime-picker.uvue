@@ -5,8 +5,8 @@
 		:columns="built.columns"
 		:inline="props.inline"
 		:title="props.title"
-		:confirm-text="props.confirmText"
-		:cancel-text="props.cancelText"
+		:confirm-text="resolvedConfirmText"
+		:cancel-text="resolvedCancelText"
 		:show-toolbar="props.showToolbar"
 		:round="props.round"
 		:mask-closable="props.maskClosable"
@@ -46,6 +46,7 @@
 
 	import VpPicker from '../vp-picker/vp-picker.uvue'
 	import type { PickerPayload } from '../vp-picker/types'
+	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
 		buildDatetimeColumns,
@@ -136,15 +137,15 @@
 		 */
 		title? : string
 		/**
-		 * @description 确定按钮文案
-		 * @default "确定"
+		 * @description 确定按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		confirmText? : string
+		confirmText? : string | null
 		/**
-		 * @description 取消按钮文案
-		 * @default "取消"
+		 * @description 取消按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		cancelText? : string
+		cancelText? : string | null
 		/**
 		 * @description 是否显示顶部工具栏
 		 * @default true
@@ -207,8 +208,8 @@
 		formatter: null,
 		inline: false,
 		title: '',
-		confirmText: '确定',
-		cancelText: '取消',
+		confirmText: null,
+		cancelText: null,
 		showToolbar: true,
 		round: true,
 		maskClosable: true,
@@ -239,6 +240,14 @@
 	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 	// 屏蔽内部 vp-picker 直接向 vp-form-item 上报原始数字数组，统一由本组件上报格式化后的最终值
 	provide(VAPOR_FORM_FIELD_KEY, null)
+
+	const { locale, t } = useLocale()
+	const resolvedConfirmText = computed<string>(() => {
+		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('datetimePicker.confirm')
+	})
+	const resolvedCancelText = computed<string>(() => {
+		return props.cancelText != null && props.cancelText != '' ? props.cancelText : t('datetimePicker.cancel')
+	})
 
 	const bounds = computed(() => {
 		return resolveDatetimeBounds(
@@ -344,7 +353,14 @@
 	})
 
 	const built = computed(() => {
-		const fmt = props.formatter != null ? props.formatter : defaultDatetimeFormatter
+		// 显式读取响应式 locale 与 t，使语言切换或词条热覆写时默认列标签文案实时刷新
+		void locale.value
+		const fmt = props.formatter != null
+			? props.formatter
+			: (type : 'year' | 'month' | 'day' | 'hour' | 'minute', value : number) => {
+				const text = type == 'year' ? String(value) : (value < 10 ? '0' + value : String(value))
+				return t('datetimePicker.' + type, { value: text })
+			}
 		return buildDatetimeColumns(
 			props.mode,
 			draftParts.value,

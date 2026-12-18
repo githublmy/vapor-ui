@@ -2,8 +2,8 @@
 	<view class="vp-tree" :class="props.customClass">
 		<!-- 搜索栏 -->
 		<view class="vp-tree__search-bar" :class="props.customSearchClass" v-if="searchable && !isLoading">
-			<input class="vp-tree__search-input" type="text" v-model="searchKeyword" :placeholder="searchPlaceholder" />
-			<text class="vp-tree__search-clear" v-if="searchKeyword.length > 0" :style="themeTextStyle" @click="clearSearch">清除</text>
+			<input class="vp-tree__search-input" type="text" v-model="searchKeyword" :placeholder="resolvedSearchPlaceholder" />
+			<text class="vp-tree__search-clear" v-if="searchKeyword.length > 0" :style="themeTextStyle" @click="clearSearch">{{ t('common.clear') }}</text>
 		</view>
 
 		<!-- 树列表：list-view + list-item 必须在同一个文件内，否则 list-item 不复用；空态隐藏避免挤占空态居中空间 -->
@@ -56,7 +56,7 @@
 		<!-- 加载中 -->
 		<view class="vp-tree__loading" v-if="isLoading">
 			<view class="vp-tree__spinner-ring" :style="themeFillStyle"></view>
-			<text class="vp-tree__loading-text">{{ loadingText }}</text>
+			<text class="vp-tree__loading-text">{{ resolvedLoadingText }}</text>
 		</view>
 
 		<!-- 空态 -->
@@ -124,6 +124,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import {
 		TreeItem,
 		TreeLabelSegment,
@@ -291,7 +292,7 @@
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
-		loadingText?: string,
+		loadingText?: string | null,
 		/**
 		 * @description 节点字段映射配置（对齐 el-tree 的 props）；每个字段都支持两种写法，字符串为节点对象上的属性名（如 { label: 'title' }），函数为取值逻辑（如 { label: (node) => node.title }）；支持 key、label、children、disabled 四个字段，默认值分别为 'id'、'label'、'children'、'disabled'；默认值为空对象
 		 * @uniPlatform {
@@ -382,7 +383,7 @@
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
-		searchPlaceholder?: string,
+		searchPlaceholder?: string | null,
 		/**
 		 * @description 搜索无匹配结果时的提示文案；默认值为 "未找到匹配结果"
 		 * @uniPlatform {
@@ -395,7 +396,7 @@
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
-		searchEmptyText?: string,
+		searchEmptyText?: string | null,
 		/**
 		 * @description 是否默认展开全部节点；设为 true 时首次加载（以及树数据异步加载完成后）自动展开所有父节点，与 defaultExpandLevel 同时存在时以 defaultExpandLevel 的层级限制为准；默认值为 false
 		 * @uniPlatform {
@@ -473,7 +474,7 @@
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
-		emptyText?: string,
+		emptyText?: string | null,
 		/**
 		 * @description 组件根节点的自定义样式类（外部样式类）；默认值为空字符串
 		 * @uniPlatform {
@@ -531,21 +532,21 @@
 	const props = withDefaults(defineProps<Props>(), {
 		data: (): TreeNode[] => [],
 		loading: false,
-		loadingText: '加载中...',
+		loadingText: null,
 		treeProps: (): TreePropsConfig => ({}),
 		modelValue: null,
 		selectableType: 'all',
 		themeColor: '',
 		checkable: false,
 		searchable: false,
-		searchPlaceholder: '输入关键字搜索',
-		searchEmptyText: '未找到匹配结果',
+		searchPlaceholder: null,
+		searchEmptyText: null,
 		defaultExpandAll: false,
 		defaultExpandLevel: 0,
 		expandedKeys: (): (string | number)[] => [],
 		indentWidth: 18,
 		rowHeight: 44,
-		emptyText: '暂无数据',
+		emptyText: null,
 		customClass: '',
 		customNodeClass: '',
 		customLabelClass: '',
@@ -639,11 +640,25 @@
 		'expand': [event: TreeExpandEvent]
 	}>()
 
+	const { t } = useLocale()
 	const searchKeyword = ref<string>('')
+
+	const resolvedLoadingText = computed<string>(() => {
+		return props.loadingText != null && props.loadingText != '' ? props.loadingText : t('tree.loading')
+	})
+	const resolvedSearchPlaceholder = computed<string>(() => {
+		return props.searchPlaceholder != null ? props.searchPlaceholder : t('tree.searchPlaceholder')
+	})
+	const resolvedSearchEmptyText = computed<string>(() => {
+		return props.searchEmptyText != null ? props.searchEmptyText : t('tree.searchEmpty')
+	})
+	const resolvedEmptyText = computed<string>(() => {
+		return props.emptyText != null ? props.emptyText : t('tree.empty')
+	})
 
 	/** 空态实际展示文案：搜索态无命中时优先使用 searchEmptyText */
 	const displayEmptyText = computed<string>(() => {
-		return searchKeyword.value.trim() !== '' ? props.searchEmptyText : props.emptyText
+		return searchKeyword.value.trim() !== '' ? resolvedSearchEmptyText.value : resolvedEmptyText.value
 	})
 
 	/** 组件内部维护的加载状态（可由 setLoading 方法控制） */

@@ -1,0 +1,121 @@
+import type { LocaleMessages } from '../types'
+
+/**
+ * vapor-ui 简体中文语言包（默认内置）
+ */
+export const zhHans : LocaleMessages = {
+	common: {
+		confirm: '确定',
+		cancel: '取消',
+		retry: '重试',
+		clear: '清除',
+		loading: '加载中...',
+		unknownError: '未知错误'
+	},
+	actionSheet: {
+		cancel: '取消'
+	},
+	modal: {
+		confirm: '确定',
+		cancel: '取消'
+	},
+	picker: {
+		confirm: '确定',
+		cancel: '取消'
+	},
+	datetimePicker: {
+		confirm: '确定',
+		cancel: '取消',
+		year: '{value}年',
+		month: '{value}月',
+		day: '{value}日',
+		hour: '{value}时',
+		minute: '{value}分'
+	},
+	empty: {
+		default: '暂无数据',
+		search: '暂无搜索结果',
+		network: '网络连接异常',
+		error: '加载失败，请稍后重试',
+		permission: '暂无访问权限'
+	},
+	image: {
+		loading: '加载中...',
+		error: '加载失败'
+	},
+	pageList: {
+		loading: '正在加载…',
+		more: '上滑加载更多',
+		noMore: '没有更多了',
+		error: '加载失败，点击重试',
+		empty: '暂无数据',
+		refresherPulling: '下拉刷新',
+		refresherRelease: '松开立即刷新',
+		refresherRefreshing: '正在刷新…'
+	},
+	readMore: {
+		expand: '展开更多',
+		collapse: '收起'
+	},
+	search: {
+		placeholder: '请输入搜索关键词',
+		action: '搜索'
+	},
+	select: {
+		placeholder: '请选择',
+		searchPlaceholder: '输入关键词搜索',
+		empty: '暂无选项',
+		loading: '加载中…',
+		loadMore: '加载更多',
+		pullUpLoadMore: '上拉加载更多',
+		noMore: '没有更多了'
+	},
+	tree: {
+		loading: '加载中...',
+		searchPlaceholder: '输入关键字搜索',
+		searchEmpty: '未找到匹配结果',
+		empty: '暂无数据'
+	},
+	upload: {
+		chooseImage: '选择图片',
+		chooseVideo: '选择视频',
+		chooseFile: '选择文件',
+		uploading: '上传中 {progress}%',
+		success: '已上传',
+		failed: '上传失败',
+		ready: '待上传',
+		reupload: '重新上传',
+		chooseFailed: '选择失败',
+		readFileFailed: '无法读取所选文件：{message}',
+		initFailed: '上传初始化失败'
+	},
+	form: {
+		defaultField: '',
+		required: '{label}必填',
+		format: '{label}格式不正确',
+		arrayType: '{label}元素格式不正确',
+		range: '{label}超出可选范围',
+		between: '{label}必须介于 {minimum} 和 {maximum} 之间',
+		min: '{label}不能小于 {minimum}',
+		max: '{label}不能大于 {maximum}',
+		lengthBetween: '{label}长度必须在 {minLength} 到 {maxLength} 之间',
+		minLength: '{label}长度不能少于 {minLength}',
+		maxLength: '{label}长度不能超过 {maxLength}',
+		pattern: '{label}格式不匹配',
+		invalid: '{label}校验未通过'
+	},
+	request: {
+		timeout: '请求超时',
+		serverError: '服务端系统错误',
+		parseJsonFailed: '响应 JSON 解析失败',
+		parseErrorJsonFailed: '错误信息 JSON 解析失败',
+		jsonTypeError: 'JSON 解析类型转换失败',
+		networkBroken: '网络中断',
+		invalidData: 'data 参数类型不合法',
+		invalidUrl: 'URL 格式不合法',
+		cronetFailed: 'Cronet 模块加载失败',
+		systemError: '请求系统错误'
+	}
+}
+
+export default zhHans

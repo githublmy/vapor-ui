@@ -70,7 +70,7 @@
 						class="vp-select__value"
 						:class="valueTextClass"
 						:max-lines="1"
-					>{{ hasSelection ? singleLabel : props.placeholder }}</text>
+					>{{ hasSelection ? singleLabel : resolvedPlaceholder }}</text>
 				</view>
 
 				<!-- 清除图标：不加 @touchstart.stop，避免微信真机拦截 tap -->
@@ -142,7 +142,7 @@
 							class="vp-select__search-input"
 							:class="searchInputClass"
 							:value="query"
-							:placeholder="props.searchPlaceholder"
+							:placeholder="resolvedSearchPlaceholder"
 							placeholder-class="vp-select__search--placeholder"
 							:adjust-position="false"
 							:maxlength="-1"
@@ -232,7 +232,7 @@
 						<list-item v-if="showCustomEmpty" :type="9001" class="vp-select__list-item">
 							<view class="vp-select__empty" :class="footerRowClass">
 								<slot name="empty">
-									<text class="vp-select__status" :class="statusTextClass">{{ props.emptyText }}</text>
+									<text class="vp-select__status" :class="statusTextClass">{{ resolvedEmptyText }}</text>
 								</slot>
 							</view>
 						</list-item>
@@ -254,7 +254,7 @@
 									@click.stop="onFooterAction"
 								>
 									<text class="vp-select__action-text" :class="actionTextClass" :style="accentTextStyle">
-										{{ canRetry ? '重试' : '加载更多' }}
+										{{ footerActionText }}
 									</text>
 								</view>
 							</view>
@@ -330,7 +330,7 @@
 						<!-- 空态插槽（仅无选项且非加载/报错态时展示） -->
 						<view v-if="showCustomEmpty" class="vp-select__empty" :class="footerRowClass">
 							<slot name="empty">
-								<text class="vp-select__status" :class="statusTextClass">{{ props.emptyText }}</text>
+								<text class="vp-select__status" :class="statusTextClass">{{ resolvedEmptyText }}</text>
 							</slot>
 						</view>
 
@@ -350,7 +350,7 @@
 								@click.stop="onFooterAction"
 							>
 								<text class="vp-select__action-text" :class="actionTextClass" :style="accentTextStyle">
-									{{ canRetry ? '重试' : '加载更多' }}
+									{{ footerActionText }}
 								</text>
 							</view>
 						</view>
@@ -397,6 +397,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import { debounce } from '../../utils/function'
 	import type { ControlledFunction } from '../../utils/function'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
@@ -477,10 +478,10 @@
 		 */
 		disabled? : boolean
 		/**
-		 * @description 未选中时的占位文案
-		 * @default "请选择"
+		 * @description 未选中时的占位文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		placeholder? : string
+		placeholder? : string | null
 		/**
 		 * @description 多选时最多展示的标签数量，超出部分以 +N 折叠；0 表示全部展示不折叠
 		 * @default 0
@@ -507,10 +508,10 @@
 		 */
 		filterMode? : SelectFilterMode
 		/**
-		 * @description 搜索框占位文案
-		 * @default "输入关键词搜索"
+		 * @description 搜索框占位文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		searchPlaceholder? : string
+		searchPlaceholder? : string | null
 		/**
 		 * @description 搜索输入的防抖间隔（ms），本地筛选（local）与远程搜索（remote）均生效；设为 0 则实时触发
 		 * @default 300
@@ -532,10 +533,10 @@
 		 */
 		errorText? : string
 		/**
-		 * @description 无可展示选项时的空态提示文案
-		 * @default "暂无选项"
+		 * @description 无可展示选项时的空态提示文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		emptyText? : string
+		emptyText? : string | null
 		/**
 		 * @description 是否启用虚拟列表（底层改用 list-view + list-item 回收复用），适合几百～数千条本地选项；
 		 * 常规列表或需兼容支付宝小程序时保持默认 false（使用 scroll-view）
@@ -578,18 +579,18 @@
 		multiple: false,
 		clearable: false,
 		disabled: false,
-		placeholder: '请选择',
+		placeholder: null,
 		collapseCount: 0,
 		size: 'medium',
 		variant: 'outlined',
 		themeColor: '',
 		filterMode: 'none',
-		searchPlaceholder: '输入关键词搜索',
+		searchPlaceholder: null,
 		debounce: 300,
 		loading: false,
 		finished: false,
 		errorText: '',
-		emptyText: '暂无选项',
+		emptyText: null,
 		virtual: false,
 		wrap: false,
 		maxHeight: 240,
@@ -763,18 +764,32 @@
 		return hasEmptySlot.value && !isBusy.value && props.errorText == '' && displayRows.value.length == 0
 	})
 
+	const { t } = useLocale()
+	const resolvedPlaceholder = computed<string>(() => {
+		return props.placeholder != null ? props.placeholder : t('select.placeholder')
+	})
+	const resolvedSearchPlaceholder = computed<string>(() => {
+		return props.searchPlaceholder != null ? props.searchPlaceholder : t('select.searchPlaceholder')
+	})
+	const resolvedEmptyText = computed<string>(() => {
+		return props.emptyText != null ? props.emptyText : t('select.empty')
+	})
+	const footerActionText = computed<string>(() => {
+		return canRetry.value ? t('common.retry') : t('select.loadMore')
+	})
+
 	const footerText = computed<string>(() => {
 		if (isBusy.value) {
-			return '加载中…'
+			return t('select.loading')
 		}
 		if (props.errorText != '') {
 			return props.errorText
 		}
 		if (displayRows.value.length == 0) {
-			return props.emptyText
+			return resolvedEmptyText.value
 		}
 		if (isRemote.value) {
-			return props.finished ? '没有更多了' : '上拉加载更多'
+			return props.finished ? t('select.noMore') : t('select.pullUpLoadMore')
 		}
 		return ''
 	})

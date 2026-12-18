@@ -20,6 +20,8 @@
  *   - 字段的选中态 / 值一律以表单模型为准，表单项不另存业务状态。
  */
 
+import { t } from '../locale/core'
+
 /** 字段路径中的一段：对象属性名或数组下标 */
 export type FormPathToken = string | number
 
@@ -484,42 +486,43 @@ function formatFormRuleMessage(template: string, rule: FormRule, label: string):
 	return text
 }
 
-/** 规则未写 errorMessage 时的兜底文案 */
+/** 规则未写 errorMessage 时的兜底文案（跟随当前语言包） */
 function defaultFormRuleMessage(rule: FormRule, label: string): string {
+	const fieldLabel = label != '' ? label : t('form.defaultField')
 	if (rule.required == true) {
-		return label + '必填'
+		return t('form.required', { label: fieldLabel })
 	}
 	if (rule.format != null && rule.format != '') {
-		return label + '格式不正确'
+		return t('form.format', { label: fieldLabel })
 	}
 	if (rule.arrayType != null && rule.arrayType != '') {
-		return label + '元素格式不正确'
+		return t('form.arrayType', { label: fieldLabel })
 	}
 	if (rule.range != null) {
-		return label + '超出可选范围'
+		return t('form.range', { label: fieldLabel })
 	}
 	if (rule.minimum != null || rule.maximum != null) {
 		if (rule.minimum != null && rule.maximum != null) {
-			return label + '必须介于 {minimum} 和 {maximum} 之间'
+			return t('form.between', { label: fieldLabel })
 		}
 		if (rule.minimum != null) {
-			return label + '不能小于 {minimum}'
+			return t('form.min', { label: fieldLabel })
 		}
-		return label + '不能大于 {maximum}'
+		return t('form.max', { label: fieldLabel })
 	}
 	if (rule.minLength != null || rule.maxLength != null) {
 		if (rule.minLength != null && rule.maxLength != null) {
-			return label + '长度必须在 {minLength} 到 {maxLength} 之间'
+			return t('form.lengthBetween', { label: fieldLabel })
 		}
 		if (rule.minLength != null) {
-			return label + '长度不能少于 {minLength}'
+			return t('form.minLength', { label: fieldLabel })
 		}
-		return label + '长度不能超过 {maxLength}'
+		return t('form.maxLength', { label: fieldLabel })
 	}
 	if (rule.pattern != null) {
-		return label + '格式不匹配'
+		return t('form.pattern', { label: fieldLabel })
 	}
-	return label + '校验未通过'
+	return t('form.invalid', { label: fieldLabel })
 }
 
 /**

@@ -60,6 +60,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import VpButton from '../vp-button/vp-button.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { useLocale } from '../../locale'
 
 	type EmptyType = 'default' | 'search' | 'network' | 'error' | 'permission'
 	type EmptyButtonType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
@@ -67,15 +68,15 @@
 
 	type PresetConfig = {
 		icon : string
-		description : string
+		descriptionKey : string
 	}
 
 	const PRESETS : Record<EmptyType, PresetConfig> = {
-		default: { icon: 'file-text', description: '暂无数据' },
-		search: { icon: 'search', description: '暂无搜索结果' },
-		network: { icon: 'disconnect', description: '网络连接异常' },
-		error: { icon: 'warning-circle', description: '加载失败，请稍后重试' },
-		permission: { icon: 'lock', description: '暂无访问权限' }
+		default: { icon: 'file-text', descriptionKey: 'empty.default' },
+		search: { icon: 'search', descriptionKey: 'empty.search' },
+		network: { icon: 'disconnect', descriptionKey: 'empty.network' },
+		error: { icon: 'warning-circle', descriptionKey: 'empty.error' },
+		permission: { icon: 'lock', descriptionKey: 'empty.permission' }
 	}
 
 	type Props = {
@@ -170,6 +171,7 @@
 	}>()
 
 	const slots = useSlots()
+	const { t } = useLocale()
 
 	const preset = computed<PresetConfig>(() => {
 		return PRESETS[props.type] || PRESETS.default
@@ -181,7 +183,7 @@
 
 	const resolvedDescription = computed<string>(() => {
 		if (props.description == null) {
-			return preset.value.description
+			return t(preset.value.descriptionKey)
 		}
 		return props.description
 	})

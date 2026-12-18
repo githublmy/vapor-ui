@@ -6,6 +6,7 @@
  */
 
 import { createDate } from '../../utils/date'
+import { t } from '../../locale/core'
 import type { PickerOption } from '../vp-picker/types'
 import type {
 	DatetimeBoundInput,
@@ -71,13 +72,13 @@ export function getDefaultFormat(mode : DatetimePickerMode) : string {
 	return 'YYYY-MM-DD'
 }
 
-/** 默认列标签文案（中文单位） */
+/** 默认列标签文案（跟随当前语言包） */
 export function defaultDatetimeFormatter(type : DatetimeColumnType, value : number) : string {
-	if (type == 'year') return `${value}年`
-	if (type == 'month') return `${pad2(value)}月`
-	if (type == 'day') return `${pad2(value)}日`
-	if (type == 'hour') return `${pad2(value)}时`
-	return `${pad2(value)}分`
+	if (type == 'year') return t('datetimePicker.year', { value })
+	if (type == 'month') return t('datetimePicker.month', { value: pad2(value) })
+	if (type == 'day') return t('datetimePicker.day', { value: pad2(value) })
+	if (type == 'hour') return t('datetimePicker.hour', { value: pad2(value) })
+	return t('datetimePicker.minute', { value: pad2(value) })
 }
 
 /** 规范化分钟步长（限定在 1..30 的整数） */

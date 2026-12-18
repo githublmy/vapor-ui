@@ -30,7 +30,8 @@ export default defineConfig({
           { text: 'throttle 节流', link: '/tools/throttle' },
           { text: 'createId 随机 ID', link: '/tools/id' },
           { text: 'request 网络请求', link: '/tools/request' },
-          { text: 'Pinia 持久化', link: '/tools/persist' }
+          { text: 'Pinia 持久化', link: '/tools/persist' },
+          { text: '国际化 locale', link: '/tools/locale' }
         ]
       },
       { text: 'AI Skill', link: '/guide/skill', activeMatch: '/guide/skill' },
@@ -60,7 +61,8 @@ export default defineConfig({
             { text: 'throttle 节流', link: '/tools/throttle' },
             { text: 'createId 随机 ID', link: '/tools/id' },
             { text: 'request 网络请求', link: '/tools/request' },
-            { text: 'Pinia 状态持久化', link: '/tools/persist' }
+            { text: 'Pinia 状态持久化', link: '/tools/persist' },
+            { text: '国际化 locale', link: '/tools/locale' }
           ]
         }
       ],

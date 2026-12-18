@@ -1,0 +1,133 @@
+/**
+ * vapor-ui 国际化类型定义
+ */
+
+/** 翻译插值参数 */
+export type LocaleParams = Record<string, string | number | boolean | null | undefined>
+
+/** 深层可选工具类型：用于局部覆盖默认语言包中的部分词条 */
+export type DeepPartial<T> = {
+	[K in keyof T]? : T[K] extends Record<string, any> ? DeepPartial<T[K]> : T[K]
+}
+
+/** 单个语言包的完整结构 */
+export type LocaleMessages = {
+	common : {
+		confirm : string
+		cancel : string
+		retry : string
+		clear : string
+		loading : string
+		unknownError : string
+	}
+	actionSheet : {
+		cancel : string
+	}
+	modal : {
+		confirm : string
+		cancel : string
+	}
+	picker : {
+		confirm : string
+		cancel : string
+	}
+	datetimePicker : {
+		confirm : string
+		cancel : string
+		year : string
+		month : string
+		day : string
+		hour : string
+		minute : string
+	}
+	empty : {
+		default : string
+		search : string
+		network : string
+		error : string
+		permission : string
+	}
+	image : {
+		loading : string
+		error : string
+	}
+	pageList : {
+		loading : string
+		more : string
+		noMore : string
+		error : string
+		empty : string
+		refresherPulling : string
+		refresherRelease : string
+		refresherRefreshing : string
+	}
+	readMore : {
+		expand : string
+		collapse : string
+	}
+	search : {
+		placeholder : string
+		action : string
+	}
+	select : {
+		placeholder : string
+		searchPlaceholder : string
+		empty : string
+		loading : string
+		loadMore : string
+		pullUpLoadMore : string
+		noMore : string
+	}
+	tree : {
+		loading : string
+		searchPlaceholder : string
+		searchEmpty : string
+		empty : string
+	}
+	upload : {
+		chooseImage : string
+		chooseVideo : string
+		chooseFile : string
+		uploading : string
+		success : string
+		failed : string
+		ready : string
+		reupload : string
+		chooseFailed : string
+		readFileFailed : string
+		initFailed : string
+	}
+	form : {
+		defaultField : string
+		required : string
+		format : string
+		arrayType : string
+		range : string
+		between : string
+		min : string
+		max : string
+		lengthBetween : string
+		minLength : string
+		maxLength : string
+		pattern : string
+		invalid : string
+	}
+	request : {
+		timeout : string
+		serverError : string
+		parseJsonFailed : string
+		parseErrorJsonFailed : string
+		jsonTypeError : string
+		networkBroken : string
+		invalidData : string
+		invalidUrl : string
+		cronetFailed : string
+		systemError : string
+	}
+}
+
+/** 局部或自定义扩展词条（兼容内置词条覆写及额外自定义分组） */
+export type PartialLocaleMessages = DeepPartial<LocaleMessages> & Record<string, any>
+
+/** 语言变更回调 */
+export type LocaleChangeListener = (locale : string) => void

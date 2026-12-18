@@ -9,7 +9,7 @@
 - **基础组件**：按钮（`vp-button`）、图标（`vp-icon`，内置 599 个字形）、轻提示（`vp-toast`）、模态框（`vp-modal`）、弹出层（`vp-popup`）、动作面板（`vp-action-sheet`）、加载指示器（`vp-loading`）、标签页（`vp-tabs`）、12 分栏布局（`vp-row` / `vp-col`）
 - **数据展示**：文本（`vp-text`）、展开更多（`vp-read-more`）、标签（`vp-tag`）、徽标（`vp-badge`）、环形/线性进度条（`vp-circle-progress` / `vp-line-progress`）、卡片（`vp-card`）、单元格与分组（`vp-cell` / `vp-cell-group`）、图片（`vp-image`）、空状态（`vp-empty`）、虚拟列表分页（`vp-page-list`）、虚拟列表树形视图（`vp-tree`）
 - **常用表单**：表单校验（`vp-form` / `vp-form-item`）、输入框（`vp-input`）、数字步进器（`vp-number-box`）、文本域（`vp-textarea`）、多选/单选与分组（`vp-checkbox` / `vp-radio`）、开关（`vp-switch`）、搜索框（`vp-search`）、下拉选择（`vp-select`）、滚轮选择器（`vp-picker`）、日期时间选择器（`vp-datetime-picker`）、文件上传（`vp-upload`）
-- **工具方法**：链式时间处理（`createDate`）、防抖与节流（`debounce` / `throttle`）、随机 ID（`createId`）、全局轻提示控制器（`toast`）
+- **工具方法**：链式时间处理（`createDate`）、防抖与节流（`debounce` / `throttle`）、随机 ID（`createId`）、全局轻提示控制器（`toast`）、内置轻量国际化（`locale`）
 - **Pinia 状态持久化**：`createPersistedState()` 插件，基于 `uni` 本地存储，支持全量/按路径持久化、自定义前缀与防抖写入
 - **网络请求**：axios 风格 `request` / `createRequest()` 与文件上传下载（`upload()` / `download()`），支持多实例、请求/响应拦截器、`baseURL` / `params` 序列化、进度回调与 `abort()` 中断
 
@@ -33,6 +33,27 @@
 
 ```ts
 import { createDate, debounce, createPersistedState, createRequest, toast } from '@/uni_modules/vapor-ui/utils'
+```
+
+## 国际化（i18n）
+
+组件库默认内置简体中文（`zh-Hans`），其他语言包按需导入（不引入不进入构建产物）：
+
+```ts
+import { setLocale, addLocale, followSystemLocale } from '@/uni_modules/vapor-ui/locale'
+import en from '@/uni_modules/vapor-ui/locale/lang/en'
+
+// 方式一：按系统语言自动跟随（按需传入要支持的语言包，未命中时静默回退简体中文）
+followSystemLocale({ en })
+
+// 方式二：手动切换为英文（同时驱动组件默认文案、表单校验与请求错误提示实时更新）
+setLocale('en', en)
+
+// 切回简体中文
+setLocale('zh-Hans')
+
+// 局部覆写单个组件文案或扩展自定义语种
+addLocale('zh-Hans', { modal: { confirm: '我知道了' } })
 ```
 
 ## 许可

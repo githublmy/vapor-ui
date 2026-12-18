@@ -1,3 +1,7 @@
+## 1.17.0 (2026-12-18)
+- 新增零外部依赖的函数式国际化模块 `locale`（同步从 `utils/index.ts` 导出）：默认内置简体中文（`zh-Hans`），英文包（`locale/lang/en.ts`）按需导入并支持 Tree-Shaking；提供 `setLocale`、`addLocale`、`getLocale`、`hasLocale`、`setFallbackLocale`、`getLocaleMessages`、`normalizeLocale`（BCP 47 归一化）、`t`、`useLocale`、`subscribeLocale` 及深合并局部词条热覆写与原型污染防护。
+- 新增跨端系统语言检测与跟随模块 `locale/system.ts`：提供 `getSystemLocale`、`followSystemLocale` 与 `syncSystemLocale`，通过条件编译隔离各端 API 差异（Web / 微信 / 支付宝小程序自动监听 `uni.onLocaleChange`，App 端读取 `uni.getAppBaseInfo` / `uni.getDeviceInfo` 并支持 `onAppShow` 同步）。
+- 12 个含内置文案的组件（`vp-action-sheet`、`vp-modal`、`vp-picker`、`vp-datetime-picker` 含年月日时分滚轮单位、`vp-empty`、`vp-image`、`vp-page-list`、`vp-read-more`、`vp-search`、`vp-select`、`vp-tree`、`vp-upload`）及 2 个核心工具（`utils/form.ts` 表单默认校验提示、`utils/request/utils.ts` 网络错误码描述）全面接入国际化，保持外部 `props` 最高优先级及空串隐藏语义向后兼容。
 ## 1.16.0 (2026-12-18)
 - 新增 `vp-select` 下拉选择组件：跟随表单控件浮层展开、空间不足自动向上翻转、全屏遮罩防滚动脱节（H5 端不锁 `html` 避免回顶），支持单选/多选可单独移除的 Tag 标签与 `collapse-count` 折叠、四档尺寸与三种外观对齐 `vp-input`（下拉面板同步缩放）及 `vp-form-item` 表单校验联动。
 - 支持自定义 `label-key` / `value-key` / `disabled-key`（`disabled-key` 支持字段名与 `(item, index) => boolean` 函数），复用 `utils/function` 的 `debounce` 实现本地筛选与远程搜索分页重试，提供常规 `scroll-view` 与 `virtual`（`list-view` 虚拟长列表）双模式、超长文本省略与 `wrap` 换行、深处选中项自动回显定位，以及 `#option` / `#empty` / `#loading`（默认内置骨架占位）插槽。

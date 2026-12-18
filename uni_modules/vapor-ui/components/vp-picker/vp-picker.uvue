@@ -8,7 +8,7 @@
 				:hover-stay-time="60"
 				@click="onCancel"
 			>
-				<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ props.cancelText }}</text>
+				<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ resolvedCancelText }}</text>
 			</view>
 			<text class="vp-picker__title" :max-lines="1">{{ props.title }}</text>
 			<view
@@ -18,7 +18,7 @@
 				:hover-stay-time="60"
 				@click="onConfirm"
 			>
-				<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ props.confirmText }}</text>
+				<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ resolvedConfirmText }}</text>
 			</view>
 		</view>
 
@@ -87,7 +87,7 @@
 					:hover-stay-time="60"
 					@click="onCancel"
 				>
-					<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ props.cancelText }}</text>
+					<text class="vp-picker__btn-text vp-picker__btn-text--cancel">{{ resolvedCancelText }}</text>
 				</view>
 				<text class="vp-picker__title" :max-lines="1">{{ props.title }}</text>
 				<view
@@ -97,7 +97,7 @@
 					:hover-stay-time="60"
 					@click="onConfirm"
 				>
-					<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ props.confirmText }}</text>
+					<text class="vp-picker__btn-text vp-picker__btn-text--confirm">{{ resolvedConfirmText }}</text>
 				</view>
 			</view>
 
@@ -161,6 +161,7 @@
 	import VpPopup from '../vp-popup/vp-popup.uvue'
 	import VpLoading from '../vp-loading/vp-loading.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
 		applyColumnChange,
@@ -218,15 +219,15 @@
 		 */
 		title? : string
 		/**
-		 * @description 确定按钮文案
-		 * @default "确定"
+		 * @description 确定按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		confirmText? : string
+		confirmText? : string | null
 		/**
-		 * @description 取消按钮文案
-		 * @default "取消"
+		 * @description 取消按钮文案，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		cancelText? : string
+		cancelText? : string | null
 		/**
 		 * @description 是否显示顶部工具栏
 		 * @default true
@@ -283,8 +284,8 @@
 		valueKey: 'value',
 		childrenKey: 'children',
 		title: '',
-		confirmText: '确定',
-		cancelText: '取消',
+		confirmText: null,
+		cancelText: null,
 		showToolbar: true,
 		round: true,
 		maskClosable: true,
@@ -313,6 +314,13 @@
 	})
 
 	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	const { t } = useLocale()
+	const resolvedConfirmText = computed<string>(() => {
+		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('picker.confirm')
+	})
+	const resolvedCancelText = computed<string>(() => {
+		return props.cancelText != null && props.cancelText != '' ? props.cancelText : t('picker.cancel')
+	})
 
 	const fieldKeys = computed<PickerFieldKeys>(() => ({
 		labelKey: props.labelKey,

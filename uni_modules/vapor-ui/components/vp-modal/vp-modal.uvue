@@ -20,11 +20,11 @@
 				<slot name="footer" :title="props.title">
 					<view class="vp-modal__button vp-modal__button--cancel" v-if="props.showCancel"
 						hover-class="vp-modal__button--pressing" :hover-stay-time="60" @click="onCancel">
-						<text class="vp-modal__button-text vp-modal__button-text--cancel">{{ props.cancelText }}</text>
+						<text class="vp-modal__button-text vp-modal__button-text--cancel">{{ resolvedCancelText }}</text>
 					</view>
 					<view class="vp-modal__button vp-modal__button--confirm" hover-class="vp-modal__button--pressing"
 						:hover-stay-time="60" @click="onConfirm">
-						<text class="vp-modal__button-text vp-modal__button-text--confirm">{{ props.confirmText }}</text>
+						<text class="vp-modal__button-text vp-modal__button-text--confirm">{{ resolvedConfirmText }}</text>
 					</view>
 				</slot>
 			</view>
@@ -48,6 +48,7 @@
 	 */
 
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
 	import { lockPageScroll, unlockPageScroll } from './scroll-lock'
 
 	type Props = {
@@ -72,15 +73,15 @@
 		 */
 		showCancel? : boolean
 		/**
-		 * @description 取消按钮文字
-		 * @default "取消"
+		 * @description 取消按钮文字，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		cancelText? : string
+		cancelText? : string | null
 		/**
-		 * @description 确定按钮文字
-		 * @default "确定"
+		 * @description 确定按钮文字，未传时跟随语言包默认文案
+		 * @default null
 		 */
-		confirmText? : string
+		confirmText? : string | null
 		/**
 		 * @description 点击遮罩是否关闭（取消类操作）
 		 * @default false
@@ -104,8 +105,8 @@
 		title: '',
 		content: '',
 		showCancel: true,
-		cancelText: '取消',
-		confirmText: '确定',
+		cancelText: null,
+		confirmText: null,
 		maskClosable: false,
 		zIndex: 9997,
 		customClass: ''
@@ -123,6 +124,14 @@
 	defineOptions({
 		name: 'VpModal',
 		externalClasses: ['custom-class']
+	})
+
+	const { t } = useLocale()
+	const resolvedCancelText = computed<string>(() => {
+		return props.cancelText != null && props.cancelText != '' ? props.cancelText : t('modal.cancel')
+	})
+	const resolvedConfirmText = computed<string>(() => {
+		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('modal.confirm')
 	})
 
 	defineSlots<{
