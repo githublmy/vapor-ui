@@ -60,6 +60,15 @@ pageClass: has-phone-preview
 | `click-input` | — | 点击搜索框区域时触发 |
 | `focus` / `blur` | 原生事件对象 | 聚焦 / 失焦时触发 |
 
+### Slots
+
+| 插槽名 | 说明 |
+| --- | --- |
+| `left` | 搜索框外部左侧区域（如城市选择、返回按钮） |
+| `left-icon` | 搜索盒内部左侧图标（覆盖默认 `leftIcon`） |
+| `right-icon` | 搜索盒内部右侧图标（如扫码、语音；已阻止冒泡，不触发 `click-input`） |
+| `action` | 右侧操作按钮区域（提供该插槽时自动展示操作区） |
+
 ### Methods
 
 | 方法 | 说明 |

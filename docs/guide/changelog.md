@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.18.1 (2026-12-18)
+
+- **修复 `vp-search` 受控模式、对齐与状态边界问题**：
+  - `onActionClick` 统一按受控 / 非受控模式取值（与 `onConfirm`、`showClear` 一致），避免父级拦截更新或 Web 端 IME 组词未上屏时派发未同步值 / 拼音草稿。
+  - `placeholder-class` 动态联动 `inputAlign`（`center` / `right`），解决微信小程序与部分原生端占位文案未同步对齐的问题。
+  - `innerFocus` 初始化与监听联动 `disabled` / `readonly`，禁用或只读时自动复位，避免解除禁用后意外弹起键盘；`onBlur` 与 `onClear` 兜底复位 Web 端 `isComposing` 状态；为 `leftIcon`、`background`、`boxBackground` 补充空值与空白字符防御。
+- **优化 `vp-search` 跨端布局样式并补全文档**：
+  - `.vp-search__left` 补充 `flex-shrink: 0`、`.vp-search__box` 补充 `min-width: 0`，防止窄容器挤压；新增只读态文字样式类（浅/深色模式及 Web 端不置灰）与 App 端图标光学对齐修正；在 `docs/components/search.md` 补全 `Slots` API 表格。
+
 ## 1.18.0 (2026-12-18)
 
 - **新增遮罩层组件 `vp-overlay`**：

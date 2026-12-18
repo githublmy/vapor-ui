@@ -10,7 +10,7 @@
 			<!-- 搜索图标 -->
 			<view v-if="hasLeftIcon" class="vp-search__icon-left">
 				<slot name="left-icon">
-					<vp-icon :name="props.leftIcon" :size="iconSize" type="info" />
+					<vp-icon :name="normalizedLeftIcon" :size="iconSize" type="info" />
 				</slot>
 			</view>
 
@@ -23,7 +23,7 @@
 				confirm-type="search"
 				:value="displayValue"
 				:placeholder="resolvedPlaceholder"
-				placeholder-class="vp-search__field--placeholder"
+				:placeholder-class="placeholderClass"
 				:disabled="isInputDisabled"
 				:focus="innerFocus"
 				:maxlength="props.maxlength"
@@ -241,11 +241,22 @@
 
 	const slots = useSlots()
 	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
-	const inputRef = ref<any>(null)
-	const innerFocus = ref<boolean>(props.focus)
+	const inputRef = ref<UniInputElement | null>(null)
+
+	const isInputDisabled = computed<boolean>(() => {
+		return props.disabled || props.readonly
+	})
+
+	const innerFocus = ref<boolean>(props.focus && !isInputDisabled.value)
 
 	watch(() => props.focus, (val : boolean) => {
-		innerFocus.value = val
+		innerFocus.value = val && !isInputDisabled.value
+	})
+
+	watch(isInputDisabled, (disabled : boolean) => {
+		if (disabled) {
+			innerFocus.value = false
+		}
 	})
 
 	const safeValue = computed<string>(() => {
@@ -285,14 +296,14 @@
 		return text.substring(0, end)
 	}
 
-	const isInputDisabled = computed<boolean>(() => {
-		return props.disabled || props.readonly
+	const normalizedLeftIcon = computed<string>(() => {
+		return props.leftIcon != null ? String(props.leftIcon).trim() : ''
 	})
 
 	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
 	const hasRightIconSlot = computed<boolean>(() => slots['right-icon'] != null)
 	const hasActionSlot = computed<boolean>(() => slots['action'] != null)
-	const hasLeftIcon = computed<boolean>(() => slots['left-icon'] != null || props.leftIcon != '')
+	const hasLeftIcon = computed<boolean>(() => slots['left-icon'] != null || normalizedLeftIcon.value != '')
 
 	const showClear = computed<boolean>(() => {
 		const currentText = isControlledModel() ? safeValue.value : displayValue.value
@@ -320,11 +331,13 @@
 	})
 
 	const rootStyle = computed<string>(() => {
-		return props.background != '' ? `background-color:${props.background};` : ''
+		const bg = props.background != null ? String(props.background).trim() : ''
+		return bg != '' ? `background-color:${bg};` : ''
 	})
 
 	const boxStyle = computed<string>(() => {
-		return props.boxBackground != '' ? `background-color:${props.boxBackground};` : ''
+		const bg = props.boxBackground != null ? String(props.boxBackground).trim() : ''
+		return bg != '' ? `background-color:${bg};` : ''
 	})
 
 	const boxClass = computed<string>(() => {
@@ -338,6 +351,14 @@
 		return classes.join(' ')
 	})
 
+	const placeholderClass = computed<string>(() => {
+		const classes : string[] = ['vp-search__field--placeholder']
+		if (props.inputAlign == 'center' || props.inputAlign == 'right') {
+			classes.push(`vp-search__field--placeholder-${props.inputAlign}`)
+		}
+		return classes.join(' ')
+	})
+
 	const fieldClass = computed<string>(() => {
 		const classes : string[] = [
 			`vp-search__field--${props.size}`,
@@ -345,6 +366,8 @@
 		]
 		if (props.disabled) {
 			classes.push('vp-search__field--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-search__field--readonly')
 		}
 		return classes.join(' ')
 	})
@@ -427,6 +450,8 @@
 	}
 
 	function onBlur(event : UniInputBlurEvent) : void {
+		isComposing = false
+		lastComposedValue = null
 		innerFocus.value = false
 		emit('blur', event)
 		if (formField != null) {
@@ -446,6 +471,8 @@
 		if (props.disabled || props.readonly) {
 			return
 		}
+		isComposing = false
+		lastComposedValue = null
 		const controlled = isControlledModel()
 		displayValue.value = ''
 		emit('update:modelValue', '')
@@ -464,13 +491,15 @@
 		if (props.disabled) {
 			return
 		}
-		emit('action', displayValue.value)
+		const val = isControlledModel() ? safeValue.value : displayValue.value
+		emit('action', val)
 	}
 
 	function focus() : void {
 		if (isInputDisabled.value) return
-		if (inputRef.value != null && typeof inputRef.value.focus == 'function') {
-			inputRef.value.focus()
+		const el : any = inputRef.value
+		if (el != null && typeof el.focus == 'function') {
+			el.focus()
 		}
 		if (innerFocus.value) {
 			innerFocus.value = false
@@ -485,8 +514,9 @@
 	}
 
 	function blur() : void {
-		if (inputRef.value != null && typeof inputRef.value.blur == 'function') {
-			inputRef.value.blur()
+		const el : any = inputRef.value
+		if (el != null && typeof el.blur == 'function') {
+			el.blur()
 		}
 		innerFocus.value = false
 	}

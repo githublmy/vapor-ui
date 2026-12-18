@@ -1,3 +1,6 @@
+## 1.18.1 (2026-12-18)
+- 修复 `vp-search` 受控模式与交互边界问题：`onActionClick` 统一按受控/非受控取值避免派发未同步值或 IME 组词草稿；`inputAlign` 为 `center`/`right` 时通过动态 `placeholder-class` 同步对齐占位文案；`innerFocus` 与 `disabled`/`readonly` 联动防解除禁用后意外聚焦；`onBlur`/`onClear` 兜底复位 Web 端 IME 组词状态；补充 `leftIcon`/`background`/`boxBackground` 空值与空白字符防御。
+- 优化 `vp-search` 跨端样式并补全文档：`.vp-search__left` 补充 `flex-shrink: 0`、`.vp-search__box` 补充 `min-width: 0`，新增只读态文字样式类（Web 端保留正常不透明度）及 App 端图标光学对齐修正，并在文档 `docs/components/search.md` 补全 `Slots` 说明。
 ## 1.18.0 (2026-12-18)
 - 新增 `vp-overlay` 遮罩层组件：采用节点常驻 + `display: none` 隐藏策略规避 App 端反复卸载 `fixed` 节点残留触摸层的问题，遮罩背景与默认插槽内容拆分为同级节点（点击内容区不误触关闭，且背景透明度与毛玻璃模糊不影响插槽清晰度）。
 - 支持 `v-model` 显隐控制、`zIndex`（默认 `9995`）、`duration` 过渡时长（支持 `0` 禁用动画与退场中途平滑回弹）、`opacity` / `background` 定制底色、`blur` 毛玻璃模糊（`backdrop-filter`）、`center` / `position`（五向停靠与左上角自由排布）、`mask` 无遮罩收缩模式、`contentFade` / `contentWidth` / `contentHeight`、`maskClosable`、`lockScroll`（接入共享 Web 滚动锁与 App/小程序手势拦截）、`customMaskClass` 及 `click` / `open` / `opened` / `close` / `closed` / `active-change` 事件，内置浅/深色模式与 `--vp-overlay-bg` / `--vp-overlay-bg-dark` 变量。
