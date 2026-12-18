@@ -321,7 +321,7 @@
 
 .vp-calendar__day {
 	flex: 1;
-	height: 42px;
+	height: 44px;
 	margin-left: 3px;
 	margin-right: 3px;
 	border-radius: 10px;
@@ -370,15 +370,19 @@
 }
 
 .vp-calendar__day-sub {
-	height: 11px;
-	font-size: 9px;
-	line-height: 11px;
+	height: 12px;
+	font-size: 10px;
+	line-height: 12px;
 	color: var(--vp-calendar-sub-color, #{$vp-text-secondary});
 	text-align: center;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	max-width: 38px;
+	max-width: 44px;
+}
+
+.vp-calendar__day-sub--festival {
+	color: var(--vp-calendar-festival-color, #{$vp-color-primary-text});
 }
 
 .vp-calendar__day-sub--today {
@@ -628,6 +632,10 @@
 
 	.vp-calendar__day-sub {
 		color: var(--vp-calendar-sub-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-calendar__day-sub--festival {
+		color: var(--vp-calendar-festival-color-dark, #{$vp-color-primary-dark});
 	}
 
 	.vp-calendar__day-sub--today {

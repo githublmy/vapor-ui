@@ -141,7 +141,7 @@
 										v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
 										flatten
 										class="vp-calendar__day-sub"
-										:class="daySubClass(day, day.dateKey == draftKey)"
+										:class="daySubClass(day, day.dateKey == draftKey, true)"
 										:max-lines="1"
 									>{{ day.bottomText }}</text>
 									<view
@@ -194,7 +194,7 @@
 								v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
 								flatten
 								class="vp-calendar__day-sub"
-								:class="daySubClass(day, day.dateKey == draftKey)"
+								:class="daySubClass(day, day.dateKey == draftKey, true)"
 								:max-lines="1"
 							>{{ day.bottomText }}</text>
 							<view
@@ -439,7 +439,7 @@
 											v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
 											flatten
 											class="vp-calendar__day-sub"
-											:class="daySubClass(day, day.dateKey == draftKey)"
+											:class="daySubClass(day, day.dateKey == draftKey, true)"
 											:max-lines="1"
 										>{{ day.bottomText }}</text>
 										<view
@@ -494,7 +494,7 @@
 									v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
 									flatten
 									class="vp-calendar__day-sub"
-									:class="daySubClass(day, day.dateKey == draftKey)"
+									:class="daySubClass(day, day.dateKey == draftKey, true)"
 									:max-lines="1"
 								>{{ day.bottomText }}</text>
 								<view
@@ -728,6 +728,16 @@
 		 */
 		showMonthMark? : boolean
 		/**
+		 * @description 是否在日期下方显示中国农历（1900 - 2100 年）
+		 * @default false
+		 */
+		showLunar? : boolean
+		/**
+		 * @description 开启 showLunar 时，是否优先显示传统节日、公历节日与二十四节气
+		 * @default true
+		 */
+		showFestival? : boolean
+		/**
 		 * @description 是否在导航栏显示上一年 / 下一年双箭头按钮
 		 * @default true
 		 */
@@ -806,6 +816,8 @@
 		showOtherMonth: true,
 		showTodayBadge: true,
 		showMonthMark: true,
+		showLunar: false,
+		showFestival: true,
 		showYearSwitch: true,
 		allowMonthPicker: true,
 		swipeable: true,
@@ -1056,7 +1068,9 @@
 			markers: props.markers,
 			formatter: props.formatter,
 			showTodayBadge: props.showTodayBadge,
-			todayBadgeText: t('calendar.todayShort')
+			todayBadgeText: t('calendar.todayShort'),
+			showLunar: props.showLunar,
+			showFestival: props.showFestival
 		}
 	})
 
@@ -1094,7 +1108,9 @@
 			bounds: bounds.value,
 			disabledDate: props.disabledDate,
 			markers: props.markers,
-			formatter: props.formatter
+			formatter: props.formatter,
+			showLunar: props.showLunar,
+			showFestival: props.showFestival
 		})
 	})
 
@@ -1163,7 +1179,9 @@
 			props.disabledDate,
 			props.markers,
 			props.formatter,
-			todayKey.value
+			todayKey.value,
+			props.showLunar,
+			props.showFestival
 		)
 	})
 
@@ -1197,11 +1215,12 @@
 		return ''
 	}
 
-	function daySubClass(day : CalendarDay, isSelected : boolean) : string {
+	function daySubClass(day : CalendarDay, isSelected : boolean, highlightFestival : boolean = false) : string {
 		if (isSelected) return 'vp-calendar__day-sub--solid'
 		if (day.disabled) return 'vp-calendar__day-sub--disabled'
 		if (!day.inCurrentMonth) return 'vp-calendar__day-sub--muted'
 		if (day.isToday) return 'vp-calendar__day-sub--today'
+		if (highlightFestival && day.isFestival) return 'vp-calendar__day-sub--festival'
 		return ''
 	}
 
@@ -1365,7 +1384,7 @@
 	function applySelection(dateKey : string, jumpToMonth : boolean, shortcutMeta : { label : string; index : number } | null) : void {
 		const parts = parseDateKey(dateKey)
 		if (parts == null) return
-		const payload = formatCalendarPayload(dateKey, props.valueFormat)
+		const payload = formatCalendarPayload(dateKey, props.valueFormat, props.showLunar)
 		if (payload == null) return
 
 		const changed = draftKey.value !== dateKey
@@ -1460,7 +1479,7 @@
 
 	function onConfirm() : void {
 		if (!canConfirm.value) return
-		const payload = formatCalendarPayload(draftKey.value, props.valueFormat)
+		const payload = formatCalendarPayload(draftKey.value, props.valueFormat, props.showLunar)
 		if (payload == null) return
 		commitValue(payload, true)
 		emit('confirm', payload)
@@ -1528,10 +1547,10 @@
 		const parts = parseCalendarDate(input, props.valueFormat)
 		if (parts == null) return false
 		const key = partsToDateKey(parts)
-		if (isDateKeyDisabled(key, bounds.value, props.disabledDate, props.markers, props.formatter, todayKey.value)) {
+		if (isDateKeyDisabled(key, bounds.value, props.disabledDate, props.markers, props.formatter, todayKey.value, props.showLunar, props.showFestival)) {
 			return false
 		}
-		const payload = formatCalendarPayload(key, props.valueFormat)
+		const payload = formatCalendarPayload(key, props.valueFormat, props.showLunar)
 		if (payload == null) return false
 		const changed = draftKey.value !== key
 		draftKey.value = key
@@ -1547,7 +1566,7 @@
 
 	function getSelected() : CalendarPayload | null {
 		if (draftKey.value == '') return null
-		return formatCalendarPayload(draftKey.value, props.valueFormat)
+		return formatCalendarPayload(draftKey.value, props.valueFormat, props.showLunar)
 	}
 
 	defineExpose({

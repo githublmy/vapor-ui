@@ -43,7 +43,7 @@
 | `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
-| `vp-calendar` | 日历选择器：单选月历、内置/自定义快捷选择、年月速选、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
+| `vp-calendar` | 日历选择器：单选月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
@@ -53,12 +53,13 @@
 ## 工具方法
 
 ```ts
-import { createDate, debounce, throttle, createId, createPersistedState, toast } from '@/uni_modules/vapor-ui/utils'
+import { createDate, solarToLunar, debounce, throttle, createId, createPersistedState, toast } from '@/uni_modules/vapor-ui/utils'
 ```
 
 | 方法 | 说明 |
 | --- | --- |
 | `createDate()` | 链式日期：格式化、时间边界、日期加减 |
+| `solarToLunar()` | 中国农历与二十四节气（1900–2100，遵循 GB/T 33661-2017，零第三方依赖） |
 | `debounce()` / `throttle()` | 防抖 / 节流，支持 `leading` / `trailing` 与 `cancel()` / `flush()` / `pending()` |
 | `createId()` | 随机 ID：支持前缀、长度与大小写 |
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |

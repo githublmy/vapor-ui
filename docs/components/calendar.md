@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Calendar 日历选择器
 
-通用单选日历组件，支持底部弹窗与 `inline` 内嵌双形态、内置及自定义快捷选择、3 槽循环左右滑动切月、面板内年月快速跳转、日期上下界与自定义禁用、静态标注与打点，并自动联动 `vp-form-item` 表单校验与多语言切换。
+通用单选日历组件，支持底部弹窗与 `inline` 内嵌双形态、内置及自定义快捷选择、3 槽循环左右滑动切月、面板内年月快速跳转、中国农历与二十四节气/传统节日展示、日期上下界与自定义禁用、静态标注与打点，并自动联动 `vp-form-item` 表单校验与多语言切换。
 
 ## 平台支持
 
@@ -94,6 +94,40 @@ const shortcuts: CalendarShortcut[] = [
 <vp-calendar v-model="date" inline />
 ```
 
+## 农历与节气节日
+
+设置 `show-lunar` 开启中国农历显示（内置 1900–2100 年 GB/T 33661-2017 压缩码表与二十四节气表，零第三方依赖，App / 小程序 / Web 端表现一致）。默认同时展示传统节日、公历常见节日与 24 节气并用主色高亮，可通过 `:show-festival="false"` 关闭节日仅显示纯农历月/日；事件载荷 `payload.lunar` 也会自动附带完整农历信息（干支纪年、生肖、农历月日、节气与节日）：
+
+```html
+<template>
+  <vp-calendar
+    v-model="date"
+    v-model:show="show"
+    title="农历日历"
+    show-lunar
+    @confirm="onConfirm"
+  />
+</template>
+
+<script setup lang="ts">
+import { solarToLunar } from '@/uni_modules/vapor-ui/utils'
+import type { CalendarPayload } from '@/uni_modules/vapor-ui/components/vp-calendar/types'
+
+const show = ref(false)
+const date = ref('2026-12-19')
+
+function onConfirm(payload: CalendarPayload) {
+  // payload.lunar => { ganZhiYear: '丙午', zodiac: '马', fullText: '冬月十一', ... }
+  console.log(payload.value, payload.lunar?.fullText)
+}
+
+// 也可在页面或业务代码中单独调用工具函数换算农历
+const info = solarToLunar(2026, 12, 22) // { fullText: '冬月十四', solarTerm: '冬至', ... }
+</script>
+```
+
+> 底部副文案优先级：`formatter` 返回值 > `markers[dateKey].bottomText` > 传统节日 / 公历节日 / 24 节气（`showFestival=true`） > 农历初一月份名（如「冬月」「闰六月」） > 农历日（如「初二」「廿五」）。更多独立农历换算 API 详见 [农历工具 solarToLunar](/tools/lunar)。
+
 ## API
 
 ### Props
@@ -115,6 +149,8 @@ const shortcuts: CalendarShortcut[] = [
 | `showOtherMonth` | boolean | `true` | 是否显示前后月份补位日期（点击可跳转并选中） |
 | `showTodayBadge` | boolean | `true` | 是否在今天下方显示「今 / Today」标注 |
 | `showMonthMark` | boolean | `true` | 是否在日历网格背景显示浅色月份数字水印 |
+| `showLunar` | boolean | `false` | 是否在日期下方显示中国农历（覆盖 1900–2100 年），开启后事件载荷附带 `payload.lunar` |
+| `showFestival` | boolean | `true` | 开启 `showLunar` 时，是否优先显示并高亮传统节日、公历常见节日与二十四节气 |
 | `showYearSwitch` | boolean | `true` | 是否显示上一年 / 下一年双箭头按钮 |
 | `allowMonthPicker` | boolean | `true` | 是否允许点击年月标题展开年月速选面板 |
 | `swipeable` | boolean | `true` | 是否开启左右滑动切月 |
@@ -162,6 +198,7 @@ const shortcuts: CalendarShortcut[] = [
 | `--vp-calendar-weekday-color` | 星期标题文字色 |
 | `--vp-calendar-mark-color` | 背景月份数字水印颜色 |
 | `--vp-calendar-day-color` / `--vp-calendar-weekend-color` | 普通与周末日期文字色 |
+| `--vp-calendar-festival-color` | 农历节日与二十四节气副文案高亮色 |
 | `--vp-calendar-today-bg` / `--vp-calendar-today-color` | 今天未选中态浅底与文字色 |
 | `--vp-calendar-active-bg` / `--vp-calendar-active-color` | 选中日期实心底色与文字色 |
 | `--vp-calendar-dot-color` | 底部标记圆点颜色 |

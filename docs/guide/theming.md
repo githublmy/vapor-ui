@@ -208,6 +208,7 @@
 | `--vp-calendar-shortcut-active-bg` / `-active-border` / `-active-color` | 快捷选项激活态底色、描边与文字色 |
 | `--vp-calendar-mark-color` | 日历网格底层居中月份数字水印颜色 |
 | `--vp-calendar-day-color` / `-weekend-color` | 普通与周末日期文字色 |
+| `--vp-calendar-festival-color` | 农历节日与二十四节气副文案高亮色 |
 | `--vp-calendar-today-bg` / `-today-color` | 今天未选中态浅底与文字色 |
 | `--vp-calendar-active-bg` / `-active-color` | 选中日期实心底色与文字色 |
 | `--vp-calendar-dot-color` | 底部标记圆点颜色 |

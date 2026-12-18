@@ -34,6 +34,7 @@ process.on('exit', cleanupOutDir)
 
 const entryCode = `
 export * as cal from './uni_modules/vapor-ui/components/vp-calendar/calendar-logic.ts'
+export * as lunar from './uni_modules/vapor-ui/utils/lunar.ts'
 export * as localeCore from './uni_modules/vapor-ui/locale/core.ts'
 export { en } from './uni_modules/vapor-ui/locale/lang/en.ts'
 `
@@ -54,7 +55,7 @@ esbuild.buildSync({
 	outfile: outFile
 })
 
-const { cal, localeCore, en } = require(outFile)
+const { cal, lunar, localeCore, en } = require(outFile)
 
 let passed = 0
 let failed = 0
@@ -296,6 +297,198 @@ test('国际化切换：en 语言包下星期、标题、内置快捷文案实�
 		selectedKey: ''
 	})
 	assertEq(shortcuts.map((s) => s.label), ['Today', 'Yesterday', 'Tomorrow', '7 days ago', 'In 7 days'])
+})
+
+// ==================== 农历与二十四节气 ====================
+
+test('农历转换：1900 - 2100 边界、连续性（73,414 天零断档）与非法输入保护', () => {
+	// 边界起止
+	const d1900Jan1 = lunar.solarToLunar(1900, 1, 1)
+	assertEq(d1900Jan1.lunarYear, 1899)
+	assertEq(d1900Jan1.lunarMonth, 12)
+	assertEq(d1900Jan1.lunarDay, 1)
+	assertEq(d1900Jan1.ganZhiYear, '己亥')
+	assertEq(d1900Jan1.zodiac, '猪')
+	assertEq(d1900Jan1.solarFestival, '元旦')
+
+	const d1900Jan30 = lunar.solarToLunar(1900, 1, 30)
+	assertEq(d1900Jan30.lunarYear, 1899)
+	assertEq(d1900Jan30.lunarMonth, 12)
+	assertEq(d1900Jan30.lunarDay, 30)
+	assertEq(d1900Jan30.lunarFestival, '除夕')
+
+	const d1900Jan31 = lunar.solarToLunar(1900, 1, 31)
+	assertEq(d1900Jan31.lunarYear, 1900)
+	assertEq(d1900Jan31.lunarMonth, 1)
+	assertEq(d1900Jan31.lunarDay, 1)
+	assertEq(d1900Jan31.ganZhiYear, '庚子')
+	assertEq(d1900Jan31.zodiac, '鼠')
+	assertEq(d1900Jan31.lunarFestival, '春节')
+
+	const d2100End = lunar.solarToLunar(2100, 12, 31)
+	assertEq(d2100End.lunarYear, 2100)
+	assertEq(d2100End.lunarMonth, 12)
+	assertEq(d2100End.lunarDay, 1)
+	assertEq(d2100End.ganZhiYear, '庚申')
+	assertEq(d2100End.zodiac, '猴')
+
+	// 越界与非法日期
+	assertEq(lunar.solarToLunar(1899, 12, 31), null)
+	assertEq(lunar.solarToLunar(2101, 1, 1), null)
+	assertEq(lunar.solarToLunar(2026, 2, 29), null)
+	assertEq(lunar.solarToLunar(2026, 13, 1), null)
+
+	// 全区间 73,414 天连续性校验（每天农历日精确递增 1，跨月回到初一）
+	let prev = null
+	let totalDays = 0
+	for (let y = 1900; y <= 2100; y++) {
+		for (let m = 1; m <= 12; m++) {
+			const maxD = cal.getDaysInMonth(y, m)
+			for (let d = 1; d <= maxD; d++) {
+				const cur = lunar.solarToLunar(y, m, d)
+				assert(cur != null, `${y}-${m}-${d} 不应为 null`)
+				if (prev != null) {
+					if (prev.lunarDay === prev.monthDays) {
+						assertEq(cur.lunarDay, 1, `${y}-${m}-${d} 跨月应为初一`)
+					} else {
+						assertEq(cur.lunarDay, prev.lunarDay + 1, `${y}-${m}-${d} 农历日应连续递增`)
+						assertEq(cur.lunarMonth, prev.lunarMonth)
+						assertEq(cur.isLeapMonth, prev.isLeapMonth)
+					}
+				}
+				prev = cur
+				totalDays++
+			}
+		}
+	}
+	assertEq(totalDays, 73414)
+})
+
+test('农历转换：GB/T 33661-2017 关键节点（2025-2029 连续五年腊月廿九除夕、闰月与 24 节气）', () => {
+	// 2025 - 2029 连续 5 年腊月为小月（29 天），2030 回归大年三十
+	const eveCases = [
+		[2025, 1, 28, 29, '2025-01-29'],
+		[2026, 2, 16, 29, '2026-02-17'],
+		[2027, 2, 5, 29, '2027-02-06'],
+		[2028, 1, 25, 29, '2028-01-26'],
+		[2029, 2, 12, 29, '2029-02-13'],
+		[2030, 2, 2, 30, '2030-02-03']
+	]
+	for (const [y, m, d, expectedEveDay, springStr] of eveCases) {
+		const eve = lunar.solarToLunar(y, m, d)
+		assertEq(eve.lunarMonth, 12, `${y} 除夕应在腊月`)
+		assertEq(eve.lunarDay, expectedEveDay, `${y} 除夕日`)
+		assertEq(eve.lunarFestival, '除夕', `${y} 除夕判定`)
+		const [sy, sm, sd] = springStr.split('-').map(Number)
+		const spring = lunar.solarToLunar(sy, sm, sd)
+		assertEq(spring.lunarMonth, 1)
+		assertEq(spring.lunarDay, 1)
+		assertEq(spring.lunarFestival, '春节')
+		assertEq(spring.displayText, '春节')
+	}
+
+	// 2026-12-19：丙午马年冬月十一
+	const d20261219 = lunar.solarToLunar(2026, 12, 19)
+	assertEq(d20261219.lunarYear, 2026)
+	assertEq(d20261219.lunarMonth, 11)
+	assertEq(d20261219.lunarDay, 11)
+	assertEq(d20261219.monthText, '冬月')
+	assertEq(d20261219.dayText, '十一')
+	assertEq(d20261219.fullText, '冬月十一')
+	assertEq(d20261219.ganZhiYear, '丙午')
+	assertEq(d20261219.zodiac, '马')
+
+	// 闰月校验与闰月不计传统节日
+	const leap2025 = lunar.solarToLunar(2025, 7, 25)
+	assertEq(leap2025.isLeapMonth, true)
+	assertEq(leap2025.lunarMonth, 6)
+	assertEq(leap2025.lunarDay, 1)
+	assertEq(leap2025.monthText, '闰六月')
+	assertEq(leap2025.displayText, '闰六月')
+
+	const leap2028May5 = lunar.solarToLunar(2028, 6, 27) // 2028 闰五月初五，不应判为端午
+	assertEq(leap2028May5.isLeapMonth, true)
+	assertEq(leap2028May5.lunarMonth, 5)
+	assertEq(leap2028May5.lunarDay, 5)
+	assertEq(leap2028May5.lunarFestival, '', '闰五月初五不应标记端午')
+
+	const leap2033 = lunar.solarToLunar(2033, 12, 22) // 2033 闰十一月初一（且碰冬至）
+	assertEq(leap2033.isLeapMonth, true)
+	assertEq(leap2033.lunarMonth, 11)
+	assertEq(leap2033.monthText, '闰冬月')
+
+	// 24 节气 spot check
+	assertEq(lunar.getSolarTerm(2024, 2, 4), '立春')
+	assertEq(lunar.getSolarTerm(2025, 2, 3), '立春')
+	assertEq(lunar.getSolarTerm(2026, 2, 4), '立春')
+	assertEq(lunar.getSolarTerm(2026, 4, 5), '清明')
+	assertEq(lunar.getSolarTerm(2026, 6, 21), '夏至')
+	assertEq(lunar.getSolarTerm(2026, 12, 22), '冬至')
+	assertEq(lunar.getSolarTerm(2026, 12, 19), '')
+
+	// 农历十/二十/三十文案
+	assertEq(lunar.formatLunarDay(1), '初一')
+	assertEq(lunar.formatLunarDay(10), '初十')
+	assertEq(lunar.formatLunarDay(20), '二十')
+	assertEq(lunar.formatLunarDay(25), '廿五')
+	assertEq(lunar.formatLunarDay(30), '三十')
+})
+
+test('vp-calendar 农历联动：showLunar / showFestival / markers / formatter 与载荷附带 lunar', () => {
+	// 2026年12月：12-09 冬月初一（显示「冬月」），12-22 冬至（节日高亮），12-25 圣诞节（节日高亮）
+	const grid = cal.buildMonthGrid(2026, 12, {
+		selectedKey: '2026-12-19',
+		todayKey: '2026-12-19',
+		showLunar: true,
+		showFestival: true,
+		markers: {
+			'2026-12-25': { bottomText: '约满' }
+		},
+		formatter: (day) => {
+			if (day.dateKey === '2026-12-22') {
+				return { topText: '节气' }
+			}
+			if (day.dateKey === '2026-12-20') {
+				return { bottomText: '自定义' }
+			}
+			return null
+		}
+	}).flat()
+
+	const d09 = grid.find((d) => d.dateKey === '2026-12-09')
+	const d19 = grid.find((d) => d.dateKey === '2026-12-19')
+	const d20 = grid.find((d) => d.dateKey === '2026-12-20')
+	const d22 = grid.find((d) => d.dateKey === '2026-12-22')
+	const d25 = grid.find((d) => d.dateKey === '2026-12-25')
+
+	assertEq(d09.bottomText, '冬月', '农历初一优先显示月份名')
+	assertEq(d09.isFestival, false)
+	assertEq(d19.bottomText, '十一', '开启农历时今天底部展示农历日而非「今」')
+	assertEq(d19.lunar.fullText, '冬月十一')
+	assertEq(d20.bottomText, '自定义', 'formatter 覆盖农历文案')
+	assertEq(d22.topText, '节气')
+	assertEq(d22.bottomText, '冬至', '24 节气优先显示')
+	assertEq(d22.isFestival, true)
+	assertEq(d25.bottomText, '约满', 'marker.bottomText 优先于节日')
+	assertEq(d25.isFestival, false, 'marker 覆写文案后不再误标节日高亮')
+
+	// 关闭 showFestival 时仅展示纯农历
+	const pureLunarGrid = cal.buildMonthGrid(2026, 12, {
+		selectedKey: '',
+		todayKey: '2026-12-19',
+		showLunar: true,
+		showFestival: false
+	}).flat()
+	const pure22 = pureLunarGrid.find((d) => d.dateKey === '2026-12-22')
+	assertEq(pure22.bottomText, '十四', 'showFestival=false 时冬至显示纯农历「十四」')
+	assertEq(pure22.isFestival, false)
+
+	// 载荷附带 lunar
+	const pOff = cal.formatCalendarPayload('2026-12-19', '', false)
+	assertEq(pOff.lunar, undefined)
+	const pOn = cal.formatCalendarPayload('2026-12-19', '', true)
+	assertEq(pOn.lunar.fullText, '冬月十一')
+	assertEq(pOn.lunar.ganZhiYear, '丙午')
 })
 
 if (failed > 0) {

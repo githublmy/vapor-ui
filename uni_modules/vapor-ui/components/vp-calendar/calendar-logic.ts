@@ -6,6 +6,8 @@
  */
 
 import { createDate } from '../../utils/date'
+import { getLunarDayLabel, solarToLunar } from '../../utils/lunar'
+import type { LunarDate } from '../../utils/lunar'
 import { t } from '../../locale/core'
 import type {
 	CalendarDateInput,
@@ -37,6 +39,8 @@ export type BuildMonthGridOptions = {
 	formatter? : CalendarDayFormatter | null
 	showTodayBadge? : boolean
 	todayBadgeText? : string
+	showLunar? : boolean
+	showFestival? : boolean
 }
 
 export type ResolveShortcutsOptions = {
@@ -47,6 +51,8 @@ export type ResolveShortcutsOptions = {
 	disabledDate? : CalendarDisabledDate | null
 	markers? : CalendarMarkers | null
 	formatter? : CalendarDayFormatter | null
+	showLunar? : boolean
+	showFestival? : boolean
 }
 
 const DEFAULT_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -348,12 +354,29 @@ export function createCalendarDay(
 		disabled = true
 	}
 
-	const defaultBottom =
-		marker != null && marker.bottomText != null
-			? marker.bottomText
-			: (options.showTodayBadge !== false && isToday
-				? (options.todayBadgeText != null ? options.todayBadgeText : t('calendar.todayShort'))
-				: '')
+	let lunar : LunarDate | null = null
+	let isFestival = false
+	let defaultBottom = ''
+
+	if (options.showLunar === true) {
+		const lunarLabel = getLunarDayLabel(parts.year, parts.month, parts.day, options.showFestival !== false)
+		lunar = lunarLabel.lunar
+		if (marker != null && marker.bottomText != null) {
+			defaultBottom = marker.bottomText
+		} else if (lunarLabel.text != '') {
+			defaultBottom = lunarLabel.text
+			isFestival = lunarLabel.isFestival
+		} else if (options.showTodayBadge !== false && isToday) {
+			defaultBottom = options.todayBadgeText != null ? options.todayBadgeText : t('calendar.todayShort')
+		}
+	} else {
+		defaultBottom =
+			marker != null && marker.bottomText != null
+				? marker.bottomText
+				: (options.showTodayBadge !== false && isToday
+					? (options.todayBadgeText != null ? options.todayBadgeText : t('calendar.todayShort'))
+					: '')
+	}
 
 	const cell : CalendarDay = {
 		dateKey,
@@ -368,14 +391,22 @@ export function createCalendarDay(
 		selected: options.selectedKey != '' && dateKey == options.selectedKey,
 		topText: marker != null && marker.topText != null ? marker.topText : '',
 		bottomText: defaultBottom,
-		dot: marker != null && marker.dot === true
+		dot: marker != null && marker.dot === true,
+		lunar,
+		isFestival
 	}
 
 	if (options.formatter != null) {
 		const patch = options.formatter({ ...cell })
 		if (patch != null) {
 			if (patch.topText !== undefined) cell.topText = patch.topText
-			if (patch.bottomText !== undefined) cell.bottomText = patch.bottomText
+			if (patch.bottomText !== undefined) {
+				if (patch.bottomText !== cell.bottomText && patch.isFestival === undefined) {
+					cell.isFestival = false
+				}
+				cell.bottomText = patch.bottomText
+			}
+			if (patch.isFestival !== undefined) cell.isFestival = Boolean(patch.isFestival)
 			if (patch.dot !== undefined) cell.dot = patch.dot
 			if (patch.disabled !== undefined) cell.disabled = Boolean(patch.disabled)
 		}
@@ -433,7 +464,9 @@ export function isDateKeyDisabled(
 	disabledDate? : CalendarDisabledDate | null,
 	markers? : CalendarMarkers | null,
 	formatter? : CalendarDayFormatter | null,
-	todayKey : string = ''
+	todayKey : string = '',
+	showLunar : boolean = false,
+	showFestival : boolean = true
 ) : boolean {
 	const parts = parseDateKey(dateKey)
 	if (parts == null) return true
@@ -444,7 +477,9 @@ export function isDateKeyDisabled(
 		disabledDate,
 		markers,
 		formatter,
-		showTodayBadge: false
+		showTodayBadge: false,
+		showLunar,
+		showFestival
 	})
 	return day.disabled
 }
@@ -487,7 +522,16 @@ export function resolveCalendarShortcuts(options : ResolveShortcutsOptions) : Ca
 		const disabled =
 			item.disabled === true ||
 			dateKey == '' ||
-			isDateKeyDisabled(dateKey, options.bounds, options.disabledDate, options.markers, options.formatter, todayKey)
+			isDateKeyDisabled(
+				dateKey,
+				options.bounds,
+				options.disabledDate,
+				options.markers,
+				options.formatter,
+				todayKey,
+				options.showLunar === true,
+				options.showFestival !== false
+			)
 		result.push({
 			label: item.label,
 			dateKey,
@@ -499,7 +543,11 @@ export function resolveCalendarShortcuts(options : ResolveShortcutsOptions) : Ca
 }
 
 /** 将标准日期键格式化为对外事件载荷 */
-export function formatCalendarPayload(dateKey : string, valueFormat : string = '') : CalendarPayload | null {
+export function formatCalendarPayload(
+	dateKey : string,
+	valueFormat : string = '',
+	includeLunar : boolean = false
+) : CalendarPayload | null {
 	const parts = parseDateKey(dateKey)
 	if (parts == null) return null
 	const date = createLocalDate(parts.year, parts.month, parts.day)
@@ -508,13 +556,17 @@ export function formatCalendarPayload(dateKey : string, valueFormat : string = '
 		valueFormat == 'timestamp'
 			? timestamp
 			: createDate(date).format(valueFormat != '' ? valueFormat : 'YYYY-MM-DD')
-	return {
+	const payload : CalendarPayload = {
 		value,
 		dateKey: partsToDateKey(parts),
 		timestamp,
 		date,
 		parts
 	}
+	if (includeLunar) {
+		payload.lunar = solarToLunar(parts.year, parts.month, parts.day)
+	}
+	return payload
 }
 
 /** 生成 4 行 × 3 列的月份速选网格 */

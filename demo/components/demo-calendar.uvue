@@ -3,6 +3,7 @@
 		<text class="demo-cal-title">弹窗选择与快捷选项</text>
 		<vp-cell-group>
 			<vp-cell title="基础单选（默认快捷项）" :value="basicVal || '请选择'" is-link hover @click="basicShow = true" />
+			<vp-cell title="农历与节气节日" :value="lunarDisplay" is-link hover @click="lunarShow = true" />
 			<vp-cell title="自定义快捷项（点选即关）" :value="quickVal || '请选择'" is-link hover @click="quickShow = true" />
 			<vp-cell title="范围限制与周末禁用" :value="limitVal || '请选择'" is-link hover @click="limitShow = true" />
 			<vp-cell title="周日起与日期标注" :value="markerVal || '请选择'" is-link hover @click="markerShow = true" />
@@ -15,6 +16,16 @@
 			title="选择日程日期"
 			@shortcut="onShortcut"
 			@confirm="onConfirm"
+		/>
+
+		<!-- 农历与节气节日：内置 1900-2100 GB/T 33661-2017 农历与 24 节气 -->
+		<vp-calendar
+			v-model="lunarVal"
+			v-model:show="lunarShow"
+			title="农历日历"
+			show-lunar
+			@shortcut="onShortcut"
+			@confirm="onLunarConfirm"
 		/>
 
 		<!-- 自定义快捷项 + 关闭确认按钮（点选即生效关闭） -->
@@ -50,12 +61,19 @@
 			@confirm="onConfirm"
 		/>
 
-		<text class="demo-cal-title">内嵌模式（inline）</text>
+		<view class="demo-cal-head">
+			<text class="demo-cal-title demo-cal-title--inline">内嵌模式（inline）</text>
+			<view class="demo-cal-toggle">
+				<text class="demo-cal-toggle-label">显示农历</text>
+				<vp-switch v-model="inlineLunar" size="small" />
+			</view>
+		</view>
 		<view class="demo-cal-card">
 			<vp-calendar
 				ref="inlineCalRef"
 				v-model="inlineVal"
 				inline
+				:show-lunar="inlineLunar"
 				:markers="demoMarkers"
 				@select="onInlineSelect"
 				@shortcut="onShortcut"
@@ -78,6 +96,7 @@
 
 <script setup lang="ts">
 	import { createDate } from '../../uni_modules/vapor-ui/utils/date'
+	import { solarToLunar } from '../../uni_modules/vapor-ui/utils/lunar'
 	import type {
 		CalendarMarkers,
 		CalendarPayload,
@@ -91,6 +110,9 @@
 	const basicShow = ref<boolean>(false)
 	const basicVal = ref<string>(todayStr)
 
+	const lunarShow = ref<boolean>(false)
+	const lunarVal = ref<string>(todayStr)
+
 	const quickShow = ref<boolean>(false)
 	const quickVal = ref<string>('')
 
@@ -103,8 +125,21 @@
 	const markerVal = ref<string>(todayStr)
 
 	const inlineVal = ref<string>(todayStr)
+	const inlineLunar = ref<boolean>(true)
 	const inlineCalRef = ref<any>(null)
 	const lastLog = ref<string>('暂无')
+
+	const lunarDisplay = computed<string>(() => {
+		if (lunarVal.value == '') return '请选择'
+		const parts = lunarVal.value.split('-')
+		if (parts.length == 3) {
+			const l = solarToLunar(Number(parts[0]), Number(parts[1]), Number(parts[2]))
+			if (l != null) {
+				return `${lunarVal.value} ${l.fullText}`
+			}
+		}
+		return lunarVal.value
+	})
 
 	const customShortcuts : CalendarShortcut[] = [
 		{ label: '今天', value: () => createDate().format('YYYY-MM-DD') },
@@ -116,9 +151,9 @@
 
 	const demoMarkers : CalendarMarkers = {
 		[createDate().add(1, 'day').format('YYYY-MM-DD')]: { bottomText: '会议', dot: true },
-		[createDate().add(3, 'day').format('YYYY-MM-DD')]: { topText: '惠', bottomText: '¥199' },
+		[createDate().add(2, 'day').format('YYYY-MM-DD')]: { topText: '惠', bottomText: '¥199' },
 		[createDate().add(5, 'day').format('YYYY-MM-DD')]: { dot: true },
-		[createDate().add(6, 'day').format('YYYY-MM-DD')]: { bottomText: '约满', disabled: true }
+		[createDate().add(7, 'day').format('YYYY-MM-DD')]: { bottomText: '约满', disabled: true }
 	}
 
 	function isWeekend(date : Date) : boolean {
@@ -130,12 +165,18 @@
 		lastLog.value = `confirm：${payload.value}（key=${payload.dateKey}）`
 	}
 
+	function onLunarConfirm(payload : CalendarPayload) : void {
+		const lunarDesc = payload.lunar != null ? ` ${payload.lunar.ganZhiYear}${payload.lunar.zodiac}年 ${payload.lunar.fullText}` : ''
+		lastLog.value = `lunar confirm：${payload.value}${lunarDesc}`
+	}
+
 	function onShortcut(payload : CalendarShortcutPayload) : void {
 		lastLog.value = `shortcut[${payload.label}]：${payload.value}`
 	}
 
 	function onInlineSelect(payload : CalendarPayload) : void {
-		lastLog.value = `inline select：${payload.value}`
+		const lunarDesc = payload.lunar != null ? `（${payload.lunar.fullText}）` : ''
+		lastLog.value = `inline select：${payload.value}${lunarDesc}`
 	}
 
 	function goToday() : void {
@@ -161,6 +202,15 @@
 		padding-left: 16px;
 	}
 
+	.demo-cal-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 16px;
+		margin-bottom: 10px;
+	}
+
 	.demo-cal-title {
 		margin-top: 16px;
 		margin-bottom: 10px;
@@ -168,6 +218,24 @@
 		font-weight: 600;
 		line-height: 22px;
 		color: #303133;
+	}
+
+	.demo-cal-title--inline {
+		margin-top: 0;
+		margin-bottom: 0;
+	}
+
+	.demo-cal-toggle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.demo-cal-toggle-label {
+		margin-right: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #606266;
 	}
 
 	.demo-cal-card {
@@ -197,6 +265,10 @@
 	@media (prefers-color-scheme: dark) {
 		.demo-cal-title {
 			color: #f1f5f9;
+		}
+
+		.demo-cal-toggle-label {
+			color: #cbd5e1;
 		}
 
 		.demo-cal-card {

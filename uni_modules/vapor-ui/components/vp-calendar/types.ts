@@ -3,6 +3,9 @@
  */
 
 import type { DateInput } from '../../utils/date'
+import type { LunarDate } from '../../utils/lunar'
+
+export type { LunarDate }
 
 /** 星期起始日：0 为周日，1 为周一 */
 export type CalendarFirstDayOfWeek = 0 | 1
@@ -62,10 +65,14 @@ export type CalendarDay = {
 	selected : boolean
 	/** 顶部自定义短文案 */
 	topText : string
-	/** 底部自定义短文案（如「今」或业务标签） */
+	/** 底部自定义短文案（如「今」、农历或业务标签） */
 	bottomText : string
 	/** 是否展示底部标记圆点 */
 	dot : boolean
+	/** 农历信息（仅开启 showLunar 且公历年份在 1900 - 2100 内时填充） */
+	lunar : LunarDate | null
+	/** 底部文案是否为高亮的节日或二十四节气 */
+	isFestival : boolean
 }
 
 /** 单元格禁用判定回调 */
@@ -97,6 +104,8 @@ export type CalendarPayload = {
 	date : Date
 	/** 年 / 月 / 日数值拆解 */
 	parts : CalendarDateParts
+	/** 农历信息（仅开启 showLunar 且公历年份在 1900 - 2100 内时填充） */
+	lunar? : LunarDate | null
 }
 
 /** 快捷选择点击事件载荷 */

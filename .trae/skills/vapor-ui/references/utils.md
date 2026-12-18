@@ -3,7 +3,7 @@
 从 `@/uni_modules/vapor-ui/utils` 导入：
 
 ```ts
-import { createDate, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
+import { createDate, solarToLunar, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'
 ```
 
 `@` 指向项目根目录，也可用相对路径。
@@ -50,6 +50,18 @@ createDate().format('YYYY-MM-DD HH:mm:ss')
 | `isValid()` | 是否合法 |
 
 所有方法返回新实例，不修改原对象。非法时间不抛异常：`format()` 返回 `''`，`daysInMonth()` 返回 `0`，`isLeapYear()` 返回 `false`。年月加减会按目标月份天数收敛（1 月 31 日 + 1 月 = 2 月最后一天）。
+
+## solarToLunar
+
+中国农历与二十四节气转换（1900–2100，遵循 GB/T 33661-2017，零第三方依赖，不依赖 `Intl`）。
+
+```ts
+solarToLunar(year: number, month: number, day: number): LunarDate | null
+getSolarTerm(year: number, month: number, day: number): string
+getLunarDayLabel(year: number, month: number, day: number, showFestival?: boolean): LunarDayLabel
+```
+
+`LunarDate` 包含 `lunarYear` / `lunarMonth` / `lunarDay` / `isLeapMonth` / `monthText`（如 `冬月`、`闰六月`）/ `dayText`（如 `初一`、`廿五`）/ `fullText` / `ganZhiYear` / `zodiac` / `solarTerm` / `lunarFestival` / `solarFestival` / `festival` / `displayText` / `isFestival`。
 
 ## debounce
 

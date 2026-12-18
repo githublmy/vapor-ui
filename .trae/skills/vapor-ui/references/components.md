@@ -799,7 +799,7 @@ async function requestPage(page : number, size : number) {
 
 ## vp-calendar
 
-日历选择器：单选月历，支持底部弹窗与 `inline` 内嵌、内置及自定义快捷选择、3 槽循环左右滑切月、面板内 4×3 年月速选、动态 4/5/6 行高、背景浅色月份水印、范围与自定义禁用及标注打点，联动 `vp-form-item` 与国际化。
+日历选择器：单选月历，支持底部弹窗与 `inline` 内嵌、内置及自定义快捷选择、3 槽循环左右滑切月、面板内 4×3 年月速选、动态 4/5/6 行高、背景浅色月份水印、1900–2100 中国农历与 24 节气/传统节日、范围与自定义禁用及标注打点，联动 `vp-form-item` 与国际化。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -812,6 +812,7 @@ async function requestPage(page : number, size : number) {
 | `minDate` / `maxDate` / `defaultDate` | `string \| number \| Date` | `''` | 可选日期上下界与未选中时的初始展示月份定位 |
 | `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 周一起、`0` 周日起 |
 | `showOtherMonth` / `showTodayBadge` / `showMonthMark` | boolean | `true` | 补位前后月日期 / 今天标注 / 底层浅色月份数字水印 |
+| `showLunar` / `showFestival` | boolean | `false` / `true` | 显示中国农历（1900–2100，事件载荷附带 `payload.lunar`） / 优先展示并高亮节日与 24 节气 |
 | `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头 / 年月速选面板 / 左右滑动切月 |
 | `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`），传 `'timestamp'` 输出当天 0 点时间戳 |
 | `disabledDate` / `markers` / `formatter` | fn / object / fn | `null` | 自定义禁用回调、静态日期标注映射（`topText`/`bottomText`/`dot`/`disabled`）与单元格格式化钩子 |

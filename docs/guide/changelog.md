@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.19.1 (2026-12-19)
+
+- **新增中国农历与二十四节气转换工具（`utils/lunar.ts`）**：
+  - 遵循国家标准《GB/T 33661-2017 农历的编算和颁行》（东经 120° 北京时间 UTC+8），内置 1900–2100 年 20 位压缩农历码表与 2-bit 二十四节气查表，完整连续覆盖 `1900-01-01` 至 `2100-12-31`，零第三方依赖且不依赖平台 `Intl` 扩展，App / 微信小程序 / Web 端表现完全一致。
+  - 统一从 `@/uni_modules/vapor-ui/utils` 导出 `solarToLunar`、`getSolarTerm`、`getLunarFestival`、`getSolarFestival`、`getLunarDayLabel`、`getLunarYearGanZhi`、`getLunarYearZodiac` 及 `LunarDate` 类型，精确处理 2025–2029 连续五年腊月廿九除夕、2030 大年三十回归、闰月（含 2033 闰冬月）与闰月不计传统节日等历法边界。
+- **`vp-calendar` 内置农历与节气节日支持**：
+  - 新增 `showLunar`（默认 `false`）与 `showFestival`（默认 `true`）属性，底部副文案严格按 `formatter` > `markers.bottomText` > 传统节日 / 公历节日 / 24 节气 > 农历初一月份名 > 农历日优先级渲染，新增 `--vp-calendar-festival-color`（含 `-dark`）主题变量用于节日与节气主色高亮。
+  - 完整复用现有 `flatten` 拍平结构（零新增渲染节点），并在开启 `showLunar` 时于 `select` / `change` / `confirm` / `shortcut` 事件载荷及 `getSelected()` 返回值中自动附带 `payload.lunar`（干支纪年、生肖、农历月日、节气与节日）。
+- **文档、演示与回归校验同步**：
+  - 更新 `vp-calendar` 演示页（新增「农历与节气节日」弹窗项与内嵌「显示农历」切换开关）并同步 Web 在线预览产物；新增 [农历工具 solarToLunar](/tools/lunar) 独立文档页，同步更新 `calendar` / `theming` / `getting-started` / `README` 与 AI Skill 速查包，扩充 `tools/verify-calendar.mjs`（含 73,414 天全区间连续性与 492 项对比度校验）。
+
 ## 1.19.0 (2026-12-19)
 
 - **新增日历选择器组件 `vp-calendar`**：

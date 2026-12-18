@@ -15,6 +15,20 @@
 
 export { createDate } from './date'
 export type { DateTime, DateInput, DateUnit, DateAddUnit } from './date'
+export {
+	LUNAR_MIN_YEAR,
+	LUNAR_MAX_YEAR,
+	solarToLunar,
+	getSolarTerm,
+	getSolarFestival,
+	getLunarFestival,
+	getLunarYearGanZhi,
+	getLunarYearZodiac,
+	formatLunarMonth,
+	formatLunarDay,
+	getLunarDayLabel
+} from './lunar'
+export type { LunarDate, LunarDayLabel } from './lunar'
 export { debounce, throttle } from './function'
 export type { AnyFunction, ControlledFunction, DebounceOptions, ThrottleOptions } from './function'
 export { createId } from './id'

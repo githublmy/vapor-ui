@@ -13,7 +13,7 @@ vapor-ui/
     ├── components.md         # 40 个组件的属性 / 事件 / 插槽 / 方法
     ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
     ├── theming.md            # 主题色板与各组件 CSS 变量
-    ├── utils.md              # toast / createDate / debounce / throttle / createId / createPersistedState
+    ├── utils.md              # toast / createDate / solarToLunar / debounce / throttle / createId / createPersistedState
     └── request.md            # request：调用方式、配置、拦截器、中断、业务封装
 ```
 

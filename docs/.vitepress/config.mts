@@ -26,6 +26,7 @@ export default defineConfig({
         activeMatch: '/tools/',
         items: [
           { text: '时间格式化', link: '/tools/date' },
+          { text: '农历与节气', link: '/tools/lunar' },
           { text: 'debounce 防抖', link: '/tools/debounce' },
           { text: 'throttle 节流', link: '/tools/throttle' },
           { text: 'createId 随机 ID', link: '/tools/id' },
@@ -57,6 +58,7 @@ export default defineConfig({
           text: '工具方法',
           items: [
             { text: '时间工具', link: '/tools/date' },
+            { text: '农历工具', link: '/tools/lunar' },
             { text: 'debounce 防抖', link: '/tools/debounce' },
             { text: 'throttle 节流', link: '/tools/throttle' },
             { text: 'createId 随机 ID', link: '/tools/id' },

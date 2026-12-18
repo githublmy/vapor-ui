@@ -1,3 +1,7 @@
+## 1.19.1 (2026-12-19)
+- 新增中国农历与二十四节气转换工具 `utils/lunar.ts`（并从 `utils/index.ts` 统一导出 `solarToLunar`、`getSolarTerm`、`getLunarFestival`、`getSolarFestival`、`getLunarDayLabel`、`getLunarYearGanZhi`、`getLunarYearZodiac` 与 `LunarDate`）：依据国家标准《GB/T 33661-2017》内置 1900–2100 年 20 位压缩农历码表与 2-bit 节气查表，完整连续覆盖 1900-01-01 至 2100-12-31，零第三方依赖且不依赖平台 `Intl` 扩展，精确处理 2025–2029 连续五年腊月廿九除夕、闰月与 24 节气。
+- `vp-calendar` 新增内置农历展示能力：提供 `showLunar`（默认 `false`）与 `showFestival`（默认 `true`）属性，支持在日期下方展示农历初一月名（如「冬月」「闰六月」）、农历日、传统节日、公历常见节日与 24 节气，并通过 `--vp-calendar-festival-color`（含 `-dark`）高亮节日与节气；保持原有 `flatten` 拍平结构零新增渲染节点，开启 `showLunar` 后 `select` / `change` / `confirm` / `shortcut` 事件与 `getSelected()` 返回的载荷自动附带 `payload.lunar` 完整农历信息。
+- 同步更新 `vp-calendar` 农历弹窗与内嵌开关演示、VitePress 在线文档（新增 `docs/tools/lunar.md` 与最新 Web 预览产物）、AI Skill 速查包及 `tools/verify-calendar.mjs` 73,414 天全区间回归测试。
 ## 1.19.0 (2026-12-19)
 - 新增 `vp-calendar` 日历选择器组件：通用单选月历，支持底部弹窗与 `inline` 内嵌双形态、内置（今天/昨天/明天/一周前/一周后）与自定义 `shortcuts` 快捷选择、3 槽循环 `swiper` 左右滑动切月、面板内 4×3 年月速选跳转、按真实月份动态 4/5/6 行高度排布、网格底层居中浅色月份数字水印（`showMonthMark`）、日期上下界（`minDate`/`maxDate`）与自定义禁用（`disabledDate`）、静态标注/打点（`markers`）及 `formatter` 格式化、自定义 `valueFormat`（含 `'timestamp'`），自动联动 `vp-form-item` 表单校验与 `zh-Hans`/`en` 国际化。
 - 蒸汽模式性能优化：`vp-calendar` 采用网格全量 `flatten` 拍平 + 外层单容器 `getBoundingClientRectAsync()` 坐标反算点击 + 弹窗关闭态懒挂载；同时按官方拍平限制与鸿蒙「≥2 相邻节点」原则，对 `vp-picker`（联动 `vp-datetime-picker`）滚轮项、`vp-select` 虚拟/常规列表选项行与骨架屏、`vp-tree` 行内标签及搜索高亮分段实施定向 `flatten` 拍平，规避事件/动画/插槽与孤立单节点陷阱。
