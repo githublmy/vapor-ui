@@ -1,3 +1,6 @@
+## 1.16.0 (2026-12-18)
+- 新增 `vp-select` 下拉选择组件：跟随表单控件浮层展开、空间不足自动向上翻转、全屏遮罩防滚动脱节（H5 端不锁 `html` 避免回顶），支持单选/多选可单独移除的 Tag 标签与 `collapse-count` 折叠、四档尺寸与三种外观对齐 `vp-input`（下拉面板同步缩放）及 `vp-form-item` 表单校验联动。
+- 支持自定义 `label-key` / `value-key` / `disabled-key`（`disabled-key` 支持字段名与 `(item, index) => boolean` 函数），复用 `utils/function` 的 `debounce` 实现本地筛选与远程搜索分页重试，提供常规 `scroll-view` 与 `virtual`（`list-view` 虚拟长列表）双模式、超长文本省略与 `wrap` 换行、深处选中项自动回显定位，以及 `#option` / `#empty` / `#loading`（默认内置骨架占位）插槽。
 ## 1.15.3 (2026-12-17)
 - 阻断级与跨端样式修复：修复 `vp-tree` 缺失 `joinClasses` 导入导致非空树渲染报错的问题并补齐搜索栏/节点行/复选框 `display: flex`；修复 `vp-popup` 无遮罩模式在 App 端因父节点 `pointer-events: none` 屏蔽交互的问题并按方向收缩定位容器、补齐安全区回退；消除 `vp-loading`、`vp-checkbox`、`vp-radio` 深色模式中的 App 不支持嵌套 `var()` 回退，消除 `vp-toast` 与 `vp-read-more` 的 CSS 变量嵌套赋值，并补全全库组件遗漏的 `display: flex`。
 - 表单与输入修复：修复 `vp-form` / `vp-form-item` / `utils/form.ts` 的 `skipNextChange()` 微任务顺序倒置、`lastEmittedModel` 改用 `toRaw()` 判等、`formRulesForTrigger` 结合默认触发时机防 `submit` 规则误触发、`props.rules` 动态监听、`blur` 不打断在途 `validating`、`validateFunction` 回调布尔/空 `Error` 语义及数组尾部删除空洞；修复 `vp-search` 非受控 `maxlength` 清空与 Web IME、`vp-number-box` 非受控同步与清空不死锁/严格十进制校验、`vp-input` / `vp-textarea` 下划线禁用态与 `height` 覆写、`vp-switch` 短文案对齐与防折行、选择组禁用防御。

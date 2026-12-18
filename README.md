@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 37 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 38 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -39,6 +39,7 @@
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持垂直布局与全屏遮罩 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
 | `vp-search` | 搜索框：胶囊 / 方形样式、清除按钮、只读跳转、操作按钮与前后插槽 |
+| `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
@@ -88,9 +89,10 @@ import { createDate, debounce, throttle, createId, createPersistedState, toast }
 │   ├── verify-request.mjs   # 请求与上传下载模块回归测试
 │   ├── verify-form-group.mjs # 表单选择组通信回归测试
 │   ├── verify-picker.mjs    # 选择器与日期时间选择器纯逻辑回归测试
+│   ├── verify-select.mjs    # 下拉选择器纯逻辑回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 37 个组件
+    ├── components/          # 38 个组件
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token
     ├── readme.md            # 插件市场与基础用法说明

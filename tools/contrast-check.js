@@ -108,6 +108,15 @@ function explicitHostSelector(sel) {
 	if (sel.startsWith('.vp-search__field')) return '.vp-search__box';
 	if (sel.startsWith('.vp-search__action')) return '.vp-search';
 
+	// vp-select：触发框文字在 .vp-select__field 内，多选标签在 .vp-select__tag 内，折叠徽标在 .vp-select__count 内，
+	// 其余搜索/选项/状态文案均在 .vp-select__panel 内
+	if (sel.startsWith('.vp-select__value')) return '.vp-select__field';
+	if (sel === '.vp-select__tag-text--disabled') return '.vp-select__tag--disabled';
+	if (sel.startsWith('.vp-select__tag-text')) return '.vp-select__tag';
+	if (sel === '.vp-select__count-text--disabled') return '.vp-select__count--disabled';
+	if (sel.startsWith('.vp-select__count-text')) return '.vp-select__count';
+	if (sel.startsWith('.vp-select__')) return '.vp-select__panel';
+
 	// vp-loading：全屏遮罩态文字在 .vp-loading__card 内；常规文字/圆环/脉冲点位于页面底色上
 	if (sel === '.vp-loading__text--overlay') return '.vp-loading__card';
 	if (sel.startsWith('.vp-loading__')) return null;

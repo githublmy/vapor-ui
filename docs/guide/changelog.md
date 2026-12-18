@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.16.0 (2026-12-18)
+
+- **新增表单下拉选择组件 `vp-select`**：
+  - 跟随表单控件等宽展开的浮层下拉选择器（类似 Element Plus `el-select`），下方空间不足时自动向上翻转；采用全屏透明遮罩拦截面板外与触发框上的 `touchmove` 及 Web 端滚轮事件，避免展开期间底层页面拖动导致浮层脱节，且不改动 `html`/`body` 的 `overflow` 防止 H5 页面回顶。
+  - **单选 / 多选标签与表单联动**：支持数字 `0` 与字符串 `'0'` 严格区分、可清空（`clearable`）与整框禁用；多选态（`multiple`）以可单独移除的 Tag 标签呈现并派发 `remove-tag`，支持 `collapse-count` 折叠超出项为 `+N` 及多行标签自动增高重定位；四档尺寸（`mini` / `small` / `medium` / `large`，下拉面板行高/字号/图标同步联动）与三种外观（`outlined` / `filled` / `underline`）对齐 `vp-input`，并自动联动 `vp-form` / `vp-form-item` 校验。
+  - **搜索、分页、虚拟长列表与扩展插槽**：支持自定义 `label-key` / `value-key` / `disabled-key`（`disabled-key` 同时支持字段名字符串与 `(item, index) => boolean` 函数），复用 `utils/function` 的 `debounce` 支持本地筛选（`filter-mode="local"`）与远程搜索分页重试（`filter-mode="remote"`、`@search` / `@load-more` / `@retry`）；内置常规 `scroll-view` 与虚拟长列表 `virtual`（`list-view` + `list-item`）双模式，支持超长文本单行省略与 `wrap` 换行、深处选中项自动居中回显定位及 `#option` / `#empty` / `#loading`（默认内置轻量骨架占位）三个插槽。
+
 ## 1.15.3 (2026-12-17)
 
 - **阻断与 App 端 CSS 兼容性修复**：

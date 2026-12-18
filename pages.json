@@ -230,6 +230,12 @@
 			}
 		},
 		{
+			"path": "pages/component/select/select",
+			"style": {
+				"navigationBarTitleText": "vp-select"
+			}
+		},
+		{
 			"path": "pages/component/picker/picker",
 			"style": {
 				"navigationBarTitleText": "vp-picker"

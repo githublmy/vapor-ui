@@ -1,0 +1,21 @@
+<template>
+	<view class="demo-page-host">
+		<demo-select></demo-select>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import DemoSelect from '../../../demo/components/demo-select.uvue'
+</script>
+
+<style lang="scss">
+	.demo-page-host {
+		background-color: #f5f6f8;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.demo-page-host {
+			background-color: #0f1216;
+		}
+	}
+</style>

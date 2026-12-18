@@ -1,0 +1,812 @@
+<template>
+	<view class="demo-select">
+		<!-- 1. 单选、数值 0 默认值与可清空 -->
+		<text class="db-select-title">单选、默认值与清空</text>
+		<text class="db-select-hint">支持数字 0 作为有效业务值；点击清除图标后单选值变为 null</text>
+		<view class="db-select-card">
+			<vp-select
+				v-model="cityId"
+				:options="cities"
+				placeholder="请选择城市"
+				clearable
+			/>
+			<text class="db-select-info">当前城市编号：{{ cityId == null ? '未选择' : cityId }}</text>
+		</view>
+
+		<!-- 2. 多选标签与折叠显示 -->
+		<text class="db-select-title">多选标签与单独移除</text>
+		<text class="db-select-hint">已选项以标签展示，点击标签右侧 × 可直接单独移除；设置 collapse-count 可折叠超出项为 +N</text>
+		<view class="db-select-card">
+			<vp-select
+				v-model="departments"
+				:options="departmentOptions"
+				multiple
+				clearable
+				placeholder="请选择部门（不折叠）"
+				@remove-tag="onRemoveDepartment"
+			/>
+			<view class="db-select-sub">
+				<vp-select
+					v-model="departments"
+					:options="departmentOptions"
+					multiple
+					clearable
+					:collapse-count="2"
+					placeholder="最多展示 2 个标签"
+					@remove-tag="onRemoveDepartment"
+				/>
+			</view>
+			<text class="db-select-info">已选 {{ departments.length }} 个部门：{{ departments.join('、') || '无' }}{{ lastRemovedTag != '' ? `（最近移除：${lastRemovedTag}）` : '' }}</text>
+		</view>
+
+		<!-- 3. 尺寸与外观变体 -->
+		<text class="db-select-title">尺寸与外观（对齐 vp-input）</text>
+		<view class="db-select-card">
+			<view class="db-select-row">
+				<text class="db-select-label">mini</text>
+				<view class="db-select-control">
+					<vp-select v-model="sizeVal" :options="simpleOptions" size="mini" placeholder="迷你选择框" />
+				</view>
+			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">small</text>
+				<view class="db-select-control">
+					<vp-select v-model="sizeVal" :options="simpleOptions" size="small" placeholder="小号选择框" />
+				</view>
+			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">medium</text>
+				<view class="db-select-control">
+					<vp-select v-model="sizeVal" :options="simpleOptions" placeholder="默认中号" />
+				</view>
+			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">large</text>
+				<view class="db-select-control">
+					<vp-select v-model="sizeVal" :options="simpleOptions" size="large" placeholder="大号选择框" />
+				</view>
+			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">filled</text>
+				<view class="db-select-control">
+					<vp-select v-model="variantVal" :options="simpleOptions" variant="filled" placeholder="浅灰填充外观" />
+				</view>
+			</view>
+			<view class="db-select-row">
+				<text class="db-select-label">underline</text>
+				<view class="db-select-control">
+					<vp-select v-model="variantVal" :options="simpleOptions" variant="underline" placeholder="下划线外观" />
+				</view>
+			</view>
+			<view class="db-select-row db-select-row--last">
+				<text class="db-select-label">disabled</text>
+				<view class="db-select-control">
+					<vp-select v-model="disabledVal" :options="simpleOptions" disabled />
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. 自定义字段、禁用项与本地搜索 -->
+		<text class="db-select-title">自定义字段与本地搜索</text>
+		<text class="db-select-hint">通过 label-key / value-key / disabled-key 映射后端字段，输入「湖」快速筛选门店</text>
+		<view class="db-select-card">
+			<vp-select
+				v-model="shopId"
+				:options="shops"
+				label-key="name"
+				value-key="id"
+				disabled-key="closed"
+				filter-mode="local"
+				placeholder="请选择门店"
+				search-placeholder="输入门店名筛选"
+				empty-text="没有匹配的门店"
+				clearable
+			/>
+			<text class="db-select-info">当前门店 ID：{{ shopId == null ? '未选择' : shopId }}</text>
+			<view class="db-select-sub">
+				<text class="db-select-sub-label">函数式禁用（:disabled-key="(v) => v > 10"）</text>
+				<vp-select
+					v-model="levelVal"
+					:options="levelOptions"
+					:disabled-key="isLevelDisabled"
+					placeholder="数值大于 10 的档位自动禁用"
+					clearable
+				/>
+			</view>
+		</view>
+
+		<!-- 5. 超长文本处理（单行省略 & 多行换行 wrap） -->
+		<text class="db-select-title">超长文本（默认单行省略 / wrap 换行）</text>
+		<text class="db-select-hint">默认单行省略不挤占右侧图标；开启 wrap 后在常规列表下完整多行换行展示</text>
+		<view class="db-select-card">
+			<text class="db-select-sub-label">默认单行省略（触发框与下拉行均省略）</text>
+			<vp-select
+				v-model="longTextVal"
+				:options="longTextOptions"
+				placeholder="请选择超长名称选项"
+				clearable
+			/>
+			<view class="db-select-sub">
+				<text class="db-select-sub-label">开启 wrap（下拉选项完整换行，触发框保持单行省略）</text>
+				<vp-select
+					v-model="longTextVal"
+					:options="longTextOptions"
+					wrap
+					placeholder="请选择超长名称选项"
+					clearable
+				/>
+			</view>
+		</view>
+
+		<!-- 6. 虚拟长列表（list-view 模式，1000 条本地数据） -->
+		<text class="db-select-title">虚拟长列表（virtual + 1000 条本地选项）</text>
+		<text class="db-select-hint">开启 virtual 后底层切换为 list-view 回收复用，支持大规模本地选项与关键词筛选</text>
+		<view class="db-select-card">
+			<vp-select
+				v-model="bigCityId"
+				:options="bigOptions"
+				virtual
+				filter-mode="local"
+				placeholder="从 1000 个网点中选择"
+				search-placeholder="输入编号或名称，如 520"
+				clearable
+			/>
+			<text class="db-select-info">当前网点编号：{{ bigCityId == null ? '未选择' : bigCityId }}</text>
+		</view>
+
+		<!-- 6. 自定义插槽（普通列表 & 虚拟长列表） -->
+		<text class="db-select-title">自定义插槽（#option / #empty）</text>
+		<text class="db-select-hint">支持自定义选项行与空态内容；虚拟列表使用 #option 时保持每行节点结构一致以利复用</text>
+		<view class="db-select-card">
+			<text class="db-select-sub-label">普通列表（scroll-view）</text>
+			<vp-select
+				v-model="planId"
+				:options="planOptions"
+				size="large"
+				filter-mode="local"
+				placeholder="请选择服务套餐"
+				search-placeholder="输入套餐名，输「不存在」看空态插槽"
+				clearable
+			>
+				<template #option="{ option, selected }">
+					<view class="db-slot-option">
+						<view class="db-slot-main">
+							<view class="db-slot-head">
+								<text
+									class="db-slot-name"
+									:class="option.disabled ? 'db-slot-name--disabled' : (selected ? 'db-slot-name--selected' : '')"
+									:max-lines="1"
+								>{{ option.label }}</text>
+								<view v-if="option.raw.badge != ''" class="db-slot-badge">
+									<text class="db-slot-badge-text">{{ option.raw.badge }}</text>
+								</view>
+							</view>
+							<text class="db-slot-desc" :max-lines="1">{{ option.raw.desc }}</text>
+						</view>
+						<text
+							class="db-slot-price"
+							:class="option.disabled ? 'db-slot-price--disabled' : (selected ? 'db-slot-price--selected' : '')"
+						>{{ option.raw.price }}</text>
+						<view class="db-slot-check">
+							<vp-icon v-if="selected" name="check" :size="16" type="primary" />
+						</view>
+					</view>
+				</template>
+				<template #empty>
+					<view class="db-slot-empty">
+						<vp-icon name="file-unknown" :size="16" type="info" />
+						<text class="db-slot-empty-text">暂无匹配套餐，请换个关键词试试</text>
+					</view>
+				</template>
+			</vp-select>
+			<text class="db-select-info">已选套餐：{{ planId == null ? '未选择' : planId }}</text>
+
+			<view class="db-select-sub">
+				<text class="db-select-sub-label">虚拟长列表（virtual + 1000 条节点）</text>
+				<vp-select
+					v-model="nodeId"
+					:options="virtualNodeOptions"
+					virtual
+					filter-mode="local"
+					placeholder="从 1000 个节点中选择"
+					search-placeholder="输入节点编号，如 0256 或 华东"
+					clearable
+				>
+					<template #option="{ option, selected }">
+						<view class="db-slot-option">
+							<view class="db-slot-dot" :class="option.raw.online ? 'db-slot-dot--on' : 'db-slot-dot--off'"></view>
+							<text
+								class="db-slot-node-name"
+								:class="selected ? 'db-slot-name--selected' : ''"
+								:max-lines="1"
+							>{{ option.label }}</text>
+							<text class="db-slot-region">{{ option.raw.region }}</text>
+							<view class="db-slot-check">
+								<vp-icon v-if="selected" name="check" :size="15" type="primary" />
+							</view>
+						</view>
+					</template>
+					<template #empty>
+						<view class="db-slot-empty">
+							<vp-icon name="search" :size="15" type="info" />
+							<text class="db-slot-empty-text">未检索到匹配节点</text>
+						</view>
+					</template>
+				</vp-select>
+				<text class="db-select-info">已选节点 ID：{{ nodeId == null ? '未选择' : nodeId }}</text>
+			</view>
+		</view>
+
+		<!-- 7. 远程搜索、分页加载与失败重试 -->
+		<text class="db-select-title">远程搜索、分页与重试</text>
+		<text class="db-select-hint">展开加载第 1 页；首次滚到底部加载第 2 页时模拟失败，点「重试」继续加载并保留已有选项</text>
+		<view class="db-select-card">
+			<vp-select
+				v-model="memberId"
+				:options="remoteRows"
+				filter-mode="remote"
+				placeholder="请选择成员"
+				search-placeholder="输入成员姓名搜索"
+				:max-height="176"
+				:loading="remoteLoading"
+				:finished="remoteFinished"
+				:error-text="remoteError"
+				clearable
+				@search="onRemoteSearch"
+				@load-more="onRemoteLoadMore"
+				@retry="onRemoteRetry"
+			/>
+			<text class="db-select-info">当前成员 ID：{{ memberId == null ? '未选择' : memberId }}</text>
+		</view>
+
+		<!-- 6. 表单联动与底部自动向上翻转 -->
+		<text class="db-select-title">配合 vp-form 校验（靠近底部自动向上展开）</text>
+		<text class="db-select-hint">仅输入搜索词不会触发校验；选择、清空或提交时联动 vp-form-item 展示错误</text>
+		<view class="db-select-card">
+			<vp-form
+				ref="formRef"
+				v-model="formModel"
+				:rules="formRules"
+				validate-trigger="bind"
+				label-width="76"
+				border
+			>
+				<vp-form-item label="负责部门" prop="department" required>
+					<vp-select
+						v-model="formModel.department"
+						:options="departmentOptions"
+						filter-mode="local"
+						theme-color="#7c3aed"
+						placeholder="请选择负责部门"
+						clearable
+					/>
+				</vp-form-item>
+				<vp-form-item label="协作城市" prop="cities" required>
+					<vp-select
+						v-model="formModel.cities"
+						:options="cities"
+						multiple
+						:collapse-count="2"
+						placeholder="请选择协作城市"
+						clearable
+					/>
+				</vp-form-item>
+			</vp-form>
+			<view class="db-select-actions">
+				<vp-button type="primary" size="small" custom-class="db-select-btn" @click="onSubmitForm">提交校验</vp-button>
+				<vp-button variant="plain" size="small" @click="onResetForm">重置表单</vp-button>
+			</view>
+			<text v-if="formResult != ''" class="db-select-result">{{ formResult }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	type MemberOption = {
+		label : string
+		value : number
+	}
+
+	const cityId = ref<number | null>(0)
+	const cities = [
+		{ label: '杭州', value: 0 },
+		{ label: '成都', value: 1 },
+		{ label: '厦门', value: 2 },
+		{ label: '上海', value: 3 },
+		{ label: '北京', value: 4 },
+		{ label: '深圳', value: 5 }
+	]
+
+	const departments = ref<string[]>(['dev', 'market', 'finance'])
+	const lastRemovedTag = ref<string>('')
+
+	function onRemoveDepartment(val : string | number) : void {
+		lastRemovedTag.value = String(val)
+	}
+	const departmentOptions = [
+		{ label: '研发中心', value: 'dev' },
+		{ label: '市场中心', value: 'market' },
+		{ label: '财务中心', value: 'finance' },
+		{ label: '人事中心', value: 'hr' },
+		{ label: '职能中心（已冻结）', value: 'office', disabled: true }
+	]
+
+	const simpleOptions = ['标准版', '专业版', '企业版']
+	const sizeVal = ref<string | null>('专业版')
+	const variantVal = ref<string | null>('标准版')
+	const disabledVal = ref<string | null>('企业版')
+
+	const shopId = ref<number | null>(null)
+	const shops = [
+		{ name: '湖滨旗舰店', id: 101, closed: false },
+		{ name: '江南店（暂停营业）', id: 102, closed: true },
+		{ name: '西湖文化广场店', id: 103, closed: false },
+		{ name: '北站交通枢纽店', id: 104, closed: false },
+		{ name: '钱江新城店', id: 105, closed: false }
+	]
+
+	const levelVal = ref<number | null>(5)
+	const levelOptions = [5, 8, 10, 15, 20]
+	const isLevelDisabled = (v : number) : boolean => v > 10
+
+	/* ---------- 超长文本示例 ---------- */
+	const longTextVal = ref<string | null>('long-1')
+	const longTextOptions = [
+		{ label: '华东-浙江省杭州市滨江区高新技术产业开发区物联网小镇核心旗舰服务中心', value: 'long-1' },
+		{ label: '华北-北京市海淀区中关村软件园二期跨端基础设施与研发效能协同分中心', value: 'long-2' },
+		{ label: '华南-广东省深圳市南山区粤海街道科技园高新南区综合交付与运维保障点', value: 'long-3' },
+		{ label: '常规短名称选项', value: 'short-1' }
+	]
+
+	/* ---------- 虚拟长列表（1000 条本地选项） ---------- */
+	const bigCityId = ref<number | null>(null)
+	const bigOptions : Array<{ label : string; value : number }> = []
+	for (let i = 1; i <= 1000; i++) {
+		bigOptions.push({
+			label: `服务网点 #${String(i).padStart(4, '0')}`,
+			value: i
+		})
+	}
+
+	/* ---------- 自定义插槽示例数据（普通列表 & 虚拟长列表） ---------- */
+	const planId = ref<string | null>('pro')
+	const planOptions = [
+		{ label: '基础版', value: 'basic', desc: '适合个人与小型体验项目', price: '免费', badge: '' },
+		{ label: '专业版', value: 'pro', desc: '含多端发布与团队协作权限', price: '¥99/月', badge: '推荐' },
+		{ label: '企业版', value: 'enterprise', desc: '专属集群部署与 7×24 保障', price: '¥499/月', badge: '热销' },
+		{ label: '旗舰定制版', value: 'flagship', desc: '按需私有化部署（暂未开放）', price: '面议', badge: '', disabled: true }
+	]
+
+	const nodeId = ref<number | null>(256)
+	const REGIONS = ['华东-杭州', '华北-北京', '华南-深圳', '西南-成都']
+	const virtualNodeOptions : Array<{ label : string; value : number; region : string; online : boolean }> = []
+	for (let i = 1; i <= 1000; i++) {
+		const region = REGIONS[i % REGIONS.length]
+		const longPrefix = i % 10 == 0 ? '超长名称高可用边缘计算集群主力转发' : ''
+		virtualNodeOptions.push({
+			label: `${longPrefix}节点 ${region} #${String(i).padStart(4, '0')}`,
+			value: i,
+			region,
+			online: i % 7 != 0
+		})
+	}
+
+	/* ---------- 远程搜索、分页与重试模拟 ---------- */
+	const ALL_MEMBERS : MemberOption[] = [
+		{ label: '林清远（前端）', value: 1001 },
+		{ label: '周明哲（客户端）', value: 1002 },
+		{ label: '陈思琪（设计）', value: 1003 },
+		{ label: '沈浩然（测试）', value: 1004 },
+		{ label: '顾安宁（产品）', value: 1005 },
+		{ label: '许嘉禾（后端）', value: 1006 },
+		{ label: '宋知行（算法）', value: 1007 },
+		{ label: '陆景深（架构）', value: 1008 },
+		{ label: '叶舒窈（运营）', value: 1009 },
+		{ label: '江叙白（安全）', value: 1010 }
+	]
+
+	const PAGE_SIZE = 4
+	const memberId = ref<number | null>(null)
+	const remoteRows = ref<MemberOption[]>([])
+	const remoteLoading = ref<boolean>(false)
+	const remoteFinished = ref<boolean>(false)
+	const remoteError = ref<string>('')
+	let remoteKeyword = ''
+	let remotePage = 0
+	let remoteRevision = 0
+	let simulatedFailOnce = false
+
+	function fetchRemotePage(keyword : string, page : number) : Promise<{ list : MemberOption[]; finished : boolean }> {
+		return new Promise((resolve, reject) => {
+			setTimeout(() => {
+				if (page == 2 && keyword == '' && !simulatedFailOnce) {
+					simulatedFailOnce = true
+					reject(new Error('网络抖动，第 2 页加载失败'))
+					return
+				}
+				const lower = keyword.trim().toLowerCase()
+				const matched = lower == ''
+					? ALL_MEMBERS
+					: ALL_MEMBERS.filter((m) => m.label.toLowerCase().indexOf(lower) != -1)
+				const start = (page - 1) * PAGE_SIZE
+				const slice = matched.slice(start, start + PAGE_SIZE)
+				resolve({
+					list: slice,
+					finished: start + PAGE_SIZE >= matched.length
+				})
+			}, 320)
+		})
+	}
+
+	async function loadRemote(keyword : string, reset : boolean) : Promise<void> {
+		const seq = ++remoteRevision
+		if (reset) {
+			remoteKeyword = keyword
+			remotePage = 0
+			remoteRows.value = []
+			remoteFinished.value = false
+		}
+		remoteError.value = ''
+		remoteLoading.value = true
+		const targetPage = remotePage + 1
+		try {
+			const res = await fetchRemotePage(remoteKeyword, targetPage)
+			if (seq != remoteRevision) return
+			remotePage = targetPage
+			remoteRows.value = reset ? res.list : remoteRows.value.concat(res.list)
+			remoteFinished.value = res.finished
+		} catch (err : any) {
+			if (seq != remoteRevision) return
+			remoteError.value = err != null && err.message ? err.message : '加载失败'
+		} finally {
+			if (seq == remoteRevision) {
+				remoteLoading.value = false
+			}
+		}
+	}
+
+	function onRemoteSearch(keyword : string) : void {
+		loadRemote(keyword, true)
+	}
+
+	function onRemoteLoadMore(keyword : string) : void {
+		if (remoteLoading.value || remoteFinished.value) return
+		loadRemote(keyword, false)
+	}
+
+	function onRemoteRetry(keyword : string) : void {
+		loadRemote(keyword, remotePage == 0)
+	}
+
+	/* ---------- 表单联动 ---------- */
+	const formRef = ref<any>(null)
+	const formModel = ref<{ department : string | null; cities : number[] }>({
+		department: null,
+		cities: []
+	})
+	const formRules : any = {
+		department: {
+			rules: [{ required: true, errorMessage: '请选择负责部门' }]
+		},
+		cities: {
+			rules: [{ required: true, errorMessage: '请至少选择一个协作城市' }]
+		}
+	}
+	const formResult = ref<string>('')
+
+	function onSubmitForm() : void {
+		if (formRef.value == null) return
+		formRef.value.validate((errors : any, data : any) => {
+			if (errors == null) {
+				formResult.value = `校验通过：部门=${data.department}，城市=${data.cities.join(',')}`
+				uni.showToast({ title: '校验通过', icon: 'success' })
+			} else {
+				formResult.value = ''
+			}
+		})
+	}
+
+	function onResetForm() : void {
+		if (formRef.value != null) {
+			formRef.value.resetFields()
+		}
+		formResult.value = ''
+	}
+</script>
+
+<style lang="scss">
+	.demo-select {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 32px;
+	}
+
+	.db-select-title {
+		margin-top: 16px;
+		margin-bottom: 6px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-select-hint {
+		margin-bottom: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-select-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		border-radius: 12px;
+		background-color: #ffffff;
+	}
+
+	.db-select-info {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-select-sub {
+		margin-top: 10px;
+	}
+
+	.db-select-sub-label {
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #606266;
+	}
+
+	/* 自定义插槽样式 */
+	.db-slot-option {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.db-slot-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+		margin-right: 8px;
+	}
+
+	.db-slot-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.db-slot-name {
+		flex-shrink: 1;
+		min-width: 0;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 500;
+		color: #303133;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.db-slot-node-name {
+		flex: 1;
+		min-width: 0;
+		margin-right: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #303133;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.db-slot-name--selected {
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.db-slot-name--disabled {
+		color: #c0c4cc;
+	}
+
+	.db-slot-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		margin-left: 6px;
+		padding-left: 5px;
+		padding-right: 5px;
+		height: 16px;
+		border-radius: 3px;
+		background-color: #ecf5ff;
+	}
+
+	.db-slot-badge-text {
+		font-size: 10px;
+		line-height: 14px;
+		color: #2563eb;
+	}
+
+	.db-slot-desc {
+		font-size: 11px;
+		line-height: 16px;
+		color: #6d7077;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.db-slot-price {
+		flex-shrink: 0;
+		font-size: 13px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #303133;
+		margin-right: 6px;
+	}
+
+	.db-slot-price--selected {
+		color: #2563eb;
+	}
+
+	.db-slot-price--disabled {
+		color: #c0c4cc;
+	}
+
+	.db-slot-dot {
+		flex-shrink: 0;
+		width: 8px;
+		height: 8px;
+		border-radius: 4px;
+		margin-right: 8px;
+	}
+
+	.db-slot-dot--on {
+		background-color: #0f9950;
+	}
+
+	.db-slot-dot--off {
+		background-color: #c0c4cc;
+	}
+
+	.db-slot-region {
+		flex-shrink: 0;
+		font-size: 11px;
+		line-height: 16px;
+		color: #6d7077;
+		margin-right: 6px;
+	}
+
+	.db-slot-check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 18px;
+		height: 18px;
+	}
+
+	.db-slot-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-slot-empty-text {
+		margin-left: 6px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #6d7077;
+	}
+
+	.db-select-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 10px;
+	}
+
+	.db-select-row--last {
+		margin-bottom: 0;
+	}
+
+	.db-select-label {
+		width: 68px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #606266;
+		flex-shrink: 0;
+	}
+
+	.db-select-control {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.db-select-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.db-select-btn {
+		margin-right: 8px;
+	}
+
+	.db-select-result {
+		margin-top: 10px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-select-title {
+			color: #f1f5f9;
+		}
+
+		.db-select-hint,
+		.db-select-info,
+		.db-select-label,
+		.db-select-sub-label,
+		.db-slot-desc,
+		.db-slot-region,
+		.db-slot-empty-text {
+			color: #94a3b8;
+		}
+
+		.db-slot-name,
+		.db-slot-node-name,
+		.db-slot-price {
+			color: #f1f5f9;
+		}
+
+		.db-slot-name--selected,
+		.db-slot-price--selected,
+		.db-slot-badge-text {
+			color: #5b9bff;
+		}
+
+		.db-slot-name--disabled,
+		.db-slot-price--disabled {
+			color: #64748b;
+		}
+
+		.db-slot-badge {
+			background-color: #1c2a44;
+		}
+
+		.db-slot-dot--on {
+			background-color: #4ade80;
+		}
+
+		.db-slot-dot--off {
+			background-color: #64748b;
+		}
+
+		.db-select-card {
+			background-color: #161b22;
+		}
+
+		.db-select-result {
+			color: #5b9bff;
+		}
+	}
+</style>

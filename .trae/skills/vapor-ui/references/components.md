@@ -774,3 +774,25 @@ async function requestPage(page : number, size : number) {
 | `inline` / `title` / `showToolbar` / `loading` | boolean / string | `false` / `''` / `true` / `false` | 透传自 `vp-picker` |
 
 事件：`confirm(payload)`、`cancel`、`change(payload)`。方法：`getSelected()`。
+
+## vp-select
+
+跟随表单控件展开的浮层下拉选择器（类似 Element Plus Select），下方空间不足时自动向上翻转，支持单选/多选折叠、自定义字段、本地筛选与远程搜索分页重试，并自动联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number \| Array \| null` | `null` | 单选绑定业务值或 `null`，多选绑定数组 |
+| `options` | `SelectOption[]` | `[]` | 选项列表（支持对象数组或字符串/数字简写数组） |
+| `labelKey` / `valueKey` / `disabledKey` | string / fn | `'label'` / `'value'` / `'disabled'` | 自定义选项字段名（`disabledKey` 支持 `(item, index) => boolean` 函数） |
+| `multiple` / `clearable` / `disabled` | boolean | `false` | 多选、可清空、禁用 |
+| `placeholder` | string | `'请选择'` | 占位文案 |
+| `collapseCount` | number | `0` | 多选最大展示标签数（超量折叠 `+N`，每个标签可点 × 单独移除） |
+| `size` / `variant` | 枚举 | `'medium'` / `'outlined'` | 与 `vp-input` 对齐的四档尺寸与三种外观 |
+| `themeColor` | string | `''` | 自定义激活与选中主题色 |
+| `filterMode` | `none \| local \| remote` | `'none'` | 搜索模式 |
+| `searchPlaceholder` / `debounce` | string / number | `'输入关键词搜索'` / `300` | 搜索占位与防抖间隔（ms，本地与远程搜索均生效） |
+| `loading` / `finished` / `errorText` / `emptyText` | boolean / string | `false` / `false` / `''` / `'暂无选项'` | 远程加载、末页、失败重试与空态 |
+| `virtual` / `wrap` | boolean | `false` / `false` | 开启 `list-view` 虚拟长列表复用；超长选项文案是否允许换行（仅非虚拟模式） |
+| `maxHeight` / `zIndex` | number | `240` / `9995` | 列表最大高度（px）与浮层基础层级 |
+
+事件：`change(value)`、`remove-tag(value)`、`clear`、`open`、`close`、`search(keyword)`、`load-more(keyword)`、`retry(keyword)`。插槽：`option({ option, index, selected })`、`empty`、`loading({ rows })`。方法：`open()`、`close()`、`toggle()`、`clear()`。

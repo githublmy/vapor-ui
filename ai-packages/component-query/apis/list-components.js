@@ -37,6 +37,7 @@ const COMPONENTS = [
 	{ name: 'vp-radio-group', title: '单选框组', category: '表单组件', summary: '统一管理一组单选框的取值' },
 	{ name: 'vp-switch', title: '开关', category: '表单组件', summary: '两项状态切换、轨道内文案与变化前钩子' },
 	{ name: 'vp-search', title: '搜索框', category: '表单组件', summary: '胶囊/方形搜索栏、清除按钮、只读跳转、操作按钮与前后插槽' },
+	{ name: 'vp-select', title: '下拉选择', category: '表单组件', summary: '跟随表单控件的浮层下拉选择器，支持单选/多选折叠、本地与远程搜索分页、自动翻转并联动表单校验' },
 	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
 	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },
 	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' }

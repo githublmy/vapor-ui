@@ -1,0 +1,1867 @@
+<template>
+	<view class="vp-select" :class="rootClass" :style="frameStyle">
+		<!-- 触发框：外观与尺寸对齐 vp-input，跟随表单行内排布 -->
+		<view
+			ref="anchorRef"
+			class="vp-select__field"
+			:class="fieldClass"
+			:style="fieldInlineStyle"
+		>
+			<view
+				ref="triggerRef"
+				class="vp-select__trigger"
+				:class="triggerClass"
+				@click.stop="onToggle"
+				<!-- #ifdef WEB -->
+				role="combobox"
+				:tabindex="props.disabled ? -1 : 0"
+				:aria-disabled="props.disabled"
+				:aria-expanded="visible"
+				:aria-controls="overlayVisible ? listId : undefined"
+				:aria-activedescendant="activeOptionId"
+				@keydown="onTriggerKeydown"
+				<!-- #endif -->
+			>
+				<view class="vp-select__selection">
+					<!-- 多选已选态：可单独移除的标签列表，超出 collapseCount 时展示 +N -->
+					<view v-if="props.multiple && hasSelection" class="vp-select__tags">
+						<view
+							v-for="tag in selectionTags.tags"
+							:key="tag.id"
+							class="vp-select__tag"
+							:class="tagItemClass(tag)"
+						>
+							<text
+								class="vp-select__tag-text"
+								:class="tagTextClass(tag)"
+								:max-lines="1"
+							>{{ tag.label }}</text>
+							<view
+								v-if="!props.disabled && !tag.disabled"
+								class="vp-select__tag-close"
+								hover-class="vp-select__tag-close--pressing"
+								:hover-stay-time="60"
+								@click.stop="onRemoveTag(tag)"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								@keydown="onRemoveTagKeydown($event, tag)"
+								<!-- #endif -->
+							>
+								<vp-icon name="close" :size="tagCloseIconSize" type="info" />
+							</view>
+						</view>
+						<view
+							v-if="selectionTags.collapsed > 0"
+							class="vp-select__count"
+							:class="countClass"
+						>
+							<text
+								class="vp-select__count-text"
+								:class="countTextClass"
+								:style="countTextStyle"
+							>+{{ selectionTags.collapsed }}</text>
+						</view>
+					</view>
+
+					<!-- 单选态或多选未选占位态 -->
+					<text
+						v-else
+						class="vp-select__value"
+						:class="valueTextClass"
+						:max-lines="1"
+					>{{ hasSelection ? singleLabel : props.placeholder }}</text>
+				</view>
+
+				<!-- 清除图标：不加 @touchstart.stop，避免微信真机拦截 tap -->
+				<view
+					v-if="canClear"
+					class="vp-select__clear"
+					@click.stop="onClear"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					@keydown="onClearKeydown"
+					<!-- #endif -->
+				>
+					<vp-icon name="close" :size="clearIconSize" type="info" />
+				</view>
+
+				<!-- 下拉箭头 -->
+				<view class="vp-select__arrow">
+					<vp-icon
+						:name="visible ? 'up' : 'down'"
+						:size="arrowIconSize"
+						:type="arrowIconType"
+						:color="arrowIconColor"
+					/>
+				</view>
+			</view>
+		</view>
+
+		<!-- 浮层：Web 端 teleport 到 body 避免被带 transform 的弹层/卡片裁剪；App / 小程序直接 fixed 定位 -->
+		<!-- #ifdef WEB -->
+		<teleport to="body">
+		<!-- #endif -->
+			<!-- 全屏透明遮罩：覆盖含触发框在内的面板外区域，彻底拦截 touchmove 与 Web 滚轮防止浮层脱节，点击即收起 -->
+			<view
+				class="vp-select__mask"
+				:class="overlayVisible ? '' : 'vp-select__fixed--hidden'"
+				:style="maskInlineStyle"
+				@click.stop="onMaskClick"
+				@touchmove.stop.prevent="onTouchMove"
+				<!-- #ifdef WEB -->
+				@wheel.stop.prevent="onTouchMove"
+				<!-- #endif -->
+			></view>
+
+			<!-- 下拉选项面板：App 端节点常驻，关闭态切 display:none 避免残留原生触摸层 -->
+			<view
+				class="vp-select__panel"
+				:class="panelClass"
+				:style="panelInlineStyle"
+				@click.stop
+				@touchmove.stop="onTouchMove"
+			>
+				<template v-if="overlayVisible">
+					<!-- 本地 / 远程搜索栏：拦截 touchmove 与 Web 滚轮防止拖动搜索栏带动底层页面 -->
+					<view
+						v-if="searchable"
+						class="vp-select__search"
+						:class="searchClass"
+						@touchmove.stop.prevent="onTouchMove"
+						<!-- #ifdef WEB -->
+						@wheel.stop.prevent="onTouchMove"
+						<!-- #endif -->
+					>
+						<view class="vp-select__search-icon">
+							<vp-icon name="search" :size="searchIconSize" type="info" />
+						</view>
+						<input
+							ref="searchInputRef"
+							class="vp-select__search-input"
+							:class="searchInputClass"
+							:value="query"
+							:placeholder="props.searchPlaceholder"
+							placeholder-class="vp-select__search--placeholder"
+							:adjust-position="false"
+							:maxlength="-1"
+							confirm-type="search"
+							@input="onSearchInput"
+						/>
+						<view v-if="query != ''" class="vp-select__search-clear" @click.stop="onClearQuery">
+							<vp-icon name="close" :size="searchClearIconSize" type="info" />
+						</view>
+					</view>
+
+					<!-- 列表容器：承载虚拟/常规滚动列表，及深处选中项初始定位期间的骨架占位（消除空白期） -->
+					<view class="vp-select__list-wrap" :style="listInlineStyle">
+						<!-- 选项滚动列表（虚拟长列表模式：list-view + list-item，适合几百～数千条本地选项） -->
+						<list-view
+							v-if="props.virtual"
+							:id="listId"
+							direction="vertical"
+							class="vp-select__list"
+							:class="listContainerClass"
+							:style="listInlineStyle"
+							:scroll-into-view="scrollTarget"
+							:scroll-with-animation="false"
+							:lower-threshold="32"
+							<!-- #ifdef WEB -->
+							role="listbox"
+							:aria-multiselectable="props.multiple"
+							<!-- #endif -->
+							@scroll="onListScroll"
+							@scrolltolower="onLoadMore"
+							@touchmove.stop="onTouchMove"
+						>
+						<list-item
+							v-for="(row, rowIndex) in displayRows"
+							:id="rowDomId(row)"
+							:key="row.id"
+							:type="1"
+							class="vp-select__list-item"
+							:class="listItemSizeClass"
+						>
+							<view
+								class="vp-select__option"
+								:class="optionRowClass(row, rowIndex)"
+								:hover-class="!row.disabled && !isBusy ? 'vp-select__option--pressing' : ''"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="option"
+								:aria-selected="row.selected"
+								:aria-disabled="row.disabled"
+								<!-- #endif -->
+								@click.stop="onChooseOption(row)"
+							>
+								<slot name="option" :option="row" :index="rowIndex" :selected="row.selected">
+									<!-- 多选复选指示框 -->
+									<view
+										v-if="props.multiple"
+										class="vp-select__mark"
+										:class="markClass(row)"
+										:style="markStyle(row)"
+									>
+										<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg />
+									</view>
+
+									<!-- 选项文案 -->
+									<text
+										class="vp-select__option-label"
+										:class="optionLabelClass(row)"
+										:style="optionLabelStyle(row)"
+										:max-lines="1"
+									>{{ row.label }}</text>
+
+									<!-- 单选勾选图标容器常驻以稳定 list-item 复用结构 -->
+									<view v-if="!props.multiple" class="vp-select__check">
+										<vp-icon
+											v-if="row.selected"
+											name="check"
+											:size="optionCheckIconSize"
+											:type="checkIconType(row)"
+											:color="checkIconColor(row)"
+										/>
+									</view>
+								</slot>
+							</view>
+						</list-item>
+
+						<!-- 空态插槽：独立 type 避免与选项行共享复用池 -->
+						<list-item v-if="showCustomEmpty" :type="9001" class="vp-select__list-item">
+							<view class="vp-select__empty" :class="footerRowClass">
+								<slot name="empty">
+									<text class="vp-select__status" :class="statusTextClass">{{ props.emptyText }}</text>
+								</slot>
+							</view>
+						</list-item>
+
+						<!-- 状态页脚：独立 type 避免与选项行共享复用池 -->
+						<list-item v-else-if="footerText != ''" :id="footerId" :type="9002" class="vp-select__list-item">
+							<view class="vp-select__footer" :class="footerRowClass">
+								<text class="vp-select__status" :class="statusTextClass">{{ footerText }}</text>
+								<view
+									v-if="canRetry || canLoadMore"
+									ref="footerActionRef"
+									class="vp-select__action"
+									hover-class="vp-select__action--pressing"
+									:hover-stay-time="60"
+									<!-- #ifdef WEB -->
+									role="button"
+									tabindex="0"
+									<!-- #endif -->
+									@click.stop="onFooterAction"
+								>
+									<text class="vp-select__action-text" :class="actionTextClass" :style="accentTextStyle">
+										{{ canRetry ? '重试' : '加载更多' }}
+									</text>
+								</view>
+							</view>
+						</list-item>
+					</list-view>
+
+					<!-- 选项滚动列表（默认常规模式：scroll-view，全端兼容且 scroll-into-view 定位精准） -->
+					<scroll-view
+						v-else
+						:id="listId"
+						direction="vertical"
+						class="vp-select__list"
+						:class="listContainerClass"
+						:style="listInlineStyle"
+						:scroll-top="listScrollTop"
+						:scroll-into-view="scrollTarget"
+						:scroll-with-animation="false"
+						:lower-threshold="32"
+						<!-- #ifdef WEB -->
+						role="listbox"
+						:aria-multiselectable="props.multiple"
+						<!-- #endif -->
+						@scroll="onListScroll"
+						@scrolltolower="onLoadMore"
+						@touchmove.stop="onTouchMove"
+					>
+						<view
+							v-for="(row, rowIndex) in displayRows"
+							:id="rowDomId(row)"
+							:key="row.id"
+							class="vp-select__option"
+							:class="optionRowClass(row, rowIndex)"
+							:hover-class="!row.disabled && !isBusy ? 'vp-select__option--pressing' : ''"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="option"
+							:aria-selected="row.selected"
+							:aria-disabled="row.disabled"
+							<!-- #endif -->
+							@click.stop="onChooseOption(row)"
+						>
+							<slot name="option" :option="row" :index="rowIndex" :selected="row.selected">
+								<!-- 多选复选指示框 -->
+								<view
+									v-if="props.multiple"
+									class="vp-select__mark"
+									:class="markClass(row)"
+									:style="markStyle(row)"
+								>
+									<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg />
+								</view>
+
+								<!-- 选项文案 -->
+								<text
+									class="vp-select__option-label"
+									:class="optionLabelClass(row)"
+									:style="optionLabelStyle(row)"
+									:max-lines="props.wrap && !props.virtual ? -1 : 1"
+								>{{ row.label }}</text>
+
+								<!-- 单选勾选图标 -->
+								<view v-if="!props.multiple && row.selected" class="vp-select__check">
+									<vp-icon
+										name="check"
+										:size="optionCheckIconSize"
+										:type="checkIconType(row)"
+										:color="checkIconColor(row)"
+									/>
+								</view>
+							</slot>
+						</view>
+
+						<!-- 空态插槽（仅无选项且非加载/报错态时展示） -->
+						<view v-if="showCustomEmpty" class="vp-select__empty" :class="footerRowClass">
+							<slot name="empty">
+								<text class="vp-select__status" :class="statusTextClass">{{ props.emptyText }}</text>
+							</slot>
+						</view>
+
+						<!-- 状态页脚：加载中 / 错误重试 / 远程分页提示 / 默认空态 -->
+						<view v-else-if="footerText != ''" :id="footerId" class="vp-select__footer" :class="footerRowClass">
+							<text class="vp-select__status" :class="statusTextClass">{{ footerText }}</text>
+							<view
+								v-if="canRetry || canLoadMore"
+								ref="footerActionRef"
+								class="vp-select__action"
+								hover-class="vp-select__action--pressing"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								<!-- #endif -->
+								@click.stop="onFooterAction"
+							>
+								<text class="vp-select__action-text" :class="actionTextClass" :style="accentTextStyle">
+									{{ canRetry ? '重试' : '加载更多' }}
+								</text>
+							</view>
+						</view>
+						</scroll-view>
+
+						<!-- 定位过渡加载层：仅在跳转到深处选中项的极短间隙内覆盖，默认内置骨架并支持 #loading 自定义 -->
+						<view v-if="!listScrollReady" class="vp-select__skeleton">
+							<slot name="loading" :rows="skeletonRows.length">
+								<view
+									v-for="(barCls, skIdx) in skeletonRows"
+									:key="skIdx"
+									class="vp-select__skeleton-row"
+									:class="skeletonRowSizeClass"
+								>
+									<view class="vp-select__skeleton-bar" :class="barCls"></view>
+								</view>
+							</slot>
+						</view>
+					</view>
+				</template>
+			</view>
+		<!-- #ifdef WEB -->
+		</teleport>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-select 下拉选择
+	 * @description 跟随表单控件的浮层下拉选择器（类似 Element Plus Select），支持单选、多选与折叠数量、
+	 * 可清空、自定义字段映射、本地搜索与远程搜索分页重试，支持下方空间不足时自动向上翻转展开，
+	 * 并自动联动 vp-form / vp-form-item 表单校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { debounce } from '../../utils/function'
+	import type { ControlledFunction } from '../../utils/function'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		buildOptionMap,
+		buildSelectionLabel,
+		buildSelectionTags,
+		computeInitialScrollAnchor,
+		computeSelectGeometry,
+		filterSelectOptions,
+		isActiveSelect,
+		mergeRememberedLabels,
+		moveSelectCursor,
+		normalizeSelectOptions,
+		registerActiveSelect,
+		removeMultipleValue,
+		resolveSelectedValues,
+		selectValueKey,
+		toggleMultipleValue,
+		unregisterActiveSelect
+	} from './select-logic'
+	import type {
+		SelectAnchorRect,
+		SelectDisabledResolver,
+		SelectFieldKeys,
+		SelectFilterMode,
+		SelectLayerGeometry,
+		SelectModelValue,
+		SelectNormalizedOption,
+		SelectOption,
+		SelectOptionRow,
+		SelectSize,
+		SelectTagItem,
+		SelectValue,
+		SelectVariant,
+		SelectViewportInfo
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值，配合 v-model 使用；单选绑定业务值或 null，多选绑定数组
+		 * @default null
+		 */
+		modelValue? : SelectModelValue
+		/**
+		 * @description 选项列表，支持对象数组或字符串/数字简写数组
+		 * @default []
+		 */
+		options? : SelectOption[]
+		/**
+		 * @description 选项显示名字段，同时作为本地搜索匹配字段
+		 * @default "label"
+		 */
+		labelKey? : string
+		/**
+		 * @description 选项唯一业务值字段，支持字符串与数字（0 与 '0' 严格区分）
+		 * @default "value"
+		 */
+		valueKey? : string
+		/**
+		 * @description 选项禁用判定：传字符串时读取该布尔字段；传函数 `(item, index) => boolean` 时按返回值动态判断（同时支持原始值数组与对象数组）
+		 * @default "disabled"
+		 */
+		disabledKey? : SelectDisabledResolver
+		/**
+		 * @description 是否开启多选；每次勾选/取消立即更新数组，点外部或触发框收起
+		 * @default false
+		 */
+		multiple? : boolean
+		/**
+		 * @description 是否在已有选中值时显示清除按钮
+		 * @default false
+		 */
+		clearable? : boolean
+		/**
+		 * @description 是否禁用整个选择框
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 未选中时的占位文案
+		 * @default "请选择"
+		 */
+		placeholder? : string
+		/**
+		 * @description 多选时最多展示的标签数量，超出部分以 +N 折叠；0 表示全部展示不折叠
+		 * @default 0
+		 */
+		collapseCount? : number
+		/**
+		 * @description 尺寸档位，与 vp-input 对齐：mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : SelectSize
+		/**
+		 * @description 外观样式，与 vp-input 对齐：outlined / filled / underline
+		 * @default "outlined"
+		 */
+		variant? : SelectVariant
+		/**
+		 * @description 自定义选中与激活主题色，留空跟随组件库主题色（自动适配深浅色）
+		 * @default ""
+		 */
+		themeColor? : string
+		/**
+		 * @description 搜索筛选模式：none 关闭搜索 / local 本地按显示名筛选 / remote 远程搜索与分页
+		 * @default "none"
+		 */
+		filterMode? : SelectFilterMode
+		/**
+		 * @description 搜索框占位文案
+		 * @default "输入关键词搜索"
+		 */
+		searchPlaceholder? : string
+		/**
+		 * @description 搜索输入的防抖间隔（ms），本地筛选（local）与远程搜索（remote）均生效；设为 0 则实时触发
+		 * @default 300
+		 */
+		debounce? : number
+		/**
+		 * @description 远程加载中状态；为 true 时展示加载提示并暂停触底加载
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 远程数据是否已全部加载完毕；为 true 时停止触发 load-more
+		 * @default false
+		 */
+		finished? : boolean
+		/**
+		 * @description 远程加载失败文案；传入非空字符串时显示错误与「重试」入口
+		 * @default ""
+		 */
+		errorText? : string
+		/**
+		 * @description 无可展示选项时的空态提示文案
+		 * @default "暂无选项"
+		 */
+		emptyText? : string
+		/**
+		 * @description 是否启用虚拟列表（底层改用 list-view + list-item 回收复用），适合几百～数千条本地选项；
+		 * 常规列表或需兼容支付宝小程序时保持默认 false（使用 scroll-view）
+		 * @default false
+		 */
+		virtual? : boolean
+		/**
+		 * @description 超长选项文案是否允许换行展示（仅常规 scroll-view 模式生效；virtual 模式与触发框保持单行省略）
+		 * @default false
+		 */
+		wrap? : boolean
+		/**
+		 * @description 下拉选项列表区最大高度（px）
+		 * @default 240
+		 */
+		maxHeight? : number
+		/**
+		 * @description 下拉浮层基础层级；嵌套在 vp-modal / vp-popup 内时可调高（如 10000）
+		 * @default 9995
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 下拉面板容器样式类
+		 * @default ""
+		 */
+		customPanelClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		options: () : SelectOption[] => [],
+		labelKey: 'label',
+		valueKey: 'value',
+		disabledKey: 'disabled',
+		multiple: false,
+		clearable: false,
+		disabled: false,
+		placeholder: '请选择',
+		collapseCount: 0,
+		size: 'medium',
+		variant: 'outlined',
+		themeColor: '',
+		filterMode: 'none',
+		searchPlaceholder: '输入关键词搜索',
+		debounce: 300,
+		loading: false,
+		finished: false,
+		errorText: '',
+		emptyText: '暂无选项',
+		virtual: false,
+		wrap: false,
+		maxHeight: 240,
+		zIndex: 9995,
+		customClass: '',
+		customPanelClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: SelectModelValue]
+		/** 用户选择、取消选择或清空导致值变化时触发 */
+		change: [value: SelectModelValue]
+		/** 多选模式下点击标签关闭图标单独移除某项时触发 */
+		'remove-tag': [value: SelectValue]
+		/** 点击清除按钮时触发 */
+		clear: []
+		/** 下拉面板展开时触发 */
+		open: []
+		/** 下拉面板收起时触发 */
+		close: []
+		/** 远程模式下展开（传空串）或防抖输入结束时触发 */
+		search: [keyword: string]
+		/** 远程模式下滚动到底部或点击加载更多时触发 */
+		'load-more': [keyword: string]
+		/** 点击错误提示中的重试按钮时触发 */
+		retry: [keyword: string]
+	}>()
+
+	defineOptions({
+		name: 'VpSelect',
+		externalClasses: ['custom-class', 'custom-panel-class']
+	})
+
+	defineSlots<{
+		/** 自定义选项行内容 */
+		option(props : { option : SelectNormalizedOption; index : number; selected : boolean }) : void
+		/** 自定义空态内容 */
+		empty() : void
+		/** 自定义列表初始定位加载期间的过渡占位（默认展示内置骨架行） */
+		loading(props : { rows : number }) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const anchorRef = ref<any>(null)
+	const triggerRef = ref<any>(null)
+	const searchInputRef = ref<any>(null)
+	const footerActionRef = ref<any>(null)
+
+	const uid = instance != null && instance.uid != null ? String(instance.uid) : String(Math.floor(Math.random() * 1000000))
+	const listId = `vp-select-list-${uid}`
+	const footerId = `vp-select-footer-${uid}`
+
+	/** 为每个选项分配稳定合法的 DOM ID（不随搜索后下标变化，避免 list-view 过滤时批量改动 id 触发重排闪烁） */
+	const optionDomIdMap = new Map<string, string>()
+	let optionDomIdSeq = 0
+
+	function rowDomId(row : SelectOptionRow) : string {
+		let id = optionDomIdMap.get(row.id)
+		if (id == null) {
+			id = `vp-select-opt-${uid}-${++optionDomIdSeq}`
+			optionDomIdMap.set(row.id, id)
+		}
+		return id
+	}
+
+	const visible = ref<boolean>(false)
+	const geometry = ref<SelectLayerGeometry | null>(null)
+	/** 搜索输入框实时文本 */
+	const query = ref<string>('')
+	/** 防抖生效后的本地筛选关键词 */
+	const appliedQuery = ref<string>('')
+	const debouncing = ref<boolean>(false)
+	const cursor = ref<number>(-1)
+	const listScrollTop = ref<number>(0)
+	const scrollTarget = ref<string>('')
+	/** 初始定位期间先保持透明，避免虚拟列表从顶部跳往深处选中项时闪现首屏或回收间隙 */
+	const listScrollReady = ref<boolean>(true)
+
+	/** 已选项名称记忆表：远程翻页或搜索后保留已选展示名 */
+	const rememberedLabels = shallowRef<Map<SelectValue, string>>(new Map())
+	let lastClickedOption : SelectNormalizedOption | null = null
+	let scrollInitTimer : any = 0
+	let scrollRevealTimer : any = 0
+	let scrollFallbackTimer : any = 0
+	let scrollInitSeq : number = 0
+	let pendingInitialScrollTop : number = -1
+	let waitingVirtualReveal : boolean = false
+	let currentScrollTop : number = 0
+	let loadRequested : boolean = false
+	let measureSeq : number = 0
+	let activeLayerId : number = 0
+	let unmounted : boolean = false
+
+	const fieldKeys = computed<SelectFieldKeys>(() => ({
+		labelKey: props.labelKey,
+		valueKey: props.valueKey,
+		disabledKey: props.disabledKey
+	}))
+
+	const normalizedOptions = computed<SelectNormalizedOption[]>(() => {
+		return normalizeSelectOptions(props.options, fieldKeys.value)
+	})
+
+	const optionMap = computed<Map<SelectValue, SelectNormalizedOption>>(() => {
+		return buildOptionMap(normalizedOptions.value)
+	})
+
+	const selectedValues = computed<SelectValue[]>(() => {
+		return resolveSelectedValues(props.modelValue, props.multiple, optionMap.value)
+	})
+
+	watch(
+		[selectedValues, optionMap],
+		([values, map]) => {
+			rememberedLabels.value = mergeRememberedLabels(values, map, rememberedLabels.value, lastClickedOption)
+			lastClickedOption = null
+		},
+		{ immediate: true }
+	)
+
+	const singleLabel = computed<string>(() => {
+		return buildSelectionLabel(selectedValues.value, rememberedLabels.value)
+	})
+
+	const selectionTags = computed(() => {
+		return buildSelectionTags(
+			selectedValues.value,
+			optionMap.value,
+			rememberedLabels.value,
+			props.collapseCount
+		)
+	})
+
+	const hasSelection = computed<boolean>(() => selectedValues.value.length > 0)
+	const canClear = computed<boolean>(() => props.clearable && !props.disabled && hasSelection.value)
+	const searchable = computed<boolean>(() => props.filterMode != 'none')
+	const isRemote = computed<boolean>(() => props.filterMode == 'remote')
+	const isBusy = computed<boolean>(() => props.loading || debouncing.value)
+	const overlayVisible = computed<boolean>(() => visible.value && geometry.value != null)
+	const normalizedThemeColor = computed<string>(() => (props.themeColor != null ? String(props.themeColor).trim() : ''))
+
+	const displayRows = computed<SelectOptionRow[]>(() => {
+		const filtered = filterSelectOptions(normalizedOptions.value, props.filterMode, appliedQuery.value)
+		const checkedSet = new Set<SelectValue>(selectedValues.value)
+		const rows : SelectOptionRow[] = []
+		for (let i = 0; i < filtered.length; i++) {
+			const item = filtered[i]
+			rows.push({
+				label: item.label,
+				value: item.value,
+				disabled: item.disabled,
+				raw: item.raw,
+				id: selectValueKey(item.value),
+				selected: checkedSet.has(item.value)
+			})
+		}
+		return rows
+	})
+
+	const canRetry = computed<boolean>(() => !isBusy.value && props.errorText != '')
+	const canLoadMore = computed<boolean>(() => {
+		return isRemote.value && !isBusy.value && !props.finished && props.errorText == '' && displayRows.value.length > 0
+	})
+
+	const hasEmptySlot = computed<boolean>(() => slots['empty'] != null)
+	const showCustomEmpty = computed<boolean>(() => {
+		return hasEmptySlot.value && !isBusy.value && props.errorText == '' && displayRows.value.length == 0
+	})
+
+	const footerText = computed<string>(() => {
+		if (isBusy.value) {
+			return '加载中…'
+		}
+		if (props.errorText != '') {
+			return props.errorText
+		}
+		if (displayRows.value.length == 0) {
+			return props.emptyText
+		}
+		if (isRemote.value) {
+			return props.finished ? '没有更多了' : '上拉加载更多'
+		}
+		return ''
+	})
+
+	const rowHeightPx = computed<number>(() => iconSizeOf(props.size, 30, 34, 40, 48))
+	const searchBarHeightPx = computed<number>(() => iconSizeOf(props.size, 34, 38, 44, 50))
+
+	const listHeight = computed<number>(() => {
+		const rowH = rowHeightPx.value
+		const limit = geometry.value != null ? geometry.value.limit : Math.max(rowH, props.maxHeight)
+		const extraFooter = showCustomEmpty.value || footerText.value != '' ? 1 : 0
+		if (props.wrap && !props.virtual && displayRows.value.length > 0) {
+			const panelW = geometry.value != null ? parseFloat(geometry.value.panel.width) || 280 : 280
+			const fontPx = iconSizeOf(props.size, 11, 12, 14, 16)
+			const linePx = iconSizeOf(props.size, 16, 18, 20, 24)
+			const usableW = Math.max(80, panelW - (props.multiple ? 64 : 52))
+			const charsPerLine = Math.max(6, Math.floor(usableW / fontPx))
+			let totalH = extraFooter * rowH
+			for (let i = 0; i < displayRows.value.length; i++) {
+				const len = displayRows.value[i].label.length
+				const lines = Math.max(1, Math.ceil(len / charsPerLine))
+				totalH += Math.max(rowH, lines * linePx + 16)
+			}
+			return Math.min(limit, Math.max(rowH, totalH))
+		}
+		const contentHeight = rowH * (displayRows.value.length + extraFooter)
+		return Math.min(limit, Math.max(rowH, contentHeight))
+	})
+
+	const activeOptionId = computed<string | undefined>(() => {
+		if (!overlayVisible.value || cursor.value < 0) {
+			return undefined
+		}
+		const row = displayRows.value[cursor.value]
+		return row != null ? rowDomId(row) : undefined
+	})
+
+	const maskInlineStyle = computed<Record<string, number>>(() => {
+		const z = overlayVisible.value && geometry.value != null ? geometry.value.maskZIndex : props.zIndex
+		return { zIndex: z }
+	})
+
+	/* --------------------- 尺寸与样式计算 --------------------- */
+
+	function iconSizeOf(size : SelectSize, mini : number, small : number, medium : number, large : number) : number {
+		if (size == 'mini') return mini
+		if (size == 'small') return small
+		if (size == 'large') return large
+		return medium
+	}
+
+	function fieldHeightPx(size : SelectSize) : number {
+		if (size == 'mini') return 25
+		if (size == 'small') return 30
+		if (size == 'large') return 46
+		return 36
+	}
+
+	const clearIconSize = computed<number>(() => iconSizeOf(props.size, 13, 14, 16, 18))
+	const arrowIconSize = computed<number>(() => iconSizeOf(props.size, 11, 12, 14, 16))
+	const tagCloseIconSize = computed<number>(() => iconSizeOf(props.size, 10, 10, 11, 12))
+	const searchIconSize = computed<number>(() => iconSizeOf(props.size, 13, 14, 16, 18))
+	const searchClearIconSize = computed<number>(() => iconSizeOf(props.size, 12, 13, 14, 16))
+	const markCheckIconSize = computed<number>(() => iconSizeOf(props.size, 9, 10, 11, 12))
+	const optionCheckIconSize = computed<number>(() => iconSizeOf(props.size, 12, 14, 16, 18))
+
+	const searchClass = computed<string>(() => `vp-select__search--${props.size}`)
+	const searchInputClass = computed<string>(() => `vp-select__search-input--${props.size}`)
+	const listContainerClass = computed<string>(() => (listScrollReady.value ? '' : 'vp-select__list--preparing'))
+	const listItemSizeClass = computed<string>(() => `vp-select__list-item--${props.size}`)
+	const skeletonRowSizeClass = computed<string>(() => `vp-select__skeleton-row--${props.size}`)
+	const skeletonRows = computed<string[]>(() => {
+		const count = Math.max(1, Math.min(6, Math.floor(listHeight.value / rowHeightPx.value)))
+		const patterns = ['vp-select__skeleton-bar--w1', 'vp-select__skeleton-bar--w2', 'vp-select__skeleton-bar--w3']
+		const list : string[] = []
+		for (let i = 0; i < count; i++) {
+			list.push(patterns[i % patterns.length])
+		}
+		return list
+	})
+	const footerRowClass = computed<string>(() => `vp-select__footer--${props.size}`)
+	const statusTextClass = computed<string>(() => `vp-select__status--${props.size}`)
+	const actionTextClass = computed<string>(() => `vp-select__action-text--${props.size}`)
+
+	const arrowIconType = computed<'primary' | 'info'>(() => {
+		return visible.value && normalizedThemeColor.value == '' ? 'primary' : 'info'
+	})
+
+	const arrowIconColor = computed<string>(() => {
+		if (visible.value && normalizedThemeColor.value != '') {
+			return normalizedThemeColor.value
+		}
+		return ''
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	// 鸿蒙原生布局先确定外框高度，多选标签允许换行因此使用 minHeight
+	const frameStyle = computed<Record<string, string>>(() => {
+		// #ifdef APP-HARMONY
+		if (props.multiple) {
+			return { minHeight: `${fieldHeightPx(props.size)}px` }
+		}
+		return { height: `${fieldHeightPx(props.size)}px` }
+		// #endif
+		// #ifndef APP-HARMONY
+		return {}
+		// #endif
+	})
+
+	const fieldClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-select__field--${props.variant}`,
+			`vp-select__field--${props.size}`
+		]
+		if (props.multiple) {
+			classes.push('vp-select__field--multiple')
+		}
+		if (props.disabled) {
+			classes.push('vp-select__field--disabled')
+		} else if (visible.value) {
+			classes.push('vp-select__field--open')
+		}
+		return classes.join(' ')
+	})
+
+	const triggerClass = computed<string>(() => {
+		const classes : string[] = [`vp-select__trigger--${props.size}`]
+		if (props.multiple && hasSelection.value) {
+			classes.push('vp-select__trigger--tags')
+		}
+		if (props.disabled) {
+			classes.push('vp-select__trigger--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const fieldInlineStyle = computed<Record<string, string>>(() => {
+		if (!visible.value || props.disabled || normalizedThemeColor.value == '') {
+			return {}
+		}
+		if (props.variant == 'underline') {
+			return { borderBottomColor: normalizedThemeColor.value }
+		}
+		return { borderColor: normalizedThemeColor.value }
+	})
+
+	const valueTextClass = computed<string>(() => {
+		const classes : string[] = [`vp-select__value--${props.size}`]
+		if (props.disabled) {
+			classes.push('vp-select__value--disabled')
+		} else if (!hasSelection.value) {
+			classes.push('vp-select__value--placeholder')
+		}
+		return classes.join(' ')
+	})
+
+	const countClass = computed<string>(() => {
+		const classes : string[] = [`vp-select__count--${props.size}`]
+		if (props.disabled) {
+			classes.push('vp-select__count--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const countTextClass = computed<string>(() => {
+		const classes : string[] = [`vp-select__count-text--${props.size}`]
+		if (props.disabled) {
+			classes.push('vp-select__count-text--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	function tagItemClass(tag : SelectTagItem) : string {
+		const classes : string[] = [`vp-select__tag--${props.size}`]
+		if (props.disabled || tag.disabled) {
+			classes.push('vp-select__tag--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function tagTextClass(tag : SelectTagItem) : string {
+		const classes : string[] = [`vp-select__tag-text--${props.size}`]
+		if (props.disabled || tag.disabled) {
+			classes.push('vp-select__tag-text--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	const countTextStyle = computed<Record<string, string>>(() => {
+		if (!props.disabled && normalizedThemeColor.value != '') {
+			return { color: normalizedThemeColor.value }
+		}
+		return {}
+	})
+
+	const panelClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!overlayVisible.value) {
+			classes.push('vp-select__fixed--hidden')
+		} else if (geometry.value != null && geometry.value.above) {
+			classes.push('vp-select__panel--above')
+		} else {
+			classes.push('vp-select__panel--below')
+		}
+		return joinClasses(classes, props.customPanelClass)
+	})
+
+	const panelInlineStyle = computed<Record<string, any>>(() => {
+		if (!overlayVisible.value || geometry.value == null) {
+			return {}
+		}
+		const style : Record<string, any> = {
+			left: geometry.value.panel.left,
+			width: geometry.value.panel.width,
+			zIndex: geometry.value.panel.zIndex
+		}
+		if (geometry.value.panel.top != null) {
+			style.top = geometry.value.panel.top
+		}
+		if (geometry.value.panel.bottom != null) {
+			style.bottom = geometry.value.panel.bottom
+		}
+		// #ifdef APP-HARMONY
+		// 鸿蒙 fixed 面板显式声明高度，不依赖 scroll-view 内容反推
+		style.height = `${listHeight.value + (searchable.value ? searchBarHeightPx.value : 0) + 2}px`
+		// #endif
+		return style
+	})
+
+	const listInlineStyle = computed<Record<string, string>>(() => ({
+		height: `${listHeight.value}px`
+	}))
+
+	const accentTextStyle = computed<Record<string, string>>(() => {
+		return normalizedThemeColor.value != '' ? { color: normalizedThemeColor.value } : {}
+	})
+
+	function optionRowClass(row : SelectOptionRow, index : number) : string {
+		const classes : string[] = [`vp-select__option--${props.size}`]
+		if (props.wrap && !props.virtual) {
+			classes.push('vp-select__option--wrap')
+		}
+		if (row.disabled) {
+			classes.push('vp-select__option--disabled')
+		} else if (cursor.value == index) {
+			classes.push('vp-select__option--cursor')
+		} else if (row.selected) {
+			classes.push('vp-select__option--selected')
+		}
+		return classes.join(' ')
+	}
+
+	function optionLabelClass(row : SelectOptionRow) : string {
+		const classes : string[] = [`vp-select__option-label--${props.size}`]
+		if (props.wrap && !props.virtual) {
+			classes.push('vp-select__option-label--wrap')
+		}
+		if (row.disabled) {
+			classes.push('vp-select__option-label--disabled')
+		} else if (row.selected) {
+			classes.push('vp-select__option-label--selected')
+		}
+		return classes.join(' ')
+	}
+
+	function optionLabelStyle(row : SelectOptionRow) : Record<string, string> {
+		if (!row.disabled && row.selected && normalizedThemeColor.value != '') {
+			return { color: normalizedThemeColor.value }
+		}
+		return {}
+	}
+
+	function markClass(row : SelectOptionRow) : string {
+		const classes : string[] = [`vp-select__mark--${props.size}`]
+		if (row.selected) {
+			classes.push('vp-select__mark--checked')
+		}
+		if (row.disabled) {
+			classes.push('vp-select__mark--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function markStyle(row : SelectOptionRow) : Record<string, string> {
+		if (!row.disabled && row.selected && normalizedThemeColor.value != '') {
+			return {
+				borderColor: normalizedThemeColor.value,
+				backgroundColor: normalizedThemeColor.value
+			}
+		}
+		return {}
+	}
+
+	function checkIconType(row : SelectOptionRow) : 'primary' | 'info' {
+		if (row.disabled) {
+			return 'info'
+		}
+		return normalizedThemeColor.value == '' ? 'primary' : 'info'
+	}
+
+	function checkIconColor(row : SelectOptionRow) : string {
+		if (!row.disabled && normalizedThemeColor.value != '') {
+			return normalizedThemeColor.value
+		}
+		return ''
+	}
+
+	/* --------------------- 视口与触发框位置测量 --------------------- */
+
+	function getViewportInfo() : SelectViewportInfo {
+		let info : any = null
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				info = uni.getWindowInfo()
+			}
+		} catch (_e) {}
+
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			return {
+				width: window.innerWidth,
+				height: window.innerHeight,
+				safeTop: info != null && typeof info.windowTop == 'number' ? info.windowTop : 0,
+				safeBottom: info != null && typeof info.windowBottom == 'number' ? info.windowBottom : 0
+			}
+		}
+		// #endif
+
+		return {
+			width: info != null && typeof info.windowWidth == 'number' ? info.windowWidth : 0,
+			height: info != null && typeof info.windowHeight == 'number' ? info.windowHeight : 0,
+			safeTop: 0,
+			safeBottom: 0
+		}
+	}
+
+	function readAnchorRect() : Promise<SelectAnchorRect | null> {
+		const el : any = anchorRef.value
+		// #ifdef WEB
+		const domNode : any = el != null && el.$el != null ? el.$el : el
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null && rect.width > 0 && rect.height > 0) {
+				return Promise.resolve({
+					left: rect.left,
+					top: rect.top,
+					width: rect.width,
+					height: rect.height
+				})
+			}
+		}
+		// #endif
+
+		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
+			const pending = el.getBoundingClientRectAsync()
+			if (pending != null) {
+				return pending
+					.then((rect : any) => {
+						if (rect == null || rect.width <= 0 || rect.height <= 0) {
+							return null
+						}
+						return {
+							left: rect.left,
+							top: rect.top,
+							width: rect.width,
+							height: rect.height
+						}
+					})
+					.catch(() => null)
+			}
+		}
+
+		// 兜底：部分小程序环境通过 createSelectorQuery 查询触发框矩形
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			return new Promise<SelectAnchorRect | null>((resolve) => {
+				try {
+					uni.createSelectorQuery()
+						.in(instance.proxy)
+						.select('.vp-select__field')
+						.boundingClientRect((rect : any) => {
+							if (rect != null && rect.width > 0 && rect.height > 0) {
+								resolve({
+									left: rect.left,
+									top: rect.top,
+									width: rect.width,
+									height: rect.height
+								})
+							} else {
+								resolve(null)
+							}
+						})
+						.exec()
+				} catch (_e) {
+					resolve(null)
+				}
+			})
+		}
+
+		return Promise.resolve(null)
+	}
+
+	async function refreshGeometry() : Promise<void> {
+		const seq = ++measureSeq
+		await nextTick()
+		if (unmounted || !visible.value || seq != measureSeq) {
+			return
+		}
+		const rect = await readAnchorRect()
+		if (unmounted || !visible.value || seq != measureSeq) {
+			return
+		}
+		const viewport = getViewportInfo()
+		const nextGeo = computeSelectGeometry(rect, viewport, {
+			maxHeight: props.maxHeight,
+			searchable: searchable.value,
+			zIndex: props.zIndex,
+			searchHeight: searchBarHeightPx.value,
+			minRowHeight: rowHeightPx.value
+		})
+		if (nextGeo == null) {
+			close()
+			return
+		}
+		geometry.value = nextGeo
+	}
+
+	/* --------------------- Web 跟随滚动与键盘导航 --------------------- */
+
+	// #ifdef WEB
+	function resolveDomNode(targetRef : any) : HTMLElement | null {
+		const raw = targetRef != null ? targetRef.value : null
+		if (raw == null) return null
+		return (raw.$el != null ? raw.$el : raw) as HTMLElement
+	}
+
+	function onWebScroll(e : Event) : void {
+		const node = resolveDomNode(anchorRef)
+		if (node == null) return
+		if (e.target === document || e.target === window || (e.target instanceof Element && e.target.contains(node))) {
+			refreshGeometry()
+		}
+	}
+
+	function onWebResize() : void {
+		refreshGeometry()
+	}
+
+	function focusWebElement(target : HTMLElement | null) : void {
+		if (target != null && typeof target.focus == 'function') {
+			try {
+				target.focus({ preventScroll: true })
+			} catch (_e) {
+				target.focus()
+			}
+		}
+	}
+
+	function onWebKeydown(e : KeyboardEvent) : void {
+		if (e.isComposing || !visible.value || !isActiveSelect(activeLayerId)) {
+			return
+		}
+		const actionEl = resolveDomNode(footerActionRef)
+		const onFooter = actionEl != null && e.target instanceof Node && actionEl.contains(e.target)
+		const searchHost = resolveDomNode(searchInputRef)
+		const searchInput = searchHost != null
+			? (searchHost.tagName == 'INPUT' ? searchHost : searchHost.querySelector('input'))
+			: null
+		const triggerEl = resolveDomNode(triggerRef)
+		const primaryControl = (searchInput as HTMLElement | null) ?? triggerEl
+
+		if (e.key == 'Tab') {
+			if (actionEl != null && onFooter == e.shiftKey) {
+				e.preventDefault()
+				e.stopPropagation()
+				if (!onFooter) {
+					scrollTarget.value = footerId
+				}
+				focusWebElement(onFooter ? primaryControl : actionEl)
+			} else {
+				focusWebElement(triggerEl)
+				close()
+			}
+			return
+		}
+
+		if (onFooter && (e.key == 'Enter' || e.key == ' ')) {
+			e.preventDefault()
+			e.stopPropagation()
+			focusWebElement(primaryControl)
+			onFooterAction()
+			return
+		}
+
+		if (
+			e.key != 'Escape' &&
+			e.target instanceof Element &&
+			(e.target.closest('.vp-select__clear') != null || e.target.closest('.vp-select__tag-close') != null)
+		) {
+			return
+		}
+
+		if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+			stepCursor(e.key == 'ArrowDown' ? 1 : -1)
+		} else if (e.key == 'Escape') {
+			close()
+			focusWebElement(triggerEl)
+		} else if (e.key == 'Enter' || (e.key == ' ' && !searchable.value)) {
+			if (cursor.value < 0) {
+				stepCursor(1)
+			}
+			const targetRow = displayRows.value[cursor.value]
+			if (targetRow != null) {
+				onChooseOption(targetRow)
+			}
+		} else {
+			return
+		}
+		e.preventDefault()
+		e.stopPropagation()
+		if (!visible.value) {
+			focusWebElement(triggerEl)
+		}
+	}
+
+	function onTriggerKeydown(e : KeyboardEvent) : void {
+		if (visible.value || props.disabled || e.defaultPrevented) {
+			return
+		}
+		if (e.key != 'ArrowDown' && e.key != 'ArrowUp' && e.key != 'Enter' && e.key != ' ') {
+			return
+		}
+		e.preventDefault()
+		open()
+		if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+			stepCursor(e.key == 'ArrowDown' ? 1 : -1)
+		}
+	}
+
+	function onClearKeydown(e : KeyboardEvent) : void {
+		if (e.key != 'Enter' && e.key != ' ') {
+			return
+		}
+		e.preventDefault()
+		e.stopPropagation()
+		onClear()
+	}
+
+	function onRemoveTagKeydown(e : KeyboardEvent, tag : SelectTagItem) : void {
+		if (e.key != 'Enter' && e.key != ' ') {
+			return
+		}
+		e.preventDefault()
+		e.stopPropagation()
+		onRemoveTag(tag)
+	}
+	// #endif
+
+	// #ifndef WEB
+	const onUniWindowResize = () => {
+		if (visible.value) {
+			refreshGeometry()
+		}
+	}
+	// #endif
+
+	function bindPositionListeners() : void {
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebScroll, true)
+			window.addEventListener('keydown', onWebKeydown, true)
+			window.addEventListener('resize', onWebResize)
+		}
+		// #endif
+		// #ifndef WEB
+		try {
+			if (typeof uni.onWindowResize == 'function') {
+				uni.onWindowResize(onUniWindowResize)
+			}
+		} catch (_e) {}
+		// #endif
+	}
+
+	function unbindPositionListeners() : void {
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebScroll, true)
+			window.removeEventListener('keydown', onWebKeydown, true)
+			window.removeEventListener('resize', onWebResize)
+		}
+		// #endif
+		// #ifndef WEB
+		try {
+			if (typeof uni.offWindowResize == 'function') {
+				uni.offWindowResize(onUniWindowResize)
+			}
+		} catch (_e) {}
+		// #endif
+	}
+
+	/* --------------------- 交互与状态流转 --------------------- */
+
+	function applySearchQuery(keyword : string) : void {
+		if (!visible.value || props.disabled) {
+			debouncing.value = false
+			return
+		}
+		appliedQuery.value = keyword
+		cursor.value = -1
+		if (!isRemote.value) {
+			scrollListToTop()
+			return
+		}
+		debouncing.value = false
+		loadRequested = false
+		emit('search', keyword.trim())
+	}
+
+	function createSearchRunner(wait : number) : ControlledFunction<(keyword : string) => void> {
+		const delay = typeof wait == 'number' && Number.isFinite(wait) ? Math.max(0, wait) : 300
+		return debounce(applySearchQuery, delay)
+	}
+
+	let searchRunner : ControlledFunction<(keyword : string) => void> = createSearchRunner(props.debounce)
+
+	watch(() => props.debounce, (nextWait) => {
+		searchRunner.cancel()
+		debouncing.value = false
+		searchRunner = createSearchRunner(nextWait)
+	})
+
+	function cancelPendingSearch() : void {
+		searchRunner.cancel()
+	}
+
+	function clearScrollInitTimer() : void {
+		scrollInitSeq++
+		pendingInitialScrollTop = -1
+		waitingVirtualReveal = false
+		if (scrollInitTimer != 0) {
+			clearTimeout(scrollInitTimer)
+			scrollInitTimer = 0
+		}
+		if (scrollRevealTimer != 0) {
+			clearTimeout(scrollRevealTimer)
+			scrollRevealTimer = 0
+		}
+		if (scrollFallbackTimer != 0) {
+			clearTimeout(scrollFallbackTimer)
+			scrollFallbackTimer = 0
+		}
+	}
+
+	function revealListNow(seq : number) : void {
+		if (unmounted || seq != scrollInitSeq) return
+		pendingInitialScrollTop = -1
+		waitingVirtualReveal = false
+		if (scrollRevealTimer != 0) {
+			clearTimeout(scrollRevealTimer)
+			scrollRevealTimer = 0
+		}
+		if (scrollFallbackTimer != 0) {
+			clearTimeout(scrollFallbackTimer)
+			scrollFallbackTimer = 0
+		}
+		listScrollReady.value = true
+	}
+
+	function resetTransientState() : void {
+		cancelPendingSearch()
+		clearScrollInitTimer()
+		query.value = ''
+		appliedQuery.value = ''
+		debouncing.value = false
+		loadRequested = false
+		cursor.value = -1
+		listScrollTop.value = 0
+		currentScrollTop = 0
+		scrollTarget.value = ''
+		listScrollReady.value = true
+	}
+
+	function onListScroll(event : any) : void {
+		if (event != null && event.detail != null && typeof event.detail.scrollTop == 'number') {
+			currentScrollTop = event.detail.scrollTop
+			if (listScrollReady.value) {
+				return
+			}
+			// 虚拟列表模式：list-view 使用 scroll-into-view 按预估位置跳转，可能在落地前后触发多次修正滚动，
+			// 每次收到滚动后延后 24ms 显露，等回收节点重绑稳定后一次呈现
+			if (waitingVirtualReveal && currentScrollTop > 0) {
+				if (scrollRevealTimer != 0) {
+					clearTimeout(scrollRevealTimer)
+				}
+				const seq = scrollInitSeq
+				scrollRevealTimer = setTimeout(() => {
+					scrollRevealTimer = 0
+					revealListNow(seq)
+				}, 24)
+				return
+			}
+			// 常规 scroll-view 模式：到达精确 scrollTop 后留一帧显露
+			if (
+				pendingInitialScrollTop >= 0 &&
+				Math.abs(currentScrollTop - pendingInitialScrollTop) <= rowHeightPx.value * 2
+			) {
+				pendingInitialScrollTop = -1
+				if (scrollRevealTimer != 0) {
+					clearTimeout(scrollRevealTimer)
+				}
+				const seq = scrollInitSeq
+				scrollRevealTimer = setTimeout(() => {
+					scrollRevealTimer = 0
+					revealListNow(seq)
+				}, 32)
+			}
+		}
+	}
+
+	/** 仅在列表已离开顶部时才滚回首条，避免已在顶部时反复触发 scroll-into-view 造成虚拟列表重排闪烁 */
+	function scrollListToTop() : void {
+		clearScrollInitTimer()
+		listScrollReady.value = true
+		if (props.virtual) {
+			if (currentScrollTop <= 1) {
+				if (scrollTarget.value != '') {
+					scrollTarget.value = ''
+				}
+				return
+			}
+			scrollTarget.value = ''
+			currentScrollTop = 0
+			const seq = ++scrollInitSeq
+			nextTick(() => {
+				if (unmounted || !overlayVisible.value || seq != scrollInitSeq) return
+				if (displayRows.value.length > 0) {
+					scrollTarget.value = rowDomId(displayRows.value[0])
+				}
+			})
+			return
+		}
+		scrollTarget.value = ''
+		if (currentScrollTop <= 1 && listScrollTop.value == 0) {
+			return
+		}
+		const prevTop = currentScrollTop
+		currentScrollTop = 0
+		if (prevTop > 0 && listScrollTop.value == 0) {
+			listScrollTop.value = prevTop
+			const seq = ++scrollInitSeq
+			nextTick(() => {
+				if (unmounted || !overlayVisible.value || seq != scrollInitSeq) return
+				scrollInitTimer = setTimeout(() => {
+					scrollInitTimer = 0
+					if (unmounted || !overlayVisible.value || seq != scrollInitSeq) return
+					listScrollTop.value = 0
+				}, 16)
+			})
+		} else {
+			listScrollTop.value = 0
+		}
+	}
+
+	/**
+	 * 列表挂载并完成首帧布局后，将已选项滚动到可视区中部：
+	 * - 虚拟列表（list-view）：官方明确说明回收复用下 scroll-top 偏移不准，必须独占使用 scroll-into-view；
+	 * - 常规列表（scroll-view）：全部节点已渲染，使用精确 scroll-top 定位。
+	 */
+	function scheduleScrollToSelected() : void {
+		clearScrollInitTimer()
+		const selectedIdx = displayRows.value.findIndex((row) => row.selected)
+		if (selectedIdx < 0 || cursor.value >= 0) {
+			listScrollReady.value = true
+			return
+		}
+		const target = computeInitialScrollAnchor(
+			selectedIdx,
+			displayRows.value.length,
+			rowHeightPx.value,
+			listHeight.value
+		)
+		if (target.anchorIndex <= 0 && target.scrollTop <= 0) {
+			listScrollReady.value = true
+			return
+		}
+		const anchorRow = displayRows.value[target.anchorIndex]
+		listScrollReady.value = false
+		const seq = ++scrollInitSeq
+		nextTick(() => {
+			if (unmounted || !overlayVisible.value || seq != scrollInitSeq) return
+			scrollInitTimer = setTimeout(() => {
+				scrollInitTimer = 0
+				if (unmounted || !overlayVisible.value || seq != scrollInitSeq) return
+				if (props.virtual) {
+					if (anchorRow != null) {
+						waitingVirtualReveal = true
+						scrollTarget.value = rowDomId(anchorRow)
+					} else {
+						revealListNow(seq)
+						return
+					}
+				} else {
+					pendingInitialScrollTop = target.scrollTop
+					listScrollTop.value = target.scrollTop
+				}
+				// 兜底显露：即使某些端未回传 @scroll 事件，也保证在短时间后稳定显示
+				scrollFallbackTimer = setTimeout(() => {
+					scrollFallbackTimer = 0
+					revealListNow(seq)
+				}, props.virtual ? 120 : 80)
+			}, 16)
+		})
+	}
+
+	function stepCursor(dir : number) : void {
+		if (isBusy.value) return
+		const nextIdx = moveSelectCursor(displayRows.value, cursor.value, dir)
+		if (nextIdx >= 0) {
+			cursor.value = nextIdx
+			const row = displayRows.value[nextIdx]
+			if (row != null) {
+				scrollTarget.value = rowDomId(row)
+			}
+		}
+	}
+
+	function commitModel(nextValue : SelectModelValue) : void {
+		emit('update:modelValue', nextValue)
+		emit('change', nextValue)
+	}
+
+	function notifyFormBlur() : void {
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+	}
+
+	function open() : void {
+		if (visible.value || props.disabled) {
+			return
+		}
+		activeLayerId = registerActiveSelect(() => {
+			close(false)
+		})
+		visible.value = true
+		bindPositionListeners()
+		refreshGeometry()
+		emit('open')
+		if (isRemote.value) {
+			emit('search', '')
+		}
+	}
+
+	function close(triggerBlur : boolean = true) : void {
+		if (!visible.value) {
+			return
+		}
+		measureSeq++
+		visible.value = false
+		geometry.value = null
+		unbindPositionListeners()
+		if (activeLayerId != 0) {
+			unregisterActiveSelect(activeLayerId)
+			activeLayerId = 0
+		}
+		resetTransientState()
+		emit('close')
+		if (triggerBlur) {
+			notifyFormBlur()
+		}
+	}
+
+	function onMaskClick() : void {
+		close(true)
+	}
+
+	function onToggle() : void {
+		if (props.disabled) {
+			return
+		}
+		if (visible.value) {
+			close()
+		} else {
+			open()
+		}
+	}
+
+	function onClear() : void {
+		if (!canClear.value) {
+			return
+		}
+		const wasOpen = visible.value
+		commitModel(props.multiple ? [] : null)
+		emit('clear')
+		if (wasOpen) {
+			close(true)
+		} else {
+			notifyFormBlur()
+		}
+	}
+
+	function onRemoveTag(tag : SelectTagItem) : void {
+		if (!props.multiple || props.disabled || tag.disabled) {
+			return
+		}
+		const nextValues = removeMultipleValue(selectedValues.value, tag.value)
+		commitModel(nextValues)
+		emit('remove-tag', tag.value)
+		if (visible.value) {
+			refreshGeometry()
+		} else {
+			notifyFormBlur()
+		}
+	}
+
+	function onChooseOption(row : SelectOptionRow) : void {
+		if (!visible.value || props.disabled || row.disabled || isBusy.value) {
+			return
+		}
+		lastClickedOption = {
+			label: row.label,
+			value: row.value,
+			disabled: row.disabled,
+			raw: row.raw
+		}
+		if (props.multiple) {
+			const nextValues = toggleMultipleValue(selectedValues.value, row.value)
+			commitModel(nextValues)
+		} else {
+			if (selectedValues.value.length == 0 || selectedValues.value[0] !== row.value) {
+				commitModel(row.value)
+			}
+			close(true)
+		}
+	}
+
+	function triggerSearchQuery(nextQuery : string, immediate : boolean = false) : void {
+		query.value = nextQuery
+		const delay = typeof props.debounce == 'number' && Number.isFinite(props.debounce)
+			? Math.max(0, props.debounce)
+			: 300
+
+		if (isRemote.value) {
+			cursor.value = -1
+			scrollListToTop()
+		}
+
+		if (immediate || delay == 0) {
+			cancelPendingSearch()
+			applySearchQuery(nextQuery)
+			return
+		}
+
+		if (isRemote.value) {
+			debouncing.value = true
+		}
+		searchRunner(nextQuery)
+	}
+
+	function onSearchInput(event : any) : void {
+		if (!visible.value || !searchable.value || props.disabled) {
+			return
+		}
+		const raw = event != null && event.detail != null && event.detail.value != null
+			? String(event.detail.value)
+			: (event != null && event.target != null && event.target.value != null ? String(event.target.value) : '')
+		if (query.value == raw) {
+			return
+		}
+		triggerSearchQuery(raw, false)
+	}
+
+	function onClearQuery() : void {
+		if (!visible.value || !searchable.value || props.disabled) {
+			return
+		}
+		triggerSearchQuery('', true)
+	}
+
+	function onLoadMore() : void {
+		if (!visible.value || !canLoadMore.value || loadRequested) {
+			return
+		}
+		loadRequested = true
+		emit('load-more', query.value.trim())
+	}
+
+	function onRetry() : void {
+		if (!visible.value || !canRetry.value || loadRequested) {
+			return
+		}
+		loadRequested = true
+		emit('retry', query.value.trim())
+	}
+
+	function onFooterAction() : void {
+		if (canRetry.value) {
+			onRetry()
+		} else {
+			onLoadMore()
+		}
+	}
+
+	function onTouchMove() : void {
+	}
+
+	/* --------------------- 监听与清理 --------------------- */
+
+	// 父级回写 options / loading / errorText / finished 后解除单页防重锁
+	watch(
+		[normalizedOptions, () => props.loading, () => props.errorText, () => props.finished],
+		() => {
+			loadRequested = false
+		}
+	)
+
+	// 禁用、切换多选或切换搜索模式时安全收起
+	watch(
+		() => [props.disabled, props.multiple, props.filterMode],
+		() => {
+			if (visible.value) {
+				close(false)
+			}
+		}
+	)
+
+	// 尺寸、层级或多选标签数量变化（可能引起换行增高/回缩）时重测浮层位置
+	watch(
+		() => [props.size, props.maxHeight, props.zIndex, props.multiple ? selectedValues.value.length : 0],
+		() => {
+			if (visible.value) {
+				refreshGeometry()
+			}
+		}
+	)
+
+	// 选项变化后若高亮下标越界或指向禁用项则归位
+	watch(displayRows, (rows) => {
+		if (cursor.value >= rows.length || (cursor.value >= 0 && rows[cursor.value].disabled)) {
+			cursor.value = -1
+		}
+	})
+
+	// 浮层首次就绪时等列表挂载布局完成后滚到已选中项；Web 细指针设备下自动聚焦搜索框
+	watch(overlayVisible, (ready) => {
+		if (!ready) {
+			clearScrollInitTimer()
+			return
+		}
+		scheduleScrollToSelected()
+		// #ifdef WEB
+		if (searchable.value && typeof window != 'undefined' && typeof window.matchMedia == 'function' && window.matchMedia('(pointer: fine)').matches) {
+			nextTick(() => {
+				const host = resolveDomNode(searchInputRef)
+				const inputEl = host != null
+					? (host.tagName == 'INPUT' ? host : host.querySelector('input'))
+					: null
+				focusWebElement(inputEl as HTMLElement | null)
+			})
+		}
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		measureSeq++
+		cancelPendingSearch()
+		clearScrollInitTimer()
+		unbindPositionListeners()
+		if (activeLayerId != 0) {
+			unregisterActiveSelect(activeLayerId)
+			activeLayerId = 0
+		}
+	})
+
+	defineExpose({
+		open,
+		close: () => close(false),
+		toggle: onToggle,
+		clear: onClear
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

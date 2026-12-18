@@ -29,7 +29,7 @@
 </template>
 ```
 
-## 组件清单（共 37 个）
+## 组件清单（共 38 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -62,6 +62,7 @@
 | [vp-radio / vp-radio-group](/components/radio) | 单选框与组，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
 | [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 异步 `beforeChange` / 4 尺寸 |
 | [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
+| [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
 | [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
@@ -72,7 +73,7 @@
 2. 「运行 → 运行到浏览器」可在 Web 端快速预览；「运行到手机或模拟器」可验证 App 端。
 3. 首页可进入各组件的演示页。
 
-> `vp-tree` 的搜索示例、`vp-input`、`vp-textarea`、`vp-number-box` 与 `vp-search` 用到内置 `input` / `textarea`（App 端属 `uni-form` 模块）。App 端若报「uni-form 模块不存在，请重新打自定义基座」，需重新制作包含该模块的自定义调试基座；不开启相关功能时组件不渲染 `input` / `textarea`，不依赖该模块。
+> `vp-tree` 与 `vp-select` 的搜索示例、`vp-input`、`vp-textarea`、`vp-number-box` 与 `vp-search` 用到内置 `input` / `textarea`（App 端属 `uni-form` 模块）。App 端若报「uni-form 模块不存在，请重新打自定义基座」，需重新制作包含该模块的自定义调试基座；不开启相关功能时组件不渲染 `input` / `textarea`，不依赖该模块。
 
 ## 许可
 

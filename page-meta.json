@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 37 个组件入口"
+			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 38 个组件入口"
 		},
 		{
 			"path": "pages/tool/index",
@@ -189,6 +189,11 @@
 			"path": "pages/component/search/search",
 			"name": "vp-search 搜索框",
 			"description": "搜索框演示：胶囊与方形样式、清除按钮、只读跳转、操作按钮与前后插槽"
+		},
+		{
+			"path": "pages/component/select/select",
+			"name": "vp-select 下拉选择",
+			"description": "下拉选择演示：跟随表单展开与自动翻转、单选/多选折叠、本地搜索、远程分页重试与表单校验联动"
 		},
 		{
 			"path": "pages/component/picker/picker",

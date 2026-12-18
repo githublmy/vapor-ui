@@ -132,6 +132,7 @@ jobs:
           node tools/verify-request.mjs
           node tools/verify-form-group.mjs
           node tools/verify-picker.mjs
+          node tools/verify-select.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js
 

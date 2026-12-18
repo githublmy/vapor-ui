@@ -31,31 +31,60 @@
 
 		<text class="db-loading-title">全屏遮罩加载</text>
 		<view class="db-loading-row">
-			<vp-button size="small" @click="openOverlay">显示全屏加载（2 秒自动关闭）</vp-button>
+			<view class="db-loading-btn">
+				<vp-button size="small" @click="openOverlay">默认全屏加载（2 秒）</vp-button>
+			</view>
+			<view class="db-loading-btn">
+				<vp-button size="small" type="info" @click="openCustomOverlay">自定义卡片背景（2 秒）</vp-button>
+			</view>
 		</view>
 
 		<vp-loading :show="overlayVisible" overlay text="提交中，请稍候…" />
+		<vp-loading
+			:show="customOverlayVisible"
+			overlay
+			color="#ffffff"
+			text-color="#ffffff"
+			text="处理中，请稍候…"
+			custom-class="db-loading-custom-overlay"
+		/>
 	</view>
 </template>
 
 <script setup lang="ts">
 	const overlayVisible = ref<boolean>(false)
+	const customOverlayVisible = ref<boolean>(false)
 	let timer : number = 0
 
+	function clearTimer() : void {
+		if (timer != 0) {
+			clearTimeout(timer)
+			timer = 0
+		}
+	}
+
 	function openOverlay() : void {
+		customOverlayVisible.value = false
 		overlayVisible.value = true
-		if (timer != 0) clearTimeout(timer)
+		clearTimer()
 		timer = setTimeout(() => {
 			timer = 0
 			overlayVisible.value = false
 		}, 2000)
 	}
 
-	onUnmounted(() => {
-		if (timer != 0) {
-			clearTimeout(timer)
+	function openCustomOverlay() : void {
+		overlayVisible.value = false
+		customOverlayVisible.value = true
+		clearTimer()
+		timer = setTimeout(() => {
 			timer = 0
-		}
+			customOverlayVisible.value = false
+		}, 2000)
+	}
+
+	onUnmounted(() => {
+		clearTimer()
 	})
 </script>
 
@@ -97,6 +126,23 @@
 	}
 
 	.db-loading-row {
+		display: flex;
 		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.db-loading-btn {
+		margin-right: 12px;
+		margin-bottom: 10px;
+	}
+
+	/* 通过 custom-class 覆盖 CSS 变量自定义卡片与遮罩背景色（同时覆盖深浅色变量） */
+	.db-loading-custom-overlay {
+		--vp-loading-overlay-bg: rgba(0, 0, 0, 0.25);
+		--vp-loading-overlay-bg-dark: rgba(0, 0, 0, 0.45);
+		--vp-loading-card-bg: rgba(24, 24, 27, 0.88);
+		--vp-loading-card-bg-dark: rgba(39, 39, 42, 0.92);
+		--vp-loading-track-color: rgba(255, 255, 255, 0.25);
+		--vp-loading-track-color-dark: rgba(255, 255, 255, 0.25);
 	}
 </style>
