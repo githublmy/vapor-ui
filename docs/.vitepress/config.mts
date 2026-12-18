@@ -113,6 +113,7 @@ export default defineConfig({
             { text: 'Select 下拉选择', link: '/components/select' },
             { text: 'Picker 滚轮选择器', link: '/components/picker' },
             { text: 'DatetimePicker 日期时间选择', link: '/components/datetime-picker' },
+            { text: 'Calendar 日历选择器', link: '/components/calendar' },
             { text: 'Upload 上传', link: '/components/upload' }
           ]
         },

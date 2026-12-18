@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 39 个）
+## 组件清单（共 40 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -69,6 +69,7 @@
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
+| [vp-calendar](/components/calendar) | 日历选择器，单选月历、内置/自定义快捷选择、年月速选与日期标注，支持弹窗与内嵌 |
 | [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
 
 ## 运行演示

@@ -1,6 +1,6 @@
 # 蒸汽模式开发 / 提测检查清单
 
-用于需求开发完成、组件库发版前、VDOM 迁移蒸汽模式后逐项自查。配套规则见 `.trae/rules/vapor-mode.md`、`.trae/rules/vapor-css.md`。
+用于需求开发完成、组件库发版前、VDOM 迁移蒸汽模式后逐项自查。配套规则见 `.trae/rules/vapor-mode.md`、`.trae/rules/vapor-css.md`、`.trae/rules/vapor-performance.md`。
 
 ## A. 项目配置
 - [ ] `manifest.json` 的 `uni-app-x` 节点：`"vapor": true`、`"styleIsolationVersion": "2"`
@@ -38,9 +38,12 @@
 5. 清理调试用 `console.log`，保留业务必要日志
 
 ## E. 性能与发布
+- [ ] 高频重复网格/列表已精简嵌套并成组 `flatten` 拍平（避免孤立单节点拍平），交互采用单容器坐标反算；默认关闭弹层已做懒挂载与关闭回收
+- [ ] 高频小状态（如选中键）已与大网格/列表 `computed` 脱钩，高频 `<text>` 与容器已显式指定 `px` 宽高
+- [ ] 手势与滚动位移使用 `transform` + 直接元素 API 操作，未在 `onLoad` 中阻塞页面入场动画
 - [ ] 性能数据只在 release 包或正式包上采集，不使用 debug 运行数据
 - [ ] 长列表重点看复用是否生效、快速滑动是否白块
-- [ ] 分包与包体积检查（主包超限时按分包规范拆分）
+- [ ] 分包与包体积检查（主包超限时按分包规范拆分）；Android 蒸汽模式按需权衡 `.so` 库压缩配置
 - [ ] 打包前核对 Android target 36、鸿蒙 API 20，老旧原生插件先确认兼容
 - [ ] 需要 wgt 热更新时使用字节码编译目标
 

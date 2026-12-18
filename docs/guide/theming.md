@@ -198,6 +198,22 @@
 | `--vp-overlay-bg` | 浅色模式默认遮罩背景色（默认 `rgba(0, 0, 0, 0.5)`） |
 | `--vp-overlay-bg-dark` | 深色模式默认遮罩背景色（默认 `rgba(0, 0, 0, 0.6)`） |
 
+## 日历选择器变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-calendar-bg` / `-divider` | 日历面板背景色与标题/页脚分隔线颜色 |
+| `--vp-calendar-title-color` / `-weekday-color` | 年月标题与星期栏文字色 |
+| `--vp-calendar-shortcut-bg` / `-color` | 快捷选项默认底色与文字色 |
+| `--vp-calendar-shortcut-active-bg` / `-active-border` / `-active-color` | 快捷选项激活态底色、描边与文字色 |
+| `--vp-calendar-mark-color` | 日历网格底层居中月份数字水印颜色 |
+| `--vp-calendar-day-color` / `-weekend-color` | 普通与周末日期文字色 |
+| `--vp-calendar-today-bg` / `-today-color` | 今天未选中态浅底与文字色 |
+| `--vp-calendar-active-bg` / `-active-color` | 选中日期实心底色与文字色 |
+| `--vp-calendar-dot-color` | 底部标记圆点颜色 |
+| `--vp-calendar-confirm-bg` / `-confirm-color` | 底部确认按钮背景色与文字色 |
+| `--vp-calendar-*-dark` | 上述变量的深色模式取值 |
+
 ## 宿主工程的深色模式
 
 组件已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程需要完成配置，媒体查询才会生效**。以下配置属于宿主工程职责，组件库不附带这些文件（它们会污染使用者的工程）。

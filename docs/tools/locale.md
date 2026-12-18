@@ -152,7 +152,7 @@ followSystemLocale({ en, ja })
 
 切换语言后，以下组件默认文案与纯工具模块会同步生效：
 
-- **组件（12 个）**：`vp-action-sheet`、`vp-modal`、`vp-picker`、`vp-datetime-picker`（含年月日时分滚轮单位）、`vp-empty`（5 种预设）、`vp-image`、`vp-page-list`、`vp-read-more`、`vp-search`、`vp-select`、`vp-tree`、`vp-upload`。
+- **组件（13 个）**：`vp-action-sheet`、`vp-modal`、`vp-picker`、`vp-datetime-picker`（含年月日时分滚轮单位）、`vp-calendar`（含快捷项、星期与年月文案）、`vp-empty`（5 种预设）、`vp-image`、`vp-page-list`、`vp-read-more`、`vp-search`、`vp-select`、`vp-tree`、`vp-upload`。
 - **工具模块（2 个）**：`utils/form.ts`（`vp-form` 12 条未写 `errorMessage` 时的默认校验提示）、`utils/request/utils.ts`（`getRequestErrorText` 10 个网络错误码描述）。
 
 ## 跨端与打包说明

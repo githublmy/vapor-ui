@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 39 个组件入口，并支持全局语言切换"
+			"description": "组件库首页，按基础组件、数据展示、表单组件、反馈等分类展示全部 40 个组件入口，并支持全局语言切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -214,6 +214,11 @@
 			"path": "pages/component/datetime-picker/datetime-picker",
 			"name": "vp-datetime-picker 日期时间选择器",
 			"description": "日期时间选择器演示：date / datetime / time / year-month / year 五种模式、范围限制与分钟步长"
+		},
+		{
+			"path": "pages/component/calendar/calendar",
+			"name": "vp-calendar 日历选择器",
+			"description": "通用单选日历演示：弹窗与内嵌双形态、内置与自定义快捷选择、年月速选、范围与周末禁用、日期标注打点"
 		}
 	]
 }

@@ -119,6 +119,10 @@
 
 `--vp-overlay-bg`（默认 `rgba(0, 0, 0, 0.5)`）、`--vp-overlay-bg-dark`（默认 `rgba(0, 0, 0, 0.6)`）。
 
+## 日历选择器
+
+`--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置深色样式，但宿主需开启媒体查询才会生效。

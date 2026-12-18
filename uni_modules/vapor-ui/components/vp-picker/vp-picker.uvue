@@ -44,11 +44,13 @@
 						:key="rowIndex"
 						class="vp-picker__item"
 						:style="itemStyle"
+						flatten
 					>
 						<text
 							class="vp-picker__item-text"
 							:class="itemTextClass(opt, colIndex, rowIndex)"
 							:max-lines="1"
+							flatten
 						>{{ opt.label }}</text>
 					</view>
 				</picker-view-column>
@@ -124,11 +126,13 @@
 							:key="rowIndex"
 							class="vp-picker__item"
 							:style="itemStyle"
+							flatten
 						>
 							<text
 								class="vp-picker__item-text"
 								:class="itemTextClass(opt, colIndex, rowIndex)"
 								:max-lines="1"
+								flatten
 							>{{ opt.label }}</text>
 						</view>
 					</picker-view-column>

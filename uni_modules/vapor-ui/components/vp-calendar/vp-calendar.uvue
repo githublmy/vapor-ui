@@ -1,0 +1,1563 @@
+<template>
+	<!-- 内嵌模式：直接渲染日历面板 -->
+	<view v-if="props.inline" class="vp-calendar vp-calendar--inline" :class="rootClass">
+		<!-- 年月导航栏 -->
+		<view class="vp-calendar__nav">
+			<view class="vp-calendar__nav-group">
+				<view
+					v-if="props.showYearSwitch && viewMode == 'day'"
+					class="vp-calendar__nav-btn"
+					:class="canPrevYear ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onPrevYear"
+				>
+					<vp-icon name="doubleleft" :size="15" type="info" />
+				</view>
+				<view
+					class="vp-calendar__nav-btn"
+					:class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onNavPrev"
+				>
+					<vp-icon name="left" :size="15" type="info" />
+				</view>
+			</view>
+
+			<view
+				class="vp-calendar__nav-center"
+				:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''"
+				:hover-stay-time="60"
+				@click="onNavTitleClick"
+			>
+				<text class="vp-calendar__nav-title" :max-lines="1">{{ navTitleText }}</text>
+				<view v-if="props.allowMonthPicker && viewMode != 'year'" class="vp-calendar__nav-caret">
+					<vp-icon :name="viewMode == 'day' ? 'down' : 'up'" :size="12" type="info" />
+				</view>
+			</view>
+
+			<view class="vp-calendar__nav-group vp-calendar__nav-group--right">
+				<view
+					class="vp-calendar__nav-btn"
+					:class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onNavNext"
+				>
+					<vp-icon name="right" :size="15" type="info" />
+				</view>
+				<view
+					v-if="props.showYearSwitch && viewMode == 'day'"
+					class="vp-calendar__nav-btn"
+					:class="canNextYear ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onNextYear"
+				>
+					<vp-icon name="doubleright" :size="15" type="info" />
+				</view>
+			</view>
+		</view>
+
+		<!-- 快捷选择栏 -->
+		<scroll-view
+			v-if="props.showShortcuts && resolvedShortcuts.length > 0"
+			class="vp-calendar__shortcuts"
+			direction="horizontal"
+			:show-scrollbar="false"
+		>
+			<view class="vp-calendar__shortcuts-row">
+				<view
+					v-for="(item, idx) in resolvedShortcuts"
+					:key="idx"
+					class="vp-calendar__shortcut"
+					:class="shortcutItemClass(item)"
+					:hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
+					:hover-stay-time="60"
+					@click="onShortcutClick(item, idx)"
+				>
+					<text class="vp-calendar__shortcut-text" :class="shortcutTextClass(item)">{{ item.label }}</text>
+				</view>
+			</view>
+		</scroll-view>
+
+		<!-- 日视图 -->
+		<view v-if="viewMode == 'day'" class="vp-calendar__body">
+			<!-- 星期栏：父子与兄弟成组拍平，去掉多余包裹 view -->
+			<view class="vp-calendar__weekdays" flatten>
+				<text v-for="(w, wIdx) in weekdayLabels" :key="wIdx" flatten class="vp-calendar__weekday-text">{{ w }}</text>
+			</view>
+
+			<!-- 3 槽循环 swiper：每槽仅 1 个真实点击容器 vp-calendar__grid，内部按实际周数全量 flatten 拍平 -->
+			<swiper
+				v-if="props.swipeable"
+				class="vp-calendar__swiper"
+				:style="gridHeightStyle"
+				:circular="true"
+				:current="swiperCurrent"
+				:duration="240"
+				@change="onSwiperChange"
+			>
+				<swiper-item
+					v-for="(weeks, slotIdx) in swiperSlotGrids"
+					:key="slotIdx"
+					class="vp-calendar__swiper-item"
+				>
+					<view class="vp-calendar__slide" :style="slotGridHeightStyle(weeks)">
+						<view v-if="props.showMonthMark" class="vp-calendar__watermark">
+							<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
+						</view>
+						<view
+							<!-- #ifdef MP -->
+							:id="gridIdPrefix + 'd-' + slotIdx"
+							<!-- #endif -->
+							class="vp-calendar__grid"
+							:style="slotGridHeightStyle(weeks)"
+							@click="onDayGridClick"
+						>
+							<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
+								<view
+									v-for="(day, cIdx) in week"
+									:key="cIdx"
+									flatten
+									class="vp-calendar__day"
+									:class="dayBoxClass(day, day.dateKey == draftKey)"
+								>
+									<text
+										v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
+										flatten
+										class="vp-calendar__day-sub"
+										:class="daySubClass(day, day.dateKey == draftKey)"
+										:max-lines="1"
+									>{{ day.topText }}</text>
+									<text
+										v-if="day.inCurrentMonth || props.showOtherMonth"
+										flatten
+										class="vp-calendar__day-num"
+										:class="dayNumClass(day, day.dateKey == draftKey)"
+									>{{ day.day }}</text>
+									<text
+										v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
+										flatten
+										class="vp-calendar__day-sub"
+										:class="daySubClass(day, day.dateKey == draftKey)"
+										:max-lines="1"
+									>{{ day.bottomText }}</text>
+									<view
+										v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
+										flatten
+										class="vp-calendar__day-dot"
+										:class="dayDotClass(day, day.dateKey == draftKey)"
+									></view>
+								</view>
+							</view>
+						</view>
+					</view>
+				</swiper-item>
+			</swiper>
+
+			<view v-else class="vp-calendar__grid-wrap" :style="gridHeightStyle">
+				<view v-if="props.showMonthMark" class="vp-calendar__watermark">
+					<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ viewMonth }}</text>
+				</view>
+				<view
+					<!-- #ifdef MP -->
+					:id="gridIdPrefix + 'd-static'"
+					<!-- #endif -->
+					class="vp-calendar__grid"
+					:style="gridHeightStyle"
+					@click="onDayGridClick"
+				>
+					<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
+						<view
+							v-for="(day, cIdx) in week"
+							:key="cIdx"
+							flatten
+							class="vp-calendar__day"
+							:class="dayBoxClass(day, day.dateKey == draftKey)"
+						>
+							<text
+								v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
+								flatten
+								class="vp-calendar__day-sub"
+								:class="daySubClass(day, day.dateKey == draftKey)"
+								:max-lines="1"
+							>{{ day.topText }}</text>
+							<text
+								v-if="day.inCurrentMonth || props.showOtherMonth"
+								flatten
+								class="vp-calendar__day-num"
+								:class="dayNumClass(day, day.dateKey == draftKey)"
+							>{{ day.day }}</text>
+							<text
+								v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
+								flatten
+								class="vp-calendar__day-sub"
+								:class="daySubClass(day, day.dateKey == draftKey)"
+								:max-lines="1"
+							>{{ day.bottomText }}</text>
+							<view
+								v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
+								flatten
+								class="vp-calendar__day-dot"
+								:class="dayDotClass(day, day.dateKey == draftKey)"
+							></view>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 月份速选视图：容器单事件委托 + 4×3 全拍平 -->
+		<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
+			<view
+				<!-- #ifdef MP -->
+				:id="gridIdPrefix + 'm'"
+				<!-- #endif -->
+				class="vp-calendar__picker-grid"
+				@click="onPickerGridClick"
+			>
+				<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+					<view
+						v-for="cell in row"
+						:key="cell.month"
+						flatten
+						class="vp-calendar__grid-item"
+						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+					>
+						<text
+							flatten
+							class="vp-calendar__grid-text"
+							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+						>{{ cell.label }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 年份速选视图：容器单事件委托 + 4×3 全拍平 -->
+		<view v-else class="vp-calendar__picker-panel">
+			<view
+				<!-- #ifdef MP -->
+				:id="gridIdPrefix + 'y'"
+				<!-- #endif -->
+				class="vp-calendar__picker-grid"
+				@click="onPickerGridClick"
+			>
+				<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+					<view
+						v-for="cell in row"
+						:key="cell.year"
+						flatten
+						class="vp-calendar__grid-item"
+						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+					>
+						<text
+							flatten
+							class="vp-calendar__grid-text"
+							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+						>{{ cell.label }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+	</view>
+
+	<!-- 弹窗模式：复用 vp-popup 底部弹层；未打开时不挂载内部面板以减少首屏 DOM -->
+	<vp-popup
+		v-else
+		:model-value="props.show"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="props.zIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		:custom-class="props.customClass"
+		<!-- #endif -->
+		@update:model-value="onPopupUpdate"
+		@click-mask="onMaskClick"
+		@closed="onPopupClosed"
+	>
+		<view v-if="panelMounted" class="vp-calendar">
+			<!-- 顶部标题栏 -->
+			<view v-if="props.showHeader" class="vp-calendar__header">
+				<view class="vp-calendar__header-side"></view>
+				<text class="vp-calendar__title" :max-lines="1">{{ resolvedTitle }}</text>
+				<view class="vp-calendar__header-side vp-calendar__header-side--right">
+					<view
+						class="vp-calendar__close"
+						hover-class="vp-calendar__close--pressing"
+						:hover-stay-time="60"
+						@click="onCancel"
+					>
+						<vp-icon name="close" :size="18" type="info" />
+					</view>
+				</view>
+			</view>
+
+			<!-- 年月导航栏 -->
+			<view class="vp-calendar__nav">
+				<view class="vp-calendar__nav-group">
+					<view
+						v-if="props.showYearSwitch && viewMode == 'day'"
+						class="vp-calendar__nav-btn"
+						:class="canPrevYear ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onPrevYear"
+					>
+						<vp-icon name="doubleleft" :size="15" type="info" />
+					</view>
+					<view
+						class="vp-calendar__nav-btn"
+						:class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onNavPrev"
+					>
+						<vp-icon name="left" :size="15" type="info" />
+					</view>
+				</view>
+
+				<view
+					class="vp-calendar__nav-center"
+					:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onNavTitleClick"
+				>
+					<text class="vp-calendar__nav-title" :max-lines="1">{{ navTitleText }}</text>
+					<view v-if="props.allowMonthPicker && viewMode != 'year'" class="vp-calendar__nav-caret">
+						<vp-icon :name="viewMode == 'day' ? 'down' : 'up'" :size="12" type="info" />
+					</view>
+				</view>
+
+				<view class="vp-calendar__nav-group vp-calendar__nav-group--right">
+					<view
+						class="vp-calendar__nav-btn"
+						:class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onNavNext"
+					>
+						<vp-icon name="right" :size="15" type="info" />
+					</view>
+					<view
+						v-if="props.showYearSwitch && viewMode == 'day'"
+						class="vp-calendar__nav-btn"
+						:class="canNextYear ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onNextYear"
+					>
+						<vp-icon name="doubleright" :size="15" type="info" />
+					</view>
+				</view>
+			</view>
+
+			<!-- 快捷选择栏 -->
+			<scroll-view
+				v-if="props.showShortcuts && resolvedShortcuts.length > 0"
+				class="vp-calendar__shortcuts"
+				direction="horizontal"
+				:show-scrollbar="false"
+			>
+				<view class="vp-calendar__shortcuts-row">
+					<view
+						v-for="(item, idx) in resolvedShortcuts"
+						:key="idx"
+						class="vp-calendar__shortcut"
+						:class="shortcutItemClass(item)"
+						:hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
+						:hover-stay-time="60"
+						@click="onShortcutClick(item, idx)"
+					>
+						<text class="vp-calendar__shortcut-text" :class="shortcutTextClass(item)">{{ item.label }}</text>
+					</view>
+				</view>
+			</scroll-view>
+
+			<!-- 日视图 -->
+			<view v-if="viewMode == 'day'" class="vp-calendar__body">
+				<view class="vp-calendar__weekdays" flatten>
+					<text v-for="(w, wIdx) in weekdayLabels" :key="wIdx" flatten class="vp-calendar__weekday-text">{{ w }}</text>
+				</view>
+
+				<!-- 弹窗模式下待弹层退出 display:none 后再挂载 swiper，避免 App 端首次隐藏态测量宽高异常 -->
+				<swiper
+					v-if="props.swipeable && panelReady"
+					class="vp-calendar__swiper"
+					:style="gridHeightStyle"
+					:circular="true"
+					:current="swiperCurrent"
+					:duration="240"
+					@change="onSwiperChange"
+				>
+					<swiper-item
+						v-for="(weeks, slotIdx) in swiperSlotGrids"
+						:key="slotIdx"
+						class="vp-calendar__swiper-item"
+					>
+						<view class="vp-calendar__slide" :style="slotGridHeightStyle(weeks)">
+							<view v-if="props.showMonthMark" class="vp-calendar__watermark">
+								<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
+							</view>
+							<view
+								<!-- #ifdef MP -->
+								:id="gridIdPrefix + 'pd-' + slotIdx"
+								<!-- #endif -->
+								class="vp-calendar__grid"
+								:style="slotGridHeightStyle(weeks)"
+								@click="onDayGridClick"
+							>
+								<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
+									<view
+										v-for="(day, cIdx) in week"
+										:key="cIdx"
+										flatten
+										class="vp-calendar__day"
+										:class="dayBoxClass(day, day.dateKey == draftKey)"
+									>
+										<text
+											v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
+											flatten
+											class="vp-calendar__day-sub"
+											:class="daySubClass(day, day.dateKey == draftKey)"
+											:max-lines="1"
+										>{{ day.topText }}</text>
+										<text
+											v-if="day.inCurrentMonth || props.showOtherMonth"
+											flatten
+											class="vp-calendar__day-num"
+											:class="dayNumClass(day, day.dateKey == draftKey)"
+										>{{ day.day }}</text>
+										<text
+											v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
+											flatten
+											class="vp-calendar__day-sub"
+											:class="daySubClass(day, day.dateKey == draftKey)"
+											:max-lines="1"
+										>{{ day.bottomText }}</text>
+										<view
+											v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
+											flatten
+											class="vp-calendar__day-dot"
+											:class="dayDotClass(day, day.dateKey == draftKey)"
+										></view>
+									</view>
+								</view>
+							</view>
+						</view>
+					</swiper-item>
+				</swiper>
+
+				<view v-else-if="props.swipeable && !panelReady" class="vp-calendar__grid-placeholder" :style="gridHeightStyle"></view>
+
+				<view v-else class="vp-calendar__grid-wrap" :style="gridHeightStyle">
+					<view v-if="props.showMonthMark" class="vp-calendar__watermark">
+						<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ viewMonth }}</text>
+					</view>
+					<view
+						<!-- #ifdef MP -->
+						:id="gridIdPrefix + 'pd-static'"
+						<!-- #endif -->
+						class="vp-calendar__grid"
+						:style="gridHeightStyle"
+						@click="onDayGridClick"
+					>
+						<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
+							<view
+								v-for="(day, cIdx) in week"
+								:key="cIdx"
+								flatten
+								class="vp-calendar__day"
+								:class="dayBoxClass(day, day.dateKey == draftKey)"
+							>
+								<text
+									v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
+									flatten
+									class="vp-calendar__day-sub"
+									:class="daySubClass(day, day.dateKey == draftKey)"
+									:max-lines="1"
+								>{{ day.topText }}</text>
+								<text
+									v-if="day.inCurrentMonth || props.showOtherMonth"
+									flatten
+									class="vp-calendar__day-num"
+									:class="dayNumClass(day, day.dateKey == draftKey)"
+								>{{ day.day }}</text>
+								<text
+									v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
+									flatten
+									class="vp-calendar__day-sub"
+									:class="daySubClass(day, day.dateKey == draftKey)"
+									:max-lines="1"
+								>{{ day.bottomText }}</text>
+								<view
+									v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
+									flatten
+									class="vp-calendar__day-dot"
+									:class="dayDotClass(day, day.dateKey == draftKey)"
+								></view>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<!-- 月份速选视图 -->
+			<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
+				<view
+					<!-- #ifdef MP -->
+					:id="gridIdPrefix + 'pm'"
+					<!-- #endif -->
+					class="vp-calendar__picker-grid"
+					@click="onPickerGridClick"
+				>
+					<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+						<view
+							v-for="cell in row"
+							:key="cell.month"
+							flatten
+							class="vp-calendar__grid-item"
+							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+						>
+							<text
+								flatten
+								class="vp-calendar__grid-text"
+								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+							>{{ cell.label }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<!-- 年份速选视图 -->
+			<view v-else class="vp-calendar__picker-panel">
+				<view
+					<!-- #ifdef MP -->
+					:id="gridIdPrefix + 'py'"
+					<!-- #endif -->
+					class="vp-calendar__picker-grid"
+					@click="onPickerGridClick"
+				>
+					<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+						<view
+							v-for="cell in row"
+							:key="cell.year"
+							flatten
+							class="vp-calendar__grid-item"
+							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+						>
+							<text
+								flatten
+								class="vp-calendar__grid-text"
+								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
+							>{{ cell.label }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<!-- 底部确认按钮 -->
+			<view v-if="props.showConfirm" class="vp-calendar__footer">
+				<view
+					class="vp-calendar__confirm-btn vp-calendar__confirm-btn--solid"
+					:class="canConfirm ? '' : 'vp-calendar__confirm-btn--disabled'"
+					:hover-class="canConfirm ? 'vp-calendar__confirm-btn--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onConfirm"
+				>
+					<text class="vp-calendar__confirm-text vp-calendar__confirm-text--solid">{{ resolvedConfirmText }}</text>
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-calendar 日历选择器
+	 * @description 通用单选日历组件，支持底部弹窗与内嵌双形态、快捷选择条、年月快速跳转、
+	 * 3 槽循环左右滑动切月、上下界范围限制、自定义禁用与日期标注；
+	 * 遵循蒸汽模式性能规范：星期栏 / 6×7 月历网格 / 4×3 年月速选全量 flatten 拍平 + 容器单事件坐标反算，
+	 * 弹窗关闭态懒卸载内部面板，选中态与月历数据解耦减少重绘范围，并自动联动 vp-form-item 表单校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		buildMonthGrid,
+		buildMonthPickerGrid,
+		buildYearPickerGrid,
+		clampMonthToBounds,
+		dateToKey,
+		dateToParts,
+		formatCalendarPayload,
+		formatYearMonthTitle,
+		formatYearTitle,
+		getWeekdayLabels,
+		getYearPageStart,
+		isDateKeyDisabled,
+		isMonthOutOfBounds,
+		isYearOutOfBounds,
+		parseCalendarDate,
+		parseDateKey,
+		partsToDateKey,
+		resolveCalendarBounds,
+		resolveCalendarShortcuts,
+		shiftMonth
+	} from './calendar-logic'
+	import type {
+		CalendarDateInput,
+		CalendarDay,
+		CalendarDayFormatter,
+		CalendarDisabledDate,
+		CalendarFirstDayOfWeek,
+		CalendarMarkers,
+		CalendarMonthCell,
+		CalendarMonthPayload,
+		CalendarPayload,
+		CalendarResolvedShortcut,
+		CalendarShortcut,
+		CalendarShortcutPayload,
+		CalendarViewMode,
+		CalendarYearCell
+	} from './types'
+
+	type MonthSlot = {
+		year : number
+		month : number
+	}
+
+	type Props = {
+		/**
+		 * @description 选中日期值（格式化字符串或时间戳），配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string | number | null
+		/**
+		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 是否内嵌展示（true 时直接渲染日历面板，不包裹 vp-popup）
+		 * @default false
+		 */
+		inline? : boolean
+		/**
+		 * @description 弹窗顶部标题，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		title? : string | null
+		/**
+		 * @description 底部确定按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		confirmText? : string | null
+		/**
+		 * @description 弹窗模式下是否显示顶部标题栏
+		 * @default true
+		 */
+		showHeader? : boolean
+		/**
+		 * @description 弹窗模式下是否显示底部确定按钮（为 false 时点选日期或快捷项立即确认并关闭）
+		 * @default true
+		 */
+		showConfirm? : boolean
+		/**
+		 * @description 是否显示快捷选择栏
+		 * @default true
+		 */
+		showShortcuts? : boolean
+		/**
+		 * @description 自定义快捷选项列表；未传时使用内置「今天 / 昨天 / 明天 / 一周前 / 一周后」
+		 * @default null
+		 */
+		shortcuts? : CalendarShortcut[] | null
+		/**
+		 * @description 最小可选日期
+		 * @default ""
+		 */
+		minDate? : CalendarDateInput
+		/**
+		 * @description 最大可选日期
+		 * @default ""
+		 */
+		maxDate? : CalendarDateInput
+		/**
+		 * @description 未绑定 modelValue 时的默认定位日期（仅决定初始展示月份，不自动写入选中值）
+		 * @default ""
+		 */
+		defaultDate? : CalendarDateInput
+		/**
+		 * @description 星期起始日：1 为周一起（默认），0 为周日起
+		 * @default 1
+		 */
+		firstDayOfWeek? : CalendarFirstDayOfWeek
+		/**
+		 * @description 是否显示前后月份补位日期
+		 * @default true
+		 */
+		showOtherMonth? : boolean
+		/**
+		 * @description 是否在今天日期下方显示「今 / Today」标注
+		 * @default true
+		 */
+		showTodayBadge? : boolean
+		/**
+		 * @description 是否在日历网格背景显示浅色月份数字水印
+		 * @default true
+		 */
+		showMonthMark? : boolean
+		/**
+		 * @description 是否在导航栏显示上一年 / 下一年双箭头按钮
+		 * @default true
+		 */
+		showYearSwitch? : boolean
+		/**
+		 * @description 是否允许点击年月标题展开年月速选面板
+		 * @default true
+		 */
+		allowMonthPicker? : boolean
+		/**
+		 * @description 是否开启左右滑动切月
+		 * @default true
+		 */
+		swipeable? : boolean
+		/**
+		 * @description 输出格式，默认 YYYY-MM-DD；传 "timestamp" 输出当天 00:00:00 毫秒时间戳
+		 * @default ""
+		 */
+		valueFormat? : string
+		/**
+		 * @description 自定义禁用日期回调
+		 * @default null
+		 */
+		disabledDate? : CalendarDisabledDate | null
+		/**
+		 * @description 静态日期标记映射表，键为 YYYY-MM-DD
+		 * @default null
+		 */
+		markers? : CalendarMarkers | null
+		/**
+		 * @description 自定义日期单元格格式化回调
+		 * @default null
+		 */
+		formatter? : CalendarDayFormatter | null
+		/**
+		 * @description 弹窗顶部是否圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭弹窗
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9996
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		show: false,
+		inline: false,
+		title: null,
+		confirmText: null,
+		showHeader: true,
+		showConfirm: true,
+		showShortcuts: true,
+		shortcuts: null,
+		minDate: '',
+		maxDate: '',
+		defaultDate: '',
+		firstDayOfWeek: 1,
+		showOtherMonth: true,
+		showTodayBadge: true,
+		showMonthMark: true,
+		showYearSwitch: true,
+		allowMonthPicker: true,
+		swipeable: true,
+		valueFormat: '',
+		disabledDate: null,
+		markers: null,
+		formatter: null,
+		round: true,
+		maskClosable: true,
+		safeAreaInsetBottom: true,
+		zIndex: 9996,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [value: string | number]
+		'update:show': [value: boolean]
+		/** 点选日期或快捷项时触发 */
+		select: [payload: CalendarPayload]
+		/** 选中日期发生变化时触发 */
+		change: [payload: CalendarPayload]
+		/** 点击快捷选择项时额外触发 */
+		shortcut: [payload: CalendarShortcutPayload]
+		/** 点击确定按钮（或关闭确认栏后点选）时触发 */
+		confirm: [payload: CalendarPayload]
+		/** 点击关闭按钮或遮罩关闭时触发 */
+		cancel: []
+		/** 切换展示月份时触发 */
+		'month-change': [payload: CalendarMonthPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpCalendar',
+		externalClasses: ['custom-class']
+	})
+
+	// #ifdef MP
+	const gridIdPrefix = 'vp-cal-g-' + Math.floor(Math.random() * 1e9) + '-'
+	// #endif
+
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	const { locale, t } = useLocale()
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	const resolvedTitle = computed<string>(() => {
+		return props.title != null && props.title != '' ? props.title : t('calendar.title')
+	})
+
+	const resolvedConfirmText = computed<string>(() => {
+		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('calendar.confirm')
+	})
+
+	const nowRef = ref<Date>(new Date())
+	const todayKey = computed<string>(() => dateToKey(nowRef.value))
+
+	const bounds = computed(() => {
+		return resolveCalendarBounds(props.minDate, props.maxDate)
+	})
+
+	const draftKey = ref<string>('')
+	const viewMode = ref<CalendarViewMode>('day')
+	const viewYear = ref<number>(nowRef.value.getFullYear())
+	const viewMonth = ref<number>(nowRef.value.getMonth() + 1)
+	const pickerYear = ref<number>(nowRef.value.getFullYear())
+	const yearPageStart = ref<number>(getYearPageStart(nowRef.value.getFullYear()))
+
+	// 3 槽循环 swiper 状态（始终只维护上月 / 当前月 / 下月）
+	const swiperCurrent = ref<number>(1)
+	let lastSwiperIndex : number = 1
+	const swiperSlots = ref<MonthSlot[]>([
+		shiftMonth(viewYear.value, viewMonth.value, -1),
+		{ year: viewYear.value, month: viewMonth.value },
+		shiftMonth(viewYear.value, viewMonth.value, 1)
+	])
+
+	// 弹窗懒挂载与延迟挂载 swiper 门控：关闭态不占用首屏 DOM，打开后再挂载
+	const panelMounted = ref<boolean>(props.inline || props.show)
+	const panelReady = ref<boolean>(props.inline)
+	let mountTimer : ReturnType<typeof setTimeout> | number = 0
+	let mountSeq : number = 0
+	let closing : boolean = false
+
+	// 自身 emit 回流防重解析标记
+	let hasEmittedValue : boolean = false
+	let lastEmittedValue : string | number = ''
+
+	function clearMountTimer() : void {
+		if (mountTimer != 0) {
+			clearTimeout(mountTimer as any)
+			mountTimer = 0
+		}
+	}
+
+	function markEmitted(value : string | number) : void {
+		hasEmittedValue = true
+		lastEmittedValue = value
+		nextTick(() => {
+			hasEmittedValue = false
+		})
+	}
+
+	function syncSlotsAround(index : number, year : number, month : number) : void {
+		const prevIdx = (index + 2) % 3
+		const nextIdx = (index + 1) % 3
+		const next : MonthSlot[] = [
+			{ year, month },
+			{ year, month },
+			{ year, month }
+		]
+		next[index] = { year, month }
+		next[prevIdx] = shiftMonth(year, month, -1)
+		next[nextIdx] = shiftMonth(year, month, 1)
+		swiperSlots.value = next
+	}
+
+	function setViewMonthDirect(year : number, month : number, notify : boolean) : void {
+		const changed = year != viewYear.value || month != viewMonth.value
+		viewYear.value = year
+		viewMonth.value = month
+		pickerYear.value = year
+		yearPageStart.value = getYearPageStart(year)
+		syncSlotsAround(lastSwiperIndex, year, month)
+		if (notify && changed) {
+			emit('month-change', { year, month })
+		}
+	}
+
+	function resolveInitialMonth() : MonthSlot {
+		const parsedModel = parseCalendarDate(props.modelValue, props.valueFormat)
+		if (parsedModel != null) {
+			return { year: parsedModel.year, month: parsedModel.month }
+		}
+		const parsedDefault = parseCalendarDate(props.defaultDate)
+		const base = parsedDefault != null ? parsedDefault : dateToParts(nowRef.value)
+		return clampMonthToBounds(base.year, base.month, bounds.value)
+	}
+
+	function syncFromModel(resetViewMonth : boolean) : void {
+		const parsed = parseCalendarDate(props.modelValue, props.valueFormat)
+		draftKey.value = parsed != null ? partsToDateKey(parsed) : ''
+		if (resetViewMonth) {
+			const target = resolveInitialMonth()
+			setViewMonthDirect(target.year, target.month, false)
+		}
+	}
+
+	// 初始化绑定值与展示月
+	syncFromModel(true)
+
+	watch(
+		() => [props.modelValue, props.valueFormat],
+		(next, prev) => {
+			if (
+				hasEmittedValue &&
+				prev != null &&
+				next[0] === lastEmittedValue &&
+				next[1] === prev[1]
+			) {
+				hasEmittedValue = false
+				return
+			}
+			hasEmittedValue = false
+			syncFromModel(true)
+		}
+	)
+
+	watch(
+		() => [props.minDate, props.maxDate],
+		() => {
+			if (isMonthOutOfBounds(viewYear.value, viewMonth.value, bounds.value)) {
+				const clamped = clampMonthToBounds(viewYear.value, viewMonth.value, bounds.value)
+				setViewMonthDirect(clamped.year, clamped.month, false)
+			}
+		}
+	)
+
+	watch(
+		() => [props.show, props.inline] as [boolean, boolean],
+		([visible, isInline]) => {
+			mountSeq++
+			const seq = mountSeq
+			clearMountTimer()
+			if (isInline) {
+				panelMounted.value = true
+				panelReady.value = true
+				return
+			}
+			if (visible) {
+				closing = false
+				panelMounted.value = true
+				nowRef.value = new Date()
+				viewMode.value = 'day'
+				swiperCurrent.value = 1
+				lastSwiperIndex = 1
+				syncFromModel(true)
+				if (!panelReady.value) {
+					nextTick(() => {
+						if (seq != mountSeq) return
+						mountTimer = setTimeout(() => {
+							mountTimer = 0
+							if (seq != mountSeq) return
+							if (props.show && !props.inline) {
+								panelReady.value = true
+							}
+						}, 40)
+					})
+				}
+			}
+		},
+		{ immediate: true }
+	)
+
+	onUnmounted(() => {
+		mountSeq++
+		clearMountTimer()
+	})
+
+	// ==================== 派生视图数据 ====================
+
+	const weekdayLabels = computed<string[]>(() => {
+		void locale.value
+		return getWeekdayLabels(props.firstDayOfWeek)
+	})
+
+	const navTitleText = computed<string>(() => {
+		void locale.value
+		if (viewMode.value == 'month') {
+			return formatYearTitle(pickerYear.value)
+		}
+		if (viewMode.value == 'year') {
+			return `${yearPageStart.value} - ${yearPageStart.value + 11}`
+		}
+		return formatYearMonthTitle(viewYear.value, viewMonth.value)
+	})
+
+	// 选中态 draftKey 与网格结构解耦：点击选日期时不重建 3×42=126 个日期对象，仅细粒度更新起止 2 格
+	const gridOptions = computed(() => {
+		void locale.value
+		return {
+			selectedKey: '',
+			todayKey: todayKey.value,
+			firstDayOfWeek: props.firstDayOfWeek,
+			bounds: bounds.value,
+			disabledDate: props.disabledDate,
+			markers: props.markers,
+			formatter: props.formatter,
+			showTodayBadge: props.showTodayBadge,
+			todayBadgeText: t('calendar.todayShort')
+		}
+	})
+
+	const activeMonthWeeks = computed<CalendarDay[][]>(() => {
+		return buildMonthGrid(viewYear.value, viewMonth.value, gridOptions.value)
+	})
+
+	const DAY_ROW_HEIGHT = 48
+
+	const gridHeightStyle = computed<string>(() => {
+		return `height:${activeMonthWeeks.value.length * DAY_ROW_HEIGHT}px;`
+	})
+
+	function slotGridHeightStyle(weeks : CalendarDay[][]) : string {
+		return `height:${weeks.length * DAY_ROW_HEIGHT}px;`
+	}
+
+	const swiperSlotGrids = computed<CalendarDay[][][]>(() => {
+		const opts = gridOptions.value
+		const slots = swiperSlots.value
+		const result : CalendarDay[][][] = []
+		for (let i = 0; i < slots.length; i++) {
+			result.push(buildMonthGrid(slots[i].year, slots[i].month, opts))
+		}
+		return result
+	})
+
+	const resolvedShortcuts = computed<CalendarResolvedShortcut[]>(() => {
+		void locale.value
+		if (!props.showShortcuts) return []
+		return resolveCalendarShortcuts({
+			shortcuts: props.shortcuts,
+			selectedKey: draftKey.value,
+			now: nowRef.value,
+			bounds: bounds.value,
+			disabledDate: props.disabledDate,
+			markers: props.markers,
+			formatter: props.formatter
+		})
+	})
+
+	const selectedParts = computed(() => parseDateKey(draftKey.value))
+
+	const monthPickerRows = computed<CalendarMonthCell[][]>(() => {
+		void locale.value
+		return buildMonthPickerGrid(
+			pickerYear.value,
+			viewYear.value,
+			viewMonth.value,
+			selectedParts.value,
+			bounds.value
+		)
+	})
+
+	const yearPickerRows = computed<CalendarYearCell[][]>(() => {
+		void locale.value
+		return buildYearPickerGrid(
+			yearPageStart.value,
+			viewYear.value,
+			selectedParts.value,
+			bounds.value
+		)
+	})
+
+	const canPrevYear = computed<boolean>(() => {
+		return !isMonthOutOfBounds(viewYear.value - 1, viewMonth.value, bounds.value)
+	})
+
+	const canNextYear = computed<boolean>(() => {
+		return !isMonthOutOfBounds(viewYear.value + 1, viewMonth.value, bounds.value)
+	})
+
+	const canNavPrev = computed<boolean>(() => {
+		if (viewMode.value == 'month') {
+			return !isYearOutOfBounds(pickerYear.value - 1, bounds.value)
+		}
+		if (viewMode.value == 'year') {
+			const minBound = bounds.value.min
+			if (minBound == null) return true
+			return yearPageStart.value - 1 >= minBound.year
+		}
+		const prev = shiftMonth(viewYear.value, viewMonth.value, -1)
+		return !isMonthOutOfBounds(prev.year, prev.month, bounds.value)
+	})
+
+	const canNavNext = computed<boolean>(() => {
+		if (viewMode.value == 'month') {
+			return !isYearOutOfBounds(pickerYear.value + 1, bounds.value)
+		}
+		if (viewMode.value == 'year') {
+			const maxBound = bounds.value.max
+			if (maxBound == null) return true
+			return yearPageStart.value + 12 <= maxBound.year
+		}
+		const next = shiftMonth(viewYear.value, viewMonth.value, 1)
+		return !isMonthOutOfBounds(next.year, next.month, bounds.value)
+	})
+
+	const canConfirm = computed<boolean>(() => {
+		if (draftKey.value == '') return false
+		return !isDateKeyDisabled(
+			draftKey.value,
+			bounds.value,
+			props.disabledDate,
+			props.markers,
+			props.formatter,
+			todayKey.value
+		)
+	})
+
+	// ==================== 样式类计算 ====================
+
+	function shortcutItemClass(item : CalendarResolvedShortcut) : string {
+		if (item.disabled) return 'vp-calendar__shortcut--disabled'
+		if (item.active) return 'vp-calendar__shortcut--active'
+		return ''
+	}
+
+	function shortcutTextClass(item : CalendarResolvedShortcut) : string {
+		if (item.disabled) return 'vp-calendar__shortcut-text--disabled'
+		if (item.active) return 'vp-calendar__shortcut-text--active'
+		return ''
+	}
+
+	function dayBoxClass(day : CalendarDay, isSelected : boolean) : string {
+		if (!day.inCurrentMonth && !props.showOtherMonth) return ''
+		if (isSelected) return 'vp-calendar__day--solid'
+		if (day.isToday && !day.disabled) return 'vp-calendar__day--today'
+		return ''
+	}
+
+	function dayNumClass(day : CalendarDay, isSelected : boolean) : string {
+		if (isSelected) return 'vp-calendar__day-num--solid'
+		if (day.disabled) return 'vp-calendar__day-num--disabled'
+		if (!day.inCurrentMonth) return 'vp-calendar__day-num--muted'
+		if (day.isToday) return 'vp-calendar__day-num--today'
+		if (day.isWeekend) return 'vp-calendar__day-num--weekend'
+		return ''
+	}
+
+	function daySubClass(day : CalendarDay, isSelected : boolean) : string {
+		if (isSelected) return 'vp-calendar__day-sub--solid'
+		if (day.disabled) return 'vp-calendar__day-sub--disabled'
+		if (!day.inCurrentMonth) return 'vp-calendar__day-sub--muted'
+		if (day.isToday) return 'vp-calendar__day-sub--today'
+		return ''
+	}
+
+	function dayDotClass(day : CalendarDay, isSelected : boolean) : string {
+		if (isSelected) return 'vp-calendar__day-dot--solid'
+		if (day.disabled) return 'vp-calendar__day-dot--disabled'
+		return ''
+	}
+
+	function gridItemClass(isSelected : boolean, isCurrent : boolean, disabled : boolean) : string {
+		if (isSelected) return 'vp-calendar__grid-item--solid'
+		if (isCurrent && !disabled) return 'vp-calendar__grid-item--current'
+		return ''
+	}
+
+	function gridTextClass(isSelected : boolean, isCurrent : boolean, disabled : boolean) : string {
+		if (isSelected) return 'vp-calendar__grid-text--solid'
+		if (disabled) return 'vp-calendar__grid-text--disabled'
+		if (isCurrent) return 'vp-calendar__grid-text--current'
+		return ''
+	}
+
+	// ==================== 交互处理 ====================
+
+	function commitValue(payload : CalendarPayload, closePopup : boolean) : void {
+		markEmitted(payload.value)
+		emit('update:modelValue', payload.value)
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+		if (closePopup && !props.inline) {
+			closing = true
+			emit('update:show', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPrevYear() : void {
+		if (!canPrevYear.value) return
+		setViewMonthDirect(viewYear.value - 1, viewMonth.value, true)
+	}
+
+	function onNextYear() : void {
+		if (!canNextYear.value) return
+		setViewMonthDirect(viewYear.value + 1, viewMonth.value, true)
+	}
+
+	function stepMonthByArrow(delta : number) : void {
+		const next = shiftMonth(viewYear.value, viewMonth.value, delta)
+		if (isMonthOutOfBounds(next.year, next.month, bounds.value)) return
+		if (props.swipeable && panelReady.value && viewMode.value == 'day') {
+			const targetIndex = (lastSwiperIndex + (delta > 0 ? 1 : 2)) % 3
+			viewYear.value = next.year
+			viewMonth.value = next.month
+			pickerYear.value = next.year
+			yearPageStart.value = getYearPageStart(next.year)
+			// 仅刷新不参与当前切页动画的隐藏槽位，保持离场与进场两页稳定
+			const hiddenIndex = (targetIndex + (delta > 0 ? 1 : 2)) % 3
+			const updated = swiperSlots.value.slice()
+			updated[targetIndex] = { year: next.year, month: next.month }
+			updated[hiddenIndex] = shiftMonth(next.year, next.month, delta > 0 ? 1 : -1)
+			swiperSlots.value = updated
+			lastSwiperIndex = targetIndex
+			swiperCurrent.value = targetIndex
+			emit('month-change', { year: next.year, month: next.month })
+			return
+		}
+		setViewMonthDirect(next.year, next.month, true)
+	}
+
+	function onNavPrev() : void {
+		if (!canNavPrev.value) return
+		if (viewMode.value == 'month') {
+			pickerYear.value = pickerYear.value - 1
+			return
+		}
+		if (viewMode.value == 'year') {
+			yearPageStart.value = yearPageStart.value - 12
+			return
+		}
+		stepMonthByArrow(-1)
+	}
+
+	function onNavNext() : void {
+		if (!canNavNext.value) return
+		if (viewMode.value == 'month') {
+			pickerYear.value = pickerYear.value + 1
+			return
+		}
+		if (viewMode.value == 'year') {
+			yearPageStart.value = yearPageStart.value + 12
+			return
+		}
+		stepMonthByArrow(1)
+	}
+
+	function onNavTitleClick() : void {
+		if (!props.allowMonthPicker) return
+		if (viewMode.value == 'day') {
+			pickerYear.value = viewYear.value
+			viewMode.value = 'month'
+		} else if (viewMode.value == 'month') {
+			yearPageStart.value = getYearPageStart(pickerYear.value)
+			viewMode.value = 'year'
+		} else {
+			viewMode.value = 'day'
+		}
+	}
+
+	function onMonthCellClick(cell : CalendarMonthCell) : void {
+		if (cell.disabled) return
+		swiperCurrent.value = 1
+		lastSwiperIndex = 1
+		setViewMonthDirect(cell.year, cell.month, true)
+		viewMode.value = 'day'
+	}
+
+	function onYearCellClick(cell : CalendarYearCell) : void {
+		if (cell.disabled) return
+		pickerYear.value = cell.year
+		viewMode.value = 'month'
+	}
+
+	function onSwiperChange(e : UniSwiperChangeEvent) : void {
+		const current = e.detail.current
+		const source = e.detail.source
+		// 仅响应用户手动滑动；程序改写 :current 引发的异步回调已在箭头/跳月逻辑中同步更新，避免连点竞态
+		if (source != 'touch') {
+			return
+		}
+		if (current === lastSwiperIndex) {
+			return
+		}
+		const target = swiperSlots.value[current]
+		if (target == null) {
+			return
+		}
+		// 滑动到超出边界的月份时平滑弹回原槽位
+		if (isMonthOutOfBounds(target.year, target.month, bounds.value)) {
+			const fallbackIndex = lastSwiperIndex
+			swiperCurrent.value = current
+			nextTick(() => {
+				swiperCurrent.value = fallbackIndex
+			})
+			return
+		}
+		lastSwiperIndex = current
+		swiperCurrent.value = current
+		viewYear.value = target.year
+		viewMonth.value = target.month
+		pickerYear.value = target.year
+		yearPageStart.value = getYearPageStart(target.year)
+		syncSlotsAround(current, target.year, target.month)
+		emit('month-change', { year: target.year, month: target.month })
+	}
+
+	function applySelection(dateKey : string, jumpToMonth : boolean, shortcutMeta : { label : string; index : number } | null) : void {
+		const parts = parseDateKey(dateKey)
+		if (parts == null) return
+		const payload = formatCalendarPayload(dateKey, props.valueFormat)
+		if (payload == null) return
+
+		const changed = draftKey.value !== dateKey
+		draftKey.value = dateKey
+
+		if (viewMode.value != 'day') {
+			swiperCurrent.value = 1
+			lastSwiperIndex = 1
+			viewMode.value = 'day'
+			setViewMonthDirect(parts.year, parts.month, true)
+		} else if (jumpToMonth && (parts.year != viewYear.value || parts.month != viewMonth.value)) {
+			setViewMonthDirect(parts.year, parts.month, true)
+		}
+
+		emit('select', payload)
+		if (shortcutMeta != null) {
+			emit('shortcut', {
+				...payload,
+				label: shortcutMeta.label,
+				index: shortcutMeta.index
+			})
+		}
+		if (changed) {
+			emit('change', payload)
+		}
+
+		if (props.inline) {
+			commitValue(payload, false)
+		} else if (!props.showConfirm) {
+			commitValue(payload, true)
+			emit('confirm', payload)
+		}
+	}
+
+	function onDayClick(day : CalendarDay) : void {
+		if (!day.inCurrentMonth && !props.showOtherMonth) return
+		if (day.disabled) return
+		applySelection(day.dateKey, !day.inCurrentMonth, null)
+	}
+
+	/**
+	 * 日历网格单容器事件委托：因内部日期格全部 flatten 拍平（不支持子节点独立事件），
+	 * 统一在容器 vp-calendar__grid 上按当月实际行数反算 (row, col)。
+	 */
+	async function onDayGridClick(e : UniPointerEvent) : Promise<void> {
+		const target = e.currentTarget as UniElement | null
+		if (target == null) return
+		const rect = await target.getBoundingClientRectAsync()
+		if (rect == null || rect.width <= 0 || rect.height <= 0) return
+		const weeks = props.swipeable ? swiperSlotGrids.value[lastSwiperIndex] : activeMonthWeeks.value
+		if (weeks == null || weeks.length == 0) return
+		const rowCount = weeks.length
+		const col = Math.floor((e.clientX - rect.left) / (rect.width / 7))
+		const row = Math.floor((e.clientY - rect.top) / (rect.height / rowCount))
+		if (col < 0 || col > 6 || row < 0 || row >= rowCount) return
+		if (weeks[row] == null) return
+		const day = weeks[row][col]
+		if (day == null) return
+		onDayClick(day)
+	}
+
+	/**
+	 * 年 / 月速选网格（4×3）单容器事件委托：配合内部全量 flatten 拍平
+	 */
+	async function onPickerGridClick(e : UniPointerEvent) : Promise<void> {
+		const target = e.currentTarget as UniElement | null
+		if (target == null) return
+		const rect = await target.getBoundingClientRectAsync()
+		if (rect == null || rect.width <= 0 || rect.height <= 0) return
+		const col = Math.floor((e.clientX - rect.left) / (rect.width / 3))
+		const row = Math.floor((e.clientY - rect.top) / (rect.height / 4))
+		if (col < 0 || col > 2 || row < 0 || row > 3) return
+		if (viewMode.value == 'month') {
+			const r = monthPickerRows.value[row]
+			if (r != null && r[col] != null) {
+				onMonthCellClick(r[col])
+			}
+			return
+		}
+		if (viewMode.value == 'year') {
+			const r = yearPickerRows.value[row]
+			if (r != null && r[col] != null) {
+				onYearCellClick(r[col])
+			}
+		}
+	}
+
+	function onShortcutClick(item : CalendarResolvedShortcut, index : number) : void {
+		if (item.disabled || item.dateKey == '') return
+		applySelection(item.dateKey, true, { label: item.label, index })
+	}
+
+	function onConfirm() : void {
+		if (!canConfirm.value) return
+		const payload = formatCalendarPayload(draftKey.value, props.valueFormat)
+		if (payload == null) return
+		commitValue(payload, true)
+		emit('confirm', payload)
+	}
+
+	function onCancel() : void {
+		if (!props.inline && (!props.show || closing)) {
+			return
+		}
+		if (!props.inline) {
+			closing = true
+			emit('update:show', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+		emit('cancel')
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:show', val)
+	}
+
+	function onMaskClick() : void {
+		if (props.maskClosable && !closing) {
+			closing = true
+			emit('cancel')
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPopupClosed() : void {
+		if (!props.show && !props.inline) {
+			panelReady.value = false
+			panelMounted.value = false
+			viewMode.value = 'day'
+		}
+	}
+
+	// ==================== 对外暴露方法 ====================
+
+	function goToMonth(year : number, month : number) : void {
+		if (!isFinite(year) || !isFinite(month)) return
+		const y = Math.floor(year)
+		const m = Math.floor(month)
+		if (m < 1 || m > 12) return
+		const target = clampMonthToBounds(y, m, bounds.value)
+		if (viewMode.value != 'day') {
+			swiperCurrent.value = 1
+			lastSwiperIndex = 1
+			viewMode.value = 'day'
+		}
+		setViewMonthDirect(target.year, target.month, true)
+	}
+
+	function goToToday() : void {
+		nowRef.value = new Date()
+		const today = dateToParts(nowRef.value)
+		goToMonth(today.year, today.month)
+	}
+
+	function selectDate(input : CalendarDateInput) : boolean {
+		const parts = parseCalendarDate(input, props.valueFormat)
+		if (parts == null) return false
+		const key = partsToDateKey(parts)
+		if (isDateKeyDisabled(key, bounds.value, props.disabledDate, props.markers, props.formatter, todayKey.value)) {
+			return false
+		}
+		const payload = formatCalendarPayload(key, props.valueFormat)
+		if (payload == null) return false
+		const changed = draftKey.value !== key
+		draftKey.value = key
+		goToMonth(parts.year, parts.month)
+		if (changed) {
+			emit('change', payload)
+		}
+		if (props.inline) {
+			commitValue(payload, false)
+		}
+		return true
+	}
+
+	function getSelected() : CalendarPayload | null {
+		if (draftKey.value == '') return null
+		return formatCalendarPayload(draftKey.value, props.valueFormat)
+	}
+
+	defineExpose({
+		goToMonth,
+		goToToday,
+		selectDate,
+		getSelected
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

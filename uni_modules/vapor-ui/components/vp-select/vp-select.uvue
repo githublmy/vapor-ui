@@ -196,14 +196,15 @@
 								@click.stop="onChooseOption(row)"
 							>
 								<slot name="option" :option="row" :index="rowIndex" :selected="row.selected">
-									<!-- 多选复选指示框 -->
+									<!-- 多选复选指示框（与文案同级拍平，每行恒满足 ≥2 相邻节点） -->
 									<view
 										v-if="props.multiple"
 										class="vp-select__mark"
 										:class="markClass(row)"
 										:style="markStyle(row)"
+										flatten
 									>
-										<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg />
+										<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg flatten />
 									</view>
 
 									<!-- 选项文案 -->
@@ -212,16 +213,18 @@
 										:class="optionLabelClass(row)"
 										:style="optionLabelStyle(row)"
 										:max-lines="1"
+										flatten
 									>{{ row.label }}</text>
 
-									<!-- 单选勾选图标容器常驻以稳定 list-item 复用结构 -->
-									<view v-if="!props.multiple" class="vp-select__check">
+									<!-- 单选勾选图标容器常驻以稳定 list-item 复用结构，并与文案同级拍平 -->
+									<view v-if="!props.multiple" class="vp-select__check" flatten>
 										<vp-icon
 											v-if="row.selected"
 											name="check"
 											:size="optionCheckIconSize"
 											:type="checkIconType(row)"
 											:color="checkIconColor(row)"
+											flatten
 										/>
 									</view>
 								</slot>
@@ -297,14 +300,15 @@
 							@click.stop="onChooseOption(row)"
 						>
 							<slot name="option" :option="row" :index="rowIndex" :selected="row.selected">
-								<!-- 多选复选指示框 -->
+								<!-- 多选复选指示框（与文案同级拍平，每行恒满足 ≥2 相邻节点） -->
 								<view
 									v-if="props.multiple"
 									class="vp-select__mark"
 									:class="markClass(row)"
 									:style="markStyle(row)"
+									flatten
 								>
-									<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg />
+									<vp-icon v-if="row.selected" name="check" :size="markCheckIconSize" on-bg flatten />
 								</view>
 
 								<!-- 选项文案 -->
@@ -313,15 +317,18 @@
 									:class="optionLabelClass(row)"
 									:style="optionLabelStyle(row)"
 									:max-lines="props.wrap && !props.virtual ? -1 : 1"
+									flatten
 								>{{ row.label }}</text>
 
-								<!-- 单选勾选图标 -->
-								<view v-if="!props.multiple && row.selected" class="vp-select__check">
+								<!-- 单选勾选图标容器常驻，与文案同级拍平确保每行恒满足 ≥2 相邻节点 -->
+								<view v-if="!props.multiple" class="vp-select__check" flatten>
 									<vp-icon
+										v-if="row.selected"
 										name="check"
 										:size="optionCheckIconSize"
 										:type="checkIconType(row)"
 										:color="checkIconColor(row)"
+										flatten
 									/>
 								</view>
 							</slot>
@@ -364,8 +371,9 @@
 									:key="skIdx"
 									class="vp-select__skeleton-row"
 									:class="skeletonRowSizeClass"
+									flatten
 								>
-									<view class="vp-select__skeleton-bar" :class="barCls"></view>
+									<view class="vp-select__skeleton-bar" :class="barCls" flatten></view>
 								</view>
 							</slot>
 						</view>

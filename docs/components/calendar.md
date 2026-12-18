@@ -1,0 +1,168 @@
+---
+pageClass: has-phone-preview
+---
+
+# Calendar 日历选择器
+
+通用单选日历组件，支持底部弹窗与 `inline` 内嵌双形态、内置及自定义快捷选择、3 槽循环左右滑动切月、面板内年月快速跳转、日期上下界与自定义禁用、静态标注与打点，并自动联动 `vp-form-item` 表单校验与多语言切换。
+
+## 平台支持
+
+| Web | 微信小程序 | Android | iOS | HarmonyOS |
+| :- | :- | :- | :- | :- |
+| 5.38 | 5.38 | 5.38 | 5.38 | 5.38 |
+
+<PhonePreview name="calendar" title="Calendar 日历选择器" />
+
+## 基础用法
+
+默认以底部弹窗形式展开，自带「今天 / 昨天 / 明天 / 一周前 / 一周后」五个快捷选项与年月速选视图：
+
+```html
+<template>
+  <vp-cell title="选择日期" :value="date || '请选择'" is-link hover @click="show = true" />
+
+  <vp-calendar
+    v-model="date"
+    v-model:show="show"
+    title="选择日程日期"
+    @confirm="onConfirm"
+  />
+</template>
+
+<script setup lang="ts">
+import type { CalendarPayload } from '@/uni_modules/vapor-ui/components/vp-calendar/types'
+
+const show = ref(false)
+const date = ref('2026-12-18')
+
+function onConfirm(payload: CalendarPayload) {
+  console.log(payload.value, payload.dateKey)
+}
+</script>
+```
+
+## 自定义快捷选择（点选即关）
+
+通过 `shortcuts` 传入自定义快捷项（`value` 支持日期字符串、时间戳、`Date` 或工厂函数），设置 `:show-confirm="false"` 后点选日期或快捷项立即确认并关闭：
+
+```html
+<template>
+  <vp-calendar
+    v-model="date"
+    v-model:show="show"
+    :shortcuts="shortcuts"
+    :show-confirm="false"
+    @shortcut="onShortcut"
+  />
+</template>
+
+<script setup lang="ts">
+import { createDate } from '@/uni_modules/vapor-ui/utils'
+import type { CalendarShortcut } from '@/uni_modules/vapor-ui/components/vp-calendar/types'
+
+const shortcuts: CalendarShortcut[] = [
+  { label: '今天', value: () => createDate().format('YYYY-MM-DD') },
+  { label: '本月初', value: () => createDate().startOfMonth().format('YYYY-MM-DD') },
+  { label: '本月末', value: () => createDate().endOfMonth().format('YYYY-MM-DD') },
+  { label: '30天后', value: () => createDate().add(30, 'day').format('YYYY-MM-DD') }
+]
+</script>
+```
+
+## 范围限制、禁用与日期标注
+
+超出 `minDate` / `maxDate` 或命中 `disabledDate` 的日期不可点击，对应快捷项也会自动置灰禁用：
+
+```html
+<vp-calendar
+  v-model="date"
+  v-model:show="show"
+  min-date="2026-12-01"
+  max-date="2026-12-31"
+  :disabled-date="(d) => d.getDay() === 0 || d.getDay() === 6"
+  :markers="{ '2026-12-20': { topText: '惠', bottomText: '¥199', dot: true } }"
+  value-format="YYYY/MM/DD"
+/>
+```
+
+## 内嵌模式（`inline`）
+
+设置 `inline` 直接平铺在页面或卡片内，点选日期或快捷项时实时更新 `v-model`：
+
+```html
+<vp-calendar v-model="date" inline />
+```
+
+## API
+
+### Props
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number \| null` | `''` | 绑定日期值（按 `valueFormat` 格式化后的字符串或时间戳） |
+| `v-model:show` | boolean | `false` | 弹窗显隐状态（非 `inline` 模式） |
+| `inline` | boolean | `false` | 是否内嵌展示（直接渲染日历面板，不包裹 `vp-popup`） |
+| `title` | `string \| null` | 语言包默认 | 弹窗顶部标题 |
+| `confirmText` | `string \| null` | 语言包默认 | 底部确定按钮文案 |
+| `showHeader` | boolean | `true` | 弹窗模式下是否显示顶部标题栏 |
+| `showConfirm` | boolean | `true` | 弹窗模式下是否显示底部确认按钮（`false` 时点选日期/快捷项立即确认并关闭） |
+| `showShortcuts` | boolean | `true` | 是否显示快捷选择条 |
+| `shortcuts` | `CalendarShortcut[] \| null` | `null` | 自定义快捷项；未传时使用内置「今天 / 昨天 / 明天 / 一周前 / 一周后」 |
+| `minDate` / `maxDate` | `string \| number \| Date` | `''` | 可选日期上下界（支持 `YYYY` / `YYYY-MM` / `YYYY-MM-DD` / 时间戳 / `Date`） |
+| `defaultDate` | `string \| number \| Date` | `''` | 未绑定 `modelValue` 时的默认展示月份定位日期 |
+| `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 为周一起，`0` 为周日起 |
+| `showOtherMonth` | boolean | `true` | 是否显示前后月份补位日期（点击可跳转并选中） |
+| `showTodayBadge` | boolean | `true` | 是否在今天下方显示「今 / Today」标注 |
+| `showMonthMark` | boolean | `true` | 是否在日历网格背景显示浅色月份数字水印 |
+| `showYearSwitch` | boolean | `true` | 是否显示上一年 / 下一年双箭头按钮 |
+| `allowMonthPicker` | boolean | `true` | 是否允许点击年月标题展开年月速选面板 |
+| `swipeable` | boolean | `true` | 是否开启左右滑动切月 |
+| `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`）；传 `'timestamp'` 输出当天 `00:00:00` 毫秒时间戳 |
+| `disabledDate` | `(date: Date, dateKey: string) => boolean` | `null` | 自定义日期禁用回调 |
+| `markers` | `Record<string, CalendarDayMarker>` | `null` | 静态日期标注映射（键为 `YYYY-MM-DD`，支持 `topText` / `bottomText` / `dot` / `disabled`） |
+| `formatter` | `(day: CalendarDay) => Partial<CalendarDay>` | `null` | 单元格自定义格式化钩子 |
+| `round` | boolean | `true` | 弹窗顶部是否圆角 |
+| `maskClosable` | boolean | `true` | 点击遮罩是否关闭弹窗 |
+| `safeAreaInsetBottom` | boolean | `true` | 是否开启底部安全区适配 |
+| `zIndex` | number | `9996` | 弹层层级 |
+| `customClass` | string | `''` | 根节点外部样式类 |
+
+### Events
+
+| 事件 | 参数 | 说明 |
+| --- | --- | --- |
+| `select` | `payload: CalendarPayload` | 点击任意可选日期格或快捷项时触发 |
+| `change` | `payload: CalendarPayload` | 选中日期实际发生变化时触发 |
+| `shortcut` | `payload: CalendarShortcutPayload` | 点击快捷项时额外触发，附带 `label` 与 `index` |
+| `confirm` | `payload: CalendarPayload` | 点击确定按钮（或 `showConfirm=false` 时点选）后触发 |
+| `cancel` | — | 点击关闭按钮或遮罩关闭时触发 |
+| `month-change` | `{ year, month }` | 切换当前展示月份时触发 |
+
+### Methods
+
+| 方法 | 说明 |
+| --- | --- |
+| `goToMonth(year, month)` | 跳转展示到指定年月 |
+| `goToToday()` | 跳转展示到今天所在月份 |
+| `selectDate(date)` | 编程式选中指定日期并跳转到对应月份（若合法且未禁用返回 `true`） |
+| `getSelected()` | 返回当前选中的 `CalendarPayload \| null` |
+
+## 样式定制
+
+支持以下 CSS 变量（深色模式变量加 `-dark` 后缀）：
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-calendar-bg` | 日历面板背景色 |
+| `--vp-calendar-divider` | 标题栏与页脚分隔线颜色 |
+| `--vp-calendar-title-color` | 标题与年月文字色 |
+| `--vp-calendar-shortcut-bg` / `--vp-calendar-shortcut-color` | 快捷选项默认底色与文字色 |
+| `--vp-calendar-shortcut-active-bg` / `--vp-calendar-shortcut-active-border` / `--vp-calendar-shortcut-active-color` | 快捷选项激活态配色 |
+| `--vp-calendar-weekday-color` | 星期标题文字色 |
+| `--vp-calendar-mark-color` | 背景月份数字水印颜色 |
+| `--vp-calendar-day-color` / `--vp-calendar-weekend-color` | 普通与周末日期文字色 |
+| `--vp-calendar-today-bg` / `--vp-calendar-today-color` | 今天未选中态浅底与文字色 |
+| `--vp-calendar-active-bg` / `--vp-calendar-active-color` | 选中日期实心底色与文字色 |
+| `--vp-calendar-dot-color` | 底部标记圆点颜色 |
+| `--vp-calendar-confirm-bg` / `--vp-calendar-confirm-color` | 底部确认按钮背景色与文字色 |

@@ -94,6 +94,16 @@ function explicitHostSelector(sel) {
 	// vp-picker：工具栏与选项都在 .vp-picker 面板内
 	if (sel.startsWith('.vp-picker__')) return '.vp-picker';
 
+	// vp-calendar：按真实背景容器显式配对
+	if (sel === '.vp-calendar__shortcut-text--active') return '.vp-calendar__shortcut--active';
+	if (sel.startsWith('.vp-calendar__shortcut-text')) return '.vp-calendar__shortcut';
+	if (sel === '.vp-calendar__day-num--solid' || sel === '.vp-calendar__day-sub--solid') return '.vp-calendar__day--solid';
+	if (sel === '.vp-calendar__day-num--today' || sel === '.vp-calendar__day-sub--today') return '.vp-calendar__day--today';
+	if (sel === '.vp-calendar__grid-text--solid') return '.vp-calendar__grid-item--solid';
+	if (sel === '.vp-calendar__grid-text--current') return '.vp-calendar__grid-item--current';
+	if (sel === '.vp-calendar__confirm-text--solid') return '.vp-calendar__confirm-btn--solid';
+	if (sel.startsWith('.vp-calendar__')) return '.vp-calendar';
+
 	// vp-page-list：顶部刷新失败文案在 .vp-page-list__refresh-error；其余状态/空态/下拉刷新文案直接透出页面底色
 	if (sel === '.vp-page-list__refresh-error-text') return '.vp-page-list__refresh-error';
 	if (sel.startsWith('.vp-page-list__')) return null;

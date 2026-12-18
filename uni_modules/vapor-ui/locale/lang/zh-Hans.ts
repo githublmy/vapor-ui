@@ -32,6 +32,21 @@ export const zhHans : LocaleMessages = {
 		hour: '{value}时',
 		minute: '{value}分'
 	},
+	calendar: {
+		title: '选择日期',
+		confirm: '确定',
+		cancel: '取消',
+		today: '今天',
+		yesterday: '昨天',
+		tomorrow: '明天',
+		lastWeek: '一周前',
+		nextWeek: '一周后',
+		todayShort: '今',
+		yearMonth: '{year}年{month}月',
+		year: '{year}年',
+		weekdays: '日,一,二,三,四,五,六',
+		monthNames: '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月'
+	},
 	empty: {
 		default: '暂无数据',
 		search: '暂无搜索结果',

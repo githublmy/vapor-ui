@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.19.0 (2026-12-19)
+
+- **新增日历选择器组件 `vp-calendar`**：
+  - **单选月历与双形态**：支持基于 `vp-popup` 的底部弹窗与 `inline` 内嵌展示，提供 `v-model` / `v-model:show` 双向绑定、`valueFormat` 自定义输出格式（支持 `'timestamp'` 毫秒时间戳），自动联动 `vp-form-item` 表单校验与内置国际化（`zh-Hans` / `en`）。
+  - **快捷选择与流畅导航**：内置「今天 / 昨天 / 明天 / 一周前 / 一周后」横向快捷条并支持自定义 `shortcuts`（值支持字符串、时间戳、`Date` 或动态工厂函数，自动联动范围禁用），支持 `:show-confirm="false"` 点选即关；内置 3 槽循环 `swiper` 左右滑动切月、上下年/月按钮与面板内 4×3 年月速选跳转，提供 `goToMonth()` / `goToToday()` / `selectDate()` / `getSelected()` 暴露方法。
+  - **动态行高、月份水印与日期标注**：按当月真实周数自动渲染 4/5/6 行（不浪费底部多余行），支持网格底层居中浅色月份数字水印（`showMonthMark`）、周一/周日起始列（`firstDayOfWeek`）、日期上下界（`minDate` / `maxDate`）、自定义禁用回调（`disabledDate`）、静态 `markers`（上下角标文字、标记圆点、禁用态）与 `formatter` 钩子。
+  - **高性能渲染设计**：日历网格、星期栏与年月速选格全量应用 `flatten` 拍平，高频日期点击通过外层单容器 + `getBoundingClientRectAsync()` 坐标反算实现（零单元格事件监听），弹窗关闭动画结束后卸载内部日历面板以减轻页面首屏压力；前景网格与背景水印采用非拍平同级 `z-index` 分层，避免 App 端拍平子树层叠倒置。
+- **既有高频组件定向 `flatten` 拍平优化**：
+  - 依据 uni-app x 官方性能指南与鸿蒙「至少两个相邻节点同时拍平」原则，对全库 40 个组件完成拍平审计后实施克制、零副作用的定向优化：
+    - `vp-picker`（连带受益 `vp-datetime-picker`）：`<picker-view-column>` 内滚轮项（`.vp-picker__item` + `.vp-picker__item-text`）成对拍平。
+    - `vp-select`：虚拟列表（`list-view`）与普通列表（`scroll-view`）默认选项行内部（复选框/文案/单选勾与内部图标）及定位骨架屏行成组拍平，外层行容器保持非拍平以保留按压态、`@click` 与 `#option` 自定义插槽。
+    - `vp-tree`：节点行右侧标签区（单行省略文本与搜索高亮多段 `<text>`）成组拍平，保留行点击、箭头旋转过渡动画与复选框交互。
+- **文档、测试与工程规范同步**：
+  - 新增 `vp-calendar` 演示页、文档、主题变量、`tools/verify-calendar.mjs` 回归测试（及 490 项 WCAG AA 对比度全量校验），更新 AI Skill 速查包与 uni-app x 蒸汽模式性能优化自检清单。
+
 ## 1.18.1 (2026-12-18)
 
 - **修复 `vp-search` 受控模式、对齐与状态边界问题**：

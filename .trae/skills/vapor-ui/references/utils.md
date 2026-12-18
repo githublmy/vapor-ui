@@ -183,6 +183,6 @@ setLocale('ja', { modal: { confirm: '確認', cancel: 'キャンセル' } })
 
 要点：
 
-- 覆盖 12 个含内置文案组件（`vp-action-sheet` / `vp-modal` / `vp-picker` / `vp-datetime-picker` / `vp-empty` / `vp-image` / `vp-page-list` / `vp-read-more` / `vp-search` / `vp-select` / `vp-tree` / `vp-upload`）及 `utils/form.ts`、`utils/request/utils.ts`。
+- 覆盖 13 个含内置文案组件（`vp-action-sheet` / `vp-modal` / `vp-picker` / `vp-datetime-picker` / `vp-calendar` / `vp-empty` / `vp-image` / `vp-page-list` / `vp-read-more` / `vp-search` / `vp-select` / `vp-tree` / `vp-upload`）及 `utils/form.ts`、`utils/request/utils.ts`。
 - 优先级：组件显式 `props` > 当前语言包 > `fallbackLocale`（默认 `zh-Hans`）。
 - BCP 47 自动归一化：`zh-CN`/`zh_CN` → `zh-Hans`，`zh-TW`/`zh-HK` → `zh-Hant`，`en-US`/`en-GB` → `en`。

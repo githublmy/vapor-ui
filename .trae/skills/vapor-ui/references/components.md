@@ -797,6 +797,28 @@ async function requestPage(page : number, size : number) {
 
 事件：`confirm(payload)`、`cancel`、`change(payload)`。方法：`getSelected()`。
 
+## vp-calendar
+
+日历选择器：单选月历，支持底部弹窗与 `inline` 内嵌、内置及自定义快捷选择、3 槽循环左右滑切月、面板内 4×3 年月速选、动态 4/5/6 行高、背景浅色月份水印、范围与自定义禁用及标注打点，联动 `vp-form-item` 与国际化。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number \| null` | `''` | 绑定日期（按 `valueFormat` 格式化串或时间戳） |
+| `v-model:show` | boolean | `false` | 弹窗显隐（非 `inline` 模式） |
+| `inline` | boolean | `false` | 是否内嵌展示（直接渲染日历面板，不包裹 `vp-popup`） |
+| `title` / `confirmText` | `string \| null` | 语言包默认 | 弹窗标题与底部确认按钮文案 |
+| `showHeader` / `showConfirm` | boolean | `true` / `true` | 弹窗头部显隐 / 确认按钮显隐（`false` 时点选日期或快捷项立即确认并关闭） |
+| `showShortcuts` / `shortcuts` | boolean / `CalendarShortcut[] \| null` | `true` / `null` | 快捷选择条显隐与自定义项（未传默认：今天/昨天/明天/一周前/一周后） |
+| `minDate` / `maxDate` / `defaultDate` | `string \| number \| Date` | `''` | 可选日期上下界与未选中时的初始展示月份定位 |
+| `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 周一起、`0` 周日起 |
+| `showOtherMonth` / `showTodayBadge` / `showMonthMark` | boolean | `true` | 补位前后月日期 / 今天标注 / 底层浅色月份数字水印 |
+| `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头 / 年月速选面板 / 左右滑动切月 |
+| `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`），传 `'timestamp'` 输出当天 0 点时间戳 |
+| `disabledDate` / `markers` / `formatter` | fn / object / fn | `null` | 自定义禁用回调、静态日期标注映射（`topText`/`bottomText`/`dot`/`disabled`）与单元格格式化钩子 |
+| `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9996` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
+
+事件：`select(payload)`、`change(payload)`、`shortcut(payload)`、`confirm(payload)`、`cancel`、`month-change({ year, month })`。方法：`goToMonth(year, month)`、`goToToday()`、`selectDate(date)`、`getSelected()`。
+
 ## vp-select
 
 跟随表单控件展开的浮层下拉选择器（类似 Element Plus Select），下方空间不足时自动向上翻转，支持单选/多选折叠、自定义字段、本地筛选与远程搜索分页重试，并自动联动 `vp-form-item`。

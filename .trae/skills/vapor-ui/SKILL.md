@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/row/col/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/search/select/picker/datetime-picker/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/row/col/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -75,6 +75,7 @@ license: MIT
 | `vp-select` | 下拉选择：跟随表单控件展开的浮层选择器，支持单选 / 多选折叠、本地与远程搜索分页重试、自动翻转并联动表单校验 |
 | `vp-picker` | 滚轮选择器：`v-model` 绑定值、`v-model:show` 控显隐，自动识别单列/多列/级联，支持 `inline` 内嵌 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与 `minuteStep` 步长 |
+| `vp-calendar` | 日历选择器：单选月历、内置/自定义快捷选择、左右滑切月、年月速选、浅色月份水印、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-upload` | 上传：图片 / 视频 / 任意文件选择（`file-type` 决定系统面板），宫格 / 列表，进度、中断、失败重试 |
 | `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽 `{ item, index }` 直接写行内容（组件内置 `list-item`，勿手写 `list-item`） |

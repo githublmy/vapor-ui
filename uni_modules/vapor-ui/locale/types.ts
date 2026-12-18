@@ -40,6 +40,21 @@ export type LocaleMessages = {
 		hour : string
 		minute : string
 	}
+	calendar : {
+		title : string
+		confirm : string
+		cancel : string
+		today : string
+		yesterday : string
+		tomorrow : string
+		lastWeek : string
+		nextWeek : string
+		todayShort : string
+		yearMonth : string
+		year : string
+		weekdays : string
+		monthNames : string
+	}
 	empty : {
 		default : string
 		search : string

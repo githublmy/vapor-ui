@@ -37,6 +37,21 @@ export const en : LocaleMessages = {
 		hour: '{value}',
 		minute: '{value}'
 	},
+	calendar: {
+		title: 'Select Date',
+		confirm: 'Confirm',
+		cancel: 'Cancel',
+		today: 'Today',
+		yesterday: 'Yesterday',
+		tomorrow: 'Tomorrow',
+		lastWeek: '7 days ago',
+		nextWeek: 'In 7 days',
+		todayShort: 'Today',
+		yearMonth: '{monthName} {year}',
+		year: '{year}',
+		weekdays: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
+		monthNames: 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'
+	},
 	empty: {
 		default: 'No data',
 		search: 'No search results',

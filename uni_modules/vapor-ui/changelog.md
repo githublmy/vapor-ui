@@ -1,3 +1,7 @@
+## 1.19.0 (2026-12-19)
+- 新增 `vp-calendar` 日历选择器组件：通用单选月历，支持底部弹窗与 `inline` 内嵌双形态、内置（今天/昨天/明天/一周前/一周后）与自定义 `shortcuts` 快捷选择、3 槽循环 `swiper` 左右滑动切月、面板内 4×3 年月速选跳转、按真实月份动态 4/5/6 行高度排布、网格底层居中浅色月份数字水印（`showMonthMark`）、日期上下界（`minDate`/`maxDate`）与自定义禁用（`disabledDate`）、静态标注/打点（`markers`）及 `formatter` 格式化、自定义 `valueFormat`（含 `'timestamp'`），自动联动 `vp-form-item` 表单校验与 `zh-Hans`/`en` 国际化。
+- 蒸汽模式性能优化：`vp-calendar` 采用网格全量 `flatten` 拍平 + 外层单容器 `getBoundingClientRectAsync()` 坐标反算点击 + 弹窗关闭态懒挂载；同时按官方拍平限制与鸿蒙「≥2 相邻节点」原则，对 `vp-picker`（联动 `vp-datetime-picker`）滚轮项、`vp-select` 虚拟/常规列表选项行与骨架屏、`vp-tree` 行内标签及搜索高亮分段实施定向 `flatten` 拍平，规避事件/动画/插槽与孤立单节点陷阱。
+- 工程规范与配套更新：补充 uni-app x 蒸汽模式性能优化规则与自检清单（`docs/guide/vapor-checklist.md`），同步补齐 `vp-calendar` 演示页、组件文档、主题变量、AI Skill 速查包与 `tools/verify-calendar.mjs` 回归测试。
 ## 1.18.1 (2026-12-18)
 - 修复 `vp-search` 受控模式与交互边界问题：`onActionClick` 统一按受控/非受控取值避免派发未同步值或 IME 组词草稿；`inputAlign` 为 `center`/`right` 时通过动态 `placeholder-class` 同步对齐占位文案；`innerFocus` 与 `disabled`/`readonly` 联动防解除禁用后意外聚焦；`onBlur`/`onClear` 兜底复位 Web 端 IME 组词状态；补充 `leftIcon`/`background`/`boxBackground` 空值与空白字符防御。
 - 优化 `vp-search` 跨端样式并补全文档：`.vp-search__left` 补充 `flex-shrink: 0`、`.vp-search__box` 补充 `min-width: 0`，新增只读态文字样式类（Web 端保留正常不透明度）及 App 端图标光学对齐修正，并在文档 `docs/components/search.md` 补全 `Slots` 说明。

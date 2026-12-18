@@ -38,15 +38,16 @@
 						</view>
 					</view>
 
-					<!-- 标签（未命中时单节点省略号截断；命中时支持多次关键字高亮，禁用态保持置灰） -->
-					<view class="vp-tree__label-wrap">
-						<text v-if="!row.hasMatch" class="vp-tree__label vp-tree__label--single" :class="labelClass(row)">{{ row.label }}</text>
-						<view class="vp-tree__label-segments" v-else>
+					<!-- 标签（未命中时单节点省略号截断；命中时支持多次关键字高亮，禁用态保持置灰；纯展示子树成组拍平） -->
+					<view class="vp-tree__label-wrap" flatten>
+						<text v-if="!row.hasMatch" class="vp-tree__label vp-tree__label--single" :class="labelClass(row)" flatten>{{ row.label }}</text>
+						<view class="vp-tree__label-segments" v-else flatten>
 							<text
 								v-for="(seg, segIdx) in row.segments"
 								:key="segIdx"
 								:class="segmentClass(row, seg.match)"
-								:style="seg.match && !row.disabled ? themeTextStyle : {}">{{ seg.text }}</text>
+								:style="seg.match && !row.disabled ? themeTextStyle : {}"
+								flatten>{{ seg.text }}</text>
 						</view>
 					</view>
 				</view>

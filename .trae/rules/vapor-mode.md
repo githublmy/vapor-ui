@@ -42,6 +42,7 @@
 
 ## 资料索引
 - 总览：`C:\Users\lumengyu\.agents\knowledges\uni-agent\uni-app-x\docs\app-vapor.md`
+- 性能优化：`.trae/rules/vapor-performance.md`（源自 `https://doc.dcloud.net.cn/uni-app-x/performance.html`）
 - 选择器与样式隔离：同目录 `docs/css/common/selector.md`、`docs/css/common/style-isolation.md`
 - 迁移：`C:\Users\lumengyu\.trae-cn\skills\migrate-uniappx-vdom-to-vapor\SKILL.md`
 - DevTools：`C:\Users\lumengyu\.trae-cn\skills\uniappx-vapor-devtools\SKILL.md`
