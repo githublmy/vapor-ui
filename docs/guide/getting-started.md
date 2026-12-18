@@ -12,7 +12,10 @@
 
 ## 安装
 
-将 `uni_modules/vapor-ui` 目录复制到项目的 `uni_modules/` 下，或在插件市场搜索安装。
+支持以下两种方式安装：
+
+1. **通过 HBuilderX / DCloud 插件市场导入（推荐）**：前往插件市场 [vapor-ui（DCloud 插件市场）](https://ext.dcloud.net.cn/plugin?id=31241)（`https://ext.dcloud.net.cn/plugin?id=31241`），点击「使用 HBuilderX 导入插件」即可自动导入到项目的 `uni_modules/` 目录。
+2. **手动复制**：将仓库中的 `uni_modules/vapor-ui` 目录复制到项目的 `uni_modules/` 下。
 
 安装后即可通过 easycom 直接使用，无需 import 与注册：
 
@@ -55,9 +58,9 @@
 | [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
-| [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 3 外观 × 4 尺寸 |
+| [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
 | [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |
-| [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 3 外观 × 4 尺寸 |
+| [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 4 外观 × 4 尺寸 |
 | [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |
 | [vp-radio / vp-radio-group](/components/radio) | 单选框与组，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
 | [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 异步 `beforeChange` / 4 尺寸 |
