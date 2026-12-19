@@ -1,15 +1,10 @@
 <template>
-	<view class="demo-page-host">
+	<demo-page-shell demo-key="datetime-picker">
 		<demo-datetime-picker></demo-datetime-picker>
-	</view>
+	</demo-page-shell>
 </template>
 
 <script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
 	import DemoDatetimePicker from '../../../demo/components/demo-datetime-picker.uvue'
 </script>
-
-<style lang="scss">
-	.demo-page-host {
-		background-color: #f5f6f8;
-	}
-</style>

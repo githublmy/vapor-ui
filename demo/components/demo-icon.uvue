@@ -2,7 +2,7 @@
 	<view class="demo-icon">
 		<text class="db-icon-hint">点击任意图标可复制其名称</text>
 
-		<text class="db-icon-title">基础用法</text>
+		<text class="db-icon-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -37,7 +37,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">尺寸 size</text>
+		<text class="db-icon-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -54,7 +54,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">尺寸带单位 size</text>
+		<text class="db-icon-title">{{ dt('尺寸带单位 size', 'Size with Units (size)') }}</text>
 		<text class="db-icon-hint">数字与纯数字字符串按 px 处理，带单位的字符串原样透传给 CSS</text>
 
 		<view class="db-icon-row">
@@ -72,7 +72,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">类型 type</text>
+		<text class="db-icon-title">{{ dt('类型 type', 'Type (type)') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -95,7 +95,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">自定义颜色 color</text>
+		<text class="db-icon-title">{{ dt('自定义颜色 color', 'Custom Color (color)') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -109,7 +109,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">自定义样式类 customClass</text>
+		<text class="db-icon-title">{{ dt('自定义样式类 customClass', 'Custom Class (customClass)') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -117,7 +117,7 @@
 			</view>
 		</view>
 
-		<text class="db-icon-title">点击事件 click</text>
+		<text class="db-icon-title">{{ dt('点击事件 click', 'Click Event (click)') }}</text>
 
 		<view class="db-icon-row">
 			<view class="db-icon-item">
@@ -126,7 +126,7 @@
 			<text class="db-icon-hint">点击放大镜图标触发 click</text>
 		</view>
 
-		<text class="db-icon-title">全部图标（共 {{ iconNames.length }} 个）</text>
+		<text class="db-icon-title">{{ dt('全部图标（共 ' + iconNames.length + ' 个）', 'All Icons (' + iconNames.length + ')') }}</text>
 		<text class="db-icon-hint">点击任意图标可复制其名称</text>
 
 		<view class="db-icon-grid">
@@ -141,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// 图标清单来自组件库内自动生成的映射表，直接取键名避免在 icons.ts 中引入顶层副作用
 	import { iconGlyphs } from '../../uni_modules/vapor-ui/components/vp-icon/icons'
 	import { toast } from '@/uni_modules/vapor-ui/utils'
@@ -227,5 +228,20 @@
 		font-size: 10px;
 		color: #909399;
 		text-align: center;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-icon-title {
+			color: #f1f5f9;
+		}
+
+		.db-icon-hint,
+		.db-icon-grid-label {
+			color: #94a3b8;
+		}
+
+		.db-icon-custom {
+			color: #a78bfa;
+		}
 	}
 </style>

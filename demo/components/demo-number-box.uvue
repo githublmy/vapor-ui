@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-number-box">
-		<text class="db-number-box-title">基础用法（v-model 双向绑定）</text>
+		<text class="db-number-box-title">{{ dt('基础用法（v-model 双向绑定）', 'Basic Usage (v-model)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">购买数量</text>
@@ -10,7 +10,7 @@
 		<text class="db-number-box-info">当前值：{{ basicValue }}</text>
 		<text class="db-number-box-hint">最近一次 change 事件：{{ lastChange == '' ? '（无）' : lastChange }}</text>
 
-		<text class="db-number-box-title">范围（min / max）</text>
+		<text class="db-number-box-title">{{ dt('范围（min / max）', 'Bounds (min / max)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">限 5 ~ 20</text>
@@ -21,7 +21,7 @@
 
 		<vp-button size="mini" type="primary" @click="onPrintRange">打印当前值</vp-button>
 
-		<text class="db-number-box-title">无上限（默认）</text>
+		<text class="db-number-box-title">{{ dt('无上限（默认）', 'Unbounded (Default)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">不传 max</text>
@@ -30,14 +30,14 @@
 
 		<text class="db-number-box-hint">默认不设上限，可一直往上加；传 max 后才按上限收敛</text>
 
-		<text class="db-number-box-title">整数步长（step）</text>
+		<text class="db-number-box-title">{{ dt('整数步长（step）', 'Integer Step (step)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">每次 +5 / -5</text>
 			<vp-number-box v-model="stepValue" size="small" :step="5" :min="0" :max="20" />
 		</view>
 
-		<text class="db-number-box-title">小数步长（step=0.1）</text>
+		<text class="db-number-box-title">{{ dt('小数步长（step=0.1）', 'Decimal Step (step=0.1)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">每次 +0.1 / -0.1</text>
@@ -46,14 +46,14 @@
 
 		<text class="db-number-box-hint">按 10^n 整数缩放，不会累加出 0.30000000000000004</text>
 
-		<text class="db-number-box-title">禁用</text>
+		<text class="db-number-box-title">{{ dt('禁用', 'Disabled') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">不可操作</text>
 			<vp-number-box :value="5" size="small" disabled />
 		</view>
 
-		<text class="db-number-box-title">尺寸（size）</text>
+		<text class="db-number-box-title">{{ dt('尺寸（size）', 'Size (size)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">mini</text>
@@ -75,7 +75,7 @@
 			<vp-number-box v-model="sizeValue" size="large" />
 		</view>
 
-		<text class="db-number-box-title">输入框宽度（inputWidth）</text>
+		<text class="db-number-box-title">{{ dt('输入框宽度（inputWidth）', 'Input Width (inputWidth)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">32px</text>
@@ -94,7 +94,7 @@
 
 		<text class="db-number-box-hint">数字按 px 处理，也可传 "80px" 等带单位字符串；不传或传 0 时用尺寸档默认宽度</text>
 
-		<text class="db-number-box-title">显示小数位（precision）</text>
+		<text class="db-number-box-title">{{ dt('显示小数位（precision）', 'Decimal Precision (precision)') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">价格：step=1 / 2 位</text>
@@ -108,7 +108,7 @@
 
 		<text class="db-number-box-hint">不传 precision 时跟随 step 的小数位；传值小于 step 精度时按 step 精度显示，避免数值被截断</text>
 
-		<text class="db-number-box-title">外部样式类</text>
+		<text class="db-number-box-title">{{ dt('外部样式类', 'External Classes') }}</text>
 
 		<view class="db-number-box-row">
 			<text class="db-number-box-label">蓝色主题</text>
@@ -122,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 

@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-checkbox">
-		<text class="db-checkbox-title">基础用法（checkbox-group + v-model）</text>
+		<text class="db-checkbox-title">{{ dt('基础用法（checkbox-group + v-model）', 'Basic Usage (checkbox-group + v-model)') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox-group v-model="groupValue">
@@ -13,7 +13,7 @@
 		<text class="db-checkbox-info">已选：{{ formatValues(groupValue) }}</text>
 		<text class="db-checkbox-hint">v-model 绑定值数组，勾选 / 取消都会同步回数组</text>
 
-		<text class="db-checkbox-title">横向排列（direction="row"）</text>
+		<text class="db-checkbox-title">{{ dt('横向排列（direction="row"）', 'Horizontal Layout (direction="row")') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox-group v-model="rowValue" direction="row">
@@ -26,7 +26,7 @@
 
 		<text class="db-checkbox-hint">蒸汽模式不支持 gap，横向排列时给单项补 margin（这里用 customClass 补 margin-right）</text>
 
-		<text class="db-checkbox-title">独立使用（不在组内，v-model 为 boolean）</text>
+		<text class="db-checkbox-title">{{ dt('独立使用（不在组内，v-model 为 boolean）', 'Standalone (Boolean v-model)') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox v-model="standaloneChecked" label="同意《用户协议》与《隐私政策》" />
@@ -34,7 +34,7 @@
 
 		<text class="db-checkbox-info">当前状态：{{ standaloneChecked ? '已勾选' : '未勾选' }}</text>
 
-		<text class="db-checkbox-title">圆形形状（shape="circle"）</text>
+		<text class="db-checkbox-title">{{ dt('圆形形状（shape="circle"）', 'Circle Shape (shape="circle")') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox-group v-model="circleValue" direction="row">
@@ -43,7 +43,7 @@
 			</vp-checkbox-group>
 		</view>
 
-		<text class="db-checkbox-title">禁用</text>
+		<text class="db-checkbox-title">{{ dt('禁用', 'Disabled') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox-group v-model="disabledValue">
@@ -59,7 +59,7 @@
 			</vp-checkbox-group>
 		</view>
 
-		<text class="db-checkbox-title">尺寸（size）</text>
+		<text class="db-checkbox-title">{{ dt('尺寸（size）', 'Size (size)') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox v-model="sizeChecked" label="mini" size="mini" />
@@ -77,7 +77,7 @@
 			<vp-checkbox v-model="sizeChecked" label="large" size="large" />
 		</view>
 
-		<text class="db-checkbox-title">自定义颜色与样式类</text>
+		<text class="db-checkbox-title">{{ dt('自定义颜色与样式类', 'Custom Color & Class') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox v-model="themeChecked" label="自定义选中色" theme-color="#19be6b" />
@@ -87,7 +87,7 @@
 			<vp-checkbox v-model="customChecked" label="外部样式类定制方框" custom-box-class="db-checkbox-custom-box" />
 		</view>
 
-		<text class="db-checkbox-title">默认插槽（自定义内容）</text>
+		<text class="db-checkbox-title">{{ dt('默认插槽（自定义内容）', 'Default Slot (Custom Content)') }}</text>
 
 		<view class="db-checkbox-block">
 			<vp-checkbox v-model="slotChecked">
@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -166,5 +167,20 @@
 	.db-checkbox-custom-box {
 		border-radius: 100%;
 		border-color: #ff9900;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-checkbox-title,
+		.db-checkbox-slot-text {
+			color: #f1f5f9;
+		}
+
+		.db-checkbox-info {
+			color: #cbd5e1;
+		}
+
+		.db-checkbox-hint {
+			color: #94a3b8;
+		}
 	}
 </style>

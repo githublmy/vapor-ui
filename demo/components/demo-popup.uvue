@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-popup">
-		<text class="db-popup-title">弹出位置</text>
+		<text class="db-popup-title">{{ dt('弹出位置', 'Popup Placements') }}</text>
 		<view class="db-popup-row">
 			<view class="db-popup-item">
 				<vp-button size="small" @click="openDir('bottom')">底部弹出</vp-button>
@@ -37,7 +37,7 @@
 			</view>
 		</vp-popup>
 
-		<text class="db-popup-title">带底部操作栏与内部滚动</text>
+		<text class="db-popup-title">{{ dt('带底部操作栏与内部滚动', 'Scrollable Panel with Footer') }}</text>
 		<view class="db-popup-row">
 			<view class="db-popup-item">
 				<vp-button size="small" @click="filterVisible = true">打开筛选抽屉</vp-button>
@@ -77,7 +77,7 @@
 			</template>
 		</vp-popup>
 
-		<text class="db-popup-title">仅悬浮关闭按钮（无标题栏）</text>
+		<text class="db-popup-title">{{ dt('仅悬浮关闭按钮（无标题栏）', 'Floating Close Button (No Header)') }}</text>
 		<view class="db-popup-row">
 			<view class="db-popup-item">
 				<vp-button size="small" variant="plain" @click="floatVisible = true">居中卡片弹层</vp-button>
@@ -87,7 +87,7 @@
 		<vp-popup v-model="floatVisible" position="center" round :width="280" closeable>
 			<view class="db-popup-card">
 				<vp-icon name="gift-fill" :size="40" type="primary" />
-				<text class="db-popup-card-title">新人专享礼包</text>
+				<text class="db-popup-card-title">{{ dt('新人专享礼包', 'Welcome Gift Pack') }}</text>
 				<text class="db-popup-sub">无标题栏时开启 closeable，右上角自动渲染悬浮关闭图标。</text>
 				<view class="db-popup-btn-wrap">
 					<vp-button size="small" round block @click="floatVisible = false">立即领取</vp-button>
@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	type Pos = 'bottom' | 'top' | 'left' | 'right' | 'center'
 
 	const dirVisible = ref<boolean>(false)
@@ -249,5 +250,23 @@
 		margin-top: 8px;
 		font-size: 12px;
 		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-popup-title,
+		.db-popup-text,
+		.db-popup-section,
+		.db-popup-card-title {
+			color: #f1f5f9;
+		}
+
+		.db-popup-sub,
+		.db-popup-info {
+			color: #94a3b8;
+		}
+
+		.db-popup-footer {
+			border-top-color: #2b323b;
+		}
 	}
 </style>

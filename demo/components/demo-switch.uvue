@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-switch">
-		<text class="db-switch-title">基础用法（v-model 双向绑定）</text>
+		<text class="db-switch-title">{{ dt('基础用法（v-model 双向绑定）', 'Basic Usage (v-model)') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">消息推送</text>
@@ -10,7 +10,7 @@
 		<text class="db-switch-info">当前状态：{{ pushChecked ? '开启' : '关闭' }}</text>
 		<text class="db-switch-hint">最近一次 change 事件：{{ lastChange == '' ? '（无）' : lastChange }}</text>
 
-		<text class="db-switch-title">禁用</text>
+		<text class="db-switch-title">{{ dt('禁用', 'Disabled') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">禁用开启态</text>
@@ -22,7 +22,7 @@
 			<vp-switch v-model="disabledOffChecked" disabled />
 		</view>
 
-		<text class="db-switch-title">轨道内文案（on-text / off-text）</text>
+		<text class="db-switch-title">{{ dt('轨道内文案（on-text / off-text）', 'Inner Labels (on-text / off-text)') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">夜间模式</text>
@@ -39,7 +39,7 @@
 			<vp-switch v-model="textLongChecked" on-text="已开启" off-text="已关闭" />
 		</view>
 
-		<text class="db-switch-title">尺寸（size）</text>
+		<text class="db-switch-title">{{ dt('尺寸（size）', 'Size (size)') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">mini</text>
@@ -61,7 +61,7 @@
 			<vp-switch v-model="sizeChecked" size="large" />
 		</view>
 
-		<text class="db-switch-title">自定义颜色</text>
+		<text class="db-switch-title">{{ dt('自定义颜色', 'Custom Colors') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">开启色</text>
@@ -78,7 +78,7 @@
 			<vp-switch v-model="disabledColorChecked" disabled on-color="#ff9900" thumb-color="#fdf6ec" />
 		</view>
 
-		<text class="db-switch-title">变化前钩子（before-change）</text>
+		<text class="db-switch-title">{{ dt('变化前钩子（before-change）', 'Async Guard (before-change)') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">异步确认后切换</text>
@@ -98,7 +98,7 @@
 			:confirm-text="pendingNext ? '开启' : '关闭'"
 			@confirm="onBeforeConfirm" @cancel="onBeforeCancel"></vp-modal>
 
-		<text class="db-switch-title">外部样式类</text>
+		<text class="db-switch-title">{{ dt('外部样式类', 'External Classes') }}</text>
 
 		<view class="db-switch-row">
 			<text class="db-switch-label">定制轨道与滑块</text>
@@ -110,6 +110,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -223,5 +224,28 @@
 		border-width: 2px;
 		border-style: solid;
 		border-color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-switch-title,
+		.db-switch-label {
+			color: #f1f5f9;
+		}
+
+		.db-switch-info {
+			color: #cbd5e1;
+		}
+
+		.db-switch-hint {
+			color: #94a3b8;
+		}
+
+		.db-switch-custom-track {
+			border-color: #2b323b;
+		}
+
+		.db-switch-custom-thumb {
+			border-color: #161b22;
+		}
 	}
 </style>

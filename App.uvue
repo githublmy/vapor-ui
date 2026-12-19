@@ -1,5 +1,6 @@
 <script setup>
-	import { syncDemoSystemLocale } from './utils/demo-locale'
+	import { dt, syncDemoSystemLocale } from './utils/demo-locale'
+	import { syncDemoSystemTheme } from './utils/demo-theme'
 
 	// #ifdef APP-ANDROID || APP-HARMONY
 	let firstBackTime = 0
@@ -11,8 +12,9 @@
 
 	onAppShow(() => {
 		console.log('App Show')
-		// App 端从系统设置修改语言切回时自动同步
+		// App 端从系统设置修改语言或深色外观切回时自动同步
 		syncDemoSystemLocale()
+		syncDemoSystemTheme()
 	})
 
 	onAppHide(() => {
@@ -24,7 +26,7 @@
 		console.log('App LastPageBackPress')
 		if (firstBackTime == 0) {
 			uni.showToast({
-				title: '再按一次退出应用',
+				title: dt('再按一次退出应用', 'Press back again to exit'),
 				position: 'bottom',
 			})
 			firstBackTime = Date.now()
@@ -44,6 +46,14 @@
 </script>
 
 <style lang="scss">
-	/*每个页面公共css */
+	/* 全局页面底色：亮暗模式统一收敛，避免页面切换与滚动留白闪色 */
+	page {
+		background-color: #f4f6fa;
+	}
 
+	@media (prefers-color-scheme: dark) {
+		page {
+			background-color: #0f1216;
+		}
+	}
 </style>

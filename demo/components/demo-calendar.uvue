@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-calendar">
-		<text class="demo-cal-title">弹窗选择与快捷选项</text>
+		<text class="demo-cal-title">{{ dt('弹窗选择与快捷选项', 'Popup Picker & Shortcuts') }}</text>
 		<vp-cell-group>
 			<vp-cell title="基础单选（默认快捷项）" :value="basicVal || '请选择'" is-link hover @click="basicShow = true" />
 			<vp-cell title="农历与节气节日" :value="lunarDisplay" is-link hover @click="lunarShow = true" />
@@ -62,7 +62,7 @@
 		/>
 
 		<view class="demo-cal-head">
-			<text class="demo-cal-title demo-cal-title--inline">内嵌模式（inline）</text>
+			<text class="demo-cal-title demo-cal-title--inline">{{ dt('内嵌模式（inline）', 'Inline Mode (inline)') }}</text>
 			<view class="demo-cal-toggle">
 				<text class="demo-cal-toggle-label">显示农历</text>
 				<vp-switch v-model="inlineLunar" size="small" />
@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	import { createDate } from '../../uni_modules/vapor-ui/utils/date'
 	import { solarToLunar } from '../../uni_modules/vapor-ui/utils/lunar'
 	import type {

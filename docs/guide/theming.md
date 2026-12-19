@@ -217,60 +217,135 @@
 
 ## 宿主工程的深色模式
 
-组件已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程需要完成配置，媒体查询才会生效**。以下配置属于宿主工程职责，组件库不附带这些文件（它们会污染使用者的工程）。
+全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。
 
-App 端只需让应用主题跟随系统：
+### 1. 配置 `manifest.json`
+
+按目标平台开启深色模式开关（修改后需重新编译运行）：
 
 ```jsonc
 // manifest.json
 {
 	"app": {
+		// App 端跟随系统主题：可取 "auto" | "light" | "dark"，默认 "light"
+		// 不设为 "auto" 时，App 端 @media (prefers-color-scheme: dark) 默认不触发
 		"defaultAppTheme": "auto"
+	},
+	"web": {
+		"darkmode": true
+	},
+	"mp-weixin": {
+		"darkmode": true,
+		"themeLocation": "theme.json"
+	},
+	"mp-alipay": {
+		"darkmode": true,
+		"themeLocation": "theme.json"
 	}
 }
 ```
 
-小程序端额外需要 `darkmode` 与 `themeLocation`，并把 `theme.json` 放在**宿主工程根目录**（与 `pages.json` 同级，路径大小写敏感，不能放在 `static/` 下）：
+> 注意：`app` 节点只识别 `defaultAppTheme`；`darkmode` / `themeLocation` 用于 Web 与小程序端。App 端与 Web 端的 `theme.json` 固定读取工程根目录。
 
-```jsonc
-// manifest.json
+### 2. 创建根目录 `theme.json` 并在 `pages.json` 引用
+
+将 `theme.json` 放在**宿主工程根目录**（与 `pages.json` 同级，路径大小写敏感，不能放在 `static/` 下），分别定义 `light` 与 `dark` 两套变量，用于在页面创建第一帧即适配原生导航栏、页面底色与 TabBar，避免切页闪白/闪黑：
+
+```json
+// theme.json（宿主工程根目录：仅用于 pages.json 的 @ 引用，uvue 样式不可直接引用）
 {
-	"mp-weixin": { "darkmode": true, "themeLocation": "theme.json" },
-	"mp-alipay": { "darkmode": true, "themeLocation": "theme.json" }
+	"light": {
+		"navBgColor": "#ffffff",
+		"navTxtStyle": "black",
+		"bgColor": "#f4f6fa",
+		"bgTxtStyle": "dark",
+		"tabBgColor": "#ffffff",
+		"tabColor": "#64748b",
+		"tabSelectedColor": "#2563eb",
+		"tabBorderStyle": "black"
+	},
+	"dark": {
+		"navBgColor": "#161b22",
+		"navTxtStyle": "white",
+		"bgColor": "#0f1216",
+		"bgTxtStyle": "light",
+		"tabBgColor": "#161b22",
+		"tabColor": "#94a3b8",
+		"tabSelectedColor": "#5b9bff",
+		"tabBorderStyle": "white"
+	}
 }
 ```
 
+在 `pages.json` 中通过 `@变量名` 引用（同时避免在单页 `style` 中写死浅色 `backgroundColor`）：
+
 ```jsonc
-// pages.json：导航栏与页面背景色改用主题变量
+// pages.json
 {
 	"globalStyle": {
 		"navigationBarTextStyle": "@navTxtStyle",
 		"navigationBarBackgroundColor": "@navBgColor",
 		"backgroundColor": "@bgColor",
 		"backgroundTextStyle": "@bgTxtStyle"
-	}
-}
-```
-
-```jsonc
-// theme.json（宿主工程根目录）：仅能用于 pages.json 中的 @ 引用
-{
-	"light": {
-		"navBgColor": "#F8F8F8",
-		"navTxtStyle": "black",
-		"bgColor": "#F8F8F8",
-		"bgTxtStyle": "dark"
 	},
-	"dark": {
-		"navBgColor": "#0F1216",
-		"navTxtStyle": "white",
-		"bgColor": "#0F1216",
-		"bgTxtStyle": "light"
+	"tabBar": {
+		"color": "@tabColor",
+		"selectedColor": "@tabSelectedColor",
+		"backgroundColor": "@tabBgColor",
+		"borderStyle": "@tabBorderStyle",
+		"list": [
+			// 如需深浅色不同图标，也可在 theme.json 中配置 @iconPath 引用
+		]
 	}
 }
 ```
 
-> 注意：uni-app x 的 `app` 节点只识别 `defaultAppTheme`，`darkmode` / `themeLocation` 是小程序端的配置项。App 端与 Web 端的 `theme.json` 固定读取工程根目录。
+### 3. 在 `App.uvue` 与业务页面中适配样式
+
+在 `App.uvue` 中统一声明 `page` 的浅色与深色背景，确保短内容页面与滚动回弹区域底色一致：
+
+```scss
+/* App.uvue */
+page {
+	background-color: #f4f6fa;
+}
+
+@media (prefers-color-scheme: dark) {
+	page {
+		background-color: #0f1216;
+	}
+}
+```
+
+业务页面自身样式直接使用 `@media (prefers-color-scheme: dark)` 覆写颜色即可（与组件库保持一致，零 JS 开销）。
+
+### 4. 运行时切换深色模式（跟随系统 / 浅色 / 深色）
+
+各平台对运行时手动切换的支持存在差异，推荐按平台条件编译处理（完整跨端实现可参考本仓库示例工程的 `utils/demo-theme.ts`）：
+
+- **App 端（蒸汽模式 HBuilderX 5.25+）**：直接调用 `uni.setAppTheme` 即可一站式切换 `theme.json` 导航栏/TabBar 以及全部组件与页面的 `@media (prefers-color-scheme: dark)` 样式，并通过 `uni.onAppThemeChange` 同步业务状态：
+
+```ts
+// 切换为 'auto'（跟随系统）| 'light'（浅色）| 'dark'（深色）
+uni.setAppTheme({
+	theme: 'dark',
+	fail: () => {}
+})
+
+// 监听实际生效主题变化（回调参数 res.appTheme 为 'light' | 'dark'）
+uni.onAppThemeChange((res) => {
+	console.log('当前生效主题:', res.appTheme)
+})
+```
+
+- **Web 端（H5）**：默认随浏览器 `prefers-color-scheme` 自动切换；若需要像本仓库示例站一样支持在页面内手动切换 `auto / light / dark`，可在 `#ifdef WEB` 中动态调整同源样式表的 `CSSMediaRule` 媒体条件（配合 `MutationObserver` 覆盖异步分包样式），并同步调用 `uni.setNavigationBarColor` / `uni.setTabBarStyle` 更新导航栏与 TabBar。
+- **小程序端（微信 / 支付宝）**：框架不提供运行时强制覆盖宿主外观的 API，配置 `darkmode: true` 与 `themeLocation: "theme.json"` 后会自动跟随微信/系统外观变化，可通过 `uni.getAppBaseInfo().hostTheme` 与 `uni.onHostThemeChange` 读取当前主题。
+
+### 5. App 蒸汽模式深色适配注意事项
+
+- **按压态 `hover-class` 需独立深色类**：App 蒸汽模式动态挂载 `hover-class` 时不命中 `@media (prefers-color-scheme: dark)` 内的同名覆盖，直接写同一类会导致深色模式按下闪浅色底。应将深色按压类（如 `.entry--hover-dark`）写在顶层且置于 `@media` 块之后，按当前主题动态绑定 `:hover-class="isDark ? 'entry--hover-dark' : 'entry--hover'"`。
+- **禁止对 `min-height` 等属性写百分比**：App 端 `min-height` / `max-height` / `min-width` / `max-width` 仅支持 `px`/`rpx`，写 `min-height: 100%` 会直接编译报错；页面铺满底色请交给 `App.uvue` 的 `page` 选择器或 `flex: 1`。
+- **异步栏位 API 安全调用**：`uni.setNavigationBarColor` / `uni.setTabBarStyle` / `uni.setTabBarItem` 需在页面栈存在且位于 TabBar 页时调用，并传入 `fail: () => {}` 避免未捕获 Promise 异常。
 
 ## 样式实现约定
 

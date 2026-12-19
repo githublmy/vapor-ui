@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-circle-progress">
-		<text class="db-progress-title">基础用法</text>
+		<text class="db-progress-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-progress-row">
 			<vp-circle-progress :percentage="40" :size="96" />
@@ -8,7 +8,7 @@
 			<vp-circle-progress :percentage="100" :size="96" />
 		</view>
 
-		<text class="db-progress-title">尺寸与线宽（size / stroke-width）</text>
+		<text class="db-progress-title">{{ dt('尺寸与线宽（size / stroke-width）', 'Size & Stroke Width') }}</text>
 
 		<view class="db-progress-row">
 			<vp-circle-progress :percentage="30" :size="72" :stroke-width="4" />
@@ -16,14 +16,14 @@
 			<vp-circle-progress :percentage="90" :size="136" :stroke-width="12" />
 		</view>
 
-		<text class="db-progress-title">自定义颜色（color / track-color）</text>
+		<text class="db-progress-title">{{ dt('自定义颜色（color / track-color）', 'Custom Colors (color / track-color)') }}</text>
 
 		<view class="db-progress-row">
 			<vp-circle-progress :percentage="55" color="#19be6b" track-color="#e8f8ef" />
 			<vp-circle-progress :percentage="80" color="#ff9900" track-color="#fdf6ec" />
 		</view>
 
-		<text class="db-progress-title">中心内容（默认插槽）</text>
+		<text class="db-progress-title">{{ dt('中心内容（默认插槽）', 'Center Content (Default Slot)') }}</text>
 
 		<view class="db-progress-row">
 			<vp-circle-progress :percentage="66" :size="130" :stroke-width="8">
@@ -34,7 +34,7 @@
 			</vp-circle-progress>
 		</view>
 
-		<text class="db-progress-title">动态更新</text>
+		<text class="db-progress-title">{{ dt('动态更新', 'Dynamic Updates') }}</text>
 
 		<view class="db-progress-row">
 			<vp-circle-progress :percentage="dynamicValue" :size="130" color="#d93633" />
@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -105,5 +106,15 @@
 
 	.db-progress-action {
 		margin-bottom: 10px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-progress-title {
+			color: #f1f5f9;
+		}
+
+		.db-progress-center-text {
+			color: #cbd5e1;
+		}
 	}
 </style>

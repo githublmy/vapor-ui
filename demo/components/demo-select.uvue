@@ -1,7 +1,7 @@
 <template>
 	<view class="demo-select">
 		<!-- 1. 单选、数值 0 默认值与可清空 -->
-		<text class="db-select-title">单选、默认值与清空</text>
+		<text class="db-select-title">{{ dt('单选、默认值与清空', 'Single Select, Default & Clear') }}</text>
 		<text class="db-select-hint">支持数字 0 作为有效业务值；点击清除图标后单选值变为 null</text>
 		<view class="db-select-card">
 			<vp-select
@@ -14,7 +14,7 @@
 		</view>
 
 		<!-- 2. 多选标签与折叠显示 -->
-		<text class="db-select-title">多选标签与单独移除</text>
+		<text class="db-select-title">{{ dt('多选标签与单独移除', 'Multiple Tags & Tag Removal') }}</text>
 		<text class="db-select-hint">已选项以标签展示，点击标签右侧 × 可直接单独移除；设置 collapse-count 可折叠超出项为 +N</text>
 		<view class="db-select-card">
 			<vp-select
@@ -40,7 +40,7 @@
 		</view>
 
 		<!-- 3. 尺寸与外观变体 -->
-		<text class="db-select-title">尺寸与外观（对齐 vp-input）</text>
+		<text class="db-select-title">{{ dt('尺寸与外观（对齐 vp-input）', 'Size & Variant (Aligned with vp-input)') }}</text>
 		<view class="db-select-card">
 			<view class="db-select-row">
 				<text class="db-select-label">mini</text>
@@ -93,7 +93,7 @@
 		</view>
 
 		<!-- 4. 自定义字段、禁用项与本地搜索 -->
-		<text class="db-select-title">自定义字段与本地搜索</text>
+		<text class="db-select-title">{{ dt('自定义字段与本地搜索', 'Custom Keys & Local Search') }}</text>
 		<text class="db-select-hint">通过 label-key / value-key / disabled-key 映射后端字段，输入「湖」快速筛选门店</text>
 		<view class="db-select-card">
 			<vp-select
@@ -122,7 +122,7 @@
 		</view>
 
 		<!-- 5. 超长文本处理（单行省略 & 多行换行 wrap） -->
-		<text class="db-select-title">超长文本（默认单行省略 / wrap 换行）</text>
+		<text class="db-select-title">{{ dt('超长文本（默认单行省略 / wrap 换行）', 'Long Text (Ellipsis / Wrap)') }}</text>
 		<text class="db-select-hint">默认单行省略不挤占右侧图标；开启 wrap 后在常规列表下完整多行换行展示</text>
 		<view class="db-select-card">
 			<text class="db-select-sub-label">默认单行省略（触发框与下拉行均省略）</text>
@@ -145,7 +145,7 @@
 		</view>
 
 		<!-- 6. 虚拟长列表（list-view 模式，1000 条本地数据） -->
-		<text class="db-select-title">虚拟长列表（virtual + 1000 条本地选项）</text>
+		<text class="db-select-title">{{ dt('虚拟长列表（virtual + 1000 条本地选项）', 'Virtual List (1,000 Options)') }}</text>
 		<text class="db-select-hint">开启 virtual 后底层切换为 list-view 回收复用，支持大规模本地选项与关键词筛选</text>
 		<view class="db-select-card">
 			<vp-select
@@ -161,7 +161,7 @@
 		</view>
 
 		<!-- 6. 自定义插槽（普通列表 & 虚拟长列表） -->
-		<text class="db-select-title">自定义插槽（#option / #empty）</text>
+		<text class="db-select-title">{{ dt('自定义插槽（#option / #empty）', 'Custom Slots (#option / #empty)') }}</text>
 		<text class="db-select-hint">支持自定义选项行与空态内容；虚拟列表使用 #option 时保持每行节点结构一致以利复用</text>
 		<view class="db-select-card">
 			<text class="db-select-sub-label">普通列表（scroll-view）</text>
@@ -244,7 +244,7 @@
 		</view>
 
 		<!-- 7. 远程搜索、分页加载与失败重试 -->
-		<text class="db-select-title">远程搜索、分页与重试</text>
+		<text class="db-select-title">{{ dt('远程搜索、分页与重试', 'Remote Search, Pagination & Retry') }}</text>
 		<text class="db-select-hint">展开加载第 1 页；首次滚到底部加载第 2 页时模拟失败，点「重试」继续加载并保留已有选项</text>
 		<view class="db-select-card">
 			<vp-select
@@ -266,7 +266,7 @@
 		</view>
 
 		<!-- 6. 表单联动与底部自动向上翻转 -->
-		<text class="db-select-title">配合 vp-form 校验（靠近底部自动向上展开）</text>
+		<text class="db-select-title">{{ dt('配合 vp-form 校验（靠近底部自动向上展开）', 'Form Validation & Auto-Flip') }}</text>
 		<text class="db-select-hint">仅输入搜索词不会触发校验；选择、清空或提交时联动 vp-form-item 展示错误</text>
 		<view class="db-select-card">
 			<vp-form
@@ -308,6 +308,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	type MemberOption = {
 		label : string
 		value : number

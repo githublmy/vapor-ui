@@ -1,49 +1,49 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="search" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">debounce</text>
-					<text class="tool-hero-sub">防抖 · 停止输入后执行</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="search"
+			zh-title="debounce 防抖"
+			en-title="debounce"
+			zh-sub="防抖 · 停止输入后延迟执行"
+			en-sub="Invoke once after input settles for 600ms"
+		></demo-tool-header>
 
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">搜索示例</text>
-				<text class="tool-desc">停止输入 600ms 后执行</text>
+				<text class="tool-name">{{ dt('搜索示例', 'Search Example') }}</text>
+				<text class="tool-desc">{{ dt('停止输入 600ms 后执行', 'Runs 600ms after typing stops') }}</text>
 			</view>
 
-			<vp-input v-model="searchKeyword" placeholder="输入关键词，停止 600ms 后搜索" clearable
-				@change="onSearchChange"></vp-input>
+			<vp-input
+				v-model="searchKeyword"
+				:placeholder="dt('输入关键词，停止 600ms 后搜索', 'Type keywords, searches 600ms after pause')"
+				clearable
+				@change="onSearchChange"
+			></vp-input>
 
 			<view class="tool-status">
-				<text class="tool-status-label">输入内容</text>
-				<text class="tool-status-value">{{ searchKeyword == '' ? '（空）' : searchKeyword }}</text>
+				<text class="tool-status-label">{{ dt('输入内容', 'Input') }}</text>
+				<text class="tool-status-value">{{ searchKeyword == '' ? dt('（空）', '(empty)') : searchKeyword }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">执行结果</text>
+				<text class="tool-status-label">{{ dt('执行结果', 'Result') }}</text>
 				<text class="tool-status-value">{{ searchResult }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">实际执行</text>
-				<text class="tool-status-value">{{ searchCount }} 次</text>
+				<text class="tool-status-label">{{ dt('实际执行', 'Invocations') }}</text>
+				<text class="tool-status-value">{{ searchCount }} {{ dt('次', 'times') }}</text>
 			</view>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="flushSearch">立即执行 flush()</vp-button>
+					<vp-button size="small" variant="plain" @click="flushSearch">{{ dt('立即执行 flush()', 'Run now · flush()') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="danger" variant="plain" @click="cancelSearch">取消 cancel()</vp-button>
+					<vp-button size="small" type="danger" variant="plain" @click="cancelSearch">{{ dt('取消 cancel()', 'Cancel · cancel()') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-note">连续输入时只保留最后一次调用；flush() 可立即执行等待中的那次，cancel() 会丢弃它。</text>
+			<text class="tool-note">{{ dt('连续输入时只保留最后一次调用；flush() 可立即执行等待中的那次，cancel() 会丢弃它。', 'Rapid typing collapses into the trailing call; flush() runs immediately while cancel() drops it.') }}</text>
 
 			<view class="tool-code-block tool-code-block--light">
 				<text class="tool-code-line tool-code-line--light" v-for="line in debounceCode" :key="line">{{ line }}</text>
@@ -53,20 +53,45 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { debounce } from '@/uni_modules/vapor-ui/utils'
+	import { dt } from '../../utils/demo-locale'
 
 	const searchKeyword = ref<string>('')
-	const searchResult = ref<string>('等待输入…')
+	const statusKind = ref<'idle' | 'waiting' | 'done' | 'cancelled' | 'noPending'>('idle')
+	const lastSearched = ref<string>('')
 	const searchCount = ref<number>(0)
+
+	const searchResult = computed<string>(() => {
+		if (statusKind.value == 'waiting') {
+			return dt('等待停止输入 600ms…', 'Waiting 600ms after last keystroke…')
+		}
+		if (statusKind.value == 'done') {
+			return dt(`已搜索「${lastSearched.value}」，第 ${searchCount.value} 次执行`, `Searched "${lastSearched.value}" (run #${searchCount.value})`)
+		}
+		if (statusKind.value == 'cancelled') {
+			return dt('已取消本次搜索', 'Pending search cancelled')
+		}
+		if (statusKind.value == 'noPending') {
+			return dt('当前没有等待中的搜索', 'No pending search to cancel')
+		}
+		return dt('等待输入…', 'Waiting for input…')
+	})
 
 	const runSearch = (value : string) => {
 		searchCount.value += 1
-		searchResult.value = value.trim() == '' ? '等待输入…' : `已搜索「${value}」，第 ${searchCount.value} 次执行`
+		const trimmed = value.trim()
+		if (trimmed == '') {
+			statusKind.value = 'idle'
+		} else {
+			lastSearched.value = trimmed
+			statusKind.value = 'done'
+		}
 	}
 	const debouncedSearch = debounce(runSearch, 600)
 
 	function onSearchChange(value : string) {
-		searchResult.value = value.trim() == '' ? '等待输入…' : '等待停止输入 600ms…'
+		statusKind.value = value.trim() == '' ? 'idle' : 'waiting'
 		debouncedSearch(value)
 	}
 
@@ -77,15 +102,15 @@
 	function cancelSearch() {
 		const hadPending = debouncedSearch.pending()
 		debouncedSearch.cancel()
-		searchResult.value = hadPending ? '已取消本次搜索' : '当前没有等待中的搜索'
+		statusKind.value = hadPending ? 'cancelled' : 'noPending'
 	}
 
 	const debounceCode = [
 		'const search = debounce((value: string) => {',
-		'  // 请求接口',
+		'  // request api',
 		'}, 600)',
-		'search.flush()  // 立即执行',
-		'search.cancel() // 取消等待中的调用'
+		'search.flush()  // run immediately',
+		'search.cancel() // drop pending call'
 	]
 </script>
 

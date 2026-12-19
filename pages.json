@@ -117,8 +117,7 @@
 		{
 			"path": "pages/component/number-box/number-box",
 			"style": {
-				"navigationBarTitleText": "vp-number-box",
-				"backgroundColor": "#ffffff"
+				"navigationBarTitleText": "vp-number-box"
 			}
 		},
 		{
@@ -275,16 +274,17 @@
 		}
 	],
 	"globalStyle": {
-		"navigationBarTextStyle": "black",
+		"navigationBarTextStyle": "@navTxtStyle",
 		"navigationBarTitleText": "vapor-ui",
-		"navigationBarBackgroundColor": "#F8F8F8",
-		"backgroundColor": "#F5F6F8"
+		"navigationBarBackgroundColor": "@navBgColor",
+		"backgroundColor": "@bgColor",
+		"backgroundTextStyle": "@bgTxtStyle"
 	},
 	"tabBar": {
-		"color": "#909399",
-		"selectedColor": "#2563eb",
-		"backgroundColor": "#ffffff",
-		"borderStyle": "black",
+		"color": "@tabColor",
+		"selectedColor": "@tabSelectedColor",
+		"backgroundColor": "@tabBgColor",
+		"borderStyle": "@tabBorderStyle",
 		"list": [
 			{
 				"pagePath": "pages/index/index",

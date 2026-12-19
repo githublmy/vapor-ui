@@ -1,57 +1,53 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="key" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">createId</text>
-					<text class="tool-hero-sub">随机 ID · 可控位数与大小写</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="key"
+			zh-title="createId 随机 ID"
+			en-title="createId"
+			zh-sub="随机 ID · 可控位数、前缀与大小写"
+			en-sub="Collision-resistant IDs with custom prefix, length & casing"
+		></demo-tool-header>
 
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">生成示例</text>
-				<text class="tool-desc">默认位数下，同一毫秒内连续生成也不会重复</text>
+				<text class="tool-name">{{ dt('生成示例', 'Generator Demo') }}</text>
+				<text class="tool-desc">{{ dt('默认位数下，同一毫秒内连续生成也不会重复', 'Unique even across consecutive calls within the same millisecond') }}</text>
 			</view>
 
 			<view class="tool-status">
-				<text class="tool-status-label">累计生成</text>
-				<text class="tool-status-value">{{ idCount }} 个</text>
+				<text class="tool-status-label">{{ dt('累计生成', 'Generated') }}</text>
+				<text class="tool-status-value">{{ idCount }} {{ dt('个', 'IDs') }}</text>
 			</view>
 
-			<text class="tool-label">ID 位数（不含前缀）</text>
-			<vp-input v-model="idLength" type="number" placeholder="输入位数，例如 16"></vp-input>
+			<text class="tool-label">{{ dt('ID 位数（不含前缀）', 'ID Length (excluding prefix)') }}</text>
+			<vp-input v-model="idLength" type="number" :placeholder="dt('输入位数，例如 16', 'Length, e.g. 16')"></vp-input>
 
-			<text class="tool-label">ID 大小写</text>
+			<text class="tool-label">{{ dt('ID 大小写', 'Letter Case') }}</text>
 			<view class="tool-chip-row">
 				<view class="tool-chip" :class="!idUppercase ? 'tool-chip--active' : ''" @click="idUppercase = false">
-					<text class="tool-chip-text" :class="!idUppercase ? 'tool-chip-text--active' : ''">小写</text>
+					<text class="tool-chip-text" :class="!idUppercase ? 'tool-chip-text--active' : ''">{{ dt('小写', 'Lowercase') }}</text>
 				</view>
 				<view class="tool-chip" :class="idUppercase ? 'tool-chip--active' : ''" @click="idUppercase = true">
-					<text class="tool-chip-text" :class="idUppercase ? 'tool-chip-text--active' : ''">大写</text>
+					<text class="tool-chip-text" :class="idUppercase ? 'tool-chip-text--active' : ''">{{ dt('大写', 'Uppercase') }}</text>
 				</view>
 			</view>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="addId('', resolveIdLength())">生成 ID</vp-button>
+					<vp-button size="small" @click="addId('', resolveIdLength())">{{ dt('生成 ID', 'Generate') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="addId('user-', resolveIdLength())">带前缀</vp-button>
+					<vp-button size="small" variant="plain" @click="addId('user-', resolveIdLength())">{{ dt('带前缀', 'With Prefix') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="addId('row-', 6)">6 位短 ID</vp-button>
+					<vp-button size="small" variant="plain" @click="addId('row-', 6)">{{ dt('6 位短 ID', '6-Char Short') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="info" variant="plain" @click="batchIds">批量 10 个</vp-button>
+					<vp-button size="small" type="info" variant="plain" @click="batchIds">{{ dt('批量 10 个', 'Batch 10') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-result" v-if="batchResult != ''">{{ batchResult }}</text>
+			<text class="tool-result" v-if="batchMeta != null">{{ batchResultText }}</text>
 
 			<view class="tool-id-list">
 				<view class="tool-id-item" v-for="(id, index) in ids" :key="index">
@@ -59,7 +55,7 @@
 				</view>
 			</view>
 
-			<text class="tool-note">由随机串与自增序号组成；length 控制位数（不含前缀），idCase 控制大小写（默认 lower 全小写），适合列表 key、临时节点 id，不是加密安全随机数。</text>
+			<text class="tool-note">{{ dt('由随机串与自增序号组成；length 控制位数（不含前缀），idCase 控制大小写（默认 lower 全小写），适合列表 key、临时节点 id，不是加密安全随机数。', 'Combines random entropy with a monotonic counter; suitable for UI keys and temporary IDs (not cryptographic).') }}</text>
 
 			<view class="tool-code-block tool-code-block--light">
 				<text class="tool-code-line tool-code-line--light" v-for="line in idCode" :key="line">{{ line }}</text>
@@ -69,20 +65,37 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { createId } from '@/uni_modules/vapor-ui/utils'
+	import { dt } from '../../utils/demo-locale'
+
+	type BatchMeta = {
+		length : number
+		unique : number
+	}
 
 	const ids = ref<string[]>([])
 	const idCount = ref<number>(0)
 	const idLength = ref<string>('16')
 	const idUppercase = ref<boolean>(false)
-	const batchResult = ref<string>('')
+	const batchMeta = ref<BatchMeta | null>(null)
+
+	const batchResultText = computed<string>(() => {
+		if (batchMeta.value == null) {
+			return ''
+		}
+		const m = batchMeta.value
+		return dt(
+			`本批生成 10 个 ${m.length} 位 ID，去重后 ${m.unique} 个（下方展示前 5 个）`,
+			`Generated 10 IDs (${m.length} chars), ${m.unique} unique (showing first 5 below)`
+		)
+	})
 
 	function resolveIdLength() : number {
 		const value = parseInt(idLength.value)
 		if (!isFinite(value)) {
 			return 16
 		}
-		// 与 createId 的 1–128 范围保持一致，避免界面展示的位数和实际生成结果不符
 		return Math.min(128, Math.max(1, value))
 	}
 
@@ -90,7 +103,7 @@
 		const id = createId(prefix, length, idUppercase.value ? 'upper' : 'lower')
 		ids.value = [id].concat(ids.value).slice(0, 5)
 		idCount.value += 1
-		batchResult.value = ''
+		batchMeta.value = null
 	}
 
 	function batchIds() {
@@ -108,14 +121,14 @@
 		}
 		ids.value = batch.slice(0, 5)
 		idCount.value += 10
-		batchResult.value = `本批生成 10 个 ${length} 位 ID，去重后 ${unique} 个（下方展示前 5 个）`
+		batchMeta.value = { length, unique }
 	}
 
 	const idCode = [
-		"createId()                        // 默认 16 位小写",
-		"createId('user-', 12)             // 12 位 + 前缀",
-		"createId('row-', 6)               // 6 位短 ID",
-		"createId('user-', 12, 'upper')    // 全大写"
+		"createId()                        // 16 chars lowercase",
+		"createId('user-', 12)             // 12 chars + prefix",
+		"createId('row-', 6)               // 6-char short ID",
+		"createId('user-', 12, 'upper')    // uppercase"
 	]
 </script>
 

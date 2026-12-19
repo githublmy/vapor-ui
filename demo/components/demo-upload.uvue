@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-upload">
-		<text class="db-upload-title db-upload-title-dark">图片（宫格 · 手动上传）</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('图片（宫格 · 手动上传）', 'Images (Grid · Manual Upload)') }}</text>
 		<text class="db-upload-hint">选择图片后点「开始上传」即可测试。默认指向电脑局域网地址（先运行 node scripts/mock-api.js）；换网络后按服务启动时打印的 IP 更新这里。</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -16,7 +16,7 @@
 			</view>
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">视频</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('视频', 'Video Upload') }}</text>
 		<text class="db-upload-hint">file-type="video" 走 uni.chooseVideo。该 API 一次只能选一个，limit 控制的是累计上限；列表模式显示大小与上传进度</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -26,7 +26,7 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">任意文件列表</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('任意文件列表', 'File List Mode') }}</text>
 		<text class="db-upload-hint">不限制文件格式；file-type="all" 走系统文件选择器。选中后自动上传到上面的接口地址</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -36,7 +36,7 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">图片 + 视频（mix）</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('图片 + 视频（mix）', 'Image + Video (mix)') }}</text>
 		<text class="db-upload-hint">App 端优先用 chooseMedia 一次混选图片和视频；基座未内置 uni-chooseMedia 模块时自动降级为「选择图片 / 选择视频」。Web / 小程序回退到 chooseFile</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -46,7 +46,7 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">单个文件（limit = 1）</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('单个文件（limit = 1）', 'Single File (limit = 1)') }}</text>
 		<text class="db-upload-hint">limit="1" 只保留一个文件：已有一个时再选会触发 @exceed 并弹 toast，删掉后才能继续选。常见于头像、证件照、单附件场景</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -56,7 +56,7 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">上传失败与重试</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('上传失败与重试', 'Upload Failure & Retry') }}</text>
 		<text class="db-upload-hint">指向 mock-api 的 fail=once：同名文件首次上传返回 HTTP 500，点缩略图上的刷新图标「重新上传」即可成功。地址由上面的 uploadHost 派生，换电脑只需改那一处；使用前先运行 node scripts/mock-api.js</text>
 
 		<view class="db-upload-card db-upload-card-dark">
@@ -66,7 +66,7 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
-		<text class="db-upload-title db-upload-title-dark">事件记录</text>
+		<text class="db-upload-title db-upload-title-dark">{{ dt('事件记录', 'Event Log') }}</text>
 		<view class="db-upload-card db-upload-card-dark db-upload-log">
 			<text class="db-upload-log-line" v-for="(line, index) in logs" :key="index">{{ line }}</text>
 			<text class="db-upload-log-empty" v-if="logs.length == 0">选择文件后这里会显示 select / reject / success / fail 等回调</text>
@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	/**
 	 * vp-upload 演示
 	 * 六种典型用法：图片宫格手动上传、视频、任意文件、图片视频混选、单文件（limit=1）、失败与重试。

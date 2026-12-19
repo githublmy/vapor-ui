@@ -1,54 +1,50 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="thunderbolt" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">throttle</text>
-					<text class="tool-hero-sub">节流 · 800ms 内最多执行一次</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="thunderbolt"
+			zh-title="throttle 节流"
+			en-title="throttle"
+			zh-sub="节流 · 800ms 内最多执行一次"
+			en-sub="At most one execution per 800ms window"
+		></demo-tool-header>
 
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">连续点击示例</text>
-				<text class="tool-desc">点击次数持续累加，执行按 800ms 节流</text>
+				<text class="tool-name">{{ dt('连续点击示例', 'Rapid Click Example') }}</text>
+				<text class="tool-desc">{{ dt('点击次数持续累加，执行按 800ms 节流', 'Clicks accumulate while execution is throttled to 800ms') }}</text>
 			</view>
 
 			<view class="tool-status">
-				<text class="tool-status-label">点击次数</text>
-				<text class="tool-status-value">{{ throttleClicks }} 次</text>
+				<text class="tool-status-label">{{ dt('点击次数', 'Total Clicks') }}</text>
+				<text class="tool-status-value">{{ throttleClicks }} {{ dt('次', 'times') }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">实际执行</text>
-				<text class="tool-status-value">{{ throttleRuns }} 次</text>
+				<text class="tool-status-label">{{ dt('实际执行', 'Executions') }}</text>
+				<text class="tool-status-value">{{ throttleRuns }} {{ dt('次', 'times') }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">最近执行</text>
-				<text class="tool-status-value">{{ throttleLast }}</text>
+				<text class="tool-status-label">{{ dt('最近执行', 'Last Run') }}</text>
+				<text class="tool-status-value">{{ throttleLast == '' ? dt('（尚未执行）', '(not yet)') : throttleLast }}</text>
 			</view>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="onThrottleClick">连续点击试试</vp-button>
+					<vp-button size="small" @click="onThrottleClick">{{ dt('连续点击试试', 'Tap Rapidly') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="flushThrottle">立即执行 flush()</vp-button>
+					<vp-button size="small" variant="plain" @click="flushThrottle">{{ dt('立即执行 flush()', 'flush()') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="danger" variant="plain" @click="cancelThrottle">取消 cancel()</vp-button>
+					<vp-button size="small" type="danger" variant="plain" @click="cancelThrottle">{{ dt('取消 cancel()', 'cancel()') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="info" variant="plain" @click="resetThrottle">重置</vp-button>
+					<vp-button size="small" type="info" variant="plain" @click="resetThrottle">{{ dt('重置', 'Reset') }}</vp-button>
 				</view>
 			</view>
 
 			<text class="tool-result" v-if="throttleMessage != ''">{{ throttleMessage }}</text>
 
-			<text class="tool-note">快速点击时点击次数会一直增加，但实际执行最多每 800ms 一次；最后一次会在周期结束时补执行。</text>
+			<text class="tool-note">{{ dt('快速点击时点击次数会一直增加，但实际执行最多每 800ms 一次；最后一次会在周期结束时补执行。', 'Rapid clicks increment the counter immediately, while callbacks run at most once every 800ms with trailing execution.') }}</text>
 
 			<view class="tool-code-block tool-code-block--light">
 				<text class="tool-code-line tool-code-line--light" v-for="line in throttleCode" :key="line">{{ line }}</text>
@@ -58,12 +54,27 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { throttle, createDate } from '@/uni_modules/vapor-ui/utils'
+	import { dt } from '../../utils/demo-locale'
 
 	const throttleClicks = ref<number>(0)
 	const throttleRuns = ref<number>(0)
-	const throttleLast = ref<string>('（尚未执行）')
-	const throttleMessage = ref<string>('')
+	const throttleLast = ref<string>('')
+	const messageKind = ref<'none' | 'flushed' | 'cancelled' | 'noPending'>('none')
+
+	const throttleMessage = computed<string>(() => {
+		if (messageKind.value == 'flushed') {
+			return dt('已立即执行等待中的调用', 'Flushed pending invocation')
+		}
+		if (messageKind.value == 'cancelled') {
+			return dt('已取消等待中的调用', 'Cancelled pending invocation')
+		}
+		if (messageKind.value == 'noPending') {
+			return dt('当前没有等待中的调用', 'No pending invocation')
+		}
+		return ''
+	})
 
 	const runThrottle = () => {
 		throttleRuns.value += 1
@@ -73,36 +84,36 @@
 
 	function onThrottleClick() {
 		throttleClicks.value += 1
-		throttleMessage.value = ''
+		messageKind.value = 'none'
 		throttled()
 	}
 
 	function flushThrottle() {
 		const hadPending = throttled.pending()
 		throttled.flush()
-		throttleMessage.value = hadPending ? '已立即执行等待中的调用' : '当前没有等待中的调用'
+		messageKind.value = hadPending ? 'flushed' : 'noPending'
 	}
 
 	function cancelThrottle() {
 		const hadPending = throttled.pending()
 		throttled.cancel()
-		throttleMessage.value = hadPending ? '已取消等待中的调用' : '当前没有等待中的调用'
+		messageKind.value = hadPending ? 'cancelled' : 'noPending'
 	}
 
 	function resetThrottle() {
 		throttled.cancel()
 		throttleClicks.value = 0
 		throttleRuns.value = 0
-		throttleLast.value = '（尚未执行）'
-		throttleMessage.value = ''
+		throttleLast.value = ''
+		messageKind.value = 'none'
 	}
 
 	const throttleCode = [
 		'const onScroll = throttle((event: any) => {',
-		'  // 处理滚动',
+		'  // handle scroll',
 		'}, 800)',
-		'onScroll.flush()   // 立即执行',
-		'onScroll.pending() // 是否有等待中的调用'
+		'onScroll.flush()   // run now',
+		'onScroll.pending() // check pending'
 	]
 </script>
 

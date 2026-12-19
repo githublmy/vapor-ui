@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-button">
-		<text class="db-btn-title">类型 type</text>
+		<text class="db-btn-title">{{ dt('类型 type', 'Type (type)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -20,7 +20,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">变体 variant</text>
+		<text class="db-btn-title">{{ dt('变体 variant', 'Variant (variant)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -40,7 +40,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">图标 icon</text>
+		<text class="db-btn-title">{{ dt('图标 icon', 'Icon (icon)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -57,7 +57,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">尺寸 size</text>
+		<text class="db-btn-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -74,7 +74,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">圆角与块级</text>
+		<text class="db-btn-title">{{ dt('圆角与块级', 'Round & Block') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -89,7 +89,7 @@
 			<vp-button block>块级按钮，宽度撑满父容器</vp-button>
 		</view>
 
-		<text class="db-btn-title">状态：禁用 / 加载</text>
+		<text class="db-btn-title">{{ dt('状态：禁用 / 加载', 'State: Disabled / Loading') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -103,7 +103,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">文本与插槽</text>
+		<text class="db-btn-title">{{ dt('文本与插槽', 'Text Prop & Default Slot') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -114,13 +114,13 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">点击事件</text>
+		<text class="db-btn-title">{{ dt('点击事件', 'Click Event') }}</text>
 
 		<view class="db-btn-row">
 			<vp-button @click="onButtonClick">点击我，当前次数：{{ clickCount }}</vp-button>
 		</view>
 
-		<text class="db-btn-title">自定义样式类 customClass</text>
+		<text class="db-btn-title">{{ dt('自定义样式类 customClass', 'Custom Class (customClass)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -128,7 +128,7 @@
 			</view>
 		</view>
 
-		<text class="db-btn-title">点击反馈开关 hover</text>
+		<text class="db-btn-title">{{ dt('点击反馈开关 hover', 'Press Feedback (hover)') }}</text>
 
 		<view class="db-btn-row">
 			<view class="db-btn-item">
@@ -145,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -191,5 +192,15 @@
 	   自定义类只需覆盖该变量即可生效，无需与复合类比 CSS 权重 */
 	.db-btn-custom {
 		--vp-button-primary-bg: #7c4dff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-btn-title {
+			color: #f1f5f9;
+		}
+
+		.db-btn-custom {
+			--vp-button-primary-bg-dark: #a78bfa;
+		}
 	}
 </style>

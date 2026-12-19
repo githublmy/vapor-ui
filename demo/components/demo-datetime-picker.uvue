@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-datetime-picker">
-		<text class="db-dt-title">五种选择模式</text>
+		<text class="db-dt-title">{{ dt('五种选择模式', 'Five Picker Modes') }}</text>
 		<vp-cell-group>
 			<vp-cell title="选择日期（date）" :value="dateVal" is-link hover @click="dateShow = true" />
 			<vp-cell title="日期时间（datetime）" :value="datetimeVal" is-link hover @click="datetimeShow = true" />
@@ -58,7 +58,7 @@
 			@confirm="onConfirm"
 		/>
 
-		<text class="db-dt-title">内嵌模式（inline）</text>
+		<text class="db-dt-title">{{ dt('内嵌模式（inline）', 'Inline Mode (inline)') }}</text>
 		<view class="db-dt-card">
 			<vp-datetime-picker
 				v-model="inlineDate"
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	import type { DatetimePickerPayload } from '../../uni_modules/vapor-ui/components/vp-datetime-picker/types'
 
 	const dateShow = ref<boolean>(false)
@@ -123,5 +124,19 @@
 		margin-top: 8px;
 		font-size: 12px;
 		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-dt-title {
+			color: #f1f5f9;
+		}
+
+		.db-dt-card {
+			background-color: #161b22;
+		}
+
+		.db-dt-info {
+			color: #94a3b8;
+		}
 	}
 </style>

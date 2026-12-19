@@ -4,6 +4,7 @@ import { createSSRApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createPersistedState } from '@/uni_modules/vapor-ui/utils'
 import { initDemoLocale } from './utils/demo-locale'
+import { initDemoTheme } from './utils/demo-theme'
 
 export function createApp() {
 	const app = createSSRApp(App)
@@ -13,6 +14,8 @@ export function createApp() {
 	app.use(pinia)
 	// 初始化示例项目国际化（注册英文包并默认跟随系统语言）
 	initDemoLocale()
+	// 初始化示例项目主题（默认跟随系统，支持手动切换浅色 / 深色）
+	initDemoTheme()
 	return {
 		app
 	}

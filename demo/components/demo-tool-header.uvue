@@ -1,0 +1,126 @@
+<template>
+	<view class="dth-card">
+		<view class="dth-row">
+			<view class="dth-logo">
+				<vp-icon :name="props.icon" :size="20" color="#ffffff"></vp-icon>
+			</view>
+			<view class="dth-main">
+				<text class="dth-title">{{ dt(props.zhTitle, props.enTitle) }}</text>
+				<text class="dth-sub">{{ dt(props.zhSub, props.enSub) }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { onMounted, ref, watch } from 'vue'
+	import {
+		dt,
+		isDemoEnglish,
+		syncDemoNavTitle
+	} from '../../utils/demo-locale'
+	import { syncDemoPageThemeChrome } from '../../utils/demo-theme'
+
+	type Props = {
+		icon : string
+		zhTitle : string
+		enTitle : string
+		zhSub : string
+		enSub : string
+	}
+
+	const props = defineProps<Props>()
+	const isPageActive = ref<boolean>(true)
+
+	function syncChrome() : void {
+		syncDemoPageThemeChrome(false)
+		syncDemoNavTitle(props.zhTitle, props.enTitle)
+	}
+
+	onMounted(() => {
+		isPageActive.value = true
+		syncChrome()
+	})
+
+	onPageShow(() => {
+		isPageActive.value = true
+		syncChrome()
+	})
+
+	onPageHide(() => {
+		isPageActive.value = false
+	})
+
+	watch(isDemoEnglish, () => {
+		if (!isPageActive.value) {
+			return
+		}
+		syncDemoNavTitle(props.zhTitle, props.enTitle)
+	})
+</script>
+
+<style lang="scss">
+	.dth-card {
+		display: flex;
+		flex-direction: column;
+		border-radius: 18px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e3eaf4;
+		background-color: #ffffff;
+		padding: 15px 16px;
+	}
+
+	.dth-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dth-logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
+		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+	}
+
+	.dth-main {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		margin-left: 12px;
+	}
+
+	.dth-title {
+		font-size: 18px;
+		line-height: 24px;
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.dth-sub {
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dth-card {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.dth-title {
+			color: #f1f5f9;
+		}
+
+		.dth-sub {
+			color: #94a3b8;
+		}
+	}
+</style>

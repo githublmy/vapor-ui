@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-image">
-		<text class="db-image-title">圆角 radius</text>
+		<text class="db-image-title">{{ dt('圆角 radius', 'Border Radius (radius)') }}</text>
 
 		<view class="db-image-row">
 			<view class="db-image-item">
@@ -53,7 +53,7 @@
 			</view>
 		</view>
 
-		<text class="db-image-title">缩放模式 mode</text>
+		<text class="db-image-title">{{ dt('缩放模式 mode', 'Scale Modes (mode)') }}</text>
 
 		<view class="db-image-row">
 			<view class="db-image-item">
@@ -82,7 +82,7 @@
 			</view>
 		</view>
 
-		<text class="db-image-title">加载中与加载失败</text>
+		<text class="db-image-title">{{ dt('加载中与加载失败', 'Loading & Error States') }}</text>
 
 		<view class="db-image-row">
 			<view class="db-image-item">
@@ -101,7 +101,7 @@
 			</view>
 		</view>
 
-		<text class="db-image-title">自定义占位插槽</text>
+		<text class="db-image-title">{{ dt('自定义占位插槽', 'Custom Placeholder Slots') }}</text>
 
 		<view class="db-image-row">
 			<view class="db-image-item">
@@ -134,7 +134,7 @@
 			</view>
 		</view>
 
-		<text class="db-image-title">事件监听</text>
+		<text class="db-image-title">{{ dt('事件监听', 'Event Listeners') }}</text>
 
 		<view class="db-image-row">
 			<view class="db-image-item">
@@ -162,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -242,5 +243,24 @@
 		margin-top: 4px;
 		font-size: 11px;
 		color: #606266;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-image-title {
+			color: #f1f5f9;
+		}
+
+		.db-image-label,
+		.db-image-custom-loading-text {
+			color: #94a3b8;
+		}
+
+		.db-image-custom-error-text {
+			color: #fbbf24;
+		}
+
+		.db-image-event {
+			color: #cbd5e1;
+		}
 	}
 </style>

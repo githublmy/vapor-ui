@@ -11,7 +11,7 @@ const props = defineProps({
   path: { type: String, default: '' }
 })
 
-const { site } = useData()
+const { site, isDark } = useData()
 
 // demo 部署在文档站同域下，用 hash 路由可直接定位到对应页面
 // 组件页路由形如 pages/component/button/button，工具页路由形如 pages/tool/date
@@ -27,6 +27,21 @@ function onLoad() {
   loading.value = false
   enableScroll()
 }
+
+function syncPreviewTheme(theme) {
+  try {
+    const win = iframeRef.value?.contentWindow
+    if (win) {
+      win.postMessage({ type: 'vapor-demo-theme', theme }, window.location.origin)
+    }
+  } catch (e) {
+    // 忽略 iframe 尚未就绪时的跨域/状态异常
+  }
+}
+
+watch(isDark, (dark) => {
+  syncPreviewTheme(dark ? 'dark' : 'light')
+})
 
 watch(
   () => props.name,

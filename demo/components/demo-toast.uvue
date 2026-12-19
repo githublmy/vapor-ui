@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-toast">
-		<text class="db-toast-title">基础用法</text>
+		<text class="db-toast-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
@@ -20,7 +20,7 @@
 			</view>
 		</view>
 
-		<text class="db-toast-title">自定义图标 icon</text>
+		<text class="db-toast-title">{{ dt('自定义图标 icon', 'Custom Icon (icon)') }}</text>
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
@@ -31,7 +31,7 @@
 			</view>
 		</view>
 
-		<text class="db-toast-title">展示位置 position</text>
+		<text class="db-toast-title">{{ dt('展示位置 position', 'Toast Position (position)') }}</text>
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
@@ -45,7 +45,7 @@
 			</view>
 		</view>
 
-		<text class="db-toast-title">时长与手动关闭</text>
+		<text class="db-toast-title">{{ dt('时长与手动关闭', 'Duration & Manual Close') }}</text>
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	import { toast } from '@/uni_modules/vapor-ui/utils'
 
 	function showDefault() {
@@ -159,5 +160,15 @@
 		font-size: 12px;
 		line-height: 18px;
 		color: #909399;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-toast-title {
+			color: #f1f5f9;
+		}
+
+		.db-toast-info {
+			color: #94a3b8;
+		}
 	}
 </style>

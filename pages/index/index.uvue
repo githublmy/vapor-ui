@@ -1,60 +1,112 @@
 <template>
 	<view class="home">
-		<!-- 品牌头部 -->
-		<view class="hero">
-			<view class="hero-logo">
-				<vp-icon name="thunderbolt" :size="18" type="primary"></vp-icon>
-			</view>
-			<text class="hero-title">vapor-ui</text>
-			<text class="hero-sub">uni-app x 蒸汽模式组件库</text>
-			<view class="hero-meta">
-				<text class="hero-meta-text">40 个组件</text>
-				<text class="hero-meta-dot">·</text>
-				<text class="hero-meta-text">599 个图标字形</text>
-			</view>
-			<!-- 全局语言快速切换条（由 DEMO_LOCALE_OPTIONS 驱动，切换后全站 39 个组件页实时生效） -->
-			<view class="hero-locale">
-				<text class="hero-locale-label">语言（{{ currentLocale }}）：</text>
-				<view
-					v-for="opt in DEMO_LOCALE_OPTIONS"
-					:key="opt.value"
-					class="hero-locale-btn"
-					:class="demoLocaleMode == opt.value ? 'hero-locale-btn--active' : ''"
-					@click="switchLocale(opt.value)"
-				>
-					<text
-						class="hero-locale-btn-text"
-						:class="demoLocaleMode == opt.value ? 'hero-locale-btn-text--active' : ''"
-					>{{ opt.shortLabel }}</text>
+		<!-- 品牌展示卡 + 实时外观/语言控制坞 -->
+		<view class="hero-card">
+			<view class="hero-accent"></view>
+			<view class="hero-inner">
+				<view class="hero-top">
+					<view class="hero-brand">
+						<view class="hero-logo">
+							<vp-icon name="thunderbolt-fill" :size="20" color="#ffffff"></vp-icon>
+						</view>
+						<view class="hero-brand-text">
+							<view class="hero-title-row">
+								<text class="hero-title">vapor-ui</text>
+								<view class="hero-ver">
+									<text class="hero-ver-text">v{{ DEMO_VERSION }}</text>
+								</view>
+							</view>
+							<text class="hero-sub">{{ dt('uni-app x 蒸汽模式组件库', 'uni-app x Vapor UI Library') }}</text>
+						</view>
+					</view>
+				</view>
+
+				<!-- 核心指标条 -->
+				<view class="hero-stats">
+					<view class="hero-stat-pill">
+						<text class="hero-stat-num">{{ DEMO_COMPONENT_TOTAL }}</text>
+						<text class="hero-stat-label">{{ dt('组件', 'Components') }}</text>
+					</view>
+					<view class="hero-stat-pill">
+						<text class="hero-stat-num">{{ DEMO_ICON_TOTAL }}</text>
+						<text class="hero-stat-label">{{ dt('图标', 'Icons') }}</text>
+					</view>
+					<view class="hero-stat-pill">
+						<text class="hero-stat-num">{{ DEMO_TOOLS.length }}</text>
+						<text class="hero-stat-label">{{ dt('工具', 'Utils') }}</text>
+					</view>
+				</view>
+
+				<!-- 全局暗黑模式与多语言实时控制坞 -->
+				<view class="hero-dock-wrap">
+					<demo-control-dock></demo-control-dock>
 				</view>
 			</view>
 		</view>
 
-		<!-- 组件快速检索：默认 placeholder 与无结果空态自动跟随全局语言 -->
+		<!-- 组件快速检索：支持中英文名称、组件标识与用途关键字 -->
 		<view class="home-search">
-			<vp-search v-model="keyword" background="transparent" />
+			<vp-search v-model="keyword" background="transparent" custom-class="home-search-bar" />
+		</view>
+
+		<!-- 分类快速筛选胶囊 -->
+		<view class="cat-tabs">
+			<view
+				v-for="tab in categoryTabs"
+				:key="tab.key"
+				class="cat-tab"
+				:class="activeCategory == tab.key ? 'cat-tab--active' : ''"
+				@click="selectCategory(tab.key)"
+			>
+				<text
+					class="cat-tab-label"
+					:class="activeCategory == tab.key ? 'cat-tab-label--active' : ''"
+				>{{ tab.label }}</text>
+				<text
+					class="cat-tab-count"
+					:class="activeCategory == tab.key ? 'cat-tab-count--active' : ''"
+				>{{ tab.count }}</text>
+			</view>
 		</view>
 
 		<!-- 组件入口：按功能分模块 -->
-		<view class="entry-list" v-for="group in filteredGroups" :key="group.title">
+		<view class="entry-list" v-for="group in filteredGroups" :key="group.key">
 			<!-- 分组标题 -->
 			<view class="section">
+				<view class="section-dot" :class="`section-dot--${group.key}`"></view>
 				<text class="section-title">{{ group.title }}</text>
+				<view class="section-count">
+					<text class="section-count-text">{{ group.items.length }}</text>
+				</view>
 				<text class="section-desc" :max-lines="1">{{ group.desc }}</text>
 			</view>
 
 			<!-- 组内组件入口 -->
-			<view class="entry" hover-class="entry--hover" :hover-stay-time="100" v-for="item in group.items"
-				:key="item.url" @click="goPage(item.url)">
-				<view class="entry-icon">
-					<vp-icon :name="item.icon" :size="20" type="primary"></vp-icon>
+			<view
+				class="entry"
+				:hover-class="isDarkTheme ? 'entry--hover-dark' : 'entry--hover'"
+				:hover-stay-time="90"
+				v-for="item in group.items"
+				:key="item.url"
+				@click="goPage(item.url)"
+			>
+				<view class="entry-icon" :class="`entry-icon--${item.group}`">
+					<vp-icon
+						:name="item.icon"
+						:size="19"
+						:type="getIconType(item.group)"
+						:color="getIconColor(item.group)"
+					></vp-icon>
 				</view>
 				<view class="entry-main">
-					<text class="entry-title">{{ item.name }}</text>
-					<text class="entry-desc">{{ item.desc }}</text>
+					<view class="entry-title-row">
+						<text class="entry-code">{{ item.codeName }}</text>
+						<text class="entry-name">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
+					</view>
+					<text class="entry-desc" :max-lines="1">{{ isDemoEnglish ? item.enDesc : item.zhDesc }}</text>
 				</view>
 				<view class="entry-arrow">
-					<vp-icon name="right" :size="16" type="info"></vp-icon>
+					<vp-icon name="right" :size="15" type="info"></vp-icon>
 				</view>
 			</view>
 		</view>
@@ -66,106 +118,101 @@
 </template>
 
 <script setup lang="ts">
-	import { useLocale } from '@/uni_modules/vapor-ui/locale'
-	import { DEMO_LOCALE_OPTIONS, demoLocaleMode, setDemoLocaleMode } from '../../utils/demo-locale'
-	import type { DemoLocaleMode } from '../../utils/demo-locale'
+	import DemoControlDock from '../../demo/components/demo-control-dock.uvue'
+	import {
+		DEMO_COMPONENTS,
+		DEMO_COMPONENT_TOTAL,
+		DEMO_GROUPS,
+		DEMO_ICON_TOTAL,
+		DEMO_TOOLS,
+		DEMO_VERSION
+	} from '../../utils/demo-catalog'
+	import type { DemoComponentMeta, DemoGroupKey } from '../../utils/demo-catalog'
+	import {
+		dt,
+		isDemoEnglish,
+		syncDemoNavTitle,
+		syncDemoTabBarLocale
+	} from '../../utils/demo-locale'
+	import {
+		isDarkTheme,
+		syncDemoPageThemeChrome
+	} from '../../utils/demo-theme'
 
-	const { locale: currentLocale } = useLocale()
-	const keyword = ref<string>('')
+	type CategoryFilter = 'all' | DemoGroupKey
 
-	function switchLocale(mode : DemoLocaleMode) : void {
-		setDemoLocaleMode(mode)
+	type CategoryTabItem = {
+		key : CategoryFilter
+		label : string
+		count : number
 	}
 
-	type ComponentItem = {
-		name : string
-		desc : string
-		icon : string
-		url : string
-	}
-
-	/** 首页入口按功能分模块 */
-	type ComponentGroup = {
+	type RenderedGroup = {
+		key : DemoGroupKey
 		title : string
 		desc : string
-		items : ComponentItem[]
+		items : DemoComponentMeta[]
 	}
 
-	const componentGroups : ComponentGroup[] = [
-		{
-			title: '基础组件',
-			desc: '通用交互与图标',
-			items: [
-				{ name: 'vp-button 按钮', desc: '实心 / 朴素 / 虚线等变体与图标', icon: 'thunderbolt', url: '/pages/component/button/button' },
-				{ name: 'vp-icon 图标', desc: '字体图标字形、尺寸与配色', icon: 'appstore', url: '/pages/component/icon/icon' },
-				{ name: 'vp-toast 轻提示', desc: '全局提示、类型图标与展示位置', icon: 'notification', url: '/pages/component/toast/toast' },
-				{ name: 'vp-modal 模态框', desc: '标题、内容、确定取消与自定义插槽', icon: 'message', url: '/pages/component/modal/modal' },
-				{ name: 'vp-overlay 遮罩层', desc: '全屏遮罩、透明度、毛玻璃模糊与嵌入内容', icon: 'block', url: '/pages/component/overlay/overlay' },
-				{ name: 'vp-popup 弹出层', desc: '上下左右居中弹层、抽屉与安全区', icon: 'container', url: '/pages/component/popup/popup' },
-				{ name: 'vp-action-sheet 动作面板', desc: '底部操作菜单、语义色与状态项', icon: 'menu', url: '/pages/component/action-sheet/action-sheet' },
-				{ name: 'vp-loading 加载指示器', desc: '圆环旋转、三点脉冲与全屏遮罩', icon: 'reload', url: '/pages/component/loading/loading' },
-				{ name: 'vp-tabs 标签页', desc: '等宽标签、下划线指示器与切换', icon: 'menu', url: '/pages/component/tabs/tabs' },
-				{ name: 'vp-row / vp-col 布局', desc: '12 分栏、间隔、偏移与对齐', icon: 'layout', url: '/pages/component/layout/layout' }
-			]
-		},
-		{
-			title: '数据展示',
-			desc: '内容展示与状态标记',
-			items: [
-				{ name: 'vp-text 文本', desc: '字号、颜色、加粗与超长省略', icon: 'read', url: '/pages/component/text/text' },
-				{ name: 'vp-read-more 展开更多', desc: '文本超行折叠与展开收起', icon: 'down-circle', url: '/pages/component/read-more/read-more' },
-				{ name: 'vp-tag 标签', desc: '多色状态标记与朴素样式', icon: 'tag', url: '/pages/component/tag/tag' },
-				{ name: 'vp-badge 徽标', desc: '数字、文字与圆点角标提醒', icon: 'notification', url: '/pages/component/badge/badge' },
-				{ name: 'vp-circle-progress 环形进度', desc: '圆环进度、线宽与自定义中心内容', icon: 'piechart', url: '/pages/component/circle-progress/circle-progress' },
-				{ name: 'vp-line-progress 线性进度', desc: '条形进度、高度与百分比展示', icon: 'linechart', url: '/pages/component/line-progress/line-progress' },
-				{ name: 'vp-card 卡片', desc: '带标题、副标题与自定义内容', icon: 'idcard', url: '/pages/component/card/card' },
-				{ name: 'vp-cell 单元格', desc: '列表项、说明文字与跳转箭头', icon: 'menu', url: '/pages/component/cell/cell' },
-				{ name: 'vp-image 图片', desc: '加载占位、失败重试与预设圆角', icon: 'image', url: '/pages/component/image/image' },
-				{ name: 'vp-tree 树形视图', desc: '树形数据、展开收起与勾选', icon: 'deploymentunit', url: '/pages/component/tree/tree' },
-				{ name: 'vp-page-list 分页列表', desc: '下拉刷新、上滑加载与回到顶部', icon: 'unorderedlist', url: '/pages/component/page-list/page-list' },
-				{ name: 'vp-empty 空状态', desc: '无数据、搜索无果、网络异常等占位', icon: 'file-unknown', url: '/pages/component/empty/empty' }
-			]
-		},
-		{
-			title: '表单组件',
-			desc: '输入框、选择控件与表单校验',
-			items: [
-				{ name: 'vp-form 表单', desc: '字段收集、规则校验与错误提示', icon: 'edit-square', url: '/pages/component/form/form' },
-				{ name: 'vp-input 输入框', desc: '标签、前后缀、密码与清除', icon: 'edit', url: '/pages/component/input/input' },
-				{ name: 'vp-number-box 数字输入框', desc: '整数 / 小数步长、范围与禁用', icon: 'plus-square', url: '/pages/component/number-box/number-box' },
-				{ name: 'vp-textarea 文本域', desc: '多行输入、字数统计与自动增高', icon: 'file-text', url: '/pages/component/textarea/textarea' },
-				{ name: 'vp-checkbox 多选框', desc: '多项选择、方形 / 圆形与禁用', icon: 'check-square', url: '/pages/component/checkbox/checkbox' },
-				{ name: 'vp-radio 单选框', desc: '单项选择，配合组统一取值', icon: 'aim', url: '/pages/component/radio/radio' },
-				{ name: 'vp-switch 开关', desc: '两项状态切换与轨道内文案', icon: 'sliders', url: '/pages/component/switch/switch' },
-				{ name: 'vp-search 搜索框', desc: '胶囊/方形搜索栏、只读跳转与插槽', icon: 'search', url: '/pages/component/search/search' },
-				{ name: 'vp-select 下拉选择', desc: '跟随表单下拉、多选折叠与本地/远程搜索', icon: 'down', url: '/pages/component/select/select' },
-				{ name: 'vp-picker 滚轮选择器', desc: '单列、多列与级联选择，支持弹窗/内嵌', icon: 'select', url: '/pages/component/picker/picker' },
-				{ name: 'vp-datetime-picker 日期时间选择', desc: '日期、时间、年月与步长范围联动', icon: 'calendar', url: '/pages/component/datetime-picker/datetime-picker' },
-				{ name: 'vp-calendar 日历选择器', desc: '单选月历、快捷选择、年月速选与标注', icon: 'calendar-check', url: '/pages/component/calendar/calendar' },
-				{ name: 'vp-upload 上传', desc: '图片 / 视频 / 文件选择、进度与重试', icon: 'upload', url: '/pages/component/upload/upload' }
-			]
-		}
-	]
+	const keyword = ref<string>('')
+	const activeCategory = ref<CategoryFilter>('all')
 
-	const filteredGroups = computed<ComponentGroup[]>(() => {
-		const q = keyword.value.trim().toLowerCase()
+	function matchKeyword(item : DemoComponentMeta, q : string) : boolean {
 		if (q == '') {
-			return componentGroups
+			return true
 		}
-		const result : ComponentGroup[] = []
-		for (let i = 0; i < componentGroups.length; i++) {
-			const group = componentGroups[i]
-			const matched : ComponentItem[] = []
-			for (let j = 0; j < group.items.length; j++) {
-				const item = group.items[j]
-				if (item.name.toLowerCase().indexOf(q) >= 0 || item.desc.toLowerCase().indexOf(q) >= 0) {
+		const haystack = `${item.codeName} ${item.zhName} ${item.enName} ${item.zhDesc} ${item.enDesc} ${item.keywords}`.toLowerCase()
+		return haystack.indexOf(q) >= 0
+	}
+
+	const categoryTabs = computed<CategoryTabItem[]>(() => {
+		const q = keyword.value.trim().toLowerCase()
+		const counts : Record<string, number> = { basic: 0, display: 0, form: 0 }
+		let total = 0
+		for (let i = 0; i < DEMO_COMPONENTS.length; i++) {
+			const item = DEMO_COMPONENTS[i]
+			if (matchKeyword(item, q)) {
+				counts[item.group] = (counts[item.group] || 0) + 1
+				total += 1
+			}
+		}
+
+		const tabs : CategoryTabItem[] = [
+			{ key: 'all', label: dt('全部', 'All'), count: total }
+		]
+		for (let i = 0; i < DEMO_GROUPS.length; i++) {
+			const g = DEMO_GROUPS[i]
+			tabs.push({
+				key: g.key,
+				label: isDemoEnglish.value ? g.enShort : g.zhShort,
+				count: counts[g.key] || 0
+			})
+		}
+		return tabs
+	})
+
+	const filteredGroups = computed<RenderedGroup[]>(() => {
+		const q = keyword.value.trim().toLowerCase()
+		const cat = activeCategory.value
+		const result : RenderedGroup[] = []
+
+		for (let i = 0; i < DEMO_GROUPS.length; i++) {
+			const group = DEMO_GROUPS[i]
+			if (cat != 'all' && cat != group.key) {
+				continue
+			}
+			const matched : DemoComponentMeta[] = []
+			for (let j = 0; j < DEMO_COMPONENTS.length; j++) {
+				const item = DEMO_COMPONENTS[j]
+				if (item.group == group.key && matchKeyword(item, q)) {
 					matched.push(item)
 				}
 			}
 			if (matched.length > 0) {
 				result.push({
-					title: group.title,
-					desc: group.desc,
+					key: group.key,
+					title: isDemoEnglish.value ? group.enTitle : group.zhTitle,
+					desc: isDemoEnglish.value ? group.enDesc : group.zhDesc,
 					items: matched
 				})
 			}
@@ -173,85 +220,225 @@
 		return result
 	})
 
-	function goPage(url : string) {
+	function selectCategory(key : CategoryFilter) : void {
+		activeCategory.value = key
+	}
+
+	function getIconType(group : DemoGroupKey) : 'primary' | 'success' | 'default' {
+		if (group == 'display') {
+			return 'success'
+		}
+		if (group == 'form') {
+			return 'default'
+		}
+		return 'primary'
+	}
+
+	function getIconColor(group : DemoGroupKey) : string {
+		if (group == 'form') {
+			return isDarkTheme.value ? '#818cf8' : '#4f46e5'
+		}
+		return ''
+	}
+
+	function goPage(url : string) : void {
 		uni.navigateTo({
 			url: url
 		})
 	}
+
+	const isPageVisible = ref<boolean>(false)
+
+	function syncChrome() : void {
+		syncDemoPageThemeChrome(true)
+		syncDemoTabBarLocale(true)
+		syncDemoNavTitle('vapor-ui 组件库', 'vapor-ui Components')
+	}
+
+	onShow(() => {
+		isPageVisible.value = true
+		syncChrome()
+	})
+
+	onHide(() => {
+		isPageVisible.value = false
+	})
+
+	watch(isDemoEnglish, () => {
+		if (!isPageVisible.value) {
+			return
+		}
+		syncDemoTabBarLocale(true)
+		syncDemoNavTitle('vapor-ui 组件库', 'vapor-ui Components')
+	})
 </script>
 
 <style lang="scss">
-	/*
-	 * 首页配色沿用组件库 theme.scss 的色值，保证演示站与组件观感一致：
-	 * 品牌蓝 #2563eb（primary-text）、浅蓝底 #ecf5ff（primary-light）、
-	 * 文字 #303133 / #6d7077、描边 #e4e7ed。
-	 * 深色模式取 theme.scss 的深色档（#f1f5f9 / #94a3b8 / #1a1e24）。
-	 */
-
-	/* 页面底色：卡片为白底，浅灰底衬托出层次；深色模式用同一套变量切换 */
 	.home {
+		display: flex;
 		flex-direction: column;
-		background-color: #f5f6f8;
-		padding: 16px;
-		padding-bottom: 32px;
+		background-color: #f4f6fa;
+		padding: 14px 16px 36px;
 	}
 
-	/* ============ 品牌头部 ============ */
-	/* uni-app x 的 linear-gradient 不支持角度值（135deg 会编译告警），只认方向关键字 */
-	.hero {
+	/* ============ 品牌工作台头部 ============ */
+	.hero-card {
+		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
-		border-radius: 18px;
-		padding: 14px;
-		background-image: linear-gradient(to right, #2563eb 0%, #1d4ed8 100%);
+		border-radius: 20px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e3eaf4;
+		background-color: #ffffff;
+		overflow: hidden;
+		box-shadow: 0px 4px 18px rgba(15, 23, 42, 0.04);
+	}
+
+	.hero-accent {
+		height: 4px;
+		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+	}
+
+	.hero-inner {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+	}
+
+	.hero-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.hero-brand {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
 	}
 
 	.hero-logo {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		width: 34px;
-		height: 34px;
-		border-radius: 9px;
-		background-color: #ffffff;
+		width: 42px;
+		height: 42px;
+		border-radius: 13px;
+		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+		margin-right: 12px;
+	}
+
+	.hero-brand-text {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.hero-title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
 	}
 
 	.hero-title {
-		margin-top: 8px;
-		font-size: 22px;
-		line-height: 28px;
+		font-size: 21px;
+		line-height: 26px;
 		font-weight: 700;
-		color: #ffffff;
+		color: #0f172a;
+	}
+
+	.hero-ver {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: 8px;
+		padding-left: 7px;
+		padding-right: 7px;
+		padding-top: 2px;
+		padding-bottom: 2px;
+		border-radius: 999px;
+		background-color: #ecf5ff;
+	}
+
+	.hero-ver-text {
+		font-size: 11px;
+		line-height: 14px;
+		font-weight: 600;
+		color: #2563eb;
 	}
 
 	.hero-sub {
 		margin-top: 2px;
-		font-size: 14px;
-		line-height: 22px;
-		color: #dbe7ff;
+		font-size: 13px;
+		line-height: 18px;
+		color: #64748b;
 	}
 
-	.hero-meta {
+	/* 指标条 */
+	.hero-stats {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-top: 8px;
+		margin-top: 13px;
 	}
 
-	.hero-meta-text {
+	.hero-stat-pill {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 8px;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background-color: #f4f6fa;
+	}
+
+	.hero-stat-num {
 		font-size: 12px;
-		line-height: 18px;
-		color: #c7d9ff;
+		line-height: 16px;
+		font-weight: 700;
+		color: #2563eb;
+		margin-right: 4px;
 	}
 
-	.hero-meta-dot {
-		margin-left: 6px;
-		margin-right: 6px;
+	.hero-stat-label {
 		font-size: 12px;
-		line-height: 18px;
-		color: #c7d9ff;
+		line-height: 16px;
+		color: #475569;
 	}
 
-	.hero-locale {
+	.hero-dock-wrap {
+		display: flex;
+		flex-direction: column;
+		margin-top: 13px;
+	}
+
+	/* ============ 搜索栏 ============ */
+	.home-search {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+		border-radius: 14px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e3eaf4;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.home-search-bar {
+		padding-top: 3px;
+		padding-bottom: 3px;
+		padding-left: 4px;
+		padding-right: 4px;
+		--vp-search-box-bg: transparent;
+		--vp-search-box-bg-dark: transparent;
+	}
+
+	/* ============ 分类快速筛选 ============ */
+	.cat-tabs {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
@@ -259,47 +446,197 @@
 		margin-top: 10px;
 	}
 
-	.hero-locale-label {
-		font-size: 12px;
-		line-height: 18px;
-		color: #dbe7ff;
-		margin-right: 6px;
+	.cat-tab {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 30px;
+		padding-left: 12px;
+		padding-right: 10px;
+		margin-right: 8px;
+		margin-bottom: 6px;
+		border-radius: 999px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
 	}
 
-	.hero-locale-btn {
+	.cat-tab--active {
+		border-color: #2563eb;
+		background-color: #2563eb;
+	}
+
+	.cat-tab-label {
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #475569;
+	}
+
+	.cat-tab-label--active {
+		color: #ffffff;
+	}
+
+	.cat-tab-count {
+		margin-left: 5px;
+		font-size: 11px;
+		line-height: 15px;
+		font-weight: 600;
+		color: #94a3b8;
+	}
+
+	.cat-tab-count--active {
+		color: #dbeafe;
+	}
+
+	/* ============ 分组标题 ============ */
+	.entry-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.section {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 18px;
+		margin-bottom: 10px;
+	}
+
+	.section-dot {
+		width: 4px;
+		height: 15px;
+		border-radius: 2px;
+		margin-right: 8px;
+	}
+
+	.section-dot--basic {
+		background-color: #2563eb;
+	}
+
+	.section-dot--display {
+		background-color: #0f9950;
+	}
+
+	.section-dot--form {
+		background-color: #4f46e5;
+	}
+
+	.section-title {
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.section-count {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		margin-right: 6px;
-		padding: 3px 10px;
+		margin-left: 6px;
+		padding-left: 6px;
+		padding-right: 6px;
+		height: 18px;
 		border-radius: 999px;
+		background-color: #e8eef6;
+	}
+
+	.section-count-text {
+		font-size: 11px;
+		line-height: 14px;
+		font-weight: 600;
+		color: #475569;
+	}
+
+	.section-desc {
+		flex: 1;
+		margin-left: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+		text-overflow: ellipsis;
+	}
+
+	/* ============ 组件入口卡片 ============ */
+	.entry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 9px;
+		border-radius: 15px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: rgba(255, 255, 255, 0.35);
-		background-color: rgba(255, 255, 255, 0.12);
-	}
-
-	.hero-locale-btn--active {
-		border-color: #ffffff;
+		border-color: #e5ebf4;
 		background-color: #ffffff;
+		padding: 13px 14px;
 	}
 
-	.hero-locale-btn-text {
-		font-size: 11px;
-		line-height: 16px;
-		color: #ffffff;
+	.entry-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
 	}
 
-	.hero-locale-btn-text--active {
-		font-weight: 600;
-		color: #1d4ed8;
+	.entry-icon--basic {
+		background-color: #ecf5ff;
 	}
 
-	.home-search {
+	.entry-icon--display {
+		background-color: #e7f7ef;
+	}
+
+	.entry-icon--form {
+		background-color: #eef2ff;
+	}
+
+	.entry-main {
 		display: flex;
 		flex-direction: column;
-		margin-top: 12px;
+		flex: 1;
+		margin-left: 12px;
+	}
+
+	.entry-title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.entry-code {
+		font-size: 15px;
+		line-height: 21px;
+		font-weight: 700;
+		color: #0f172a;
+		margin-right: 7px;
+	}
+
+	.entry-name {
+		font-size: 13px;
+		line-height: 19px;
+		font-weight: 500;
+		color: #475569;
+	}
+
+	.entry-desc {
+		margin-top: 3px;
+		font-size: 12px;
+		line-height: 17px;
+		color: #64748b;
+		text-overflow: ellipsis;
+	}
+
+	.entry-arrow {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: 8px;
 	}
 
 	.home-empty {
@@ -308,119 +645,148 @@
 		margin-top: 24px;
 	}
 
-	/* ============ 分组标题 ============ */
-	.section {
-		flex-direction: row;
-		align-items: center;
-		margin-top: 24px;
-		margin-bottom: 10px;
-	}
-
-	.section-title {
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: 600;
-		color: #303133;
-	}
-
-	/* 分组说明：占满剩余宽度，超长时省略，避免顶出屏幕 */
-	.section-desc {
-		flex: 1;
-		margin-left: 8px;
-		font-size: 12px;
-		line-height: 18px;
-		color: #6d7077;
-		text-overflow: ellipsis;
-	}
-
-	/* ============ 组件入口 ============ */
-	.entry-list {
-		flex-direction: column;
-	}
-
-	.entry {
-		flex-direction: row;
-		align-items: center;
-		margin-bottom: 10px;
-		border-radius: 14px;
-		border-width: 1px;
-		border-style: solid;
-		border-color: #e4e7ed;
-		background-color: #ffffff;
-		padding: 14px;
-	}
-
-	/* 按下态：卡片底色比图标块更浅，避免两者同色导致图标块失去层次 */
-	.entry--hover {
-		background-color: #f2f8ff;
-	}
-
-	.entry-icon {
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		width: 38px;
-		height: 38px;
-		border-radius: 10px;
-		background-color: #ecf5ff;
-	}
-
-	.entry-main {
-		flex: 1;
-		flex-direction: column;
-		margin-left: 12px;
-	}
-
-	.entry-title {
-		font-size: 15px;
-		line-height: 22px;
-		font-weight: 600;
-		color: #303133;
-	}
-
-	.entry-desc {
-		margin-top: 2px;
-		font-size: 12px;
-		line-height: 18px;
-		color: #6d7077;
-	}
-
-	.entry-arrow {
-		flex-direction: row;
-		align-items: center;
-		margin-left: 8px;
-	}
-
 	/* ============ 深色模式 ============ */
 	@media (prefers-color-scheme: dark) {
 		.home {
 			background-color: #0f1216;
 		}
 
-		.entry {
-			border-color: #2a2f36;
-			background-color: #1a1e24;
+		.hero-card {
+			border-color: #262e39;
+			background-color: #161b22;
+			box-shadow: 0px 4px 18px rgba(0, 0, 0, 0.35);
 		}
 
-		.entry--hover {
-			background-color: #1d2634;
+		.hero-accent {
+			background-image: linear-gradient(to right, #5b9bff, #818cf8);
 		}
 
-		.entry-icon {
-			background-color: #1c2a44;
+		.hero-title {
+			color: #f1f5f9;
+		}
+
+		.hero-ver {
+			background-color: #172540;
+		}
+
+		.hero-ver-text {
+			color: #5b9bff;
+		}
+
+		.hero-sub {
+			color: #94a3b8;
+		}
+
+		.hero-stat-pill {
+			background-color: #1c2229;
+		}
+
+		.hero-stat-num {
+			color: #5b9bff;
+		}
+
+		.hero-stat-label {
+			color: #cbd5e1;
+		}
+
+		.home-search {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.cat-tab {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.cat-tab--active {
+			border-color: #5b9bff;
+			background-color: #5b9bff;
+		}
+
+		.cat-tab-label {
+			color: #cbd5e1;
+		}
+
+		.cat-tab-label--active {
+			color: #0f1216;
+		}
+
+		.cat-tab-count {
+			color: #64748b;
+		}
+
+		.cat-tab-count--active {
+			color: #172540;
+		}
+
+		.section-dot--basic {
+			background-color: #5b9bff;
+		}
+
+		.section-dot--display {
+			background-color: #4ade80;
+		}
+
+		.section-dot--form {
+			background-color: #818cf8;
 		}
 
 		.section-title {
 			color: #f1f5f9;
 		}
 
-		.section-desc,
-		.entry-desc {
+		.section-count {
+			background-color: #1c2229;
+		}
+
+		.section-count-text {
 			color: #94a3b8;
 		}
 
-		.entry-title {
+		.section-desc {
+			color: #8b99ad;
+		}
+
+		.entry {
+			border-color: #242c37;
+			background-color: #161b22;
+		}
+
+		.entry-icon--basic {
+			background-color: #172540;
+		}
+
+		.entry-icon--display {
+			background-color: #132a21;
+		}
+
+		.entry-icon--form {
+			background-color: #1e2040;
+		}
+
+		.entry-code {
 			color: #f1f5f9;
 		}
+
+		.entry-name {
+			color: #cbd5e1;
+		}
+
+		.entry-desc {
+			color: #94a3b8;
+		}
+	}
+
+	/* 独立顶层按压态（放在深色媒体查询之后）：
+	   App 蒸汽模式 hover-class 动态挂载时不命中 @media 内的覆盖规则，故按主题拆分为顶层类 */
+	.entry--hover {
+		background-color: #f3f7ff;
+		border-color: #c7d9fb;
+	}
+
+	.entry--hover-dark {
+		background-color: #1c2432;
+		border-color: #324666;
 	}
 </style>

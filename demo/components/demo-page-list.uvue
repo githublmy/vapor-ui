@@ -6,7 +6,7 @@
 		-->
 
 		<!-- 案例一：最小用法 -->
-		<text class="db-page-list-title">基础用法</text>
+		<text class="db-page-list-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -33,7 +33,7 @@
 		</view>
 
 		<!-- 案例二：页面顶部 tab + 分页列表 -->
-		<text class="db-page-list-title">顶部 tab 切换后重新分页</text>
+		<text class="db-page-list-title">{{ dt('顶部 tab 切换后重新分页', 'Tabs + Paginated Reload') }}</text>
 
 		<view class="db-page-list-box">
 			<vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
@@ -57,7 +57,7 @@
 		</view>
 
 		<!-- 案例三：自定义下拉刷新插槽 -->
-		<text class="db-page-list-title">自定义下拉刷新插槽</text>
+		<text class="db-page-list-title">{{ dt('自定义下拉刷新插槽', 'Custom Refresher Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -87,7 +87,7 @@
 		</view>
 
 		<!-- 案例四：自定义空态插槽 -->
-		<text class="db-page-list-title">自定义空态插槽</text>
+		<text class="db-page-list-title">{{ dt('自定义空态插槽', 'Custom Empty Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!-- 接口返回空列表（type=empty）时，优先渲染 empty 插槽，未传插槽才显示 empty-text -->
@@ -112,7 +112,7 @@
 		</view>
 
 		<!-- 案例五：自定义回到顶部插槽 -->
-		<text class="db-page-list-title">自定义回到顶部插槽</text>
+		<text class="db-page-list-title">{{ dt('自定义回到顶部插槽', 'Custom Back-to-Top Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!-- back-top 插槽替换默认图标；把显示阈值调小，滚一点就出现，方便验证 -->
@@ -136,7 +136,7 @@
 		</view>
 
 		<!-- 案例六：自定义文案 + 关闭自动加载 -->
-		<text class="db-page-list-title">自定义文案与手动加载</text>
+		<text class="db-page-list-title">{{ dt('自定义文案与手动加载', 'Custom Copy & Manual Trigger') }}</text>
 
 		<view class="db-page-list-box">
 			<view class="db-page-list-actions">
@@ -160,7 +160,7 @@
 		</view>
 
 		<!-- 案例七：首屏加载失败 -->
-		<text class="db-page-list-title">首屏加载失败</text>
+		<text class="db-page-list-title">{{ dt('首屏加载失败', 'Initial Load Error & Retry') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -181,7 +181,7 @@
 		</view>
 
 		<!-- 案例八：自定义首屏加载插槽（#loading） -->
-		<text class="db-page-list-title">自定义首屏加载插槽</text>
+		<text class="db-page-list-title">{{ dt('自定义首屏加载插槽', 'Custom Initial Loading Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<view class="db-page-list-actions">
@@ -218,7 +218,7 @@
 		</view>
 
 		<!-- 案例九：综合演练（Tab 切换 + 全场景失败重试 + 全部对外方法与事件） -->
-		<text class="db-page-list-title">综合演练（Tab / 失败场景 / 完整方法）</text>
+		<text class="db-page-list-title">{{ dt('综合演练（Tab / 失败场景 / 完整方法）', 'Full Playground (Tabs, Errors & Methods)') }}</text>
 
 		<view class="db-page-list-box db-page-list-box--tall">
 			<vp-tabs v-model="fullTab" :items="FULL_TABS" scrollable @change="onFullTabChange"></vp-tabs>
@@ -289,7 +289,7 @@
 		</view>
 
 		<!-- 案例十：纯列表模式（list-only + 直接传 list，100 条原生回收复用对照） -->
-		<text class="db-page-list-title">纯列表模式（list-only，100 条复用对照）</text>
+		<text class="db-page-list-title">{{ dt('纯列表模式（list-only，100 条复用对照）', 'List-Only Mode (100 Items Reuse)') }}</text>
 
 		<view class="db-page-list-box db-page-list-box--tall">
 			<vp-tabs v-model="reuseMode" :items="REUSE_TABS" @change="onReuseModeChange"></vp-tabs>
@@ -334,6 +334,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	import type {
 		PageListInstance,
 		PageListSuccessEvent,

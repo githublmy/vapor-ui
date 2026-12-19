@@ -15,6 +15,8 @@
 	/* 小程序特有相关 */
 	"mp-weixin": {
 		"appid": "wxe491c9bd0c50e3c2",
+		"darkmode": true,
+		"themeLocation": "theme.json",
 		"lazyCodeLoading": "requiredComponents",
 		"agent": {
 			"instruction": "AGENTS.md",
@@ -37,6 +39,8 @@
 		}
 	},
 	"mp-alipay": {
+		"darkmode": true,
+		"themeLocation": "theme.json",
 		"usingComponents": true,
 		"uniStatistics": {
 			"enable": false
@@ -112,6 +116,7 @@
 		}
 	},
 	"web": {
+		"darkmode": true,
 		"uniStatistics": {
 			"enable": false
 		},

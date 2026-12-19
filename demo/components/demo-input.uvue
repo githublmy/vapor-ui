@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-input">
-		<text class="db-input-title">基础用法（v-model 双向绑定）</text>
+		<text class="db-input-title">{{ dt('基础用法（v-model 双向绑定）', 'Basic Usage (v-model)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="text" placeholder="请输入内容"></vp-input>
@@ -8,13 +8,13 @@
 
 		<text class="db-input-info">当前值：{{ text || '（空）' }}</text>
 
-		<text class="db-input-title">可清除（clearable）</text>
+		<text class="db-input-title">{{ dt('可清除（clearable）', 'Clearable (clearable)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="clearText" placeholder="输入后出现清除按钮" clearable></vp-input>
 		</view>
 
-		<text class="db-input-title">密码输入（password）</text>
+		<text class="db-input-title">{{ dt('密码输入（password）', 'Password Toggle (password)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="passwordText" password placeholder="请输入密码"></vp-input>
@@ -32,7 +32,7 @@
 				placeholder="不显示眼睛图标（password-toggle=false）"></vp-input>
 		</view>
 
-		<text class="db-input-title">禁用与只读</text>
+		<text class="db-input-title">{{ dt('禁用与只读', 'Disabled & Readonly') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="disabledText" placeholder="禁用状态" disabled></vp-input>
@@ -42,7 +42,7 @@
 			<vp-input v-model="readonlyText" placeholder="只读状态" readonly></vp-input>
 		</view>
 
-		<text class="db-input-title">类型（type）</text>
+		<text class="db-input-title">{{ dt('类型（type）', 'Input Type (type)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="typeNumberText" type="number" placeholder="数字类型（type=number）"></vp-input>
@@ -52,7 +52,7 @@
 			<vp-input v-model="typeDigitText" type="digit" placeholder="小数类型（type=digit）"></vp-input>
 		</view>
 
-		<text class="db-input-title">外观（variant）</text>
+		<text class="db-input-title">{{ dt('外观（variant）', 'Variant (variant)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="variantText" placeholder="描边 outlined（默认）"></vp-input>
@@ -74,7 +74,7 @@
 			<vp-input v-model="variantText" label="任务名称" placeholder="无样式 + 右对齐" variant="none" input-align="right"></vp-input>
 		</view>
 
-		<text class="db-input-title">尺寸（size）</text>
+		<text class="db-input-title">{{ dt('尺寸（size）', 'Size (size)') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="sizeText" placeholder="mini" size="mini"></vp-input>
@@ -92,7 +92,7 @@
 			<vp-input v-model="sizeText" placeholder="large" size="large"></vp-input>
 		</view>
 
-		<text class="db-input-title">标签与前后缀</text>
+		<text class="db-input-title">{{ dt('标签与前后缀', 'Label, Prefix & Suffix') }}</text>
 		<view class="db-input-block">
 			<vp-input v-model="labelText" label="用户名" :label-width="64" placeholder="请输入用户名"></vp-input>
 		</view>
@@ -113,7 +113,7 @@
 			<vp-input v-model="labelText" prefix="¥" suffix="元" placeholder="金额"></vp-input>
 		</view>
 
-		<text class="db-input-title">前后缀图标</text>
+		<text class="db-input-title">{{ dt('前后缀图标', 'Prefix & Suffix Icons') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="iconText" prefix-icon="search" placeholder="带前缀图标"></vp-input>
@@ -128,14 +128,14 @@
 				placeholder="图标 + 文本"></vp-input>
 		</view>
 
-		<text class="db-input-title">自定义样式类</text>
+		<text class="db-input-title">{{ dt('自定义样式类', 'Custom Classes') }}</text>
 
 		<view class="db-input-block">
 			<vp-input v-model="customText" placeholder="自定义描边与底色" custom-class="db-input-custom"
 				custom-input-class="db-input-custom-field"></vp-input>
 		</view>
 
-		<text class="db-input-title">事件</text>
+		<text class="db-input-title">{{ dt('事件', 'Events') }}</text>
 
 		<text class="db-input-info">最近事件：{{ lastEvent || '（无）' }}</text>
 		<text class="db-input-info">键盘高度：{{ keyboardInfo || '（无）' }}</text>
@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -229,5 +230,28 @@
 
 	.db-input-custom-field {
 		color: #107a45;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-input-title {
+			color: #f1f5f9;
+		}
+
+		.db-input-info {
+			color: #cbd5e1;
+		}
+
+		.db-input-hint {
+			color: #94a3b8;
+		}
+
+		.db-input-custom {
+			border-color: #4ade80;
+			background-color: #132a21;
+		}
+
+		.db-input-custom-field {
+			color: #4ade80;
+		}
 	}
 </style>

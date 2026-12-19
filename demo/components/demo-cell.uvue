@@ -1,43 +1,43 @@
 <template>
 	<view class="demo-cell">
-		<text class="db-cell-title">标题与内容值</text>
+		<text class="db-cell-title">{{ dt('标题与内容值', 'Title & Value') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="单元格标题" value="内容值" :border="false"></vp-cell>
 		</view>
 
-		<text class="db-cell-title">说明文字 label</text>
+		<text class="db-cell-title">{{ dt('说明文字 label', 'Label Description (label)') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="带说明的单元格" value="内容值" label="这是标题下方的说明文字" :border="false"></vp-cell>
 		</view>
 
-		<text class="db-cell-title">右侧箭头 isLink</text>
+		<text class="db-cell-title">{{ dt('右侧箭头 isLink', 'Link Chevron (isLink)') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="可跳转单元格" value="查看详情" :is-link="true" :border="false"></vp-cell>
 		</view>
 
-		<text class="db-cell-title">点击事件 click</text>
+		<text class="db-cell-title">{{ dt('点击事件 click', 'Click Event (click)') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="可点击单元格" :value="'点击次数：' + clickCount" :hover="true" :is-link="true" :border="false" @click="onCellClick">
 			</vp-cell>
 		</view>
 
-		<text class="db-cell-title">标题插槽 title</text>
+		<text class="db-cell-title">{{ dt('标题插槽 title', 'Title Slot (#title)') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell value="内容值" :is-link="true" :border="false">
 				<template #title>
 					<view class="db-cell-custom-title">
-						<text class="db-cell-custom-title-text">自定义标题</text>
+						<text class="db-cell-custom-title-text">{{ dt('自定义标题', 'Custom Title') }}</text>
 					</view>
 				</template>
 			</vp-cell>
 		</view>
 
-		<text class="db-cell-title">内容值插槽 value</text>
+		<text class="db-cell-title">{{ dt('内容值插槽 value', 'Value Slot (#value)') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="开关单元格" :border="false">
@@ -47,7 +47,7 @@
 			</vp-cell>
 		</view>
 
-		<text class="db-cell-title">自定义样式类</text>
+		<text class="db-cell-title">{{ dt('自定义样式类', 'Custom Classes') }}</text>
 
 		<view class="db-cell-block">
 			<vp-cell title="自定义样式类" value="内容值" custom-class="db-cell-custom" :border="false"></vp-cell>
@@ -65,7 +65,7 @@
 			></vp-cell>
 		</view>
 
-		<text class="db-cell-title">分组 cell-group</text>
+		<text class="db-cell-title">{{ dt('分组 cell-group', 'Cell Group (vp-cell-group)') }}</text>
 
 		<vp-cell-group title="分组标题">
 			<vp-cell title="单元格一" value="内容值" :is-link="true" :hover="true"></vp-cell>
@@ -73,19 +73,19 @@
 			<vp-cell title="单元格三" value="内容值" :hover="true"></vp-cell>
 		</vp-cell-group>
 
-		<text class="db-cell-title">无外边框分组</text>
+		<text class="db-cell-title">{{ dt('无外边框分组', 'Borderless Group') }}</text>
 
 		<vp-cell-group :border="false">
 			<vp-cell title="无标题分组" value="内容值"></vp-cell>
 			<vp-cell title="无外边框" value="内容值" label="组顶部不画外边框线"></vp-cell>
 		</vp-cell-group>
 
-		<text class="db-cell-title">自定义分组标题</text>
+		<text class="db-cell-title">{{ dt('自定义分组标题', 'Custom Group Title') }}</text>
 
 		<vp-cell-group>
 			<template #title>
 				<view class="db-cell-custom-title">
-					<text class="db-cell-custom-title-text">自定义分组标题</text>
+					<text class="db-cell-custom-title-text">{{ dt('自定义分组标题', 'Custom Group Title') }}</text>
 				</view>
 			</template>
 			<vp-cell title="单元格" value="内容值"></vp-cell>
@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -155,5 +156,29 @@
 
 	.db-cell-custom-label-color {
 		color: #c2410c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-cell-title {
+			color: #f1f5f9;
+		}
+
+		.db-cell-custom-title-text,
+		.db-cell-custom-title-color {
+			color: #5b9bff;
+		}
+
+		.db-cell-custom-value,
+		.db-cell-custom-value-color {
+			color: #4ade80;
+		}
+
+		.db-cell-custom-label-color {
+			color: #fbbf24;
+		}
+
+		.db-cell-custom {
+			background-color: #1c2229;
+		}
 	}
 </style>

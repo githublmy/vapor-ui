@@ -1,30 +1,26 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="setting" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">国际化 locale</text>
-					<text class="tool-hero-sub">全局语言切换、跟随系统、词条覆写与全站组件/工具联动</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="translate"
+			zh-title="国际化 locale"
+			en-title="Localization · locale"
+			zh-sub="全局语言切换、跟随系统、词条覆写与全站组件/工具联动"
+			en-sub="Live language switching, system locale & runtime overrides"
+		></demo-tool-header>
 
 		<!-- 卡片 1：全局语言切换 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">全局语言与系统跟随</text>
-				<text class="tool-desc">调用 followSystemLocale / setLocale 一处切换，全应用所有页面即时生效</text>
+				<text class="tool-name">{{ dt('全局语言与系统跟随', 'Global Locale & System Follow') }}</text>
+				<text class="tool-desc">{{ dt('调用 followSystemLocale / setLocale 一处切换，全应用所有页面即时生效', 'One call updates every page, component and utility reactively') }}</text>
 			</view>
 
 			<view class="tool-status">
-				<text class="tool-status-label">系统检测语言</text>
+				<text class="tool-status-label">{{ dt('系统检测语言', 'System Locale') }}</text>
 				<text class="tool-status-value">{{ systemLocale }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当前生效语言</text>
+				<text class="tool-status-label">{{ dt('当前生效语言', 'Active Locale') }}</text>
 				<text class="tool-status-value">{{ locale }}</text>
 			</view>
 
@@ -39,7 +35,7 @@
 					<text
 						class="tool-chip-text"
 						:class="isModeActive(opt.value) ? 'tool-chip-text--active' : ''"
-					>{{ opt.label }}</text>
+					>{{ isDemoEnglish ? opt.enLabel : opt.label }}</text>
 				</view>
 			</view>
 
@@ -52,20 +48,20 @@
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="modalShow = true">打开弹窗</vp-button>
+					<vp-button size="small" @click="modalShow = true">{{ dt('打开弹窗', 'Open Modal') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="dateShow = true">日期选择</vp-button>
+					<vp-button size="small" variant="plain" @click="dateShow = true">{{ dt('日期选择', 'Date Picker') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="soft" @click="sheetShow = true">动作面板</vp-button>
+					<vp-button size="small" variant="soft" @click="sheetShow = true">{{ dt('动作面板', 'ActionSheet') }}</vp-button>
 				</view>
 			</view>
 
 			<vp-modal
 				v-model="modalShow"
 				title="Modal"
-				content="按钮默认文案随全局语言包实时切换。"
+				:content="dt('按钮默认文案随全局语言包实时切换。', 'Default action labels reactively follow the active locale.')"
 			/>
 			<vp-datetime-picker
 				v-model="dateValue"
@@ -82,39 +78,39 @@
 		<!-- 卡片 2：局部词条覆写 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">词条热覆写（addLocale）</text>
-				<text class="tool-desc">不替换整份语言包，单独覆写某个组件文案并实时刷新</text>
+				<text class="tool-name">{{ dt('词条热覆写（addLocale）', 'Hot Key Override (addLocale)') }}</text>
+				<text class="tool-desc">{{ dt('不替换整份语言包，单独覆写某个组件文案并实时刷新', 'Patch individual component strings at runtime without replacing the pack') }}</text>
 			</view>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="overrideConfirmText">覆写确认按钮</vp-button>
+					<vp-button size="small" @click="overrideConfirmText">{{ dt('覆写确认按钮', 'Override Confirm') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="restoreDefaultText">恢复默认文案</vp-button>
+					<vp-button size="small" variant="plain" @click="restoreDefaultText">{{ dt('恢复默认文案', 'Restore Default') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-note">点击「覆写确认按钮」后再点上方「打开弹窗」，可看到当前语言的 modal.confirm 已即时变化。</text>
+			<text class="tool-note">{{ dt('点击「覆写确认按钮」后再点上方「打开弹窗」，可看到当前语言的 modal.confirm 已即时变化。', 'Tap "Override Confirm" then open the Modal above to see modal.confirm update live.') }}</text>
 		</view>
 
 		<!-- 卡片 3：注册额外语言包（无需修改组件库源码） -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">添加额外语言包（以日语 ja 为例）</text>
-				<text class="tool-desc">业务侧可自行定义新语种（支持全量或局部词条，未翻译项自动回退默认语言），无需修改组件库源码</text>
+				<text class="tool-name">{{ dt('添加额外语言包（以日语 ja 为例）', 'Register Custom Pack (e.g. Japanese ja)') }}</text>
+				<text class="tool-desc">{{ dt('业务侧可自行定义新语种（支持全量或局部词条，未翻译项自动回退默认语言），无需修改组件库源码', 'Register full or partial language packs in app code with automatic fallback') }}</text>
 			</view>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="applyJapaneseLocale">注册并切到日语（ja）</vp-button>
+					<vp-button size="small" @click="applyJapaneseLocale">{{ dt('注册并切到日语（ja）', 'Switch to Japanese (ja)') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="restoreSavedLocale">恢复偏好语言</vp-button>
+					<vp-button size="small" variant="plain" @click="restoreSavedLocale">{{ dt('恢复偏好语言', 'Restore Preference') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-note">切到日语后，上方搜索框、网络空态、弹窗按钮、日期滚轮与下方表单/请求报错会同步显示日语；未翻译的词条自动回退简体中文。</text>
+			<text class="tool-note">{{ dt('切到日语后，上方搜索框、网络空态、弹窗按钮、日期滚轮与下方表单/请求报错会同步显示日语；未翻译的词条自动回退简体中文。', 'Search, empty state, modal, picker, form & request errors immediately switch to Japanese, with missing keys falling back cleanly.') }}</text>
 
 			<view class="tool-code-block tool-code-block--light">
 				<text class="tool-code-line tool-code-line--light" v-for="(line, index) in extraLocaleCode" :key="index">{{ line }}</text>
@@ -124,22 +120,22 @@
 		<!-- 卡片 4：表单校验与请求错误工具联动 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">工具模块联动（form / request）</text>
-				<text class="tool-desc">未配置自定义 errorMessage 的表单校验规则与网络错误码描述同步切换</text>
+				<text class="tool-name">{{ dt('工具模块联动（form / request）', 'Utility Integration (form / request)') }}</text>
+				<text class="tool-desc">{{ dt('未配置自定义 errorMessage 的表单校验规则与网络错误码描述同步切换', 'Default form validation & HTTP error messages follow active locale') }}</text>
 			</view>
 
 			<vp-form ref="formRef" v-model="formData" :rules="formRules" label-width="72">
 				<vp-form-item label="Email" prop="email" required>
-					<vp-input v-model="formData.email" placeholder="留空点校验观察默认错误提示" />
+					<vp-input v-model="formData.email" :placeholder="dt('留空点校验观察默认错误提示', 'Leave empty & validate to see localized error')" />
 				</vp-form-item>
 			</vp-form>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="validateForm">触发表单校验</vp-button>
+					<vp-button size="small" @click="validateForm">{{ dt('触发表单校验', 'Validate Form') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="clearForm">清除提示</vp-button>
+					<vp-button size="small" variant="plain" @click="clearForm">{{ dt('清除提示', 'Clear') }}</vp-button>
 				</view>
 			</view>
 
@@ -160,6 +156,7 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { addLocale, setLocale, useLocale, zhHans } from '@/uni_modules/vapor-ui/locale'
 	import type { PartialLocaleMessages } from '@/uni_modules/vapor-ui/locale'
 	import en from '@/uni_modules/vapor-ui/locale/lang/en'
@@ -167,6 +164,8 @@
 	import {
 		DEMO_LOCALE_OPTIONS,
 		demoLocaleMode,
+		dt,
+		isDemoEnglish,
 		readDemoSystemLocale,
 		setDemoLocaleMode
 	} from '../../utils/demo-locale'
@@ -251,7 +250,7 @@
 		if (formRef.value != null) {
 			formRef.value.clearValidate()
 		}
-		uni.showToast({ title: '已切换到自定义语言包 ja', icon: 'none' })
+		uni.showToast({ title: dt('已切换到自定义语言包 ja', 'Switched to custom pack: ja'), icon: 'none' })
 	}
 
 	function restoreSavedLocale() : void {
@@ -269,14 +268,14 @@
 		} else {
 			addLocale('zh-Hans', { modal: { confirm: '我知道了' } })
 		}
-		uni.showToast({ title: '已覆写 modal.confirm', icon: 'none' })
+		uni.showToast({ title: dt('已覆写 modal.confirm', 'Updated modal.confirm'), icon: 'none' })
 	}
 
 	function restoreDefaultText() : void {
 		addLocale('zh-Hans', { modal: { confirm: zhHans.modal.confirm } })
 		addLocale('en', { modal: { confirm: en.modal.confirm } })
 		addLocale('ja', { modal: { confirm: '確認' } })
-		uni.showToast({ title: '已恢复默认文案', icon: 'none' })
+		uni.showToast({ title: dt('已恢复默认文案', 'Restored defaults'), icon: 'none' })
 	}
 
 	function validateForm() : void {

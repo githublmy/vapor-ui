@@ -1,0 +1,206 @@
+<template>
+	<view class="dcd-dock">
+		<!-- 外观主题切换 -->
+		<view class="dcd-row">
+			<view class="dcd-meta">
+				<view class="dcd-meta-icon">
+					<vp-icon :name="isDarkTheme ? 'star-fill' : 'bulb'" :size="14" type="primary"></vp-icon>
+				</view>
+				<text class="dcd-label">{{ dt('外观', 'Theme') }}</text>
+			</view>
+			<view class="dcd-seg">
+				<view
+					v-for="opt in DEMO_THEME_OPTIONS"
+					:key="opt.value"
+					class="dcd-seg-item"
+					:class="demoThemeMode == opt.value ? 'dcd-seg-item--active' : ''"
+					@click="onPickTheme(opt.value)"
+				>
+					<text
+						class="dcd-seg-text"
+						:class="demoThemeMode == opt.value ? 'dcd-seg-text--active' : ''"
+					>{{ isDemoEnglish ? opt.enShort : opt.zhShort }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="dcd-divider"></view>
+
+		<!-- 全局语言切换 -->
+		<view class="dcd-row">
+			<view class="dcd-meta">
+				<view class="dcd-meta-icon">
+					<vp-icon name="translate" :size="14" type="primary"></vp-icon>
+				</view>
+				<text class="dcd-label">{{ dt('语言', 'Locale') }}</text>
+			</view>
+			<view class="dcd-seg">
+				<view
+					v-for="opt in DEMO_LOCALE_OPTIONS"
+					:key="opt.value"
+					class="dcd-seg-item"
+					:class="demoLocaleMode == opt.value ? 'dcd-seg-item--active' : ''"
+					@click="onPickLocale(opt.value)"
+				>
+					<text
+						class="dcd-seg-text"
+						:class="demoLocaleMode == opt.value ? 'dcd-seg-text--active' : ''"
+					>{{ isDemoEnglish ? opt.enShortLabel : opt.shortLabel }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import {
+		DEMO_LOCALE_OPTIONS,
+		demoLocaleMode,
+		dt,
+		isDemoEnglish,
+		setDemoLocaleMode
+	} from '../../utils/demo-locale'
+	import type { DemoLocaleMode } from '../../utils/demo-locale'
+	import {
+		DEMO_THEME_OPTIONS,
+		demoThemeMode,
+		isDarkTheme,
+		setDemoThemeMode
+	} from '../../utils/demo-theme'
+	import type { DemoThemeMode } from '../../utils/demo-theme'
+
+	function onPickTheme(mode : DemoThemeMode) : void {
+		setDemoThemeMode(mode)
+	}
+
+	function onPickLocale(mode : DemoLocaleMode) : void {
+		setDemoLocaleMode(mode)
+	}
+</script>
+
+<style lang="scss">
+	.dcd-dock {
+		display: flex;
+		flex-direction: column;
+		border-radius: 14px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e6ecf5;
+		background-color: #f6f8fc;
+		padding: 10px 12px;
+	}
+
+	.dcd-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dcd-divider {
+		height: 1px;
+		background-color: #e8edf5;
+		margin-top: 9px;
+		margin-bottom: 9px;
+	}
+
+	.dcd-meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 10px;
+	}
+
+	.dcd-meta-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 7px;
+		background-color: #eaf2ff;
+		margin-right: 7px;
+	}
+
+	.dcd-label {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #334155;
+	}
+
+	.dcd-seg {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		border-radius: 10px;
+		background-color: #e9eef6;
+		padding: 3px;
+	}
+
+	.dcd-seg-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 48px;
+		height: 26px;
+		padding-left: 10px;
+		padding-right: 10px;
+		border-radius: 8px;
+	}
+
+	.dcd-seg-item--active {
+		background-color: #ffffff;
+		box-shadow: 0px 1px 3px rgba(15, 23, 42, 0.08);
+	}
+
+	.dcd-seg-text {
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 500;
+		color: #64748b;
+	}
+
+	.dcd-seg-text--active {
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dcd-dock {
+			border-color: #262e39;
+			background-color: #11161d;
+		}
+
+		.dcd-divider {
+			background-color: #1f2630;
+		}
+
+		.dcd-meta-icon {
+			background-color: #19263e;
+		}
+
+		.dcd-label {
+			color: #cbd5e1;
+		}
+
+		.dcd-seg {
+			background-color: #0b0f14;
+		}
+
+		.dcd-seg-item--active {
+			background-color: #1f2733;
+			box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.45);
+		}
+
+		.dcd-seg-text {
+			color: #8b99ad;
+		}
+
+		.dcd-seg-text--active {
+			color: #5b9bff;
+		}
+	}
+</style>

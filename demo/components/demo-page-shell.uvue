@@ -1,0 +1,316 @@
+<template>
+	<view class="demo-page-host">
+		<!-- 统一组件展示头部：组件标识、分类胶囊与双语说明 -->
+		<view class="dps-banner" v-if="meta != null">
+			<view class="dps-top">
+				<view class="dps-icon" :class="iconWellClass">
+					<vp-icon :name="meta.icon" :size="17" :type="iconType" :color="iconCustomColor"></vp-icon>
+				</view>
+				<view class="dps-titles">
+					<view class="dps-name-row">
+						<text class="dps-code">{{ meta.codeName }}</text>
+						<text class="dps-sub">{{ isDemoEnglish ? meta.enName : meta.zhName }}</text>
+						<view class="dps-cat" :class="catBadgeClass" v-if="groupMeta != null">
+							<text class="dps-cat-text" :class="catTextClass">{{ isDemoEnglish ? groupMeta.enShort : groupMeta.zhShort }}</text>
+						</view>
+					</view>
+					<text class="dps-desc">{{ isDemoEnglish ? meta.enDesc : meta.zhDesc }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 组件演示正文插槽 -->
+		<view class="dps-body">
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, onMounted, ref, watch } from 'vue'
+	import {
+		getDemoComponentMeta,
+		getDemoGroupMeta
+	} from '../../utils/demo-catalog'
+	import {
+		isDemoEnglish,
+		syncDemoNavTitle
+	} from '../../utils/demo-locale'
+	import {
+		isDarkTheme,
+		syncDemoPageThemeChrome
+	} from '../../utils/demo-theme'
+
+	type Props = {
+		demoKey : string
+	}
+
+	const props = defineProps<Props>()
+
+	const meta = computed(() => getDemoComponentMeta(props.demoKey))
+	const groupMeta = computed(() => {
+		const m = meta.value
+		return m != null ? getDemoGroupMeta(m.group) : null
+	})
+
+	const iconWellClass = computed<string>(() => {
+		const g = meta.value != null ? meta.value.group : 'basic'
+		return `dps-icon--${g}`
+	})
+
+	const catBadgeClass = computed<string>(() => {
+		const g = meta.value != null ? meta.value.group : 'basic'
+		return `dps-cat--${g}`
+	})
+
+	const catTextClass = computed<string>(() => {
+		const g = meta.value != null ? meta.value.group : 'basic'
+		return `dps-cat-text--${g}`
+	})
+
+	const iconType = computed<'primary' | 'success' | 'default'>(() => {
+		const g = meta.value != null ? meta.value.group : 'basic'
+		if (g == 'display') {
+			return 'success'
+		}
+		if (g == 'form') {
+			return 'default'
+		}
+		return 'primary'
+	})
+
+	const iconCustomColor = computed<string>(() => {
+		const g = meta.value != null ? meta.value.group : 'basic'
+		if (g == 'form') {
+			return isDarkTheme.value ? '#818cf8' : '#4f46e5'
+		}
+		return ''
+	})
+
+	const isPageActive = ref<boolean>(true)
+
+	function syncHeaderChrome() : void {
+		syncDemoPageThemeChrome(false)
+		const m = meta.value
+		if (m != null) {
+			syncDemoNavTitle(`${m.codeName} ${m.zhName}`, `${m.codeName} · ${m.enName}`)
+		}
+	}
+
+	onMounted(() => {
+		isPageActive.value = true
+		syncHeaderChrome()
+	})
+
+	onPageShow(() => {
+		isPageActive.value = true
+		syncHeaderChrome()
+	})
+
+	onPageHide(() => {
+		isPageActive.value = false
+	})
+
+	watch(isDemoEnglish, () => {
+		if (!isPageActive.value) {
+			return
+		}
+		const m = meta.value
+		if (m != null) {
+			syncDemoNavTitle(`${m.codeName} ${m.zhName}`, `${m.codeName} · ${m.enName}`)
+		}
+	})
+</script>
+
+<style lang="scss">
+	.demo-page-host {
+		display: flex;
+		flex-direction: column;
+		background-color: #f4f6fa;
+	}
+
+	.dps-banner {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+		margin-left: 16px;
+		margin-right: 16px;
+		margin-bottom: 4px;
+		padding: 13px 14px;
+		border-radius: 16px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4eaf3;
+		background-color: #ffffff;
+	}
+
+	.dps-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dps-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 38px;
+		height: 38px;
+		border-radius: 11px;
+		margin-right: 11px;
+	}
+
+	.dps-icon--basic {
+		background-color: #ecf5ff;
+	}
+
+	.dps-icon--display {
+		background-color: #e7f7ef;
+	}
+
+	.dps-icon--form {
+		background-color: #eef2ff;
+	}
+
+	.dps-titles {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.dps-name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.dps-code {
+		font-size: 15px;
+		line-height: 21px;
+		font-weight: 700;
+		color: #0f172a;
+		margin-right: 6px;
+	}
+
+	.dps-sub {
+		font-size: 13px;
+		line-height: 19px;
+		font-weight: 500;
+		color: #475569;
+		margin-right: 7px;
+	}
+
+	.dps-cat {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 6px;
+		padding-right: 6px;
+		padding-top: 1px;
+		padding-bottom: 1px;
+		border-radius: 5px;
+	}
+
+	.dps-cat--basic {
+		background-color: #ecf5ff;
+	}
+
+	.dps-cat--display {
+		background-color: #e7f7ef;
+	}
+
+	.dps-cat--form {
+		background-color: #eef2ff;
+	}
+
+	.dps-cat-text {
+		font-size: 10px;
+		line-height: 15px;
+		font-weight: 600;
+	}
+
+	.dps-cat-text--basic {
+		color: #2563eb;
+	}
+
+	.dps-cat-text--display {
+		color: #107a45;
+	}
+
+	.dps-cat-text--form {
+		color: #4f46e5;
+	}
+
+	.dps-desc {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	.dps-body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.demo-page-host {
+			background-color: #0f1216;
+		}
+
+		.dps-banner {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.dps-icon--basic {
+			background-color: #172540;
+		}
+
+		.dps-icon--display {
+			background-color: #132a21;
+		}
+
+		.dps-icon--form {
+			background-color: #1e2040;
+		}
+
+		.dps-code {
+			color: #f1f5f9;
+		}
+
+		.dps-sub {
+			color: #cbd5e1;
+		}
+
+		.dps-cat--basic {
+			background-color: #172540;
+		}
+
+		.dps-cat--display {
+			background-color: #132a21;
+		}
+
+		.dps-cat--form {
+			background-color: #1e2040;
+		}
+
+		.dps-cat-text--basic {
+			color: #5b9bff;
+		}
+
+		.dps-cat-text--display {
+			color: #4ade80;
+		}
+
+		.dps-cat-text--form {
+			color: #818cf8;
+		}
+
+		.dps-desc {
+			color: #94a3b8;
+		}
+	}
+</style>

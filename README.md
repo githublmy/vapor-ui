@@ -129,7 +129,13 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 
 组件已内置 `@media (prefers-color-scheme: dark)` 样式。
 
-**本仓库作为宿主工程已在 `manifest.json` 里开启 `app.defaultAppTheme: "auto"`**，App 端跟随系统主题，深色模式会随系统夜间模式切换生效；Web 端由浏览器系统主题决定。使用组件库到自己的工程时，`theme.json`、`defaultAppTheme` 这些仍属于**宿主工程**的职责（框架层的导航栏、页面背景不在组件库的管辖范围内），需要在自己的工程里按需开启。具体配置见在线文档 [`docs/guide/theming.md`](docs/guide/theming.md)。
+**本仓库作为宿主工程已完整接入跨端深色模式**：
+
+- `manifest.json` 已开启 `app.defaultAppTheme: "auto"`、`web.darkmode: true` 及小程序 `darkmode: true` + `themeLocation: "theme.json"`；
+- 根目录新增 `theme.json`，并在 `pages.json` 中通过 `@navBgColor` / `@tabBgColor` 等变量适配导航栏、页面底色与 TabBar；
+- 首页内置全局「自动 / 浅色 / 深色」外观切换（App 端调用 `uni.setAppTheme`，Web 端动态切换样式表 `prefers-color-scheme` 媒体条件并同步导航栏/TabBar，小程序端自动跟随微信外观）。
+
+在自己的工程中接入组件库时，`theme.json`、`defaultAppTheme` 与 `darkmode` 属于**宿主工程**的职责，完整配置步骤见在线文档 [`docs/guide/theming.md`](docs/guide/theming.md)。
 
 ## H5 演示构建
 

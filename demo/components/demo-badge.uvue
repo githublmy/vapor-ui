@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-badge">
-		<text class="db-badge-title">基础用法</text>
+		<text class="db-badge-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-badge-row">
 			<view class="db-badge-item">
@@ -14,7 +14,7 @@
 			</view>
 		</view>
 
-		<text class="db-badge-title">最大值 max</text>
+		<text class="db-badge-title">{{ dt('最大值 max', 'Max Cap (max)') }}</text>
 
 		<view class="db-badge-row">
 			<view class="db-badge-item">
@@ -31,7 +31,7 @@
 			</view>
 		</view>
 
-		<text class="db-badge-title">圆点 dot</text>
+		<text class="db-badge-title">{{ dt('圆点 dot', 'Dot Badge (dot)') }}</text>
 
 		<view class="db-badge-row">
 			<view class="db-badge-item">
@@ -45,7 +45,7 @@
 			</view>
 		</view>
 
-		<text class="db-badge-title">类型 type</text>
+		<text class="db-badge-title">{{ dt('类型 type', 'Type (type)') }}</text>
 
 		<view class="db-badge-row">
 			<view class="db-badge-item">
@@ -65,7 +65,7 @@
 			</view>
 		</view>
 
-		<text class="db-badge-title">包裹内容（右上角角标）</text>
+		<text class="db-badge-title">{{ dt('包裹内容（右上角角标）', 'Wrapped Content (Corner Badge)') }}</text>
 
 		<view class="db-badge-row db-badge-row--wrap">
 			<view class="db-badge-item">
@@ -109,7 +109,7 @@
 			</view>
 		</view>
 
-		<text class="db-badge-title">显隐 show</text>
+		<text class="db-badge-title">{{ dt('显隐 show', 'Visibility (show)') }}</text>
 
 		<view class="db-badge-row">
 			<vp-switch v-model="showBadge" on-text="显" off-text="隐"></vp-switch>
@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -175,5 +176,15 @@
 		height: 40px;
 		border-radius: 10px;
 		background-color: #ecf5ff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-badge-title {
+			color: #f1f5f9;
+		}
+
+		.db-badge-box {
+			background-color: #172540;
+		}
 	}
 </style>

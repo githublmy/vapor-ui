@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-card">
-		<text class="db-card-title">标题与副标题</text>
+		<text class="db-card-title">{{ dt('标题与副标题', 'Title & Subtitle') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="卡片标题" subtitle="这是副标题">
@@ -8,7 +8,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">阴影 shadow</text>
+		<text class="db-card-title">{{ dt('阴影 shadow', 'Shadow (shadow)') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="带阴影的卡片" :shadow="true">
@@ -16,7 +16,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">边框 border</text>
+		<text class="db-card-title">{{ dt('边框 border', 'Border (border)') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="无边框卡片" :border="false">
@@ -24,7 +24,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">页头插槽 header</text>
+		<text class="db-card-title">{{ dt('页头插槽 header', 'Header Slot (#header)') }}</text>
 
 		<view class="db-card-block">
 			<vp-card :border="true">
@@ -37,7 +37,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">页尾插槽 footer</text>
+		<text class="db-card-title">{{ dt('页尾插槽 footer', 'Footer Slot (#footer)') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="带页尾的卡片">
@@ -48,7 +48,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">点击事件 click</text>
+		<text class="db-card-title">{{ dt('点击事件 click', 'Click Event (click)') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="可点击卡片" :hover="true" @click="onCardClick">
@@ -56,7 +56,7 @@
 			</vp-card>
 		</view>
 
-		<text class="db-card-title">自定义样式类</text>
+		<text class="db-card-title">{{ dt('自定义样式类', 'Custom Classes') }}</text>
 
 		<view class="db-card-block">
 			<vp-card title="自定义样式类" custom-class="db-card-custom">
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -140,5 +141,32 @@
 
 	.db-card-custom-body {
 		background-color: #fdf6ec;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-card-title {
+			color: #f1f5f9;
+		}
+
+		.db-card-text {
+			color: #cbd5e1;
+		}
+
+		.db-card-custom-header-text,
+		.db-card-custom-title {
+			color: #5b9bff;
+		}
+
+		.db-card-custom-subtitle {
+			color: #4ade80;
+		}
+
+		.db-card-custom {
+			background-color: #1c2229;
+		}
+
+		.db-card-custom-body {
+			background-color: #241e14;
+		}
 	}
 </style>

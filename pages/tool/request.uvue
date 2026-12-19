@@ -1,46 +1,46 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="cloud" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">网络请求</text>
-					<text class="tool-hero-sub">axios 风格封装 · 全局拦截器 · 多实例 · abort</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="cloud"
+			zh-title="网络请求"
+			en-title="HTTP Request"
+			zh-sub="axios 风格封装 · 全局拦截器 · 多实例 · abort"
+			en-sub="Axios-style client · Interceptors · Upload & Abort"
+		></demo-tool-header>
 
 		<!-- 服务配置 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">服务配置</text>
-				<text class="tool-desc">先启动 node 测试接口</text>
+				<text class="tool-name">{{ dt('服务配置', 'Server Config') }}</text>
+				<text class="tool-desc">{{ dt('先启动 node 测试接口', 'Start local mock API server first') }}</text>
 			</view>
 
-			<text class="tool-label">接口地址（真机改成电脑局域网 IP）</text>
+			<text class="tool-label">{{ dt('接口地址（真机改成电脑局域网 IP）', 'Base URL (use LAN IP on physical devices)') }}</text>
 			<vp-input v-model="baseUrlInput" placeholder="http://192.168.1.10:3000" clearable></vp-input>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="applyBaseURL">应用地址</vp-button>
+					<vp-button size="small" @click="applyBaseURL">{{ dt('应用地址', 'Apply URL') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="checkHealth">测试连通</vp-button>
+					<vp-button size="small" variant="plain" @click="checkHealth">{{ dt('测试连通', 'Ping Health') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-label">登录（获取 token 后全局拦截器自动携带）</text>
+			<text class="tool-label">{{ dt('登录（获取 token 后全局拦截器自动携带）', 'Login (interceptor injects token automatically)') }}</text>
 			<view class="tool-row">
-				<vp-input v-model="username" placeholder="用户名"></vp-input>
-				<vp-input v-model="password" placeholder="密码"></vp-input>
+				<view class="tool-row-col">
+					<vp-input v-model="username" :placeholder="dt('用户名', 'Username')"></vp-input>
+				</view>
+				<view class="tool-row-col">
+					<vp-input v-model="password" :placeholder="dt('密码', 'Password')"></vp-input>
+				</view>
 			</view>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="doLogin">登录</vp-button>
+					<vp-button size="small" @click="doLogin">{{ dt('登录', 'Sign In') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="doClearToken">清除 token</vp-button>
+					<vp-button size="small" variant="plain" @click="doClearToken">{{ dt('清除 token', 'Clear Token') }}</vp-button>
 				</view>
 			</view>
 		</view>
@@ -48,15 +48,15 @@
 		<!-- 基础请求 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">基础请求</text>
-				<text class="tool-desc">GET / params / POST 对象格式</text>
+				<text class="tool-name">{{ dt('基础请求', 'Basic Requests') }}</text>
+				<text class="tool-desc">{{ dt('GET / params / POST 对象格式', 'GET / query params / POST JSON') }}</text>
 			</view>
 
-			<text class="tool-label">用户列表关键字（作为 params 发送）</text>
-			<vp-input v-model="keyword" placeholder="例如 vapor" clearable></vp-input>
+			<text class="tool-label">{{ dt('用户列表关键字（作为 params 发送）', 'User search keyword (sent as query params)') }}</text>
+			<vp-input v-model="keyword" :placeholder="dt('例如 vapor', 'e.g. vapor')" clearable></vp-input>
 
-			<text class="tool-label">POST 请求体内容</text>
-			<vp-input v-model="payload" placeholder="任意文本" clearable></vp-input>
+			<text class="tool-label">{{ dt('POST 请求体内容', 'POST Body Text') }}</text>
+			<vp-input v-model="payload" :placeholder="dt('任意文本', 'Any text')" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
@@ -66,7 +66,7 @@
 					<vp-button size="small" @click="doUsers">GET users + params</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" @click="doEcho">POST echo（对象格式）</vp-button>
+					<vp-button size="small" @click="doEcho">{{ dt('POST echo（对象格式）', 'POST echo (JSON)') }}</vp-button>
 				</view>
 			</view>
 		</view>
@@ -74,30 +74,30 @@
 		<!-- 文件上传 / 下载 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">文件上传 / 下载</text>
-				<text class="tool-desc">uni.downloadFile / uni.uploadFile · 进度 · abort</text>
+				<text class="tool-name">{{ dt('文件上传 / 下载', 'File Upload / Download') }}</text>
+				<text class="tool-desc">{{ dt('uni.downloadFile / uni.uploadFile · 进度 · abort', 'Progress tracking & abortable transfers') }}</text>
 			</view>
 
-			<text class="tool-label">{{ transferTip }}</text>
+			<text class="tool-label">{{ transferTip == '' ? dt('下载 / 上传进度会显示在这里', 'Transfer progress appears here') : transferTip }}</text>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="doDownload">下载文件（慢速）</vp-button>
+					<vp-button size="small" @click="doDownload">{{ dt('下载文件（慢速）', 'Download (Slow)') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="abortDownload">取消下载</vp-button>
+					<vp-button size="small" variant="plain" @click="abortDownload">{{ dt('取消下载', 'Abort Download') }}</vp-button>
 				</view>
 			</view>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" type="success" @click="doUpload">选择图片并上传</vp-button>
+					<vp-button size="small" type="success" @click="doUpload">{{ dt('选择图片并上传', 'Pick Image & Upload') }}</vp-button>
 				</view>
 				<!-- #ifdef APP -->
 				<view class="tool-action">
-					<vp-button size="small" type="success" variant="plain" @click="doUploadBigFile">生成 2MB 文件并上传</vp-button>
+					<vp-button size="small" type="success" variant="plain" @click="doUploadBigFile">{{ dt('生成 2MB 文件并上传', 'Generate 2MB & Upload') }}</vp-button>
 				</view>
 				<!-- #endif -->
 				<view class="tool-action">
-					<vp-button size="small" type="danger" variant="plain" @click="abortUpload">取消上传</vp-button>
+					<vp-button size="small" type="danger" variant="plain" @click="abortUpload">{{ dt('取消上传', 'Abort Upload') }}</vp-button>
 				</view>
 			</view>
 		</view>
@@ -105,8 +105,8 @@
 		<!-- 错误与中断 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">错误与中断</text>
-				<text class="tool-desc">非 2xx / 业务码 / abort</text>
+				<text class="tool-name">{{ dt('错误与中断', 'Errors & Cancellation') }}</text>
+				<text class="tool-desc">{{ dt('非 2xx / 业务码 / abort', 'Non-2xx / Business code / Abort') }}</text>
 			</view>
 
 			<view class="tool-actions">
@@ -114,17 +114,17 @@
 					<vp-button size="small" type="warning" variant="plain" @click="doHttpError">HTTP 404</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="warning" variant="plain" @click="doBusinessError">业务码错误</vp-button>
+					<vp-button size="small" type="warning" variant="plain" @click="doBusinessError">{{ dt('业务码错误', 'Business Error') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-label">慢请求（默认 5 秒，可中断）</text>
+			<text class="tool-label">{{ dt('慢请求（默认 5 秒，可中断）', 'Slow Request (5s default, abortable)') }}</text>
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" type="danger" @click="doSlow">发起慢请求</vp-button>
+					<vp-button size="small" type="danger" @click="doSlow">{{ dt('发起慢请求', 'Start Slow Request') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="danger" variant="plain" @click="abortSlow">abort 中断</vp-button>
+					<vp-button size="small" type="danger" variant="plain" @click="abortSlow">{{ dt('abort 中断', 'Abort') }}</vp-button>
 				</view>
 			</view>
 		</view>
@@ -135,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import {
 		getBaseURL,
 		setBaseURL,
@@ -151,13 +152,14 @@
 	} from '@/api'
 	import type { ApiResult, ApiPromise } from '@/api'
 	import { toast } from '@/uni_modules/vapor-ui/utils'
+	import { dt } from '../../utils/demo-locale'
 
 	const baseUrlInput = ref<string>(getBaseURL())
 	const username = ref<string>('vapor')
 	const password = ref<string>('123456')
 	const keyword = ref<string>('')
 	const payload = ref<string>('hello from vapor-ui')
-	const transferTip = ref<string>('下载 / 上传进度会显示在这里')
+	const transferTip = ref<string>('')
 
 	let slowPending : ApiPromise<any> | null = null
 	let downloadPending : any = null
@@ -165,16 +167,16 @@
 
 	function applyBaseURL() {
 		setBaseURL(baseUrlInput.value)
-		console.log('[request] baseURL => ' + getBaseURL())
+		toast.success(dt('已更新接口地址', 'Base URL updated'))
 	}
 
 	async function checkHealth() {
 		try {
 			const res = await getHello()
 			console.log('[hello]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[hello ERROR]', error)
-			}
+		}
 	}
 
 	async function doLogin() {
@@ -182,139 +184,129 @@
 			const res = await login(username.value, password.value)
 			console.log('[login]', res)
 			console.log('[token]', getToken())
-			} catch (error) {
+		} catch (error) {
 			console.error('[login ERROR]', error)
-			}
+		}
 	}
 
 	function doClearToken() {
 		clearToken()
-		console.log('[request] token cleared')
+		toast.show(dt('已清除 token', 'Token cleared'))
 	}
 
 	async function doHello() {
 		try {
 			const res = await getHello()
 			console.log('[hello]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[hello ERROR]', error)
-			}
+		}
 	}
 
 	async function doUsers() {
 		try {
 			const res = await getUsers(keyword.value)
 			console.log('[users]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[users ERROR]', error)
-			}
+		}
 	}
 
 	async function doEcho() {
 		try {
-			const res = await postEcho({ message : payload.value })
+			const res = await postEcho({ message: payload.value })
 			console.log('[echo]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[echo ERROR]', error)
-			}
+		}
 	}
 
 	function doDownload() {
 		if (downloadPending != null) {
-			console.log('[download] 已有进行中的下载')
 			return
 		}
-		transferTip.value = '下载中… 0%'
+		transferTip.value = dt('下载中… 0%', 'Downloading… 0%')
 		const startedAt = Date.now()
-		const pending = downloadDemo(function(progress : number) {
-			transferTip.value = '下载中… ' + progress + '%'
+		const pending = downloadDemo(function (progress : number) {
+			transferTip.value = dt('下载中… ', 'Downloading… ') + progress + '%'
 		})
 		downloadPending = pending
-		pending.then(function(res : any) {
+		pending.then(function (res : any) {
 			downloadPending = null
-			transferTip.value = '下载完成：' + res.tempFilePath
-			console.log('[download] tempFilePath =', res.tempFilePath, 'status =', res.status, 'elapsed =', Date.now() - startedAt, 'ms')
-			toast.success('下载完成')
-		}).catch(function(error : any) {
+			transferTip.value = dt('下载完成：', 'Downloaded: ') + res.tempFilePath
+			console.log('[download] elapsed =', Date.now() - startedAt, 'ms')
+			toast.success(dt('下载完成', 'Download complete'))
+		}).catch(function (error : any) {
 			downloadPending = null
-			transferTip.value = '下载失败：' + (error != null && error.message != null ? error.message : '未知错误')
+			transferTip.value = dt('下载失败：', 'Download failed: ') + (error != null && error.message != null ? error.message : dt('未知错误', 'Unknown error'))
 			console.error('[download ERROR]', error)
-			toast.error(error != null && error.code == 'ERR_ABORTED' ? '已取消下载' : '下载失败')
+			toast.error(error != null && error.code == 'ERR_ABORTED' ? dt('已取消下载', 'Download aborted') : dt('下载失败', 'Download failed'))
 		})
 	}
 
 	function abortDownload() {
 		if (downloadPending == null) {
-			console.log('[download] 当前没有进行中的下载')
 			return
 		}
 		downloadPending.abort('页面主动中断')
-		console.log('[download] abort() called')
 	}
 
 	function uploadFile(filePath : string) {
 		if (uploadPending != null) {
-			console.log('[upload] 已有进行中的上传')
 			return
 		}
-		transferTip.value = '上传中… 0%'
-		const pending = uploadDemo(filePath, function(progress : number) {
-			transferTip.value = '上传中… ' + progress + '%'
+		transferTip.value = dt('上传中… 0%', 'Uploading… 0%')
+		const pending = uploadDemo(filePath, function (progress : number) {
+			transferTip.value = dt('上传中… ', 'Uploading… ') + progress + '%'
 		})
 		uploadPending = pending
-		pending.then(function(response : any) {
+		pending.then(function (response : any) {
 			uploadPending = null
-			transferTip.value = '上传完成：' + response.data
-			console.log('[upload]', response.data)
-			toast.success('上传完成')
-		}).catch(function(error : any) {
+			transferTip.value = dt('上传完成：', 'Uploaded: ') + response.data
+			toast.success(dt('上传完成', 'Upload complete'))
+		}).catch(function (error : any) {
 			uploadPending = null
-			transferTip.value = '上传失败：' + (error != null && error.message != null ? error.message : '未知错误')
+			transferTip.value = dt('上传失败：', 'Upload failed: ') + (error != null && error.message != null ? error.message : dt('未知错误', 'Unknown error'))
 			console.error('[upload ERROR]', error)
-			toast.error(error != null && error.code == 'ERR_ABORTED' ? '已取消上传' : '上传失败')
+			toast.error(error != null && error.code == 'ERR_ABORTED' ? dt('已取消上传', 'Upload aborted') : dt('上传失败', 'Upload failed'))
 		})
 	}
 
 	function abortUpload() {
 		if (uploadPending == null) {
-			console.log('[upload] 当前没有进行中的上传')
 			return
 		}
 		uploadPending.abort('页面主动中断')
-		console.log('[upload] abort() called')
 	}
 
 	function doUpload() {
 		uni.chooseImage({
 			count: 1,
-			success: function(res : any) {
+			success: function (res : any) {
 				const paths = res.tempFilePaths
 				if (paths == null || paths.length == 0) return
 				uploadFile(paths[0])
 			},
-			fail: function(error : any) {
+			fail: function (error : any) {
 				console.error('[chooseImage ERROR]', error)
 			}
 		})
 	}
 
-	// 本地图片通常只有几百 KB，系统缓冲区一次就发完，进度看不出来；
-	// 这里生成 2MB 临时文件，配合服务端弱网模拟（delay=300ms/块）约 10 秒传完。
-	// 仅 App：Web 没有 uni.env / 文件系统 API，按钮与函数一并条件编译剔除。
 	// #ifdef APP
 	function doUploadBigFile() {
 		const filePath = uni.env.CACHE_PATH + '/vapor-upload-demo.bin'
-		transferTip.value = '正在生成 2MB 测试文件…'
+		transferTip.value = dt('正在生成 2MB 测试文件…', 'Generating 2MB test file…')
 		uni.getFileSystemManager().writeFile({
-			filePath : filePath,
-			data : new ArrayBuffer(2 * 1024 * 1024),
-			success : function() {
+			filePath: filePath,
+			data: new ArrayBuffer(2 * 1024 * 1024),
+			success: function () {
 				uploadFile(filePath)
 			},
-			fail : function(error : any) {
-				transferTip.value = '生成测试文件失败'
+			fail: function (error : any) {
+				transferTip.value = dt('生成测试文件失败', 'Failed to generate test file')
 				console.error('[writeFile ERROR]', error)
-				toast.error('生成测试文件失败')
+				toast.error(dt('生成测试文件失败', 'Failed to generate file'))
 			}
 		})
 	}
@@ -322,46 +314,42 @@
 
 	async function doHttpError() {
 		try {
-			const res = await request<ApiResult>({ url : '/api/error/404' })
+			const res = await request<ApiResult>({ url: '/api/error/404' })
 			console.log('[404]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[404 ERROR]', error)
-			}
+		}
 	}
 
 	async function doBusinessError() {
 		try {
-			const res = await request<ApiResult>({ url : '/api/error/business' })
+			const res = await request<ApiResult>({ url: '/api/error/business' })
 			console.log('[business]', res)
-			} catch (error) {
+		} catch (error) {
 			console.error('[business ERROR]', error)
-			}
+		}
 	}
 
 	function doSlow() {
 		if (slowPending != null) {
-			console.log('[request] 已有进行中的慢请求')
 			return
 		}
-		console.log('[request] slow request started')
-		const pending = requestWithAbort<ApiResult>({ url : '/api/slow', params : { ms : 5000 } })
+		const pending = requestWithAbort<ApiResult>({ url: '/api/slow', params: { ms: 5000 } })
 		slowPending = pending
-		pending.then(function(res : ApiResult) {
+		pending.then(function (res : ApiResult) {
 			slowPending = null
 			console.log('[slow]', res)
-			}).catch(function(error : any) {
+		}).catch(function (error : any) {
 			slowPending = null
 			console.error('[slow ERROR]', error)
-			})
+		})
 	}
 
 	function abortSlow() {
 		if (slowPending == null) {
-			console.log('[request] 当前没有进行中的慢请求')
 			return
 		}
 		slowPending.abort('页面主动中断')
-		console.log('[request] abort() called')
 	}
 </script>
 
@@ -369,7 +357,15 @@
 	@import './tool-common.scss';
 
 	.tool-row {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
+	}
+
+	.tool-row-col {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: 8px;
 	}
 </style>

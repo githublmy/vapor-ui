@@ -24,6 +24,10 @@
 
 ## 单位
 - 仅 `px`、`rpx`、百分比；App 端不支持 `em`、`rem`、`vh`、`vw` 等（`line-height` 支持 `em`）。
+- **禁止对仅支持 `<length>` 的属性使用百分比 `%`**（否则 `uni:app-uvue-css` 编译直接报错）：
+  - **不支持 `%`**：`min-height`、`max-height`、`min-width`、`max-width`、`font-size`、`line-height`、`letter-spacing`、`border-width`（含四边）、`box-shadow`、`text-shadow`、`text-decoration-thickness`。页面/容器铺满视口请用 `page` 背景色或 `flex: 1`，严禁写 `min-height: 100%` / `max-height: 80%` / `max-width: 90%`。
+  - **支持 `%`**：`width`、`height`、`padding*`、`margin*`、`top`/`right`/`bottom`/`left`、`border-radius`（含四角）、`flex-basis`、`transform-origin`（使用 `%` 时需确保父节点有明确尺寸）。
+- `linear-gradient` 在 App 端仅支持三参数 `linear-gradient(<direction>, <color-start>, <color-stop>)`，不使用角度值、超过两个色标或百分比位置。
 - 无单位长度在 App 按 px 处理，但 Web 视为无效，跨端必须带单位。
 - 组件库内部固定尺寸统一 px；仅宽度自适应场景用 rpx 或百分比。
 
@@ -42,3 +46,4 @@
 | 组件样式被全局 class 覆盖失效 | 样式隔离 2.0 生效，属预期 |
 | 文字颜色写在 view 上无效 | 文字样式不继承，需写到 text |
 | 动态 class 切换后样式错乱 | 检查是否用了分组/复合之外的选择器 |
+| 深色模式按下 `hover-class` 闪浅色底 | App 蒸汽模式 `hover-class` 动态挂载不命中 `@media (prefers-color-scheme: dark)` 内覆盖；需将深色按压类（如 `.xxx--hover-dark`）写在顶层且位于 `@media` 之后，按当前主题动态绑定 `:hover-class` |

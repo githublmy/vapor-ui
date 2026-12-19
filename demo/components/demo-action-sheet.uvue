@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-action-sheet">
-		<text class="db-as-title">基础用法</text>
+		<text class="db-as-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 		<view class="db-as-row">
 			<view class="db-as-item">
 				<vp-button size="small" @click="basicVisible = true">选择上传方式</vp-button>
@@ -26,7 +26,7 @@
 			@cancel="onCancel"
 		/>
 
-		<text class="db-as-title">禁用与加载态</text>
+		<text class="db-as-title">{{ dt('禁用与加载态', 'Disabled & Loading States') }}</text>
 		<view class="db-as-row">
 			<view class="db-as-item">
 				<vp-button size="small" variant="plain" @click="stateVisible = true">状态示例</vp-button>
@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	import type { ActionSheetItem } from '../../uni_modules/vapor-ui/components/vp-action-sheet/types'
 
 	const basicVisible = ref<boolean>(false)
@@ -167,5 +168,23 @@
 		margin-top: 8px;
 		font-size: 12px;
 		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-as-title {
+			color: #f1f5f9;
+		}
+
+		.db-as-share-icon {
+			background-color: #1c2229;
+		}
+
+		.db-as-share-label {
+			color: #cbd5e1;
+		}
+
+		.db-as-info {
+			color: #94a3b8;
+		}
 	}
 </style>

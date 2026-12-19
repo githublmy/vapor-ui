@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-overlay">
-		<text class="db-overlay-title">基础用法</text>
+		<text class="db-overlay-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 		<view class="db-overlay-row">
 			<view class="db-overlay-item">
 				<vp-button size="small" @click="basicVisible = true">显示遮罩层</vp-button>
@@ -26,7 +26,7 @@
 				<view class="db-overlay-badge">
 					<vp-icon name="block" :size="24" type="primary" />
 				</view>
-				<text class="db-overlay-card-title">居中内容卡片</text>
+				<text class="db-overlay-card-title">{{ dt('居中内容卡片', 'Centered Content Card') }}</text>
 				<text class="db-overlay-card-desc">点击卡片区域不会冒泡到遮罩，点击卡片外空白遮罩或下方按钮即可关闭。</text>
 				<view class="db-overlay-card-btn">
 					<vp-button size="small" block @click="embedVisible = false">我知道了</vp-button>
@@ -34,7 +34,7 @@
 			</view>
 		</vp-overlay>
 
-		<text class="db-overlay-title">透明度与自定义背景</text>
+		<text class="db-overlay-title">{{ dt('透明度与自定义背景', 'Opacity & Custom Background') }}</text>
 		<view class="db-overlay-row">
 			<view class="db-overlay-item">
 				<vp-button size="small" variant="soft" @click="lightVisible = true">浅遮罩 0.25</vp-button>
@@ -65,7 +65,7 @@
 			</view>
 		</vp-overlay>
 
-		<text class="db-overlay-title">背景毛玻璃模糊（blur）</text>
+		<text class="db-overlay-title">{{ dt('背景毛玻璃模糊（blur）', 'Backdrop Blur (blur)') }}</text>
 		<view class="db-overlay-row">
 			<view class="db-overlay-item">
 				<vp-button size="small" @click="blurVisible = true">毛玻璃遮罩（8px）</vp-button>
@@ -74,7 +74,7 @@
 
 		<vp-overlay v-model="blurVisible" :opacity="0.32" :blur="8">
 			<view class="db-overlay-card">
-				<text class="db-overlay-card-title">毛玻璃背景模糊</text>
+				<text class="db-overlay-card-title">{{ dt('毛玻璃背景模糊', 'Backdrop Blur') }}</text>
 				<text class="db-overlay-card-desc">基于 backdrop-filter 仅模糊遮罩后方页面，卡片内容保持清晰锐利。</text>
 				<view class="db-overlay-card-btn">
 					<vp-button size="small" block @click="blurVisible = false">关闭</vp-button>
@@ -82,7 +82,7 @@
 			</view>
 		</vp-overlay>
 
-		<text class="db-overlay-title">禁止点击遮罩关闭与过渡时长</text>
+		<text class="db-overlay-title">{{ dt('禁止点击遮罩关闭与过渡时长', 'Persistent Mask & Duration') }}</text>
 		<view class="db-overlay-row">
 			<view class="db-overlay-item">
 				<vp-button size="small" type="warning" variant="soft" @click="lockedVisible = true">禁止点击遮罩关闭</vp-button>
@@ -97,7 +97,7 @@
 
 		<vp-overlay v-model="lockedVisible" :mask-closable="false" @click="onLockedMaskClick">
 			<view class="db-overlay-card">
-				<text class="db-overlay-card-title">强制确认提示</text>
+				<text class="db-overlay-card-title">{{ dt('强制确认提示', 'Confirmation Required') }}</text>
 				<text class="db-overlay-card-desc">已关闭 mask-closable，点击遮罩背景仅派发 click 事件（已拦截 {{ lockedClicks }} 次），请点击下方按钮关闭。</text>
 				<view class="db-overlay-card-btn">
 					<vp-button size="small" type="primary" block @click="closeLocked">手动关闭</vp-button>
@@ -117,7 +117,7 @@
 			</view>
 		</vp-overlay>
 
-		<text class="db-overlay-title">非居中排布（新手引导场景）</text>
+		<text class="db-overlay-title">{{ dt('非居中排布（新手引导场景）', 'Free Placement (Onboarding Tip)') }}</text>
 		<view class="db-overlay-row">
 			<view class="db-overlay-item">
 				<vp-button size="small" variant="soft" @click="guideVisible = true">打开顶部引导</vp-button>
@@ -126,7 +126,7 @@
 
 		<vp-overlay v-model="guideVisible" :center="false" :opacity="0.65">
 			<view class="db-overlay-guide">
-				<text class="db-overlay-guide-title">功能引导提示</text>
+				<text class="db-overlay-guide-title">{{ dt('功能引导提示', 'Feature Guide') }}</text>
 				<text class="db-overlay-guide-desc">关闭 center 后，插槽内容从顶部左上角自然排布，便于定位到导航栏或指定业务区域。</text>
 				<view class="db-overlay-guide-action">
 					<vp-button size="mini" round @click="guideVisible = false">下一步</vp-button>
@@ -134,7 +134,7 @@
 			</view>
 		</vp-overlay>
 
-		<text class="db-overlay-title">最近事件</text>
+		<text class="db-overlay-title">{{ dt('最近事件', 'Recent Events') }}</text>
 		<view class="db-overlay-log">
 			<text class="db-overlay-log-text">{{ lastLog }}</text>
 		</view>
@@ -142,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	const basicVisible = ref<boolean>(false)
 	const embedVisible = ref<boolean>(false)
 	const lightVisible = ref<boolean>(false)

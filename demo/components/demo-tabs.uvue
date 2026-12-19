@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-tabs">
-		<text class="db-tabs-title">基础用法</text>
+		<text class="db-tabs-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="active" :items="tabs" @change="onChange"></vp-tabs>
@@ -10,7 +10,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">多标签等宽排列</text>
+		<text class="db-tabs-title">{{ dt('多标签等宽排列', 'Equal-Width Multi Tabs') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeMore" :items="tabsMore"></vp-tabs>
@@ -20,7 +20,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">标签徽标</text>
+		<text class="db-tabs-title">{{ dt('标签徽标', 'Tab Badges') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeBadge" :items="tabsBadge" scrollable></vp-tabs>
@@ -30,7 +30,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">自定义徽标内容</text>
+		<text class="db-tabs-title">{{ dt('自定义徽标内容', 'Custom Badge Content') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeSlot" :items="tabsSlot">
@@ -44,7 +44,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">徽标插槽传入图标</text>
+		<text class="db-tabs-title">{{ dt('徽标插槽传入图标', 'Icon in Badge Slot') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeIcon" :items="tabsIcon">
@@ -60,7 +60,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">标签较多（scrollable）</text>
+		<text class="db-tabs-title">{{ dt('标签较多（scrollable）', 'Scrollable Tabs (scrollable)') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeScroll" :items="tabsScroll" scrollable></vp-tabs>
@@ -70,7 +70,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">自定义标签宽度</text>
+		<text class="db-tabs-title">{{ dt('自定义标签宽度', 'Custom Tab Width') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeWidth" :items="tabsWidth" scrollable tab-width="96px"></vp-tabs>
@@ -80,7 +80,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">自定义下划线宽度</text>
+		<text class="db-tabs-title">{{ dt('自定义下划线宽度', 'Custom Indicator Width') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeIndicator" :items="tabsWidth" scrollable tab-width="96px" indicator-width="40px"></vp-tabs>
@@ -90,7 +90,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">自定义选中样式</text>
+		<text class="db-tabs-title">{{ dt('自定义选中样式', 'Custom Active Style') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeCustom" :items="tabsPlain" active-class="db-tabs-active"
@@ -101,7 +101,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">自定义绑定值</text>
+		<text class="db-tabs-title">{{ dt('自定义绑定值', 'Custom Value Binding') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activeValue" :items="tabsValue" @change="onValueChange"></vp-tabs>
@@ -111,7 +111,7 @@
 			</view>
 		</view>
 
-		<text class="db-tabs-title">隐藏下划线</text>
+		<text class="db-tabs-title">{{ dt('隐藏下划线', 'Hide Indicator Line') }}</text>
 
 		<view class="db-tabs-box">
 			<vp-tabs v-model="activePlain" :items="tabsPlain" :show-indicator="false"></vp-tabs>
@@ -124,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 

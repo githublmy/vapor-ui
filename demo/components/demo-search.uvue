@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-search">
-		<text class="db-search-title">基础用法（带右侧操作按钮）</text>
+		<text class="db-search-title">{{ dt('基础用法（带右侧操作按钮）', 'Basic Usage (With Action Button)') }}</text>
 		<view class="db-search-block">
 			<vp-search
 				v-model="keyword"
@@ -11,7 +11,7 @@
 			/>
 		</view>
 
-		<text class="db-search-title">形状与尺寸</text>
+		<text class="db-search-title">{{ dt('形状与尺寸', 'Shape & Size') }}</text>
 		<view class="db-search-block">
 			<vp-search v-model="squareVal" shape="square" size="small" placeholder="方形 · small 尺寸" />
 		</view>
@@ -19,12 +19,12 @@
 			<vp-search v-model="centerVal" input-align="center" placeholder="文字居中对齐" />
 		</view>
 
-		<text class="db-search-title">只读入口（点击跳转搜索页）</text>
+		<text class="db-search-title">{{ dt('只读入口（点击跳转搜索页）', 'Readonly Entry (Tap to Navigate)') }}</text>
 		<view class="db-search-block">
 			<vp-search readonly placeholder="点击跳转独立搜索页" @click-input="onJumpSearch" />
 		</view>
 
-		<text class="db-search-title">前后插槽与禁用态</text>
+		<text class="db-search-title">{{ dt('前后插槽与禁用态', 'Prefix / Suffix Slots & Disabled') }}</text>
 		<view class="db-search-block">
 			<vp-search v-model="slotVal" placeholder="搜索附近门店">
 				<template #left>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	const keyword = ref<string>('')
 	const squareVal = ref<string>('')
 	const centerVal = ref<string>('')
@@ -109,5 +110,16 @@
 		margin-top: 6px;
 		font-size: 12px;
 		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-search-title,
+		.db-search-city-text {
+			color: #f1f5f9;
+		}
+
+		.db-search-info {
+			color: #94a3b8;
+		}
 	}
 </style>

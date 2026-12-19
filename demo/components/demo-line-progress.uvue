@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-line-progress">
-		<text class="db-line-title">基础用法</text>
+		<text class="db-line-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-line-row">
 			<vp-line-progress :percentage="40" />
@@ -12,7 +12,7 @@
 			<vp-line-progress :percentage="100" />
 		</view>
 
-		<text class="db-line-title">高度（height）</text>
+		<text class="db-line-title">{{ dt('高度（height）', 'Bar Height (height)') }}</text>
 
 		<view class="db-line-row">
 			<vp-line-progress :percentage="60" :height="4" />
@@ -24,7 +24,7 @@
 			<vp-line-progress :percentage="60" :height="12" />
 		</view>
 
-		<text class="db-line-title">自定义颜色（color / track-color）</text>
+		<text class="db-line-title">{{ dt('自定义颜色（color / track-color）', 'Custom Colors (color / track-color)') }}</text>
 
 		<view class="db-line-row">
 			<vp-line-progress :percentage="55" color="#19be6b" track-color="#e8f8ef" />
@@ -33,13 +33,13 @@
 			<vp-line-progress :percentage="80" color="#ff9900" track-color="#fdf6ec" />
 		</view>
 
-		<text class="db-line-title">隐藏百分比（show-text）</text>
+		<text class="db-line-title">{{ dt('隐藏百分比（show-text）', 'Hide Percentage (show-text)') }}</text>
 
 		<view class="db-line-row">
 			<vp-line-progress :percentage="45" :show-text="false" />
 		</view>
 
-		<text class="db-line-title">动态更新</text>
+		<text class="db-line-title">{{ dt('动态更新', 'Dynamic Updates') }}</text>
 
 		<view class="db-line-row">
 			<vp-line-progress :percentage="dynamicValue" color="#d93633" />
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -95,5 +96,11 @@
 
 	.db-line-action {
 		margin-right: 10px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-line-title {
+			color: #f1f5f9;
+		}
 	}
 </style>

@@ -1,93 +1,90 @@
 <template>
 	<view class="tool-page">
-		<!-- 品牌头部 -->
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="setting" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">工具方法</text>
-					<text class="tool-hero-sub">纯函数工具、Pinia 持久化、网络请求与国际化示例，点击查看独立示例</text>
+		<!-- 品牌工作台头部 + 外观/语言控制坞 -->
+		<view class="tool-hero-card">
+			<view class="tool-hero-accent"></view>
+			<view class="tool-hero-inner">
+				<view class="tool-hero-row">
+					<view class="tool-hero-logo">
+						<vp-icon name="code" :size="20" color="#ffffff"></vp-icon>
+					</view>
+					<view class="tool-hero-main">
+						<text class="tool-hero-title">{{ dt('工具方法', 'Utilities') }}</text>
+						<text class="tool-hero-sub">{{ dt('日期农历、防抖节流、持久化、请求与国际化独立演示', 'Date & lunar, timing, Pinia persist, HTTP client & i18n') }}</text>
+					</view>
 				</view>
 			</view>
 		</view>
 
-		<!-- 工具入口 -->
-		<view class="tool-entry" hover-class="tool-entry--hover" :hover-stay-time="100" v-for="item in tools"
-			:key="item.url" @click="goPage(item.url)">
+		<!-- 工具入口列表 -->
+		<view
+			class="tool-entry"
+			:hover-class="isDarkTheme ? 'tool-entry--hover-dark' : 'tool-entry--hover'"
+			:hover-stay-time="90"
+			v-for="item in DEMO_TOOLS"
+			:key="item.url"
+			@click="goPage(item.url)"
+		>
 			<view class="tool-entry-icon">
-				<vp-icon :name="item.icon" :size="20" type="primary"></vp-icon>
+				<vp-icon :name="item.icon" :size="19" type="primary"></vp-icon>
 			</view>
 			<view class="tool-entry-main">
-				<text class="tool-entry-title">{{ item.name }}</text>
-				<text class="tool-entry-desc">{{ item.desc }}</text>
+				<view class="tool-entry-top">
+					<text class="tool-entry-title">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
+					<view class="tool-entry-tag">
+						<text class="tool-entry-tag-text">{{ isDemoEnglish ? item.enTag : item.zhTag }}</text>
+					</view>
+				</view>
+				<text class="tool-entry-code">{{ item.codeName }}</text>
+				<text class="tool-entry-desc">{{ isDemoEnglish ? item.enDesc : item.zhDesc }}</text>
 			</view>
 			<view class="tool-entry-arrow">
-				<vp-icon name="right" :size="16" type="info"></vp-icon>
+				<vp-icon name="right" :size="15" type="info"></vp-icon>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
-	type ToolItem = {
-		name : string
-		desc : string
-		icon : string
-		url : string
-	}
+	import { DEMO_TOOLS } from '../../utils/demo-catalog'
+	import {
+		dt,
+		isDemoEnglish,
+		syncDemoNavTitle,
+		syncDemoTabBarLocale
+	} from '../../utils/demo-locale'
+	import { isDarkTheme, syncDemoPageThemeChrome } from '../../utils/demo-theme'
 
-	const tools : ToolItem[] = [
-		{
-			name: '时间工具',
-			desc: '链式调用，格式化、任意分隔符、当月/当年首尾时间与日期计算',
-			icon: 'calendar',
-			url: '/pages/tool/date'
-		},
-		{
-			name: 'debounce 防抖',
-			desc: '停止输入后执行，支持 flush / cancel',
-			icon: 'search',
-			url: '/pages/tool/debounce'
-		},
-		{
-			name: 'throttle 节流',
-			desc: '固定时间内最多执行一次，支持 flush / cancel',
-			icon: 'thunderbolt',
-			url: '/pages/tool/throttle'
-		},
-		{
-			name: 'createId 随机 ID',
-			desc: '可控位数与大小写，默认位数下同一毫秒不重复',
-			icon: 'key',
-			url: '/pages/tool/id'
-		},
-		{
-			name: 'Pinia 持久化',
-			desc: 'createPersistedState 注册、paths 字段选择与重启恢复',
-			icon: 'database',
-			url: '/pages/tool/persist'
-		},
-		{
-			name: '网络请求',
-			desc: 'axios 风格封装、全局拦截器、token 注入、abort 中断',
-			icon: 'cloud',
-			url: '/pages/tool/request'
-		},
-		{
-			name: '国际化 locale',
-			desc: '全局语言切换、跟随系统、词条热覆写与组件/工具联动',
-			icon: 'setting',
-			url: '/pages/tool/locale'
-		}
-	]
-
-	function goPage(url : string) {
+	function goPage(url : string) : void {
 		uni.navigateTo({
 			url: url
 		})
 	}
+
+	const isPageVisible = ref<boolean>(false)
+
+	function syncChrome() : void {
+		syncDemoPageThemeChrome(true)
+		syncDemoTabBarLocale(true)
+		syncDemoNavTitle('工具方法', 'Utilities')
+	}
+
+	onShow(() => {
+		isPageVisible.value = true
+		syncChrome()
+	})
+
+	onHide(() => {
+		isPageVisible.value = false
+	})
+
+	watch(isDemoEnglish, () => {
+		if (!isPageVisible.value) {
+			return
+		}
+		syncDemoTabBarLocale(true)
+		syncDemoNavTitle('工具方法', 'Utilities')
+	})
 </script>
 
 <style lang="scss">

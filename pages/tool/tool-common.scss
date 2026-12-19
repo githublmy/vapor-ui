@@ -1,135 +1,203 @@
-/* 工具示例页共用样式：品牌蓝 #2563eb、浅蓝底 #ecf5ff、描边 #e4e7ed */
+/* 工具示例页共用样式：与首页工作台风格一致，全量适配浅色 / 深色双主题 */
 
 .tool-page {
+	display: flex;
 	flex-direction: column;
-	background-color: #f5f6f8;
-	padding: 16px;
-	padding-bottom: 32px;
+	background-color: #f4f6fa;
+	padding: 14px 16px 36px;
 }
 
-/* ============ 品牌头部 ============ */
+/* ============ 工作台头部卡片 ============ */
+.tool-hero-card {
+	display: flex;
+	flex-direction: column;
+	border-radius: 20px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: #e3eaf4;
+	background-color: #ffffff;
+	overflow: hidden;
+	box-shadow: 0px 4px 18px rgba(15, 23, 42, 0.04);
+}
+
+.tool-hero-accent {
+	height: 4px;
+	background-image: linear-gradient(to right, #2563eb, #4f46e5);
+}
+
+.tool-hero-inner {
+	display: flex;
+	flex-direction: column;
+	padding: 16px;
+}
+
+/* 兼容工具详情页的紧凑头部 */
 .tool-hero {
+	display: flex;
 	flex-direction: column;
 	border-radius: 18px;
-	padding: 20px;
-	background-image: linear-gradient(to right, #2563eb 0%, #1d4ed8 100%);
+	border-width: 1px;
+	border-style: solid;
+	border-color: #e3eaf4;
+	background-color: #ffffff;
+	padding: 15px 16px;
 }
 
 .tool-hero-row {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }
 
 .tool-hero-logo {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
 	width: 40px;
 	height: 40px;
-	border-radius: 11px;
-	background-color: #ffffff;
+	border-radius: 12px;
+	background-image: linear-gradient(to right, #2563eb, #4f46e5);
 }
 
 .tool-hero-main {
+	display: flex;
 	flex: 1;
 	flex-direction: column;
 	margin-left: 12px;
 }
 
 .tool-hero-title {
-	font-size: 22px;
-	line-height: 30px;
+	font-size: 19px;
+	line-height: 25px;
 	font-weight: 700;
-	color: #ffffff;
+	color: #0f172a;
 }
 
 .tool-hero-sub {
 	margin-top: 2px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #dbe7ff;
+	color: #64748b;
 }
 
 /* ============ 卡片 ============ */
 .tool-card {
+	display: flex;
 	flex-direction: column;
 	margin-top: 12px;
-	border-radius: 14px;
+	border-radius: 16px;
 	border-width: 1px;
 	border-style: solid;
-	border-color: #e4e7ed;
+	border-color: #e4eaf3;
 	background-color: #ffffff;
 	padding: 16px;
 }
 
 .tool-head {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
+	flex-wrap: wrap;
 	margin-bottom: 12px;
 }
 
 .tool-name {
 	font-size: 15px;
 	line-height: 22px;
-	font-weight: 600;
-	color: #303133;
+	font-weight: 700;
+	color: #0f172a;
 }
 
 .tool-desc {
 	margin-left: 8px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #6d7077;
+	color: #64748b;
 }
 
 /* ============ 工具入口列表 ============ */
 .tool-entry {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
-	margin-top: 12px;
-	border-radius: 14px;
+	margin-top: 10px;
+	border-radius: 15px;
 	border-width: 1px;
 	border-style: solid;
-	border-color: #e4e7ed;
+	border-color: #e5ebf4;
 	background-color: #ffffff;
-	padding: 14px 16px;
-}
-
-.tool-entry--hover {
-	background-color: #ecf5ff;
+	padding: 14px;
 }
 
 .tool-entry-icon {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
 	width: 40px;
 	height: 40px;
-	border-radius: 11px;
+	border-radius: 12px;
 	background-color: #ecf5ff;
 }
 
 .tool-entry-main {
+	display: flex;
 	flex: 1;
 	flex-direction: column;
 	margin-left: 12px;
 }
 
+.tool-entry-top {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
 .tool-entry-title {
-	font-size: 14px;
-	line-height: 20px;
+	font-size: 15px;
+	line-height: 21px;
+	font-weight: 700;
+	color: #0f172a;
+	margin-right: 7px;
+}
+
+.tool-entry-tag {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 6px;
+	padding-right: 6px;
+	padding-top: 1px;
+	padding-bottom: 1px;
+	border-radius: 5px;
+	background-color: #ecf5ff;
+}
+
+.tool-entry-tag-text {
+	font-size: 10px;
+	line-height: 15px;
 	font-weight: 600;
-	color: #303133;
+	color: #2563eb;
+}
+
+.tool-entry-code {
+	margin-top: 2px;
+	font-size: 11px;
+	line-height: 16px;
+	color: #475569;
 }
 
 .tool-entry-desc {
-	margin-top: 2px;
+	margin-top: 3px;
 	font-size: 12px;
-	line-height: 18px;
-	color: #6d7077;
+	line-height: 17px;
+	color: #64748b;
 }
 
 .tool-entry-arrow {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-left: 8px;
@@ -137,16 +205,17 @@
 
 /* ============ 时间格式化 ============ */
 .tool-clock {
+	display: flex;
 	flex-direction: column;
-	border-radius: 10px;
-	background-color: #f2f8ff;
-	padding: 12px;
+	border-radius: 12px;
+	background-color: #f0f6ff;
+	padding: 12px 14px;
 }
 
 .tool-clock-value {
 	font-size: 20px;
 	line-height: 28px;
-	font-weight: 600;
+	font-weight: 700;
 	color: #2563eb;
 }
 
@@ -154,7 +223,7 @@
 	margin-top: 2px;
 	font-size: 11px;
 	line-height: 17px;
-	color: #6d7077;
+	color: #64748b;
 }
 
 .tool-label {
@@ -162,15 +231,18 @@
 	margin-bottom: 8px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #6d7077;
+	color: #64748b;
 }
 
 .tool-chip-row {
+	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap;
+	margin-top: 8px;
 }
 
 .tool-chip {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-right: 8px;
@@ -178,9 +250,9 @@
 	border-radius: 999px;
 	border-width: 1px;
 	border-style: solid;
-	border-color: #e4e7ed;
+	border-color: #dce4f0;
 	background-color: #ffffff;
-	padding: 5px 10px;
+	padding: 5px 12px;
 }
 
 .tool-chip--active {
@@ -191,14 +263,16 @@
 .tool-chip-text {
 	font-size: 12px;
 	line-height: 18px;
-	color: #606266;
+	color: #475569;
 }
 
 .tool-chip-text--active {
 	color: #ffffff;
+	font-weight: 600;
 }
 
 .tool-actions {
+	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: center;
@@ -214,29 +288,30 @@
 	margin-top: 10px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #303133;
+	color: #1e293b;
 }
 
 /* ============ 示例列表 ============ */
 .tool-example {
+	display: flex;
 	flex-direction: column;
 	margin-top: 8px;
-	border-radius: 8px;
-	background-color: #f7f8fa;
-	padding: 8px 10px;
+	border-radius: 10px;
+	background-color: #f6f8fc;
+	padding: 9px 11px;
 }
 
 .tool-example-label {
 	font-size: 11px;
 	line-height: 17px;
-	color: #909399;
+	color: #64748b;
 }
 
 .tool-example-input {
 	margin-top: 2px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #303133;
+	color: #0f172a;
 }
 
 .tool-example-output {
@@ -248,50 +323,55 @@
 
 /* ============ 状态行 ============ */
 .tool-status {
+	display: flex;
 	flex-direction: row;
 	align-items: flex-start;
 	margin-top: 8px;
 }
 
 .tool-status-label {
-	width: 84px;
+	width: 96px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #909399;
+	color: #64748b;
 }
 
 .tool-status-value {
 	flex: 1;
 	font-size: 12px;
 	line-height: 18px;
-	color: #303133;
+	color: #0f172a;
 }
 
 .tool-note {
 	margin-top: 10px;
 	font-size: 11px;
 	line-height: 17px;
-	color: #909399;
+	color: #64748b;
 }
 
 /* ============ 代码块 ============ */
 .tool-code-block {
+	display: flex;
 	flex-direction: column;
 	margin-top: 14px;
-	border-radius: 9px;
-	background-color: #1e3a8a;
-	padding: 10px;
+	border-radius: 10px;
+	background-color: #1e293b;
+	padding: 11px 12px;
 }
 
 .tool-code-block--light {
 	margin-top: 12px;
-	background-color: #f7f8fa;
+	background-color: #f5f7fb;
+	border-width: 1px;
+	border-style: solid;
+	border-color: #e6ecf5;
 }
 
 .tool-code-line {
 	font-size: 11px;
 	line-height: 17px;
-	color: #dbe7ff;
+	color: #dbeafe;
 }
 
 .tool-code-line--light {
@@ -300,23 +380,25 @@
 
 /* ============ ID 列表 ============ */
 .tool-id-list {
+	display: flex;
 	flex-direction: column;
 	margin-top: 8px;
 }
 
 .tool-id-item {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 	margin-top: 6px;
-	border-radius: 8px;
-	background-color: #f7f8fa;
+	border-radius: 9px;
+	background-color: #f6f8fc;
 	padding: 8px 10px;
 }
 
 .tool-id-text {
 	font-size: 12px;
 	line-height: 18px;
-	color: #303133;
+	color: #0f172a;
 }
 
 /* ============ 深色模式 ============ */
@@ -325,45 +407,63 @@
 		background-color: #0f1216;
 	}
 
+	.tool-hero-card,
+	.tool-hero,
 	.tool-card,
 	.tool-entry {
-		border-color: #2a2f36;
-		background-color: #1a1e24;
+		border-color: #262e39;
+		background-color: #161b22;
 	}
 
-	.tool-entry--hover {
-		background-color: #1c2a44;
+	.tool-hero-card {
+		box-shadow: 0px 4px 18px rgba(0, 0, 0, 0.35);
 	}
 
-	.tool-entry-icon {
-		background-color: #1c2a44;
+	.tool-hero-accent {
+		background-image: linear-gradient(to right, #5b9bff, #818cf8);
 	}
 
+	.tool-hero-title,
 	.tool-name,
 	.tool-entry-title {
 		color: #f1f5f9;
 	}
 
+	.tool-hero-sub,
 	.tool-desc,
 	.tool-entry-desc,
 	.tool-label,
 	.tool-status-label,
 	.tool-note,
-	.tool-clock-hint {
+	.tool-clock-hint,
+	.tool-example-label {
 		color: #94a3b8;
 	}
 
+	.tool-entry-code {
+		color: #cbd5e1;
+	}
+
+	.tool-entry-icon,
+	.tool-entry-tag {
+		background-color: #172540;
+	}
+
+	.tool-entry-tag-text {
+		color: #5b9bff;
+	}
+
 	.tool-clock {
-		background-color: #1c2a44;
+		background-color: #172540;
 	}
 
 	.tool-clock-value {
-		color: #60a5fa;
+		color: #5b9bff;
 	}
 
 	.tool-chip {
-		border-color: #2a2f36;
-		background-color: #1a1e24;
+		border-color: #2b3441;
+		background-color: #1c2229;
 	}
 
 	.tool-chip-text {
@@ -371,12 +471,12 @@
 	}
 
 	.tool-chip--active {
-		border-color: #2563eb;
-		background-color: #2563eb;
+		border-color: #5b9bff;
+		background-color: #5b9bff;
 	}
 
 	.tool-chip-text--active {
-		color: #ffffff;
+		color: #0f1216;
 	}
 
 	.tool-result,
@@ -387,16 +487,31 @@
 	}
 
 	.tool-example,
-	.tool-code-block--light,
 	.tool-id-item {
-		background-color: #151a20;
+		background-color: #11161d;
+	}
+
+	.tool-code-block--light {
+		background-color: #11161d;
+		border-color: #232a35;
 	}
 
 	.tool-example-output {
-		color: #60a5fa;
+		color: #5b9bff;
 	}
 
 	.tool-code-line--light {
 		color: #cbd5e1;
 	}
+}
+
+/* 独立顶层按压态（放在深色媒体查询之后，规避 App 蒸汽模式 hover-class 忽略 @media 覆盖） */
+.tool-entry--hover {
+	background-color: #f3f7ff;
+	border-color: #c7d9fb;
+}
+
+.tool-entry--hover-dark {
+	background-color: #1c2432;
+	border-color: #324666;
 }

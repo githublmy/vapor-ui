@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-tree">
-		<text class="db-tree-title">基础用法（单选）</text>
+		<text class="db-tree-title">{{ dt('基础用法（单选）', 'Basic Usage (Single Select)') }}</text>
 
 		<view class="db-tree-block">
 			<view class="db-tree-wrap">
@@ -8,13 +8,13 @@
 			</view>
 		</view>
 
-		<text class="db-tree-title">选中节点</text>
+		<text class="db-tree-title">{{ dt('选中节点', 'Selected Node') }}</text>
 
 		<view class="db-tree-block">
 			<text class="db-tree-info">{{ selectedInfo }}</text>
 		</view>
 
-		<text class="db-tree-title">多选（checkable，含半选态）</text>
+		<text class="db-tree-title">{{ dt('多选（checkable，含半选态）', 'Checkable (With Indeterminate)') }}</text>
 
 		<view class="db-tree-block">
 			<view class="db-tree-wrap">
@@ -22,13 +22,13 @@
 			</view>
 		</view>
 
-		<text class="db-tree-title">已勾选</text>
+		<text class="db-tree-title">{{ dt('已勾选', 'Checked Nodes') }}</text>
 
 		<view class="db-tree-block">
 			<text class="db-tree-info">{{ checkedInfo }}</text>
 		</view>
 
-		<text class="db-tree-title">搜索定位（searchable）</text>
+		<text class="db-tree-title">{{ dt('搜索定位（searchable）', 'Searchable Tree (searchable)') }}</text>
 
 		<!-- 搜索框使用内置 input 组件，App 端属 uni-form 模块：基座不含该模块时会报
 		     「uni-form 模块不存在，请重新打自定义基座」，需使用包含 uni-form 的自定义调试基座 -->
@@ -38,7 +38,7 @@
 			</view>
 		</view>
 
-		<text class="db-tree-title">只能选叶子节点（selectableType="leaf"）</text>
+		<text class="db-tree-title">{{ dt('只能选叶子节点（selectableType="leaf"）', 'Leaf-Only Selection (selectableType="leaf")') }}</text>
 
 		<view class="db-tree-block">
 			<view class="db-tree-wrap">
@@ -46,7 +46,7 @@
 			</view>
 		</view>
 
-		<text class="db-tree-title">禁用节点</text>
+		<text class="db-tree-title">{{ dt('禁用节点', 'Disabled Nodes') }}</text>
 
 		<view class="db-tree-block">
 			<view class="db-tree-wrap">
@@ -54,7 +54,7 @@
 			</view>
 		</view>
 
-		<text class="db-tree-title">自定义样式类</text>
+		<text class="db-tree-title">{{ dt('自定义样式类', 'Custom Classes') }}</text>
 
 		<view class="db-tree-block">
 			<view class="db-tree-wrap">
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
@@ -176,5 +177,28 @@
 		border-bottom-width: 1px;
 		border-bottom-style: solid;
 		border-bottom-color: #ebeef5;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-tree-title {
+			color: #f1f5f9;
+		}
+
+		.db-tree-wrap {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.db-tree-info {
+			color: #cbd5e1;
+		}
+
+		.db-tree-custom {
+			background-color: #1c2229;
+		}
+
+		.db-tree-custom-node {
+			border-bottom-color: #262e39;
+		}
 	}
 </style>

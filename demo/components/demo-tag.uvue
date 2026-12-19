@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-tag">
-		<text class="db-tag-title">类型 type</text>
+		<text class="db-tag-title">{{ dt('类型 type', 'Type (type)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -20,7 +20,7 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">朴素与实心 plain</text>
+		<text class="db-tag-title">{{ dt('朴素与实心 plain', 'Plain & Solid (plain)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -37,7 +37,7 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">尺寸 size</text>
+		<text class="db-tag-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -54,7 +54,7 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">圆角 round</text>
+		<text class="db-tag-title">{{ dt('圆角 round', 'Pill Round (round)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -65,7 +65,7 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">文本与插槽</text>
+		<text class="db-tag-title">{{ dt('文本与插槽', 'Text Prop & Default Slot') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -76,7 +76,7 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">自定义样式类 customClass</text>
+		<text class="db-tag-title">{{ dt('自定义样式类 customClass', 'Custom Class (customClass)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -87,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 </script>
@@ -123,5 +124,17 @@
 		background-color: #f3e8ff;
 		border-color: #d9b8ff;
 		color: #7c4dff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-tag-title {
+			color: #f1f5f9;
+		}
+
+		.db-tag-custom {
+			background-color: #2a1f47;
+			border-color: #6d4aff;
+			color: #c4b5fd;
+		}
 	}
 </style>

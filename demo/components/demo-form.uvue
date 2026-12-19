@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-form">
-		<text class="db-form-title">基础用法（校验提示类型多选）</text>
+		<text class="db-form-title">{{ dt('基础用法（校验提示类型多选）', 'Basic Usage (Error Presentation Modes)') }}</text>
 		<text class="db-form-hint">勾选多种 error-type 可同时触发；都不勾选时默认为 message</text>
 
 		<view class="db-form-card db-form-picker">
@@ -60,7 +60,7 @@
 
 		<text class="db-form-info" v-if="submitted != ''">{{ submitted }}</text>
 
-		<text class="db-form-title">错误显示在控件下方（error-type="message"）</text>
+		<text class="db-form-title">{{ dt('错误显示在控件下方（error-type="message"）', 'Inline Error Message (error-type="message")') }}</text>
 		<text class="db-form-hint">配合 validate-trigger="blur"，输入框失焦时立即校验并在下方给出原因</text>
 
 		<view class="db-form-card">
@@ -76,7 +76,7 @@
 			</vp-form>
 		</view>
 
-		<text class="db-form-title">输入时即时校验 + 红色下划线（error-type="border-bottom"）</text>
+		<text class="db-form-title">{{ dt('输入时即时校验 + 红色下划线（error-type="border-bottom"）', 'Live Validation + Underline (error-type="border-bottom")') }}</text>
 		<text class="db-form-hint">每次输入都会校验，配合 validate-trigger="bind"，错误以控件下方红色下划线提示</text>
 
 		<view class="db-form-card">
@@ -88,7 +88,7 @@
 			</vp-form>
 		</view>
 
-		<text class="db-form-title">顶部标签布局（label-position="top"）</text>
+		<text class="db-form-title">{{ dt('顶部标签布局（label-position="top"）', 'Top Label Layout (label-position="top")') }}</text>
 		<text class="db-form-hint">标签在上、控件在下，适合字段名较长或窄屏场景</text>
 
 		<view class="db-form-card">
@@ -103,7 +103,7 @@
 			</vp-form>
 		</view>
 
-		<text class="db-form-title">无边框表单（variant="none" + 右对齐）</text>
+		<text class="db-form-title">{{ dt('无边框表单（variant="none" + 右对齐）', 'Borderless Form (variant="none" + right align)') }}</text>
 		<text class="db-form-hint">开启 vp-form 的 border 后自动隐藏末项底边线，适合卡片内清单式表单</text>
 
 		<view class="db-form-card">
@@ -135,7 +135,7 @@
 
 		<text class="db-form-info" v-if="taskSubmitted != ''">{{ taskSubmitted }}</text>
 
-		<text class="db-form-title">自定义校验规则（validateFunction / validateExpression）</text>
+		<text class="db-form-title">{{ dt('自定义校验规则（validateFunction / validateExpression）', 'Custom Rules (validateFunction / validateExpression)') }}</text>
 		<text class="db-form-hint">跨字段用回调比较两次密码；用户名走异步校验；表达式返回 false 即失败</text>
 
 		<view class="db-form-card">
@@ -161,7 +161,7 @@
 
 		<text class="db-form-info" v-if="customSubmitted != ''">{{ customSubmitted }}</text>
 
-		<text class="db-form-title">嵌套深层字段（点路径 / 数组下标）</text>
+		<text class="db-form-title">{{ dt('嵌套深层字段（点路径 / 数组下标）', 'Nested Paths (Dot & Array Index)') }}</text>
 		<text class="db-form-hint">prop 与规则键支持 a.b、list[0].x，校验结果也按同样路径返回</text>
 
 		<view class="db-form-card">
@@ -187,7 +187,7 @@
 
 		<text class="db-form-info" v-if="nestedSubmitted != ''">{{ nestedSubmitted }}</text>
 
-		<text class="db-form-title">动态表单（增删字段）</text>
+		<text class="db-form-title">{{ dt('动态表单（增删字段）', 'Dynamic Form Fields (Add / Remove)') }}</text>
 		<text class="db-form-hint">成员可动态增删，字段路径含数组下标；规则随成员数量自动生成</text>
 
 		<view class="db-form-card">
@@ -213,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// vp-form / vp-form-item 无需 import、无需 components 注册即可直接使用
 
@@ -668,5 +669,23 @@
 
 	.db-member-del {
 		margin-left: 8px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-form-title {
+			color: #f1f5f9;
+		}
+
+		.db-form-hint {
+			color: #94a3b8;
+		}
+
+		.db-form-card {
+			background-color: #161b22;
+		}
+
+		.db-form-info {
+			color: #5b9bff;
+		}
 	}
 </style>

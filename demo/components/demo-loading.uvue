@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-loading">
-		<text class="db-loading-title">指示器样式（mode）</text>
+		<text class="db-loading-title">{{ dt('指示器样式（mode）', 'Indicator Style (mode)') }}</text>
 		<view class="db-loading-card">
 			<view class="db-loading-cell">
 				<vp-loading mode="circular" text="圆环加载" />
@@ -10,7 +10,7 @@
 			</view>
 		</view>
 
-		<text class="db-loading-title">配色与尺寸</text>
+		<text class="db-loading-title">{{ dt('配色与尺寸', 'Colors & Sizes') }}</text>
 		<view class="db-loading-card db-loading-card--wrap">
 			<view class="db-loading-item"><vp-loading type="primary" size="small" /></view>
 			<view class="db-loading-item"><vp-loading type="success" size="medium" /></view>
@@ -19,7 +19,7 @@
 			<view class="db-loading-item"><vp-loading color="#7c3aed" :size="28" /></view>
 		</view>
 
-		<text class="db-loading-title">垂直排列</text>
+		<text class="db-loading-title">{{ dt('垂直排列', 'Vertical Layout') }}</text>
 		<view class="db-loading-card">
 			<view class="db-loading-cell">
 				<vp-loading vertical text="正在加载数据…" />
@@ -29,7 +29,7 @@
 			</view>
 		</view>
 
-		<text class="db-loading-title">全屏遮罩加载</text>
+		<text class="db-loading-title">{{ dt('全屏遮罩加载', 'Fullscreen Loading Mask') }}</text>
 		<view class="db-loading-row">
 			<view class="db-loading-btn">
 				<vp-button size="small" @click="openOverlay">默认全屏加载（2 秒）</vp-button>
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	const overlayVisible = ref<boolean>(false)
 	const customOverlayVisible = ref<boolean>(false)
 	let timer : number = 0
@@ -145,5 +146,15 @@
 		--vp-loading-card-bg-dark: rgba(39, 39, 42, 0.92);
 		--vp-loading-track-color: rgba(255, 255, 255, 0.25);
 		--vp-loading-track-color-dark: rgba(255, 255, 255, 0.25);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-loading-title {
+			color: #f1f5f9;
+		}
+
+		.db-loading-card {
+			background-color: #161b22;
+		}
 	}
 </style>

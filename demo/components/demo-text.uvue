@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-text">
-		<text class="db-text-title">类型 type</text>
+		<text class="db-text-title">{{ dt('类型 type', 'Type (type)') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -20,7 +20,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">尺寸 size</text>
+		<text class="db-text-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -40,7 +40,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">加粗与装饰线</text>
+		<text class="db-text-title">{{ dt('加粗与装饰线', 'Bold & Text Decoration') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -54,7 +54,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">自定义颜色 color</text>
+		<text class="db-text-title">{{ dt('自定义颜色 color', 'Custom Color (color)') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -62,7 +62,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">前后缀 prefix / suffix</text>
+		<text class="db-text-title">{{ dt('前后缀 prefix / suffix', 'Prefix & Suffix') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -70,7 +70,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">文本与插槽</text>
+		<text class="db-text-title">{{ dt('文本与插槽', 'Text Prop & Default Slot') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -81,7 +81,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">最大行数 lines</text>
+		<text class="db-text-title">{{ dt('最大行数 lines', 'Max Lines (lines)') }}</text>
 
 		<view class="db-text-row">
 			<!-- 外层 db-text-item 只负责间距；截断宽度用内联 style 写在组件上，
@@ -93,7 +93,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">文本是否可选 userSelect：Web 端使文本节点显示为 inline-block，App 端弹出「复制」菜单</text>
+		<text class="db-text-title">{{ dt('文本是否可选 userSelect：Web 端使文本节点显示为 inline-block，App 端弹出「复制」菜单', 'Selectable Text (userSelect)') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -101,7 +101,7 @@
 			</view>
 		</view>
 
-		<text class="db-text-title">自定义样式类 customClass</text>
+		<text class="db-text-title">{{ dt('自定义样式类 customClass', 'Custom Class (customClass)') }}</text>
 
 		<view class="db-text-row">
 			<view class="db-text-item">
@@ -112,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 </script>
@@ -146,5 +147,15 @@
 
 	.db-text-custom {
 		color: #7c4dff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-text-title {
+			color: #f1f5f9;
+		}
+
+		.db-text-custom {
+			color: #a78bfa;
+		}
 	}
 </style>

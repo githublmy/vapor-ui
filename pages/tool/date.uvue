@@ -1,52 +1,48 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="calendar" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">时间工具</text>
-					<text class="tool-hero-sub">格式化 · 时间边界 · 日期计算</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="calendar"
+			zh-title="时间工具"
+			en-title="Date Utility"
+			zh-sub="格式化 · 时间边界 · 日期计算"
+			en-sub="Formatting · Boundaries · Date Arithmetic"
+		></demo-tool-header>
 
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">格式化预览</text>
-				<text class="tool-desc">点击刷新按钮获取当前最新时间</text>
+				<text class="tool-name">{{ dt('格式化预览', 'Format Preview') }}</text>
+				<text class="tool-desc">{{ dt('点击刷新按钮获取当前最新时间', 'Tap refresh to sample current timestamp') }}</text>
 			</view>
 
 			<view class="tool-clock">
 				<text class="tool-clock-value">{{ formattedNow }}</text>
-				<text class="tool-clock-hint">当前时间 · {{ activePattern }}</text>
+				<text class="tool-clock-hint">{{ dt('当前时间', 'Current') }} · {{ activePattern }}</text>
 			</view>
 
-			<text class="tool-label">选择格式模板</text>
+			<text class="tool-label">{{ dt('选择格式模板', 'Preset Patterns') }}</text>
 			<view class="tool-chip-row">
 				<view class="tool-chip" :class="activePattern == item.pattern ? 'tool-chip--active' : ''"
 					v-for="item in patterns" :key="item.pattern" @click="selectPattern(item.pattern)">
 					<text class="tool-chip-text"
-						:class="activePattern == item.pattern ? 'tool-chip-text--active' : ''">{{ item.label }}</text>
+						:class="activePattern == item.pattern ? 'tool-chip-text--active' : ''">{{ isDemoEnglish ? item.enLabel : item.label }}</text>
 				</view>
 			</view>
 
-			<text class="tool-label">自定义格式模板（分隔符任意）</text>
-			<vp-input v-model="activePattern" placeholder="例如 YYYY年MM月DD日_HH:mm" clearable></vp-input>
-			<text class="tool-note">模板里除 token 外的字符都会原样输出，所以年月、年月日时分、任意分隔符都能拼；日期和时间之间的分隔符也可以随便换。</text>
+			<text class="tool-label">{{ dt('自定义格式模板（分隔符任意）', 'Custom Pattern (any separator)') }}</text>
+			<vp-input v-model="activePattern" :placeholder="dt('例如 YYYY年MM月DD日_HH:mm', 'e.g. YYYY-MM-DD HH:mm')" clearable></vp-input>
+			<text class="tool-note">{{ dt('模板里除 token 外的字符都会原样输出，所以年月、年月日时分、任意分隔符都能拼；日期和时间之间的分隔符也可以随便换。', 'Non-token characters pass through verbatim, allowing arbitrary date/time separators.') }}</text>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="refreshNow">刷新当前时间</vp-button>
+					<vp-button size="small" @click="refreshNow">{{ dt('刷新当前时间', 'Refresh Now') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-label">自定义日期字符串</text>
-			<vp-input v-model="customDate" placeholder="例如 2026-12-06 08:30:00" clearable></vp-input>
-			<text class="tool-result">格式化结果：{{ customDateResult }}</text>
+			<text class="tool-label">{{ dt('自定义日期字符串', 'Custom Date String') }}</text>
+			<vp-input v-model="customDate" :placeholder="dt('例如 2026-12-06 08:30:00', 'e.g. 2026-12-06 08:30:00')" clearable></vp-input>
+			<text class="tool-result">{{ dt('格式化结果：', 'Formatted: ') }}{{ customDateResult }}</text>
 
-			<text class="tool-label">输入与输出示例</text>
+			<text class="tool-label">{{ dt('输入与输出示例', 'Input / Output Examples') }}</text>
 			<view class="tool-example" v-for="item in dateExamples" :key="item.label">
 				<text class="tool-example-label">{{ item.label }}</text>
 				<text class="tool-example-input">{{ item.input }}</text>
@@ -61,49 +57,49 @@
 		<!-- 时间边界 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">时间边界</text>
-				<text class="tool-desc">不传参数时默认取当前时间</text>
+				<text class="tool-name">{{ dt('时间边界', 'Date Boundaries') }}</text>
+				<text class="tool-desc">{{ dt('不传参数时默认取当前时间', 'Defaults to current time when omitted') }}</text>
 			</view>
 
-			<text class="tool-label">基准时间</text>
-			<vp-input v-model="boundaryDate" placeholder="例如 2026-02-03 12:32:45" clearable></vp-input>
+			<text class="tool-label">{{ dt('基准时间', 'Base Date') }}</text>
+			<vp-input v-model="boundaryDate" :placeholder="dt('例如 2026-02-03 12:32:45', 'e.g. 2026-02-03 12:32:45')" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="useCurrentTime">使用当前时间</vp-button>
+					<vp-button size="small" @click="useCurrentTime">{{ dt('使用当前时间', 'Use Current Time') }}</vp-button>
 				</view>
 			</view>
 
 			<view class="tool-status">
-				<text class="tool-status-label">当天开始</text>
+				<text class="tool-status-label">{{ dt('当天开始', 'Start of Day') }}</text>
 				<text class="tool-status-value">{{ dayStart }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当天结束</text>
+				<text class="tool-status-label">{{ dt('当天结束', 'End of Day') }}</text>
 				<text class="tool-status-value">{{ dayEnd }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当月第一天</text>
+				<text class="tool-status-label">{{ dt('当月第一天', 'Start of Month') }}</text>
 				<text class="tool-status-value">{{ monthStart }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当月最后一天</text>
+				<text class="tool-status-label">{{ dt('当月最后一天', 'End of Month') }}</text>
 				<text class="tool-status-value">{{ monthEnd }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当年第一天</text>
+				<text class="tool-status-label">{{ dt('当年第一天', 'Start of Year') }}</text>
 				<text class="tool-status-value">{{ yearStart }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当年最后一天</text>
+				<text class="tool-status-label">{{ dt('当年最后一天', 'End of Year') }}</text>
 				<text class="tool-status-value">{{ yearEnd }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">当月天数</text>
+				<text class="tool-status-label">{{ dt('当月天数', 'Days in Month') }}</text>
 				<text class="tool-status-value">{{ monthDaysText }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">是否闰年</text>
+				<text class="tool-status-label">{{ dt('是否闰年', 'Leap Year') }}</text>
 				<text class="tool-status-value">{{ leapYearText }}</text>
 			</view>
 
@@ -115,38 +111,38 @@
 		<!-- 时间加减 -->
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">时间加减</text>
-				<text class="tool-desc">支持年 / 月 / 日 / 时 / 分 / 秒</text>
+				<text class="tool-name">{{ dt('时间加减', 'Date Arithmetic') }}</text>
+				<text class="tool-desc">{{ dt('支持年 / 月 / 日 / 时 / 分 / 秒', 'Supports year, month, day, hour, minute & second') }}</text>
 			</view>
 
-			<text class="tool-label">基准时间</text>
-			<vp-input v-model="shiftBase" placeholder="例如 2026-02-03 12:32:45" clearable></vp-input>
+			<text class="tool-label">{{ dt('基准时间', 'Base Date') }}</text>
+			<vp-input v-model="shiftBase" :placeholder="dt('例如 2026-02-03 12:32:45', 'e.g. 2026-02-03 12:32:45')" clearable></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="useShiftCurrentTime">使用当前时间</vp-button>
+					<vp-button size="small" @click="useShiftCurrentTime">{{ dt('使用当前时间', 'Use Current Time') }}</vp-button>
 				</view>
 			</view>
 
-			<text class="tool-label">偏移数量</text>
-			<vp-input v-model="shiftAmount" type="number" placeholder="例如 7"></vp-input>
+			<text class="tool-label">{{ dt('偏移数量', 'Offset Amount') }}</text>
+			<vp-input v-model="shiftAmount" type="number" :placeholder="dt('例如 7', 'e.g. 7')"></vp-input>
 
-			<text class="tool-label">偏移单位</text>
+			<text class="tool-label">{{ dt('偏移单位', 'Unit') }}</text>
 			<view class="tool-chip-row">
 				<view class="tool-chip" :class="shiftUnit == item.value ? 'tool-chip--active' : ''"
 					v-for="item in shiftUnits" :key="item.value" @click="selectShiftUnit(item.value)">
 					<text class="tool-chip-text"
-						:class="shiftUnit == item.value ? 'tool-chip-text--active' : ''">{{ item.label }}</text>
+						:class="shiftUnit == item.value ? 'tool-chip-text--active' : ''">{{ isDemoEnglish ? item.enLabel : item.label }}</text>
 				</view>
 			</view>
-			<text class="tool-note">再次点击当前单位可刷新为当前时间。</text>
+			<text class="tool-note">{{ dt('再次点击当前单位可刷新为当前时间。', 'Tap the active unit again to reset the base date to now.') }}</text>
 
 			<view class="tool-status">
-				<text class="tool-status-label">之前</text>
+				<text class="tool-status-label">{{ dt('之前', 'Subtract') }}</text>
 				<text class="tool-status-value">{{ shiftBefore }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">之后</text>
+				<text class="tool-status-label">{{ dt('之后', 'Add') }}</text>
 				<text class="tool-status-value">{{ shiftAfter }}</text>
 			</view>
 
@@ -158,8 +154,10 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { createDate } from '@/uni_modules/vapor-ui/utils'
 	import type { DateTime, DateAddUnit } from '@/uni_modules/vapor-ui/utils'
+	import { dt, isDemoEnglish } from '../../utils/demo-locale'
 
 	type DateExample = {
 		label : string
@@ -170,22 +168,23 @@
 	const now = ref<number>(Date.now())
 	const activePattern = ref<string>('YYYY-MM-DD HH:mm:ss')
 	const patterns = [
-		{ label: '年月', pattern: 'YYYY年MM月' },
-		{ label: '年月日', pattern: 'YYYY年MM月DD日' },
-		{ label: '年月日时分', pattern: 'YYYY年MM月DD日_HH:mm' },
-		{ label: '日期时间', pattern: 'YYYY-MM-DD HH:mm:ss' },
-		{ label: '斜杠日期', pattern: 'YYYY/MM/DD' },
-		{ label: '仅时间', pattern: 'HH:mm:ss' },
-		{ label: '带毫秒', pattern: 'YYYY-MM-DD HH:mm:ss.SSS' }
+		{ label: '年月', enLabel: 'Year-Month', pattern: 'YYYY年MM月' },
+		{ label: '年月日', enLabel: 'Date (CN)', pattern: 'YYYY年MM月DD日' },
+		{ label: '年月日时分', enLabel: 'Date & Time (CN)', pattern: 'YYYY年MM月DD日_HH:mm' },
+		{ label: '日期时间', enLabel: 'ISO DateTime', pattern: 'YYYY-MM-DD HH:mm:ss' },
+		{ label: '斜杠日期', enLabel: 'Slash Date', pattern: 'YYYY/MM/DD' },
+		{ label: '仅时间', enLabel: 'Time Only', pattern: 'HH:mm:ss' },
+		{ label: '带毫秒', enLabel: 'With Millis', pattern: 'YYYY-MM-DD HH:mm:ss.SSS' }
 	]
 	const formattedNow = computed<string>(() => {
 		const result = createDate(now.value).format(activePattern.value)
-		return result == '' ? '（请输入格式模板）' : result
+		return result == '' ? dt('（请输入格式模板）', '(Enter pattern)') : result
 	})
 	const customDate = ref<string>('2026-12-06 08:30:00')
 	const customDateResult = computed<string>(() => {
-		const result = createDate(customDate.value).format('YYYY年MM月DD日 HH:mm:ss')
-		return result == '' ? '（无法解析）' : result
+		const fmt = isDemoEnglish.value ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY年MM月DD日 HH:mm:ss'
+		const result = createDate(customDate.value).format(fmt)
+		return result == '' ? dt('（无法解析）', '(Invalid date)') : result
 	})
 	const dateExamples = computed<DateExample[]>(() => {
 		const current = createDate(now.value)
@@ -193,24 +192,23 @@
 		const currentIso = current.format('YYYY-MM-DDTHH:mm:ss')
 		const invalidText = createDate('2026-02-30').format()
 		return [
-			{ label: '当前时间', input: 'createDate()', output: current.format() },
-			{ label: '毫秒时间戳', input: `${now.value}`, output: current.format('YYYY-MM-DD HH:mm') },
-			{ label: '秒级时间戳', input: `${Math.floor(now.value / 1000)}`, output: current.format('YYYY-MM-DD HH:mm') },
-			{ label: '日期字符串', input: `'${currentText}'`, output: createDate(currentText).format('YYYY年MM月DD日 HH:mm') },
-			{ label: 'ISO T 字符串', input: `'${currentIso}'`, output: createDate(currentIso).format('YYYY年MM月DD日 HH:mm:ss') },
-			{ label: '非法日期', input: "'2026-02-30'", output: invalidText == '' ? '（空字符串）' : invalidText }
+			{ label: dt('当前时间', 'Current Time'), input: 'createDate()', output: current.format() },
+			{ label: dt('毫秒时间戳', 'Unix Millis'), input: `${now.value}`, output: current.format('YYYY-MM-DD HH:mm') },
+			{ label: dt('秒级时间戳', 'Unix Seconds'), input: `${Math.floor(now.value / 1000)}`, output: current.format('YYYY-MM-DD HH:mm') },
+			{ label: dt('日期字符串', 'Date String'), input: `'${currentText}'`, output: createDate(currentText).format('YYYY/MM/DD HH:mm') },
+			{ label: dt('ISO T 字符串', 'ISO String'), input: `'${currentIso}'`, output: createDate(currentIso).format('YYYY-MM-DD HH:mm:ss') },
+			{ label: dt('非法日期', 'Invalid Date'), input: "'2026-02-30'", output: invalidText == '' ? dt('（空字符串）', '(empty string)') : invalidText }
 		]
 	})
 	const formatCode = [
 		"createDate().format('YYYY年MM月')",
 		"createDate().format('YYYY年MM月DD日_HH:mm')",
-		"createDate().format('YYYY.MM.DD | HH时mm分ss秒')",
+		"createDate().format('YYYY.MM.DD | HH:mm:ss')",
 		"createDate('2026-12-06').format('YYYY/MM/DD HH:mm')"
 	]
 
 	function selectPattern(pattern : string) {
 		activePattern.value = pattern
-		// 每次点击都重新取当前时间，已选中的模板再点一次也能刷新预览
 		refreshNow()
 	}
 
@@ -223,7 +221,7 @@
 
 	function formatBoundary(value : DateTime) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss.SSS')
-		return text == '' ? '（无法解析）' : text
+		return text == '' ? dt('（无法解析）', '(Invalid date)') : text
 	}
 
 	const dayStart = computed<string>(() => formatBoundary(createDate(boundaryDate.value).startOfDay()))
@@ -234,14 +232,14 @@
 	const yearEnd = computed<string>(() => formatBoundary(createDate(boundaryDate.value).endOfYear()))
 	const monthDaysText = computed<string>(() => {
 		const days = createDate(boundaryDate.value).daysInMonth()
-		return days > 0 ? `${days} 天` : '（无法解析）'
+		return days > 0 ? dt(`${days} 天`, `${days} days`) : dt('（无法解析）', '(Invalid date)')
 	})
 	const leapYearText = computed<string>(() => {
 		const value = createDate(boundaryDate.value)
 		if (!value.isValid()) {
-			return '（无法解析）'
+			return dt('（无法解析）', '(Invalid date)')
 		}
-		return value.isLeapYear() ? '是' : '否'
+		return value.isLeapYear() ? dt('是', 'Yes') : dt('否', 'No')
 	})
 
 	const boundaryCode = [
@@ -262,6 +260,7 @@
 	// ============ 时间加减 ============
 	type ShiftUnitItem = {
 		label : string
+		enLabel : string
 		value : DateAddUnit
 	}
 
@@ -269,12 +268,12 @@
 	const shiftAmount = ref<string>('7')
 	const shiftUnit = ref<DateAddUnit>('day')
 	const shiftUnits : ShiftUnitItem[] = [
-		{ label: '年', value: 'year' },
-		{ label: '月', value: 'month' },
-		{ label: '日', value: 'day' },
-		{ label: '时', value: 'hour' },
-		{ label: '分', value: 'minute' },
-		{ label: '秒', value: 'second' }
+		{ label: '年', enLabel: 'Year', value: 'year' },
+		{ label: '月', enLabel: 'Month', value: 'month' },
+		{ label: '日', enLabel: 'Day', value: 'day' },
+		{ label: '时', enLabel: 'Hour', value: 'hour' },
+		{ label: '分', enLabel: 'Min', value: 'minute' },
+		{ label: '秒', enLabel: 'Sec', value: 'second' }
 	]
 
 	const shiftAmountValue = computed<number>(() => {
@@ -284,14 +283,13 @@
 
 	function formatShift(value : DateTime) : string {
 		const text = value.format('YYYY-MM-DD HH:mm:ss')
-		return text == '' ? '（无法解析）' : text
+		return text == '' ? dt('（无法解析）', '(Invalid date)') : text
 	}
 
 	const shiftBefore = computed<string>(() => formatShift(createDate(shiftBase.value).subtract(shiftAmountValue.value, shiftUnit.value)))
 	const shiftAfter = computed<string>(() => formatShift(createDate(shiftBase.value).add(shiftAmountValue.value, shiftUnit.value)))
 
 	function selectShiftUnit(unit : DateAddUnit) {
-		// 再次点击当前单位时刷新基准时间，方便反复取最新时间
 		if (shiftUnit.value == unit) {
 			useShiftCurrentTime()
 			return

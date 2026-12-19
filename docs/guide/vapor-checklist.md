@@ -15,6 +15,7 @@
 - [ ] 无伪类/伪元素：`:active`、`:first-child`、`:nth-child`、`::before`、`::after`
 - [ ] 层级用 BEM 类名表达，class 名只含 `A-Z a-z 0-9 _ -`
 - [ ] 文字样式只写在 `text` / `button`，未写在 `view` 上
+- [ ] 未对 `min-height` / `max-height` / `min-width` / `max-width` / `font-size` / `line-height` / `border-width` 等仅支持 `<length>` 的属性使用 `%` 百分比值（如 `min-height: 100%`）
 - [ ] `input` / `textarea` 未设置 `box-sizing: border-box`
 - [ ] uvue 页面未直接调用 `UTSAndroid` / `UTSiOS` / 原生 API，需要时已收敛到 UTS 插件
 - [ ] 未使用 UTS 兼容模式组件，均已替换为标准模式组件

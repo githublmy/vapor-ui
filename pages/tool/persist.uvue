@@ -1,20 +1,16 @@
 <template>
 	<view class="tool-page">
-		<view class="tool-hero">
-			<view class="tool-hero-row">
-				<view class="tool-hero-logo">
-					<vp-icon name="database" :size="22" type="primary"></vp-icon>
-				</view>
-				<view class="tool-hero-main">
-					<text class="tool-hero-title">Pinia 持久化</text>
-					<text class="tool-hero-sub">createPersistedState · 重启后自动恢复</text>
-				</view>
-			</view>
-		</view>
+		<demo-tool-header
+			icon="database"
+			zh-title="Pinia 持久化"
+			en-title="Pinia Persist"
+			zh-sub="createPersistedState · 重启后自动恢复"
+			en-sub="Selective path persistence with automatic hydration"
+		></demo-tool-header>
 
 		<view class="tool-card">
 			<view class="tool-head">
-				<text class="tool-name">示例 Store</text>
+				<text class="tool-name">{{ dt('示例 Store', 'Demo Store') }}</text>
 				<text class="tool-desc">persist.paths = ['nickname', 'count']</text>
 			</view>
 
@@ -23,36 +19,36 @@
 				<text class="tool-status-value">{{ storageKey }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">昵称</text>
-				<text class="tool-status-value">{{ store.nickname == '' ? '（空）' : store.nickname }}</text>
+				<text class="tool-status-label">{{ dt('昵称', 'Nickname') }}</text>
+				<text class="tool-status-value">{{ store.nickname == '' ? dt('（空）', '(empty)') : store.nickname }}</text>
 			</view>
 			<view class="tool-status">
-				<text class="tool-status-label">计数</text>
+				<text class="tool-status-label">{{ dt('计数', 'Count') }}</text>
 				<text class="tool-status-value">{{ store.count }}</text>
 			</view>
 
-			<text class="tool-label">昵称（修改后自动持久化）</text>
-			<vp-input v-model="store.nickname" placeholder="输入昵称" clearable @change="onNicknameChange"></vp-input>
+			<text class="tool-label">{{ dt('昵称（修改后自动持久化）', 'Nickname (auto-saved on change)') }}</text>
+			<vp-input v-model="store.nickname" :placeholder="dt('输入昵称', 'Enter nickname')" clearable @change="onNicknameChange"></vp-input>
 
 			<view class="tool-actions">
 				<view class="tool-action">
-					<vp-button size="small" @click="increment">计数 +1</vp-button>
+					<vp-button size="small" @click="increment">{{ dt('计数 +1', 'Count +1') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" variant="plain" @click="resetStore">重置状态</vp-button>
+					<vp-button size="small" variant="plain" @click="resetStore">{{ dt('重置状态', 'Reset Store') }}</vp-button>
 				</view>
 				<view class="tool-action">
-					<vp-button size="small" type="danger" variant="plain" @click="clearStorage">清空 storage</vp-button>
+					<vp-button size="small" type="danger" variant="plain" @click="clearStorage">{{ dt('清空 storage', 'Clear Storage') }}</vp-button>
 				</view>
 			</view>
 
 			<view class="tool-example">
-				<text class="tool-example-label">storage 快照</text>
-				<text class="tool-example-output">{{ storageSnapshot }}</text>
+				<text class="tool-example-label">{{ dt('storage 快照', 'Storage Snapshot') }}</text>
+				<text class="tool-example-output">{{ storageSnapshot == '' ? dt('（空）', '(empty)') : storageSnapshot }}</text>
 			</view>
 
-			<text class="tool-result">{{ actionHint }}</text>
-			<text class="tool-note">修改昵称或计数后会自动写入 storage；重启 App 或刷新页面后再进入本页，昵称和计数会从 storage 恢复。清空 storage 只删除缓存，当前内存中的状态会在下次变化时重新写入。</text>
+			<text class="tool-result">{{ actionHintText }}</text>
+			<text class="tool-note">{{ dt('修改昵称或计数后会自动写入 storage；重启 App 或刷新页面后再进入本页，昵称和计数会从 storage 恢复。清空 storage 只删除缓存，当前内存中的状态会在下次变化时重新写入。', 'Changes flush automatically to storage and hydrate on restart/reload. Clearing storage removes cached bytes until the next mutation.') }}</text>
 
 			<view class="tool-code-block tool-code-block--light">
 				<text class="tool-code-line tool-code-line--light" v-for="line in persistCode" :key="line">{{ line }}</text>
@@ -62,17 +58,38 @@
 </template>
 
 <script setup lang="ts">
+	import DemoToolHeader from '../../demo/components/demo-tool-header.uvue'
 	import { usePersistDemoStore, PERSIST_DEMO_STORAGE_KEY } from '@/store/persist-demo'
+	import { dt } from '../../utils/demo-locale'
 
 	const store = usePersistDemoStore()
 	const storageKey = PERSIST_DEMO_STORAGE_KEY
-	const storageSnapshot = ref<string>('（空）')
-	const actionHint = ref<string>('修改昵称或计数，观察下方 storage 快照变化')
+	const storageSnapshot = ref<string>('')
+	const hintKind = ref<'init' | 'inc' | 'nick' | 'nickEmpty' | 'reset' | 'cleared'>('init')
+
+	const actionHintText = computed<string>(() => {
+		if (hintKind.value == 'inc') {
+			return dt(`计数已改为 ${store.count}，等待写入 storage`, `Count updated to ${store.count}, writing to storage`)
+		}
+		if (hintKind.value == 'nick') {
+			return dt(`昵称已改为「${store.nickname}」，等待写入 storage`, `Nickname updated to "${store.nickname}", writing to storage`)
+		}
+		if (hintKind.value == 'nickEmpty') {
+			return dt('昵称已清空，等待写入 storage', 'Nickname cleared, writing to storage')
+		}
+		if (hintKind.value == 'reset') {
+			return dt('已重置为默认状态，等待写入 storage', 'Reset to defaults, writing to storage')
+		}
+		if (hintKind.value == 'cleared') {
+			return dt('已清空 storage，当前内存状态会在下次变化时重新写入', 'Cleared storage; memory state will persist again on next change')
+		}
+		return dt('修改昵称或计数，观察下方 storage 快照变化', 'Edit nickname or count to inspect the live storage snapshot')
+	})
 
 	function readStorage() : string {
 		const raw = uni.getStorageSync(storageKey)
 		if (raw == null || raw == '') {
-			return '（空）'
+			return ''
 		}
 		return String(raw)
 	}
@@ -81,7 +98,6 @@
 		storageSnapshot.value = readStorage()
 	}
 
-	/** Pinia 的写入订阅是 post 时机，稍等再读 storage */
 	function scheduleRefresh() {
 		setTimeout(() => {
 			refreshSnapshot()
@@ -90,29 +106,28 @@
 
 	function increment() {
 		store.count += 1
-		actionHint.value = `计数已改为 ${store.count}，等待写入 storage`
+		hintKind.value = 'inc'
 		scheduleRefresh()
 	}
 
 	function onNicknameChange(value : string) {
-		actionHint.value = value == '' ? '昵称已清空，等待写入 storage' : `昵称已改为「${value}」，等待写入 storage`
+		hintKind.value = value == '' ? 'nickEmpty' : 'nick'
 		scheduleRefresh()
 	}
 
 	function resetStore() {
 		store.nickname = 'vapor'
 		store.count = 0
-		actionHint.value = '已重置为默认状态，等待写入 storage'
+		hintKind.value = 'reset'
 		scheduleRefresh()
 	}
 
 	function clearStorage() {
 		uni.removeStorageSync(storageKey)
-		actionHint.value = '已清空 storage，当前内存状态会在下次变化时重新写入'
+		hintKind.value = 'cleared'
 		refreshSnapshot()
 	}
 
-	// store 创建时插件已经完成恢复，这里直接读一次快照
 	refreshSnapshot()
 
 	const persistCode = [

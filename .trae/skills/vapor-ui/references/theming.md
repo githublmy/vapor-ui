@@ -125,23 +125,20 @@
 
 ## 宿主深色模式配置
 
-组件内置深色样式，但宿主需开启媒体查询才会生效。
+组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：
 
-App（`manifest.json`）：
-
-```jsonc
-{ "app": { "defaultAppTheme": "auto" } }
-```
-
-小程序（`manifest.json`）：
+1. `manifest.json`：
 
 ```jsonc
 {
+  "app": { "defaultAppTheme": "auto" },
+  "web": { "darkmode": true },
   "mp-weixin": { "darkmode": true, "themeLocation": "theme.json" },
   "mp-alipay": { "darkmode": true, "themeLocation": "theme.json" }
 }
 ```
 
-`theme.json` 放宿主工程根目录（与 `pages.json` 同级，大小写敏感），`pages.json` 用 `@navBgColor` 等引用。
-
-> App 端 `app` 节点只识别 `defaultAppTheme`；`darkmode` / `themeLocation` 是小程序配置。
+2. 根目录新建 `theme.json`（与 `pages.json` 同级，大小写敏感），定义 `light` / `dark` 的 `navBgColor`、`navTxtStyle`、`bgColor`、`bgTxtStyle`、`tabBgColor`、`tabColor`、`tabSelectedColor`、`tabBorderStyle`，并在 `pages.json` 用 `@变量名` 引用。
+3. `App.uvue` 中为 `page` 配置浅色底色与 `@media (prefers-color-scheme: dark)` 深色底色。
+4. App 运行时手动切换调用 `uni.setAppTheme({ theme: 'auto' | 'light' | 'dark' })` + `uni.onAppThemeChange`（蒸汽模式 5.25+ 自动驱动全部 `@media`）；Web 端默认随浏览器切换，需手动切换时可参考示例工程 `utils/demo-theme.ts`；小程序跟随宿主主题并通过 `uni.onHostThemeChange` 监听。
+5. 注意：App 蒸汽模式 `hover-class` 动态挂载不命中 `@media` 覆盖，需拆分顶层深色按压类（置于 `@media` 块后）并动态绑定 `:hover-class`；`min-height` 等仅支持 `<length>` 禁止写 `100%`。

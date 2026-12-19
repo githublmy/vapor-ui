@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-modal">
-		<text class="db-modal-title">基础用法</text>
+		<text class="db-modal-title">{{ dt('基础用法', 'Basic Usage') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -19,7 +19,7 @@
 		<vp-modal v-model="confirmVisible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除" mask-closable
 			@confirm="onConfirmDelete" @cancel="onCancelDelete"></vp-modal>
 
-		<text class="db-modal-title">自定义内容（默认插槽）</text>
+		<text class="db-modal-title">{{ dt('自定义内容（默认插槽）', 'Custom Body (Default Slot)') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -35,7 +35,7 @@
 			</vp-checkbox-group>
 		</vp-modal>
 
-		<text class="db-modal-title">自定义页脚（异步按钮）</text>
+		<text class="db-modal-title">{{ dt('自定义页脚（异步按钮）', 'Custom Footer (Async Action)') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -56,7 +56,7 @@
 			</template>
 		</vp-modal>
 
-		<text class="db-modal-title">连续弹窗（确认后再弹一个）</text>
+		<text class="db-modal-title">{{ dt('连续弹窗（确认后再弹一个）', 'Chained Modals') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -71,7 +71,7 @@
 		<vp-modal v-model="secondVisible" title="再次确认" content="这是最后一步，确认删除「示例项目」吗？" confirm-text="确认删除"
 			@confirm="onSecondConfirm" @cancel="onSecondCancel"></vp-modal>
 
-		<text class="db-modal-title">长内容（内部滚动）</text>
+		<text class="db-modal-title">{{ dt('长内容（内部滚动）', 'Scrollable Long Content') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -89,7 +89,7 @@
 			</scroll-view>
 		</vp-modal>
 
-		<text class="db-modal-title">列表场景（验证滚动穿透）</text>
+		<text class="db-modal-title">{{ dt('列表场景（验证滚动穿透）', 'Scroll-Lock Verification') }}</text>
 
 		<text class="db-modal-tip">页面已足够长：先把页面上滑到中间，再点任意一行打开弹窗；在遮罩上拖动时页面不应再跟随滚动。</text>
 
@@ -107,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	const alertVisible = ref<boolean>(false)
 	const confirmVisible = ref<boolean>(false)
 	const customVisible = ref<boolean>(false)
@@ -270,5 +271,20 @@
 		font-size: 12px;
 		line-height: 18px;
 		color: #909399;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-modal-title {
+			color: #f1f5f9;
+		}
+
+		.db-modal-paragraph {
+			color: #cbd5e1;
+		}
+
+		.db-modal-info,
+		.db-modal-tip {
+			color: #94a3b8;
+		}
 	}
 </style>

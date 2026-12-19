@@ -1,6 +1,6 @@
 <template>
 	<view class="demo-empty">
-		<text class="db-empty-title">预设场景切换</text>
+		<text class="db-empty-title">{{ dt('预设场景切换', 'Preset Empty States') }}</text>
 		<view class="db-empty-tabs">
 			<vp-tabs v-model="currentType" :items="presetTabs" scrollable />
 		</view>
@@ -9,7 +9,7 @@
 			<vp-empty :type="currentType" :button-text="actionLabel" @action="onAction" />
 		</view>
 
-		<text class="db-empty-title">带标题与自定义操作区</text>
+		<text class="db-empty-title">{{ dt('带标题与自定义操作区', 'Title & Custom Actions') }}</text>
 		<view class="db-empty-box">
 			<vp-empty
 				icon="shopping"
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
 	type EmptyType = 'default' | 'search' | 'network' | 'error' | 'permission'
 
 	const currentType = ref<EmptyType>('default')
@@ -102,5 +103,20 @@
 		margin-top: 10px;
 		font-size: 12px;
 		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-empty-title {
+			color: #f1f5f9;
+		}
+
+		.db-empty-tabs,
+		.db-empty-box {
+			background-color: #161b22;
+		}
+
+		.db-empty-info {
+			color: #94a3b8;
+		}
 	}
 </style>
