@@ -1,6 +1,5 @@
 ## 1.21.0 (2026-12-19)
 - 新增 `vp-collapse` / `vp-collapse-item` 折叠面板组件：支持多开与手风琴（`accordion`）、受控 `v-model` 与非受控 `defaultValue`（严格区分 `0` 与 `'0'`，缺省 `name` 自动避让冲突序号）、`default` / `inset` / `card` 三种外观变体（自动隐藏末项底线与首项外距）、左右箭头位置（`arrowPosition`）、`icon` / `label` / `value` / `disabled` / `readonly` 与六大作用域插槽、嵌套隔离与 `vp-collapse-item` 脱离容器独立使用（`v-model:open` / `defaultOpen`）；采用一次性高度切换 + 箭头旋转过渡 + 正文轻量淡入位移规避逐帧重排，内置 App 蒸汽模式深色按压态防闪白、`lazyRender` / `destroyOnClose`、防并发重入异步 `beforeToggle` 拦截钩子及 `toggleAll` / `open` / `close` / `toggle` / `getActiveNames` 实例方法。
-- 同步补齐 `vp-collapse` 演示页、组件文档、主题变量、`tools/verify-collapse.mjs` 回归测试（及 506 项 WCAG AA 对比度门禁校验）与 AI Skill 速查包。
 ## 1.20.0 (2026-12-19)
 - 新增 `vp-slider` 滑块组件：纯视图跨端实现（不依赖内置 `slider` 与 `uni-form` 原生模块），同步支持 App（Android / iOS / HarmonyOS）、Web（触屏 + 桌面端鼠标拖拽）与微信小程序；支持单滑块与区间双滑块（`range`，含交叉拖动自动交换边界与重叠自然分离）、水平与垂直方向（`vertical` / `height`）、整数与小数步长（高精度规整 + 非整除末段上限吸附）、步长间断点（`showStops`，自动上限保护）、可点击跳转刻度标注（`marks`）、拖拽/常驻/关闭气泡提示（`showTooltip` / `formatTooltip`）、末端数值显示（`showValue`）、4 档尺寸与自定义粗细配色、`#thumb` / `#end-thumb` 插槽、禁用/只读态、深浅色自适应及 `vp-form-item` 表单校验联动。
 - 同步补齐 `vp-slider` 演示页、组件文档、主题变量、`tools/verify-slider.mjs` 回归测试（及 500 项 WCAG AA 对比度门禁校验）与 AI Skill 速查包。
