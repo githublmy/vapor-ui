@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.23.2'
-export const DEMO_COMPONENT_TOTAL = 46
+export const DEMO_VERSION = '1.24.0'
+export const DEMO_COMPONENT_TOTAL = 47
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -247,7 +247,7 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'spinner progress wait'
 	},
 
-	// ========= 数据展示 (13) =========
+	// ========= 数据展示 (14) =========
 	{
 		key: 'text',
 		codeName: 'vp-text',
@@ -295,6 +295,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/badge/badge',
 		keywords: 'dot counter corner notification'
+	},
+	{
+		key: 'count-down',
+		codeName: 'vp-count-down',
+		zhName: '倒计时',
+		enName: 'CountDown',
+		zhDesc: '格式模板、毫秒刷新、数字色块与开始 / 暂停 / 重置',
+		enDesc: 'Countdown timer with format, millisecond, block style & controls',
+		icon: 'hourglass',
+		group: 'display',
+		url: '/pages/component/count-down/count-down',
+		keywords: 'countdown timer clock deadline flash sale'
 	},
 	{
 		key: 'circle-progress',

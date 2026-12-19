@@ -1,0 +1,162 @@
+/**
+ * vp-count-down 样式
+ * 说明：蒸汽模式仅支持 class 选择器且文字样式不继承，
+ * 文本形态、数字色块与分隔符各自携带配色 / 尺寸类。
+ * 配色统一来自 ../../theme.scss，并开放 --vp-count-down-* CSS 变量覆写。
+ */
+@import '../../theme.scss';
+
+/* 配色：(文字色, 色块底色, 色块文字色) */
+$vp-count-down-colors: (
+	default: ($vp-text-primary, $vp-text-primary, #ffffff),
+	primary: ($vp-color-primary-text, $vp-color-primary, #ffffff),
+	success: ($vp-color-success-text, $vp-color-success, #ffffff),
+	warning: ($vp-color-warning-text, $vp-color-warning, #ffffff),
+	danger: ($vp-color-danger-text, $vp-color-danger, #ffffff)
+);
+
+/* 配色（深色模式）：色块用亮色底 + 深底文字，保证对比度 */
+$vp-count-down-colors-dark: (
+	default: ($vp-text-primary-dark, $vp-border-dark, $vp-text-primary-dark),
+	primary: ($vp-color-primary-dark, $vp-color-primary-dark, $vp-bg-dark),
+	success: ($vp-color-success-dark, $vp-color-success-dark, $vp-bg-dark),
+	warning: ($vp-color-warning-dark, $vp-color-warning-dark, $vp-bg-dark),
+	danger: ($vp-color-danger-dark, $vp-color-danger-dark, $vp-bg-dark)
+);
+
+/* 尺寸：(字号, 行高, 色块水平内边距, 色块垂直内边距, 色块最小宽度, 色块圆角, 分隔符左右间距) */
+$vp-count-down-sizes: (
+	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small), 4px, 1px, 20px, 3px, 3px),
+	medium: (map-get($vp-size-font, base), map-get($vp-size-line-height, base), 5px, 2px, 24px, 4px, 4px),
+	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large), 6px, 3px, 32px, 6px, 6px)
+);
+
+/* 根节点默认按内容宽度收缩，避免在纵向 flex 容器中被拉满 */
+.vp-count-down {
+	align-self: flex-start;
+}
+
+.vp-count-down--block {
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-count-down--slot {
+	flex-direction: row;
+	align-items: center;
+}
+
+/* 基础样式取 medium 档，与 --medium 修饰类同源 */
+.vp-count-down__text {
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	color: $vp-text-primary;
+	white-space: nowrap;
+}
+
+.vp-count-down__block {
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	font-weight: 600;
+	text-align: center;
+	white-space: nowrap;
+	padding: 2px 5px;
+	min-width: 24px;
+	border-radius: 4px;
+	color: #ffffff;
+	background-color: $vp-text-primary;
+}
+
+.vp-count-down__sep {
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	font-weight: 600;
+	white-space: nowrap;
+	margin-left: 4px;
+	margin-right: 4px;
+	color: $vp-text-primary;
+}
+
+/* 尺寸 */
+@each $size, $cfg in $vp-count-down-sizes {
+	$font-size: nth($cfg, 1);
+	$line-height: nth($cfg, 2);
+	$padding-x: nth($cfg, 3);
+	$padding-y: nth($cfg, 4);
+	$min-width: nth($cfg, 5);
+	$radius: nth($cfg, 6);
+	$gap: nth($cfg, 7);
+
+	.vp-count-down__text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-count-down__block--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+		padding-left: $padding-x;
+		padding-right: $padding-x;
+		padding-top: $padding-y;
+		padding-bottom: $padding-y;
+		min-width: $min-width;
+		border-radius: $radius;
+	}
+
+	.vp-count-down__sep--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+		margin-left: $gap;
+		margin-right: $gap;
+	}
+}
+
+/* 配色 */
+@each $type, $cfg in $vp-count-down-colors {
+	$fg: nth($cfg, 1);
+	$block-bg: nth($cfg, 2);
+	$block-fg: nth($cfg, 3);
+
+	.vp-count-down__text--#{$type} {
+		color: var(--vp-count-down-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-down__sep--#{$type} {
+		color: var(--vp-count-down-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-down__block--#{$type} {
+		background-color: var(--vp-count-down-#{$type}-block-bg, #{$block-bg});
+		color: var(--vp-count-down-#{$type}-block-text, #{$block-fg});
+	}
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-count-down__text {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-count-down__sep {
+		color: $vp-text-primary-dark;
+	}
+
+	@each $type, $cfg in $vp-count-down-colors-dark {
+		$fg: nth($cfg, 1);
+		$block-bg: nth($cfg, 2);
+		$block-fg: nth($cfg, 3);
+
+		.vp-count-down__text--#{$type} {
+			color: var(--vp-count-down-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-down__sep--#{$type} {
+			color: var(--vp-count-down-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-down__block--#{$type} {
+			background-color: var(--vp-count-down-#{$type}-block-bg-dark, #{$block-bg});
+			color: var(--vp-count-down-#{$type}-block-text-dark, #{$block-fg});
+		}
+	}
+}

@@ -1,0 +1,476 @@
+<template>
+	<view class="demo-count-down">
+		<text class="db-count-down-title">{{ dt('基础用法', 'Basic Usage') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime"></vp-count-down>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('自定义格式 format', 'Custom Format (format)') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime" format="DD 天 HH 时 mm 分 ss 秒"></vp-count-down>
+			<view class="db-count-down-gap"></view>
+			<vp-count-down :time="basicTime" format="mm:ss"></vp-count-down>
+			<text class="db-count-down-state">{{ dt('模板缺少的较大单位会自动折算，如 mm:ss 显示总分钟数', 'Missing larger units are folded in, e.g. mm:ss shows total minutes') }}</text>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('毫秒级渲染 millisecond', 'Millisecond Rendering') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime" millisecond format="HH:mm:ss:SS"></vp-count-down>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('色块形态 variant="block"', 'Block Variant') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime" variant="block"></vp-count-down>
+			<view class="db-count-down-gap"></view>
+			<vp-count-down :time="basicTime" variant="block" type="danger" format="DD 天 HH:mm:ss"></vp-count-down>
+			<view class="db-count-down-gap"></view>
+			<vp-count-down :time="basicTime" variant="block" type="primary" millisecond format="mm:ss.SS"></vp-count-down>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('语义配色 type', 'Type (type)') }}</text>
+		<view class="db-count-down-block">
+			<view class="db-count-down-row">
+				<vp-count-down :time="basicTime" type="primary" custom-class="db-count-down-item"></vp-count-down>
+				<vp-count-down :time="basicTime" type="success" custom-class="db-count-down-item"></vp-count-down>
+				<vp-count-down :time="basicTime" type="warning" custom-class="db-count-down-item"></vp-count-down>
+				<vp-count-down :time="basicTime" type="danger" custom-class="db-count-down-item"></vp-count-down>
+			</view>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime" variant="block" type="danger" size="small"></vp-count-down>
+			<view class="db-count-down-gap"></view>
+			<vp-count-down :time="basicTime" variant="block" type="danger"></vp-count-down>
+			<view class="db-count-down-gap"></view>
+			<vp-count-down :time="basicTime" variant="block" type="danger" size="large"></vp-count-down>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('截止时间 endTime', 'Deadline (endTime)') }}</text>
+		<view class="db-count-down-block">
+			<view class="db-count-down-row">
+				<text class="db-count-down-label">{{ dt('距今日结束：', 'Until midnight: ') }}</text>
+				<vp-count-down :end-time="midnight" variant="block" type="warning"></vp-count-down>
+			</view>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('手动控制与事件', 'Manual Control & Events') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down
+				ref="manualRef"
+				:time="3000"
+				:auto-start="false"
+				millisecond
+				format="ss:SSS"
+				size="large"
+				type="primary"
+				@finish="onFinish"
+			></vp-count-down>
+			<view class="db-count-down-actions">
+				<vp-button size="small" type="primary" custom-class="db-count-down-btn" @click="onStart">{{ dt('开始', 'Start') }}</vp-button>
+				<vp-button size="small" type="primary" variant="plain" custom-class="db-count-down-btn" @click="onPause">{{ dt('暂停', 'Pause') }}</vp-button>
+				<vp-button size="small" type="info" variant="plain" custom-class="db-count-down-btn" @click="onReset">{{ dt('重置', 'Reset') }}</vp-button>
+			</view>
+			<text class="db-count-down-state">{{ dt('最近事件：', 'Last event: ') }}{{ eventLog }}</text>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('自定义插槽', 'Custom Slot') }}</text>
+		<view class="db-count-down-block">
+			<vp-count-down :time="basicTime" @change="onChange">
+				<template #default="{ current }">
+					<view class="db-count-down-custom">
+						<text class="db-count-down-custom__num">{{ pad(current.hours) }}</text>
+						<text class="db-count-down-custom__unit">{{ dt('时', 'h') }}</text>
+						<text class="db-count-down-custom__num">{{ pad(current.minutes) }}</text>
+						<text class="db-count-down-custom__unit">{{ dt('分', 'm') }}</text>
+						<text class="db-count-down-custom__num">{{ pad(current.seconds) }}</text>
+						<text class="db-count-down-custom__unit">{{ dt('秒', 's') }}</text>
+					</view>
+				</template>
+			</vp-count-down>
+			<text class="db-count-down-state">change：{{ changeLog }}</text>
+		</view>
+
+		<text class="db-count-down-title">{{ dt('列表项倒计时（vp-page-list）', 'List Item CountDown (vp-page-list)') }}</text>
+		<view class="db-count-down-list-card">
+			<view class="db-count-down-list-head">
+				<text class="db-count-down-list-tip">{{ dt('40 条任务分页加载，每项传 endTime，由全局共享时钟齐步跳秒；支持下拉刷新与上滑加载更多', '40 paginated tasks with endTime synced by the shared ticker; pull to refresh or scroll to load more') }}</text>
+				<text class="db-count-down-state">{{ dt('已到期任务：', 'Expired tasks: ') }}{{ expiredCount }}</text>
+			</view>
+			<view class="db-count-down-list-box">
+				<vp-page-list
+					v-slot="{ item }"
+					:request="requestTaskPage"
+					:page-size="TASK_PAGE_SIZE"
+					item-key="id"
+				>
+					<view class="db-count-down-task">
+						<view class="db-count-down-task__info">
+							<text class="db-count-down-task__title">{{ item.title }}</text>
+							<text class="db-count-down-task__meta">{{ item.subtitle }}</text>
+						</view>
+						<view class="db-count-down-task__right">
+							<vp-tag v-if="isTaskExpired(item)" :text="dt('已截止', 'Expired')" type="info" size="small"></vp-tag>
+							<vp-count-down
+								v-else
+								:end-time="item.endTime"
+								:type="item.urgent ? 'danger' : 'primary'"
+								@finish="onTaskFinish(item)"
+							></vp-count-down>
+						</view>
+					</view>
+				</vp-page-list>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type { CountDownInstance, CountDownTimeData } from '../../uni_modules/vapor-ui/components/vp-count-down/types'
+	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
+	// 无需 import、无需 components 注册即可直接使用
+
+	/** 30 小时 */
+	const basicTime = 30 * 60 * 60 * 1000
+
+	function getMidnight() : number {
+		const date = new Date()
+		date.setHours(24, 0, 0, 0)
+		return date.getTime()
+	}
+
+	const midnight = ref<number>(getMidnight())
+	const manualRef = ref<CountDownInstance | null>(null)
+	const eventLog = ref<string>(dt('无', 'none'))
+	const changeLog = ref<string>('-')
+
+	function pad(value : number) : string {
+		return value < 10 ? '0' + value : String(value)
+	}
+
+	function onStart() {
+		manualRef.value?.start()
+		eventLog.value = dt('开始', 'start')
+	}
+
+	function onPause() {
+		manualRef.value?.pause()
+		eventLog.value = dt('暂停', 'pause')
+	}
+
+	function onReset() {
+		manualRef.value?.reset()
+		eventLog.value = dt('重置', 'reset')
+	}
+
+	function onFinish() {
+		eventLog.value = dt('倒计时结束（finish）', 'finished')
+		uni.showToast({ title: dt('倒计时结束', 'Finished'), icon: 'none' })
+	}
+
+	function onChange(current : CountDownTimeData) {
+		changeLog.value = `total=${current.total}`
+	}
+
+	type TaskItem = {
+		id : string
+		title : string
+		subtitle : string
+		endTime : number
+		urgent : boolean
+	}
+
+	type TaskPageResult = {
+		list : TaskItem[]
+		total : number
+		hasMore : boolean
+	}
+
+	const TASK_TOTAL = 40
+	const TASK_PAGE_SIZE = 15
+	const TASK_NAMES : string[] = [
+		'限时秒杀活动截止',
+		'订单超时自动关闭',
+		'工单 SLA 响应倒计时',
+		'优惠券领取截止',
+		'拼团成团倒计时',
+		'竞拍出价截止',
+		'审核任务处理期限',
+		'签约确认有效期'
+	]
+
+	let taskBaseTime = Date.now()
+	const finishedIds = ref<Record<string, boolean>>({})
+	const expiredCount = ref<number>(0)
+
+	/** 生成单条模拟任务：前几条设置较短剩余时长方便快速观察到期，同时错开毫秒尾数以验证共享时钟齐步跳秒 */
+	function buildTaskItem(index : number) : TaskItem {
+		let durationSec = 0
+		if (index == 0) {
+			durationSec = 8
+		} else if (index == 1) {
+			durationSec = 20
+		} else if (index == 2) {
+			durationSec = 45
+		} else {
+			durationSec = 90 + index * 137
+		}
+		// 故意错开每条截止时间的毫秒尾数，验证共享时钟仍让整屏齐步跳秒
+		const jitterMs = (index * 173) % 900
+		const num = index + 1
+		const urgent = durationSec <= 60
+		return {
+			id: `task-${num}`,
+			title: `#${num < 10 ? '0' + num : num} ${TASK_NAMES[index % TASK_NAMES.length]}`,
+			subtitle: urgent
+				? dt('即将截止 · 剩余不足 1 分钟', 'Ending soon · under 1 min')
+				: dt('共享时钟驱动 · 滑动自动复用', 'Shared ticker · recycled on scroll'),
+			endTime: taskBaseTime + durationSec * 1000 + jitterMs,
+			urgent: urgent
+		}
+	}
+
+	function requestTaskPage(page : number, size : number) : Promise<TaskPageResult> {
+		if (page <= 1) {
+			taskBaseTime = Date.now()
+			finishedIds.value = {}
+			expiredCount.value = 0
+		}
+		return new Promise<TaskPageResult>((resolve) => {
+			setTimeout(() => {
+				const start = (page - 1) * size
+				const end = Math.min(start + size, TASK_TOTAL)
+				const list : TaskItem[] = []
+				for (let i = start; i < end; i++) {
+					list.push(buildTaskItem(i))
+				}
+				resolve({
+					list: list,
+					total: TASK_TOTAL,
+					hasMore: end < TASK_TOTAL
+				})
+			}, 260)
+		})
+	}
+
+	function isTaskExpired(task : TaskItem) : boolean {
+		return finishedIds.value[task.id] == true || task.endTime <= Date.now()
+	}
+
+	function onTaskFinish(task : TaskItem) : void {
+		if (finishedIds.value[task.id] == true) {
+			return
+		}
+		const next : Record<string, boolean> = Object.assign({}, finishedIds.value)
+		next[task.id] = true
+		finishedIds.value = next
+		expiredCount.value = expiredCount.value + 1
+	}
+</script>
+
+<style lang="scss">
+	.demo-count-down {
+		flex-direction: column;
+		padding: 0 16px 16px;
+	}
+
+	.db-count-down-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.db-count-down-block {
+		flex-direction: column;
+		margin-bottom: 12px;
+		padding: 12px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+	}
+
+	.db-count-down-gap {
+		height: 12px;
+	}
+
+	.db-count-down-row {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.db-count-down-item {
+		margin-right: 16px;
+		margin-bottom: 4px;
+	}
+
+	.db-count-down-label {
+		font-size: 14px;
+		color: #606266;
+	}
+
+	.db-count-down-state {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-count-down-actions {
+		flex-direction: row;
+		margin-top: 12px;
+	}
+
+	.db-count-down-btn {
+		margin-right: 10px;
+	}
+
+	.db-count-down-custom {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-count-down-custom__num {
+		font-size: 20px;
+		font-weight: 700;
+		color: #d93633;
+	}
+
+	.db-count-down-custom__unit {
+		margin-left: 2px;
+		margin-right: 6px;
+		font-size: 12px;
+		color: #6d7077;
+	}
+
+	.db-count-down-list-card {
+		flex-direction: column;
+		margin-bottom: 12px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.db-count-down-list-head {
+		flex-direction: column;
+		padding: 12px 12px 10px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e4e7ed;
+	}
+
+	.db-count-down-list-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.db-count-down-list-box {
+		display: flex;
+		flex-direction: column;
+		height: 360px;
+		background-color: #f5f7fa;
+		overflow: hidden;
+	}
+
+	.db-count-down-task {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px;
+		margin: 8px 12px 0;
+		border-radius: 8px;
+		background-color: #ffffff;
+	}
+
+	.db-count-down-task__info {
+		flex: 1;
+		flex-direction: column;
+		margin-right: 12px;
+	}
+
+	.db-count-down-task__title {
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 20px;
+		color: #303133;
+	}
+
+	.db-count-down-task__meta {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 16px;
+		color: #6d7077;
+	}
+
+	.db-count-down-task__right {
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-count-down-title {
+			color: #f1f5f9;
+		}
+
+		.db-count-down-block {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.db-count-down-label {
+			color: #94a3b8;
+		}
+
+		.db-count-down-state {
+			color: #94a3b8;
+		}
+
+		.db-count-down-custom__unit {
+			color: #94a3b8;
+		}
+
+		.db-count-down-custom__num {
+			color: #f87171;
+		}
+
+		.db-count-down-list-card {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.db-count-down-list-head {
+			border-bottom-color: #262e39;
+		}
+
+		.db-count-down-list-tip {
+			color: #cbd5e1;
+		}
+
+		.db-count-down-list-box {
+			background-color: #0f1216;
+		}
+
+		.db-count-down-task {
+			background-color: #161b22;
+		}
+
+		.db-count-down-task__title {
+			color: #f1f5f9;
+		}
+
+		.db-count-down-task__meta {
+			color: #94a3b8;
+		}
+	}
+</style>

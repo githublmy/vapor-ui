@@ -52,6 +52,7 @@ function isBrandFillRule(rule) {
 		rule.sel.includes('__track--on') ||
 		rule.sel.includes('--button--checked') ||
 		/\.vp-badge__bubble--/.test(rule.sel) ||
+		/\.vp-count-down__block--/.test(rule.sel) ||
 		/\.vp-toast__body--/.test(rule.sel) ||
 		rule.sel === '.vp-tabs__badge'
 	);
@@ -152,6 +153,9 @@ function explicitHostSelector(sel) {
 	// vp-badge：气泡文字位于同修饰符的 .vp-badge__bubble--*
 	const badgeMatch = sel.match(/^\.vp-badge__bubble-text--([a-z-]+)$/);
 	if (badgeMatch) return `.vp-badge__bubble--${badgeMatch[1]}`;
+
+	// vp-count-down：纯文本与色块分隔符位于页面底色上，而非数字色块 .vp-count-down__block 内
+	if (sel.startsWith('.vp-count-down__text') || sel.startsWith('.vp-count-down__sep')) return null;
 
 	// vp-navbar：标题、副标题与左右操作文案位于背景层 .vp-navbar__bg 之上
 	if (sel.startsWith('.vp-navbar__')) return '.vp-navbar__bg';

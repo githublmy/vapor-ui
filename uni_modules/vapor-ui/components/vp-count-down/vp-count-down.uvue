@@ -1,0 +1,367 @@
+<template>
+	<!-- 自定义插槽：透传拆分后的剩余时间，由使用方自由排版 -->
+	<view v-if="hasDefaultSlot" class="vp-count-down vp-count-down--slot" :class="rootClass">
+		<slot :current="current" :formatted="formatted"></slot>
+	</view>
+	<!-- 色块形态：数字与分隔符逐段渲染（蒸汽模式文字样式不继承，每段独立携带样式类） -->
+	<view v-else-if="props.variant == 'block'" class="vp-count-down vp-count-down--block" :class="rootClass">
+		<text
+			v-for="(seg, index) in segments"
+			:key="index"
+			:class="seg.kind == 'unit' ? blockClass : sepClass"
+		>{{ seg.text }}</text>
+	</view>
+	<!-- 纯文本形态 -->
+	<text v-else class="vp-count-down vp-count-down__text" :class="textClass">{{ formatted }}</text>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-count-down 倒计时
+	 * @description 倒计时展示组件，支持自定义格式模板、毫秒级刷新、截止时间戳、文本与数字色块两种形态，以及开始 / 暂停 / 重置控制
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import {
+		normalizeTime,
+		parseTimeData,
+		formatSegments,
+		computeDisplayRemain
+	} from './count-down-logic'
+	import { sharedCountDownTicker } from './count-down-ticker'
+	import type { CountDownTickTask } from './count-down-ticker'
+	import type {
+		CountDownVariant,
+		CountDownType,
+		CountDownSize,
+		CountDownTimeData,
+		CountDownSegment,
+		CountDownInstance
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 倒计时总时长，单位毫秒
+		 * @default 0
+		 */
+		time? : number
+		/**
+		 * @description 截止时间戳（毫秒），大于 0 时优先于 time，按「截止时间 - 当前时间」计算剩余时长
+		 * @default 0
+		 */
+		endTime? : number
+		/**
+		 * @description 时间格式模板，支持 DD（天）、HH（时）、mm（分）、ss（秒）、S / SS / SSS（毫秒）
+		 * @default "HH:mm:ss"
+		 */
+		format? : string
+		/**
+		 * @description 是否自动开始倒计时
+		 * @default true
+		 */
+		autoStart? : boolean
+		/**
+		 * @description 是否开启毫秒级渲染（配合 S / SS / SSS 占位符使用）
+		 * @default false
+		 */
+		millisecond? : boolean
+		/**
+		 * @description 展示形态：text 纯文本 / block 数字色块
+		 * @default "text"
+		 */
+		variant? : CountDownVariant
+		/**
+		 * @description 语义配色
+		 * @default "default"
+		 */
+		type? : CountDownType
+		/**
+		 * @description 尺寸档位
+		 * @default "medium"
+		 */
+		size? : CountDownSize
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 文字节点样式类（文本形态作用于整段文字，色块形态作用于每个数字色块）
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		time: 0,
+		endTime: 0,
+		format: 'HH:mm:ss',
+		autoStart: true,
+		millisecond: false,
+		variant: 'text',
+		type: 'default',
+		size: 'medium',
+		customClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 剩余时间变化时触发，回传拆分后的剩余时间 */
+		change: [current: CountDownTimeData]
+		/** 倒计时结束时触发 */
+		finish: []
+	}>()
+
+	defineOptions({
+		name: 'VpCountDown',
+		externalClasses: ['custom-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，自定义倒计时内容
+		 */
+		default(props : {
+			/**
+			 * @description 拆分后的剩余时间
+			 */
+			current : CountDownTimeData
+			/**
+			 * @description 按 format 格式化后的文本
+			 */
+			formatted : string
+		}) : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasDefaultSlot = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
+	/** 用于展示与视图绑定的剩余毫秒数（仅在展示值真正变化时写入，避免多余重渲染） */
+	const displayRemain = ref<number>(0)
+
+	/** 精确剩余毫秒数（非响应式，供 pause / resume / getRemain 保持毫秒精度） */
+	let exactRemain = 0
+	/** 是否正在计时 */
+	let counting = false
+	/** 本轮计时的截止时间点（毫秒时间戳） */
+	let endAt = 0
+	/** 是否处于 list-view 回收池中（仅 App 蒸汽模式有效） */
+	let recycled = false
+	/** 组件是否已卸载，避免卸载后残留回调继续派发事件 */
+	let destroyed = false
+
+	const current = computed<CountDownTimeData>(() => parseTimeData(displayRemain.value))
+
+	const segments = computed<CountDownSegment[]>(() => {
+		const fmt = props.format != null && props.format != '' ? props.format : 'HH:mm:ss'
+		return formatSegments(fmt, current.value)
+	})
+
+	const formatted = computed<string>(() => {
+		let text = ''
+		const list = segments.value
+		for (let i = 0; i < list.length; i++) {
+			text += list[i].text
+		}
+		return text
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([`vp-count-down--${props.type}`, `vp-count-down--${props.size}`], props.customClass)
+	})
+
+	const textClass = computed<string>(() => {
+		const base = joinClasses([
+			`vp-count-down__text--${props.type}`,
+			`vp-count-down__text--${props.size}`
+		], props.customClass)
+		return joinClasses([base], props.customTextClass)
+	})
+
+	const blockClass = computed<string>(() => {
+		return joinClasses([
+			'vp-count-down__block',
+			`vp-count-down__block--${props.type}`,
+			`vp-count-down__block--${props.size}`
+		], props.customTextClass)
+	})
+
+	const sepClass = computed<string>(() => {
+		return joinClasses([
+			'vp-count-down__sep',
+			`vp-count-down__sep--${props.type}`,
+			`vp-count-down__sep--${props.size}`
+		])
+	})
+
+	/** 计算初始剩余时长：endTime 优先，其次 time */
+	function getInitialRemain() : number {
+		const end = normalizeTime(props.endTime)
+		if (end > 0) {
+			return Math.max(end - Date.now(), 0)
+		}
+		return normalizeTime(props.time)
+	}
+
+	/** 根据截止时间点计算当前精确剩余毫秒 */
+	function readRemainAt(now : number) : number {
+		return Math.max(endAt - now, 0)
+	}
+
+	function stopTicking() : void {
+		counting = false
+		endAt = 0
+		sharedCountDownTicker.unsubscribe(tickTask)
+	}
+
+	function handleTick(now : number) : void {
+		if (!counting || destroyed || recycled) {
+			return
+		}
+		const value = readRemainAt(now)
+		exactRemain = value
+		const nextDisplay = computeDisplayRemain(value, props.millisecond)
+		if (nextDisplay != displayRemain.value) {
+			displayRemain.value = nextDisplay
+			emit('change', parseTimeData(nextDisplay))
+		}
+		if (value <= 0) {
+			stopTicking()
+			emit('finish')
+		}
+	}
+
+	const tickTask : CountDownTickTask = {
+		getEndAt: () => (counting ? endAt : 0),
+		onTick: handleTick
+	}
+
+	/** 开始倒计时；若已归零且初始时长大于 0，自动恢复初始时长重新开始 */
+	function start() : void {
+		if (counting || destroyed || recycled) {
+			return
+		}
+		if (exactRemain <= 0) {
+			const initial = getInitialRemain()
+			if (initial <= 0) {
+				return
+			}
+			exactRemain = initial
+			const nextDisplay = computeDisplayRemain(initial, props.millisecond)
+			if (nextDisplay != displayRemain.value) {
+				displayRemain.value = nextDisplay
+				emit('change', parseTimeData(nextDisplay))
+			}
+		}
+		counting = true
+		endAt = Date.now() + exactRemain
+		sharedCountDownTicker.subscribe(tickTask, props.millisecond)
+	}
+
+	/** 暂停倒计时，保留精确剩余时长 */
+	function pause() : void {
+		if (!counting) {
+			return
+		}
+		const now = Date.now()
+		exactRemain = readRemainAt(now)
+		stopTicking()
+		const nextDisplay = computeDisplayRemain(exactRemain, props.millisecond)
+		if (nextDisplay != displayRemain.value) {
+			displayRemain.value = nextDisplay
+		}
+	}
+
+	/** 重置为初始时长，autoStart 为 true 时自动开始 */
+	function reset() : void {
+		stopTicking()
+		const initial = getInitialRemain()
+		exactRemain = initial
+		displayRemain.value = computeDisplayRemain(initial, props.millisecond)
+		if (props.autoStart && !recycled && !destroyed) {
+			start()
+		}
+	}
+
+	function getRemain() : number {
+		if (counting) {
+			return readRemainAt(Date.now())
+		}
+		return exactRemain
+	}
+
+	// 首帧即展示初始时长，避免挂载前闪现 00:00:00
+	exactRemain = getInitialRemain()
+	displayRemain.value = computeDisplayRemain(exactRemain, props.millisecond)
+
+	// 时长来源变化时重新开始计时
+	watch([() => props.time, () => props.endTime], () => {
+		reset()
+	})
+
+	// 切换毫秒模式时迁移共享时钟队列
+	watch(() => props.millisecond, () => {
+		const currentExact = getRemain()
+		exactRemain = currentExact
+		const nextDisplay = computeDisplayRemain(currentExact, props.millisecond)
+		if (nextDisplay != displayRemain.value) {
+			displayRemain.value = nextDisplay
+		}
+		if (counting && !recycled && !destroyed) {
+			sharedCountDownTicker.subscribe(tickTask, props.millisecond)
+		}
+	})
+
+	onMounted(() => {
+		reset()
+	})
+
+	// 切回前台或返回当前页时立即按当前时间校准一次，无需等待下一秒滴答
+	onPageShow(() => {
+		if (counting && !recycled && !destroyed) {
+			handleTick(Date.now())
+		}
+	})
+
+	// #ifdef APP && VUE3-VAPOR
+	// App 蒸汽模式 list-view（如 vp-page-list）回收进缓存池时立即停表退订，避免后台空转与误触发 finish
+	onRecycle(() => {
+		recycled = true
+		stopTicking()
+	})
+
+	// 从 list-view 缓存池复用给新条目时，按当前新 props 立即重新校准并恢复计时
+	onReuse(() => {
+		recycled = false
+		reset()
+	})
+	// #endif
+
+	onUnmounted(() => {
+		destroyed = true
+		stopTicking()
+	})
+
+	defineExpose<CountDownInstance>({
+		start,
+		pause,
+		reset,
+		getRemain
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -100,6 +100,7 @@ export default defineConfig({
             { text: 'ReadMore 展开更多', link: '/components/read-more' },
             { text: 'Tag 标签', link: '/components/tag' },
             { text: 'Badge 徽标', link: '/components/badge' },
+            { text: 'CountDown 倒计时', link: '/components/count-down' },
             { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },
             { text: 'LineProgress 线性进度', link: '/components/line-progress' },
             { text: 'Card 卡片', link: '/components/card' },

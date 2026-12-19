@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 46 个）
+## 组件清单（共 47 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -42,6 +42,7 @@
 | [vp-read-more](/components/read-more) | 展开更多，超行折叠省略与展开/收起切换 |
 | [vp-tag](/components/tag) | 标签，朴素与实心两种风格，支持胶囊圆角 |
 | [vp-badge](/components/badge) | 徽标，数字 / 文字 / 圆点角标，支持最大值截断与包裹内容 |
+| [vp-count-down](/components/count-down) | 倒计时，格式模板 / 毫秒级渲染 / 截止时间戳 / 数字色块，支持开始、暂停与重置 |
 | [vp-circle-progress](/components/circle-progress) | 环形进度，纯 CSS 圆弧进度与中心自定义插槽 |
 | [vp-line-progress](/components/line-progress) | 线性进度，条形填充与右侧百分比展示 |
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |

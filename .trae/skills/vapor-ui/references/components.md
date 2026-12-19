@@ -116,6 +116,24 @@
 
 插槽：`default`，被标记内容；传入后徽标定位到内容右上角。
 
+## vp-count-down
+
+倒计时：按 `format` 模板展示剩余时间，支持毫秒级刷新、截止时间戳、文本 / 数字色块两种形态。模板中缺少的较大单位会折算进下一级（如 `mm:ss` 显示总分钟数）。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time` | number | `0` | 倒计时总时长（毫秒） |
+| `endTime` | number | `0` | 截止时间戳（毫秒），大于 0 时优先于 `time` |
+| `format` | string | `'HH:mm:ss'` | 格式模板：`DD` 天 / `HH` 时 / `mm` 分 / `ss` 秒 / `S`、`SS`、`SSS` 毫秒 |
+| `autoStart` | boolean | `true` | 是否自动开始 |
+| `millisecond` | boolean | `false` | 是否毫秒级渲染（约 30ms 刷新） |
+| `variant` | `text \| block` | `text` | 纯文本 / 数字色块 |
+| `type` | `default \| primary \| success \| warning \| danger` | `default` | 配色 |
+| `size` | `small \| medium \| large` | `medium` | 尺寸 |
+| `customClass` / `customTextClass` | string | `''` | 根节点 / 文字（色块）样式类 |
+
+事件：`change(current: CountDownTimeData)`、`finish()`。方法（ref）：`start()`（归零后可直接重新开始）/ `pause()` / `reset()` / `getRemain()`。插槽：`default`，作用域 `current`（`total/days/hours/minutes/seconds/milliseconds`）与 `formatted`。内置全局共享时钟合批与 App 蒸汽模式 `list-view` 回收复用适配（长列表建议传 `endTime`、不开 `millisecond`）。
+
 ## vp-circle-progress
 
 环形进度：纯 CSS 绘制，0-100，中心显示百分比或自定义内容。

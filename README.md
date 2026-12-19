@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 46 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 47 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -17,6 +17,7 @@
 | `vp-read-more` | 展开更多：`text` / `lines` / `expanded` / `expandText` / `collapseText`，超出指定行数自动折叠，展开后可收起 |
 | `vp-tag` | 标签：`type` / `plain` / `round` / `size` |
 | `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
+| `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `autoStart` / `millisecond` / `variant` / `type` / `size`，支持 `start` / `pause` / `reset` 实例方法 |
 | `vp-circle-progress` | 环形进度：`percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心可放自定义内容 |
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
@@ -109,7 +110,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 46 个组件
+    ├── components/          # 47 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

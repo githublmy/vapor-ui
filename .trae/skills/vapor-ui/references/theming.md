@@ -61,6 +61,12 @@
 
 `{type}`：`primary` / `success` / `warning` / `danger` / `info`。
 
+## 倒计时
+
+`--vp-count-down-{type}-text`、`-block-bg`、`-block-text`，以及对应 `-dark` 版本。
+
+`{type}`：`default` / `primary` / `success` / `warning` / `danger`。
+
 ## 环形进度
 
 `--vp-circle-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。

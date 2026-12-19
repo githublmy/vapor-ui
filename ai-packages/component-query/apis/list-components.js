@@ -16,6 +16,7 @@ const COMPONENTS = [
 	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },
 	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
+	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
 	{ name: 'vp-circle-progress', title: '环形进度', category: '数据展示', summary: '环形百分比与中心自定义内容' },
 	{ name: 'vp-line-progress', title: '线性进度', category: '数据展示', summary: '条形填充与右侧百分比' },

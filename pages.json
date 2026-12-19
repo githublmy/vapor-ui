@@ -85,6 +85,12 @@
 			}
 		},
 		{
+			"path": "pages/component/count-down/count-down",
+			"style": {
+				"navigationBarTitleText": "vp-count-down"
+			}
+		},
+		{
 			"path": "pages/component/card/card",
 			"style": {
 				"navigationBarTitleText": "vp-card"

@@ -100,6 +100,17 @@
 
 `{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
 
+## 倒计时变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-count-down-{type}-text` | 文本形态文字色与色块分隔符颜色 |
+| `--vp-count-down-{type}-block-bg` | 色块底色 |
+| `--vp-count-down-{type}-block-text` | 色块文字色 |
+| `--vp-count-down-{type}-text-dark` / `-block-bg-dark` / `-block-text-dark` | 深色模式配色 |
+
+`{type}` 取值为 `default` / `primary` / `success` / `warning` / `danger`。
+
 ## 卡片变量
 
 | 变量 | 用途 |

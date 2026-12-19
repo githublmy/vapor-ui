@@ -1,3 +1,5 @@
+## 1.24.0 (2026-12-20)
+- 新增 `vp-count-down` 倒计时组件：支持 `time` 时长与 `endTime` 截止时间戳两种计时来源，`format` 模板支持 `DD` / `HH` / `mm` / `ss` / `S` / `SS` / `SSS` 占位符且缺失的较大单位自动折算；支持 `millisecond` 毫秒级渲染、`text` 纯文本与 `block` 数字色块两种形态、5 种语义配色与 3 档尺寸；内置全局共享时钟合批驱动与 App 蒸汽模式 `list-view` 回收复用适配（`onRecycle` / `onReuse`），切后台恢复后不漂移；提供 `change` / `finish` 事件、`start()` / `pause()` / `reset()` / `getRemain()` 实例方法（归零后调用 `start()` 可直接重新开始）、透传 `current` / `formatted` 的默认作用域插槽及 `--vp-count-down-*`（含 `-dark`）深浅色主题变量。
 ## 1.23.2 (2026-12-20)
 - 重构 `vp-collapse` / `vp-collapse-item` 折叠动效：改用实测像素高度同步平滑拉帘过渡（`220ms cubic-bezier(0.4, 0, 0.2, 1)`），移除易引发首帧双闪与内容延迟的淡入关键帧，使面板容器高度、内容显露与箭头旋转严格同帧同步；展开完成后自动回写 `height: auto` 以适配动态内容与嵌套折叠面板，二次展开命中缓存高度即时启动。
 - 修复 `vp-collapse-item` 在 App（Android 蒸汽模式）及 Web 端偶发折叠动画丢失（含页面初次进入时默认展开项首次收起无过渡）的问题：App 与 Web 端改用 `UniElement.animate` 显式起止高度关键帧驱动，微信小程序等端保留 CSS `height` 过渡兜底，并支持展开或收起中途被打断时按缓动进度平滑折返。

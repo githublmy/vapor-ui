@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 46 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 47 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -69,6 +69,11 @@
 			"path": "pages/component/badge/badge",
 			"name": "vp-badge 徽标",
 			"description": "徽标演示：数字、文字、圆点角标，max 截断与包裹内容右上角定位"
+		},
+		{
+			"path": "pages/component/count-down/count-down",
+			"name": "vp-count-down 倒计时",
+			"description": "倒计时演示：自定义格式模板、毫秒级渲染、数字色块形态、语义配色与尺寸、截止时间戳、开始/暂停/重置控制与自定义插槽"
 		},
 		{
 			"path": "pages/component/card/card",
