@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.24.1 (2026-12-20)
+
+- **`vp-tree` 树形视图新增 `checkStrictly` 父子不联动模式**：
+  - 在多选模式（`checkable`）下支持 `checkStrictly`（默认 `false`），行为与 Element Plus `check-strictly` 一致：勾选/取消勾选及受控 `v-model` 赋值均仅作用于节点自身，不级联影响父节点或子节点，不产生半选态（`getIndeterminateKeys()` / `getIndeterminateNodes()` 返回空数组）。
+  - 开启 `checkStrictly` 后，节点的 `disabled` 仅禁用当前节点自身，不再向子节点继承，禁用父节点下未禁用的子节点仍可正常展开与勾选。
+
 ## 1.24.0 (2026-12-20)
 
 - **新增倒计时组件 `vp-count-down`**：

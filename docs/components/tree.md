@@ -28,6 +28,12 @@ pageClass: has-phone-preview
 <vp-tree :data="treeData" v-model="checkedKeys" checkable @check="onCheck"></vp-tree>
 ```
 
+需要父子节点互不关联（与 Element Plus `check-strictly` 一致）时，加上 `check-strictly`：勾选节点仅作用于自身、不产生半选态，且节点的 `disabled` 仅禁用自身（子节点仍可勾选）：
+
+```html
+<vp-tree :data="treeData" v-model="checkedKeys" checkable check-strictly @check="onCheck"></vp-tree>
+```
+
 ## 节点结构
 
 节点默认结构 `{ id, label, children, disabled }`，可用 `treeProps` 映射自定义字段：
@@ -53,6 +59,7 @@ const treeData = [
 | `v-model` | `string \| number \| Array \| null` | `null` | 绑定值。单选为节点 key，多选为已完全勾选的 key 数组（不含半选态）；内部按字符串比对，对外输出还原节点原始 key 类型 |
 | `treeProps` | `Object` | `{}` | 节点字段映射 `{ key, label, children, disabled }`，每个字段支持属性名或函数两种写法 |
 | `checkable` | `boolean` | `false` | 是否显示复选框（多选模式） |
+| `checkStrictly` | `boolean` | `false` | 在显示复选框的情况下，是否严格遵循父子不互相关联的做法；开启后勾选互不影响、不产生半选态，且 `disabled` 仅禁用节点自身（子节点仍可勾选） |
 | `selectableType` | `string` | `'all'` | 节点可选策略：`all` 全部可选；`leaf` 只能选中叶子节点，父节点仅可展开 |
 | `searchable` | `boolean` | `false` | 是否显示搜索框 |
 | `searchPlaceholder` | `string` | `'输入关键字搜索'` | 搜索框占位提示文案 |

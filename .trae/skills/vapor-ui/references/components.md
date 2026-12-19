@@ -612,6 +612,7 @@
 | `v-model` | string \| number \| Array \| null | `null` | 单选为 key，多选为已勾选 key 数组 |
 | `treeProps` | Object | `{}` | 字段映射 `{ key, label, children, disabled }`，支持属性名或函数 |
 | `checkable` | boolean | `false` | 显示复选框（多选） |
+| `checkStrictly` | boolean | `false` | 多选父子不联动（无半选态，`disabled` 仅禁用自身） |
 | `selectableType` | `all \| leaf` | `all` | 可选策略 |
 | `searchable` | boolean | `false` | 显示搜索框 |
 | `expandedKeys` | Array | `[]` | 受控展开 key 列表 |

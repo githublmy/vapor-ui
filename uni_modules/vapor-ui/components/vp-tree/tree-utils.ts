@@ -178,21 +178,46 @@ export function collectSelfAndDescendantKeys(
 }
 
 /**
- * 自底向上计算整棵树的勾选状态
+ * 计算整棵树的勾选状态
  *
- * 叶子节点直接看是否在 checkedKeys 中；父节点由所有「未被禁用」的子节点推导：
+ * 联动模式（checkStrictly 为 false）：
+ * 叶子节点直接看是否在 checkedKeys 中；父节点由所有「未被禁用」的子节点自底向上推导：
  * 全部勾选才算勾选，部分勾选为半选。禁用的子节点不参与推导，
- * 否则父节点会因为存在永远勾不上的禁用子节点而一直停在半选态。
+ * 否则父节点会因为存在永远勾不上的禁用子节点而一直停在半选态；
+ * 禁用父节点会向后代继承禁用态。
+ *
+ * 严格不联动模式（checkStrictly 为 true，与 Element Plus 一致）：
+ * 父子节点互不关联，所有节点仅按自身是否禁用及是否在 checkedKeys 中判定，
+ * 禁用仅作用于节点自身（不向子节点继承），indeterminate 恒为 false。
  */
 export function buildCheckStateMap(
 	items : TreeItem[],
 	getNodeKey : (node : any) => string,
 	isDisabled : (node : any) => boolean,
-	checkedKeys : string[]
+	checkedKeys : string[],
+	checkStrictly : boolean = false
 ) : Map<string, TreeCheckState> {
 	const map = new Map<string, TreeCheckState>()
 	// 用 Set 做存在性查找，避免逐节点 indexOf 造成的 O(n²)
 	const checked = new Set<string>(checkedKeys)
+
+	if (checkStrictly) {
+		function buildStrict(nodes : TreeItem[]) : void {
+			for (const item of nodes) {
+				const key = getNodeKey(item.node)
+				const disabled = isDisabled(item.node)
+				map.set(key, {
+					checked : !disabled && checked.has(key),
+					indeterminate : false
+				})
+				if (item.children.length > 0) {
+					buildStrict(item.children)
+				}
+			}
+		}
+		buildStrict(items)
+		return map
+	}
 
 	function build(nodes : TreeItem[], ancestorDisabled : boolean) : void {
 		for (const item of nodes) {

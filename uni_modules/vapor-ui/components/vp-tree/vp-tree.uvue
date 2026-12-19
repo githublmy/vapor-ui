@@ -360,6 +360,19 @@
 		 */
 		checkable?: boolean,
 		/**
+		 * @description 在显示复选框（checkable 为 true）的情况下，是否严格遵循父子不互相关联的做法（与 Element Plus 一致）；开启后勾选节点互不影响、不产生半选态，且节点 disabled 仅禁用自身（子节点仍可勾选）；默认值为 false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "5.38" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "5.38" } },
+		 *   "web": { "unixVer": "5.38" }
+		 * }
+		 */
+		checkStrictly?: boolean,
+		/**
 		 * @description 是否显示搜索框；默认值为 false
 		 * @uniPlatform {
 		 *   "app": {
@@ -539,6 +552,7 @@
 		selectableType: 'all',
 		themeColor: '',
 		checkable: false,
+		checkStrictly: false,
 		searchable: false,
 		searchPlaceholder: null,
 		searchEmptyText: null,
@@ -826,22 +840,27 @@
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * 遍历完整树，建立 key -> 节点信息 / TreeItem / 禁用态（含祖先继承）/ 子节点标识索引
-	 * （与 checkStateMap 解耦，勾选时不重建整棵树索引）
+	 * 遍历完整树，建立 key -> 节点信息 / TreeItem / 禁用态（含祖先继承与仅自身）/ 子节点标识索引
+	 * （与 checkStateMap、checkStrictly 解耦，勾选或切换严格模式时不重建整棵树索引）
 	 */
 	const treeIndex = computed(() => {
 		const infoMap = new Map<string, TreeNodeInfo>()
 		const itemMap = new Map<string, TreeItem>()
 		const disabledMap = new Map<string, boolean>()
+		const selfDisabledMap = new Map<string, boolean>()
 		const hasChildrenMap = new Map<string, boolean>()
-		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, false, infoMap, itemMap, disabledMap, hasChildrenMap, 1)
+		buildIndex(treeItems.value, { labels: [], keys: [], node: null }, false, infoMap, itemMap, disabledMap, selfDisabledMap, hasChildrenMap, 1)
 		return {
 			infoMap: infoMap,
 			itemMap: itemMap,
 			disabledMap: disabledMap,
+			selfDisabledMap: selfDisabledMap,
 			hasChildrenMap: hasChildrenMap
 		}
 	})
+
+	/** 多选严格不联动模式（仅 checkable 开启时生效，与 Element Plus check-strictly 一致） */
+	const isStrictCheck = computed<boolean>(() => props.checkable && props.checkStrictly)
 
 	function buildIndex(
 		items: TreeItem[],
@@ -850,6 +869,7 @@
 		infoMap: Map<string, TreeNodeInfo>,
 		itemMap: Map<string, TreeItem>,
 		disabledMap: Map<string, boolean>,
+		selfDisabledMap: Map<string, boolean>,
 		hasChildrenMap: Map<string, boolean>,
 		level: number
 	): void {
@@ -857,7 +877,8 @@
 			const node = item.node
 			const key = getNodeKey(node)
 			const label = getLabel(node)
-			const disabled = ancestorDisabled || isDisabled(node)
+			const selfDisabled = isDisabled(node)
+			const disabled = ancestorDisabled || selfDisabled
 			const hasChildren = item.children.length > 0
 			const pathInfo = buildPathInfo(parentCtx, key, label)
 
@@ -867,6 +888,7 @@
 
 			itemMap.set(key, item)
 			disabledMap.set(key, disabled)
+			selfDisabledMap.set(key, selfDisabled)
 			hasChildrenMap.set(key, hasChildren)
 			infoMap.set(key, {
 				key: key,
@@ -890,13 +912,16 @@
 				labels: pathInfo.pathLabels,
 				keys: pathInfo.pathKeys,
 				node: node
-			}, disabled, infoMap, itemMap, disabledMap, hasChildrenMap, level + 1)
+			}, disabled, infoMap, itemMap, disabledMap, selfDisabledMap, hasChildrenMap, level + 1)
 		}
 	}
 
-	/** 判断节点在全树中是否处于禁用态（包含祖先禁用继承） */
+	/** 判断节点在全树中是否处于禁用态（联动模式含祖先继承，checkStrictly 模式下仅看节点自身） */
 	function isKeyDisabled(key: string): boolean {
-		return treeIndex.value.disabledMap.get(key) === true
+		const idx = treeIndex.value
+		return isStrictCheck.value
+			? idx.selfDisabledMap.get(key) === true
+			: idx.disabledMap.get(key) === true
 	}
 
 	/** 判断节点是否可被选中/勾选（存在、非禁用，且符合 selectableType 约束） */
@@ -905,7 +930,7 @@
 		if (!idx.infoMap.has(key)) {
 			return false
 		}
-		if (idx.disabledMap.get(key) === true) {
+		if (isKeyDisabled(key)) {
 			return false
 		}
 		if (props.selectableType === 'leaf' && idx.hasChildrenMap.get(key) === true) {
@@ -1003,10 +1028,15 @@
 				if (leafOnly) {
 					continue
 				}
-				const expanded: string[] = []
-				collectSelfAndDescendantKeys(item.node, getNodeKey, getChildren, isDisabled, expanded)
-				for (const descKey of expanded) {
-					set.add(descKey)
+				// checkStrictly 模式下父子不联动，仅勾选父节点自身，不展开后代
+				if (isStrictCheck.value) {
+					set.add(key)
+				} else {
+					const expanded: string[] = []
+					collectSelfAndDescendantKeys(item.node, getNodeKey, getChildren, isDisabled, expanded)
+					for (const descKey of expanded) {
+						set.add(descKey)
+					}
 				}
 			} else {
 				set.add(key)
@@ -1133,7 +1163,7 @@
 			} else if (innerCheckedKeys.value.length > 0) {
 				const leafOnly = props.selectableType === 'leaf'
 				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => {
-					if (!idx.infoMap.has(key) || idx.disabledMap.get(key) === true) {
+					if (!idx.infoMap.has(key) || isKeyDisabled(key)) {
 						return false
 					}
 					if (leafOnly && idx.hasChildrenMap.get(key) === true) {
@@ -1168,7 +1198,7 @@
 				}
 			}
 			if (innerCheckedKeys.value.length > 0) {
-				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => idx.infoMap.has(key) && idx.disabledMap.get(key) !== true)
+				innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => idx.infoMap.has(key) && !isKeyDisabled(key))
 			}
 		}
 	}
@@ -1239,6 +1269,45 @@
 		}
 	})
 
+	// checkStrictly 动态切换：在联动 / 父子不联动模式之间迁移勾选态并同步受控值
+	watch(() => props.checkStrictly, (strict: boolean) => {
+		if (!props.checkable || treeItems.value.length === 0) {
+			return
+		}
+		if (Array.isArray(props.modelValue)) {
+			innerCheckedKeys.value = normalizeExternalCheckedKeys(props.modelValue, true)
+			const rawCheckedKeys = toRawKeys(getFullyCheckedKeys())
+			if (buildModelSignature(rawCheckedKeys) !== buildModelSignature(props.modelValue)) {
+				emitModelValue(rawCheckedKeys)
+			}
+			return
+		}
+		// 非受控模式：false -> true 保留切换前联动推导出的完全勾选节点；true -> false 清理失效与未联动满选的残留 key
+		if (strict) {
+			const prevMap = buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, innerCheckedKeys.value, false)
+			const leafOnly = props.selectableType === 'leaf'
+			const nextKeys: string[] = []
+			function collectPrev(nodes: TreeItem[]): void {
+				for (const item of nodes) {
+					const key = getNodeKey(item.node)
+					const hasChildren = item.children.length > 0
+					const state = prevMap.get(key)
+					if (state != null && state.checked && (!leafOnly || !hasChildren)) {
+						nextKeys.push(key)
+					}
+					if (hasChildren) {
+						collectPrev(item.children)
+					}
+				}
+			}
+			collectPrev(treeItems.value)
+			innerCheckedKeys.value = nextKeys
+		} else {
+			innerCheckedKeys.value = innerCheckedKeys.value.filter((key) => isKeySelectable(key))
+			innerCheckedKeys.value = getFullyCheckedKeys()
+		}
+	})
+
 	// defaultExpandAll / defaultExpandLevel 动态变更：同步刷新默认展开状态
 	watch(() => [props.defaultExpandAll, props.defaultExpandLevel] as [boolean, number], ([on]) => {
 		if (on) {
@@ -1285,12 +1354,12 @@
 	/* ------------------------------------------------------------------ */
 
 	const checkStateMap = computed(() => {
-		return buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, currentCheckedKeys())
+		return buildCheckStateMap(treeItems.value, getNodeKey, isDisabled, currentCheckedKeys(), isStrictCheck.value)
 	})
 
-	/** 独立的半选 key 列表：leaf 模式下父节点不可选且不展示半选态，返回空列表以保持语义一致 */
+	/** 独立的半选 key 列表：leaf 模式或 checkStrictly 模式下无半选态，返回空列表以保持语义一致 */
 	const indeterminateKeysList = computed<string[]>(() => {
-		if (props.selectableType === 'leaf') {
+		if (props.selectableType === 'leaf' || isStrictCheck.value) {
 			return []
 		}
 		const result: string[] = []
@@ -1354,7 +1423,8 @@
 			const origItem = itemMap.get(key)
 			const realHasChildren = origItem != null ? origItem.children.length > 0 : hasChildren
 			const label = getLabel(node)
-			const disabled = ancestorDisabled || isDisabled(node)
+			const selfDisabled = isDisabled(node)
+			const disabled = isStrictCheck.value ? selfDisabled : (ancestorDisabled || selfDisabled)
 
 			// 优先复用 treeIndex.infoMap 缓存的路径信息，避免每次勾选为所有行重新拼接数组与字符串
 			const cachedInfo = infoMap.get(key)
@@ -1507,20 +1577,29 @@
 		}
 		// 半选态与未勾选都视为「勾选」，已勾选则取消
 		const next = !row.checked
-		const keys: string[] = []
-		collectSelfAndDescendantKeys(row.node, getNodeKey, getChildren, isDisabled, keys)
 		const set = new Set<string>(currentCheckedKeys())
-		for (const key of keys) {
+		if (isStrictCheck.value) {
+			// 父子不联动：仅切换当前节点自身，不影响子节点与祖先节点
 			if (next) {
-				set.add(key)
+				set.add(row.key)
 			} else {
-				set.delete(key)
+				set.delete(row.key)
 			}
-		}
-		// 取消勾选子节点时同步清除祖先残留 key，防止后续子节点被移除或禁用后父节点自发变回勾选态
-		if (!next) {
-			for (const parentKey of row.parentKeys) {
-				set.delete(parentKey)
+		} else {
+			const keys: string[] = []
+			collectSelfAndDescendantKeys(row.node, getNodeKey, getChildren, isDisabled, keys)
+			for (const key of keys) {
+				if (next) {
+					set.add(key)
+				} else {
+					set.delete(key)
+				}
+			}
+			// 取消勾选子节点时同步清除祖先残留 key，防止后续子节点被移除或禁用后父节点自发变回勾选态
+			if (!next) {
+				for (const parentKey of row.parentKeys) {
+					set.delete(parentKey)
+				}
 			}
 		}
 		innerCheckedKeys.value = Array.from(set)

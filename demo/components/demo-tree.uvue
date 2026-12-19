@@ -28,6 +28,20 @@
 			<text class="db-tree-info">{{ checkedInfo }}</text>
 		</view>
 
+		<text class="db-tree-title">{{ dt('多选父子不联动（checkStrictly）', 'Check Strictly (Independent Nodes)') }}</text>
+
+		<view class="db-tree-block">
+			<view class="db-tree-wrap">
+				<vp-tree :data="treeDataStrict" v-model="strictCheckedKeys" checkable check-strictly default-expand-all></vp-tree>
+			</view>
+		</view>
+
+		<text class="db-tree-title">{{ dt('不联动已勾选', 'Strictly Checked Nodes') }}</text>
+
+		<view class="db-tree-block">
+			<text class="db-tree-info">{{ strictCheckedInfo }}</text>
+		</view>
+
 		<text class="db-tree-title">{{ dt('搜索定位（searchable）', 'Searchable Tree (searchable)') }}</text>
 
 		<!-- 搜索框使用内置 input 组件，App 端属 uni-form 模块：基座不含该模块时会报
@@ -113,9 +127,36 @@
 		}
 	]
 
+	const treeDataStrict: DemoNode[] = [
+		{
+			id: '3',
+			label: '总公司',
+			children: [
+				{
+					id: '3-1',
+					label: '禁用父节点（子节点仍可选）',
+					disabled: true,
+					children: [
+						{ id: '3-1-1', label: '子节点 A' },
+						{ id: '3-1-2', label: '子节点 B' }
+					]
+				},
+				{
+					id: '3-2',
+					label: '市场中心',
+					children: [
+						{ id: '3-2-1', label: '品牌组' },
+						{ id: '3-2-2', label: '渠道组' }
+					]
+				}
+			]
+		}
+	]
+
 	const selectedKey = ref<string | number | null>(null)
 	const leafSelectedKey = ref<string | number | null>(null)
 	const checkedKeys = ref<(string | number)[]>([])
+	const strictCheckedKeys = ref<(string | number)[]>(['3', '3-1-1'])
 
 	const selectedInfo = computed<string>(() => {
 		return selectedKey.value == null ? '未选中' : '已选中：' + selectedKey.value
@@ -123,6 +164,10 @@
 
 	const checkedInfo = computed<string>(() => {
 		return checkedKeys.value.length === 0 ? '未勾选' : '已勾选：' + checkedKeys.value.join('、')
+	})
+
+	const strictCheckedInfo = computed<string>(() => {
+		return strictCheckedKeys.value.length === 0 ? '未勾选' : '已勾选：' + strictCheckedKeys.value.join('、')
 	})
 
 	function onNodeClick(payload: any) {

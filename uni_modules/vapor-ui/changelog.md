@@ -1,3 +1,5 @@
+## 1.24.1 (2026-12-20)
+- `vp-tree` 树形视图多选模式新增 `checkStrictly` 属性（默认 `false`），与 Element Plus `check-strictly` 行为一致：开启后父子节点复选框互不关联，勾选或取消勾选仅作用于当前节点自身且不产生半选态（`getIndeterminateKeys()` / `getIndeterminateNodes()` 返回空数组）；节点 `disabled` 仅禁用自身而不向子节点继承，禁用父节点下的未禁用子节点仍可正常勾选。
 ## 1.24.0 (2026-12-20)
 - 新增 `vp-count-down` 倒计时组件：支持 `time` 时长与 `endTime` 截止时间戳两种计时来源，`format` 模板支持 `DD` / `HH` / `mm` / `ss` / `S` / `SS` / `SSS` 占位符且缺失的较大单位自动折算；支持 `millisecond` 毫秒级渲染、`text` 纯文本与 `block` 数字色块两种形态、5 种语义配色与 3 档尺寸；内置全局共享时钟合批驱动与 App 蒸汽模式 `list-view` 回收复用适配（`onRecycle` / `onReuse`），切后台恢复后不漂移；提供 `change` / `finish` 事件、`start()` / `pause()` / `reset()` / `getRemain()` 实例方法（归零后调用 `start()` 可直接重新开始）、透传 `current` / `formatted` 的默认作用域插槽及 `--vp-count-down-*`（含 `-dark`）深浅色主题变量。
 ## 1.23.2 (2026-12-20)
