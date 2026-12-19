@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 40 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 41 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -31,6 +31,7 @@
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
 | `vp-switch` | 开关：`v-model` 绑定 boolean；轨道内文案、4 档尺寸与轨道 / 滑块配色定制 |
+| `vp-slider` | 滑块：单值 / 区间双滑块（`range`）、水平 / 垂直（`vertical`）、小数步长、间断点（`showStops`）、可点击刻度标注（`marks`）与气泡提示 |
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
@@ -96,10 +97,11 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-calendar.mjs  # 日历选择器纯逻辑回归测试
 │   ├── verify-select.mjs    # 下拉选择器纯逻辑回归测试
 │   ├── verify-overlay.mjs   # 遮罩层纯逻辑回归测试
+│   ├── verify-slider.mjs    # 滑块组件纯逻辑回归测试
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 40 个组件
+    ├── components/          # 41 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

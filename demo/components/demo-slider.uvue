@@ -1,0 +1,455 @@
+<template>
+	<view class="demo-slider">
+		<text class="ds-title">{{ dt('基础用法（v-model）', 'Basic Usage (v-model)') }}</text>
+		<view class="ds-card">
+			<vp-slider
+				v-model="basicVal"
+				show-value
+				@changing="onChanging"
+				@change="onChange"
+				@drag-start="onDragStart"
+				@drag-end="onDragEnd"
+			/>
+			<text class="ds-info">当前值：{{ basicVal }} ｜ 状态：{{ dragState }}</text>
+			<text class="ds-hint">最近一次 change 事件：{{ lastChange == '' ? '（无）' : lastChange }}</text>
+		</view>
+
+		<text class="ds-title">{{ dt('步长与间断点（step / show-stops）', 'Step & Stops (step / show-stops)') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">步长 10，显示间断点</text>
+			<vp-slider v-model="stepVal" :step="10" show-stops show-value />
+
+			<text class="ds-sub ds-sub--gap">小数步长 0.5，负区间 -5 ~ 5</text>
+			<vp-slider v-model="decimalVal" :min="-5" :max="5" :step="0.5" show-stops show-value />
+		</view>
+
+		<text class="ds-title">{{ dt('区间双滑块（range）', 'Range Slider (range)') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">价格区间（支持拖过另一手柄自动交换）</text>
+			<vp-slider
+				v-model="rangeVal"
+				range
+				:min="0"
+				:max="500"
+				:step="10"
+				show-value
+				:format-tooltip="formatPrice"
+				@change="onRangeChange"
+			/>
+			<text class="ds-info">选中区间：¥{{ rangeVal[0] }} ~ ¥{{ rangeVal[1] }}</text>
+			<text class="ds-hint">区间 change 事件：{{ lastRangeChange == '' ? '（无）' : lastRangeChange }}</text>
+		</view>
+
+		<text class="ds-title">{{ dt('气泡提示与数值格式化（show-tooltip / format-tooltip）', 'Tooltip & Formatter') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">常驻气泡 + 百分比格式化</text>
+			<vp-slider
+				v-model="tooltipVal"
+				show-tooltip="always"
+				:format-tooltip="formatPercent"
+			/>
+
+			<text class="ds-sub ds-sub--gap">关闭气泡（show-tooltip="never"）</text>
+			<vp-slider v-model="noTooltipVal" show-tooltip="never" show-value />
+		</view>
+
+		<text class="ds-title">{{ dt('刻度标注（marks，可点击刻度跳转）', 'Marks (clickable labels)') }}</text>
+		<view class="ds-card">
+			<vp-slider
+				v-model="markVal"
+				:min="0"
+				:max="100"
+				:marks="tempMarks"
+				:format-tooltip="formatTemp"
+			/>
+			<text class="ds-info ds-info--marks">当前设定温度：{{ markVal }}°C</text>
+		</view>
+
+		<text class="ds-title">{{ dt('尺寸档位（size）', 'Sizes (size)') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">mini</text>
+			<vp-slider v-model="sizeVal" size="mini" />
+
+			<text class="ds-sub ds-sub--gap">small</text>
+			<vp-slider v-model="sizeVal" size="small" />
+
+			<text class="ds-sub ds-sub--gap">medium（默认）</text>
+			<vp-slider v-model="sizeVal" size="medium" />
+
+			<text class="ds-sub ds-sub--gap">large</text>
+			<vp-slider v-model="sizeVal" size="large" />
+		</view>
+
+		<text class="ds-title">{{ dt('自定义颜色与粗细', 'Custom Colors & Thickness') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">绿色进度 + 加粗轨道（bar-height="10"）</text>
+			<vp-slider
+				v-model="colorVal"
+				active-color="#0f9950"
+				inactive-color="#dbf1e1"
+				:bar-height="10"
+				:thumb-size="26"
+				show-value
+			/>
+
+			<text class="ds-sub ds-sub--gap">暖橙配色 + 自定义滑块填充色</text>
+			<vp-slider
+				v-model="colorVal2"
+				active-color="#cf8200"
+				thumb-color="#fdf6ec"
+				show-value
+			/>
+		</view>
+
+		<text class="ds-title">{{ dt('自定义滑块插槽（#thumb）', 'Custom Thumb Slot (#thumb)') }}</text>
+		<view class="ds-card">
+			<vp-slider v-model="slotVal" show-tooltip="never">
+				<template #thumb="{ value }">
+					<view class="ds-pill-thumb">
+						<text class="ds-pill-thumb-text">{{ value }}</text>
+					</view>
+				</template>
+			</vp-slider>
+		</view>
+
+		<text class="ds-title">{{ dt('禁用与只读（disabled / readonly）', 'Disabled & Readonly') }}</text>
+		<view class="ds-card">
+			<text class="ds-sub">禁用态（置灰且屏蔽自定义颜色与交互）</text>
+			<vp-slider v-model="disabledVal" disabled active-color="#cf8200" show-value />
+
+			<text class="ds-sub ds-sub--gap">禁用区间</text>
+			<vp-slider v-model="disabledRangeVal" range disabled show-value />
+
+			<text class="ds-sub ds-sub--gap">只读态（保留原色，不可拖动）</text>
+			<vp-slider v-model="readonlyVal" readonly show-value />
+		</view>
+
+		<text class="ds-title">{{ dt('垂直模式（vertical）', 'Vertical Mode (vertical)') }}</text>
+		<view class="ds-card ds-card--vertical">
+			<view class="ds-v-col">
+				<vp-slider v-model="vSingleVal" vertical :height="170" show-value />
+				<text class="ds-v-label">单滑块</text>
+			</view>
+			<view class="ds-v-col">
+				<vp-slider v-model="vRangeVal" vertical range :height="170" :step="5" show-value />
+				<text class="ds-v-label">双滑块</text>
+			</view>
+			<view class="ds-v-col">
+				<vp-slider
+					v-model="vMarkVal"
+					vertical
+					:height="170"
+					:marks="verticalMarks"
+					active-color="#0f9950"
+					show-value
+				/>
+				<text class="ds-v-label">带刻度</text>
+			</view>
+		</view>
+
+		<text class="ds-title">{{ dt('表单校验联动（vp-form）', 'Form Validation (vp-form)') }}</text>
+		<view class="ds-card">
+			<vp-form ref="formRef" v-model="formData" :rules="formRules" validate-trigger="blur" label-position="top">
+				<vp-form-item label="服务满意度（至少 60 分）" prop="score" required>
+					<vp-slider v-model="formData.score" show-value :format-tooltip="formatScore" />
+				</vp-form-item>
+			</vp-form>
+			<view class="ds-actions">
+				<view class="ds-action-btn">
+					<vp-button size="small" @click="validateForm">提交校验</vp-button>
+				</view>
+				<view class="ds-action-btn">
+					<vp-button size="small" variant="plain" @click="resetForm">重置</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<text class="ds-title">{{ dt('外部样式类', 'External Classes') }}</text>
+		<view class="ds-card">
+			<vp-slider
+				v-model="extVal"
+				show-value
+				custom-track-class="ds-ext-track"
+				custom-bar-class="ds-ext-bar"
+				custom-thumb-class="ds-ext-thumb"
+			/>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import type { SliderMarks, SliderRangeValue, SliderValue } from '../../uni_modules/vapor-ui/components/vp-slider/types'
+
+	const basicVal = ref<number>(36)
+	const dragState = ref<string>('空闲')
+	const lastChange = ref<string>('')
+	const lastRangeChange = ref<string>('')
+
+	const stepVal = ref<number>(40)
+	const decimalVal = ref<number>(1.5)
+	const rangeVal = ref<SliderRangeValue>([80, 320])
+	const tooltipVal = ref<number>(68)
+	const noTooltipVal = ref<number>(50)
+	const markVal = ref<number>(26)
+	const sizeVal = ref<number>(55)
+	const colorVal = ref<number>(64)
+	const colorVal2 = ref<number>(48)
+	const slotVal = ref<number>(72)
+	const disabledVal = ref<number>(45)
+	const disabledRangeVal = ref<SliderRangeValue>([25, 75])
+	const readonlyVal = ref<number>(60)
+
+	const vSingleVal = ref<number>(65)
+	const vRangeVal = ref<SliderRangeValue>([20, 80])
+	const vMarkVal = ref<number>(50)
+	const extVal = ref<number>(58)
+
+	const tempMarks : SliderMarks = {
+		0: '0°C',
+		26: '舒适',
+		60: '偏暖',
+		100: { label: '100°C', color: '#d0271f' }
+	}
+
+	const verticalMarks : SliderMarks = {
+		0: '静音',
+		50: '适中',
+		100: '最大'
+	}
+
+	const formRef = ref<any>(null)
+	const formData = ref({
+		score: 40
+	})
+	const formRules = {
+		score: {
+			rules: [
+				{ minimum: 60, errorMessage: '满意度需达到 60 分及以上' }
+			]
+		}
+	}
+
+	function formatPrice(val : number) : string {
+		return '¥' + val
+	}
+
+	function formatPercent(val : number) : string {
+		return val + '%'
+	}
+
+	function formatTemp(val : number) : string {
+		return val + '°C'
+	}
+
+	function formatScore(val : number) : string {
+		return val + '分'
+	}
+
+	function onChanging(val : SliderValue) : void {
+		dragState.value = '拖动中 (' + String(val) + ')'
+	}
+
+	function onChange(val : SliderValue) : void {
+		lastChange.value = String(val)
+	}
+
+	function onRangeChange(val : SliderValue) : void {
+		if (Array.isArray(val)) {
+			lastRangeChange.value = `[${val[0]}, ${val[1]}]`
+		}
+	}
+
+	function onDragStart() : void {
+		dragState.value = '开始拖动'
+	}
+
+	function onDragEnd() : void {
+		dragState.value = '已松手'
+	}
+
+	function validateForm() : void {
+		if (formRef.value == null) return
+		formRef.value.validate((errors : any) => {
+			if (errors == null) {
+				uni.showToast({ title: '校验通过：' + formData.value.score + '分', icon: 'none' })
+			} else {
+				uni.showToast({ title: '请提高满意度至 60 分以上', icon: 'none' })
+			}
+		})
+	}
+
+	function resetForm() : void {
+		if (formRef.value != null) {
+			formRef.value.resetFields()
+		} else {
+			formData.value = { score: 40 }
+		}
+	}
+</script>
+
+<style lang="scss">
+	.demo-slider {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.ds-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.ds-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4eaf3;
+		background-color: #ffffff;
+		overflow: visible;
+	}
+
+	.ds-card--vertical {
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: space-around;
+		padding-top: 18px;
+		padding-bottom: 16px;
+	}
+
+	.ds-v-col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		overflow: visible;
+	}
+
+	.ds-v-label {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.ds-sub {
+		margin-bottom: 6px;
+		font-size: 13px;
+		line-height: 19px;
+		color: #606266;
+	}
+
+	.ds-sub--gap {
+		margin-top: 14px;
+	}
+
+	.ds-info {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #606266;
+	}
+
+	.ds-info--marks {
+		margin-top: 10px;
+	}
+
+	.ds-hint {
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.ds-pill-thumb {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 34px;
+		height: 22px;
+		padding-left: 8px;
+		padding-right: 8px;
+		border-radius: 999px;
+		background-color: #2979ff;
+		box-shadow: 0 2px 6px rgba(41, 121, 255, 0.35);
+	}
+
+	.ds-pill-thumb-text {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.ds-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 10px;
+	}
+
+	.ds-action-btn {
+		margin-right: 10px;
+	}
+
+	/* 外部样式类演示 */
+	.ds-ext-track {
+		background-color: #e0e7ff;
+	}
+
+	.ds-ext-bar {
+		background-color: #6366f1;
+	}
+
+	.ds-ext-thumb {
+		border-color: #6366f1;
+		border-radius: 6px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.ds-title {
+			color: #f1f5f9;
+		}
+
+		.ds-card {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.ds-sub,
+		.ds-info,
+		.ds-v-label {
+			color: #cbd5e1;
+		}
+
+		.ds-hint {
+			color: #94a3b8;
+		}
+
+		.ds-pill-thumb {
+			background-color: #5b9bff;
+		}
+
+		.ds-pill-thumb-text {
+			color: #0f1216;
+		}
+
+		.ds-ext-track {
+			background-color: #1e2040;
+		}
+
+		.ds-ext-bar {
+			background-color: #818cf8;
+		}
+
+		.ds-ext-thumb {
+			border-color: #818cf8;
+		}
+	}
+</style>

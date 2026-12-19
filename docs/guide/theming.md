@@ -191,6 +191,20 @@
 | `--vp-switch-text-on` / `-text-off` | 开启 / 关闭时轨道内文案颜色 |
 | `--vp-switch-*-dark` | 上述变量的深色模式取值 |
 
+## 滑块变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-slider-track-bg` / `-track-disabled-bg` | 未选背景轨道颜色与禁用态轨道色 |
+| `--vp-slider-active-bg` / `-active-disabled-bg` | 已选激活条颜色与禁用态激活条色 |
+| `--vp-slider-thumb-bg` / `-thumb-border` | 滑块填充色与描边色 |
+| `--vp-slider-thumb-disabled-bg` / `-thumb-disabled-border` | 禁用态滑块填充色与描边色 |
+| `--vp-slider-stop-bg` / `-stop-active-bg` | 未选区与已选区步长间断点颜色 |
+| `--vp-slider-tooltip-bg` / `-tooltip-color` | 拖拽气泡底色与文字色 |
+| `--vp-slider-value-color` / `-value-disabled-color` | 末端数值文字色与禁用态文字色 |
+| `--vp-slider-mark-color` / `-mark-active-color` / `-mark-disabled-color` | 刻度标注默认、激活与禁用态文字色 |
+| `--vp-slider-*-dark` | 上述变量的深色模式取值 |
+
 ## 遮罩层变量
 
 | 变量 | 说明 |

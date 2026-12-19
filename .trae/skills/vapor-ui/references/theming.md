@@ -99,6 +99,10 @@
 
 `--vp-switch-off-bg`、`-on-bg`、`-disabled-bg`、`-thumb-bg`、`-thumb-disabled-bg`、`-text-on`、`-text-off`，以及 `-dark`。
 
+## 滑块
+
+`--vp-slider-track-bg`、`-track-disabled-bg`、`-active-bg`、`-active-disabled-bg`、`-thumb-bg`、`-thumb-border`、`-thumb-disabled-bg`、`-thumb-disabled-border`、`-stop-bg`、`-stop-active-bg`、`-tooltip-bg`、`-tooltip-color`、`-value-color`、`-value-disabled-color`、`-mark-color`、`-mark-active-color`、`-mark-disabled-color`，以及 `-dark`。
+
 ## 树形视图
 
 `--vp-tree-row-bg`、`-selected-bg`、`-primary`、`-primary-text`、`-label-color`、`-label-disabled-color`、`-arrow-color`、`-check-border`、`-check-bg`、`-check-disabled-bg`、`-check-disabled-border`、`-search-bg`、`-search-input-bg`、`-loading-track`、`-loading-text-color`、`-empty-color`，以及 `-dark`。

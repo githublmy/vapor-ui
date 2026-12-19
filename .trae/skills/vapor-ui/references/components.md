@@ -424,6 +424,31 @@
 事件：`change(value: boolean)`、`click(value: boolean)`。
 `beforeChange` 返回 false / Promise 解析为 false / 抛错 → 取消本次切换，不派发任何事件；`disabled` 时不执行钩子。
 
+## vp-slider
+
+滑块：单值或区间双滑块（`range`）、水平/垂直方向、小数步长、间断点、可点击刻度标注与拖拽气泡，自动联动 `vp-form-item` 表单校验。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `number \| [number, number]` | `min`（区间为 `[min, min]`） | 当前值 |
+| `min` / `max` / `step` | number | `0` / `100` / `1` | 范围与步长（支持小数） |
+| `range` | boolean | `false` | 双滑块区间模式 |
+| `vertical` / `height` | boolean / `number \| string` | `false` / `200` | 垂直方向与垂直轨道高度 |
+| `disabled` / `readonly` | boolean | `false` | 禁用（置灰）/ 只读（保留原色不可拖动） |
+| `size` | `mini \| small \| medium \| large` | `medium` | 尺寸档位 |
+| `barHeight` / `thumbSize` | `number \| string` | `''` | 自定义轨道粗细 / 滑块直径 |
+| `activeColor` / `inactiveColor` / `thumbColor` | string | `''` | 已选条 / 背景轨道 / 滑块配色（禁用态不生效） |
+| `showValue` | boolean | `false` | 末端显示当前数值 |
+| `showTooltip` | `boolean \| 'dragging' \| 'always' \| 'never'` | `'dragging'` | 气泡提示策略 |
+| `formatTooltip` | `(value: number) => string` | `null` | 气泡与末端数值格式化 |
+| `showStops` | boolean | `false` | 显示步长间断点（超 100 自动隐藏） |
+| `marks` | `Record<string, string \| { label, color? }>` | `null` | 刻度标注（可点击跳转） |
+| `customClass` / `customTrackClass` / `customBarClass` / `customThumbClass` / `customValueClass` | string | `''` | 外部样式类 |
+
+事件：`changing(value)`、`change(value)`、`drag-start(value)`、`drag-end(value)`。
+插槽：`thumb({ value, index, dragging })`、`end-thumb({ value, index, dragging })`。
+方法：`measure()`。
+
 ## vp-image
 
 图片：基于原生 `image`，增加加载中 / 失败占位、点击重试与预设圆角。

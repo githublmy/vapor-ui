@@ -145,6 +145,12 @@
 			}
 		},
 		{
+			"path": "pages/component/slider/slider",
+			"style": {
+				"navigationBarTitleText": "vp-slider"
+			}
+		},
+		{
 			"path": "pages/component/circle-progress/circle-progress",
 			"style": {
 				"navigationBarTitleText": "vp-circle-progress"

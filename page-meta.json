@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础与反馈、数据展示、表单与选择分类展示全部 40 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "组件库首页，按基础与反馈、数据展示、表单与选择分类展示全部 41 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -119,6 +119,11 @@
 			"path": "pages/component/switch/switch",
 			"name": "vp-switch 开关",
 			"description": "开关演示：状态切换、轨道文案自适应、尺寸配色、禁用态与异步 beforeChange"
+		},
+		{
+			"path": "pages/component/slider/slider",
+			"name": "vp-slider 滑块",
+			"description": "滑块演示：单滑块与区间双滑块、水平与垂直方向、小数步长、间断点、刻度标注、拖拽气泡与表单校验联动"
 		},
 		{
 			"path": "pages/component/circle-progress/circle-progress",

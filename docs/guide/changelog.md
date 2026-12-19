@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.20.0 (2026-12-19)
+
+- **新增滑块组件 `vp-slider`**：
+  - **纯视图跨端交互**：不依赖内置 `<slider>` 与 `uni-form` 模块，统一覆盖 App（Android / iOS / HarmonyOS）、Web（触屏与桌面端 `window` 鼠标拖拽）与微信小程序；支持多指触控隔离、快速点击测量挂起兜底及 `measure()` 暴露方法。
+  - **完整数值与区间能力**：支持单滑块与区间双滑块（`range`，任一手柄可平滑拖过另一手柄自动翻转区间，两手柄重叠时向任意方向自然分离）、水平与垂直布局（`vertical` + `height`）、整数与小数步长（最大小数位整数域归整，消除 IEEE-754 尾差，非整除末段靠近上限自动吸附至精确 `max`）。
+  - **刻度、气泡与表单联动**：支持步长间断点（`showStops`，超 100 自动防节点爆炸）、可点击跳转刻度标注（`marks`）、`showTooltip`（`'dragging'` / `'always'` / `'never'` / boolean）与 `formatTooltip` 格式化、末端数值展示（`showValue`）、4 档尺寸与自定义颜色粗细、`#thumb` / `#end-thumb` 自定义滑块插槽、`disabled` / `readonly` 及 `vp-form-item` 表单校验自动联动。
+- **文档、演示与回归校验同步**：
+  - 新增 `vp-slider` 演示页、组件文档（`docs/components/slider.md`）、主题变量文档、AI Skill 速查包，新增 `tools/verify-slider.mjs` 纯逻辑回归测试并纳入 CI 质量门禁（500 项 WCAG AA 对比度校验全量通过）。
+
 ## 1.19.1 (2026-12-19)
 
 - **新增中国农历与二十四节气转换工具（`utils/lunar.ts`）**：

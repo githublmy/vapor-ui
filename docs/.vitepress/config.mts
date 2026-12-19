@@ -111,6 +111,7 @@ export default defineConfig({
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
             { text: 'Radio 单选框', link: '/components/radio' },
             { text: 'Switch 开关', link: '/components/switch' },
+            { text: 'Slider 滑块', link: '/components/slider' },
             { text: 'Search 搜索框', link: '/components/search' },
             { text: 'Select 下拉选择', link: '/components/select' },
             { text: 'Picker 滚轮选择器', link: '/components/picker' },

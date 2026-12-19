@@ -1,3 +1,6 @@
+## 1.20.0 (2026-12-19)
+- 新增 `vp-slider` 滑块组件：纯视图跨端实现（不依赖内置 `slider` 与 `uni-form` 原生模块），同步支持 App（Android / iOS / HarmonyOS）、Web（触屏 + 桌面端鼠标拖拽）与微信小程序；支持单滑块与区间双滑块（`range`，含交叉拖动自动交换边界与重叠自然分离）、水平与垂直方向（`vertical` / `height`）、整数与小数步长（高精度规整 + 非整除末段上限吸附）、步长间断点（`showStops`，自动上限保护）、可点击跳转刻度标注（`marks`）、拖拽/常驻/关闭气泡提示（`showTooltip` / `formatTooltip`）、末端数值显示（`showValue`）、4 档尺寸与自定义粗细配色、`#thumb` / `#end-thumb` 插槽、禁用/只读态、深浅色自适应及 `vp-form-item` 表单校验联动。
+- 同步补齐 `vp-slider` 演示页、组件文档、主题变量、`tools/verify-slider.mjs` 回归测试（及 500 项 WCAG AA 对比度门禁校验）与 AI Skill 速查包。
 ## 1.19.1 (2026-12-19)
 - 新增中国农历与二十四节气转换工具 `utils/lunar.ts`（并从 `utils/index.ts` 统一导出 `solarToLunar`、`getSolarTerm`、`getLunarFestival`、`getSolarFestival`、`getLunarDayLabel`、`getLunarYearGanZhi`、`getLunarYearZodiac` 与 `LunarDate`）：依据国家标准《GB/T 33661-2017》内置 1900–2100 年 20 位压缩农历码表与 2-bit 节气查表，完整连续覆盖 1900-01-01 至 2100-12-31，零第三方依赖且不依赖平台 `Intl` 扩展，精确处理 2025–2029 连续五年腊月廿九除夕、闰月与 24 节气。
 - `vp-calendar` 新增内置农历展示能力：提供 `showLunar`（默认 `false`）与 `showFestival`（默认 `true`）属性，支持在日期下方展示农历初一月名（如「冬月」「闰六月」）、农历日、传统节日、公历常见节日与 24 节气，并通过 `--vp-calendar-festival-color`（含 `-dark`）高亮节日与节气；保持原有 `flatten` 拍平结构零新增渲染节点，开启 `showLunar` 后 `select` / `change` / `confirm` / `shortcut` 事件与 `getSelected()` 返回的载荷自动附带 `payload.lunar` 完整农历信息。

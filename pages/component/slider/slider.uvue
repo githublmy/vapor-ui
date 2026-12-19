@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="slider">
+		<demo-slider></demo-slider>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSlider from '../../../demo/components/demo-slider.uvue'
+</script>

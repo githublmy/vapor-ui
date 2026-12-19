@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.19.1'
-export const DEMO_COMPONENT_TOTAL = 40
+export const DEMO_VERSION = '1.20.0'
+export const DEMO_COMPONENT_TOTAL = 41
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -346,7 +346,7 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'placeholder blank state'
 	},
 
-	// ========= 表单与选择 (13) =========
+	// ========= 表单与选择 (14) =========
 	{
 		key: 'form',
 		codeName: 'vp-form',
@@ -430,6 +430,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/switch/switch',
 		keywords: 'toggle boolean on off'
+	},
+	{
+		key: 'slider',
+		codeName: 'vp-slider',
+		zhName: '滑块',
+		enName: 'Slider',
+		zhDesc: '单值/区间双滑块、垂直模式、小数步长、间断点与刻度标注',
+		enDesc: 'Single & range slider with vertical mode, steps, stops & marks',
+		icon: 'control',
+		group: 'form',
+		url: '/pages/component/slider/slider',
+		keywords: 'range drag progress track thumb volume'
 	},
 	{
 		key: 'search',

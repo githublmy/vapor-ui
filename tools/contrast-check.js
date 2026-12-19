@@ -114,6 +114,10 @@ function explicitHostSelector(sel) {
 	// vp-line-progress：右侧百分比文字直接位于页面底色上，而非进度条填充 __fill 内
 	if (sel === '.vp-line-progress__text') return null;
 
+	// vp-slider：气泡文字位于 .vp-slider__tooltip 内；末端数值与刻度标注直接位于页面底色上
+	if (sel === '.vp-slider__tooltip-text') return '.vp-slider__tooltip';
+	if (sel.startsWith('.vp-slider__value') || sel.startsWith('.vp-slider__mark-label')) return null;
+
 	// vp-search：输入框文字在 .vp-search__box 内，操作按钮在 .vp-search 外层
 	if (sel.startsWith('.vp-search__field')) return '.vp-search__box';
 	if (sel.startsWith('.vp-search__action')) return '.vp-search';

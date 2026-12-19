@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 40 个）
+## 组件清单（共 41 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -65,6 +65,7 @@
 | [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |
 | [vp-radio / vp-radio-group](/components/radio) | 单选框与组，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
 | [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 异步 `beforeChange` / 4 尺寸 |
+| [vp-slider](/components/slider) | 滑块，单值与区间双滑块 / 水平与垂直模式 / 小数步长 / 间断点 / 刻度标注与气泡提示 |
 | [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |

@@ -1,0 +1,1321 @@
+<template>
+	<view class="vp-slider" :class="rootClass">
+		<view class="vp-slider__body" :class="bodyClass">
+			<view
+				class="vp-slider__area"
+				:class="areaClass"
+				:style="areaStyle"
+				@touchstart="onTouchStart"
+				<!-- #ifdef MP -->
+				@touchmove.stop.prevent="onTouchMove"
+				<!-- #endif -->
+				<!-- #ifndef MP -->
+				@touchmove="onTouchMove"
+				<!-- #endif -->
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+				<!-- #ifdef WEB -->
+				@mousedown.prevent="onMouseDown"
+				<!-- #endif -->
+			>
+				<view
+					ref="railRef"
+					<!-- #ifdef MP -->
+					:id="railDomId"
+					<!-- #endif -->
+					class="vp-slider__rail"
+					:class="railClass"
+					:style="railStyle"
+				>
+					<view class="vp-slider__track" :class="trackClass" :style="trackStyle">
+						<view class="vp-slider__bar" :class="barClass" :style="barStyle"></view>
+					</view>
+
+					<!-- 步长间断点 -->
+					<view
+						v-for="stop in stopPoints"
+						:key="'s-' + stop.value"
+						class="vp-slider__stop"
+						:class="stopPointClass(stop.active, false)"
+						:style="pointPosStyle(stop.ratio)"
+					></view>
+
+					<!-- 刻度点（位于轨道上，排除两端胶囊边缘 0%/100% 避免溢出） -->
+					<view
+						v-for="mark in innerMarkDots"
+						:key="'md-' + mark.value"
+						class="vp-slider__stop vp-slider__stop--mark"
+						:class="stopPointClass(mark.active, true)"
+						:style="pointPosStyle(mark.ratio)"
+					></view>
+
+					<!-- 主滑块（单滑块模式唯一手柄；区间模式为起点手柄） -->
+					<view
+						class="vp-slider__thumb-wrap"
+						:class="thumbWrapClass(0)"
+						:style="thumbWrapStyle(0)"
+					>
+						<view
+							v-if="isTooltipShown(0)"
+							class="vp-slider__tooltip"
+							:class="tooltipClass"
+						>
+							<text class="vp-slider__tooltip-text">{{ thumb0TooltipText }}</text>
+						</view>
+						<slot
+							name="thumb"
+							:value="thumb0Value"
+							:index="0"
+							:dragging="draggingIndex == 0"
+						>
+							<view
+								class="vp-slider__thumb"
+								:class="thumbClass(0)"
+								:style="thumbStyle"
+							></view>
+						</slot>
+					</view>
+
+					<!-- 终点滑块（仅区间模式渲染） -->
+					<view
+						v-if="props.range"
+						class="vp-slider__thumb-wrap"
+						:class="thumbWrapClass(1)"
+						:style="thumbWrapStyle(1)"
+					>
+						<view
+							v-if="isTooltipShown(1)"
+							class="vp-slider__tooltip"
+							:class="tooltipClass"
+						>
+							<text class="vp-slider__tooltip-text">{{ thumb1TooltipText }}</text>
+						</view>
+						<slot
+							name="end-thumb"
+							:value="thumb1Value"
+							:index="1"
+							:dragging="draggingIndex == 1"
+						>
+							<view
+								class="vp-slider__thumb"
+								:class="thumbClass(1)"
+								:style="thumbStyle"
+							></view>
+						</slot>
+					</view>
+				</view>
+			</view>
+
+			<!-- 刻度标注文案 -->
+			<view
+				v-if="markPoints.length > 0"
+				class="vp-slider__marks"
+				:class="marksRowClass"
+				:style="marksRowStyle"
+			>
+				<view class="vp-slider__marks-inner" :class="marksInnerClass">
+					<view
+						v-for="mark in markPoints"
+						:key="'ml-' + mark.value"
+						class="vp-slider__mark-item"
+						:class="markItemClass(mark.ratio)"
+						:style="markItemStyle(mark.ratio)"
+						@click="onMarkClick(mark.value)"
+					>
+						<text
+							class="vp-slider__mark-label"
+							:class="markLabelClass(mark.active)"
+							:style="markLabelStyle(mark.color)"
+						>{{ mark.label }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<text
+			v-if="props.showValue"
+			class="vp-slider__value"
+			:class="valueClass"
+			:style="valueStyle"
+		>{{ displayValueText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-slider 滑块
+	 * @description 滑动输入条，支持单值与双滑块区间（range）、水平与垂直方向（vertical）、
+	 * 整数与小数步长、步长间断点（showStops）、刻度标注（marks）、拖拽气泡（showTooltip）、
+	 * 自定义格式化、禁用/只读、深浅色自适应及 vp-form-item 表单校验联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { getCurrentInstance } from 'vue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { halfSize } from '../../utils/layout'
+	import { createId } from '../../utils/id'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		applyRangeThumbMove,
+		buildSliderMarks,
+		buildSliderStops,
+		cloneSliderValue,
+		coordToRatio,
+		formatSliderDisplayText,
+		formatSliderSingleValue,
+		isSameSliderValue,
+		normalizeSliderBounds,
+		normalizeSliderValue,
+		pickActiveThumbIndex,
+		ratioToValue,
+		resolveTooltipMode,
+		snapSliderValue,
+		valueToRatio
+	} from './slider-logic'
+	import type {
+		SliderBounds,
+		SliderFormatTooltip,
+		SliderMarkPoint,
+		SliderMarks,
+		SliderRailRect,
+		SliderRangeValue,
+		SliderSize,
+		SliderStopPoint,
+		SliderTooltipMode,
+		SliderValue
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前滑块值，配合 v-model 使用；单滑块为 number，区间模式（range）为 [number, number]
+		 * @default 0
+		 */
+		modelValue? : SliderValue
+		/**
+		 * @description 最小值
+		 * @default 0
+		 */
+		min? : number
+		/**
+		 * @description 最大值
+		 * @default 100
+		 */
+		max? : number
+		/**
+		 * @description 步长，必须大于 0，支持小数（如 0.1 / 0.5）
+		 * @default 1
+		 */
+		step? : number
+		/**
+		 * @description 是否开启双滑块区间模式
+		 * @default false
+		 */
+		range? : boolean
+		/**
+		 * @description 是否垂直展示（底部为最小值，顶部为最大值）
+		 * @default false
+		 */
+		vertical? : boolean
+		/**
+		 * @description 垂直模式下的轨道高度，数字按 px 处理，也可传带单位字符串
+		 * @default 200
+		 */
+		height? : number | string
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读（保持正常视觉样式但不响应拖拽与点击）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 尺寸档位，可选 mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : SliderSize
+		/**
+		 * @description 自定义轨道粗细（水平为高度、垂直为宽度），留空跟随 size
+		 * @default ""
+		 */
+		barHeight? : number | string
+		/**
+		 * @description 自定义滑块直径，留空跟随 size
+		 * @default ""
+		 */
+		thumbSize? : number | string
+		/**
+		 * @description 已选轨道颜色，留空使用组件库主题色（禁用态不生效）
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 未选背景轨道颜色，留空使用组件库默认色（禁用态不生效）
+		 * @default ""
+		 */
+		inactiveColor? : string
+		/**
+		 * @description 滑块填充颜色，留空使用组件库默认色（禁用态不生效）
+		 * @default ""
+		 */
+		thumbColor? : string
+		/**
+		 * @description 是否在末端显示当前数值（水平在右侧，垂直在底部）
+		 * @default false
+		 */
+		showValue? : boolean
+		/**
+		 * @description 滑块气泡提示策略：false / 'never' 不显示，true / 'dragging' 拖拽时显示，'always' 常驻显示
+		 * @default "dragging"
+		 */
+		showTooltip? : SliderTooltipMode
+		/**
+		 * @description 自定义气泡与末端数值格式化函数
+		 * @default null
+		 */
+		formatTooltip? : SliderFormatTooltip | null
+		/**
+		 * @description 是否显示步长间断点（总数超过 100 自动隐藏）
+		 * @default false
+		 */
+		showStops? : boolean
+		/**
+		 * @description 刻度标注对象，键为数值，值为文案或 { label, color }
+		 * @default null
+		 */
+		marks? : SliderMarks | null
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 背景轨道样式类
+		 * @default ""
+		 */
+		customTrackClass? : string.ClassString
+		/**
+		 * @description 已选激活条样式类
+		 * @default ""
+		 */
+		customBarClass? : string.ClassString
+		/**
+		 * @description 滑块圆点样式类
+		 * @default ""
+		 */
+		customThumbClass? : string.ClassString
+		/**
+		 * @description 末端数值文字样式类
+		 * @default ""
+		 */
+		customValueClass? : string.ClassString
+	}
+
+	/*
+	 * modelValue 不在此处给默认值：undefined 表示父组件未使用 v-model（非受控模式），
+	 * 此时由组件内部自行按 min（区间模式为 [min, min]）初始化并维护当前值。
+	 */
+	const props = withDefaults(defineProps<Props>(), {
+		min: 0,
+		max: 100,
+		step: 1,
+		range: false,
+		vertical: false,
+		height: 200,
+		disabled: false,
+		readonly: false,
+		size: 'medium',
+		barHeight: '',
+		thumbSize: '',
+		activeColor: '',
+		inactiveColor: '',
+		thumbColor: '',
+		showValue: false,
+		showTooltip: 'dragging',
+		formatTooltip: null,
+		showStops: false,
+		marks: null,
+		customClass: '',
+		customTrackClass: '',
+		customBarClass: '',
+		customThumbClass: '',
+		customValueClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: SliderValue]
+		/** 拖拽过程中值实时变化时触发 */
+		changing: [value: SliderValue]
+		/** 拖拽结束、点击轨道或点击刻度使最终值变化时触发 */
+		change: [value: SliderValue]
+		/** 开始拖拽滑块时触发 */
+		'drag-start': [value: SliderValue]
+		/** 结束拖拽滑块时触发 */
+		'drag-end': [value: SliderValue]
+	}>()
+
+	defineOptions({
+		name: 'VpSlider',
+		externalClasses: [
+			'custom-class',
+			'custom-track-class',
+			'custom-bar-class',
+			'custom-thumb-class',
+			'custom-value-class'
+		]
+	})
+
+	const instance = getCurrentInstance()
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	const railRef = ref<UniElement | null>(null)
+	const railDomId = createId('vp-slider-rail-')
+
+	const bounds = computed<SliderBounds>(() => {
+		return normalizeSliderBounds(props.min, props.max, props.step)
+	})
+
+	const innerValue = ref<SliderValue>(
+		normalizeSliderValue(props.modelValue, bounds.value, props.range)
+	)
+
+	/** 正在拖拽的手柄下标：-1 未拖拽，0 主/起点手柄，1 终点手柄 */
+	const draggingIndex = ref<number>(-1)
+	/** 最近激活的手柄下标，用于双滑块靠近时保持较高层级 */
+	const lastActiveIndex = ref<number>(0)
+
+	let unmounted = false
+	let isDragging = false
+	let dragSessionId = 0
+	let dragStartedEmitted = false
+	let dragStartValue : SliderValue = cloneSliderValue(innerValue.value)
+	let dragStartCoord = 0
+	let dragStartX = 0
+	let dragStartY = 0
+	/** 触摸手势方向判别：pending 待判定，locked 已锁定为滑块拖拽，cancelled 已让渡给页面滚动 */
+	let touchAxisState : 'pending' | 'locked' | 'cancelled' = 'locked'
+	let latestCoord = 0
+	let pendingEnd = false
+	let pendingEndCoord = 0
+	let activeRect : SliderRailRect | null = null
+	let rangeAnchorValue = 0
+	let activeTouchId : number | null = null
+	let lastTouchTime = 0
+	let lastEmittedValue : SliderValue | null = null
+
+	// #ifdef WEB
+	let windowMouseBound = false
+	// #endif
+
+	const isInteractiveDisabled = computed<boolean>(() => {
+		return props.disabled || props.readonly
+	})
+
+	const tooltipMode = computed<'dragging' | 'always' | 'never'>(() => {
+		return resolveTooltipMode(props.showTooltip)
+	})
+
+	/** 当前选区统一表达为 [start, end]：单滑块为 [min, value]，区间为 [v0, v1] */
+	const selectionRange = computed<SliderRangeValue>(() => {
+		const b = bounds.value
+		const val = innerValue.value
+		if (props.range) {
+			if (Array.isArray(val)) {
+				return [val[0], val[1]]
+			}
+			return [b.min, val]
+		}
+		const single = Array.isArray(val) ? val[0] : val
+		return [b.min, single]
+	})
+
+	const thumb0Value = computed<number>(() => {
+		const val = innerValue.value
+		if (props.range) {
+			return Array.isArray(val) ? val[0] : bounds.value.min
+		}
+		return Array.isArray(val) ? val[0] : val
+	})
+
+	const thumb1Value = computed<number>(() => {
+		const val = innerValue.value
+		if (Array.isArray(val) && val.length > 1) {
+			return val[1]
+		}
+		return thumb0Value.value
+	})
+
+	const thumb0Ratio = computed<number>(() => valueToRatio(thumb0Value.value, bounds.value))
+	const thumb1Ratio = computed<number>(() => valueToRatio(thumb1Value.value, bounds.value))
+
+	const startRatio = computed<number>(() => {
+		return props.range ? thumb0Ratio.value : 0
+	})
+
+	const endRatio = computed<number>(() => {
+		return props.range ? thumb1Ratio.value : thumb0Ratio.value
+	})
+
+	const stopPoints = computed<SliderStopPoint[]>(() => {
+		if (!props.showStops) {
+			return []
+		}
+		return buildSliderStops(bounds.value, selectionRange.value, props.range)
+	})
+
+	const markPoints = computed<SliderMarkPoint[]>(() => {
+		return buildSliderMarks(props.marks, bounds.value, selectionRange.value, props.range)
+	})
+
+	/** 轨道内部刻度点（跳过两端 0% / 100%，保持胶囊轨道两端圆角洁净） */
+	const innerMarkDots = computed<SliderMarkPoint[]>(() => {
+		return markPoints.value.filter((item) => item.ratio > 0.001 && item.ratio < 0.999)
+	})
+
+	const thumb0TooltipText = computed<string>(() => {
+		return formatSliderSingleValue(thumb0Value.value, bounds.value.precision, props.formatTooltip)
+	})
+
+	const thumb1TooltipText = computed<string>(() => {
+		return formatSliderSingleValue(thumb1Value.value, bounds.value.precision, props.formatTooltip)
+	})
+
+	const displayValueText = computed<string>(() => {
+		return formatSliderDisplayText(innerValue.value, props.range, bounds.value.precision, props.formatTooltip)
+	})
+
+	/** 尺寸档位默认配置：(轨道粗细px, 滑块直径px) */
+	const sizeConfig = computed<number[]>(() => {
+		if (props.size == 'mini') {
+			return [3, 16]
+		}
+		if (props.size == 'small') {
+			return [4, 20]
+		}
+		if (props.size == 'large') {
+			return [8, 28]
+		}
+		return [6, 24]
+	})
+
+	const resolvedBarThickness = computed<string>(() => {
+		const custom = normalizeSize(props.barHeight)
+		if (custom != '' && !custom.endsWith('%')) {
+			return custom
+		}
+		return `${sizeConfig.value[0]}px`
+	})
+
+	const resolvedThumbSize = computed<string>(() => {
+		const custom = normalizeSize(props.thumbSize)
+		if (custom != '' && !custom.endsWith('%')) {
+			return custom
+		}
+		return `${sizeConfig.value[1]}px`
+	})
+
+	const resolvedHalfThumb = computed<string>(() => {
+		return halfSize(resolvedThumbSize.value)
+	})
+
+	/** 交互热区交叉轴尺寸：至少 36px，并保证完整包裹滑块及阴影 */
+	const areaCrossSizePx = computed<number>(() => {
+		const matched = /^(\d+(?:\.\d+)?)px$/i.exec(resolvedThumbSize.value)
+		const thumbPx = matched != null ? parseFloat(matched[1]) : sizeConfig.value[1]
+		return Math.max(36, Math.ceil(thumbPx + 10))
+	})
+
+	const resolvedVerticalHeight = computed<string>(() => {
+		const custom = normalizeSize(props.height)
+		if (custom != '' && !custom.endsWith('%')) {
+			return custom
+		}
+		return '200px'
+	})
+
+	const normalizedActiveColor = computed<string>(() => {
+		return props.activeColor != null ? String(props.activeColor).trim() : ''
+	})
+
+	const normalizedInactiveColor = computed<string>(() => {
+		return props.inactiveColor != null ? String(props.inactiveColor).trim() : ''
+	})
+
+	const normalizedThumbColor = computed<string>(() => {
+		return props.thumbColor != null ? String(props.thumbColor).trim() : ''
+	})
+
+	// ==================== 样式类与内联样式 ====================
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = ['vp-slider--' + props.size]
+		if (props.vertical) {
+			classes.push('vp-slider--vertical')
+		}
+		if (props.disabled) {
+			classes.push('vp-slider--disabled')
+		}
+		if (tooltipMode.value == 'always') {
+			classes.push(props.vertical ? 'vp-slider--vertical-tooltip-always' : 'vp-slider--tooltip-always')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const bodyClass = computed<string>(() => {
+		return props.vertical ? 'vp-slider__body--vertical' : ''
+	})
+
+	const areaClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.vertical) {
+			classes.push('vp-slider__area--vertical')
+		}
+		if (props.disabled) {
+			classes.push('vp-slider__area--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-slider__area--readonly')
+		}
+		return joinClasses(classes)
+	})
+
+	const areaStyle = computed<string>(() => {
+		const pad = resolvedHalfThumb.value
+		const cross = areaCrossSizePx.value
+		if (props.vertical) {
+			return `width:${cross}px;height:${resolvedVerticalHeight.value};padding-top:${pad};padding-bottom:${pad};`
+		}
+		return `height:${cross}px;padding-left:${pad};padding-right:${pad};`
+	})
+
+	const railClass = computed<string>(() => {
+		return props.vertical ? 'vp-slider__rail--vertical' : ''
+	})
+
+	const railStyle = computed<string>(() => {
+		if (props.vertical) {
+			return `width:${resolvedBarThickness.value};`
+		}
+		return `height:${resolvedBarThickness.value};`
+	})
+
+	const trackClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-slider__track--disabled')
+		}
+		return joinClasses(classes, props.customTrackClass)
+	})
+
+	const trackStyle = computed<string>(() => {
+		if (!props.disabled && normalizedInactiveColor.value != '') {
+			return `background-color:${normalizedInactiveColor.value};`
+		}
+		return ''
+	})
+
+	const barClass = computed<string>(() => {
+		const classes : string[] = [
+			props.vertical ? 'vp-slider__bar--vertical' : 'vp-slider__bar--horizontal'
+		]
+		if (draggingIndex.value == -1) {
+			classes.push('vp-slider__bar--animated')
+		}
+		if (props.disabled) {
+			classes.push('vp-slider__bar--disabled')
+		}
+		return joinClasses(classes, props.customBarClass)
+	})
+
+	const barStyle = computed<string>(() => {
+		const startPct = (startRatio.value * 100).toFixed(4)
+		const spanPct = (Math.max(0, endRatio.value - startRatio.value) * 100).toFixed(4)
+		let style = props.vertical
+			? `bottom:${startPct}%;height:${spanPct}%;`
+			: `left:${startPct}%;width:${spanPct}%;`
+		if (!props.disabled && normalizedActiveColor.value != '') {
+			style += `background-color:${normalizedActiveColor.value};`
+		}
+		return style
+	})
+
+	const thumbStyle = computed<string>(() => {
+		const size = resolvedThumbSize.value
+		let style = `width:${size};height:${size};`
+		if (!props.disabled) {
+			if (normalizedThumbColor.value != '') {
+				style += `background-color:${normalizedThumbColor.value};`
+			}
+			if (normalizedActiveColor.value != '') {
+				style += `border-color:${normalizedActiveColor.value};`
+			} else if (normalizedThumbColor.value != '') {
+				style += `border-color:${normalizedThumbColor.value};`
+			}
+		}
+		return style
+	})
+
+	const tooltipClass = computed<string>(() => {
+		if (!props.vertical) {
+			return 'vp-slider__tooltip--horizontal'
+		}
+		return markPoints.value.length > 0
+			? 'vp-slider__tooltip--vertical-left'
+			: 'vp-slider__tooltip--vertical-right'
+	})
+
+	const marksRowClass = computed<string>(() => {
+		return props.vertical ? 'vp-slider__marks--vertical' : ''
+	})
+
+	const marksInnerClass = computed<string>(() => {
+		return props.vertical ? 'vp-slider__marks-inner--vertical' : ''
+	})
+
+	const marksRowStyle = computed<string>(() => {
+		const pad = resolvedHalfThumb.value
+		if (props.vertical) {
+			return `height:${resolvedVerticalHeight.value};padding-top:${pad};padding-bottom:${pad};`
+		}
+		return `margin-left:${pad};margin-right:${pad};`
+	})
+
+	const valueClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.vertical) {
+			classes.push('vp-slider__value--vertical')
+		}
+		if (props.disabled) {
+			classes.push('vp-slider__value--disabled')
+		}
+		return joinClasses(classes, props.customValueClass)
+	})
+
+	const valueStyle = computed<string>(() => {
+		if (props.vertical) {
+			return ''
+		}
+		// 与轨道交互热区垂直居中对齐，不受下方刻度标注行高度影响
+		const topOffset = Math.max(0, Math.round((areaCrossSizePx.value - 18) / 2))
+		return `margin-top:${topOffset}px;`
+	})
+
+	function isTooltipShown(index : number) : boolean {
+		if (tooltipMode.value == 'never') {
+			return false
+		}
+		if (tooltipMode.value == 'always') {
+			return true
+		}
+		return draggingIndex.value == index
+	}
+
+	function stopPointClass(active : boolean, isMark : boolean) : string {
+		const classes : string[] = [
+			props.vertical ? 'vp-slider__stop--vertical' : 'vp-slider__stop--horizontal'
+		]
+		if (active) {
+			classes.push('vp-slider__stop--active')
+		}
+		if (isMark) {
+			classes.push('vp-slider__stop--mark')
+		}
+		return classes.join(' ')
+	}
+
+	function pointPosStyle(ratio : number) : string {
+		const pct = (ratio * 100).toFixed(4)
+		return props.vertical ? `bottom:${pct}%;` : `left:${pct}%;`
+	}
+
+	function thumbWrapClass(index : number) : string {
+		const classes : string[] = [
+			props.vertical ? 'vp-slider__thumb-wrap--vertical' : 'vp-slider__thumb-wrap--horizontal'
+		]
+		if (draggingIndex.value == -1) {
+			classes.push('vp-slider__thumb-wrap--animated')
+		}
+		if (draggingIndex.value == index || lastActiveIndex.value == index) {
+			classes.push('vp-slider__thumb-wrap--active')
+		}
+		return classes.join(' ')
+	}
+
+	function thumbWrapStyle(index : number) : string {
+		const ratio = index == 0 ? thumb0Ratio.value : thumb1Ratio.value
+		const pct = (ratio * 100).toFixed(4)
+		return props.vertical ? `bottom:${pct}%;` : `left:${pct}%;`
+	}
+
+	function thumbClass(index : number) : string {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-slider__thumb--disabled')
+		} else if (draggingIndex.value == index) {
+			classes.push('vp-slider__thumb--dragging')
+		}
+		return joinClasses(classes, props.customThumbClass)
+	}
+
+	function markItemClass(ratio : number) : string {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-slider__mark-item--disabled')
+		}
+		if (props.vertical) {
+			classes.push('vp-slider__mark-item--vertical')
+			if (ratio <= 0.02) {
+				classes.push('vp-slider__mark-item--vertical-start')
+			} else if (ratio >= 0.98) {
+				classes.push('vp-slider__mark-item--vertical-end')
+			} else {
+				classes.push('vp-slider__mark-item--vertical-center')
+			}
+			return classes.join(' ')
+		}
+		if (ratio <= 0.02) {
+			classes.push('vp-slider__mark-item--start')
+		} else if (ratio >= 0.98) {
+			classes.push('vp-slider__mark-item--end')
+		} else {
+			classes.push('vp-slider__mark-item--center')
+		}
+		return classes.join(' ')
+	}
+
+	function markItemStyle(ratio : number) : string {
+		if (ratio <= 0.02 || ratio >= 0.98) {
+			return ''
+		}
+		const pct = (ratio * 100).toFixed(4)
+		return props.vertical ? `bottom:${pct}%;` : `left:${pct}%;`
+	}
+
+	function markLabelClass(active : boolean) : string {
+		if (props.disabled) {
+			return 'vp-slider__mark-label--disabled'
+		}
+		return active ? 'vp-slider__mark-label--active' : ''
+	}
+
+	function markLabelStyle(color : string) : string {
+		if (!props.disabled && color != '') {
+			return `color:${color};`
+		}
+		return ''
+	}
+
+	// ==================== 跨端轨道几何测量 ====================
+
+	function readRailRectSync() : SliderRailRect | null {
+		// #ifdef WEB
+		const el : any = railRef.value
+		const domNode : any = el != null && el.$el != null ? el.$el : el
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null && rect.width > 0 && rect.height > 0) {
+				return {
+					left: rect.left,
+					top: rect.top,
+					width: rect.width,
+					height: rect.height
+				}
+			}
+		}
+		// #endif
+		return null
+	}
+
+	function measureRailRect() : Promise<SliderRailRect | null> {
+		const syncRect = readRailRectSync()
+		if (syncRect != null) {
+			return Promise.resolve(syncRect)
+		}
+		const el : any = railRef.value
+		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
+			const pending = el.getBoundingClientRectAsync()
+			if (pending != null) {
+				return pending
+					.then((rect : any) => {
+						if (rect != null && rect.width > 0 && rect.height > 0) {
+							return {
+								left: rect.left,
+								top: rect.top,
+								width: rect.width,
+								height: rect.height
+							}
+						}
+						return null
+					})
+					.catch(() => null)
+			}
+		}
+		// 兜底：小程序环境通过 createSelectorQuery 查询轨道矩形
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			return new Promise<SliderRailRect | null>((resolve) => {
+				try {
+					uni.createSelectorQuery()
+						.in(instance.proxy)
+						.select('#' + railDomId)
+						.boundingClientRect((rect : any) => {
+							if (rect != null && rect.width > 0 && rect.height > 0) {
+								resolve({
+									left: rect.left,
+									top: rect.top,
+									width: rect.width,
+									height: rect.height
+								})
+							} else {
+								resolve(null)
+							}
+						})
+						.exec()
+				} catch (_e) {
+					resolve(null)
+				}
+			})
+		}
+		return Promise.resolve(null)
+	}
+
+	// ==================== 交互与值提交 ====================
+
+	function emitLiveUpdate(nextVal : SliderValue) : void {
+		const copy = cloneSliderValue(nextVal)
+		innerValue.value = copy
+		lastEmittedValue = cloneSliderValue(copy)
+		emit('update:modelValue', cloneSliderValue(copy))
+		emit('changing', cloneSliderValue(copy))
+	}
+
+	function notifyFormBlur() : void {
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+	}
+
+	function coordFromRect(coord : number, rect : SliderRailRect) : number {
+		const startEdge = props.vertical ? rect.top : rect.left
+		const sizeEdge = props.vertical ? rect.height : rect.width
+		return coordToRatio(coord, startEdge, sizeEdge, props.vertical)
+	}
+
+	function applyCoord(coord : number, rect : SliderRailRect) : void {
+		const ratio = coordFromRect(coord, rect)
+		const snapped = ratioToValue(ratio, bounds.value)
+		let nextVal : SliderValue
+		if (props.range) {
+			const res = applyRangeThumbMove(rangeAnchorValue, snapped, draggingIndex.value)
+			nextVal = res.range
+			draggingIndex.value = res.activeIndex
+			lastActiveIndex.value = res.activeIndex
+		} else {
+			nextVal = snapped
+		}
+		if (!isSameSliderValue(nextVal, innerValue.value)) {
+			emitLiveUpdate(nextVal)
+		}
+	}
+
+	function activateWithRect(rect : SliderRailRect) : void {
+		activeRect = rect
+		const initialRatio = coordFromRect(dragStartCoord, rect)
+		let thumbIdx = 0
+		if (props.range) {
+			thumbIdx = pickActiveThumbIndex(initialRatio, thumb0Ratio.value, thumb1Ratio.value)
+			const curRange = selectionRange.value
+			rangeAnchorValue = thumbIdx == 0 ? curRange[1] : curRange[0]
+		}
+		if (touchAxisState == 'cancelled') {
+			abortDrag()
+			return
+		}
+		// 处于触摸方向待判定且尚未抬手时，先暂存矩形与锚点，待确认是点击或同轴拖动再落点，避免纵向滚屏误触
+		if (touchAxisState == 'pending' && !pendingEnd) {
+			lastActiveIndex.value = thumbIdx
+			return
+		}
+		draggingIndex.value = thumbIdx
+		lastActiveIndex.value = thumbIdx
+		dragStartedEmitted = true
+		emit('drag-start', cloneSliderValue(innerValue.value))
+		applyCoord(latestCoord, rect)
+		if (pendingEnd) {
+			finalizeDrag(pendingEndCoord)
+		}
+	}
+
+	function beginDrag(coord : number, deferUntilLock : boolean) : void {
+		const session = ++dragSessionId
+		isDragging = true
+		dragStartedEmitted = false
+		pendingEnd = false
+		touchAxisState = deferUntilLock ? 'pending' : 'locked'
+		dragStartCoord = coord
+		latestCoord = coord
+		pendingEndCoord = coord
+		dragStartValue = cloneSliderValue(innerValue.value)
+		activeRect = null
+
+		const syncRect = readRailRectSync()
+		if (syncRect != null) {
+			activateWithRect(syncRect)
+			return
+		}
+
+		measureRailRect().then((rect) => {
+			if (unmounted || !isDragging || session != dragSessionId) {
+				return
+			}
+			if (rect == null) {
+				abortDrag()
+				return
+			}
+			activateWithRect(rect)
+		})
+	}
+
+	function lockTouchAxisAndStart() : void {
+		touchAxisState = 'locked'
+		if (activeRect == null) {
+			return
+		}
+		if (!dragStartedEmitted) {
+			const thumbIdx = lastActiveIndex.value
+			draggingIndex.value = thumbIdx
+			dragStartedEmitted = true
+			emit('drag-start', cloneSliderValue(innerValue.value))
+		}
+		applyCoord(latestCoord, activeRect)
+	}
+
+	function moveDrag(coord : number) : void {
+		if (!isDragging || touchAxisState == 'cancelled') {
+			return
+		}
+		latestCoord = coord
+		if (touchAxisState == 'locked' && activeRect != null) {
+			applyCoord(coord, activeRect)
+		}
+	}
+
+	function unbindWindowMouse() : void {
+		// #ifdef WEB
+		if (windowMouseBound && typeof window != 'undefined') {
+			windowMouseBound = false
+			window.removeEventListener('mousemove', onWindowMouseMove)
+			window.removeEventListener('mouseup', onWindowMouseUp)
+		}
+		// #endif
+	}
+
+	function finalizeDrag(endCoord : number) : void {
+		if (activeRect != null) {
+			if (!dragStartedEmitted) {
+				draggingIndex.value = lastActiveIndex.value
+				dragStartedEmitted = true
+				emit('drag-start', cloneSliderValue(innerValue.value))
+			}
+			applyCoord(endCoord, activeRect)
+		}
+		const finalVal = cloneSliderValue(innerValue.value)
+		const didChange = !isSameSliderValue(finalVal, dragStartValue)
+		const hadStarted = dragStartedEmitted
+		isDragging = false
+		dragStartedEmitted = false
+		pendingEnd = false
+		touchAxisState = 'locked'
+		activeRect = null
+		activeTouchId = null
+		draggingIndex.value = -1
+		unbindWindowMouse()
+
+		if (hadStarted) {
+			emit('drag-end', cloneSliderValue(finalVal))
+		}
+		if (didChange) {
+			emit('change', cloneSliderValue(finalVal))
+			notifyFormBlur()
+		}
+	}
+
+	function endDrag(endCoord : number) : void {
+		if (!isDragging) {
+			return
+		}
+		if (touchAxisState == 'cancelled') {
+			abortDrag()
+			return
+		}
+		latestCoord = endCoord
+		if (activeRect == null) {
+			// 快速点击场景：抬手早于异步测量完成，标记挂起，待测量回包后立即落点提交
+			pendingEnd = true
+			pendingEndCoord = endCoord
+			return
+		}
+		finalizeDrag(endCoord)
+	}
+
+	function abortDrag() : void {
+		const hadStarted = dragStartedEmitted
+		const currentVal = cloneSliderValue(innerValue.value)
+		dragSessionId++
+		isDragging = false
+		dragStartedEmitted = false
+		pendingEnd = false
+		touchAxisState = 'locked'
+		activeRect = null
+		activeTouchId = null
+		draggingIndex.value = -1
+		unbindWindowMouse()
+		if (hadStarted) {
+			emit('drag-end', currentVal)
+		}
+	}
+
+	// ==================== 触摸事件（App / 小程序 / 移动端 Web） ====================
+
+	function pickTouchById(list : any, id : number) : any {
+		if (list == null) {
+			return null
+		}
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] != null && list[i].identifier === id) {
+				return list[i]
+			}
+		}
+		return null
+	}
+
+	function touchCoord(touch : any) : number {
+		return props.vertical ? Number(touch.clientY) : Number(touch.clientX)
+	}
+
+	function onTouchStart(e : UniTouchEvent) : void {
+		if (isInteractiveDisabled.value) {
+			return
+		}
+		lastTouchTime = Date.now()
+		if (isDragging && activeTouchId != null) {
+			return
+		}
+		const changed = e.changedTouches
+		const touches = e.touches
+		const startTouch : any = (changed != null && changed.length > 0)
+			? changed[0]
+			: (touches != null && touches.length > 0 ? touches[0] : null)
+		if (startTouch == null) {
+			return
+		}
+		activeTouchId = typeof startTouch.identifier == 'number' ? startTouch.identifier : 0
+		dragStartX = Number(startTouch.clientX)
+		dragStartY = Number(startTouch.clientY)
+		// 非小程序端水平滑块先等待方向判别，让纵向滑动页面顺滑通过；垂直滑块与小程序端直接进入拖拽态
+		let deferAxis = false
+		// #ifndef MP
+		deferAxis = !props.vertical
+		// #endif
+		beginDrag(touchCoord(startTouch), deferAxis)
+	}
+
+	function onTouchMove(e : UniTouchEvent) : void {
+		if (!isDragging || isInteractiveDisabled.value || touchAxisState == 'cancelled') {
+			return
+		}
+		let matched : any = null
+		if (activeTouchId != null) {
+			matched = pickTouchById(e.changedTouches, activeTouchId)
+			if (matched == null) {
+				matched = pickTouchById(e.touches, activeTouchId)
+			}
+		}
+		if (matched == null && e.touches != null && e.touches.length > 0) {
+			matched = e.touches[0]
+		}
+		if (matched == null) {
+			return
+		}
+		// #ifndef MP
+		if (touchAxisState == 'pending') {
+			const dx = Math.abs(Number(matched.clientX) - dragStartX)
+			const dy = Math.abs(Number(matched.clientY) - dragStartY)
+			if (dx < 5 && dy < 5) {
+				return
+			}
+			if (!props.vertical && dy > dx * 1.15) {
+				// 判定为页面纵向滚动：放弃本次滑块拖拽并不拦截默认行为
+				touchAxisState = 'cancelled'
+				abortDrag()
+				return
+			}
+			latestCoord = touchCoord(matched)
+			lockTouchAxisAndStart()
+		}
+		if (touchAxisState == 'locked') {
+			if (typeof (e as any).stopPropagation == 'function') {
+				;(e as any).stopPropagation()
+			}
+			if (typeof (e as any).preventDefault == 'function') {
+				;(e as any).preventDefault()
+			}
+		}
+		// #endif
+		moveDrag(touchCoord(matched))
+	}
+
+	function onTouchEnd(e : UniTouchEvent) : void {
+		if (!isDragging) {
+			return
+		}
+		lastTouchTime = Date.now()
+		let matched : any = null
+		if (activeTouchId != null) {
+			matched = pickTouchById(e.changedTouches, activeTouchId)
+			// 多指场景：当前松开的不是正在拖拽的那根手指，忽略本次 touchend
+			if (matched == null && pickTouchById(e.touches, activeTouchId) != null) {
+				return
+			}
+		}
+		if (matched == null && e.changedTouches != null && e.changedTouches.length > 0) {
+			matched = e.changedTouches[0]
+		}
+		const endCoord = matched != null ? touchCoord(matched) : latestCoord
+		endDrag(endCoord)
+	}
+
+	function onTouchCancel(e : UniTouchEvent) : void {
+		if (!isDragging) {
+			return
+		}
+		// 被外层滚动容器接管或系统打断时，若尚未锁定拖拽则直接取消，避免误跳值
+		if (touchAxisState != 'locked') {
+			abortDrag()
+			return
+		}
+		onTouchEnd(e)
+	}
+
+	// ==================== 桌面端鼠标拖拽（仅 Web） ====================
+
+	// #ifdef WEB
+	function onWindowMouseMove(e : MouseEvent) : void {
+		if (!isDragging) {
+			return
+		}
+		moveDrag(props.vertical ? e.clientY : e.clientX)
+	}
+
+	function onWindowMouseUp(e : MouseEvent) : void {
+		if (!isDragging) {
+			unbindWindowMouse()
+			return
+		}
+		endDrag(props.vertical ? e.clientY : e.clientX)
+	}
+
+	function onMouseDown(e : MouseEvent) : void {
+		if (isInteractiveDisabled.value || e.button != 0) {
+			return
+		}
+		// 移动端触屏后会派发模拟鼠标事件，500ms 内直接忽略避免双触发
+		if (Date.now() - lastTouchTime < 500) {
+			return
+		}
+		if (typeof window != 'undefined' && !windowMouseBound) {
+			windowMouseBound = true
+			window.addEventListener('mousemove', onWindowMouseMove)
+			window.addEventListener('mouseup', onWindowMouseUp)
+		}
+		beginDrag(props.vertical ? e.clientY : e.clientX, false)
+	}
+	// #endif
+
+	// ==================== 点击刻度标注快捷跳转 ====================
+
+	function onMarkClick(markVal : number) : void {
+		if (isInteractiveDisabled.value) {
+			return
+		}
+		const snapped = snapSliderValue(markVal, bounds.value)
+		let nextVal : SliderValue
+		if (props.range) {
+			const targetRatio = valueToRatio(snapped, bounds.value)
+			const idx = pickActiveThumbIndex(targetRatio, thumb0Ratio.value, thumb1Ratio.value)
+			const curRange = selectionRange.value
+			const anchor = idx == 0 ? curRange[1] : curRange[0]
+			const res = applyRangeThumbMove(anchor, snapped, idx)
+			nextVal = res.range
+			lastActiveIndex.value = res.activeIndex
+		} else {
+			nextVal = snapped
+		}
+		if (!isSameSliderValue(nextVal, innerValue.value)) {
+			emitLiveUpdate(nextVal)
+			emit('change', cloneSliderValue(nextVal))
+			notifyFormBlur()
+		}
+	}
+
+	// ==================== 外部绑定值同步与生命周期 ====================
+
+	watch(
+		() => [props.modelValue, props.min, props.max, props.step, props.range],
+		() => {
+			// 受控模式跟随 modelValue；未传 modelValue 的非受控模式按新边界重新归一化当前值
+			const source = props.modelValue !== undefined ? props.modelValue : innerValue.value
+			const normalized = normalizeSliderValue(source, bounds.value, props.range)
+			if (isDragging && lastEmittedValue != null && isSameSliderValue(normalized, lastEmittedValue)) {
+				lastEmittedValue = null
+				return
+			}
+			lastEmittedValue = null
+			if (!isSameSliderValue(normalized, innerValue.value)) {
+				innerValue.value = cloneSliderValue(normalized)
+			}
+		},
+		{ deep: true }
+	)
+
+	watch(isInteractiveDisabled, (locked : boolean) => {
+		if (locked && isDragging) {
+			abortDrag()
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		dragSessionId++
+		isDragging = false
+		unbindWindowMouse()
+	})
+
+	/** 手动重新测量轨道几何尺寸 */
+	function measure() : Promise<SliderRailRect | null> {
+		return measureRailRect().then((rect) => {
+			if (rect != null && isDragging) {
+				activeRect = rect
+			}
+			return rect
+		})
+	}
+
+	defineExpose({
+		measure
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
