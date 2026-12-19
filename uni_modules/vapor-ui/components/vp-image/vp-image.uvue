@@ -6,8 +6,12 @@
 			:class="imgClass"
 			:src="imgSrc"
 			:mode="props.mode"
+			<!-- #ifdef MP-WEIXIN || MP-ALIPAY || APP-IOS -->
 			:lazy-load="props.lazyLoad"
+			<!-- #endif -->
+			<!-- #ifdef APP-ANDROID -->
 			:fade-show="props.fadeShow"
+			<!-- #endif -->
 			@load="onLoad"
 			@error="onError"
 		/>
@@ -81,13 +85,34 @@
 		 */
 		radius? : ImageRadius | number
 		/**
-		 * @description 是否懒加载，仅 page 与 scroll-view 下生效
+		 * @description 是否懒加载，只针对 page 与 scroll-view 下的 image 有效；仅微信小程序、支付宝小程序、iOS 支持（Android 默认懒加载不支持修改，Web、HarmonyOS 蒸汽模式不支持）
 		 * @default true
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "x" },
+		 *     "ios": { "unixVpVer": "5.38" },
+		 *     "harmony": { "unixVpVer": "x" }
+		 *   },
+		 *   "mp": {
+		 *     "weixin": { "unixVer": "5.38" },
+		 *     "alipay": { "unixVer": "5.38" }
+		 *   },
+		 *   "web": { "unixVer": "x" }
+		 * }
 		 */
 		lazyLoad? : boolean
 		/**
-		 * @description 图片显示动画效果（仅部分平台支持）
+		 * @description 图片显示动画效果；仅 Android 支持（Web、小程序、iOS、HarmonyOS 不支持）
 		 * @default false
+		 * @uniPlatform {
+		 *   "app": {
+		 *     "android": { "unixVpVer": "5.38" },
+		 *     "ios": { "unixVpVer": "x" },
+		 *     "harmony": { "unixVpVer": "x" }
+		 *   },
+		 *   "mp": { "weixin": { "unixVer": "x" } },
+		 *   "web": { "unixVer": "x" }
+		 * }
 		 */
 		fadeShow? : boolean
 		/**

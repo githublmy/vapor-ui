@@ -591,8 +591,8 @@
 | `src` | string | `''` | 图片地址，支持 /static 与网络 |
 | `mode` | string | `scaleToFill` | 裁剪缩放模式，与官方 `image` 一致 |
 | `radius` | `none \| small \| medium \| large \| pill \| circle` \| number | `small` | 预设圆角或数字 px；`circle` 为正圆（宽高需相等） |
-| `lazyLoad` | boolean | `true` | 懒加载 |
-| `fadeShow` | boolean | `false` | 显示动画 |
+| `lazyLoad` | boolean | `true` | 懒加载（仅 `page` / `scroll-view` 下有效；仅微信小程序、支付宝小程序、iOS 支持，Android 默认懒加载不可修改，Web / HarmonyOS 不支持） |
+| `fadeShow` | boolean | `false` | 显示动画（仅 Android 支持） |
 | `loadingText` | string | `加载中...` | 加载中文案 |
 | `errorText` | string | `加载失败` | 失败文案 |
 | `customClass` | string | `''` | 样式类 |
@@ -801,7 +801,7 @@ async function requestPage(page : number, size : number) {
 | `showBackTop` | boolean | `true`（`listOnly` 时默认 `false`） | 是否启用回到顶部（两种模式均支持显式传 `true` / `false` 覆盖） |
 | `backTopShowDistance` / `backTopHideDistance` | number | `400` / `300` | 显示 / 隐藏回到顶部的滚动距离（形成迟滞） |
 | `loadingText` / `moreText` / `noMoreText` / `errorText` / `refreshErrorText` / `emptyText` | string | `'正在加载…'` / `'上滑加载更多'` / `'没有更多了'` / `'加载失败，点击重试'` / `''` / `'暂无数据'` | 状态、顶部刷新失败（为空时回退 `errorText`）与空态文案 |
-| `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松开立即刷新'` / `'正在刷新…'` | 下拉三态文案 |
+| `refresherPullingText` / `refresherReleaseText` / `refresherRefreshingText` | string | `'下拉刷新'` / `'松开立即刷新'` / `'正在刷新…'` | 下拉三态文案（`refresherReleaseText` 仅 App / Web 生效，微信小程序不支持 `refresherpulling`） |
 | `emptyHeight` | number | `320` | 空态高度兜底值（px）；正常按列表视口实测高度撑满，测量失败才用它 |
 | `safeAreaInsetBottom` | boolean | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启） |
 | `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` / `customRefreshErrorClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部 / 顶部刷新失败提示条样式类 |

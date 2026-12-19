@@ -113,11 +113,15 @@ pageClass: has-phone-preview
 | `src` | `string` | `''` | 图片资源地址，支持 /static 路径与网络地址 |
 | `mode` | `ImageMode` | `'scaleToFill'` | 裁剪缩放模式，完全沿用官方 `image`，合法值与行为一致 |
 | `radius` | `'none' \| 'small' \| 'medium' \| 'large' \| 'pill' \| 'circle' \| number` | `'small'` | 圆角尺寸，预设档位或数字（px） |
-| `lazyLoad` | `boolean` | `true` | 懒加载，仅 page 与 scroll-view 下生效 |
-| `fadeShow` | `boolean` | `false` | 图片显示动画效果（仅部分平台支持） |
+| `lazyLoad` | `boolean` | `true` | 图片懒加载，仅 `page` 与 `scroll-view` 下生效；仅微信小程序、支付宝小程序、iOS 支持（Android 默认懒加载不支持修改，Web 与 HarmonyOS 蒸汽模式不支持） |
+| `fadeShow` | `boolean` | `false` | 图片显示动画效果；仅 Android 支持（Web、小程序、iOS、HarmonyOS 不支持） |
 | `loadingText` | `string` | `'加载中...'` | 加载中提示文字 |
 | `errorText` | `string` | `'加载失败'` | 加载失败提示文字 |
 | `customClass` | `string` | `''` | 根节点附加样式类 |
+
+> **原生属性兼容性说明**：`lazyLoad` 与 `fadeShow` 直接透传原生 `image` 组件能力，组件内部已按平台做条件编译（详见[官方文档](https://doc.dcloud.net.cn/uni-app-x/component/image.html)）：
+> - `lazyLoad`：仅在微信小程序、支付宝小程序、iOS 下绑定原生 `lazy-load`；Android 端默认懒加载且不支持修改，Web 与 HarmonyOS 蒸汽模式不支持该属性。
+> - `fadeShow`：仅在 Android 端绑定原生 `fade-show`；Web、小程序、iOS、HarmonyOS 不支持该属性。
 
 ## 事件
 

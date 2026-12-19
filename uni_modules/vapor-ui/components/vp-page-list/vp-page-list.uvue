@@ -22,16 +22,37 @@
 			list-view 的子节点只能是 list-item / sticky-header / sticky-section，
 			因此刷新区、状态条、空态、首屏加载都要各自包一层 list-item，并赋予独立 type 避免与业务项共享缓存池。
 		-->
-		<list-view ref="listRef" class="vp-page-list__list" :class="props.customListClass" direction="vertical"
-			:refresher-enabled="effectiveRefresherEnabled" :refresher-threshold="safeRefresherThreshold"
+		<list-view
+			ref="listRef"
+			class="vp-page-list__list"
+			:class="props.customListClass"
+			<!-- #ifdef APP || MP-WEIXIN -->
+			direction="vertical"
+			<!-- #endif -->
+			:refresher-enabled="effectiveRefresherEnabled"
+			:refresher-threshold="safeRefresherThreshold"
+			<!-- #ifdef APP || MP-WEIXIN -->
 			:refresher-max-drag-distance="safeRefresherMaxDragDistance"
-			refresher-default-style="none" :refresher-triggered="effectiveRefresherEnabled && refreshing"
-			:refresher-background="props.refresherBackground" :show-scrollbar="props.showScrollbar"
-			:scroll-top="scrollTop" :scroll-with-animation="props.scrollWithAnimation"
-			:lower-threshold="props.lowerThreshold" @refresherrefresh="onRefresh"
-			@refresherpulling="onRefresherPulling" @refresherrestore="onRefresherRestore"
-			@refresherabort="onRefresherRestore" @scrolltolower="onScrollToLower" @scroll="onScroll"
-			@scrollend="onScrollEnd">
+			<!-- #endif -->
+			refresher-default-style="none"
+			:refresher-triggered="effectiveRefresherEnabled && refreshing"
+			:refresher-background="props.refresherBackground"
+			:show-scrollbar="props.showScrollbar"
+			:scroll-top="scrollTop"
+			:scroll-with-animation="props.scrollWithAnimation"
+			:lower-threshold="props.lowerThreshold"
+			@refresherrefresh="onRefresh"
+			<!-- #ifdef APP || WEB -->
+			@refresherpulling="onRefresherPulling"
+			<!-- #endif -->
+			@refresherrestore="onRefresherRestore"
+			@refresherabort="onRefresherRestore"
+			@scrolltolower="onScrollToLower"
+			@scroll="onScroll"
+			<!-- #ifdef APP || MP-WEIXIN -->
+			@scrollend="onScrollEnd"
+			<!-- #endif -->
+		>
 			<!--
 				列表内容：在组件同文件内直接编写 list-view 的第一个带 :key 的 list-item v-for，
 				确保 App 蒸汽模式触发编译期 DOM / 实例回收复用；单行内容由默认作用域插槽渲染。
@@ -330,7 +351,7 @@
 		 */
 		refresherPullingText? : string | null,
 		/**
-		 * @description 下拉超过阈值、松开即可刷新时的文案；未传时跟随语言包默认文案
+		 * @description 下拉超过阈值、松开即可刷新时的文案；未传时跟随语言包默认文案（仅 App / Web 生效，微信小程序端 list-view 不支持 refresherpulling 事件）
 		 */
 		refresherReleaseText? : string | null,
 		/**
@@ -1113,12 +1134,14 @@
 		onRefresh()
 	}
 
-	/** 下拉过程中同步拖拽距离，用于切换「下拉刷新 / 松开立即刷新」文案（上限收敛到最大拖拽距离） */
+	// #ifdef APP || WEB
+	/** 下拉过程中同步拖拽距离，用于切换「下拉刷新 / 松开立即刷新」文案（上限收敛到最大拖拽距离；仅 App / Web 触发） */
 	function onRefresherPulling(e : UniRefresherEvent) : void {
 		syncWebRefresherMaxHeight()
 		const dy = e.detail.dy
 		pullingDistance.value = dy > 0 ? Math.min(dy, safeRefresherMaxDragDistance.value) : 0
 	}
+	// #endif
 
 	/** 下拉复位（未触发刷新或刷新结束）时清掉拖拽距离 */
 	function onRefresherRestore() : void {
@@ -1217,7 +1240,8 @@
 		emit('scroll', e)
 	}
 
-	/** 滚动停止时同步最终位置并配合解锁回到顶部动画（App / 微信小程序） */
+	// #ifdef APP || MP-WEIXIN
+	/** 滚动停止时同步最终位置并配合解锁回到顶部动画（仅 App / 微信小程序支持 @scrollend） */
 	function onScrollEnd(e : UniScrollEvent) : void {
 		const hasTop = e.detail != null && typeof e.detail.scrollTop == 'number'
 		const top = hasTop ? e.detail.scrollTop : currentTop
@@ -1245,6 +1269,7 @@
 			backTopVisible.value = true
 		}
 	}
+	// #endif
 
 	/** 回到顶部：已在顶部直接忽略，否则跨帧先把 scroll-top 置回当前位置再置 0 */
 	function scrollToTop() : void {

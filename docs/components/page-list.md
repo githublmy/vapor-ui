@@ -167,7 +167,7 @@ function loadFirstPage() : void {
 | `refreshErrorText` | `string` | `''` | 已有数据时顶部下拉刷新失败提示条文案（为空时回退使用 `errorText`） |
 | `emptyText` | `string` | `'暂无数据'` | 空数据文案 |
 | `refresherPullingText` | `string` | `'下拉刷新'` | 下拉未达阈值文案 |
-| `refresherReleaseText` | `string` | `'松开立即刷新'` | 超过阈值文案 |
+| `refresherReleaseText` | `string` | `'松开立即刷新'` | 超过阈值文案（仅 App / Web 生效，微信小程序端不支持 `refresherpulling` 事件） |
 | `refresherRefreshingText` | `string` | `'正在刷新…'` | 刷新中文案 |
 | `emptyHeight` | `number` | `320` | 空态高度兜底值（px）。正常按列表视口实测高度撑满，测量失败时才用它 |
 | `safeAreaInsetBottom` | `boolean` | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启，避免底部状态条与回到顶部按钮贴近手势条） |
@@ -238,6 +238,10 @@ function loadFirstPage() : void {
 
 ## 说明
 
-> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态、首屏加载与纯列表安全区分别保留了 `list-item` 的 `type` 值 `9001`～`9005`，使用 `itemType` 自定义多类型卡片时请避开该范围；微信小程序端 `list-view` 不触发 `@refresherpulling` 事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
+> 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态、首屏加载与纯列表安全区分别保留了 `list-item` 的 `type` 值 `9001`～`9005`，使用 `itemType` 自定义多类型卡片时请避开该范围。
+>
+> **原生能力平台差异**（组件内部已按平台条件编译，详见[官方文档](https://doc.dcloud.net.cn/uni-app-x/component/list-view.html)）：
+> - `direction`、`refresher-max-drag-distance`、`@scrollend`：仅在 App 与微信小程序下绑定原生属性/事件；Web 端默认竖向滚动，最大下拉高度由组件内部同步限制刷新区容器高度，回顶锁由 `@scroll` 与定时兜底解除。
+> - `@refresherpulling`：仅在 App 与 Web 下绑定；微信小程序端 `list-view` 不支持该事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
 > **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。

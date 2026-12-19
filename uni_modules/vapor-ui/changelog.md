@@ -1,3 +1,6 @@
+## 1.24.2 (2026-12-20)
+- 优化 `vp-image` 图片组件平台兼容性：`lazyLoad` 仅在微信小程序、支付宝小程序与 iOS 端透传原生 `lazy-load` 属性，`fadeShow` 仅在 Android 端透传原生 `fade-show` 属性，避免在不支持的平台输出无效属性。
+- 优化 `vp-page-list` 分页列表平台兼容性：`direction`、`refresher-max-drag-distance` 与 `@scrollend` 仅在 App 与微信小程序端绑定，`@refresherpulling` 仅在 App 与 Web 端绑定，Web 端保持刷新区最大高度限制与回顶锁兜底。
 ## 1.24.1 (2026-12-20)
 - `vp-tree` 树形视图多选模式新增 `checkStrictly` 属性（默认 `false`），与 Element Plus `check-strictly` 行为一致：开启后父子节点复选框互不关联，勾选或取消勾选仅作用于当前节点自身且不产生半选态（`getIndeterminateKeys()` / `getIndeterminateNodes()` 返回空数组）；节点 `disabled` 仅禁用自身而不向子节点继承，禁用父节点下的未禁用子节点仍可正常勾选。
 ## 1.24.0 (2026-12-20)

@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.24.2 (2026-12-20)
+
+- **优化 `vp-image` 原生属性平台兼容性**：`lazyLoad` 仅在微信小程序、支付宝小程序与 iOS 端透传原生 `lazy-load` 属性（Android 端默认懒加载不支持修改，Web 与 HarmonyOS 蒸汽模式不支持），`fadeShow` 仅在 Android 端透传原生 `fade-show` 属性。
+- **优化 `vp-page-list` 原生能力平台兼容性**：`direction`、`refresher-max-drag-distance` 与 `@scrollend` 仅在 App 与微信小程序端绑定，`@refresherpulling` 仅在 App 与 Web 端绑定，规避非兼容平台的无效属性与事件绑定（Web 端保持最大刷新高度限制与回顶锁兜底）。
+
 ## 1.24.1 (2026-12-20)
 
 - **`vp-tree` 树形视图新增 `checkStrictly` 父子不联动模式**：
