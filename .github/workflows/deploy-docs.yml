@@ -140,6 +140,8 @@ jobs:
           node tools/verify-slider.mjs
           node tools/verify-collapse.mjs
           node tools/verify-safe-area.mjs
+          node tools/verify-navbar.mjs
+          node tools/verify-tabbar.mjs
           node tools/verify-locale.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js

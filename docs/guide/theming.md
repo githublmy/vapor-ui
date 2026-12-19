@@ -248,6 +248,29 @@
 | `--vp-safe-area-surface-bg` | 开启 `surface` 时的表面底色（缺省 `#ffffff`） |
 | `--vp-safe-area-bg-dark` / `--vp-safe-area-surface-bg-dark` | 深色模式默认底色与表面底色（表面底色缺省 `#161b22`） |
 
+## 导航栏变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-navbar-bg` / `--vp-navbar-blur-bg` | 导航栏背景色与毛玻璃半透明背景色 |
+| `--vp-navbar-title-color` / `--vp-navbar-subtitle-color` | 主标题与副标题文字色 |
+| `--vp-navbar-action-color` / `--vp-navbar-disabled-color` | 左右操作文案色与禁用文字色 |
+| `--vp-navbar-border-color` / `--vp-navbar-hover-bg` | 底部分割线与按钮按压态底色 |
+| `--vp-navbar-capsule-bg` / `--vp-navbar-capsule-border` | 返回 + 首页双键胶囊底色与描边/竖线色 |
+| `--vp-navbar-*-dark` | 上述全部导航栏变量的深色模式版本 |
+
+## 底部标签栏变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-tabbar-bg` / `--vp-tabbar-blur-bg` | 底栏背景色与毛玻璃半透明背景色 |
+| `--vp-tabbar-border-color` / `--vp-tabbar-floating-border` | 通栏顶部分割线与悬浮胶囊外描边色 |
+| `--vp-tabbar-active-color` / `--vp-tabbar-inactive-color` | 选中与未选中态文字与指示器颜色 |
+| `--vp-tabbar-disabled-color` / `--vp-tabbar-hover-bg` | 禁用态文字色与按压反馈底色 |
+| `--vp-tabbar-pill-bg` / `--vp-tabbar-badge-bg` | 胶囊指示器背板色与角标/红点底色 |
+| `--vp-tabbar-mid-bg` / `--vp-tabbar-mid-ring` | 中间凸起大按钮背景色与外圈描边色 |
+| `--vp-tabbar-*-dark` | 上述全部底部标签栏变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

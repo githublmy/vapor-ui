@@ -59,24 +59,9 @@ export function dt(zh : string, enText : string) : string {
 	return currentLocale.value == 'en' ? enText : zh
 }
 
-/** 同步原生 TabBar 文案（仅在 TabBar 页面安全调用，避免非 TabBar 页面报错） */
-export function syncDemoTabBarLocale(forceTabBar : boolean = false) : void {
-	if (!forceTabBar && !isCurrentTabBarPage()) {
-		return
-	}
-	const isEn = currentLocale.value == 'en'
-	try {
-		uni.setTabBarItem({
-			index: 0,
-			text: isEn ? 'Components' : '组件',
-			fail: () => {}
-		})
-		uni.setTabBarItem({
-			index: 1,
-			text: isEn ? 'Utilities' : '工具',
-			fail: () => {}
-		})
-	} catch {}
+/** 底部导航已切换为响应式自定义 vp-tabbar（demo-app-tabbar），保留兼容空函数避免外部调用报错 */
+export function syncDemoTabBarLocale(_forceTabBar : boolean = false) : void {
+	// no-op
 }
 
 /** 同步当前栈顶页面的原生导航栏标题 */

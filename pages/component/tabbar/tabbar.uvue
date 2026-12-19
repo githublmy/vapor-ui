@@ -1,0 +1,156 @@
+<template>
+	<view class="tabbar-page">
+		<demo-page-shell demo-key="tabbar">
+			<demo-tabbar
+				:bottom-active="bottomActive"
+				:bottom-shape="bottomShape"
+				:bottom-indicator="bottomIndicator"
+				:bottom-blur="bottomBlur"
+				:bottom-mid-btn="bottomMidBtn"
+				:bottom-brand-bg="bottomBrandBg"
+				:bottom-badge-count="bottomBadgeCount"
+				:bottom-metrics="bottomMetrics"
+				:bottom-event-text="bottomEventText"
+				@update:bottom-active="bottomActive = $event"
+				@update:bottom-shape="bottomShape = $event"
+				@update:bottom-indicator="bottomIndicator = $event"
+				@update:bottom-blur="bottomBlur = $event"
+				@update:bottom-mid-btn="bottomMidBtn = $event"
+				@update:bottom-brand-bg="bottomBrandBg = $event"
+				@update:bottom-badge-count="bottomBadgeCount = $event"
+				@refresh-bottom="onRefreshBottom"
+			></demo-tabbar>
+		</demo-page-shell>
+
+		<!-- 页面真实固定底部标签栏：实测 fixed + placeholder + 底部安全区 + 形态实时切换 -->
+		<vp-tabbar
+			ref="bottomTabbarRef"
+			v-model="bottomActive"
+			fixed
+			placeholder
+			:items="bottomItems"
+			:shape="bottomShape"
+			:indicator="bottomIndicator"
+			:blur="bottomBlur"
+			:border="!bottomBrandBg"
+			:background="bottomBrandBg ? 'linear-gradient(to right, #1e3a8a, #2563eb)' : ''"
+			:active-color="bottomBrandBg ? '#ffffff' : ''"
+			:inactive-color="bottomBrandBg ? 'rgba(255, 255, 255, 0.72)' : ''"
+			@change="onBottomChange"
+			@click-item="onBottomClickItem"
+			@mid-click="onBottomMidClick"
+			@layout="onBottomLayout"
+		/>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoTabbar from '../../../demo/components/demo-tabbar.uvue'
+	import { dt } from '../../../utils/demo-locale'
+	import type {
+		TabbarIndicator,
+		TabbarInstance,
+		TabbarItem,
+		TabbarMetrics,
+		TabbarShape
+	} from '../../../uni_modules/vapor-ui/components/vp-tabbar/types'
+
+	const bottomTabbarRef = ref<TabbarInstance | null>(null)
+	const bottomActive = ref<number | string>('home')
+	const bottomShape = ref<TabbarShape>('default')
+	const bottomIndicator = ref<TabbarIndicator>('none')
+	const bottomBlur = ref<boolean>(false)
+	const bottomMidBtn = ref<boolean>(true)
+	const bottomBrandBg = ref<boolean>(false)
+	const bottomBadgeCount = ref<number>(12)
+	const bottomEventText = ref<string>('')
+
+	const bottomMetrics = ref<TabbarMetrics>({
+		barHeight: 50,
+		safeAreaBottom: 0,
+		floatingOffset: 0,
+		totalHeight: 50
+	})
+
+	const bottomItems = computed<TabbarItem[]>(() => {
+		const list : TabbarItem[] = [
+			{
+				value: 'home',
+				text: dt('首页', 'Home'),
+				icon: 'home',
+				activeIcon: 'home-fill'
+			},
+			{
+				value: 'discover',
+				text: dt('发现', 'Discover'),
+				icon: 'compass',
+				activeIcon: 'compass-fill',
+				dot: true
+			}
+		]
+		if (bottomMidBtn.value) {
+			list.push({
+				value: 'publish',
+				text: dt('发布', 'Post'),
+				icon: 'plus',
+				midButton: true,
+				midButtonBg: bottomBrandBg.value
+					? 'linear-gradient(to right, #f59e0b, #f97316)'
+					: 'linear-gradient(to right, #2563eb, #0ea5e9)'
+			})
+		}
+		list.push(
+			{
+				value: 'message',
+				text: dt('消息', 'Chat'),
+				icon: 'message',
+				activeIcon: 'message-fill',
+				badge: bottomBadgeCount.value
+			},
+			{
+				value: 'mine',
+				text: dt('我的', 'Mine'),
+				icon: 'user',
+				activeIcon: 'user'
+			}
+		)
+		return list
+	})
+
+	function onBottomChange(value : number | string, _index : number, item : TabbarItem) : void {
+		const label = item.text != null && item.text != '' ? item.text : String(value)
+		bottomEventText.value = dt(`底部栏已切换到「${label}」(${value})`, `Switched to "${label}" (${value})`)
+	}
+
+	function onBottomClickItem(value : number | string, _index : number, item : TabbarItem) : void {
+		if (value == bottomActive.value && item.midButton !== true) {
+			const label = item.text != null && item.text != '' ? item.text : String(value)
+			bottomEventText.value = dt(`重复点击当前项「${label}」（可用于回顶或刷新）`, `Re-tapped active "${label}" (scroll-top / refresh)`)
+		}
+	}
+
+	function onBottomMidClick() : void {
+		bottomEventText.value = dt('点击了底部中间凸起发布按钮（@mid-click）', 'Bottom center action tapped (@mid-click)')
+	}
+
+	function onBottomLayout(metrics : TabbarMetrics) : void {
+		bottomMetrics.value = metrics
+	}
+
+	function onRefreshBottom() : void {
+		if (bottomTabbarRef.value != null) {
+			bottomMetrics.value = bottomTabbarRef.value.refresh()
+			bottomEventText.value = dt('已刷新底部标签栏尺寸读数', 'Bottom tabbar metrics refreshed')
+		}
+	}
+</script>
+
+<style lang="scss">
+	.tabbar-page {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+</style>

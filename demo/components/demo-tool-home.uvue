@@ -1,0 +1,68 @@
+<template>
+	<view class="tool-home">
+		<!-- 工具工作台头部 -->
+		<view class="tool-hero-card">
+			<view class="tool-hero-accent"></view>
+			<view class="tool-hero-inner">
+				<view class="tool-hero-row">
+					<view class="tool-hero-logo">
+						<vp-icon name="code" :size="20" color="#ffffff"></vp-icon>
+					</view>
+					<view class="tool-hero-main">
+						<text class="tool-hero-title">{{ dt('工具方法', 'Utilities') }}</text>
+						<text class="tool-hero-sub">{{ dt('日期农历、防抖节流、持久化、请求与国际化独立演示', 'Date & lunar, timing, Pinia persist, HTTP client & i18n') }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 工具入口列表 -->
+		<view
+			class="tool-entry"
+			:hover-class="isDarkTheme ? 'tool-entry--hover-dark' : 'tool-entry--hover'"
+			:hover-stay-time="90"
+			v-for="item in DEMO_TOOLS"
+			:key="item.url"
+			@click="goPage(item.url)"
+		>
+			<view class="tool-entry-icon">
+				<vp-icon :name="item.icon" :size="19" type="primary"></vp-icon>
+			</view>
+			<view class="tool-entry-main">
+				<view class="tool-entry-top">
+					<text class="tool-entry-title">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
+					<view class="tool-entry-tag">
+						<text class="tool-entry-tag-text">{{ isDemoEnglish ? item.enTag : item.zhTag }}</text>
+					</view>
+				</view>
+				<text class="tool-entry-code">{{ item.codeName }}</text>
+				<text class="tool-entry-desc">{{ isDemoEnglish ? item.enDesc : item.zhDesc }}</text>
+			</view>
+			<view class="tool-entry-arrow">
+				<vp-icon name="right" :size="15" type="info"></vp-icon>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { DEMO_TOOLS } from '../../utils/demo-catalog'
+	import { dt, isDemoEnglish } from '../../utils/demo-locale'
+	import { isDarkTheme } from '../../utils/demo-theme'
+
+	function goPage(url : string) : void {
+		uni.navigateTo({
+			url
+		})
+	}
+</script>
+
+<style lang="scss">
+	@import '../../pages/tool/tool-common.scss';
+
+	.tool-home {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+</style>

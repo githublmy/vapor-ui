@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.23.0 (2026-12-19)
+
+- **新增导航栏组件 `vp-navbar`**：
+  - **跨端顶部安全占位与小程序胶囊避让**：默认高度 `44px` 对齐原生导航栏，内置 `safeAreaInsetTop`（`var(--status-bar-height, 0px)`）与 `statusBarHeight` 手动覆盖；微信小程序端自动读取右上角胶囊几何尺寸并预留右侧避让内边距（`avoidCapsule`），同时对称收缩居中标题区域，避免遮挡与重叠。
+  - **灵活的标题、返回与首页双键胶囊**：支持主标题 + 副标题（单行超长自动省略）、`center` / `left` 两种标题对齐方式、左侧返回与 `showHome` 双键胶囊 / 独立首页图标；提供 `autoBack`、`backDelta`、`beforeBack` 同步/异步拦截钩子及 `homeUrl` / `homeOpenType`（单页栈自动回退首页）。
+  - **多表面风格、沉浸式滚动渐显与插槽扩展**：背景层与内容层解耦，支持纯色与三参数 `linear-gradient` 渐变、毛玻璃模糊（`blur`）、`transparent` 全透明、`shadow` 阴影、`border` 分割线以及 `immersive` + `scrollTop` / `scrollThreshold` / `immersiveColor` 滚动渐显；提供 `fixed` 固定吸顶与 `placeholder` 等高占位、`#left` / `#title` / `#right` / `#bottom` 作用域插槽、`layout` 事件、`getMetrics()` / `refresh()` 实例方法及 `--vp-navbar-*`（含 `-dark`）全套主题变量。
+- **新增底部标签栏组件 `vp-tabbar`**：
+  - **多外观形态与底部安全区占位**：默认高度 `50px` 对齐原生 `tabBar`，支持经典通栏贴底（可选 `round` 顶部双圆角）与圆角悬浮胶囊岛（`shape="floating"`）外观形态；默认自适应全面屏底部安全区（`safeAreaInsetBottom` / `safeAreaBottom` 手动覆盖），支持 `fixed` 固定底栏与 `placeholder` 零抖动等高文档流占位。
+  - **双态图标、角标红点与中间凸起大按钮**：数据驱动 `items` 支持 `icon` / `activeIcon` 双态图标与 `image` / `activeImage` 自定义图片自动切换、数字 `badge`（支持 `badgeMax` 上限截断与 `showZeroBadge`）及 `dot` 红点提示；支持 `midButton` 中间凸起发布大按钮（可定制尺寸、上抬偏移、纯色或三参数 `linear-gradient` 渐变背景与独立 `mid-click` 事件）。
+  - **丰富视觉与交互扩展**：支持 `blur` 半透明毛玻璃背景、`indicator`（`none` / `pill` 柔和胶囊背板 / `dot` 极简圆点）、`disabled` 单项禁用、带并发防重入的同步/异步 `beforeChange` 切换拦截、`route` 内置页面跳转、`click-item` 重复点击当前项回调、`#item` / `#icon` / `#text` / `#badge` 作用域插槽、`layout` 事件、`getMetrics()` / `refresh()` 实例方法及 `--vp-tabbar-*`（含 `-dark`）深浅色主题变量。
+
 ## 1.22.0 (2026-12-19)
 
 - **新增安全区域组件 `vp-safe-area`**：

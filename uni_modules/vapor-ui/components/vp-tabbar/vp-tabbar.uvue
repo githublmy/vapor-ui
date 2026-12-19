@@ -1,0 +1,1089 @@
+<template>
+	<view class="vp-tabbar-host" :class="hostClass">
+		<!-- 固定定位文档流占位层（仅 fixed + placeholder 时渲染，避免遮挡页面底部正文） -->
+		<view
+			v-if="showPlaceholder"
+			class="vp-tabbar__placeholder"
+			:style="placeholderStyle"
+		>
+			<template v-if="measuredPlaceholderHeight <= 0">
+				<view class="vp-tabbar__bar" :style="barHeightStyle"></view>
+				<view v-if="isFloating" class="vp-tabbar__placeholder-float"></view>
+				<view
+					v-if="safeAreaInsetBottom"
+					class="vp-tabbar__safe-area"
+					:style="safeAreaStyle"
+				></view>
+			</template>
+		</view>
+
+		<!-- 底部标签栏主容器 -->
+		<view
+			ref="rootRef"
+			:id="rootDomId"
+			class="vp-tabbar"
+			:class="rootClass"
+			:style="wrapperStyle"
+		>
+			<!-- 标签栏实体卡片（通栏为全宽矩形，悬浮模式为居中圆角胶囊岛） -->
+			<view class="vp-tabbar__card" :class="cardClass">
+				<!-- 独立背景层：承载底色 / 渐变 / 毛玻璃与圆角，不裁切中间凸起按钮 -->
+				<view class="vp-tabbar__bg" :class="bgClass" :style="bgStyle"></view>
+
+				<!-- 通栏模式顶部分割线 -->
+				<view v-if="showTopBorder" class="vp-tabbar__border"></view>
+
+				<!-- 内容承载层 -->
+				<view class="vp-tabbar__inner">
+					<view class="vp-tabbar__bar" :class="barClass" :style="barHeightStyle">
+						<view
+							v-for="(item, index) in safeItems"
+							:key="itemKey(item, index)"
+							class="vp-tabbar__item"
+							:class="itemClass(item)"
+							:hover-class="itemHoverClass(item)"
+							:hover-stay-time="safeHoverStayTime"
+							@click="onItemClick(item, index)"
+						>
+							<slot
+								name="item"
+								:item="item"
+								:index="index"
+								:active="isActive(index)"
+							>
+								<!-- 中间凸起大按钮模式 -->
+								<template v-if="item.midButton === true">
+									<view class="vp-tabbar__mid-wrap">
+										<view
+											class="vp-tabbar__mid-btn"
+											:hover-class="midHoverClass(item)"
+											:hover-stay-time="safeHoverStayTime"
+											:style="midBtnStyle(item)"
+										>
+											<slot
+												name="icon"
+												:item="item"
+												:index="index"
+												:active="isActive(index)"
+												:color="midIconColor(item)"
+												:size="midIconSizePx"
+											>
+												<image
+													v-if="itemImage(item, index) != ''"
+													class="vp-tabbar__icon-img"
+													:style="midImageStyle"
+													:src="itemImage(item, index)"
+													mode="aspectFit"
+												/>
+												<vp-icon
+													v-else-if="itemIcon(item, index) != ''"
+													:name="itemIcon(item, index)"
+													:size="midIconSizePx"
+													type="default"
+													:color="midIconColor(item)"
+												/>
+											</slot>
+
+											<!-- 凸起按钮角标 -->
+											<slot
+												name="badge"
+												:item="item"
+												:index="index"
+												:active="isActive(index)"
+												:text="itemBadgeText(item)"
+												:dot="itemShowDot(item)"
+											>
+												<view
+													v-if="itemBadgeText(item) != ''"
+													class="vp-tabbar__badge vp-tabbar__badge--mid"
+												>
+													<text class="vp-tabbar__badge-text">{{ itemBadgeText(item) }}</text>
+												</view>
+												<view
+													v-else-if="itemShowDot(item)"
+													class="vp-tabbar__dot vp-tabbar__dot--mid"
+												></view>
+											</slot>
+										</view>
+
+										<slot
+											name="text"
+											:item="item"
+											:index="index"
+											:active="isActive(index)"
+											:color="itemColor(item, index)"
+										>
+											<text
+												v-if="itemText(item) != ''"
+												class="vp-tabbar__text vp-tabbar__text--mid"
+												:class="textClass(item, index)"
+												:style="textStyle(item, index)"
+											>{{ itemText(item) }}</text>
+										</slot>
+									</view>
+								</template>
+
+								<!-- 常规标签项 -->
+								<template v-else>
+									<view
+										class="vp-tabbar__icon-wrap"
+										:class="iconWrapClass(item, index)"
+									>
+										<slot
+											name="icon"
+											:item="item"
+											:index="index"
+											:active="isActive(index)"
+											:color="itemColor(item, index)"
+											:size="iconSizePx"
+										>
+											<image
+												v-if="itemImage(item, index) != ''"
+												class="vp-tabbar__icon-img"
+												:style="iconImageStyle"
+												:src="itemImage(item, index)"
+												mode="aspectFit"
+											/>
+											<vp-icon
+												v-else-if="itemIcon(item, index) != ''"
+												:name="itemIcon(item, index)"
+												:size="iconSizePx"
+												:type="iconType(index)"
+												:color="itemColor(item, index)"
+											/>
+										</slot>
+
+										<!-- 角标 / 小红点 -->
+										<slot
+											name="badge"
+											:item="item"
+											:index="index"
+											:active="isActive(index)"
+											:text="itemBadgeText(item)"
+											:dot="itemShowDot(item)"
+										>
+											<view
+												v-if="itemBadgeText(item) != ''"
+												class="vp-tabbar__badge"
+												:class="resolvedIndicator == 'pill' ? 'vp-tabbar__badge--pill' : ''"
+											>
+												<text class="vp-tabbar__badge-text">{{ itemBadgeText(item) }}</text>
+											</view>
+											<view
+												v-else-if="itemShowDot(item)"
+												class="vp-tabbar__dot"
+												:class="resolvedIndicator == 'pill' ? 'vp-tabbar__dot--pill' : ''"
+											></view>
+										</slot>
+									</view>
+
+									<slot
+										name="text"
+										:item="item"
+										:index="index"
+										:active="isActive(index)"
+										:color="itemColor(item, index)"
+									>
+										<text
+											v-if="itemText(item) != ''"
+											class="vp-tabbar__text"
+											:class="textClass(item, index)"
+											:style="textStyle(item, index)"
+										>{{ itemText(item) }}</text>
+									</slot>
+
+									<!-- 极简底部圆点指示器 -->
+									<view
+										v-if="resolvedIndicator == 'dot' && isActive(index)"
+										class="vp-tabbar__active-dot"
+										:style="activeDotStyle"
+									></view>
+								</template>
+							</slot>
+						</view>
+					</view>
+
+					<!-- 通栏模式下：底部安全区纳入背景卡片内部，视觉浑然一体 -->
+					<view
+						v-if="!isFloating && safeAreaInsetBottom"
+						class="vp-tabbar__safe-area"
+						:style="safeAreaStyle"
+					></view>
+				</view>
+			</view>
+
+			<!-- 悬浮胶囊模式下：底部安全区位于胶囊下方，保证全面屏手势条留白 -->
+			<view
+				v-if="isFloating && safeAreaInsetBottom"
+				class="vp-tabbar__safe-area"
+				:style="safeAreaStyle"
+			></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-tabbar 底部标签栏
+	 * @description 面向 App、微信小程序与 Web 的跨端自定义底部标签栏组件；
+	 * 支持通栏贴底与悬浮胶囊岛（floating）两种形态、底部安全区自动占位、fixed 固定与零抖动文档流占位、
+	 * 选中/未选中双态图标与自定义图片、数字上限截断角标与红点、中间凸起发布大按钮、
+	 * 毛玻璃模糊、胶囊/圆点激活指示器、同步/异步切换拦截、内置路由跳转及浅/深色主题自适应
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useAppDarkMode } from '../vp-collapse/theme-state'
+	import { joinClasses } from '../../utils/style'
+	import { createId } from '../../utils/id'
+	import {
+		DEFAULT_TABBAR_BADGE_MAX,
+		DEFAULT_TABBAR_FLOATING_BOTTOM,
+		DEFAULT_TABBAR_HEIGHT,
+		DEFAULT_TABBAR_ICON_SIZE,
+		DEFAULT_TABBAR_MID_OFFSET,
+		DEFAULT_TABBAR_MID_SIZE,
+		DEFAULT_TABBAR_Z_INDEX,
+		areSameTabbarMetrics,
+		buildMidButtonStyle,
+		buildTabbarBgStyle,
+		buildTabbarSafeAreaStyle,
+		buildTabbarWrapperStyle,
+		cloneTabbarMetrics,
+		createTabbarMetrics,
+		formatTabbarBadge,
+		getTabbarItemValue,
+		isDarkOrSaturatedBg,
+		normalizeTabbarLength,
+		parseTabbarPx,
+		resolveTabbarActiveIndex,
+		resolveTabbarBlur,
+		resolveTabbarHeightCss,
+		resolveTabbarIndicator,
+		resolveTabbarItemIcon,
+		resolveTabbarItemImage,
+		resolveTabbarOpenType,
+		resolveTabbarShape,
+		resolveTabbarZIndex,
+		shouldShowTabbarDot,
+		toTabbarValueKey
+	} from './tabbar-logic'
+	import type {
+		TabbarBeforeChange,
+		TabbarIndicator,
+		TabbarInstance,
+		TabbarItem,
+		TabbarMetrics,
+		TabbarShape
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前选中项的绑定值，配合 v-model 使用；优先匹配 items 中的 value，未传 value 时按索引匹配
+		 * @default 0
+		 */
+		modelValue? : number | string
+		/**
+		 * @description 标签项数据列表，按数组顺序等宽分布
+		 * @default []
+		 */
+		items? : TabbarItem[]
+		/**
+		 * @description 外观形态：default 经典通栏贴底 / floating 悬浮胶囊岛
+		 * @default "default"
+		 */
+		shape? : TabbarShape
+		/**
+		 * @description 激活指示器样式：none 无 / pill 图标柔和胶囊背板 / dot 底部小圆点
+		 * @default "none"
+		 */
+		indicator? : TabbarIndicator
+		/**
+		 * @description 是否固定定位在页面底部（position: fixed）
+		 * @default false
+		 */
+		fixed? : boolean
+		/**
+		 * @description 开启 fixed 时是否在文档流中保留等高占位，避免遮挡页面底部内容
+		 * @default false
+		 */
+		placeholder? : boolean
+		/**
+		 * @description fixed 固定定位时的层叠顺序，默认 900（低于 Web 原生 tabBar 998 与 vp-overlay 9995）
+		 * @default 900
+		 */
+		zIndex? : number
+		/**
+		 * @description 主体标签栏高度（不含底部安全区与悬浮留白），数字按 px 处理，默认对齐原生 tabBar 50px
+		 * @default 50
+		 */
+		height? : number | string
+		/**
+		 * @description 是否开启底部安全区适配（全面屏手势条留白）
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 手动覆盖底部安全区高度（数字按 px，传 0 显式归零，传 null 时跟随系统安全区）
+		 * @default null
+		 */
+		safeAreaBottom? : number | string | null
+		/**
+		 * @description 通栏贴底模式下是否开启顶部双圆角（18px，悬浮胶囊模式自带全圆角不受此项影响）
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否显示边框（通栏模式为顶部 1px 分割线，微圆角/悬浮模式为 1px 外描边）
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 是否显示阴影（悬浮胶囊模式默认展示柔和投影，可显式关闭；通栏模式默认关闭）
+		 * @default null
+		 */
+		shadow? : boolean | null
+		/**
+		 * @description 是否开启毛玻璃半透明背景；传 true 默认 12px，也可传入具体模糊半径（数字按 px）
+		 * @default false
+		 */
+		blur? : boolean | number | string
+		/**
+		 * @description 自定义背景（支持纯色与三参数 linear-gradient 渐变）
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 选中项图标与文字颜色（留空时走主题变量：浅色 #2563eb / 深色 #5b9bff）
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 未选中项图标与文字颜色（留空时走主题变量：浅色 #6d7077 / 深色 #94a3b8）
+		 * @default ""
+		 */
+		inactiveColor? : string
+		/**
+		 * @description 默认图标尺寸，数字按 px 处理
+		 * @default 22
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 中间凸起大按钮（midButton）直径，数字按 px 处理
+		 * @default 46
+		 */
+		midButtonSize? : number | string
+		/**
+		 * @description 中间凸起大按钮（midButton）向上凸出距离，数字按 px 处理
+		 * @default 14
+		 */
+		midButtonOffset? : number | string
+		/**
+		 * @description 数字徽标上限，超过后自动显示「max+」，传 0 表示不截断
+		 * @default 99
+		 */
+		badgeMax? : number
+		/**
+		 * @description 徽标数值为 0 时是否仍然展示
+		 * @default false
+		 */
+		showZeroBadge? : boolean
+		/**
+		 * @description 切换前的同步/异步拦截钩子，返回 false 时取消切换（适合未登录拦截等场景）
+		 * @default null
+		 */
+		beforeChange? : TabbarBeforeChange | null
+		/**
+		 * @description 点击含 url 的项时是否自动执行路由跳转（默认按 openType="switchTab"）
+		 * @default false
+		 */
+		route? : boolean
+		/**
+		 * @description 按压反馈停留时长（ms）
+		 * @default 70
+		 */
+		hoverStayTime? : number
+		/**
+		 * @description 底栏根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 单个标签项外部样式类
+		 * @default ""
+		 */
+		customItemClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: 0,
+		items: () : TabbarItem[] => [],
+		shape: 'default',
+		indicator: 'none',
+		fixed: false,
+		placeholder: false,
+		zIndex: DEFAULT_TABBAR_Z_INDEX,
+		height: DEFAULT_TABBAR_HEIGHT,
+		safeAreaInsetBottom: true,
+		safeAreaBottom: null,
+		round: false,
+		border: true,
+		shadow: null,
+		blur: false,
+		background: '',
+		activeColor: '',
+		inactiveColor: '',
+		iconSize: DEFAULT_TABBAR_ICON_SIZE,
+		midButtonSize: DEFAULT_TABBAR_MID_SIZE,
+		midButtonOffset: DEFAULT_TABBAR_MID_OFFSET,
+		badgeMax: DEFAULT_TABBAR_BADGE_MAX,
+		showZeroBadge: false,
+		beforeChange: null,
+		route: false,
+		hoverStayTime: 70,
+		customClass: '',
+		customItemClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: number | string]
+		/** 切换到新的标签项时触发 */
+		change: [value: number | string, index: number, item: TabbarItem]
+		/** 每次点击非禁用标签项时触发（包含重复点击当前已激活项，便于做回顶/刷新） */
+		'click-item': [value: number | string, index: number, item: TabbarItem]
+		/** 点击中间凸起按钮（midButton: true）时额外触发 */
+		'mid-click': [item: TabbarItem, index: number]
+		/** 底部标签栏高度或安全区尺寸变化时触发 */
+		layout: [metrics: TabbarMetrics]
+	}>()
+
+	defineOptions({
+		name: 'VpTabbar',
+		externalClasses: ['custom-class', 'custom-item-class']
+	})
+
+	defineSlots<{
+		/** 完全自定义单个标签项内容 */
+		item(props : { item : TabbarItem; index : number; active : boolean }) : void
+		/** 自定义标签项图标区域 */
+		icon(props : { item : TabbarItem; index : number; active : boolean; color : string; size : number }) : void
+		/** 自定义标签项文案区域 */
+		text(props : { item : TabbarItem; index : number; active : boolean; color : string }) : void
+		/** 自定义标签项角标区域 */
+		badge(props : { item : TabbarItem; index : number; active : boolean; text : string; dot : boolean }) : void
+	}>()
+
+	const rootDomId = createId('vp-tabbar-root-')
+	const rootRef = ref<any>(null)
+
+	const instance = getCurrentInstance()
+	const isAppDark = useAppDarkMode()
+
+	let unmounted = false
+	let measureSeq = 0
+	let blurUsed = false
+	let changeInFlight = false
+
+	// ==================== 基础入参归一化 ====================
+
+	const safeItems = computed<TabbarItem[]>(() => {
+		return Array.isArray(props.items) ? props.items : []
+	})
+
+	const resolvedShape = computed<TabbarShape>(() => resolveTabbarShape(props.shape))
+	const isFloating = computed<boolean>(() => resolvedShape.value == 'floating')
+	const resolvedIndicator = computed<TabbarIndicator>(() => resolveTabbarIndicator(props.indicator))
+	const resolvedBlur = computed<string>(() => resolveTabbarBlur(props.blur))
+
+	const safeHoverStayTime = computed<number>(() => {
+		return typeof props.hoverStayTime == 'number' && isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
+			? Math.round(props.hoverStayTime)
+			: 70
+	})
+
+	const activeIndex = computed<number>(() => {
+		return resolveTabbarActiveIndex(safeItems.value, props.modelValue)
+	})
+
+	const windowWidthPx = ref<number>(375)
+
+	function readWindowInfoSafe() : { windowWidth : number; safeAreaBottom : number } {
+		let winWidth = 375
+		let sbBottom = 0
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				const info : any = uni.getWindowInfo()
+				if (info != null) {
+					if (typeof info.windowWidth == 'number' && isFinite(info.windowWidth) && info.windowWidth > 0) {
+						winWidth = info.windowWidth
+					}
+					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.bottom == 'number' && isFinite(info.safeAreaInsets.bottom)) {
+						sbBottom = Math.max(0, info.safeAreaInsets.bottom)
+					} else if (
+						info.safeArea != null &&
+						typeof info.screenHeight == 'number' &&
+						typeof info.safeArea.bottom == 'number'
+					) {
+						const diff = info.screenHeight - info.safeArea.bottom
+						if (isFinite(diff) && diff > 0) {
+							sbBottom = Math.round(diff * 100) / 100
+						}
+					}
+				}
+			}
+		} catch {}
+		return { windowWidth: winWidth, safeAreaBottom: sbBottom }
+	}
+
+	const barHeightCss = computed<string>(() => resolveTabbarHeightCss(props.height))
+
+	const safeAreaOverrideCss = computed<string>(() => {
+		return normalizeTabbarLength(props.safeAreaBottom, {
+			allowZero: true,
+			clampNegativeToZero: true
+		})
+	})
+
+	const iconSizePx = computed<number>(() => {
+		const parsed = parseTabbarPx(props.iconSize, DEFAULT_TABBAR_ICON_SIZE, windowWidthPx.value)
+		return parsed > 0 ? parsed : DEFAULT_TABBAR_ICON_SIZE
+	})
+
+	const midSizePx = computed<number>(() => {
+		const parsed = parseTabbarPx(props.midButtonSize, DEFAULT_TABBAR_MID_SIZE, windowWidthPx.value)
+		return parsed > 0 ? parsed : DEFAULT_TABBAR_MID_SIZE
+	})
+
+	const midOffsetPx = computed<number>(() => {
+		return parseTabbarPx(props.midButtonOffset, DEFAULT_TABBAR_MID_OFFSET, windowWidthPx.value)
+	})
+
+	const midIconSizePx = computed<number>(() => {
+		return Math.max(18, Math.round(midSizePx.value * 0.48))
+	})
+
+	const measuredPlaceholderHeight = ref<number>(0)
+
+	function buildCurrentMetrics() : TabbarMetrics {
+		const win = readWindowInfoSafe()
+		windowWidthPx.value = win.windowWidth
+		const barPx = parseTabbarPx(props.height, DEFAULT_TABBAR_HEIGHT, win.windowWidth)
+		let safeBottomPx = 0
+		if (props.safeAreaInsetBottom) {
+			if (safeAreaOverrideCss.value != '') {
+				safeBottomPx = parseTabbarPx(props.safeAreaBottom, 0, win.windowWidth)
+			} else {
+				safeBottomPx = win.safeAreaBottom
+			}
+		}
+		const floatingOffset = isFloating.value ? DEFAULT_TABBAR_FLOATING_BOTTOM : 0
+		return createTabbarMetrics(barPx, safeBottomPx, floatingOffset)
+	}
+
+	const metrics = ref<TabbarMetrics>(buildCurrentMetrics())
+
+	function syncMetrics(notify : boolean, forceEmit : boolean = false) : TabbarMetrics {
+		const next = buildCurrentMetrics()
+		const changed = !areSameTabbarMetrics(metrics.value, next)
+		if (changed) {
+			metrics.value = next
+		}
+		if (notify && (changed || forceEmit)) {
+			emit('layout', cloneTabbarMetrics(metrics.value))
+		}
+		return cloneTabbarMetrics(metrics.value)
+	}
+
+	// ==================== 样式计算 ====================
+
+	const showPlaceholder = computed<boolean>(() => props.fixed && props.placeholder)
+
+	const hostClass = computed<string>(() => {
+		return props.fixed && !props.placeholder ? 'vp-tabbar-host--fixed-only' : ''
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.fixed) {
+			classes.push('vp-tabbar--fixed')
+		}
+		if (isFloating.value) {
+			classes.push('vp-tabbar--floating')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const hasMidButton = computed<boolean>(() => {
+		const list = safeItems.value
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] != null && list[i].midButton === true) {
+				return true
+			}
+		}
+		return false
+	})
+
+	const topOverflowPx = computed<number>(() => {
+		if (!hasMidButton.value) {
+			return 0
+		}
+		// 凸起按钮实际高出栏顶的高度（至少预留 midOffsetPx + 6px，确保外圈描边与投影在原生/小程序端不被裁切）
+		return Math.max(0, Math.round(midOffsetPx.value + 6))
+	})
+
+	const wrapperStyle = computed<string>(() => {
+		return buildTabbarWrapperStyle(props.fixed, resolveTabbarZIndex(props.zIndex), topOverflowPx.value)
+	})
+
+	const showShadow = computed<boolean>(() => {
+		if (props.shadow === true) return true
+		if (props.shadow === false) return false
+		return isFloating.value
+	})
+
+	const isRoundDefault = computed<boolean>(() => !isFloating.value && props.round)
+
+	const cardClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isFloating.value) {
+			classes.push('vp-tabbar__card--floating')
+			if (showShadow.value) {
+				classes.push('vp-tabbar__card--floating-shadow')
+			}
+		} else {
+			if (isRoundDefault.value) {
+				classes.push('vp-tabbar__card--round')
+			}
+			if (showShadow.value) {
+				classes.push('vp-tabbar__card--shadow')
+			}
+		}
+		return classes.join(' ')
+	})
+
+	const bgClass = computed<string>(() => {
+		const classes : string[] = []
+		const hasCustomBg = typeof props.background == 'string' && props.background.trim() != ''
+		if (resolvedBlur.value != '' && !hasCustomBg) {
+			classes.push('vp-tabbar__bg--blur')
+		}
+		if (isFloating.value) {
+			classes.push('vp-tabbar__bg--floating')
+			if (props.border) {
+				classes.push('vp-tabbar__bg--floating-border')
+			}
+		} else if (isRoundDefault.value) {
+			classes.push('vp-tabbar__bg--round')
+			if (props.border) {
+				classes.push('vp-tabbar__bg--round-border')
+			}
+		}
+		return classes.join(' ')
+	})
+
+	const bgStyle = computed<string>(() => {
+		const hasBlur = resolvedBlur.value != ''
+		if (hasBlur) {
+			blurUsed = true
+		}
+		let includeWebkitBlur = false
+		// #ifdef WEB || MP
+		includeWebkitBlur = true
+		// #endif
+		return buildTabbarBgStyle({
+			background: props.background,
+			blur: resolvedBlur.value,
+			resetBlur: blurUsed && !hasBlur,
+			includeWebkitBlur
+		})
+	})
+
+	const showTopBorder = computed<boolean>(() => !isFloating.value && !isRoundDefault.value && props.border)
+
+	const barClass = computed<string>(() => {
+		return isFloating.value ? 'vp-tabbar__bar--floating' : ''
+	})
+
+	const barHeightStyle = computed<string>(() => {
+		return `height: ${barHeightCss.value};`
+	})
+
+	const safeAreaStyle = computed<string>(() => {
+		return buildTabbarSafeAreaStyle(safeAreaOverrideCss.value)
+	})
+
+	const placeholderStyle = computed<string>(() => {
+		if (measuredPlaceholderHeight.value > 0) {
+			return `height: ${measuredPlaceholderHeight.value}px;`
+		}
+		return ''
+	})
+
+	const iconImageStyle = computed<string>(() => {
+		const s = iconSizePx.value
+		return `width: ${s}px; height: ${s}px;`
+	})
+
+	const midImageStyle = computed<string>(() => {
+		const s = midIconSizePx.value
+		return `width: ${s}px; height: ${s}px;`
+	})
+
+	const useDarkHover = computed<boolean>(() => {
+		return isAppDark.value || isDarkOrSaturatedBg(props.background)
+	})
+
+	const safeActiveColor = computed<string>(() => {
+		return typeof props.activeColor == 'string' ? props.activeColor.trim() : ''
+	})
+
+	const safeInactiveColor = computed<string>(() => {
+		return typeof props.inactiveColor == 'string' ? props.inactiveColor.trim() : ''
+	})
+
+	const activeDotStyle = computed<string>(() => {
+		return safeActiveColor.value != '' ? `background-color: ${safeActiveColor.value};` : ''
+	})
+
+	// ==================== 单项状态辅助函数 ====================
+
+	function itemKey(item : TabbarItem, index : number) : string {
+		if (item != null && item.value != null) {
+			return `v-${toTabbarValueKey(item.value)}-${index}`
+		}
+		return `i-${index}`
+	}
+
+	function isActive(index : number) : boolean {
+		return activeIndex.value == index
+	}
+
+	function itemText(item : TabbarItem) : string {
+		return typeof item.text == 'string' ? item.text.trim() : ''
+	}
+
+	function itemIcon(item : TabbarItem, index : number) : string {
+		return resolveTabbarItemIcon(item, isActive(index))
+	}
+
+	function itemImage(item : TabbarItem, index : number) : string {
+		return resolveTabbarItemImage(item, isActive(index))
+	}
+
+	function itemBadgeText(item : TabbarItem) : string {
+		const max = typeof item.badgeMax == 'number' && isFinite(item.badgeMax)
+			? item.badgeMax
+			: props.badgeMax
+		return formatTabbarBadge(item.badge, max, props.showZeroBadge)
+	}
+
+	function itemShowDot(item : TabbarItem) : boolean {
+		return shouldShowTabbarDot(item, itemBadgeText(item))
+	}
+
+	function iconType(index : number) : 'primary' | 'info' {
+		if (isActive(index) && safeActiveColor.value == '') {
+			return 'primary'
+		}
+		return 'info'
+	}
+
+	function itemColor(item : TabbarItem, index : number) : string {
+		if (item.disabled === true) {
+			return ''
+		}
+		if (isActive(index)) {
+			return safeActiveColor.value
+		}
+		if (safeInactiveColor.value != '') {
+			return safeInactiveColor.value
+		}
+		return ''
+	}
+
+	function itemClass(item : TabbarItem) : string {
+		const classes : string[] = []
+		if (isFloating.value) {
+			classes.push('vp-tabbar__item--floating')
+		}
+		if (item.disabled === true) {
+			classes.push('vp-tabbar__item--disabled')
+		}
+		return joinClasses(classes, props.customItemClass)
+	}
+
+	function itemHoverClass(item : TabbarItem) : string {
+		if (item.disabled === true || item.midButton === true) {
+			return 'none'
+		}
+		return useDarkHover.value ? 'vp-tabbar__item--hover-dark' : 'vp-tabbar__item--hover'
+	}
+
+	function midHoverClass(item : TabbarItem) : string {
+		if (item.disabled === true) {
+			return 'none'
+		}
+		return useDarkHover.value ? 'vp-tabbar__mid-btn--hover-dark' : 'vp-tabbar__mid-btn--hover'
+	}
+
+	function midBtnStyle(item : TabbarItem) : string {
+		const bg = typeof item.midButtonBg == 'string' ? item.midButtonBg.trim() : ''
+		return buildMidButtonStyle({
+			sizePx: midSizePx.value,
+			offsetPx: midOffsetPx.value,
+			background: bg
+		})
+	}
+
+	function midIconColor(item : TabbarItem) : string {
+		const color = typeof item.midButtonColor == 'string' ? item.midButtonColor.trim() : ''
+		return color != '' ? color : '#ffffff'
+	}
+
+	function iconWrapClass(item : TabbarItem, index : number) : string {
+		const classes : string[] = []
+		const hasText = itemText(item) != ''
+		if (!hasText) {
+			classes.push('vp-tabbar__icon-wrap--icon-only')
+		}
+		if (resolvedIndicator.value == 'pill') {
+			classes.push('vp-tabbar__icon-wrap--pill')
+			if (isActive(index)) {
+				classes.push('vp-tabbar__icon-wrap--pill-active')
+			}
+		}
+		return classes.join(' ')
+	}
+
+	function textClass(item : TabbarItem, index : number) : string {
+		const classes : string[] = []
+		if (item.disabled === true) {
+			classes.push('vp-tabbar__text--disabled')
+		} else if (isActive(index)) {
+			classes.push('vp-tabbar__text--active')
+		}
+		return classes.join(' ')
+	}
+
+	function textStyle(item : TabbarItem, index : number) : string {
+		const color = itemColor(item, index)
+		return color != '' ? `color: ${color};` : ''
+	}
+
+	// ==================== 节点测量（供 placeholder 与 metrics 精确对齐） ====================
+
+	function measureRootHeight(callback : (height : number) => void) : void {
+		const elRef = rootRef.value
+		// #ifdef WEB
+		const domNode : any = elRef != null && elRef.$el != null ? elRef.$el : elRef
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
+				callback(Math.round(rect.height * 100) / 100)
+				return
+			}
+		}
+		// #endif
+
+		if (elRef != null && typeof elRef.getBoundingClientRectAsync == 'function') {
+			const pending = elRef.getBoundingClientRectAsync()
+			if (pending != null) {
+				pending
+					.then((rect : any) => {
+						if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
+							callback(Math.round(rect.height * 100) / 100)
+						} else {
+							callback(0)
+						}
+					})
+					.catch(() => callback(0))
+				return
+			}
+		}
+
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			try {
+				uni.createSelectorQuery()
+					.in(instance.proxy)
+					.select('#' + rootDomId)
+					.boundingClientRect((rect : any) => {
+						if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
+							callback(Math.round(rect.height * 100) / 100)
+						} else {
+							callback(0)
+						}
+					})
+					.exec()
+				return
+			} catch {}
+		}
+
+		callback(0)
+	}
+
+	function measureLayout() : void {
+		if (unmounted) {
+			return
+		}
+		const seq = ++measureSeq
+		if (!showPlaceholder.value) {
+			measuredPlaceholderHeight.value = 0
+			return
+		}
+		measureRootHeight((h) => {
+			if (unmounted || seq != measureSeq) return
+			// 扣除顶部仅用于容纳凸起按钮的透明预留空间，保证文档流占位高度精确等于真实底栏高度
+			const bodyHeight = Math.max(0, Math.round((h - topOverflowPx.value) * 100) / 100)
+			measuredPlaceholderHeight.value = bodyHeight
+		})
+	}
+
+	function scheduleLayoutMeasure() : void {
+		nextTick(() => {
+			measureLayout()
+		})
+	}
+
+	// ==================== 交互与路由跳转 ====================
+
+	function navigateByItem(item : TabbarItem) : void {
+		const url = typeof item.url == 'string' ? item.url.trim() : ''
+		if (url == '') {
+			return
+		}
+		const openType = resolveTabbarOpenType(item.openType)
+		try {
+			if (openType == 'navigateTo') {
+				uni.navigateTo({ url })
+			} else if (openType == 'redirectTo') {
+				uni.redirectTo({ url })
+			} else if (openType == 'reLaunch') {
+				uni.reLaunch({ url })
+			} else {
+				uni.switchTab({ url })
+			}
+		} catch {}
+	}
+
+	async function onItemClick(item : TabbarItem, index : number) : Promise<void> {
+		if (item.disabled === true) {
+			return
+		}
+
+		const nextValue = getTabbarItemValue(safeItems.value, index)
+		emit('click-item', nextValue, index, item)
+
+		if (item.midButton === true) {
+			emit('mid-click', item, index)
+			if (props.route && typeof item.url == 'string' && item.url.trim() != '') {
+				navigateByItem(item)
+			}
+			return
+		}
+
+		if (isActive(index)) {
+			return
+		}
+
+		if (typeof props.beforeChange == 'function') {
+			if (changeInFlight) {
+				return
+			}
+			changeInFlight = true
+			try {
+				const allowed = await Promise.resolve(props.beforeChange(nextValue, index, item))
+				if (allowed === false || unmounted) {
+					return
+				}
+			} catch {
+				return
+			} finally {
+				changeInFlight = false
+			}
+		}
+
+		emit('update:modelValue', nextValue)
+		emit('change', nextValue, index, item)
+
+		if (props.route && typeof item.url == 'string' && item.url.trim() != '') {
+			navigateByItem(item)
+		}
+	}
+
+	// ==================== 实例方法与生命周期 ====================
+
+	function getMetrics() : TabbarMetrics {
+		return cloneTabbarMetrics(metrics.value)
+	}
+
+	function refresh() : TabbarMetrics {
+		const latest = syncMetrics(true)
+		scheduleLayoutMeasure()
+		return latest
+	}
+
+	const onWindowResize = () : void => {
+		if (unmounted) return
+		syncMetrics(true)
+		scheduleLayoutMeasure()
+	}
+
+	watch(
+		() => [
+			props.fixed,
+			props.placeholder,
+			props.shape,
+			props.height,
+			props.safeAreaInsetBottom,
+			props.safeAreaBottom
+		],
+		() => {
+			syncMetrics(true)
+			scheduleLayoutMeasure()
+		}
+	)
+
+	onMounted(() => {
+		unmounted = false
+		syncMetrics(true, true)
+		nextTick(() => {
+			if (unmounted) return
+			syncMetrics(true)
+			measureLayout()
+		})
+		if (typeof uni.onWindowResize == 'function') {
+			uni.onWindowResize(onWindowResize)
+		}
+	})
+
+	onPageShow(() => {
+		if (unmounted) return
+		syncMetrics(true)
+		scheduleLayoutMeasure()
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		if (typeof uni.offWindowResize == 'function') {
+			uni.offWindowResize(onWindowResize)
+		}
+	})
+
+	defineExpose<TabbarInstance>({
+		getMetrics,
+		refresh
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

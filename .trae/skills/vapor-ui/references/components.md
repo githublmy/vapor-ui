@@ -222,6 +222,53 @@
 方法（`ref`）：`getInsets()`、`refresh()`（重新读取系统安全区并重测 `fixed + placeholder` 尺寸）。
 主题变量：`--vp-safe-area-bg`、`--vp-safe-area-surface-bg`，以及对应 `-dark` 版本。
 
+## vp-navbar
+
+导航栏：自定义顶部导航栏，内置状态栏占位、微信小程序胶囊避让、双键胶囊、自动返回拦截、毛玻璃与沉浸式滚动渐显。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `title` / `subtitle` | string | `''` | 主标题 / 副标题（单行超长自动省略） |
+| `titleAlign` | `'center' \| 'left'` | `'center'` | 标题对齐方式；`center` 自动对称避让左右按钮与小程序胶囊 |
+| `leftArrow` / `leftText` / `leftIcon` / `leftIconSize` / `leftDisabled` | boolean / string / number\|string | `true` / `''` / `'left'` / `20` / `false` | 左侧返回图标、文案、尺寸与禁用 |
+| `showHome` / `homeIcon` / `homeUrl` / `homeOpenType` | boolean / string / `'reLaunch' \| 'switchTab' \| 'redirectTo'` | `false` / `'home'` / `''` / `'reLaunch'` | 首页按钮；与 `leftArrow` 同开组合为双键胶囊 |
+| `autoBack` / `backDelta` / `beforeBack` | boolean / number / `() => boolean \| Promise<boolean>` | `false` / `1` / `null` | 自动 `navigateBack`、层数与同步/异步拦截钩子 |
+| `rightText` / `rightIcon` / `rightIconSize` / `rightDisabled` | string / number\|string / boolean | `''` / `''` / `20` / `false` | 右侧操作文案、图标、尺寸与禁用 |
+| `fixed` / `placeholder` / `zIndex` / `height` | boolean / number / number\|string | `false` / `false` / `900` / `44` | 固定吸顶、等高文档流占位、层级与主体高度 |
+| `safeAreaInsetTop` / `statusBarHeight` / `avoidCapsule` | boolean / number\|string\|null / boolean | `true` / `null` / `true` | 顶部状态栏占位、手动覆盖高度与微信小程序右上角胶囊自动避让 |
+| `border` / `shadow` / `transparent` / `blur` | boolean / boolean\|number\|string | `true` / `false` / `false` / `false` | 底线、阴影、全透明与毛玻璃背景模糊（`true` 默认 `12px`） |
+| `immersive` / `scrollTop` / `scrollThreshold` / `immersiveColor` | boolean / number / number / string | `false` / `0` / `120` / `'#ffffff'` | 滚动渐显沉浸模式与顶部阶段前景色 |
+| `background` / `color` / `titleColor` / `leftColor` / `rightColor` | string | `''` | 自定义背景（支持三参数 `linear-gradient`）与各区前景色 |
+| `customClass` / `customTitleClass` / `customLeftClass` / `customRightClass` | string | `''` | 根节点 / 主标题 / 左右容器外部样式类 |
+
+事件：`click-left(event)`、`click-home(event)`、`click-title(event)`、`click-right(event)`、`layout(metrics)`。
+插槽：`#left`、`#title`、`#right`、`#bottom`（均透传 `{ metrics, immersiveProgress, isImmersiveLight }`）。
+方法（`ref`）：`getMetrics()`、`refresh()`。
+主题变量：`--vp-navbar-bg`、`-blur-bg`、`-title-color`、`-subtitle-color`、`-action-color`、`-disabled-color`、`-border-color`、`-hover-bg`、`-capsule-bg`、`-capsule-border`，以及对应 `-dark` 版本。
+
+## vp-tabbar
+
+底部标签栏：通栏贴底与悬浮胶囊岛双形态，内置底部安全区占位、双态图标/图片、角标红点、中间凸起大按钮、毛玻璃与异步切换拦截。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` / `modelValue` | number \| string | `0` | 当前选中值（优先匹配 `item.value`，否则按索引） |
+| `items` | `TabbarItem[]` | `[]` | 项字段：`text` / `value` / `icon` / `activeIcon` / `image` / `activeImage` / `badge` / `badgeMax` / `dot` / `disabled` / `midButton` / `midButtonBg` / `midButtonColor` / `url` / `openType` |
+| `shape` / `indicator` | `'default' \| 'floating'` / `'none' \| 'pill' \| 'dot'` | `'default'` / `'none'` | 通栏或悬浮胶囊岛；无 / 图标胶囊背板 / 底部圆点指示器 |
+| `fixed` / `placeholder` / `zIndex` / `height` | boolean / number / number\|string | `false` / `false` / `900` / `50` | 固定贴底、等高文档流占位、层级与主体高度（默认对齐原生 50px） |
+| `safeAreaInsetBottom` / `safeAreaBottom` | boolean / number\|string\|null | `true` / `null` | 底部安全区适配与手动覆盖高度 |
+| `round` / `border` / `shadow` / `blur` / `background` | boolean / boolean / boolean\|null / boolean\|number\|string / string | `false` / `true` / `null` / `false` / `''` | 通栏顶部双圆角、边框、阴影（悬浮默认开）、毛玻璃与纯色/三参数渐变底色 |
+| `activeColor` / `inactiveColor` / `iconSize` | string / number\|string | `''` / `''` / `22` | 选中/未选中前景色与图标尺寸 |
+| `midButtonSize` / `midButtonOffset` | number\|string | `46` / `14` | 中间凸起按钮直径与上抬偏移 |
+| `badgeMax` / `showZeroBadge` | number / boolean | `99` / `false` | 数字徽标截断上限与 0 是否展示 |
+| `beforeChange` / `route` | `(v, i, item) => boolean \| Promise<boolean>` / boolean | `null` / `false` | 切换前同步/异步拦截钩子与自动路由跳转 |
+| `customClass` / `customItemClass` | string | `''` | 根节点与单项外部样式类 |
+
+事件：`update:modelValue(value)`、`change(value, index, item)`、`click-item(value, index, item)`、`mid-click(item, index)`、`layout(metrics)`。
+插槽：`#item`、`#icon`、`#text`、`#badge`。
+方法（`ref`）：`getMetrics()`、`refresh()`。
+主题变量：`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-hover-bg`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。

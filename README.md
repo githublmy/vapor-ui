@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 44 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 46 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -49,6 +49,8 @@
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` |
+| `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、微信小程序胶囊避让、返回 + 首页双键胶囊、毛玻璃、沉浸式滚动渐显与扩展插槽 |
+| `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛、底部安全区占位、双态图标与图片、角标红点、中间凸起大按钮、毛玻璃与异步切换拦截 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 
 完整 API、主题变量与样式约定见在线文档 [`docs/`](docs/guide/getting-started.md) 及插件说明 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
@@ -102,10 +104,12 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-slider.mjs    # 滑块组件纯逻辑回归测试
 │   ├── verify-collapse.mjs  # 折叠面板纯逻辑回归测试
 │   ├── verify-safe-area.mjs # 安全区域纯逻辑回归测试
+│   ├── verify-navbar.mjs    # 导航栏纯逻辑回归测试
+│   ├── verify-tabbar.mjs    # 底部标签栏纯逻辑回归测试
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 44 个组件
+    ├── components/          # 46 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

@@ -1,0 +1,702 @@
+<template>
+	<view class="demo-tabbar">
+		<!-- 1. 页面真实固定底栏实时控制与尺寸读数 -->
+		<text class="dtb-title">{{ dt('当前页面固定底栏实测（fixed + placeholder）', 'Live Fixed Bottom Tabbar Control') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-switch-row">
+				<text class="dtb-switch-label">{{ dt('悬浮胶囊岛形态（shape="floating"）', 'Floating Pill Dock (shape="floating")') }}</text>
+				<vp-switch
+					:model-value="bottomShape == 'floating'"
+					size="small"
+					@update:model-value="emit('update:bottomShape', $event ? 'floating' : 'default')"
+				/>
+			</view>
+			<view class="dtb-switch-row dtb-switch-row--gap">
+				<text class="dtb-switch-label">{{ dt('中间凸起发布按钮（midButton）', 'Center Raised Button (midButton)') }}</text>
+				<vp-switch
+					:model-value="bottomMidBtn"
+					size="small"
+					@update:model-value="emit('update:bottomMidBtn', $event)"
+				/>
+			</view>
+			<view class="dtb-switch-row dtb-switch-row--gap">
+				<text class="dtb-switch-label">{{ dt('毛玻璃半透明背景（blur）', 'Frosted Blur Background (blur)') }}</text>
+				<vp-switch
+					:model-value="bottomBlur"
+					size="small"
+					@update:model-value="emit('update:bottomBlur', $event)"
+				/>
+			</view>
+			<view class="dtb-switch-row dtb-switch-row--gap">
+				<text class="dtb-switch-label">{{ dt('渐变品牌深色背景（linear-gradient）', 'Gradient Brand Surface') }}</text>
+				<vp-switch
+					:model-value="bottomBrandBg"
+					size="small"
+					@update:model-value="emit('update:bottomBrandBg', $event)"
+				/>
+			</view>
+
+			<view class="dtb-seg-row">
+				<text class="dtb-seg-label">{{ dt('激活指示器（indicator）', 'Active Indicator') }}</text>
+				<view class="dtb-seg-group">
+					<vp-button
+						size="mini"
+						:variant="bottomIndicator == 'none' ? 'solid' : 'soft'"
+						@click="emit('update:bottomIndicator', 'none')"
+					>{{ dt('无', 'None') }}</vp-button>
+					<vp-button
+						size="mini"
+						style="margin-left: 6px;"
+						:variant="bottomIndicator == 'pill' ? 'solid' : 'soft'"
+						@click="emit('update:bottomIndicator', 'pill')"
+					>{{ dt('胶囊', 'Pill') }}</vp-button>
+					<vp-button
+						size="mini"
+						style="margin-left: 6px;"
+						:variant="bottomIndicator == 'dot' ? 'solid' : 'soft'"
+						@click="emit('update:bottomIndicator', 'dot')"
+					>{{ dt('圆点', 'Dot') }}</vp-button>
+				</view>
+			</view>
+
+			<view class="dtb-seg-row">
+				<text class="dtb-seg-label">{{ dt('消息角标数', 'Message Badge') }} ({{ bottomBadgeCount }})</text>
+				<view class="dtb-seg-group">
+					<vp-button size="mini" variant="soft" @click="changeBottomBadge(-1)">-1</vp-button>
+					<vp-button size="mini" style="margin-left: 6px;" variant="soft" @click="changeBottomBadge(1)">+1</vp-button>
+					<vp-button size="mini" style="margin-left: 6px;" variant="soft" @click="emit('update:bottomBadgeCount', 120)">120</vp-button>
+					<vp-button size="mini" style="margin-left: 6px;" variant="soft" @click="emit('update:bottomBadgeCount', 0)">{{ dt('清零', 'Clear') }}</vp-button>
+				</view>
+			</view>
+
+			<view class="dtb-metrics">
+				<view class="dtb-metric">
+					<text class="dtb-metric-label">barHeight</text>
+					<text class="dtb-metric-val">{{ bottomMetrics.barHeight }}px</text>
+				</view>
+				<view class="dtb-metric">
+					<text class="dtb-metric-label">safeBottom</text>
+					<text class="dtb-metric-val">{{ bottomMetrics.safeAreaBottom }}px</text>
+				</view>
+				<view class="dtb-metric">
+					<text class="dtb-metric-label">floatGap</text>
+					<text class="dtb-metric-val">{{ bottomMetrics.floatingOffset }}px</text>
+				</view>
+				<view class="dtb-metric">
+					<text class="dtb-metric-label">totalHeight</text>
+					<text class="dtb-metric-val">{{ bottomMetrics.totalHeight }}px</text>
+				</view>
+			</view>
+			<view class="dtb-metric-foot">
+				<text class="dtb-metric-sub">{{ dt('以上为页面底部真实 vp-tabbar 的实时读数', 'Live metrics from the fixed vp-tabbar at bottom') }}</text>
+				<vp-button size="mini" variant="soft" @click="emit('refreshBottom')">{{ dt('刷新尺寸', 'Refresh') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 基础用法与双态图标 -->
+		<text class="dtb-title">{{ dt('基础用法与双态图标（icon / activeIcon）', 'Basic Usage & Dual-State Icons') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-preview">
+				<vp-tabbar
+					v-model="basicActive"
+					:safe-area-inset-bottom="false"
+					:items="basicItems"
+					@change="onBasicChange"
+				/>
+			</view>
+			<text class="dtb-hint">
+				{{ dt(`当前选中：${basicActive}（选中态自动切换为实心图标）`, `Active: ${basicActive} (auto-switches to filled icon)`) }}
+			</text>
+		</view>
+
+		<!-- 3. 徽标、99+ 截断与小红点 -->
+		<text class="dtb-title">{{ dt('角标数字、文字与小红点（badge / dot）', 'Badges, Max Cap & Dot') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-preview">
+				<vp-tabbar
+					v-model="badgeActive"
+					:safe-area-inset-bottom="false"
+					:items="badgeItems"
+					@change="onNotifyChange"
+				/>
+			</view>
+			<view class="dtb-action-row">
+				<vp-button size="mini" style="margin-right: 8px; margin-bottom: 6px;" variant="soft" @click="unreadCount = unreadCount + 5">
+					{{ dt('消息 +5', 'Messages +5') }}
+				</vp-button>
+				<vp-button size="mini" style="margin-right: 8px; margin-bottom: 6px;" variant="soft" @click="unreadCount = 0">
+					{{ dt('清空未读', 'Clear Unread') }}
+				</vp-button>
+				<vp-button size="mini" style="margin-bottom: 6px;" variant="soft" @click="showDot = !showDot">
+					{{ showDot ? dt('关闭红点', 'Hide Dot') : dt('开启红点', 'Show Dot') }}
+				</vp-button>
+			</view>
+		</view>
+
+		<!-- 4. 中间凸起发布按钮 -->
+		<text class="dtb-title">{{ dt('中间凸起发布按钮（midButton）', 'Center Raised Action (midButton)') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-stage dtb-stage--mid">
+				<vp-tabbar
+					v-model="midActive"
+					:safe-area-inset-bottom="false"
+					:items="midItems"
+					@change="onNotifyChange"
+					@mid-click="onNotify(dt('点击了中间凸起「发布」大按钮', 'Center raised Post button tapped'))"
+				/>
+			</view>
+		</view>
+
+		<!-- 5. 悬浮胶囊岛、指示器与毛玻璃 -->
+		<text class="dtb-title">{{ dt('悬浮胶囊岛、指示器与毛玻璃（floating / pill / blur）', 'Floating Dock, Indicators & Blur') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-blur-stage">
+				<view class="dtb-blur-bg">
+					<view class="dtb-blur-orb dtb-blur-orb--a"></view>
+					<view class="dtb-blur-orb dtb-blur-orb--b"></view>
+					<text class="dtb-blur-bg-text">{{ dt('底层渐变彩色内容 · 透过悬浮毛玻璃胶囊呈现', 'Colorful backdrop behind floating frosted dock') }}</text>
+				</view>
+				<view class="dtb-blur-dock">
+					<vp-tabbar
+						v-model="floatingActive"
+						shape="floating"
+						indicator="pill"
+						blur
+						:safe-area-inset-bottom="false"
+						:items="floatingItems"
+						@change="onNotifyChange"
+					/>
+				</view>
+			</view>
+
+			<view class="dtb-preview dtb-preview--gap">
+				<vp-tabbar
+					v-model="dotActive"
+					indicator="dot"
+					active-color="#0f9950"
+					:safe-area-inset-bottom="false"
+					:items="dotItems"
+					@change="onNotifyChange"
+				/>
+			</view>
+		</view>
+
+		<!-- 6. 禁用项与异步切换拦截 -->
+		<text class="dtb-title">{{ dt('禁用项与异步切换拦截（disabled / before-change）', 'Disabled & Async Guard (before-change)') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-switch-row">
+				<text class="dtb-switch-label">{{ dt('模拟已登录状态（未登录时拦截「我的」）', 'Simulate Logged In (blocks "Mine" when off)') }}</text>
+				<vp-switch v-model="isLoggedIn" size="small" />
+			</view>
+			<view class="dtb-preview dtb-preview--gap">
+				<vp-tabbar
+					v-model="guardActive"
+					:safe-area-inset-bottom="false"
+					:items="guardItems"
+					:before-change="beforeGuardChange"
+					@change="onNotifyChange"
+				/>
+			</view>
+		</view>
+
+		<!-- 7. 自定义配色与插槽扩展 -->
+		<text class="dtb-title">{{ dt('自定义主题色与插槽（#icon / #text）', 'Custom Colors & Slots (#icon / #text)') }}</text>
+		<view class="dtb-card">
+			<view class="dtb-preview">
+				<vp-tabbar
+					v-model="slotActive"
+					:safe-area-inset-bottom="false"
+					:border="false"
+					background="linear-gradient(to right, #0f172a, #1e293b)"
+					active-color="#38bdf8"
+					inactive-color="#94a3b8"
+					:items="slotItems"
+					@change="onNotifyChange"
+				>
+					<template #icon="{ item, active, color, size }">
+						<view class="dtb-slot-icon" :class="active ? 'dtb-slot-icon--active' : ''">
+							<vp-icon
+								:name="active && item.activeIcon != null ? item.activeIcon : (item.icon ?? 'star')"
+								:size="size"
+								type="default"
+								:color="color"
+							/>
+						</view>
+					</template>
+				</vp-tabbar>
+			</view>
+		</view>
+
+		<!-- 事件反馈条 -->
+		<view v-if="latestEvent != ''" class="dtb-toast-bar">
+			<vp-icon name="info-circle" :size="14" type="primary" />
+			<text class="dtb-toast-text">{{ latestEvent }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref, watch } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		TabbarIndicator,
+		TabbarItem,
+		TabbarMetrics,
+		TabbarShape
+	} from '../../uni_modules/vapor-ui/components/vp-tabbar/types'
+
+	type Props = {
+		bottomActive? : number | string
+		bottomShape? : TabbarShape
+		bottomIndicator? : TabbarIndicator
+		bottomBlur? : boolean
+		bottomMidBtn? : boolean
+		bottomBrandBg? : boolean
+		bottomBadgeCount? : number
+		bottomMetrics? : TabbarMetrics
+		bottomEventText? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		bottomActive: 'home',
+		bottomShape: 'default',
+		bottomIndicator: 'none',
+		bottomBlur: false,
+		bottomMidBtn: true,
+		bottomBrandBg: false,
+		bottomBadgeCount: 12,
+		bottomMetrics: () : TabbarMetrics => ({
+			barHeight: 50,
+			safeAreaBottom: 0,
+			floatingOffset: 0,
+			totalHeight: 50
+		}),
+		bottomEventText: ''
+	})
+
+	const emit = defineEmits<{
+		'update:bottomActive': [value: number | string]
+		'update:bottomShape': [value: TabbarShape]
+		'update:bottomIndicator': [value: TabbarIndicator]
+		'update:bottomBlur': [value: boolean]
+		'update:bottomMidBtn': [value: boolean]
+		'update:bottomBrandBg': [value: boolean]
+		'update:bottomBadgeCount': [value: number]
+		refreshBottom: []
+	}>()
+
+	const latestEvent = ref<string>('')
+
+	watch(
+		() => props.bottomEventText,
+		(val) => {
+			if (val != '') {
+				latestEvent.value = val
+			}
+		}
+	)
+
+	function onNotify(msg : string) : void {
+		latestEvent.value = msg
+	}
+
+	function onNotifyChange(value : number | string, _index : number, item : TabbarItem) : void {
+		const label = item.text != null && item.text != '' ? item.text : String(value)
+		latestEvent.value = dt(`已切换到「${label}」(value: ${value})`, `Switched to "${label}" (value: ${value})`)
+	}
+
+	function changeBottomBadge(delta : number) : void {
+		const next = Math.max(0, props.bottomBadgeCount + delta)
+		emit('update:bottomBadgeCount', next)
+	}
+
+	// 2. 基础用法
+	const basicActive = ref<number | string>('home')
+	const basicItems = computed<TabbarItem[]>(() => [
+		{ value: 'home', text: dt('首页', 'Home'), icon: 'home', activeIcon: 'home-fill' },
+		{ value: 'category', text: dt('分类', 'Apps'), icon: 'appstore', activeIcon: 'appstore-fill' },
+		{ value: 'shop', text: dt('商城', 'Shop'), icon: 'shopping', activeIcon: 'shopping-fill' },
+		{ value: 'mine', text: dt('我的', 'Mine'), icon: 'user', activeIcon: 'user' }
+	])
+	function onBasicChange(value : number | string, index : number, item : TabbarItem) : void {
+		onNotifyChange(value, index, item)
+	}
+
+	// 3. 徽标与小红点
+	const badgeActive = ref<number | string>('chat')
+	const unreadCount = ref<number>(128)
+	const showDot = ref<boolean>(true)
+	const badgeItems = computed<TabbarItem[]>(() => [
+		{ value: 'home', text: dt('首页', 'Home'), icon: 'home', activeIcon: 'home-fill' },
+		{ value: 'hot', text: dt('活动', 'Events'), icon: 'fire', activeIcon: 'fire-fill', badge: dt('新', 'NEW') },
+		{ value: 'chat', text: dt('消息', 'Chat'), icon: 'message', activeIcon: 'message-fill', badge: unreadCount.value },
+		{ value: 'bell', text: dt('通知', 'Alerts'), icon: 'bell', activeIcon: 'bell-fill', dot: showDot.value }
+	])
+
+	// 4. 中间凸起按钮
+	const midActive = ref<number | string>('home')
+	const midItems = computed<TabbarItem[]>(() => [
+		{ value: 'home', text: dt('首页', 'Home'), icon: 'home', activeIcon: 'home-fill' },
+		{ value: 'discover', text: dt('探索', 'Explore'), icon: 'compass', activeIcon: 'compass-fill' },
+		{
+			value: 'create',
+			text: dt('发布', 'Post'),
+			icon: 'plus',
+			midButton: true,
+			midButtonBg: 'linear-gradient(to right, #2563eb, #0ea5e9)'
+		},
+		{ value: 'fav', text: dt('收藏', 'Saved'), icon: 'star', activeIcon: 'star-fill', badge: 6 },
+		{ value: 'mine', text: dt('我的', 'Mine'), icon: 'user', activeIcon: 'user' }
+	])
+
+	// 5. 悬浮胶囊岛与圆点指示器
+	const floatingActive = ref<number | string>('home')
+	const floatingItems = computed<TabbarItem[]>(() => [
+		{ value: 'home', text: dt('首页', 'Home'), icon: 'home', activeIcon: 'home-fill' },
+		{ value: 'discover', text: dt('发现', 'Find'), icon: 'compass', activeIcon: 'compass-fill', dot: true },
+		{ value: 'chat', text: dt('消息', 'Chat'), icon: 'message', activeIcon: 'message-fill', badge: 3 },
+		{ value: 'mine', text: dt('我的', 'Mine'), icon: 'user', activeIcon: 'user' }
+	])
+
+	const dotActive = ref<number | string>('dash')
+	const dotItems = computed<TabbarItem[]>(() => [
+		{ value: 'dash', text: dt('概览', 'Overview'), icon: 'dashboard', activeIcon: 'dashboard-fill' },
+		{ value: 'files', text: dt('文档', 'Docs'), icon: 'folder', activeIcon: 'folder-fill' },
+		{ value: 'likes', text: dt('喜欢', 'Likes'), icon: 'heart', activeIcon: 'heart-fill' },
+		{ value: 'set', text: dt('设置', 'Settings'), icon: 'setting', activeIcon: 'setting-fill' }
+	])
+
+	// 6. 禁用项与异步切换拦截
+	const guardActive = ref<number | string>('home')
+	const isLoggedIn = ref<boolean>(false)
+	const guardItems = computed<TabbarItem[]>(() => [
+		{ value: 'home', text: dt('首页', 'Home'), icon: 'home', activeIcon: 'home-fill' },
+		{ value: 'vip', text: dt('会员(禁用)', 'VIP(Off)'), icon: 'crown', activeIcon: 'crown-fill', disabled: true },
+		{ value: 'mine', text: dt('我的(校验)', 'Mine(Guard)'), icon: 'user', activeIcon: 'user' }
+	])
+
+	function beforeGuardChange(value : number | string) : Promise<boolean> {
+		return new Promise((resolve) => {
+			if (value == 'mine' && !isLoggedIn.value) {
+				onNotify(dt('before-change 拦截：请先打开上方「模拟已登录状态」开关', 'Blocked by before-change: please enable "Logged In" first'))
+				resolve(false)
+				return
+			}
+			resolve(true)
+		})
+	}
+
+	// 7. 自定义插槽
+	const slotActive = ref<number | string>('music')
+	const slotItems = computed<TabbarItem[]>(() => [
+		{ value: 'music', text: dt('推荐', 'Pick'), icon: 'star', activeIcon: 'star-fill' },
+		{ value: 'video', text: dt('视频', 'Video'), icon: 'video', activeIcon: 'video-fill', badge: 2 },
+		{ value: 'gift', text: dt('福利', 'Perks'), icon: 'gift', activeIcon: 'gift-fill' },
+		{ value: 'mine', text: dt('我的', 'Mine'), icon: 'smile', activeIcon: 'smile-fill' }
+	])
+</script>
+
+<style lang="scss">
+	.demo-tabbar {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding-bottom: 12px;
+	}
+
+	.dtb-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 18px;
+		color: #475569;
+	}
+
+	.dtb-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 14px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+	}
+
+	.dtb-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dtb-switch-row--gap {
+		margin-top: 10px;
+	}
+
+	.dtb-switch-label {
+		flex: 1;
+		margin-right: 10px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #334155;
+	}
+
+	.dtb-seg-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.dtb-seg-label {
+		font-size: 13px;
+		line-height: 18px;
+		color: #334155;
+	}
+
+	.dtb-seg-group {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dtb-metrics {
+		display: flex;
+		flex-direction: row;
+		margin-top: 12px;
+		padding: 10px 8px;
+		border-radius: 10px;
+		background-color: #f8fafc;
+	}
+
+	.dtb-metric {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.dtb-metric-label {
+		font-size: 11px;
+		line-height: 14px;
+		color: #64748b;
+	}
+
+	.dtb-metric-val {
+		margin-top: 3px;
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 18px;
+		color: #2563eb;
+	}
+
+	.dtb-metric-foot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 10px;
+	}
+
+	.dtb-metric-sub {
+		flex: 1;
+		margin-right: 8px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #64748b;
+	}
+
+	.dtb-preview {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		overflow: hidden;
+	}
+
+	.dtb-preview--gap {
+		margin-top: 12px;
+	}
+
+	/* 凸起大按钮需要允许上边缘突破，组件自身已预留顶部凸起空间 */
+	.dtb-stage {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding-top: 6px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #f8fafc;
+		overflow: visible;
+	}
+
+	.dtb-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	.dtb-action-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: 10px;
+	}
+
+	/* 毛玻璃悬浮胶囊演示舞台 */
+	.dtb-blur-stage {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		width: 100%;
+		height: 148px;
+		border-radius: 12px;
+		overflow: hidden;
+		background-image: linear-gradient(to right, #3b82f6, #8b5cf6);
+	}
+
+	.dtb-blur-bg {
+		position: absolute;
+		top: 0px;
+		right: 0px;
+		bottom: 0px;
+		left: 0px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		padding-top: 22px;
+	}
+
+	.dtb-blur-orb {
+		position: absolute;
+		border-radius: 60px;
+		opacity: 0.45;
+	}
+
+	.dtb-blur-orb--a {
+		top: 12px;
+		left: 24px;
+		width: 88px;
+		height: 88px;
+		background-color: #fde047;
+	}
+
+	.dtb-blur-orb--b {
+		right: 20px;
+		bottom: 18px;
+		width: 104px;
+		height: 104px;
+		background-color: #34d399;
+	}
+
+	.dtb-blur-bg-text {
+		position: relative;
+		z-index: 1;
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 18px;
+		color: #ffffff;
+	}
+
+	.dtb-blur-dock {
+		position: relative;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.dtb-slot-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 14px;
+	}
+
+	.dtb-slot-icon--active {
+		background-color: rgba(56, 189, 248, 0.16);
+	}
+
+	.dtb-toast-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 14px;
+		padding: 10px 12px;
+		border-radius: 10px;
+		background-color: #eff6ff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #bfdbfe;
+	}
+
+	.dtb-toast-text {
+		flex: 1;
+		margin-left: 6px;
+		font-size: 12px;
+		line-height: 17px;
+		color: #1e40af;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dtb-title {
+			color: #94a3b8;
+		}
+
+		.dtb-card {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dtb-switch-label,
+		.dtb-seg-label {
+			color: #cbd5e1;
+		}
+
+		.dtb-metrics {
+			background-color: #0f1216;
+		}
+
+		.dtb-metric-label,
+		.dtb-metric-sub,
+		.dtb-hint {
+			color: #94a3b8;
+		}
+
+		.dtb-metric-val {
+			color: #5b9bff;
+		}
+
+		.dtb-preview {
+			border-color: #2b323b;
+		}
+
+		.dtb-stage {
+			border-color: #2b323b;
+			background-color: #0f1216;
+		}
+
+		.dtb-toast-bar {
+			background-color: #172554;
+			border-color: #1e3a8a;
+		}
+
+		.dtb-toast-text {
+			color: #93c5fd;
+		}
+	}
+</style>

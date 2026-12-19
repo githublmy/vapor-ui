@@ -1,0 +1,1270 @@
+<template>
+	<view class="vp-navbar-host" :class="hostClass">
+		<!-- 固定定位文档流占位层（仅 fixed + placeholder 时渲染，避免遮挡页面首屏内容） -->
+		<view
+			v-if="showPlaceholder"
+			class="vp-navbar__placeholder"
+			:style="placeholderStyle"
+		>
+			<template v-if="!hasMeasuredBottomPlaceholder">
+				<view
+					v-if="safeAreaInsetTop"
+					class="vp-navbar__status-bar"
+					:style="statusBarStyle"
+				></view>
+				<view class="vp-navbar__bar" :style="placeholderBarStyle"></view>
+			</template>
+		</view>
+
+		<!-- 导航栏主容器 -->
+		<view
+			ref="navRef"
+			:id="navDomId"
+			class="vp-navbar"
+			:class="rootClass"
+			:style="wrapperStyle"
+		>
+			<!-- 独立背景层：承载底色/渐变/毛玻璃与沉浸滚动透明度，不稀释前景文字清晰度 -->
+			<view class="vp-navbar__bg" :class="bgClass" :style="bgStyle"></view>
+
+			<!-- 导航栏内容层 -->
+			<view class="vp-navbar__inner">
+				<!-- 顶部状态栏安全占位 -->
+				<view
+					v-if="safeAreaInsetTop"
+					class="vp-navbar__status-bar"
+					:style="statusBarStyle"
+				></view>
+
+				<!-- 导航主体栏 -->
+				<view class="vp-navbar__bar" :style="barStyle">
+					<!-- 左侧操作区 -->
+					<view
+						v-if="hasLeftArea"
+						ref="leftRef"
+						:id="leftDomId"
+						class="vp-navbar__left"
+						:class="leftWrapClass"
+					>
+						<slot
+							name="left"
+							:metrics="metrics"
+							:immersive-progress="immersiveProgress"
+							:is-immersive-light="immersiveLight"
+						>
+							<!-- 返回 + 首页双键胶囊 -->
+							<view
+								v-if="showDualCapsule"
+								class="vp-navbar__capsule"
+								:class="capsuleClass"
+							>
+								<view
+									class="vp-navbar__capsule-btn"
+									:class="leftDisabled ? 'vp-navbar__capsule-btn--disabled' : ''"
+									:hover-class="capsuleHoverClass"
+									:hover-stay-time="safeHoverStayTime"
+									@click="onLeftClick"
+								>
+									<vp-icon
+										:name="safeLeftIcon"
+										:size="leftIconSize"
+										type="default"
+										:color="resolvedLeftColor"
+									/>
+								</view>
+								<view
+									class="vp-navbar__capsule-divider"
+									:class="useDarkGlassCapsule ? 'vp-navbar__capsule-divider--immersive' : ''"
+								></view>
+								<view
+									class="vp-navbar__capsule-btn"
+									:hover-class="homeHoverClass"
+									:hover-stay-time="safeHoverStayTime"
+									@click="onHomeClick"
+								>
+									<vp-icon
+										:name="safeHomeIcon"
+										:size="18"
+										type="default"
+										:color="resolvedLeftColor"
+									/>
+								</view>
+							</view>
+
+							<!-- 独立首页按钮（未显示返回箭头但开启 showHome，适合分享落地页） -->
+							<view
+								v-else-if="showHome && !leftArrow && safeLeftText == ''"
+								class="vp-navbar__action"
+								:hover-class="homeActionHoverClass"
+								:hover-stay-time="safeHoverStayTime"
+								@click="onHomeClick"
+							>
+								<vp-icon
+									:name="safeHomeIcon"
+									:size="leftIconSize"
+									type="default"
+									:color="resolvedLeftColor"
+								/>
+							</view>
+
+							<!-- 常规左侧返回图标 / 文案按钮 -->
+							<view
+								v-else
+								class="vp-navbar__action"
+								:class="leftDisabled ? 'vp-navbar__action--disabled' : ''"
+								:hover-class="leftActionHoverClass"
+								:hover-stay-time="safeHoverStayTime"
+								@click="onLeftClick"
+							>
+								<vp-icon
+									v-if="leftArrow && safeLeftIcon != ''"
+									:name="safeLeftIcon"
+									:size="leftIconSize"
+									type="default"
+									:color="resolvedLeftColor"
+								/>
+								<text
+									v-if="safeLeftText != ''"
+									class="vp-navbar__action-text"
+									:class="leftTextClass"
+									:style="leftTextStyle"
+								>{{ safeLeftText }}</text>
+							</view>
+						</slot>
+					</view>
+
+					<!-- 标题 / 中间扩展区 -->
+					<view
+						class="vp-navbar__center"
+						:class="centerClass"
+						:style="centerStyle"
+					>
+						<slot
+							name="title"
+							:title="safeTitle"
+							:subtitle="safeSubtitle"
+							:metrics="metrics"
+							:immersive-progress="immersiveProgress"
+							:is-immersive-light="immersiveLight"
+						>
+							<view
+								v-if="safeTitle != '' || safeSubtitle != ''"
+								class="vp-navbar__title-hit"
+								:class="titleHitClass"
+								@click="onTitleClick"
+							>
+								<text
+									v-if="safeTitle != ''"
+									class="vp-navbar__title"
+									:class="titleClass"
+									:style="titleTextStyle"
+								>{{ safeTitle }}</text>
+								<text
+									v-if="safeSubtitle != ''"
+									class="vp-navbar__subtitle"
+									:class="subtitleClass"
+									:style="subtitleTextStyle"
+								>{{ safeSubtitle }}</text>
+							</view>
+						</slot>
+					</view>
+
+					<!-- 右侧操作区 -->
+					<view
+						v-if="hasRightArea"
+						ref="rightRef"
+						:id="rightDomId"
+						class="vp-navbar__right"
+						:class="rightWrapClass"
+					>
+						<slot
+							name="right"
+							:metrics="metrics"
+							:immersive-progress="immersiveProgress"
+							:is-immersive-light="immersiveLight"
+						>
+							<view
+								class="vp-navbar__action"
+								:class="rightDisabled ? 'vp-navbar__action--disabled' : ''"
+								:hover-class="rightActionHoverClass"
+								:hover-stay-time="safeHoverStayTime"
+								@click="onRightClick"
+							>
+								<text
+									v-if="safeRightText != ''"
+									class="vp-navbar__action-text"
+									:class="rightTextClass"
+									:style="rightTextStyle"
+								>{{ safeRightText }}</text>
+								<vp-icon
+									v-if="safeRightIcon != ''"
+									:name="safeRightIcon"
+									:size="rightIconSize"
+									type="default"
+									:color="resolvedRightColor"
+								/>
+							</view>
+						</slot>
+					</view>
+				</view>
+
+				<!-- 底部扩展区（可挂载 vp-tabs / vp-search 等随导航栏一同吸顶） -->
+				<view v-if="hasBottomSlot" ref="bottomRef" :id="bottomDomId" class="vp-navbar__bottom">
+					<slot
+						name="bottom"
+						:metrics="metrics"
+						:immersive-progress="immersiveProgress"
+						:is-immersive-light="immersiveLight"
+					></slot>
+				</view>
+			</view>
+
+			<!-- 底部分割线 -->
+			<view v-if="showBorderLine" class="vp-navbar__border"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-navbar 导航栏
+	 * @description 面向自定义导航栏页面（navigationStyle: "custom"）与局部顶栏的跨端导航栏组件；
+	 * 支持顶部状态栏安全占位、微信小程序右上角胶囊自动避让、固定吸顶与零抖动文档流占位、
+	 * 居中/左对齐标题与副标题、返回+首页双键胶囊、自动返回与异步拦截、毛玻璃模糊、
+	 * 透明与滚动渐显沉浸模式、底部扩展插槽以及浅/深色主题自适应
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useAppDarkMode } from '../vp-collapse/theme-state'
+	import { joinClasses } from '../../utils/style'
+	import { createId } from '../../utils/id'
+	import {
+		DEFAULT_NAVBAR_HEIGHT,
+		DEFAULT_NAVBAR_SCROLL_THRESHOLD,
+		DEFAULT_NAVBAR_Z_INDEX,
+		areSameNavbarMetrics,
+		buildNavbarBarStyle,
+		buildNavbarBgStyle,
+		buildNavbarCenterStyle,
+		buildNavbarPlaceholderStyle,
+		buildNavbarStatusBarStyle,
+		buildNavbarWrapperStyle,
+		cloneNavbarMetrics,
+		computeCapsuleRightInset,
+		computeCenteredTitleInset,
+		computeImmersiveProgress,
+		computeNavbarBgOpacity,
+		createNavbarMetrics,
+		isImmersiveLightStage,
+		isLightForegroundColor,
+		normalizeNavbarLength,
+		parseNavbarPx,
+		resolveNavbarBackDelta,
+		resolveNavbarBarHeightCss,
+		resolveNavbarBlur,
+		resolveNavbarHomeOpenType,
+		resolveNavbarSlotColor,
+		resolveNavbarTitleAlign,
+		resolveNavbarZIndex,
+		shouldShowNavbarBorder
+	} from './navbar-logic'
+	import type {
+		NavbarBeforeBack,
+		NavbarCapsuleRect,
+		NavbarHomeOpenType,
+		NavbarInstance,
+		NavbarMetrics,
+		NavbarTitleAlign
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 导航栏主标题（单行超长自动省略）
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 导航栏副标题（位于主标题下方，适合展示在线状态、副说明等）
+		 * @default ""
+		 */
+		subtitle? : string
+		/**
+		 * @description 标题对齐方式：center 视觉居中 / left 靠左排列（适合搜索栏、标签栏或 Material 风格）
+		 * @default "center"
+		 */
+		titleAlign? : NavbarTitleAlign
+		/**
+		 * @description 是否显示左侧返回图标
+		 * @default true
+		 */
+		leftArrow? : boolean
+		/**
+		 * @description 左侧辅助文案（如「返回」「取消」），可与返回图标组合或单独使用
+		 * @default ""
+		 */
+		leftText? : string
+		/**
+		 * @description 左侧图标名称（vp-icon 图标名）
+		 * @default "left"
+		 */
+		leftIcon? : string
+		/**
+		 * @description 左侧图标尺寸，数字按 px 处理
+		 * @default 20
+		 */
+		leftIconSize? : number | string
+		/**
+		 * @description 是否禁用左侧按钮点击
+		 * @default false
+		 */
+		leftDisabled? : boolean
+		/**
+		 * @description 是否显示首页按钮；与 leftArrow 同时开启时自动组合为双键胶囊，仅开启 showHome 时展示独立首页图标
+		 * @default false
+		 */
+		showHome? : boolean
+		/**
+		 * @description 首页按钮图标名称（vp-icon 图标名）
+		 * @default "home"
+		 */
+		homeIcon? : string
+		/**
+		 * @description 首页跳转路径；传入后点击首页按钮会自动跳转，且 autoBack 在页面栈仅剩 1 页时也会自动回退到该路径
+		 * @default ""
+		 */
+		homeUrl? : string
+		/**
+		 * @description 首页跳转方式，可选 reLaunch / switchTab / redirectTo
+		 * @default "reLaunch"
+		 */
+		homeOpenType? : NavbarHomeOpenType
+		/**
+		 * @description 点击左侧返回按钮时是否自动调用 uni.navigateBack；设为 false 时仅派发 click-left 事件
+		 * @default false
+		 */
+		autoBack? : boolean
+		/**
+		 * @description autoBack 自动返回时的页面层数
+		 * @default 1
+		 */
+		backDelta? : number
+		/**
+		 * @description autoBack 自动返回前的同步/异步拦截钩子，返回 false 时取消返回（常用于未保存表单二次确认）
+		 * @default null
+		 */
+		beforeBack? : NavbarBeforeBack | null
+		/**
+		 * @description 右侧操作文案（如「保存」「完成」）
+		 * @default ""
+		 */
+		rightText? : string
+		/**
+		 * @description 右侧操作图标名称（vp-icon 图标名）
+		 * @default ""
+		 */
+		rightIcon? : string
+		/**
+		 * @description 右侧图标尺寸，数字按 px 处理
+		 * @default 20
+		 */
+		rightIconSize? : number | string
+		/**
+		 * @description 是否禁用右侧操作点击
+		 * @default false
+		 */
+		rightDisabled? : boolean
+		/**
+		 * @description 是否固定定位在页面顶部（position: fixed）
+		 * @default false
+		 */
+		fixed? : boolean
+		/**
+		 * @description 开启 fixed 时是否在文档流中保留等高占位，避免遮挡页面顶部内容
+		 * @default false
+		 */
+		placeholder? : boolean
+		/**
+		 * @description fixed 固定定位时的层叠顺序，默认 900（低于 Web tabBar 998 与 vp-overlay 9995）
+		 * @default 900
+		 */
+		zIndex? : number
+		/**
+		 * @description 导航主体栏高度（不含状态栏），数字按 px 处理
+		 * @default 44
+		 */
+		height? : number | string
+		/**
+		 * @description 是否开启顶部状态栏安全占位（默认采用 var(--status-bar-height, 0px)）
+		 * @default true
+		 */
+		safeAreaInsetTop? : boolean
+		/**
+		 * @description 手动覆盖顶部状态栏高度（数字按 px，传 0 显式归零，传 null 时跟随系统状态栏）
+		 * @default null
+		 */
+		statusBarHeight? : number | string | null
+		/**
+		 * @description 微信小程序端是否自动避让右上角系统胶囊按钮
+		 * @default true
+		 */
+		avoidCapsule? : boolean
+		/**
+		 * @description 是否显示底部 1px 分割线（透明态与沉浸顶部阶段自动隐藏）
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 是否显示底部轻阴影
+		 * @default false
+		 */
+		shadow? : boolean
+		/**
+		 * @description 是否为全透明背景（无底色、无底线，适合覆盖在首屏头图上）
+		 * @default false
+		 */
+		transparent? : boolean
+		/**
+		 * @description 是否开启毛玻璃背景模糊；传 true 默认 12px，也可传入具体模糊半径（数字按 px）
+		 * @default false
+		 */
+		blur? : boolean | number | string
+		/**
+		 * @description 是否开启滚动渐显沉浸模式；配合 scrollTop 从透明平滑过渡到实体底色，并自动切换前景对比色
+		 * @default false
+		 */
+		immersive? : boolean
+		/**
+		 * @description 沉浸模式下外部页面当前的纵向滚动距离（px）
+		 * @default 0
+		 */
+		scrollTop? : number
+		/**
+		 * @description 沉浸模式下背景完全不透明的滚动阈值（px）
+		 * @default 120
+		 */
+		scrollThreshold? : number
+		/**
+		 * @description 沉浸模式顶部透明阶段的前景文字与图标颜色（默认 #ffffff，确保在深色头图上清晰可见）
+		 * @default "#ffffff"
+		 */
+		immersiveColor? : string
+		/**
+		 * @description 自定义导航栏背景（支持纯色与三参数 linear-gradient 渐变）
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 统一前景色（同时作用于标题、左右图标与文案，优先级低于各区域独立配色）
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 主标题自定义颜色
+		 * @default ""
+		 */
+		titleColor? : string
+		/**
+		 * @description 左侧图标与文案自定义颜色
+		 * @default ""
+		 */
+		leftColor? : string
+		/**
+		 * @description 右侧图标与文案自定义颜色
+		 * @default ""
+		 */
+		rightColor? : string
+		/**
+		 * @description 按钮按压反馈停留时长（ms）
+		 * @default 70
+		 */
+		hoverStayTime? : number
+		/**
+		 * @description 导航栏根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 主标题文本外部样式类
+		 * @default ""
+		 */
+		customTitleClass? : string.ClassString
+		/**
+		 * @description 左侧容器外部样式类
+		 * @default ""
+		 */
+		customLeftClass? : string.ClassString
+		/**
+		 * @description 右侧容器外部样式类
+		 * @default ""
+		 */
+		customRightClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		subtitle: '',
+		titleAlign: 'center',
+		leftArrow: true,
+		leftText: '',
+		leftIcon: 'left',
+		leftIconSize: 20,
+		leftDisabled: false,
+		showHome: false,
+		homeIcon: 'home',
+		homeUrl: '',
+		homeOpenType: 'reLaunch',
+		autoBack: false,
+		backDelta: 1,
+		beforeBack: null,
+		rightText: '',
+		rightIcon: '',
+		rightIconSize: 20,
+		rightDisabled: false,
+		fixed: false,
+		placeholder: false,
+		zIndex: DEFAULT_NAVBAR_Z_INDEX,
+		height: DEFAULT_NAVBAR_HEIGHT,
+		safeAreaInsetTop: true,
+		statusBarHeight: null,
+		avoidCapsule: true,
+		border: true,
+		shadow: false,
+		transparent: false,
+		blur: false,
+		immersive: false,
+		scrollTop: 0,
+		scrollThreshold: DEFAULT_NAVBAR_SCROLL_THRESHOLD,
+		immersiveColor: '#ffffff',
+		background: '',
+		color: '',
+		titleColor: '',
+		leftColor: '',
+		rightColor: '',
+		hoverStayTime: 70,
+		customClass: '',
+		customTitleClass: '',
+		customLeftClass: '',
+		customRightClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击左侧返回区域时触发 */
+		'click-left': [event: UniPointerEvent]
+		/** 点击首页按钮时触发 */
+		'click-home': [event: UniPointerEvent]
+		/** 点击标题区域时触发 */
+		'click-title': [event: UniPointerEvent]
+		/** 点击右侧操作区域时触发 */
+		'click-right': [event: UniPointerEvent]
+		/** 导航栏高度、状态栏或小程序胶囊尺寸变化时触发 */
+		layout: [metrics: NavbarMetrics]
+	}>()
+
+	defineOptions({
+		name: 'VpNavbar',
+		externalClasses: ['custom-class', 'custom-title-class', 'custom-left-class', 'custom-right-class']
+	})
+
+	defineSlots<{
+		/** 左侧自定义内容 */
+		left(props : { metrics : NavbarMetrics; immersiveProgress : number; isImmersiveLight : boolean }) : void
+		/** 中间标题自定义内容（如嵌入 vp-search 或 vp-tabs） */
+		title(props : { title : string; subtitle : string; metrics : NavbarMetrics; immersiveProgress : number; isImmersiveLight : boolean }) : void
+		/** 右侧自定义操作内容 */
+		right(props : { metrics : NavbarMetrics; immersiveProgress : number; isImmersiveLight : boolean }) : void
+		/** 导航主体下方扩展区（与导航栏同步吸顶并计入占位高度） */
+		bottom(props : { metrics : NavbarMetrics; immersiveProgress : number; isImmersiveLight : boolean }) : void
+	}>()
+
+	const navDomId = createId('vp-navbar-root-')
+	const leftDomId = createId('vp-navbar-left-')
+	const rightDomId = createId('vp-navbar-right-')
+	const bottomDomId = createId('vp-navbar-bottom-')
+
+	const navRef = ref<any>(null)
+	const leftRef = ref<any>(null)
+	const rightRef = ref<any>(null)
+	const bottomRef = ref<any>(null)
+
+	const instance = getCurrentInstance()
+	const slots = useSlots()
+	const isAppDark = useAppDarkMode()
+
+	let unmounted = false
+	let measureSeq = 0
+	let blurUsed = false
+	let backInFlight = false
+
+	// ==================== 插槽与基础入参归一化 ====================
+
+	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
+	const hasRightSlot = computed<boolean>(() => slots['right'] != null)
+	const hasBottomSlot = computed<boolean>(() => slots['bottom'] != null)
+
+	const safeTitle = computed<string>(() => (typeof props.title == 'string' ? props.title.trim() : ''))
+	const safeSubtitle = computed<string>(() => (typeof props.subtitle == 'string' ? props.subtitle.trim() : ''))
+	const safeLeftText = computed<string>(() => (typeof props.leftText == 'string' ? props.leftText.trim() : ''))
+	const safeLeftIcon = computed<string>(() => (typeof props.leftIcon == 'string' ? props.leftIcon.trim() : ''))
+	const safeHomeIcon = computed<string>(() => {
+		const raw = typeof props.homeIcon == 'string' ? props.homeIcon.trim() : ''
+		return raw != '' ? raw : 'home'
+	})
+	const safeRightText = computed<string>(() => (typeof props.rightText == 'string' ? props.rightText.trim() : ''))
+	const safeRightIcon = computed<string>(() => (typeof props.rightIcon == 'string' ? props.rightIcon.trim() : ''))
+
+	const resolvedTitleAlign = computed<NavbarTitleAlign>(() => resolveNavbarTitleAlign(props.titleAlign))
+
+	const safeHoverStayTime = computed<number>(() => {
+		return typeof props.hoverStayTime == 'number' && isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
+			? Math.round(props.hoverStayTime)
+			: 70
+	})
+
+	const showDualCapsule = computed<boolean>(() => {
+		return !hasLeftSlot.value && props.leftArrow && props.showHome && safeLeftText.value == ''
+	})
+
+	const hasLeftArea = computed<boolean>(() => {
+		if (hasLeftSlot.value) return true
+		return (props.leftArrow && safeLeftIcon.value != '') || safeLeftText.value != '' || props.showHome
+	})
+
+	const hasRightArea = computed<boolean>(() => {
+		if (hasRightSlot.value) return true
+		return safeRightText.value != '' || safeRightIcon.value != ''
+	})
+
+	// ==================== 沉浸态与配色计算 ====================
+
+	const immersiveProgress = computed<number>(() => {
+		return computeImmersiveProgress(props.immersive, props.scrollTop, props.scrollThreshold)
+	})
+
+	const immersiveLight = computed<boolean>(() => {
+		return isImmersiveLightStage(props.immersive, immersiveProgress.value)
+	})
+
+	const bgOpacity = computed<number>(() => {
+		return computeNavbarBgOpacity(props.transparent, props.immersive, immersiveProgress.value)
+	})
+
+	const resolvedBlur = computed<string>(() => resolveNavbarBlur(props.blur))
+
+	const showBorderLine = computed<boolean>(() => {
+		return shouldShowNavbarBorder(props.border, props.transparent, props.immersive, immersiveProgress.value)
+	})
+
+	const resolvedTitleColor = computed<string>(() => {
+		return resolveNavbarSlotColor({
+			specificColor: props.titleColor,
+			baseColor: props.color,
+			immersiveLight: immersiveLight.value,
+			immersiveColor: props.immersiveColor
+		})
+	})
+
+	const resolvedLeftColor = computed<string>(() => {
+		return resolveNavbarSlotColor({
+			specificColor: props.leftColor,
+			baseColor: props.color,
+			immersiveLight: immersiveLight.value,
+			immersiveColor: props.immersiveColor
+		})
+	})
+
+	const resolvedRightColor = computed<string>(() => {
+		return resolveNavbarSlotColor({
+			specificColor: props.rightColor,
+			baseColor: props.color,
+			immersiveLight: immersiveLight.value,
+			immersiveColor: props.immersiveColor
+		})
+	})
+
+	// ==================== 尺寸、状态栏与小程序胶囊读取 ====================
+
+	const barHeightCss = computed<string>(() => resolveNavbarBarHeightCss(props.height))
+
+	const statusBarOverrideCss = computed<string>(() => {
+		return normalizeNavbarLength(props.statusBarHeight, {
+			allowZero: true,
+			allowPercent: false,
+			clampNegativeToZero: true
+		})
+	})
+
+	const measuredTotalHeight = ref<number>(0)
+	const measuredBottomHeight = ref<number>(0)
+	const measuredLeftWidth = ref<number>(0)
+	const measuredRightWidth = ref<number>(0)
+
+	function readSystemEnvironment() : { statusBarHeight : number; capsuleWidth : number; capsuleRightInset : number } {
+		let sbHeight = 0
+
+		if (props.safeAreaInsetTop) {
+			if (statusBarOverrideCss.value != '') {
+				sbHeight = parseNavbarPx(props.statusBarHeight, 0)
+			} else {
+				// #ifdef APP
+				try {
+					const page : any = instance != null && instance.proxy != null ? (instance.proxy as any).$page : null
+					if (page != null && typeof page.statusBarHeight == 'number' && isFinite(page.statusBarHeight)) {
+						sbHeight = Math.max(0, page.statusBarHeight)
+					}
+				} catch {}
+				// #endif
+
+				if (sbHeight <= 0) {
+					try {
+						if (typeof uni.getWindowInfo == 'function') {
+							const info : any = uni.getWindowInfo()
+							if (info != null && typeof info.statusBarHeight == 'number' && isFinite(info.statusBarHeight)) {
+								sbHeight = Math.max(0, info.statusBarHeight)
+							}
+						}
+					} catch {}
+				}
+			}
+		}
+
+		let capsuleWidth = 0
+		let capsuleRightInset = 0
+
+		// #ifdef MP-WEIXIN
+		if (props.avoidCapsule) {
+			try {
+				let winWidth = 0
+				if (typeof uni.getWindowInfo == 'function') {
+					const winInfo : any = uni.getWindowInfo()
+					if (winInfo != null && typeof winInfo.windowWidth == 'number') {
+						winWidth = winInfo.windowWidth
+					}
+				}
+				if (typeof uni.getMenuButtonBoundingClientRect == 'function') {
+					const rawRect : any = uni.getMenuButtonBoundingClientRect()
+					if (rawRect != null && typeof rawRect.width == 'number' && rawRect.width > 0) {
+						const rect : NavbarCapsuleRect = {
+							width: rawRect.width,
+							height: typeof rawRect.height == 'number' ? rawRect.height : 0,
+							top: typeof rawRect.top == 'number' ? rawRect.top : 0,
+							right: typeof rawRect.right == 'number' ? rawRect.right : 0,
+							bottom: typeof rawRect.bottom == 'number' ? rawRect.bottom : 0,
+							left: typeof rawRect.left == 'number' ? rawRect.left : 0
+						}
+						capsuleWidth = rect.width
+						capsuleRightInset = computeCapsuleRightInset(true, rect, winWidth)
+					}
+				}
+			} catch {}
+		}
+		// #endif
+
+		return {
+			statusBarHeight: sbHeight,
+			capsuleWidth,
+			capsuleRightInset
+		}
+	}
+
+	function buildCurrentMetrics() : NavbarMetrics {
+		const env = readSystemEnvironment()
+		const barPx = parseNavbarPx(props.height, DEFAULT_NAVBAR_HEIGHT)
+		return createNavbarMetrics(
+			env.statusBarHeight,
+			barPx,
+			hasBottomSlot.value ? measuredBottomHeight.value : 0,
+			env.capsuleWidth,
+			env.capsuleRightInset
+		)
+	}
+
+	const metrics = ref<NavbarMetrics>(buildCurrentMetrics())
+
+	function syncMetrics(notify : boolean, forceEmit : boolean = false) : NavbarMetrics {
+		const next = buildCurrentMetrics()
+		const changed = !areSameNavbarMetrics(metrics.value, next)
+		if (changed) {
+			metrics.value = next
+		}
+		if (notify && (changed || forceEmit)) {
+			emit('layout', cloneNavbarMetrics(metrics.value))
+		}
+		return cloneNavbarMetrics(metrics.value)
+	}
+
+	// ==================== 样式计算 ====================
+
+	const showPlaceholder = computed<boolean>(() => props.fixed && props.placeholder)
+
+	const hasMeasuredBottomPlaceholder = computed<boolean>(() => {
+		return hasBottomSlot.value && measuredTotalHeight.value > 0
+	})
+
+	const hostClass = computed<string>(() => {
+		return props.fixed && !props.placeholder ? 'vp-navbar-host--fixed-only' : ''
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.fixed) {
+			classes.push('vp-navbar--fixed')
+		}
+		if (props.shadow && bgOpacity.value >= 0.5) {
+			classes.push('vp-navbar--shadow')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const wrapperStyle = computed<string>(() => {
+		return buildNavbarWrapperStyle(props.fixed, resolveNavbarZIndex(props.zIndex))
+	})
+
+	const bgClass = computed<string>(() => {
+		const hasCustomBg = typeof props.background == 'string' && props.background.trim() != ''
+		if (resolvedBlur.value != '' && !hasCustomBg) {
+			return 'vp-navbar__bg--blur'
+		}
+		return ''
+	})
+
+	const bgStyle = computed<string>(() => {
+		const hasBlur = resolvedBlur.value != ''
+		if (hasBlur) {
+			blurUsed = true
+		}
+		let includeWebkitBlur = false
+		// #ifdef WEB || MP
+		includeWebkitBlur = true
+		// #endif
+		return buildNavbarBgStyle({
+			background: props.background,
+			opacity: bgOpacity.value,
+			blur: resolvedBlur.value,
+			resetBlur: blurUsed && !hasBlur,
+			includeWebkitBlur
+		})
+	})
+
+	const statusBarStyle = computed<string>(() => {
+		return buildNavbarStatusBarStyle(statusBarOverrideCss.value)
+	})
+
+	const barStyle = computed<string>(() => {
+		return buildNavbarBarStyle(barHeightCss.value, metrics.value.capsuleRightInset)
+	})
+
+	const placeholderBarStyle = computed<string>(() => {
+		return `height: ${barHeightCss.value};`
+	})
+
+	const placeholderStyle = computed<string>(() => {
+		return buildNavbarPlaceholderStyle(hasBottomSlot.value, measuredTotalHeight.value)
+	})
+
+	const leftWrapClass = computed<string>(() => joinClasses([], props.customLeftClass))
+	const rightWrapClass = computed<string>(() => joinClasses([], props.customRightClass))
+
+	const useDarkGlassCapsule = computed<boolean>(() => {
+		if (immersiveLight.value) {
+			return true
+		}
+		const hasCustomBg = typeof props.background == 'string' && props.background.trim() != ''
+		return (hasCustomBg || props.transparent) && isLightForegroundColor(resolvedLeftColor.value)
+	})
+
+	const capsuleClass = computed<string>(() => {
+		return useDarkGlassCapsule.value ? 'vp-navbar__capsule--immersive' : ''
+	})
+
+	const centeredTitleInset = computed<number>(() => {
+		return computeCenteredTitleInset({
+			hasLeft: hasLeftArea.value,
+			hasLeftCapsule: showDualCapsule.value,
+			hasLeftText: safeLeftText.value != '',
+			hasRight: hasRightArea.value,
+			hasRightText: safeRightText.value != '',
+			capsuleRightInset: metrics.value.capsuleRightInset,
+			measuredLeftWidth: measuredLeftWidth.value,
+			measuredRightWidth: measuredRightWidth.value
+		})
+	})
+
+	const centerClass = computed<string>(() => {
+		return resolvedTitleAlign.value == 'left' ? 'vp-navbar__center--left' : 'vp-navbar__center--center'
+	})
+
+	const centerStyle = computed<string>(() => {
+		return buildNavbarCenterStyle(resolvedTitleAlign.value, centeredTitleInset.value)
+	})
+
+	const titleHitClass = computed<string>(() => {
+		return resolvedTitleAlign.value == 'left' ? 'vp-navbar__title-hit--left' : 'vp-navbar__title-hit--center'
+	})
+
+	const titleClass = computed<string>(() => {
+		const classes : string[] = [
+			resolvedTitleAlign.value == 'left' ? 'vp-navbar__title--left' : 'vp-navbar__title--center'
+		]
+		if (safeSubtitle.value != '') {
+			classes.push('vp-navbar__title--compact')
+		}
+		return joinClasses(classes, props.customTitleClass)
+	})
+
+	const subtitleClass = computed<string>(() => {
+		return resolvedTitleAlign.value == 'left' ? 'vp-navbar__subtitle--left' : 'vp-navbar__subtitle--center'
+	})
+
+	const titleTextStyle = computed<string>(() => {
+		return resolvedTitleColor.value != '' ? `color: ${resolvedTitleColor.value};` : ''
+	})
+
+	const subtitleTextStyle = computed<string>(() => {
+		if (resolvedTitleColor.value != '') {
+			return `color: ${resolvedTitleColor.value}; opacity: 0.9;`
+		}
+		return ''
+	})
+
+	const leftTextClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.leftArrow && safeLeftIcon.value != '') {
+			classes.push('vp-navbar__action-text--gap-left')
+		}
+		if (props.leftDisabled) {
+			classes.push('vp-navbar__action-text--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const rightTextClass = computed<string>(() => {
+		const classes : string[] = []
+		if (safeRightIcon.value != '') {
+			classes.push('vp-navbar__action-text--gap-right')
+		}
+		if (props.rightDisabled) {
+			classes.push('vp-navbar__action-text--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const leftTextStyle = computed<string>(() => {
+		return resolvedLeftColor.value != '' ? `color: ${resolvedLeftColor.value};` : ''
+	})
+
+	const rightTextStyle = computed<string>(() => {
+		return resolvedRightColor.value != '' ? `color: ${resolvedRightColor.value};` : ''
+	})
+
+	const leftActionHoverClass = computed<string>(() => {
+		if (props.leftDisabled) return 'none'
+		return isAppDark.value || useDarkGlassCapsule.value
+			? 'vp-navbar__action--hover-dark'
+			: 'vp-navbar__action--hover'
+	})
+
+	const homeActionHoverClass = computed<string>(() => {
+		return isAppDark.value || useDarkGlassCapsule.value
+			? 'vp-navbar__action--hover-dark'
+			: 'vp-navbar__action--hover'
+	})
+
+	const rightActionHoverClass = computed<string>(() => {
+		if (props.rightDisabled) return 'none'
+		return isAppDark.value || useDarkGlassCapsule.value
+			? 'vp-navbar__action--hover-dark'
+			: 'vp-navbar__action--hover'
+	})
+
+	const capsuleHoverClass = computed<string>(() => {
+		if (props.leftDisabled) return 'none'
+		return isAppDark.value || useDarkGlassCapsule.value
+			? 'vp-navbar__capsule-btn--hover-dark'
+			: 'vp-navbar__capsule-btn--hover'
+	})
+
+	const homeHoverClass = computed<string>(() => {
+		return isAppDark.value || useDarkGlassCapsule.value
+			? 'vp-navbar__capsule-btn--hover-dark'
+			: 'vp-navbar__capsule-btn--hover'
+	})
+
+	// ==================== 节点测量（侧边宽度防重叠与 #bottom 占位高度） ====================
+
+	function measureElementRect(
+		elRef : any,
+		domId : string,
+		callback : (rect : { width : number; height : number } | null) => void
+	) : void {
+		// #ifdef WEB
+		const domNode : any = elRef != null && elRef.$el != null ? elRef.$el : elRef
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null) {
+				callback({
+					width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
+					height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
+				})
+				return
+			}
+		}
+		// #endif
+
+		if (elRef != null && typeof elRef.getBoundingClientRectAsync == 'function') {
+			const pending = elRef.getBoundingClientRectAsync()
+			if (pending != null) {
+				pending
+					.then((rect : any) => {
+						if (rect == null) {
+							callback(null)
+							return
+						}
+						callback({
+							width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
+							height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
+						})
+					})
+					.catch(() => callback(null))
+				return
+			}
+		}
+
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			try {
+				uni.createSelectorQuery()
+					.in(instance.proxy)
+					.select('#' + domId)
+					.boundingClientRect((rect : any) => {
+						if (rect == null) {
+							callback(null)
+							return
+						}
+						callback({
+							width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
+							height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
+						})
+					})
+					.exec()
+				return
+			} catch {}
+		}
+
+		callback(null)
+	}
+
+	function measureLayout() : void {
+		if (unmounted) {
+			return
+		}
+		const seq = ++measureSeq
+
+		if (hasLeftArea.value && resolvedTitleAlign.value == 'center') {
+			measureElementRect(leftRef.value, leftDomId, (rect) => {
+				if (unmounted || seq != measureSeq) return
+				measuredLeftWidth.value = rect != null && rect.width > 0 ? Math.round(rect.width * 100) / 100 : 0
+			})
+		} else {
+			measuredLeftWidth.value = 0
+		}
+
+		if (hasRightArea.value && resolvedTitleAlign.value == 'center') {
+			measureElementRect(rightRef.value, rightDomId, (rect) => {
+				if (unmounted || seq != measureSeq) return
+				measuredRightWidth.value = rect != null && rect.width > 0 ? Math.round(rect.width * 100) / 100 : 0
+			})
+		} else {
+			measuredRightWidth.value = 0
+		}
+
+		if (hasBottomSlot.value) {
+			measureElementRect(bottomRef.value, bottomDomId, (rect) => {
+				if (unmounted || seq != measureSeq) return
+				measuredBottomHeight.value = rect != null && rect.height > 0 ? Math.round(rect.height * 100) / 100 : 0
+				syncMetrics(true)
+			})
+			if (showPlaceholder.value) {
+				measureElementRect(navRef.value, navDomId, (rect) => {
+					if (unmounted || seq != measureSeq) return
+					measuredTotalHeight.value = rect != null && rect.height > 0 ? Math.round(rect.height * 100) / 100 : 0
+				})
+			} else {
+				measuredTotalHeight.value = 0
+			}
+		} else {
+			measuredBottomHeight.value = 0
+			measuredTotalHeight.value = 0
+			syncMetrics(true)
+		}
+	}
+
+	function scheduleLayoutMeasure() : void {
+		nextTick(() => {
+			measureLayout()
+		})
+	}
+
+	// ==================== 导航与事件交互 ====================
+
+	function navigateToHome() : void {
+		const url = typeof props.homeUrl == 'string' ? props.homeUrl.trim() : ''
+		if (url == '') {
+			return
+		}
+		const openType = resolveNavbarHomeOpenType(props.homeOpenType)
+		try {
+			if (openType == 'switchTab') {
+				uni.switchTab({ url })
+			} else if (openType == 'redirectTo') {
+				uni.redirectTo({ url })
+			} else {
+				uni.reLaunch({ url })
+			}
+		} catch {}
+	}
+
+	async function performAutoBack() : Promise<void> {
+		if (backInFlight) {
+			return
+		}
+		backInFlight = true
+		try {
+			if (typeof props.beforeBack == 'function') {
+				const allowed = await Promise.resolve(props.beforeBack())
+				if (allowed === false || unmounted) {
+					return
+				}
+			}
+			const delta = resolveNavbarBackDelta(props.backDelta)
+			let pageCount = 0
+			try {
+				if (typeof getCurrentPages == 'function') {
+					const pages = getCurrentPages()
+					pageCount = Array.isArray(pages) ? pages.length : 0
+				}
+			} catch {}
+
+			if (pageCount > 1) {
+				uni.navigateBack({ delta })
+			} else if (typeof props.homeUrl == 'string' && props.homeUrl.trim() != '') {
+				navigateToHome()
+			} else {
+				uni.navigateBack({ delta })
+			}
+		} catch {} finally {
+			backInFlight = false
+		}
+	}
+
+	function onLeftClick(event : UniPointerEvent) : void {
+		if (props.leftDisabled) {
+			return
+		}
+		emit('click-left', event)
+		if (props.autoBack) {
+			performAutoBack()
+		}
+	}
+
+	function onHomeClick(event : UniPointerEvent) : void {
+		emit('click-home', event)
+		if (typeof props.homeUrl == 'string' && props.homeUrl.trim() != '') {
+			navigateToHome()
+		}
+	}
+
+	function onTitleClick(event : UniPointerEvent) : void {
+		emit('click-title', event)
+	}
+
+	function onRightClick(event : UniPointerEvent) : void {
+		if (props.rightDisabled) {
+			return
+		}
+		emit('click-right', event)
+	}
+
+	// ==================== 实例方法与生命周期 ====================
+
+	function getMetrics() : NavbarMetrics {
+		return cloneNavbarMetrics(metrics.value)
+	}
+
+	function refresh() : NavbarMetrics {
+		const latest = syncMetrics(true)
+		scheduleLayoutMeasure()
+		return latest
+	}
+
+	const onWindowResize = () : void => {
+		if (unmounted) {
+			return
+		}
+		syncMetrics(true)
+		scheduleLayoutMeasure()
+	}
+
+	watch(
+		() => [
+			props.fixed,
+			props.placeholder,
+			props.height,
+			props.safeAreaInsetTop,
+			props.statusBarHeight,
+			props.avoidCapsule,
+			props.titleAlign,
+			props.leftArrow,
+			props.leftText,
+			props.showHome,
+			props.rightText,
+			props.rightIcon
+		],
+		() => {
+			syncMetrics(true)
+			scheduleLayoutMeasure()
+		}
+	)
+
+	onMounted(() => {
+		unmounted = false
+		syncMetrics(true, true)
+		nextTick(() => {
+			if (unmounted) return
+			syncMetrics(true)
+			measureLayout()
+		})
+		if (typeof uni.onWindowResize == 'function') {
+			uni.onWindowResize(onWindowResize)
+		}
+	})
+
+	onPageShow(() => {
+		if (unmounted) return
+		syncMetrics(true)
+		scheduleLayoutMeasure()
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		if (typeof uni.offWindowResize == 'function') {
+			uni.offWindowResize(onWindowResize)
+		}
+	})
+
+	defineExpose<NavbarInstance>({
+		getMetrics,
+		refresh
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

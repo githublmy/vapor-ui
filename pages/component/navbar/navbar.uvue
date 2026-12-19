@@ -1,0 +1,92 @@
+<template>
+	<view class="navbar-page">
+		<!-- 页面自身顶部导航栏：使用 navigationStyle: "custom" + vp-navbar 真实替代系统原生导航栏 -->
+		<vp-navbar
+			ref="topNavRef"
+			fixed
+			placeholder
+			auto-back
+			home-url="/pages/index/index"
+			home-open-type="reLaunch"
+			:title="dt('vp-navbar 导航栏', 'vp-navbar · Navbar')"
+			:subtitle="topSubtitle ? dt('页面自定义顶栏实测', 'Live Custom Page Navbar') : ''"
+			:show-home="topShowHome"
+			:blur="topBlur"
+			:shadow="topShadow"
+			:border="!topBrandBg"
+			:background="topBrandBg ? 'linear-gradient(to right, #2563eb, #0ea5e9)' : ''"
+			:color="topBrandBg ? '#ffffff' : ''"
+			:right-text="topShowRight ? dt('刷新', 'Refresh') : ''"
+			@layout="onTopLayout"
+			@click-right="onTopRightClick"
+		/>
+		<demo-page-shell demo-key="navbar">
+			<demo-navbar
+				:top-metrics="topMetrics"
+				:top-show-home="topShowHome"
+				:top-blur="topBlur"
+				:top-shadow="topShadow"
+				:top-subtitle="topSubtitle"
+				:top-brand-bg="topBrandBg"
+				:top-show-right="topShowRight"
+				:top-event-text="topEventText"
+				@update:top-show-home="topShowHome = $event"
+				@update:top-blur="topBlur = $event"
+				@update:top-shadow="topShadow = $event"
+				@update:top-subtitle="topSubtitle = $event"
+				@update:top-brand-bg="topBrandBg = $event"
+				@update:top-show-right="topShowRight = $event"
+				@refresh-top="onRefreshTop"
+			></demo-navbar>
+		</demo-page-shell>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoNavbar from '../../../demo/components/demo-navbar.uvue'
+	import { dt } from '../../../utils/demo-locale'
+	import type { NavbarInstance, NavbarMetrics } from '../../../uni_modules/vapor-ui/components/vp-navbar/types'
+
+	const topNavRef = ref<NavbarInstance | null>(null)
+	const topShowHome = ref<boolean>(true)
+	const topBlur = ref<boolean>(false)
+	const topShadow = ref<boolean>(false)
+	const topSubtitle = ref<boolean>(false)
+	const topBrandBg = ref<boolean>(false)
+	const topShowRight = ref<boolean>(true)
+	const topEventText = ref<string>('')
+
+	const topMetrics = ref<NavbarMetrics>({
+		statusBarHeight: 0,
+		barHeight: 44,
+		bottomHeight: 0,
+		totalHeight: 44,
+		capsuleWidth: 0,
+		capsuleRightInset: 0
+	})
+
+	function onTopLayout(metrics : NavbarMetrics) : void {
+		topMetrics.value = metrics
+	}
+
+	function onRefreshTop() : void {
+		if (topNavRef.value != null) {
+			topMetrics.value = topNavRef.value.refresh()
+			topEventText.value = dt('已刷新页面顶栏尺寸读数', 'Top navbar metrics refreshed')
+		}
+	}
+
+	function onTopRightClick() : void {
+		onRefreshTop()
+	}
+</script>
+
+<style lang="scss">
+	.navbar-page {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+</style>

@@ -1,65 +1,20 @@
 <template>
 	<view class="tool-page">
-		<!-- 品牌工作台头部 + 外观/语言控制坞 -->
-		<view class="tool-hero-card">
-			<view class="tool-hero-accent"></view>
-			<view class="tool-hero-inner">
-				<view class="tool-hero-row">
-					<view class="tool-hero-logo">
-						<vp-icon name="code" :size="20" color="#ffffff"></vp-icon>
-					</view>
-					<view class="tool-hero-main">
-						<text class="tool-hero-title">{{ dt('工具方法', 'Utilities') }}</text>
-						<text class="tool-hero-sub">{{ dt('日期农历、防抖节流、持久化、请求与国际化独立演示', 'Date & lunar, timing, Pinia persist, HTTP client & i18n') }}</text>
-					</view>
-				</view>
-			</view>
-		</view>
-
-		<!-- 工具入口列表 -->
-		<view
-			class="tool-entry"
-			:hover-class="isDarkTheme ? 'tool-entry--hover-dark' : 'tool-entry--hover'"
-			:hover-stay-time="90"
-			v-for="item in DEMO_TOOLS"
-			:key="item.url"
-			@click="goPage(item.url)"
-		>
-			<view class="tool-entry-icon">
-				<vp-icon :name="item.icon" :size="19" type="primary"></vp-icon>
-			</view>
-			<view class="tool-entry-main">
-				<view class="tool-entry-top">
-					<text class="tool-entry-title">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
-					<view class="tool-entry-tag">
-						<text class="tool-entry-tag-text">{{ isDemoEnglish ? item.enTag : item.zhTag }}</text>
-					</view>
-				</view>
-				<text class="tool-entry-code">{{ item.codeName }}</text>
-				<text class="tool-entry-desc">{{ isDemoEnglish ? item.enDesc : item.zhDesc }}</text>
-			</view>
-			<view class="tool-entry-arrow">
-				<vp-icon name="right" :size="15" type="info"></vp-icon>
-			</view>
-		</view>
+		<demo-tool-home />
+		<!-- 兼容独立直达 /pages/tool/index 时的底部标签栏 -->
+		<demo-app-tabbar current="tools" />
 	</view>
 </template>
 
 <script setup lang="ts">
-	import { DEMO_TOOLS } from '../../utils/demo-catalog'
+	import DemoToolHome from '../../demo/components/demo-tool-home.uvue'
+	import DemoAppTabbar from '../../demo/components/demo-app-tabbar.uvue'
 	import {
-		dt,
 		isDemoEnglish,
 		syncDemoNavTitle,
 		syncDemoTabBarLocale
 	} from '../../utils/demo-locale'
-	import { isDarkTheme, syncDemoPageThemeChrome } from '../../utils/demo-theme'
-
-	function goPage(url : string) : void {
-		uni.navigateTo({
-			url: url
-		})
-	}
+	import { syncDemoPageThemeChrome } from '../../utils/demo-theme'
 
 	const isPageVisible = ref<boolean>(false)
 

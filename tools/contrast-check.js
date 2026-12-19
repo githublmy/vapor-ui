@@ -153,6 +153,13 @@ function explicitHostSelector(sel) {
 	const badgeMatch = sel.match(/^\.vp-badge__bubble-text--([a-z-]+)$/);
 	if (badgeMatch) return `.vp-badge__bubble--${badgeMatch[1]}`;
 
+	// vp-navbar：标题、副标题与左右操作文案位于背景层 .vp-navbar__bg 之上
+	if (sel.startsWith('.vp-navbar__')) return '.vp-navbar__bg';
+
+	// vp-tabbar：角标白字位于 .vp-tabbar__badge 气泡上，其余标签文字位于背景层 .vp-tabbar__bg 之上
+	if (sel === '.vp-tabbar__badge-text') return '.vp-tabbar__badge';
+	if (sel.startsWith('.vp-tabbar__')) return '.vp-tabbar__bg';
+
 	return undefined;
 }
 

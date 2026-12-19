@@ -308,7 +308,7 @@ function bindWebWatchers() : void {
 }
 // #endif
 
-function syncWebNativeBars(resolved : DemoResolvedTheme, forceTabBar : boolean = false) : void {
+function syncWebNativeBars(resolved : DemoResolvedTheme, _forceTabBar : boolean = false) : void {
 	// #ifdef WEB
 	const isDark = resolved == 'dark'
 	if (hasActivePage()) {
@@ -320,18 +320,7 @@ function syncWebNativeBars(resolved : DemoResolvedTheme, forceTabBar : boolean =
 			})
 		} catch {}
 	}
-
-	if (forceTabBar || isCurrentTabBarPage()) {
-		try {
-			uni.setTabBarStyle({
-				color: isDark ? DARK_TAB_COLOR : LIGHT_TAB_COLOR,
-				selectedColor: isDark ? DARK_TAB_SELECTED : LIGHT_TAB_SELECTED,
-				backgroundColor: isDark ? DARK_TAB_BG : LIGHT_TAB_BG,
-				borderStyle: isDark ? 'white' : 'black',
-				fail: () => {}
-			})
-		} catch {}
-	}
+	// 底部导航已改用自定义 vp-tabbar（demo-app-tabbar），由组件内置深浅色主题自适应，不再调用 uni.setTabBarStyle
 	// #endif
 }
 

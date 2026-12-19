@@ -103,6 +103,19 @@
 			}
 		},
 		{
+			"path": "pages/component/navbar/navbar",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "vp-navbar"
+			}
+		},
+		{
+			"path": "pages/component/tabbar/tabbar",
+			"style": {
+				"navigationBarTitleText": "vp-tabbar"
+			}
+		},
+		{
 			"path": "pages/component/cell/cell",
 			"style": {
 				"navigationBarTitleText": "vp-cell"
@@ -297,26 +310,6 @@
 		"navigationBarBackgroundColor": "@navBgColor",
 		"backgroundColor": "@bgColor",
 		"backgroundTextStyle": "@bgTxtStyle"
-	},
-	"tabBar": {
-		"color": "@tabColor",
-		"selectedColor": "@tabSelectedColor",
-		"backgroundColor": "@tabBgColor",
-		"borderStyle": "@tabBorderStyle",
-		"list": [
-			{
-				"pagePath": "pages/index/index",
-				"iconPath": "static/tabbar/component.png",
-				"selectedIconPath": "static/tabbar/component-active.png",
-				"text": "组件"
-			},
-			{
-				"pagePath": "pages/tool/index",
-				"iconPath": "static/tabbar/utils.png",
-				"selectedIconPath": "static/tabbar/utils-active.png",
-				"text": "工具"
-			}
-		]
 	},
 	"uniIdRouter": {}
 }

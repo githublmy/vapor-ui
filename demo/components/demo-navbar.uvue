@@ -1,0 +1,708 @@
+<template>
+	<view class="demo-navbar">
+		<!-- 1. 当前页面自定义顶栏实测控制与尺寸读数 -->
+		<text class="dnb-title">{{ dt('当前页面自定义顶栏实测（navigationStyle: custom）', 'Live Page Custom Navbar Control') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-switch-row">
+				<text class="dnb-switch-label">{{ dt('返回 + 首页双键胶囊（show-home）', 'Back + Home Capsule (show-home)') }}</text>
+				<vp-switch :model-value="topShowHome" size="small" @update:model-value="emit('update:topShowHome', $event)" />
+			</view>
+			<view class="dnb-switch-row dnb-switch-row--gap">
+				<text class="dnb-switch-label">{{ dt('显示副标题（subtitle）', 'Show Subtitle') }}</text>
+				<vp-switch :model-value="topSubtitle" size="small" @update:model-value="emit('update:topSubtitle', $event)" />
+			</view>
+			<view class="dnb-switch-row dnb-switch-row--gap">
+				<text class="dnb-switch-label">{{ dt('渐变品牌背景（linear-gradient）', 'Gradient Brand Background') }}</text>
+				<vp-switch :model-value="topBrandBg" size="small" @update:model-value="emit('update:topBrandBg', $event)" />
+			</view>
+			<view class="dnb-switch-row dnb-switch-row--gap">
+				<text class="dnb-switch-label">{{ dt('毛玻璃模糊（blur）', 'Frosted Blur') }}</text>
+				<vp-switch :model-value="topBlur" size="small" @update:model-value="emit('update:topBlur', $event)" />
+			</view>
+			<view class="dnb-switch-row dnb-switch-row--gap">
+				<text class="dnb-switch-label">{{ dt('底部阴影（shadow）', 'Bottom Shadow') }}</text>
+				<vp-switch :model-value="topShadow" size="small" @update:model-value="emit('update:topShadow', $event)" />
+			</view>
+			<view class="dnb-switch-row dnb-switch-row--gap">
+				<text class="dnb-switch-label">{{ dt('右侧操作文案（自动避让小程序胶囊）', 'Right Action (auto-avoids MP capsule)') }}</text>
+				<vp-switch :model-value="topShowRight" size="small" @update:model-value="emit('update:topShowRight', $event)" />
+			</view>
+
+			<view class="dnb-metrics">
+				<view class="dnb-metric">
+					<text class="dnb-metric-label">statusBar</text>
+					<text class="dnb-metric-val">{{ topMetrics.statusBarHeight }}px</text>
+				</view>
+				<view class="dnb-metric">
+					<text class="dnb-metric-label">barHeight</text>
+					<text class="dnb-metric-val">{{ topMetrics.barHeight }}px</text>
+				</view>
+				<view class="dnb-metric">
+					<text class="dnb-metric-label">totalHeight</text>
+					<text class="dnb-metric-val">{{ topMetrics.totalHeight }}px</text>
+				</view>
+				<view class="dnb-metric">
+					<text class="dnb-metric-label">capsuleRight</text>
+					<text class="dnb-metric-val">{{ topMetrics.capsuleRightInset }}px</text>
+				</view>
+			</view>
+			<view class="dnb-metric-foot">
+				<text class="dnb-metric-sub">{{ dt('以上为当前页面顶部真实 vp-navbar 的实时读数', 'Live metrics from the real top vp-navbar above') }}</text>
+				<vp-button size="mini" variant="soft" @click="emit('refreshTop')">{{ dt('刷新尺寸', 'Refresh') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 基础导航栏 -->
+		<text class="dnb-title">{{ dt('基础用法与副标题', 'Basic Usage & Subtitle') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-preview">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:title="dt('页面标题', 'Page Title')"
+					@click-left="onNotify(dt('点击了返回按钮', 'Left back tapped'))"
+					@click-title="onNotify(dt('点击了标题', 'Title tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:title="dt('编辑资料', 'Edit Profile')"
+					:left-text="dt('返回', 'Back')"
+					:right-text="dt('保存', 'Save')"
+					right-color="#2563eb"
+					@click-left="onNotify(dt('点击了左侧返回', 'Left action tapped'))"
+					@click-right="onNotify(dt('点击了右侧保存', 'Save tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:title="dt('项目群聊（18）', 'Project Chat (18)')"
+					:subtitle="dt('全员在线 · 刚刚更新', 'All online · Just now')"
+					right-icon="ellipsis"
+					@click-left="onNotify(dt('返回会话列表', 'Back to list'))"
+					@click-right="onNotify(dt('打开更多菜单', 'More tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:title="dt('这是一段超长的导航栏主标题会自动单行省略避免与按钮重叠', 'A very long navbar title truncates cleanly without overlapping actions')"
+					:left-text="dt('返回', 'Back')"
+					:right-text="dt('完成', 'Done')"
+					right-disabled
+					@click-left="onNotify(dt('点击了返回', 'Back tapped'))"
+					@click-right="onNotify(dt('禁用态不会触发', 'Should not fire'))"
+				/>
+			</view>
+		</view>
+
+		<!-- 2. 标题对齐与返回/首页双键胶囊 -->
+		<text class="dnb-title">{{ dt('左对齐与双键胶囊（show-home）', 'Left Align & Dual Capsule') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-preview">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:title="dt('订单详情', 'Order Detail')"
+					show-home
+					right-icon="share"
+					@click-left="onNotify(dt('双键胶囊：点击返回', 'Capsule: Back tapped'))"
+					@click-home="onNotify(dt('双键胶囊：点击首页', 'Capsule: Home tapped'))"
+					@click-right="onNotify(dt('点击了分享图标', 'Share tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:left-arrow="false"
+					show-home
+					:title="dt('分享落地页', 'Shared Landing')"
+					:subtitle="dt('无上一页时仅显示首页图标', 'Home icon only when stack has 1 page')"
+					@click-home="onNotify(dt('返回应用首页', 'Back to home'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					title-align="left"
+					:title="dt('工作台', 'Workspace')"
+					:subtitle="dt('靠左标题留出更多右侧空间', 'Left-aligned for spacious actions')"
+					right-icon="setting"
+					@click-left="onNotify(dt('点击返回', 'Back tapped'))"
+					@click-right="onNotify(dt('打开设置', 'Settings tapped'))"
+				/>
+			</view>
+		</view>
+
+		<!-- 3. 品牌配色、渐变与毛玻璃 -->
+		<text class="dnb-title">{{ dt('品牌纯色、渐变与毛玻璃（blur）', 'Brand Colors, Gradient & Blur') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-preview">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:border="false"
+					background="#2979ff"
+					color="#ffffff"
+					:title="dt('品牌主题顶栏', 'Brand Solid')"
+					right-icon="bell"
+					@click-left="onNotify(dt('点击返回', 'Back tapped'))"
+					@click-right="onNotify(dt('查看消息通知', 'Notifications tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:border="false"
+					background="linear-gradient(to right, #2563eb, #0ea5e9)"
+					color="#ffffff"
+					:title="dt('渐变色导航栏', 'Gradient Header')"
+					:right-text="dt('规则', 'Rules')"
+					@click-left="onNotify(dt('点击返回', 'Back tapped'))"
+					@click-right="onNotify(dt('查看活动规则', 'Rules tapped'))"
+				/>
+			</view>
+
+			<view class="dnb-blur-stage">
+				<view class="dnb-blur-bg">
+					<view class="dnb-blur-orb dnb-blur-orb--a"></view>
+					<view class="dnb-blur-orb dnb-blur-orb--b"></view>
+					<text class="dnb-blur-bg-text">{{ dt('底层彩色背景内容 · 透过毛玻璃呈现', 'Colorful backdrop behind frosted glass') }}</text>
+				</view>
+				<view class="dnb-blur-overlay">
+					<vp-navbar
+						:safe-area-inset-top="false"
+						:avoid-capsule="false"
+						blur
+						shadow
+						:title="dt('毛玻璃半透明', 'Frosted Glass')"
+						right-icon="search"
+						@click-left="onNotify(dt('点击返回', 'Back tapped'))"
+						@click-right="onNotify(dt('点击搜索', 'Search tapped'))"
+					/>
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. 沉浸式滚动渐显模拟 -->
+		<text class="dnb-title">{{ dt('沉浸式滚动渐显（immersive + scroll-top）', 'Immersive Scroll Fade') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-immersive-stage">
+				<view class="dnb-immersive-hero">
+					<text class="dnb-immersive-hero-title">{{ dt('沉浸式封面头图', 'Immersive Hero Banner') }}</text>
+					<text class="dnb-immersive-hero-sub">
+						{{ dt('拖动下方滑块模拟页面纵向滚动', 'Drag slider below to simulate scrollTop') }}
+					</text>
+				</view>
+				<view class="dnb-immersive-bar">
+					<vp-navbar
+						:safe-area-inset-top="false"
+						:avoid-capsule="false"
+						immersive
+						show-home
+						:scroll-top="simScrollTop"
+						:scroll-threshold="120"
+						:title="dt('商品详情', 'Product Detail')"
+						right-icon="share"
+						@click-left="onNotify(dt('沉浸模式返回', 'Immersive back'))"
+						@click-home="onNotify(dt('沉浸模式回首页', 'Immersive home'))"
+						@click-right="onNotify(dt('分享商品', 'Share product'))"
+					/>
+				</view>
+			</view>
+			<view class="dnb-slider-box">
+				<view class="dnb-slider-head">
+					<text class="dnb-slider-label">scrollTop = {{ simScrollTop }}px</text>
+					<text class="dnb-slider-badge">opacity: {{ simOpacityText }}</text>
+				</view>
+				<vp-slider v-model="simScrollTop" :min="0" :max="150" :step="5" />
+			</view>
+		</view>
+
+		<!-- 5. 自定义插槽：搜索栏与底部标签扩展 -->
+		<text class="dnb-title">{{ dt('插槽扩展（#title / #right / #bottom）', 'Slots (#title / #right / #bottom)') }}</text>
+		<view class="dnb-card">
+			<view class="dnb-preview">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					title-align="left"
+					:height="50"
+					@click-left="onNotify(dt('退出搜索', 'Exit search'))"
+				>
+					<template #title>
+						<view class="dnb-search-slot">
+							<vp-search
+								v-model="searchKeyword"
+								size="small"
+								:placeholder="dt('搜索组件或文档', 'Search components')"
+								background="transparent"
+								:show-action="false"
+							/>
+						</view>
+					</template>
+					<template #right>
+						<view class="dnb-multi-actions">
+							<view class="dnb-icon-btn" @click="onNotify(dt('点击扫一扫', 'Scan tapped'))">
+								<vp-icon name="scan" :size="19" />
+							</view>
+							<view class="dnb-icon-btn" @click="onNotify(dt('点击更多', 'More tapped'))">
+								<vp-icon name="bell" :size="19" />
+							</view>
+						</view>
+					</template>
+				</vp-navbar>
+			</view>
+
+			<view class="dnb-preview dnb-preview--gap">
+				<vp-navbar
+					:safe-area-inset-top="false"
+					:avoid-capsule="false"
+					:left-arrow="false"
+					:title="dt('发现广场', 'Discover')"
+					right-icon="plus"
+					@click-right="onNotify(dt('发布新动态', 'Create post'))"
+				>
+					<template #bottom>
+						<vp-tabs v-model="activeTab" :items="tabItems" />
+					</template>
+				</vp-navbar>
+			</view>
+		</view>
+
+		<!-- 最近交互日志 -->
+		<view v-if="displayEventText != ''" class="dnb-log">
+			<text class="dnb-log-text">{{ dt('最近事件：', 'Last Event: ') }}{{ displayEventText }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type { NavbarMetrics } from '../../uni_modules/vapor-ui/components/vp-navbar/types'
+
+	type Props = {
+		topMetrics? : NavbarMetrics
+		topShowHome? : boolean
+		topBlur? : boolean
+		topShadow? : boolean
+		topSubtitle? : boolean
+		topBrandBg? : boolean
+		topShowRight? : boolean
+		topEventText? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		topMetrics: () => ({
+			statusBarHeight: 0,
+			barHeight: 44,
+			bottomHeight: 0,
+			totalHeight: 44,
+			capsuleWidth: 0,
+			capsuleRightInset: 0
+		}),
+		topShowHome: true,
+		topBlur: false,
+		topShadow: false,
+		topSubtitle: false,
+		topBrandBg: false,
+		topShowRight: true,
+		topEventText: ''
+	})
+
+	const emit = defineEmits<{
+		'update:topShowHome': [val: boolean]
+		'update:topBlur': [val: boolean]
+		'update:topShadow': [val: boolean]
+		'update:topSubtitle': [val: boolean]
+		'update:topBrandBg': [val: boolean]
+		'update:topShowRight': [val: boolean]
+		'refreshTop': []
+	}>()
+
+	const lastEventText = ref<string>('')
+	const simScrollTop = ref<number>(0)
+	const searchKeyword = ref<string>('')
+	const activeTab = ref<string>('recommend')
+
+	const displayEventText = computed<string>(() => {
+		return lastEventText.value != '' ? lastEventText.value : props.topEventText
+	})
+
+	const tabItems = computed(() => [
+		{ value: 'recommend', title: dt('推荐', 'For You') },
+		{ value: 'latest', title: dt('最新', 'Latest') },
+		{ value: 'hot', title: dt('热门', 'Trending') }
+	])
+
+	const simOpacityText = computed<string>(() => {
+		const ratio = Math.max(0, Math.min(1, simScrollTop.value / 120))
+		return ratio.toFixed(2)
+	})
+
+	function onNotify(msg : string) : void {
+		lastEventText.value = msg
+	}
+</script>
+
+<style lang="scss">
+	.demo-navbar {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 28px;
+	}
+
+	.dnb-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.dnb-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		background-color: #ffffff;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dnb-preview {
+		display: flex;
+		flex-direction: column;
+		border-radius: 10px;
+		overflow: hidden;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dnb-preview--gap {
+		margin-top: 10px;
+	}
+
+	.dnb-blur-stage {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		height: 92px;
+		margin-top: 10px;
+		border-radius: 10px;
+		overflow: hidden;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dnb-blur-bg {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		flex: 1;
+		padding-bottom: 12px;
+		background-image: linear-gradient(to right, #dbeafe, #fce7f3);
+	}
+
+	.dnb-blur-orb {
+		position: absolute;
+		border-radius: 999px;
+	}
+
+	.dnb-blur-orb--a {
+		top: -12px;
+		left: 24px;
+		width: 64px;
+		height: 64px;
+		background-color: #3b82f6;
+		opacity: 0.55;
+	}
+
+	.dnb-blur-orb--b {
+		top: 6px;
+		right: 30px;
+		width: 56px;
+		height: 56px;
+		background-color: #ec4899;
+		opacity: 0.5;
+	}
+
+	.dnb-blur-bg-text {
+		position: relative;
+		z-index: 1;
+		font-size: 12px;
+		color: #334155;
+	}
+
+	.dnb-blur-overlay {
+		position: absolute;
+		top: 0px;
+		left: 0px;
+		right: 0px;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dnb-immersive-stage {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		height: 128px;
+		border-radius: 10px;
+		overflow: hidden;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dnb-immersive-hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		flex: 1;
+		padding-bottom: 16px;
+		padding-left: 14px;
+		padding-right: 14px;
+		background-image: linear-gradient(to right, #1d4ed8, #7c3aed);
+	}
+
+	.dnb-immersive-hero-title {
+		font-size: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.dnb-immersive-hero-sub {
+		margin-top: 4px;
+		font-size: 12px;
+		color: rgba(255, 255, 255, 0.85);
+	}
+
+	.dnb-immersive-bar {
+		position: absolute;
+		top: 0px;
+		left: 0px;
+		right: 0px;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dnb-slider-box {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+	}
+
+	.dnb-slider-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 6px;
+	}
+
+	.dnb-slider-label {
+		font-size: 12px;
+		font-weight: 500;
+		color: #303133;
+	}
+
+	.dnb-slider-badge {
+		font-size: 12px;
+		color: #2563eb;
+	}
+
+	.dnb-search-slot {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.dnb-multi-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dnb-icon-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		margin-left: 2px;
+		border-radius: 8px;
+	}
+
+	.dnb-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dnb-switch-row--gap {
+		margin-top: 10px;
+	}
+
+	.dnb-switch-label {
+		font-size: 13px;
+		color: #303133;
+	}
+
+	.dnb-metrics {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		margin-top: 14px;
+		padding-top: 12px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #e4e7ed;
+	}
+
+	.dnb-metric {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.dnb-metric-label {
+		font-size: 11px;
+		color: #6d7077;
+	}
+
+	.dnb-metric-val {
+		margin-top: 4px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.dnb-metric-foot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.dnb-metric-sub {
+		flex: 1;
+		font-size: 12px;
+		color: #6d7077;
+		margin-right: 8px;
+	}
+
+	.dnb-log {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 14px;
+		padding-top: 10px;
+		padding-bottom: 10px;
+		padding-left: 12px;
+		padding-right: 12px;
+		border-radius: 10px;
+		background-color: #ecf5ff;
+	}
+
+	.dnb-log-text {
+		font-size: 12px;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dnb-title {
+			color: #f1f5f9;
+		}
+
+		.dnb-card {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dnb-preview {
+			border-color: #2b323b;
+		}
+
+		.dnb-blur-stage {
+			border-color: #2b323b;
+		}
+
+		.dnb-blur-bg {
+			background-image: linear-gradient(to right, #1e3a5f, #3b1d4a);
+		}
+
+		.dnb-blur-bg-text {
+			color: #e2e8f0;
+		}
+
+		.dnb-immersive-stage {
+			border-color: #2b323b;
+		}
+
+		.dnb-slider-label {
+			color: #f1f5f9;
+		}
+
+		.dnb-slider-badge {
+			color: #5b9bff;
+		}
+
+		.dnb-switch-label {
+			color: #f1f5f9;
+		}
+
+		.dnb-metrics {
+			border-top-color: #2b323b;
+		}
+
+		.dnb-metric-label {
+			color: #94a3b8;
+		}
+
+		.dnb-metric-val {
+			color: #5b9bff;
+		}
+
+		.dnb-metric-sub {
+			color: #94a3b8;
+		}
+
+		.dnb-log {
+			background-color: #1c2838;
+		}
+
+		.dnb-log-text {
+			color: #5b9bff;
+		}
+	}
+</style>

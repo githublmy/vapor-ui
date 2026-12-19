@@ -1,7 +1,9 @@
 <template>
 	<view class="home">
-		<!-- 品牌展示卡 + 实时外观/语言控制坞 -->
-		<view class="hero-card">
+		<!-- Tab 1：组件目录（常驻保活，切回零闪烁且保留搜索与筛选状态） -->
+		<view v-show="activeTab == 'components'" class="home-panel">
+			<!-- 品牌展示卡 + 实时外观/语言控制坞 -->
+			<view class="hero-card">
 			<view class="hero-accent"></view>
 			<view class="hero-inner">
 				<view class="hero-top">
@@ -114,11 +116,23 @@
 		<view class="home-empty" v-if="filteredGroups.length == 0">
 			<vp-empty type="search" />
 		</view>
+		</view>
+
+		<!-- Tab 2：工具目录（首次切入懒挂载，此后常驻保活零闪烁） -->
+		<view v-if="toolsMounted" v-show="activeTab == 'tools'" class="home-panel">
+			<demo-tool-home />
+		</view>
+
+		<!-- 页面唯一常驻自定义底部标签栏（基于 vp-tabbar，切换不销毁不闪烁） -->
+		<demo-app-tabbar :current="activeTab" in-place @change="onTabSwitch" />
 	</view>
 </template>
 
 <script setup lang="ts">
 	import DemoControlDock from '../../demo/components/demo-control-dock.uvue'
+	import DemoAppTabbar from '../../demo/components/demo-app-tabbar.uvue'
+	import type { DemoAppTabKey } from '../../demo/components/demo-app-tabbar.uvue'
+	import DemoToolHome from '../../demo/components/demo-tool-home.uvue'
 	import {
 		DEMO_COMPONENTS,
 		DEMO_COMPONENT_TOTAL,
@@ -248,12 +262,55 @@
 	}
 
 	const isPageVisible = ref<boolean>(false)
+	const activeTab = ref<DemoAppTabKey>('components')
+	const toolsMounted = ref<boolean>(false)
+	const tabScrollTop : Record<DemoAppTabKey, number> = {
+		components: 0,
+		tools: 0
+	}
+
+	function syncCurrentTitle() : void {
+		if (activeTab.value == 'tools') {
+			syncDemoNavTitle('工具方法', 'Utilities')
+		} else {
+			syncDemoNavTitle('vapor-ui 组件库', 'vapor-ui Components')
+		}
+	}
 
 	function syncChrome() : void {
 		syncDemoPageThemeChrome(true)
 		syncDemoTabBarLocale(true)
-		syncDemoNavTitle('vapor-ui 组件库', 'vapor-ui Components')
+		syncCurrentTitle()
 	}
+
+	function onTabSwitch(nextTab : DemoAppTabKey) : void {
+		if (nextTab == activeTab.value) {
+			return
+		}
+		if (nextTab == 'tools') {
+			toolsMounted.value = true
+		}
+		activeTab.value = nextTab
+		syncCurrentTitle()
+		const targetTop = tabScrollTop[nextTab] ?? 0
+		nextTick(() => {
+			uni.pageScrollTo({
+				scrollTop: targetTop,
+				duration: 0
+			})
+		})
+	}
+
+	onLoad((options : any) => {
+		if (options != null && options['tab'] == 'tools') {
+			toolsMounted.value = true
+			activeTab.value = 'tools'
+		}
+	})
+
+	onPageScroll((e) => {
+		tabScrollTop[activeTab.value] = e.scrollTop
+	})
 
 	onShow(() => {
 		isPageVisible.value = true
@@ -269,7 +326,7 @@
 			return
 		}
 		syncDemoTabBarLocale(true)
-		syncDemoNavTitle('vapor-ui 组件库', 'vapor-ui Components')
+		syncCurrentTitle()
 	})
 </script>
 
@@ -278,7 +335,13 @@
 		display: flex;
 		flex-direction: column;
 		background-color: #f4f6fa;
-		padding: 14px 16px 36px;
+		padding: 14px 16px 16px;
+	}
+
+	.home-panel {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
 	}
 
 	/* ============ 品牌工作台头部 ============ */

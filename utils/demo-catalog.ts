@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.22.0'
-export const DEMO_COMPONENT_TOTAL = 44
+export const DEMO_VERSION = '1.23.0'
+export const DEMO_COMPONENT_TOTAL = 46
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -78,7 +78,7 @@ export const DEMO_GROUPS : DemoGroupMeta[] = [
 ]
 
 export const DEMO_COMPONENTS : DemoComponentMeta[] = [
-	// ========= 基础与反馈 (11) =========
+	// ========= 基础与反馈 (13) =========
 	{
 		key: 'button',
 		codeName: 'vp-button',
@@ -210,6 +210,30 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/safe-area/safe-area',
 		keywords: 'safe area inset notch status bar bottom top fixed'
+	},
+	{
+		key: 'navbar',
+		codeName: 'vp-navbar',
+		zhName: '导航栏',
+		enName: 'Navbar',
+		zhDesc: '自定义顶部导航栏、状态栏占位、双键胶囊、毛玻璃与沉浸渐显',
+		enDesc: 'Custom top navbar with status bar, dual capsule, blur & immersive fade',
+		icon: 'border-top',
+		group: 'basic',
+		url: '/pages/component/navbar/navbar',
+		keywords: 'nav bar header topbar back title capsule immersive fixed'
+	},
+	{
+		key: 'tabbar',
+		codeName: 'vp-tabbar',
+		zhName: '底部标签栏',
+		enName: 'Tabbar',
+		zhDesc: '通栏与悬浮胶囊岛、底部安全区、角标红点、中间凸起按钮与毛玻璃',
+		enDesc: 'Bottom navigation bar with floating dock, safe area, badges, raised action & blur',
+		icon: 'border-bottom',
+		group: 'basic',
+		url: '/pages/component/tabbar/tabbar',
+		keywords: 'tabbar bottom nav dock navigation badge mid button floating fixed'
 	},
 
 	// ========= 数据展示 (12) =========

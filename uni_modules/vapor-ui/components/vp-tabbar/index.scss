@@ -1,0 +1,465 @@
+/**
+ * vp-tabbar 底部标签栏组件样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立 BEM class 选择器、无组合选择器、
+ *     无伪类/伪元素、无嵌套 var()、不使用 calc()、显式声明 display: flex 与 flex-direction；
+ *   - 背景层（.vp-tabbar__bg）与内容层分离，承载纯色 / 渐变 / 毛玻璃与圆角，
+ *     主容器不裁切 overflow，确保中间凸起按钮（midButton）可自然突破栏顶悬浮展示；
+ *   - 深色模式按压态同步提供 @media 覆盖与顶层 --hover-dark 类（置于 @media 之后），
+ *     保障 Web / 微信小程序 / App 蒸汽模式一致不闪白。
+ */
+@import '../../theme.scss';
+
+.vp-tabbar-host {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar-host--fixed-only {
+	width: 0px;
+	height: 0px;
+}
+
+/* 固定定位文档流占位层：与真实底栏同源（主体栏 + 悬浮间距 + 底部安全区），零闪烁防遮挡 */
+.vp-tabbar__placeholder {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	flex-shrink: 0;
+	pointer-events: none;
+}
+
+.vp-tabbar__placeholder-float {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 12px;
+	flex-shrink: 0;
+}
+
+/* 底栏外层定位容器（严禁在父容器设 pointer-events: none，否则 App 原生端会屏蔽整棵子树交互导致穿透） */
+.vp-tabbar {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar--fixed {
+	position: fixed;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	width: auto;
+	z-index: 900;
+}
+
+/* 悬浮胶囊外层壳：左右留白 + 底部悬浮距（安全区在壳下方） */
+.vp-tabbar--floating {
+	padding-left: 16px;
+	padding-right: 16px;
+	box-sizing: border-box;
+}
+
+/* 标签栏实体卡片（通栏为全宽矩形，悬浮为圆角胶囊岛） */
+.vp-tabbar__card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar__card--round {
+	border-top-left-radius: 18px;
+	border-top-right-radius: 18px;
+}
+
+.vp-tabbar__card--floating {
+	border-radius: 28px;
+	margin-bottom: 12px;
+}
+
+.vp-tabbar__card--shadow {
+	box-shadow: 0px -4px 18px rgba(15, 23, 42, 0.08);
+}
+
+.vp-tabbar__card--floating-shadow {
+	box-shadow: 0px 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+/* 独立背景层：承载底色 / 渐变 / 毛玻璃与圆角，避免影响前景图标与文字清晰度 */
+.vp-tabbar__bg {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 0;
+	background-color: var(--vp-tabbar-bg, #{$vp-bg});
+	pointer-events: none;
+}
+
+.vp-tabbar__bg--blur {
+	background-color: var(--vp-tabbar-blur-bg, rgba(255, 255, 255, 0.86));
+}
+
+.vp-tabbar__bg--round {
+	border-top-left-radius: 18px;
+	border-top-right-radius: 18px;
+}
+
+.vp-tabbar__bg--round-border {
+	border-top-width: 1px;
+	border-left-width: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 0px;
+	border-style: solid;
+	border-color: var(--vp-tabbar-border-color, #{$vp-border-lighter});
+}
+
+.vp-tabbar__bg--floating {
+	border-radius: 28px;
+}
+
+.vp-tabbar__bg--floating-border {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-tabbar-floating-border, rgba(15, 23, 42, 0.08));
+}
+
+/* 通栏模式顶部 1px 分割线（置于内容层下方，确保中间凸起按钮白圈自然盖过分割线） */
+.vp-tabbar__border {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+	height: 1px;
+	background-color: var(--vp-tabbar-border-color, #{$vp-border-lighter});
+	flex-shrink: 0;
+}
+
+/* 内容承载层 */
+.vp-tabbar__inner {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: visible;
+}
+
+/* 标签栏主体行 */
+.vp-tabbar__bar {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+	height: 50px;
+	padding-left: 4px;
+	padding-right: 4px;
+	box-sizing: border-box;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar__bar--floating {
+	padding-left: 8px;
+	padding-right: 8px;
+}
+
+/* 单个标签项 */
+.vp-tabbar__item {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	min-width: 0px;
+	border-radius: 12px;
+	overflow: visible;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-tabbar__item--floating {
+	border-radius: 22px;
+}
+
+.vp-tabbar__item--disabled {
+	opacity: 0.42;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-tabbar__item--hover {
+	background-color: var(--vp-tabbar-hover-bg, rgba(15, 23, 42, 0.05));
+}
+
+/* 图标外层定位盒（承载激活胶囊背板 + 徽标/红点定位基准，显式 overflow: visible 防角标被圆角裁切） */
+.vp-tabbar__icon-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 32px;
+	height: 25px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: 13px;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar__icon-wrap--pill {
+	min-width: 48px;
+	height: 26px;
+	padding-left: 12px;
+	padding-right: 12px;
+	border-radius: 13px;
+}
+
+.vp-tabbar__icon-wrap--pill-active {
+	background-color: var(--vp-tabbar-pill-bg, rgba(41, 121, 255, 0.12));
+}
+
+.vp-tabbar__icon-wrap--icon-only {
+	height: 32px;
+	border-radius: 16px;
+}
+
+.vp-tabbar__icon-img {
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+}
+
+/* 标签文字 */
+.vp-tabbar__text {
+	margin-top: 2px;
+	width: 100%;
+	padding-left: 2px;
+	padding-right: 2px;
+	box-sizing: border-box;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 14px;
+	color: var(--vp-tabbar-inactive-color, #{$vp-color-info-text});
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-tabbar__text--active {
+	font-weight: 600;
+	color: var(--vp-tabbar-active-color, #{$vp-color-primary-text});
+}
+
+.vp-tabbar__text--disabled {
+	color: var(--vp-tabbar-disabled-color, #{$vp-text-muted});
+}
+
+.vp-tabbar__text--mid {
+	margin-top: 3px;
+}
+
+/* 底部小圆点激活指示器 */
+.vp-tabbar__active-dot {
+	width: 4px;
+	height: 4px;
+	margin-top: 2px;
+	border-radius: 2px;
+	background-color: var(--vp-tabbar-active-color, #{$vp-color-primary-text});
+	flex-shrink: 0;
+}
+
+/* 角标气泡与小红点 */
+.vp-tabbar__badge {
+	position: absolute;
+	top: -4px;
+	right: -7px;
+	z-index: 3;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 17px;
+	height: 17px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: 9px;
+	background-color: var(--vp-tabbar-badge-bg, #{$vp-color-danger});
+	box-sizing: border-box;
+	pointer-events: none;
+}
+
+.vp-tabbar__badge--pill {
+	top: -4px;
+	right: 0px;
+}
+
+.vp-tabbar__badge--mid {
+	top: -2px;
+	right: -4px;
+}
+
+.vp-tabbar__badge-text {
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 12px;
+	color: #ffffff;
+	white-space: nowrap;
+}
+
+.vp-tabbar__dot {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	z-index: 3;
+	width: 8px;
+	height: 8px;
+	border-radius: 4px;
+	background-color: var(--vp-tabbar-badge-bg, #{$vp-color-danger});
+	pointer-events: none;
+}
+
+.vp-tabbar__dot--pill {
+	top: 1px;
+	right: 6px;
+}
+
+.vp-tabbar__dot--mid {
+	top: 1px;
+	right: 1px;
+}
+
+/* 中间凸起大按钮 */
+.vp-tabbar__mid-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	overflow: visible;
+}
+
+.vp-tabbar__mid-btn {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 46px;
+	height: 46px;
+	margin-top: -14px;
+	border-radius: 23px;
+	border-width: 3px;
+	border-style: solid;
+	border-color: var(--vp-tabbar-mid-ring, #{$vp-bg});
+	background-color: var(--vp-tabbar-mid-bg, #{$vp-color-primary});
+	box-shadow: 0px 4px 14px rgba(41, 121, 255, 0.34);
+	box-sizing: border-box;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.vp-tabbar__mid-btn--hover {
+	opacity: 0.88;
+}
+
+/* 底部安全区占位：默认由 env(safe-area-inset-bottom) 驱动，与 vp-safe-area 口径一致 */
+.vp-tabbar__safe-area {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 0px;
+	/* #ifdef WEB || MP */
+	height: constant(safe-area-inset-bottom);
+	height: env(safe-area-inset-bottom);
+	/* #endif */
+	/* #ifdef APP */
+	height: env(safe-area-inset-bottom, 0px);
+	/* #endif */
+	flex-shrink: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-tabbar__card--shadow {
+		box-shadow: 0px -2px 14px rgba(0, 0, 0, 0.38);
+	}
+
+	.vp-tabbar__card--floating-shadow {
+		box-shadow: 0px 10px 28px rgba(0, 0, 0, 0.5);
+	}
+
+	.vp-tabbar__bg {
+		background-color: var(--vp-tabbar-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-tabbar__bg--blur {
+		background-color: var(--vp-tabbar-blur-bg-dark, rgba(22, 27, 34, 0.86));
+	}
+
+	.vp-tabbar__bg--round-border {
+		border-color: var(--vp-tabbar-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-tabbar__bg--floating-border {
+		border-color: var(--vp-tabbar-floating-border-dark, rgba(255, 255, 255, 0.1));
+	}
+
+	.vp-tabbar__border {
+		background-color: var(--vp-tabbar-border-color-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-tabbar__item--hover {
+		background-color: var(--vp-tabbar-hover-bg-dark, rgba(255, 255, 255, 0.08));
+	}
+
+	.vp-tabbar__icon-wrap--pill-active {
+		background-color: var(--vp-tabbar-pill-bg-dark, rgba(91, 155, 255, 0.18));
+	}
+
+	.vp-tabbar__text {
+		color: var(--vp-tabbar-inactive-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-tabbar__text--active {
+		color: var(--vp-tabbar-active-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tabbar__text--disabled {
+		color: var(--vp-tabbar-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-tabbar__active-dot {
+		background-color: var(--vp-tabbar-active-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-tabbar__mid-btn {
+		border-color: var(--vp-tabbar-mid-ring-dark, #{$vp-fill-dark});
+		box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.45);
+	}
+}
+
+/* App 蒸汽模式深色按压态：置于 @media 之后且不包在 @media 内，防止 hover-class 动态挂载闪白 */
+.vp-tabbar__item--hover-dark {
+	background-color: var(--vp-tabbar-hover-bg-dark, rgba(255, 255, 255, 0.1));
+}
+
+.vp-tabbar__mid-btn--hover-dark {
+	opacity: 0.86;
+}

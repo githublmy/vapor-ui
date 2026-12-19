@@ -131,6 +131,14 @@
 
 `--vp-safe-area-bg`（默认 `transparent`）、`--vp-safe-area-surface-bg`（默认 `#ffffff`），以及对应 `-dark` 版本（`--vp-safe-area-surface-bg-dark` 默认 `#161b22`）。
 
+## 导航栏
+
+`--vp-navbar-bg`、`-blur-bg`、`-title-color`、`-subtitle-color`、`-action-color`、`-disabled-color`、`-border-color`、`-hover-bg`、`-capsule-bg`、`-capsule-border`，以及对应 `-dark` 版本。
+
+## 底部标签栏
+
+`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-hover-bg`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
+
 ## 日历选择器
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
