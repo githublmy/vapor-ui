@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 41 个）
+## 组件清单（共 43 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -47,6 +47,7 @@
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
+| [vp-collapse / vp-collapse-item](/components/collapse) | 折叠面板与面板项，多开 / 手风琴 / 三种外观 / 异步 `beforeToggle` / 懒渲染 / 嵌套与独立使用 |
 | [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |

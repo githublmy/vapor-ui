@@ -1,0 +1,64 @@
+/**
+ * vp-collapse 折叠面板容器样式
+ * 说明：蒸汽模式仅支持独立 class 选择器，三种外观变体（default / inset / card）
+ * 与外边框均以 BEM 修饰类表达，配色统一来自 ../../theme.scss。
+ */
+@import '../../theme.scss';
+
+.vp-collapse {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-collapse--default {
+	background-color: var(--vp-collapse-bg, #{$vp-bg});
+}
+
+.vp-collapse--default-border {
+	border-top-width: 0.5px;
+	border-bottom-width: 0.5px;
+	/* #ifdef WEB */
+	border-top-width: 1px;
+	border-bottom-width: 1px;
+	/* #endif */
+	border-top-style: solid;
+	border-bottom-style: solid;
+	border-top-color: var(--vp-collapse-border-color, #{$vp-divider});
+	border-bottom-color: var(--vp-collapse-border-color, #{$vp-divider});
+}
+
+.vp-collapse--inset {
+	background-color: var(--vp-collapse-bg, #{$vp-bg});
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.vp-collapse--inset-border {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-collapse-border-color, #{$vp-border});
+}
+
+.vp-collapse--card {
+	background-color: transparent;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-collapse--default {
+		background-color: var(--vp-collapse-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-collapse--default-border {
+		border-top-color: var(--vp-collapse-border-color-dark, #{$vp-divider-dark});
+		border-bottom-color: var(--vp-collapse-border-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-collapse--inset {
+		background-color: var(--vp-collapse-card-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-collapse--inset-border {
+		border-color: var(--vp-collapse-border-color-dark, #{$vp-border-dark});
+	}
+}

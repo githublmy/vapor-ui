@@ -1,0 +1,335 @@
+/**
+ * vp-collapse-item 折叠面板项样式
+ * 说明：
+ *   - 蒸汽模式仅支持独立 class 选择器，严禁后代/伪类选择器；
+ *   - 箭头旋转挂在固定尺寸 view 容器上（App 端 text 上 transform 几乎不改变字形位置）；
+ *   - 折叠展开直接切换面板显隐 + 正文轻量淡入上移关键帧，避免逐帧修改高度导致下方兄弟节点反复重排；
+ *   - 深色模式按压态同步提供 @media 覆盖与顶层 --hover-dark 类，保障 Web CSSOM 换肤、小程序与 App 蒸汽模式一致。
+ */
+@import '../../theme.scss';
+
+.vp-collapse-item {
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-collapse-item-bg, #{$vp-bg});
+}
+
+.vp-collapse-item--default {
+	background-color: var(--vp-collapse-item-bg, #{$vp-bg});
+}
+
+.vp-collapse-item--inset {
+	background-color: var(--vp-collapse-item-bg, #{$vp-bg});
+}
+
+.vp-collapse-item--card {
+	background-color: var(--vp-collapse-card-bg, #{$vp-bg});
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.vp-collapse-item--card-border {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-collapse-border-color, #{$vp-border});
+}
+
+.vp-collapse-item--card-gap {
+	margin-top: 10px;
+}
+
+.vp-collapse-item__header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 13px;
+	padding-bottom: 13px;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-collapse-item__header--arrow-left {
+	flex-direction: row-reverse;
+}
+
+.vp-collapse-item__content {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex: 1;
+	min-width: 0;
+}
+
+.vp-collapse-item__header--disabled {
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-collapse-item__header--readonly {
+	/* #ifdef WEB */
+	cursor: default;
+	/* #endif */
+}
+
+.vp-collapse-item__header--hover {
+	background-color: var(--vp-collapse-hover-bg, #{$vp-fill-light});
+}
+
+.vp-collapse-item__header--hover-surface {
+	background-color: var(--vp-collapse-hover-bg, #{$vp-fill-light});
+}
+
+.vp-collapse-item__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin-right: 10px;
+}
+
+.vp-collapse-item__icon--disabled {
+	opacity: 0.45;
+}
+
+.vp-collapse-item__main {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	justify-content: center;
+}
+
+.vp-collapse-item__title-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-collapse-item__title {
+	font-size: map-get($vp-size-font, medium);
+	font-weight: 500;
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-collapse-title-color, #{$vp-text-primary});
+}
+
+.vp-collapse-item__title--disabled {
+	color: var(--vp-collapse-disabled-color, #{$vp-text-muted});
+}
+
+.vp-collapse-item__label-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 3px;
+}
+
+.vp-collapse-item__label {
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
+	color: var(--vp-collapse-label-color, #{$vp-text-secondary});
+}
+
+.vp-collapse-item__label--disabled {
+	color: var(--vp-collapse-disabled-color, #{$vp-text-muted});
+}
+
+.vp-collapse-item__value-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-shrink: 0;
+	margin-left: 12px;
+}
+
+.vp-collapse-item__value {
+	flex-shrink: 0;
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	color: var(--vp-collapse-value-color, #{$vp-text-secondary});
+	text-align: right;
+}
+
+.vp-collapse-item__value--disabled {
+	color: var(--vp-collapse-disabled-color, #{$vp-text-muted});
+}
+
+.vp-collapse-item__arrow-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-collapse-item__arrow-wrap--left {
+	margin-right: 8px;
+}
+
+.vp-collapse-item__arrow-wrap--right {
+	margin-left: 6px;
+}
+
+/* 箭头旋转容器：固定正方形保证旋转中心稳定 */
+.vp-collapse-item__arrow {
+	width: 18px;
+	height: 18px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-collapse-item__arrow--animated {
+	transition-property: transform;
+	transition-duration: 200ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-collapse-item__arrow--close {
+	transform: rotate(0deg);
+}
+
+.vp-collapse-item__arrow--right-open {
+	transform: rotate(180deg);
+}
+
+.vp-collapse-item__arrow--left-open {
+	transform: rotate(90deg);
+}
+
+.vp-collapse-item__arrow--disabled {
+	opacity: 0.45;
+}
+
+/* 内容面板 */
+.vp-collapse-item__panel {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background-color: var(--vp-collapse-body-bg, transparent);
+}
+
+.vp-collapse-item__panel--hidden {
+	display: none;
+}
+
+.vp-collapse-item__body-divider {
+	height: 0.5px;
+	/* #ifdef WEB */
+	height: 1px;
+	/* #endif */
+	margin-left: 16px;
+	margin-right: 16px;
+	background-color: var(--vp-collapse-body-divider-color, #{$vp-border-lighter});
+}
+
+.vp-collapse-item__body {
+	display: flex;
+	flex-direction: column;
+	padding-left: 16px;
+	padding-right: 16px;
+	padding-top: 12px;
+	padding-bottom: 14px;
+}
+
+.vp-collapse-item__body--enter {
+	animation-name: vp-collapse-body-enter;
+	animation-duration: 180ms;
+	animation-timing-function: ease-out;
+}
+
+@keyframes vp-collapse-body-enter {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0px);
+	}
+}
+
+/* 项间底部分隔线 */
+.vp-collapse-item__divider {
+	height: 0.5px;
+	/* #ifdef WEB */
+	height: 1px;
+	/* #endif */
+	margin-left: 16px;
+	background-color: var(--vp-collapse-divider-color, #{$vp-divider});
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-collapse-item,
+	.vp-collapse-item--default {
+		background-color: var(--vp-collapse-item-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-collapse-item--inset,
+	.vp-collapse-item--card {
+		background-color: var(--vp-collapse-card-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-collapse-item--card-border {
+		border-color: var(--vp-collapse-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-collapse-item__header--hover {
+		background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-collapse-item__header--hover-surface {
+		background-color: var(--vp-collapse-hover-surface-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-collapse-item__title {
+		color: var(--vp-collapse-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-collapse-item__title--disabled {
+		color: var(--vp-collapse-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-collapse-item__label {
+		color: var(--vp-collapse-label-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-collapse-item__label--disabled {
+		color: var(--vp-collapse-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-collapse-item__value {
+		color: var(--vp-collapse-value-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-collapse-item__value--disabled {
+		color: var(--vp-collapse-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-collapse-item__panel {
+		background-color: var(--vp-collapse-body-bg-dark, transparent);
+	}
+
+	.vp-collapse-item__body-divider {
+		background-color: var(--vp-collapse-body-divider-color-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-collapse-item__divider {
+		background-color: var(--vp-collapse-divider-color-dark, #{$vp-divider-dark});
+	}
+}
+
+/* App 蒸汽模式深色按压态：置于 @media 之后，避免动态挂载 hover-class 闪浅色底 */
+.vp-collapse-item__header--hover-dark {
+	background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-dark});
+}
+
+.vp-collapse-item__header--hover-dark-surface {
+	background-color: var(--vp-collapse-hover-surface-bg-dark, #{$vp-fill-2-dark});
+}

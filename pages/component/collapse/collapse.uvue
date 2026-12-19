@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="collapse">
+		<demo-collapse></demo-collapse>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoCollapse from '../../../demo/components/demo-collapse.uvue'
+</script>

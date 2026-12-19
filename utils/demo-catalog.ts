@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.20.0'
-export const DEMO_COMPONENT_TOTAL = 41
+export const DEMO_VERSION = '1.21.0'
+export const DEMO_COMPONENT_TOTAL = 43
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -296,6 +296,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/cell/cell',
 		keywords: 'list item row group'
+	},
+	{
+		key: 'collapse',
+		codeName: 'vp-collapse',
+		zhName: '折叠面板',
+		enName: 'Collapse',
+		zhDesc: '多开/手风琴折叠、三种外观、异步拦截与嵌套支持',
+		enDesc: 'Accordion & multi-open panels with variants, async guard & nesting',
+		icon: 'collapse',
+		group: 'display',
+		url: '/pages/component/collapse/collapse',
+		keywords: 'accordion panel fold expand faq'
 	},
 	{
 		key: 'image',

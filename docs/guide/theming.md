@@ -126,6 +126,17 @@
 | `--vp-cell-bg-dark` / `-hover-bg-dark` | 深色模式背景配色 |
 | `--vp-cell-title-color-dark` / `-value-color-dark` / `-label-color-dark` / `-arrow-color-dark` | 深色模式文字配色 |
 
+## 折叠面板变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-collapse-bg` / `--vp-collapse-item-bg` / `--vp-collapse-card-bg` | 容器背景色、通栏项背景色与内嵌/独立卡片背景色 |
+| `--vp-collapse-border-color` / `-divider-color` / `-body-divider-color` | 外边框色、项间分隔线与头部/正文分隔线颜色 |
+| `--vp-collapse-hover-bg` | 头部点击按压态背景色 |
+| `--vp-collapse-title-color` / `-label-color` / `-value-color` / `-disabled-color` | 标题、二级说明、右侧值与禁用态文字色 |
+| `--vp-collapse-body-bg` | 展开内容区背景色（默认透出项背景） |
+| `--vp-collapse-*-dark` / `--vp-collapse-hover-surface-bg-dark` | 上述变量的深色模式取值（`inset` / `card` 按压态对应 `-hover-surface-bg-dark`） |
+
 ## 树形视图变量
 
 | 变量 | 说明 |

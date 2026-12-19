@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 41 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 43 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -22,6 +22,7 @@
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
 | `vp-cell-group` | 单元格组：为多个单元格提供分组标题与边框 |
+| `vp-collapse` + `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套与独立使用 |
 | `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
@@ -98,10 +99,11 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-select.mjs    # 下拉选择器纯逻辑回归测试
 │   ├── verify-overlay.mjs   # 遮罩层纯逻辑回归测试
 │   ├── verify-slider.mjs    # 滑块组件纯逻辑回归测试
+│   ├── verify-collapse.mjs  # 折叠面板纯逻辑回归测试
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 41 个组件
+    ├── components/          # 43 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

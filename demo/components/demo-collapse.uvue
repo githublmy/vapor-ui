@@ -1,0 +1,431 @@
+<template>
+	<view class="demo-collapse">
+		<!-- 1. 基础用法（多开 + v-model） -->
+		<text class="dc-title">{{ dt('基础用法（多开模式）', 'Basic Usage (Multi-open)') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="basicActive" @item-toggle="onBasicItemToggle">
+				<vp-collapse-item name="vapor" :title="dt('什么是蒸汽模式？', 'What is Vapor Mode?')">
+					<text class="dc-body-text">
+						{{ dt('蒸汽模式将视图层编译为字节码或机器码，逻辑层保留标准 JavaScript 引擎，兼具接近原生的渲染性能与灵活的开发体验。', 'Vapor mode compiles templates and styles into native bytecode while running scripts on a standard JS engine for near-native performance.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="perf" :title="dt('为什么不逐帧做高度动画？', 'Why avoid frame-by-frame height animation?')">
+					<text class="dc-body-text">
+						{{ dt('展开时直接切换容器高度并配合内容轻量淡入位移，下方兄弟节点仅重排一次，长列表中也能保持流畅帧率。', 'Toggling container height once with a lightweight content fade/slide avoids repeated layout reflows on sibling nodes below.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item :name="0" :title="dt('数字 0 与字符串 0 严格区分', 'Strict 0 vs string 0 Matching')">
+					<text class="dc-body-text">
+						{{ dt('本项的 name 为数字 0（与字符串 0 互不串台），未显式传入 name 时也会自动按挂载顺序分配不冲突的序号。', 'This item uses numeric 0 as its name (distinct from string 0). Omitting name automatically assigns a conflict-free index.') }}
+					</text>
+				</vp-collapse-item>
+			</vp-collapse>
+			<text class="dc-hint">{{ dt('当前展开：', 'Active: ') }}{{ formatNames(basicActive) }} ｜ {{ dt('最近切换：', 'Last toggle: ') }}{{ basicLastToggle == '' ? dt('（无）', '(none)') : basicLastToggle }}</text>
+		</view>
+
+		<!-- 2. 手风琴模式 -->
+		<text class="dc-title">{{ dt('手风琴模式（accordion）', 'Accordion Mode (accordion)') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="accordionActive" accordion>
+				<vp-collapse-item name="step1" :title="dt('1. 导入组件库', '1. Install Library')" :value="dt('推荐', 'Recommended')">
+					<text class="dc-body-text">
+						{{ dt('将 uni_modules/vapor-ui 放入项目 uni_modules 目录，或从 DCloud 插件市场一键导入，按 easycom 规范免注册直接使用。', 'Place uni_modules/vapor-ui in your project uni_modules folder for automatic easycom registration without manual imports.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="step2" :title="dt('2. 配置深色模式', '2. Configure Dark Mode')">
+					<text class="dc-body-text">
+						{{ dt('在 manifest.json 开启 defaultAppTheme 为 auto 与 darkmode，并配置根目录 theme.json，全部组件内置深浅色主题联动。', 'Enable defaultAppTheme auto and darkmode in manifest.json with theme.json; all components ship with built-in dark theme support.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="step3" :title="dt('3. 定制 CSS 变量', '3. Customize CSS Variables')">
+					<text class="dc-body-text">
+						{{ dt('通过覆盖 --vp-collapse-* 变量或传入 custom-class / custom-body-class 即可灵活调整配色与留白。', 'Override --vp-collapse-* CSS variables or pass custom-class / custom-body-class to match your visual language.') }}
+					</text>
+				</vp-collapse-item>
+			</vp-collapse>
+			<text class="dc-hint">{{ dt('当前手风琴值：', 'Accordion value: ') }}{{ accordionActive === '' ? dt('（已全部收起）', '(all collapsed)') : String(accordionActive) }}</text>
+		</view>
+
+		<!-- 3. 外观变体：inset 与 card -->
+		<text class="dc-title">{{ dt('内嵌圆角分组（variant="inset"）', 'Inset Rounded Group (variant="inset")') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="insetActive" variant="inset">
+				<vp-collapse-item name="account" icon="safetycertificate" icon-color="#2563eb" :title="dt('账号与安全', 'Account & Security')" :label="dt('登录密码、双因素认证与设备管理', 'Password, 2FA & active sessions')" :value="dt('已保护', 'Protected')">
+					<text class="dc-body-text">
+						{{ dt('建议开启登录设备提醒，并定期更新高强度密码。支持绑定手机与邮箱作为双因素验证方式。', 'Enable new-device login alerts and rotate strong passwords regularly with phone or email 2FA.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="notify" icon="setting" icon-color="#0f9950" :title="dt('通知与偏好', 'Notifications & Preferences')" :label="dt('消息提醒频率与免打扰时段', 'Alert frequency & quiet hours')" :value="dt('2 项开启', '2 enabled')">
+					<text class="dc-body-text">
+						{{ dt('夜间 22:00 至次日 08:00 默认开启静默模式，仅重要安全告警会推送强提醒。', 'Quiet hours run from 22:00 to 08:00 by default; only critical security alerts bypass mute.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="about" icon="bulb" icon-color="#cf8200" :title="dt('关于 vapor-ui', 'About vapor-ui')" :value="dt('v1.21.0', 'v1.21.0')">
+					<text class="dc-body-text">
+						{{ dt('面向 uni-app x 蒸汽模式的轻量级跨端组件库，零三方运行依赖，覆盖 App / Web / 微信小程序。', 'Lightweight cross-platform UI kit tailored for uni-app x Vapor mode across App, Web, and WeChat Mini Program.') }}
+					</text>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<text class="dc-title">{{ dt('独立卡片分块（variant="card"）', 'Separated Cards (variant="card")') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="cardActive" variant="card">
+				<vp-collapse-item name="c1" icon="file-text" :title="dt('物流信息', 'Shipping Details')" :value="dt('运输中', 'In Transit')">
+					<text class="dc-body-text">
+						{{ dt('快件已到达上海浦东转运中心，预计明日 18:00 前送达，请保持电话畅通。', 'Package arrived at Shanghai Pudong Hub and is scheduled for delivery by 18:00 tomorrow.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="c2" icon="star" :title="dt('发票与售后', 'Invoice & After-sales')" :value="dt('电子普票', 'E-Invoice')">
+					<text class="dc-body-text">
+						{{ dt('订单签收后 24 小时内自动开具电子发票并发送至预留邮箱，支持 7 天无理由退换。', 'Electronic invoice is issued within 24 hours after delivery with 7-day hassle-free returns.') }}
+					</text>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<!-- 4. 左侧箭头、禁用态与只读态 -->
+		<text class="dc-title">{{ dt('左侧箭头、禁用与只读', 'Left Arrow, Disabled & Readonly') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="stateActive" variant="inset" arrow-position="left">
+				<vp-collapse-item name="normal" :title="dt('正常可折叠项（箭头在左）', 'Normal Item (Left Arrow)')">
+					<text class="dc-body-text">
+						{{ dt('设置 arrow-position="left" 后，箭头位于标题左侧并在展开时顺时针旋转 90°。', 'With arrow-position="left", the chevron sits on the left and rotates 90 degrees when expanded.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="disabled" :title="dt('禁用项（不可点击）', 'Disabled Item')" :value="dt('已禁用', 'Disabled')" disabled>
+					<text class="dc-body-text">
+						{{ dt('禁用态文字与箭头自动置灰并阻断点击事件。', 'Disabled text and chevron are dimmed and ignore clicks.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="readonly" :title="dt('只读项（保持高亮但禁止手动切换）', 'Readonly Item (Locked Open)')" :value="dt('已锁定', 'Locked')" readonly>
+					<text class="dc-body-text">
+						{{ dt('只读项保留正常外观配色且不响应点击，但仍可通过外部 v-model 或实例方法展开或收起。', 'Readonly items keep normal contrast, ignore clicks, and remain controllable via v-model or ref methods.') }}
+					</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="no-arrow" :title="dt('隐藏箭头项（showArrow = false）', 'Hidden Arrow Item')" :show-arrow="false" :value="dt('点击标题展开', 'Tap to expand')">
+					<text class="dc-body-text">
+						{{ dt('单个面板可通过 :show-arrow="false" 覆盖容器配置，仅保留标题与自定义右侧文案。', 'Individual items can override the container showArrow prop to hide the chevron.') }}
+					</text>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<!-- 5. 批量控制与实例方法 -->
+		<text class="dc-title">{{ dt('实例方法与批量控制（toggleAll / open / close）', 'Methods & Batch Control') }}</text>
+		<view class="dc-block">
+			<view class="dc-toolbar">
+				<view class="dc-tool-btn">
+					<vp-button size="small" @click="onOpenAll">{{ dt('全部展开', 'Expand All') }}</vp-button>
+				</view>
+				<view class="dc-tool-btn">
+					<vp-button size="small" variant="plain" @click="onCloseAll">{{ dt('全部收起', 'Collapse All') }}</vp-button>
+				</view>
+				<view class="dc-tool-btn">
+					<vp-button size="small" variant="soft" @click="onInvertAll">{{ dt('反选切换', 'Toggle All') }}</vp-button>
+				</view>
+			</view>
+			<vp-collapse ref="batchRef" v-model="batchActive" variant="inset">
+				<vp-collapse-item name="m1" :title="dt('模块 A · 基础信息', 'Module A · Basics')">
+					<text class="dc-body-text">{{ dt('批量调用 toggleAll(true) 会展开所有非禁用项。', 'Calling toggleAll(true) expands all enabled items.') }}</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="m2" :title="dt('模块 B · 锁定项（默认跳过禁用）', 'Module B · Disabled (Skipped)')" disabled>
+					<text class="dc-body-text">{{ dt('默认 skipDisabled: true 会保护禁用项原有展开状态不被误改。', 'skipDisabled defaults to true so disabled items keep their current state.') }}</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="m3" :title="dt('模块 C · 扩展配置', 'Module C · Advanced')">
+					<text class="dc-body-text">{{ dt('也支持通过 open(name) / close(name) 精准控制单项。', 'Use open(name) / close(name) to target a specific item.') }}</text>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<!-- 6. 异步拦截钩子 beforeToggle -->
+		<text class="dc-title">{{ dt('异步切换拦截（before-toggle）', 'Async Guard (before-toggle)') }}</text>
+		<view class="dc-block">
+			<view class="dc-guard-row">
+				<text class="dc-guard-label">{{ dt('允许展开隐私面板', 'Allow expanding private panel') }}</text>
+				<vp-switch v-model="allowPrivate" size="small" />
+			</view>
+			<vp-collapse v-model="guardActive" variant="inset" :before-toggle="onBeforeToggle">
+				<vp-collapse-item name="public" icon="question-circle" :title="dt('公开说明（直接放行）', 'Public Guide (Allowed)')">
+					<text class="dc-body-text">{{ dt('非隐私面板同步返回 true，立即完成展开与收起。', 'Non-private panels return true synchronously and toggle immediately.') }}</text>
+				</vp-collapse-item>
+				<vp-collapse-item name="private" icon="lock" :title="dt('敏感配置（模拟 350ms 异步鉴权）', 'Sensitive Config (350ms Async Check)')" :value="guardStatus">
+					<text class="dc-body-text">{{ dt('异步鉴权通过！关闭上方开关后，再次尝试展开将被 before-toggle 拦截。', 'Async check passed! Turn off the switch above to block expanding this item.') }}</text>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<!-- 7. 自定义插槽（#title / #value / #arrow / #default） -->
+		<text class="dc-title">{{ dt('自定义插槽与嵌套折叠面板', 'Custom Slots & Nested Collapse') }}</text>
+		<view class="dc-block">
+			<vp-collapse v-model="slotActive" variant="card">
+				<vp-collapse-item name="custom-header">
+					<template #title="{ expanded }">
+						<view class="dc-slot-title">
+							<text class="dc-slot-title-text">{{ dt('自定义标题与状态标签', 'Custom Title & Tag') }}</text>
+							<view class="dc-slot-tag">
+								<vp-tag :type="expanded ? 'success' : 'primary'" size="mini">
+									{{ expanded ? dt('已展开', 'Open') : dt('可查看', 'Closed') }}
+								</vp-tag>
+							</view>
+						</view>
+					</template>
+					<template #arrow="{ expanded }">
+						<text class="dc-slot-arrow-text">{{ expanded ? dt('收起', 'Hide') : dt('展开', 'Show') }}</text>
+					</template>
+					<text class="dc-body-text">
+						{{ dt('通过 #title、#label、#value、#icon、#arrow 五个具名插槽可彻底定制头部布局，均透传 { expanded, disabled } 作用域状态。', 'Customize the header freely with #title, #label, #value, #icon, and #arrow scoped slots.') }}
+					</text>
+				</vp-collapse-item>
+
+				<vp-collapse-item name="nested" :title="dt('嵌套折叠面板', 'Nested Collapse')" :value="dt('支持多层', 'Multi-level')" custom-body-class="dc-nested-body">
+					<vp-collapse v-model="nestedActive" :border="false">
+						<vp-collapse-item name="sub-1" :title="dt('子面板 1 · 组件架构', 'Sub-panel 1 · Architecture')">
+							<text class="dc-body-text">{{ dt('内层 vp-collapse 独立提供 provide 上下文，展开收起与外层完全隔离互不串台。', 'Inner vp-collapse provides its own isolated context without interfering with the outer collapse.') }}</text>
+						</vp-collapse-item>
+						<vp-collapse-item name="sub-2" :title="dt('子面板 2 · 懒渲染与状态保持', 'Sub-panel 2 · Lazy Render')">
+							<text class="dc-body-text">{{ dt('默认开启 lazy-render，首次展开前不渲染插槽内容；展开后保留挂载以维持内部交互状态。', 'lazy-render defaults to true, mounting content on first expand and keeping state across toggles.') }}</text>
+						</vp-collapse-item>
+					</vp-collapse>
+				</vp-collapse-item>
+			</vp-collapse>
+		</view>
+
+		<!-- 8. 独立使用 vp-collapse-item & 非受控 -->
+		<text class="dc-title">{{ dt('独立使用与自定义样式类', 'Standalone Usage & External Classes') }}</text>
+		<view class="dc-block">
+			<vp-collapse-item
+				v-model:open="standaloneOpen"
+				:title="dt('脱离容器独立使用（v-model:open）', 'Standalone Item (v-model:open)')"
+				:value="standaloneOpen ? dt('展开中', 'Expanded') : dt('已收起', 'Collapsed')"
+				custom-class="dc-ext-item"
+				custom-title-class="dc-ext-title"
+			>
+				<text class="dc-body-text">
+					{{ dt('无需包裹外层 vp-collapse，单个 vp-collapse-item 也可直接使用，支持 v-model:open 受控或 default-open 非受控模式。', 'A single vp-collapse-item works standalone without a parent vp-collapse, supporting both v-model:open and default-open.') }}
+				</text>
+			</vp-collapse-item>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		CollapseInstance,
+		CollapseItemToggleEvent,
+		CollapseName,
+		CollapseTogglePayload
+	} from '../../uni_modules/vapor-ui/components/vp-collapse/types'
+
+	const basicActive = ref<CollapseName[]>(['vapor'])
+	const basicLastToggle = ref<string>('')
+
+	function onBasicItemToggle(ev : CollapseItemToggleEvent) {
+		const action = ev.expanded ? dt('展开', 'Opened') : dt('收起', 'Closed')
+		basicLastToggle.value = `${String(ev.name)} (${action})`
+	}
+
+	function formatNames(list : CollapseName[]) : string {
+		if (list.length == 0) {
+			return dt('（空）', '(none)')
+		}
+		return '[' + list.map((n) => typeof n == 'number' ? String(n) : `'${n}'`).join(', ') + ']'
+	}
+
+	const accordionActive = ref<CollapseName>('step1')
+	const insetActive = ref<CollapseName[]>(['account'])
+	const cardActive = ref<CollapseName[]>(['c1'])
+	const stateActive = ref<CollapseName[]>(['normal', 'readonly'])
+
+	const batchRef = ref<CollapseInstance | null>(null)
+	const batchActive = ref<CollapseName[]>(['m1'])
+
+	function onOpenAll() {
+		batchRef.value?.toggleAll(true)
+	}
+
+	function onCloseAll() {
+		batchRef.value?.toggleAll(false)
+	}
+
+	function onInvertAll() {
+		batchRef.value?.toggleAll()
+	}
+
+	const allowPrivate = ref<boolean>(false)
+	const guardActive = ref<CollapseName[]>([])
+	const guardStatus = ref<string>(dt('需开启开关', 'Locked'))
+
+	function onBeforeToggle(payload : CollapseTogglePayload) : boolean | Promise<boolean> {
+		if (payload.name != 'private' || !payload.expanded) {
+			return true
+		}
+		guardStatus.value = dt('校验中...', 'Checking...')
+		return new Promise<boolean>((resolve) => {
+			setTimeout(() => {
+				if (allowPrivate.value) {
+					guardStatus.value = dt('已通过', 'Allowed')
+					resolve(true)
+				} else {
+					guardStatus.value = dt('已拦截', 'Blocked')
+					resolve(false)
+				}
+			}, 350)
+		})
+	}
+
+	const slotActive = ref<CollapseName[]>(['custom-header'])
+	const nestedActive = ref<CollapseName[]>(['sub-1'])
+	const standaloneOpen = ref<boolean>(false)
+</script>
+
+<style lang="scss">
+	.demo-collapse {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 24px;
+	}
+
+	.dc-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.dc-block {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dc-body-text {
+		font-size: 14px;
+		line-height: 22px;
+		color: #606266;
+	}
+
+	.dc-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.dc-toolbar {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-bottom: 10px;
+	}
+
+	.dc-tool-btn {
+		display: flex;
+		flex-direction: row;
+		margin-right: 8px;
+		margin-bottom: 6px;
+	}
+
+	.dc-guard-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-left: 14px;
+		padding-right: 14px;
+		padding-top: 10px;
+		padding-bottom: 10px;
+		margin-bottom: 10px;
+		background-color: #ffffff;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dc-guard-label {
+		font-size: 14px;
+		color: #303133;
+	}
+
+	.dc-slot-title {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dc-slot-title-text {
+		font-size: 15px;
+		font-weight: 500;
+		color: #303133;
+	}
+
+	.dc-slot-tag {
+		display: flex;
+		flex-direction: row;
+		margin-left: 8px;
+	}
+
+	.dc-slot-arrow-text {
+		font-size: 13px;
+		font-weight: 500;
+		color: #2563eb;
+	}
+
+	.dc-nested-body {
+		padding-left: 12px;
+		padding-right: 0px;
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+
+	.dc-ext-item {
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #a0cfff;
+		overflow: hidden;
+	}
+
+	.dc-ext-title {
+		color: #2563eb;
+		font-weight: 600;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dc-title {
+			color: #f1f5f9;
+		}
+
+		.dc-body-text {
+			color: #cbd5e1;
+		}
+
+		.dc-hint {
+			color: #94a3b8;
+		}
+
+		.dc-guard-row {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dc-guard-label,
+		.dc-slot-title-text {
+			color: #f1f5f9;
+		}
+
+		.dc-slot-arrow-text,
+		.dc-ext-title {
+			color: #5b9bff;
+		}
+
+		.dc-ext-item {
+			border-color: #31507f;
+		}
+	}
+</style>

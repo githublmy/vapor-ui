@@ -1,0 +1,666 @@
+<template>
+	<view class="vp-collapse-item" :class="rootClass">
+		<!-- 面板头部点击区：通过 row / row-reverse 切换箭头左右位置，全模板保持唯一 <slot name="arrow"> 兼容微信小程序 -->
+		<view
+			class="vp-collapse-item__header"
+			:class="headerClass"
+			:hover-class="hoverClass"
+			:hover-stay-time="safeHoverStayTime"
+			<!-- #ifdef WEB -->
+			role="button"
+			:aria-expanded="isExpanded"
+			:aria-disabled="isDisabled"
+			<!-- #endif -->
+			@click="onHeaderClick"
+		>
+			<!-- 头部主体：图标 + 标题/描述 + 右侧值 -->
+			<view class="vp-collapse-item__content">
+				<!-- 左侧图标 -->
+				<view v-if="hasIcon" class="vp-collapse-item__icon" :class="iconWrapClass">
+					<slot name="icon" :expanded="isExpanded" :disabled="isDisabled">
+						<vp-icon
+							:name="safeIcon"
+							:size="18"
+							type="default"
+							:color="resolvedIconColor"
+						/>
+					</slot>
+				</view>
+
+				<!-- 标题与二级说明文字 -->
+				<view class="vp-collapse-item__main">
+					<view class="vp-collapse-item__title-wrap">
+						<slot name="title" :title="safeTitle" :expanded="isExpanded" :disabled="isDisabled">
+							<text v-if="safeTitle != ''" class="vp-collapse-item__title" :class="titleClass">{{ safeTitle }}</text>
+						</slot>
+					</view>
+					<view v-if="hasLabel" class="vp-collapse-item__label-wrap">
+						<slot name="label" :label="safeLabel" :expanded="isExpanded" :disabled="isDisabled">
+							<text class="vp-collapse-item__label" :class="labelClass">{{ safeLabel }}</text>
+						</slot>
+					</view>
+				</view>
+
+				<!-- 右侧辅助值 -->
+				<view v-if="hasValue" class="vp-collapse-item__value-wrap">
+					<slot name="value" :value="safeValue" :expanded="isExpanded" :disabled="isDisabled">
+						<text class="vp-collapse-item__value" :class="valueClass">{{ safeValue }}</text>
+					</slot>
+				</view>
+			</view>
+
+			<!-- 唯一折叠箭头容器 -->
+			<view v-if="effectiveShowArrow" class="vp-collapse-item__arrow-wrap" :class="arrowWrapClass">
+				<slot name="arrow" :expanded="isExpanded" :disabled="isDisabled">
+					<view class="vp-collapse-item__arrow" :class="arrowClass">
+						<vp-icon :name="effectiveArrowPosition == 'left' ? 'right' : 'down'" :size="15" type="info" />
+					</view>
+				</slot>
+			</view>
+		</view>
+
+		<!-- 展开内容区：外层一次切换高度，内部轻量淡入位移动画避免下方兄弟节点逐帧重排 -->
+		<view v-if="shouldMountBody" class="vp-collapse-item__panel" :class="panelClass">
+			<view v-if="showBodyDivider" class="vp-collapse-item__body-divider"></view>
+			<view class="vp-collapse-item__body" :class="bodyClass">
+				<slot :expanded="isExpanded" :item-name="resolvedName" :disabled="isDisabled"></slot>
+			</view>
+		</view>
+
+		<!-- 项间底部分隔线（default / inset 变体自动隐藏最后一项底线；card 变体无底线） -->
+		<view v-if="showItemDivider" class="vp-collapse-item__divider"></view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-collapse-item 折叠面板项
+	 * @description 单个可展开/收起的折叠面板项，配合 vp-collapse 使用，也支持脱离容器独立使用（v-model:open / defaultOpen）
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
+	import { joinClasses } from '../../utils/style'
+	import { isValidCollapseName } from '../vp-collapse/collapse-logic'
+	import { useAppDarkMode } from '../vp-collapse/theme-state'
+	import { VAPOR_COLLAPSE_KEY } from '../vp-collapse/types'
+	import type {
+		CollapseArrowPosition,
+		CollapseContext,
+		CollapseItemClickEvent,
+		CollapseItemInstance,
+		CollapseItemPosition,
+		CollapseName,
+		CollapseVariant
+	} from '../vp-collapse/types'
+
+	type Props = {
+		/**
+		 * @description 面板唯一标识（支持 string / number，严格区分 0 与 '0'）；未传时自动按顺序分配序号
+		 * @default null
+		 */
+		name? : CollapseName | null
+		/**
+		 * @description 面板左侧标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 面板右侧辅助内容
+		 * @default ""
+		 */
+		value? : string
+		/**
+		 * @description 标题下方的二级说明文字
+		 * @default ""
+		 */
+		label? : string
+		/**
+		 * @description 标题左侧 vp-icon 图标名称
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 左侧图标自定义颜色（禁用态自动让位于禁用置灰）
+		 * @default ""
+		 */
+		iconColor? : string
+		/**
+		 * @description 是否禁用当前面板项（置灰且不响应点击切换）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读（保留正常视觉，禁止用户点击切换，但可受控或程序化展开）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否显示展开/收起箭头；未显式传入时跟随外层 vp-collapse，独立使用默认 true
+		 * @default null
+		 */
+		showArrow? : boolean | null
+		/**
+		 * @description 箭头位置；未显式传入时跟随外层 vp-collapse，独立使用默认 "right"
+		 * @default null
+		 */
+		arrowPosition? : CollapseArrowPosition | null
+		/**
+		 * @description 是否显示分隔线；未显式传入时跟随外层 vp-collapse（末项自动隐藏），独立使用默认 true
+		 * @default null
+		 */
+		border? : boolean | null
+		/**
+		 * @description 独立使用（不在 vp-collapse 内）时的受控展开状态，支持 v-model:open
+		 * @default null
+		 */
+		open? : boolean | null
+		/**
+		 * @description 独立使用且未传 open 时的初始展开状态
+		 * @default false
+		 */
+		defaultOpen? : boolean
+		/**
+		 * @description 是否开启过渡动效；未显式传入时跟随外层 vp-collapse，独立使用默认 true
+		 * @default null
+		 */
+		animated? : boolean | null
+		/**
+		 * @description 是否懒渲染内容区；未显式传入时跟随外层 vp-collapse，独立使用默认 true
+		 * @default null
+		 */
+		lazyRender? : boolean | null
+		/**
+		 * @description 收起时是否销毁内容区；未显式传入时跟随外层 vp-collapse，独立使用默认 false
+		 * @default null
+		 */
+		destroyOnClose? : boolean | null
+		/**
+		 * @description 手指松开后点击按压态保留时间（毫秒）
+		 * @default 100
+		 */
+		hoverStayTime? : number
+		/**
+		 * @description 面板项根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 面板头部区域样式类
+		 * @default ""
+		 */
+		customHeaderClass? : string.ClassString
+		/**
+		 * @description 标题文字样式类
+		 * @default ""
+		 */
+		customTitleClass? : string.ClassString
+		/**
+		 * @description 说明文字样式类
+		 * @default ""
+		 */
+		customLabelClass? : string.ClassString
+		/**
+		 * @description 右侧内容值文字样式类
+		 * @default ""
+		 */
+		customValueClass? : string.ClassString
+		/**
+		 * @description 展开内容区容器样式类
+		 * @default ""
+		 */
+		customBodyClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		name: null,
+		title: '',
+		value: '',
+		label: '',
+		icon: '',
+		iconColor: '',
+		disabled: false,
+		readonly: false,
+		showArrow: null,
+		arrowPosition: null,
+		border: null,
+		open: null,
+		defaultOpen: false,
+		animated: null,
+		lazyRender: null,
+		destroyOnClose: null,
+		hoverStayTime: 100,
+		customClass: '',
+		customHeaderClass: '',
+		customTitleClass: '',
+		customLabelClass: '',
+		customValueClass: '',
+		customBodyClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击面板头部时触发（禁用态不触发） */
+		click: [event: CollapseItemClickEvent]
+		/** 当前面板展开状态变化时触发 */
+		change: [expanded: boolean]
+		/** 独立使用时配合 v-model:open 双向绑定 */
+		'update:open': [expanded: boolean]
+	}>()
+
+	defineOptions({
+		name: 'VpCollapseItem',
+		externalClasses: [
+			'custom-class',
+			'custom-header-class',
+			'custom-title-class',
+			'custom-label-class',
+			'custom-value-class',
+			'custom-body-class'
+		]
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，折叠面板展开内容区
+		 */
+		default(props : {
+			expanded : boolean
+			itemName : CollapseName
+			disabled : boolean
+		}) : void
+		/**
+		 * @description 左侧标题插槽
+		 */
+		title(props : {
+			title : string
+			expanded : boolean
+			disabled : boolean
+		}) : void
+		/**
+		 * @description 标题下方二级描述插槽
+		 */
+		label(props : {
+			label : string
+			expanded : boolean
+			disabled : boolean
+		}) : void
+		/**
+		 * @description 右侧辅助内容插槽
+		 */
+		value(props : {
+			value : string
+			expanded : boolean
+			disabled : boolean
+		}) : void
+		/**
+		 * @description 左侧图标插槽
+		 */
+		icon(props : {
+			expanded : boolean
+			disabled : boolean
+		}) : void
+		/**
+		 * @description 折叠箭头插槽
+		 */
+		arrow(props : {
+			expanded : boolean
+			disabled : boolean
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const collapse = inject<CollapseContext | null>(VAPOR_COLLAPSE_KEY, null)
+	const isAppDark = useAppDarkMode()
+
+	/** 在父容器中的实例唯一编号；独立使用时为 0 */
+	const uid = collapse != null ? collapse.createUid() : 0
+
+	/** 立即在 setup 阶段按模板书写顺序登记到父容器 */
+	if (collapse != null) {
+		collapse.register(uid, props.name, props.disabled)
+	}
+
+	watch(
+		() => [props.name, props.disabled] as [CollapseName | null, boolean],
+		([nextName, nextDisabled]) => {
+			if (collapse != null) {
+				collapse.update(uid, nextName, nextDisabled)
+			}
+		}
+	)
+
+	onUnmounted(() => {
+		if (collapse != null) {
+			collapse.unregister(uid)
+		}
+	})
+
+	/** 独立使用（无外层 vp-collapse）时的内部展开态 */
+	const standaloneOpen = ref<boolean>(props.open != null ? props.open : props.defaultOpen)
+
+	watch(
+		() => props.open,
+		(val : boolean | null | undefined) => {
+			if (val != null) {
+				standaloneOpen.value = val
+			}
+		}
+	)
+
+	const resolvedName = computed<CollapseName>(() => {
+		if (collapse != null) {
+			return collapse.resolveName(uid)
+		}
+		return isValidCollapseName(props.name) ? props.name : 0
+	})
+
+	const position = computed<CollapseItemPosition>(() => {
+		if (collapse != null) {
+			return collapse.getPosition(uid)
+		}
+		return {
+			index: 0,
+			total: 1,
+			isFirst: true,
+			isLast: true
+		}
+	})
+
+	const effectiveVariant = computed<CollapseVariant>(() => {
+		return collapse != null ? collapse.getVariant() : 'default'
+	})
+
+	const isDisabled = computed<boolean>(() => {
+		return props.disabled || (collapse != null && collapse.isDisabled())
+	})
+
+	const isExpanded = computed<boolean>(() => {
+		if (collapse != null) {
+			return collapse.isExpanded(resolvedName.value)
+		}
+		return props.open != null ? props.open : standaloneOpen.value
+	})
+
+	const effectiveShowArrow = computed<boolean>(() => {
+		if (props.showArrow != null) {
+			return props.showArrow
+		}
+		return collapse != null ? collapse.getShowArrow() : true
+	})
+
+	const effectiveArrowPosition = computed<CollapseArrowPosition>(() => {
+		if (props.arrowPosition != null) {
+			return props.arrowPosition
+		}
+		return collapse != null ? collapse.getArrowPosition() : 'right'
+	})
+
+	const effectiveBorder = computed<boolean>(() => {
+		if (props.border != null) {
+			return props.border
+		}
+		return collapse != null ? collapse.hasBorder() : true
+	})
+
+	const effectiveAnimated = computed<boolean>(() => {
+		if (props.animated != null) {
+			return props.animated
+		}
+		return collapse != null ? collapse.isAnimated() : true
+	})
+
+	const effectiveLazyRender = computed<boolean>(() => {
+		if (props.lazyRender != null) {
+			return props.lazyRender
+		}
+		return collapse != null ? collapse.isLazyRender() : true
+	})
+
+	const effectiveDestroyOnClose = computed<boolean>(() => {
+		if (props.destroyOnClose != null) {
+			return props.destroyOnClose
+		}
+		return collapse != null ? collapse.isDestroyOnClose() : false
+	})
+
+	/** 是否曾经展开过（供 lazyRender 首次展开挂载并保持状态） */
+	const hasOpened = ref<boolean>(isExpanded.value)
+	/** 仅在交互展开时播放轻量进场动效，首屏默认展开不闪动 */
+	const animateEnter = ref<boolean>(false)
+
+	watch(isExpanded, (next : boolean, prev : boolean) => {
+		if (next) {
+			hasOpened.value = true
+			if (!prev && effectiveAnimated.value) {
+				animateEnter.value = true
+			}
+		} else {
+			animateEnter.value = false
+		}
+		if (next != prev) {
+			emit('change', next)
+		}
+	})
+
+	const shouldMountBody = computed<boolean>(() => {
+		if (effectiveDestroyOnClose.value) {
+			return isExpanded.value
+		}
+		if (effectiveLazyRender.value) {
+			return hasOpened.value || isExpanded.value
+		}
+		return true
+	})
+
+	const safeTitle = computed<string>(() => props.title == null ? '' : String(props.title))
+	const safeLabel = computed<string>(() => props.label == null ? '' : String(props.label))
+	const safeValue = computed<string>(() => props.value == null ? '' : String(props.value))
+	const safeIcon = computed<string>(() => {
+		const raw = props.icon == null ? '' : String(props.icon).trim()
+		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+	})
+
+	const safeHoverStayTime = computed<number>(() => {
+		return typeof props.hoverStayTime == 'number' && Number.isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
+			? Math.floor(props.hoverStayTime)
+			: 100
+	})
+
+	const resolvedIconColor = computed<string>(() => {
+		if (isDisabled.value) {
+			return ''
+		}
+		return props.iconColor != null ? String(props.iconColor).trim() : ''
+	})
+
+	const hasIcon = computed<boolean>(() => slots['icon'] != null || safeIcon.value != '')
+	const hasLabel = computed<boolean>(() => slots['label'] != null || safeLabel.value != '')
+	const hasValue = computed<boolean>(() => slots['value'] != null || safeValue.value != '')
+
+	const canToggle = computed<boolean>(() => !isDisabled.value && !props.readonly)
+
+	/** 项间底部分隔线：card 变体无底线；组内末项或独立单项默认不画底线（显式传 :border="true" 时强制显示） */
+	const showItemDivider = computed<boolean>(() => {
+		if (effectiveVariant.value == 'card') {
+			return false
+		}
+		if (!effectiveBorder.value) {
+			return false
+		}
+		if (props.border == null && (collapse == null || position.value.isLast)) {
+			return false
+		}
+		return true
+	})
+
+	/** 头部与内容区之间的轻分隔线 */
+	const showBodyDivider = computed<boolean>(() => {
+		return effectiveBorder.value
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		const variant = effectiveVariant.value
+		if (variant == 'card') {
+			classes.push('vp-collapse-item--card')
+			if (effectiveBorder.value) {
+				classes.push('vp-collapse-item--card-border')
+			}
+			if (!position.value.isFirst) {
+				classes.push('vp-collapse-item--card-gap')
+			}
+		} else if (variant == 'inset') {
+			classes.push('vp-collapse-item--inset')
+		} else {
+			classes.push('vp-collapse-item--default')
+		}
+		if (isExpanded.value) {
+			classes.push('vp-collapse-item--expanded')
+		}
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const headerClass = computed<string>(() => {
+		const classes : string[] = []
+		if (effectiveArrowPosition.value == 'left') {
+			classes.push('vp-collapse-item__header--arrow-left')
+		}
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item__header--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-collapse-item__header--readonly')
+		}
+		return joinClasses(classes, props.customHeaderClass)
+	})
+
+	const arrowWrapClass = computed<string>(() => {
+		return effectiveArrowPosition.value == 'left'
+			? 'vp-collapse-item__arrow-wrap--left'
+			: 'vp-collapse-item__arrow-wrap--right'
+	})
+
+	/**
+	 * App 蒸汽模式下 hover-class 动态挂载不命中 @media (prefers-color-scheme: dark)，
+	 * 深色主题时显式绑定位于 @media 之后的顶层深色按压类，杜绝按下闪浅色底；
+	 * Web 与小程序保持单类走标准 @media（同时兼容 Web 端 CSSOM 手动换肤）。
+	 */
+	const hoverClass = computed<string>(() => {
+		if (!canToggle.value) {
+			return 'none'
+		}
+		const isSurface = effectiveVariant.value == 'card' || effectiveVariant.value == 'inset'
+		if (isAppDark.value) {
+			return isSurface ? 'vp-collapse-item__header--hover-dark-surface' : 'vp-collapse-item__header--hover-dark'
+		}
+		return isSurface ? 'vp-collapse-item__header--hover-surface' : 'vp-collapse-item__header--hover'
+	})
+
+	const iconWrapClass = computed<string>(() => {
+		return isDisabled.value ? 'vp-collapse-item__icon--disabled' : ''
+	})
+
+	const titleClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item__title--disabled')
+		}
+		return joinClasses(classes, props.customTitleClass)
+	})
+
+	const labelClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item__label--disabled')
+		}
+		return joinClasses(classes, props.customLabelClass)
+	})
+
+	const valueClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item__value--disabled')
+		}
+		return joinClasses(classes, props.customValueClass)
+	})
+
+	const arrowClass = computed<string>(() => {
+		const classes : string[] = []
+		if (effectiveAnimated.value) {
+			classes.push('vp-collapse-item__arrow--animated')
+		}
+		if (effectiveArrowPosition.value == 'left') {
+			classes.push(isExpanded.value ? 'vp-collapse-item__arrow--left-open' : 'vp-collapse-item__arrow--close')
+		} else {
+			classes.push(isExpanded.value ? 'vp-collapse-item__arrow--right-open' : 'vp-collapse-item__arrow--close')
+		}
+		if (isDisabled.value) {
+			classes.push('vp-collapse-item__arrow--disabled')
+		}
+		return joinClasses(classes)
+	})
+
+	const panelClass = computed<string>(() => {
+		return isExpanded.value ? '' : 'vp-collapse-item__panel--hidden'
+	})
+
+	const bodyClass = computed<string>(() => {
+		const classes : string[] = []
+		if (animateEnter.value && effectiveAnimated.value) {
+			classes.push('vp-collapse-item__body--enter')
+		}
+		return joinClasses(classes, props.customBodyClass)
+	})
+
+	function doToggle(forceExpanded? : boolean) : Promise<boolean> {
+		if (collapse != null) {
+			return collapse.toggleItem(resolvedName.value, forceExpanded !== undefined ? forceExpanded : null)
+		}
+		const next = forceExpanded !== undefined ? forceExpanded : !isExpanded.value
+		if (next == isExpanded.value) {
+			return Promise.resolve(false)
+		}
+		if (props.open == null) {
+			standaloneOpen.value = next
+		}
+		emit('update:open', next)
+		return Promise.resolve(true)
+	}
+
+	function onHeaderClick() : void {
+		if (isDisabled.value) {
+			return
+		}
+		emit('click', {
+			name: resolvedName.value,
+			expanded: isExpanded.value,
+			disabled: isDisabled.value,
+			readonly: props.readonly
+		})
+		if (props.readonly) {
+			return
+		}
+		void doToggle()
+	}
+
+	defineExpose<CollapseItemInstance>({
+		toggle(expanded? : boolean) : Promise<boolean> {
+			return doToggle(expanded)
+		}
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

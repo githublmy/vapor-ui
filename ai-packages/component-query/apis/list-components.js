@@ -24,6 +24,8 @@ const COMPONENTS = [
 	{ name: 'vp-col', title: '布局列', category: '布局', summary: '按栏数占据宽度并支持左偏移的列容器' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
+	{ name: 'vp-collapse', title: '折叠面板', category: '数据展示', summary: '折叠内容容器，支持多开与手风琴、三种外观、异步拦截与批量展开收起' },
+	{ name: 'vp-collapse-item', title: '折叠面板项', category: '数据展示', summary: '单个折叠面板项，支持图标、副标题、右侧值、插槽定制与脱离容器独立使用' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },
 	{ name: 'vp-page-list', title: '分页列表', category: '数据展示', summary: '下拉刷新、上滑加载、失败重试、空态与回到顶部' },
 	{ name: 'vp-empty', title: '空状态', category: '数据展示', summary: '五种预设场景（无数据、搜索无果、网络异常、加载失败、无权限）与操作按钮' },

@@ -138,6 +138,7 @@ jobs:
           node tools/verify-select.mjs
           node tools/verify-overlay.mjs
           node tools/verify-slider.mjs
+          node tools/verify-collapse.mjs
           node tools/verify-locale.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js

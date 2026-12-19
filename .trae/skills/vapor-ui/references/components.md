@@ -246,6 +246,48 @@
 
 插槽：`default`（组内单元格）、`title`（作用域 `title`）。
 
+## vp-collapse / vp-collapse-item
+
+折叠面板：多开 / 手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步拦截与嵌套隔离；`vp-collapse-item` 支持脱离容器独立使用（`v-model:open` / `defaultOpen`）。
+
+### vp-collapse 属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `(string \| number)[] \| string \| number \| null` | `undefined` | 当前展开面板标识（多开为数组，手风琴为单值，全收起为空串 `''`）；未传走非受控 |
+| `defaultValue` | 同上 | `null` | 非受控模式初始展开项 |
+| `accordion` | boolean | `false` | 手风琴模式（每次最多展开一项） |
+| `border` | boolean | `true` | 外边框与项间分隔线 |
+| `variant` | `'default' \| 'inset' \| 'card'` | `'default'` | 通栏连续 / 内嵌圆角组 / 独立分块卡片 |
+| `disabled` | boolean | `false` | 组级禁用 |
+| `arrowPosition` | `'right' \| 'left'` | `'right'` | 折叠箭头位置 |
+| `showArrow` | boolean | `true` | 是否显示折叠箭头 |
+| `animated` | boolean | `true` | 是否开启箭头旋转与正文轻量淡入动效 |
+| `lazyRender` | boolean | `true` | 首次展开前不挂载内容区，展开后保留状态 |
+| `destroyOnClose` | boolean | `false` | 收起时卸载内容区插槽 |
+| `beforeToggle` | `(payload) => boolean \| Promise<boolean>` | `null` | 切换前同步/异步拦截钩子，返回 `false` 取消 |
+| `customClass` | string | `''` | 容器根节点样式类 |
+
+事件：`change(value)`、`item-toggle({ name, expanded, activeNames })`。
+方法：`toggleAll(options?)`、`open(name)`、`close(name)`、`toggle(name, expanded?)`、`getActiveNames()`。
+
+### vp-collapse-item 属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string \| number \| null` | `null` | 唯一标识（严格区分 `0` 与 `'0'`），未传按顺序自动分配不冲突序号 |
+| `title` / `value` / `label` | string | `''` | 左侧标题 / 右侧辅助值 / 二级说明文字 |
+| `icon` / `iconColor` | string | `''` | 左侧 `vp-icon` 图标名与颜色 |
+| `disabled` / `readonly` | boolean | `false` | 禁用（置灰且不响应点击）/ 只读（保留原外观禁止点击） |
+| `showArrow` / `arrowPosition` / `border` / `animated` / `lazyRender` / `destroyOnClose` | 对应类型 \| null | `null` | 未传时跟随 `vp-collapse`（末项自动隐藏底线） |
+| `open` / `defaultOpen` | boolean \| null / boolean | `null` / `false` | 独立使用时受控（`v-model:open`）/ 非受控初值 |
+| `hoverStayTime` | number | `100` | 按压态保留毫秒 |
+| `customClass` / `customHeaderClass` / `customTitleClass` / `customLabelClass` / `customValueClass` / `customBodyClass` | string | `''` | 外部样式类 |
+
+事件：`click({ name, expanded, disabled, readonly })`、`change(expanded)`、`update:open(expanded)`。
+插槽：`default`（`expanded/itemName/disabled`）、`title`、`label`、`value`、`icon`、`arrow`。
+方法：`toggle(expanded?)`。
+
 ## vp-input
 
 单行输入框：标签、前后缀、密码、清除、四种外观、四档尺寸。

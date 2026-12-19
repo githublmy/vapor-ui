@@ -81,6 +81,10 @@
 
 `--vp-cell-bg`、`-hover-bg`、`-title-color`、`-value-color`、`-label-color`、`-arrow-color`，以及 `-dark` 版本。
 
+## 折叠面板
+
+`--vp-collapse-bg`、`-item-bg`、`-card-bg`、`-border-color`、`-divider-color`、`-body-divider-color`、`-hover-bg`、`-title-color`、`-label-color`、`-value-color`、`-disabled-color`、`-body-bg`，以及 `-dark` 版本（`inset` / `card` 深色按压态为 `--vp-collapse-hover-surface-bg-dark`）。
+
 ## 图片
 
 `--vp-image-bg`、`-loading-text`、`-error-text`，以及 `-dark` 版本。

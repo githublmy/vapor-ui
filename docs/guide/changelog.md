@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.21.0 (2026-12-19)
+
+- **新增折叠面板组件 `vp-collapse` / `vp-collapse-item`**：
+  - **多开、手风琴与独立形态**：支持 `v-model` 受控与非受控（`defaultValue`）双模式，严格区分数字 `0` 与字符串 `'0'`，未传 `name` 自动分配不冲突序号；支持 `accordion` 手风琴互斥、`vp-collapse-item` 脱离容器独立使用（`v-model:open` / `defaultOpen`）以及多层嵌套隔离。
+  - **三种外观与丰富头部能力**：内置 `default`（通栏连续，自动隐藏末项底线）、`inset`（内嵌圆角分组）与 `card`（独立分块卡片）三种外观变体；支持 `icon` / `iconColor` / `label` / `value`、左右箭头位置（`arrowPosition`）、`disabled` / `readonly` / `showArrow` 及 `#title` / `#label` / `#value` / `#icon` / `#arrow` / `#default` 六个作用域插槽。
+  - **高性能动效、异步拦截与批量控制**：遵循蒸汽模式性能规范，展开时一次性切换容器高度并配合固定尺寸箭头容器旋转过渡 + 内容轻量淡入位移关键帧，避免下方节点逐帧重排；内置 App 蒸汽模式深色按压态防闪白处理、默认 `lazyRender` 懒渲染与可选 `destroyOnClose`、支持并发防重入的异步 `beforeToggle` 拦截钩子，以及 `toggleAll`（默认保护禁用项）/ `open` / `close` / `toggle` / `getActiveNames` 实例方法。
+- **文档、演示与回归校验同步**：
+  - 新增 `vp-collapse` 演示页、组件文档（`docs/components/collapse.md`）、主题变量文档、AI Skill 速查包，新增 `tools/verify-collapse.mjs` 纯逻辑与 SCSS 合规回归测试并纳入 CI 质量门禁（506 项 WCAG AA 对比度校验全量通过）。
+
 ## 1.20.0 (2026-12-19)
 
 - **新增滑块组件 `vp-slider`**：

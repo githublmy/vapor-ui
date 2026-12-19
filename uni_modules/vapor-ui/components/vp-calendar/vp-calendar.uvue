@@ -4,33 +4,20 @@
 		<!-- 年月导航栏 -->
 		<view class="vp-calendar__nav">
 			<view class="vp-calendar__nav-group">
-				<view
-					v-if="props.showYearSwitch && viewMode == 'day'"
-					class="vp-calendar__nav-btn"
+				<view v-if="props.showYearSwitch && viewMode == 'day'" class="vp-calendar__nav-btn"
 					:class="canPrevYear ? '' : 'vp-calendar__nav-btn--disabled'"
-					:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onPrevYear"
-				>
+					:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onPrevYear">
 					<vp-icon name="doubleleft" :size="15" type="info" />
 				</view>
-				<view
-					class="vp-calendar__nav-btn"
-					:class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
-					:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onNavPrev"
-				>
+				<view class="vp-calendar__nav-btn" :class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onNavPrev">
 					<vp-icon name="left" :size="15" type="info" />
 				</view>
 			</view>
 
-			<view
-				class="vp-calendar__nav-center"
-				:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''"
-				:hover-stay-time="60"
-				@click="onNavTitleClick"
-			>
+			<view class="vp-calendar__nav-center"
+				:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''" :hover-stay-time="60"
+				@click="onNavTitleClick">
 				<text class="vp-calendar__nav-title" :max-lines="1">{{ navTitleText }}</text>
 				<view v-if="props.allowMonthPicker && viewMode != 'year'" class="vp-calendar__nav-caret">
 					<vp-icon :name="viewMode == 'day' ? 'down' : 'up'" :size="12" type="info" />
@@ -38,45 +25,25 @@
 			</view>
 
 			<view class="vp-calendar__nav-group vp-calendar__nav-group--right">
-				<view
-					class="vp-calendar__nav-btn"
-					:class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
-					:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onNavNext"
-				>
+				<view class="vp-calendar__nav-btn" :class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
+					:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onNavNext">
 					<vp-icon name="right" :size="15" type="info" />
 				</view>
-				<view
-					v-if="props.showYearSwitch && viewMode == 'day'"
-					class="vp-calendar__nav-btn"
+				<view v-if="props.showYearSwitch && viewMode == 'day'" class="vp-calendar__nav-btn"
 					:class="canNextYear ? '' : 'vp-calendar__nav-btn--disabled'"
-					:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onNextYear"
-				>
+					:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onNextYear">
 					<vp-icon name="doubleright" :size="15" type="info" />
 				</view>
 			</view>
 		</view>
 
 		<!-- 快捷选择栏 -->
-		<scroll-view
-			v-if="props.showShortcuts && resolvedShortcuts.length > 0"
-			class="vp-calendar__shortcuts"
-			direction="horizontal"
-			:show-scrollbar="false"
-		>
+		<scroll-view v-if="props.showShortcuts && resolvedShortcuts.length > 0" class="vp-calendar__shortcuts"
+			direction="horizontal" :show-scrollbar="false">
 			<view class="vp-calendar__shortcuts-row">
-				<view
-					v-for="(item, idx) in resolvedShortcuts"
-					:key="idx"
-					class="vp-calendar__shortcut"
-					:class="shortcutItemClass(item)"
-					:hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
-					:hover-stay-time="60"
-					@click="onShortcutClick(item, idx)"
-				>
+				<view v-for="(item, idx) in resolvedShortcuts" :key="idx" class="vp-calendar__shortcut"
+					:class="shortcutItemClass(item)" :hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
+					:hover-stay-time="60" @click="onShortcutClick(item, idx)">
 					<text class="vp-calendar__shortcut-text" :class="shortcutTextClass(item)">{{ item.label }}</text>
 				</view>
 			</view>
@@ -90,66 +57,34 @@
 			</view>
 
 			<!-- 3 槽循环 swiper：每槽仅 1 个真实点击容器 vp-calendar__grid，内部按实际周数全量 flatten 拍平 -->
-			<swiper
-				v-if="props.swipeable"
-				class="vp-calendar__swiper"
-				:style="gridHeightStyle"
-				:circular="true"
-				:current="swiperCurrent"
-				:duration="240"
-				@change="onSwiperChange"
-			>
-				<swiper-item
-					v-for="(weeks, slotIdx) in swiperSlotGrids"
-					:key="slotIdx"
-					class="vp-calendar__swiper-item"
-				>
+			<swiper v-if="props.swipeable" class="vp-calendar__swiper" :style="gridHeightStyle" :circular="true"
+				:current="swiperCurrent" :duration="240" @change="onSwiperChange">
+				<swiper-item v-for="(weeks, slotIdx) in swiperSlotGrids" :key="slotIdx" class="vp-calendar__swiper-item">
 					<view class="vp-calendar__slide" :style="slotGridHeightStyle(weeks)">
 						<view v-if="props.showMonthMark" class="vp-calendar__watermark">
-							<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
+							<text
+								class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
 						</view>
-						<view
-							<!-- #ifdef MP -->
+						<view <!-- #ifdef MP -->
 							:id="gridIdPrefix + 'd-' + slotIdx"
 							<!-- #endif -->
 							class="vp-calendar__grid"
 							:style="slotGridHeightStyle(weeks)"
 							@click="onDayGridClick"
-						>
+							>
 							<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
-								<view
-									v-for="(day, cIdx) in week"
-									:key="cIdx"
-									flatten
-									class="vp-calendar__day"
-									:class="dayBoxClass(day, day.dateKey == draftKey)"
-								>
-									<text
-										v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
-										flatten
-										class="vp-calendar__day-sub"
-										:class="daySubClass(day, day.dateKey == draftKey)"
-										:max-lines="1"
-									>{{ day.topText }}</text>
-									<text
-										v-if="day.inCurrentMonth || props.showOtherMonth"
-										flatten
-										class="vp-calendar__day-num"
-										:class="dayNumClass(day, day.dateKey == draftKey)"
-									>{{ day.day }}</text>
-									<text
-										v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
-										flatten
-										class="vp-calendar__day-sub"
-										:class="daySubClass(day, day.dateKey == draftKey, true)"
-										:max-lines="1"
-									>{{ day.bottomText }}</text>
-									<view
-										v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
-										flatten
-										class="vp-calendar__day-dot"
-										:class="dayDotClass(day, day.dateKey == draftKey)"
-									></view>
+								<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
+									:class="dayBoxClass(day, day.dateKey == draftKey)">
+									<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
+										class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+										:max-lines="1">{{ day.topText }}</text>
+									<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
+										:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
+									<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
+										class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
+										:max-lines="1">{{ day.bottomText }}</text>
+									<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
+										class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
 								</view>
 							</view>
 						</view>
@@ -161,48 +96,26 @@
 				<view v-if="props.showMonthMark" class="vp-calendar__watermark">
 					<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ viewMonth }}</text>
 				</view>
-				<view
-					<!-- #ifdef MP -->
+				<view <!-- #ifdef MP -->
 					:id="gridIdPrefix + 'd-static'"
 					<!-- #endif -->
 					class="vp-calendar__grid"
 					:style="gridHeightStyle"
 					@click="onDayGridClick"
-				>
+					>
 					<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
-						<view
-							v-for="(day, cIdx) in week"
-							:key="cIdx"
-							flatten
-							class="vp-calendar__day"
-							:class="dayBoxClass(day, day.dateKey == draftKey)"
-						>
-							<text
-								v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
-								flatten
-								class="vp-calendar__day-sub"
-								:class="daySubClass(day, day.dateKey == draftKey)"
-								:max-lines="1"
-							>{{ day.topText }}</text>
-							<text
-								v-if="day.inCurrentMonth || props.showOtherMonth"
-								flatten
-								class="vp-calendar__day-num"
-								:class="dayNumClass(day, day.dateKey == draftKey)"
-							>{{ day.day }}</text>
-							<text
-								v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
-								flatten
-								class="vp-calendar__day-sub"
-								:class="daySubClass(day, day.dateKey == draftKey, true)"
-								:max-lines="1"
-							>{{ day.bottomText }}</text>
-							<view
-								v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
-								flatten
-								class="vp-calendar__day-dot"
-								:class="dayDotClass(day, day.dateKey == draftKey)"
-							></view>
+						<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
+							:class="dayBoxClass(day, day.dateKey == draftKey)">
+							<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
+								class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+								:max-lines="1">{{ day.topText }}</text>
+							<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
+								:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
+							<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
+								class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
+								:max-lines="1">{{ day.bottomText }}</text>
+							<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
+								class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
 						</view>
 					</view>
 				</view>
@@ -211,26 +124,17 @@
 
 		<!-- 月份速选视图：容器单事件委托 + 4×3 全拍平 -->
 		<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
-			<view
-				<!-- #ifdef MP -->
+			<view <!-- #ifdef MP -->
 				:id="gridIdPrefix + 'm'"
 				<!-- #endif -->
 				class="vp-calendar__picker-grid"
 				@click="onPickerGridClick"
-			>
+				>
 				<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-					<view
-						v-for="cell in row"
-						:key="cell.month"
-						flatten
-						class="vp-calendar__grid-item"
-						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-					>
-						<text
-							flatten
-							class="vp-calendar__grid-text"
-							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-						>{{ cell.label }}</text>
+					<view v-for="cell in row" :key="cell.month" flatten class="vp-calendar__grid-item"
+						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
+						<text flatten class="vp-calendar__grid-text"
+							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
 					</view>
 				</view>
 			</view>
@@ -238,26 +142,17 @@
 
 		<!-- 年份速选视图：容器单事件委托 + 4×3 全拍平 -->
 		<view v-else class="vp-calendar__picker-panel">
-			<view
-				<!-- #ifdef MP -->
+			<view <!-- #ifdef MP -->
 				:id="gridIdPrefix + 'y'"
 				<!-- #endif -->
 				class="vp-calendar__picker-grid"
 				@click="onPickerGridClick"
-			>
+				>
 				<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-					<view
-						v-for="cell in row"
-						:key="cell.year"
-						flatten
-						class="vp-calendar__grid-item"
-						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-					>
-						<text
-							flatten
-							class="vp-calendar__grid-text"
-							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-						>{{ cell.label }}</text>
+					<view v-for="cell in row" :key="cell.year" flatten class="vp-calendar__grid-item"
+						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
+						<text flatten class="vp-calendar__grid-text"
+							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
 					</view>
 				</view>
 			</view>
@@ -265,15 +160,8 @@
 	</view>
 
 	<!-- 弹窗模式：复用 vp-popup 底部弹层；未打开时不挂载内部面板以减少首屏 DOM -->
-	<vp-popup
-		v-else
-		:model-value="props.show"
-		position="bottom"
-		:round="props.round"
-		:mask-closable="props.maskClosable"
-		:z-index="props.zIndex"
-		:safe-area-inset-bottom="props.safeAreaInsetBottom"
-		<!-- #ifdef MP-WEIXIN -->
+	<vp-popup v-else :model-value="props.show" position="bottom" :round="props.round" :mask-closable="props.maskClosable"
+		:z-index="props.zIndex" :safe-area-inset-bottom="props.safeAreaInsetBottom" <!-- #ifdef MP-WEIXIN -->
 		custom-class="custom-class"
 		<!-- #endif -->
 		<!-- #ifndef MP-WEIXIN -->
@@ -282,19 +170,15 @@
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@closed="onPopupClosed"
-	>
+		>
 		<view v-if="panelMounted" class="vp-calendar">
 			<!-- 顶部标题栏 -->
 			<view v-if="props.showHeader" class="vp-calendar__header">
 				<view class="vp-calendar__header-side"></view>
 				<text class="vp-calendar__title" :max-lines="1">{{ resolvedTitle }}</text>
 				<view class="vp-calendar__header-side vp-calendar__header-side--right">
-					<view
-						class="vp-calendar__close"
-						hover-class="vp-calendar__close--pressing"
-						:hover-stay-time="60"
-						@click="onCancel"
-					>
+					<view class="vp-calendar__close" hover-class="vp-calendar__close--pressing" :hover-stay-time="60"
+						@click="onCancel">
 						<vp-icon name="close" :size="18" type="info" />
 					</view>
 				</view>
@@ -303,33 +187,21 @@
 			<!-- 年月导航栏 -->
 			<view class="vp-calendar__nav">
 				<view class="vp-calendar__nav-group">
-					<view
-						v-if="props.showYearSwitch && viewMode == 'day'"
-						class="vp-calendar__nav-btn"
+					<view v-if="props.showYearSwitch && viewMode == 'day'" class="vp-calendar__nav-btn"
 						:class="canPrevYear ? '' : 'vp-calendar__nav-btn--disabled'"
-						:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''"
-						:hover-stay-time="60"
-						@click="onPrevYear"
-					>
+						:hover-class="canPrevYear ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60"
+						@click="onPrevYear">
 						<vp-icon name="doubleleft" :size="15" type="info" />
 					</view>
-					<view
-						class="vp-calendar__nav-btn"
-						:class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
-						:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''"
-						:hover-stay-time="60"
-						@click="onNavPrev"
-					>
+					<view class="vp-calendar__nav-btn" :class="canNavPrev ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canNavPrev ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onNavPrev">
 						<vp-icon name="left" :size="15" type="info" />
 					</view>
 				</view>
 
-				<view
-					class="vp-calendar__nav-center"
-					:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onNavTitleClick"
-				>
+				<view class="vp-calendar__nav-center"
+					:hover-class="props.allowMonthPicker ? 'vp-calendar__nav-center--pressing' : ''" :hover-stay-time="60"
+					@click="onNavTitleClick">
 					<text class="vp-calendar__nav-title" :max-lines="1">{{ navTitleText }}</text>
 					<view v-if="props.allowMonthPicker && viewMode != 'year'" class="vp-calendar__nav-caret">
 						<vp-icon :name="viewMode == 'day' ? 'down' : 'up'" :size="12" type="info" />
@@ -337,45 +209,26 @@
 				</view>
 
 				<view class="vp-calendar__nav-group vp-calendar__nav-group--right">
-					<view
-						class="vp-calendar__nav-btn"
-						:class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
-						:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''"
-						:hover-stay-time="60"
-						@click="onNavNext"
-					>
+					<view class="vp-calendar__nav-btn" :class="canNavNext ? '' : 'vp-calendar__nav-btn--disabled'"
+						:hover-class="canNavNext ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60" @click="onNavNext">
 						<vp-icon name="right" :size="15" type="info" />
 					</view>
-					<view
-						v-if="props.showYearSwitch && viewMode == 'day'"
-						class="vp-calendar__nav-btn"
+					<view v-if="props.showYearSwitch && viewMode == 'day'" class="vp-calendar__nav-btn"
 						:class="canNextYear ? '' : 'vp-calendar__nav-btn--disabled'"
-						:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''"
-						:hover-stay-time="60"
-						@click="onNextYear"
-					>
+						:hover-class="canNextYear ? 'vp-calendar__nav-btn--pressing' : ''" :hover-stay-time="60"
+						@click="onNextYear">
 						<vp-icon name="doubleright" :size="15" type="info" />
 					</view>
 				</view>
 			</view>
 
 			<!-- 快捷选择栏 -->
-			<scroll-view
-				v-if="props.showShortcuts && resolvedShortcuts.length > 0"
-				class="vp-calendar__shortcuts"
-				direction="horizontal"
-				:show-scrollbar="false"
-			>
+			<scroll-view v-if="props.showShortcuts && resolvedShortcuts.length > 0" class="vp-calendar__shortcuts"
+				direction="horizontal" :show-scrollbar="false">
 				<view class="vp-calendar__shortcuts-row">
-					<view
-						v-for="(item, idx) in resolvedShortcuts"
-						:key="idx"
-						class="vp-calendar__shortcut"
-						:class="shortcutItemClass(item)"
-						:hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
-						:hover-stay-time="60"
-						@click="onShortcutClick(item, idx)"
-					>
+					<view v-for="(item, idx) in resolvedShortcuts" :key="idx" class="vp-calendar__shortcut"
+						:class="shortcutItemClass(item)" :hover-class="item.disabled ? '' : 'vp-calendar__shortcut--pressing'"
+						:hover-stay-time="60" @click="onShortcutClick(item, idx)">
 						<text class="vp-calendar__shortcut-text" :class="shortcutTextClass(item)">{{ item.label }}</text>
 					</view>
 				</view>
@@ -388,66 +241,34 @@
 				</view>
 
 				<!-- 弹窗模式下待弹层退出 display:none 后再挂载 swiper，避免 App 端首次隐藏态测量宽高异常 -->
-				<swiper
-					v-if="props.swipeable && panelReady"
-					class="vp-calendar__swiper"
-					:style="gridHeightStyle"
-					:circular="true"
-					:current="swiperCurrent"
-					:duration="240"
-					@change="onSwiperChange"
-				>
-					<swiper-item
-						v-for="(weeks, slotIdx) in swiperSlotGrids"
-						:key="slotIdx"
-						class="vp-calendar__swiper-item"
-					>
+				<swiper v-if="props.swipeable && panelReady" class="vp-calendar__swiper" :style="gridHeightStyle"
+					:circular="true" :current="swiperCurrent" :duration="240" @change="onSwiperChange">
+					<swiper-item v-for="(weeks, slotIdx) in swiperSlotGrids" :key="slotIdx" class="vp-calendar__swiper-item">
 						<view class="vp-calendar__slide" :style="slotGridHeightStyle(weeks)">
 							<view v-if="props.showMonthMark" class="vp-calendar__watermark">
-								<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
+								<text
+									class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ swiperSlots[slotIdx].month }}</text>
 							</view>
-							<view
-								<!-- #ifdef MP -->
+							<view <!-- #ifdef MP -->
 								:id="gridIdPrefix + 'pd-' + slotIdx"
 								<!-- #endif -->
 								class="vp-calendar__grid"
 								:style="slotGridHeightStyle(weeks)"
 								@click="onDayGridClick"
-							>
+								>
 								<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
-									<view
-										v-for="(day, cIdx) in week"
-										:key="cIdx"
-										flatten
-										class="vp-calendar__day"
-										:class="dayBoxClass(day, day.dateKey == draftKey)"
-									>
-										<text
-											v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
-											flatten
-											class="vp-calendar__day-sub"
-											:class="daySubClass(day, day.dateKey == draftKey)"
-											:max-lines="1"
-										>{{ day.topText }}</text>
-										<text
-											v-if="day.inCurrentMonth || props.showOtherMonth"
-											flatten
-											class="vp-calendar__day-num"
-											:class="dayNumClass(day, day.dateKey == draftKey)"
-										>{{ day.day }}</text>
-										<text
-											v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
-											flatten
-											class="vp-calendar__day-sub"
-											:class="daySubClass(day, day.dateKey == draftKey, true)"
-											:max-lines="1"
-										>{{ day.bottomText }}</text>
-										<view
-											v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
-											flatten
-											class="vp-calendar__day-dot"
-											:class="dayDotClass(day, day.dateKey == draftKey)"
-										></view>
+									<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
+										:class="dayBoxClass(day, day.dateKey == draftKey)">
+										<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
+											class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+											:max-lines="1">{{ day.topText }}</text>
+										<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
+											:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
+										<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
+											class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
+											:max-lines="1">{{ day.bottomText }}</text>
+										<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
+											class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
 									</view>
 								</view>
 							</view>
@@ -455,54 +276,33 @@
 					</swiper-item>
 				</swiper>
 
-				<view v-else-if="props.swipeable && !panelReady" class="vp-calendar__grid-placeholder" :style="gridHeightStyle"></view>
+				<view v-else-if="props.swipeable && !panelReady" class="vp-calendar__grid-placeholder" :style="gridHeightStyle">
+				</view>
 
 				<view v-else class="vp-calendar__grid-wrap" :style="gridHeightStyle">
 					<view v-if="props.showMonthMark" class="vp-calendar__watermark">
 						<text class="vp-calendar__watermark-text vp-calendar__watermark-text--muted">{{ viewMonth }}</text>
 					</view>
-					<view
-						<!-- #ifdef MP -->
+					<view <!-- #ifdef MP -->
 						:id="gridIdPrefix + 'pd-static'"
 						<!-- #endif -->
 						class="vp-calendar__grid"
 						:style="gridHeightStyle"
 						@click="onDayGridClick"
-					>
+						>
 						<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
-							<view
-								v-for="(day, cIdx) in week"
-								:key="cIdx"
-								flatten
-								class="vp-calendar__day"
-								:class="dayBoxClass(day, day.dateKey == draftKey)"
-							>
-								<text
-									v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''"
-									flatten
-									class="vp-calendar__day-sub"
-									:class="daySubClass(day, day.dateKey == draftKey)"
-									:max-lines="1"
-								>{{ day.topText }}</text>
-								<text
-									v-if="day.inCurrentMonth || props.showOtherMonth"
-									flatten
-									class="vp-calendar__day-num"
-									:class="dayNumClass(day, day.dateKey == draftKey)"
-								>{{ day.day }}</text>
-								<text
-									v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''"
-									flatten
-									class="vp-calendar__day-sub"
-									:class="daySubClass(day, day.dateKey == draftKey, true)"
-									:max-lines="1"
-								>{{ day.bottomText }}</text>
-								<view
-									v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot"
-									flatten
-									class="vp-calendar__day-dot"
-									:class="dayDotClass(day, day.dateKey == draftKey)"
-								></view>
+							<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
+								:class="dayBoxClass(day, day.dateKey == draftKey)">
+								<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
+									class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+									:max-lines="1">{{ day.topText }}</text>
+								<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
+									:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
+								<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
+									class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
+									:max-lines="1">{{ day.bottomText }}</text>
+								<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
+									class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
 							</view>
 						</view>
 					</view>
@@ -511,26 +311,17 @@
 
 			<!-- 月份速选视图 -->
 			<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
-				<view
-					<!-- #ifdef MP -->
+				<view <!-- #ifdef MP -->
 					:id="gridIdPrefix + 'pm'"
 					<!-- #endif -->
 					class="vp-calendar__picker-grid"
 					@click="onPickerGridClick"
-				>
+					>
 					<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-						<view
-							v-for="cell in row"
-							:key="cell.month"
-							flatten
-							class="vp-calendar__grid-item"
-							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-						>
-							<text
-								flatten
-								class="vp-calendar__grid-text"
-								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-							>{{ cell.label }}</text>
+						<view v-for="cell in row" :key="cell.month" flatten class="vp-calendar__grid-item"
+							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
+							<text flatten class="vp-calendar__grid-text"
+								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
 						</view>
 					</view>
 				</view>
@@ -538,26 +329,17 @@
 
 			<!-- 年份速选视图 -->
 			<view v-else class="vp-calendar__picker-panel">
-				<view
-					<!-- #ifdef MP -->
+				<view <!-- #ifdef MP -->
 					:id="gridIdPrefix + 'py'"
 					<!-- #endif -->
 					class="vp-calendar__picker-grid"
 					@click="onPickerGridClick"
-				>
+					>
 					<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-						<view
-							v-for="cell in row"
-							:key="cell.year"
-							flatten
-							class="vp-calendar__grid-item"
-							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-						>
-							<text
-								flatten
-								class="vp-calendar__grid-text"
-								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)"
-							>{{ cell.label }}</text>
+						<view v-for="cell in row" :key="cell.year" flatten class="vp-calendar__grid-item"
+							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
+							<text flatten class="vp-calendar__grid-text"
+								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
 						</view>
 					</view>
 				</view>
@@ -565,13 +347,10 @@
 
 			<!-- 底部确认按钮 -->
 			<view v-if="props.showConfirm" class="vp-calendar__footer">
-				<view
-					class="vp-calendar__confirm-btn vp-calendar__confirm-btn--solid"
+				<view class="vp-calendar__confirm-btn vp-calendar__confirm-btn--solid"
 					:class="canConfirm ? '' : 'vp-calendar__confirm-btn--disabled'"
-					:hover-class="canConfirm ? 'vp-calendar__confirm-btn--pressing' : ''"
-					:hover-stay-time="60"
-					@click="onConfirm"
-				>
+					:hover-class="canConfirm ? 'vp-calendar__confirm-btn--pressing' : ''" :hover-stay-time="60"
+					@click="onConfirm">
 					<text class="vp-calendar__confirm-text vp-calendar__confirm-text--solid">{{ resolvedConfirmText }}</text>
 				</view>
 			</view>
@@ -651,152 +430,152 @@
 		 * @description 选中日期值（格式化字符串或时间戳），配合 v-model 使用
 		 * @default ""
 		 */
-		modelValue? : string | number | null
+		modelValue ?: string | number | null
 		/**
 		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
 		 * @default false
 		 */
-		show? : boolean
+		show ?: boolean
 		/**
 		 * @description 是否内嵌展示（true 时直接渲染日历面板，不包裹 vp-popup）
 		 * @default false
 		 */
-		inline? : boolean
+		inline ?: boolean
 		/**
 		 * @description 弹窗顶部标题，未传时跟随语言包默认文案
 		 * @default null
 		 */
-		title? : string | null
+		title ?: string | null
 		/**
 		 * @description 底部确定按钮文案，未传时跟随语言包默认文案
 		 * @default null
 		 */
-		confirmText? : string | null
+		confirmText ?: string | null
 		/**
 		 * @description 弹窗模式下是否显示顶部标题栏
 		 * @default true
 		 */
-		showHeader? : boolean
+		showHeader ?: boolean
 		/**
 		 * @description 弹窗模式下是否显示底部确定按钮（为 false 时点选日期或快捷项立即确认并关闭）
 		 * @default true
 		 */
-		showConfirm? : boolean
+		showConfirm ?: boolean
 		/**
 		 * @description 是否显示快捷选择栏
 		 * @default true
 		 */
-		showShortcuts? : boolean
+		showShortcuts ?: boolean
 		/**
 		 * @description 自定义快捷选项列表；未传时使用内置「今天 / 昨天 / 明天 / 一周前 / 一周后」
 		 * @default null
 		 */
-		shortcuts? : CalendarShortcut[] | null
+		shortcuts ?: CalendarShortcut[] | null
 		/**
 		 * @description 最小可选日期
 		 * @default ""
 		 */
-		minDate? : CalendarDateInput
+		minDate ?: CalendarDateInput
 		/**
 		 * @description 最大可选日期
 		 * @default ""
 		 */
-		maxDate? : CalendarDateInput
+		maxDate ?: CalendarDateInput
 		/**
 		 * @description 未绑定 modelValue 时的默认定位日期（仅决定初始展示月份，不自动写入选中值）
 		 * @default ""
 		 */
-		defaultDate? : CalendarDateInput
+		defaultDate ?: CalendarDateInput
 		/**
 		 * @description 星期起始日：1 为周一起（默认），0 为周日起
 		 * @default 1
 		 */
-		firstDayOfWeek? : CalendarFirstDayOfWeek
+		firstDayOfWeek ?: CalendarFirstDayOfWeek
 		/**
 		 * @description 是否显示前后月份补位日期
 		 * @default true
 		 */
-		showOtherMonth? : boolean
+		showOtherMonth ?: boolean
 		/**
 		 * @description 是否在今天日期下方显示「今 / Today」标注
 		 * @default true
 		 */
-		showTodayBadge? : boolean
+		showTodayBadge ?: boolean
 		/**
 		 * @description 是否在日历网格背景显示浅色月份数字水印
 		 * @default true
 		 */
-		showMonthMark? : boolean
+		showMonthMark ?: boolean
 		/**
 		 * @description 是否在日期下方显示中国农历（1900 - 2100 年）
 		 * @default false
 		 */
-		showLunar? : boolean
+		showLunar ?: boolean
 		/**
 		 * @description 开启 showLunar 时，是否优先显示传统节日、公历节日与二十四节气
 		 * @default true
 		 */
-		showFestival? : boolean
+		showFestival ?: boolean
 		/**
 		 * @description 是否在导航栏显示上一年 / 下一年双箭头按钮
 		 * @default true
 		 */
-		showYearSwitch? : boolean
+		showYearSwitch ?: boolean
 		/**
 		 * @description 是否允许点击年月标题展开年月速选面板
 		 * @default true
 		 */
-		allowMonthPicker? : boolean
+		allowMonthPicker ?: boolean
 		/**
 		 * @description 是否开启左右滑动切月
 		 * @default true
 		 */
-		swipeable? : boolean
+		swipeable ?: boolean
 		/**
 		 * @description 输出格式，默认 YYYY-MM-DD；传 "timestamp" 输出当天 00:00:00 毫秒时间戳
 		 * @default ""
 		 */
-		valueFormat? : string
+		valueFormat ?: string
 		/**
 		 * @description 自定义禁用日期回调
 		 * @default null
 		 */
-		disabledDate? : CalendarDisabledDate | null
+		disabledDate ?: CalendarDisabledDate | null
 		/**
 		 * @description 静态日期标记映射表，键为 YYYY-MM-DD
 		 * @default null
 		 */
-		markers? : CalendarMarkers | null
+		markers ?: CalendarMarkers | null
 		/**
 		 * @description 自定义日期单元格格式化回调
 		 * @default null
 		 */
-		formatter? : CalendarDayFormatter | null
+		formatter ?: CalendarDayFormatter | null
 		/**
 		 * @description 弹窗顶部是否圆角
 		 * @default true
 		 */
-		round? : boolean
+		round ?: boolean
 		/**
 		 * @description 点击遮罩是否关闭弹窗
 		 * @default true
 		 */
-		maskClosable? : boolean
+		maskClosable ?: boolean
 		/**
 		 * @description 是否开启底部安全区适配
 		 * @default true
 		 */
-		safeAreaInsetBottom? : boolean
+		safeAreaInsetBottom ?: boolean
 		/**
 		 * @description 弹层层级
 		 * @default 9996
 		 */
-		zIndex? : number
+		zIndex ?: number
 		/**
 		 * @description 根节点样式类
 		 * @default ""
 		 */
-		customClass? : string.ClassString
+		customClass ?: string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -833,20 +612,20 @@
 	})
 
 	const emit = defineEmits<{
-		'update:modelValue': [value: string | number]
-		'update:show': [value: boolean]
+		'update:modelValue' : [value: string | number]
+		'update:show' : [value: boolean]
 		/** 点选日期或快捷项时触发 */
-		select: [payload: CalendarPayload]
+		select : [payload: CalendarPayload]
 		/** 选中日期发生变化时触发 */
-		change: [payload: CalendarPayload]
+		change : [payload: CalendarPayload]
 		/** 点击快捷选择项时额外触发 */
-		shortcut: [payload: CalendarShortcutPayload]
+		shortcut : [payload: CalendarShortcutPayload]
 		/** 点击确定按钮（或关闭确认栏后点选）时触发 */
-		confirm: [payload: CalendarPayload]
+		confirm : [payload: CalendarPayload]
 		/** 点击关闭按钮或遮罩关闭时触发 */
-		cancel: []
+		cancel : []
 		/** 切换展示月份时触发 */
-		'month-change': [payload: CalendarMonthPayload]
+		'month-change' : [payload: CalendarMonthPayload]
 	}>()
 
 	defineOptions({

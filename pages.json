@@ -103,6 +103,12 @@
 			}
 		},
 		{
+			"path": "pages/component/collapse/collapse",
+			"style": {
+				"navigationBarTitleText": "vp-collapse"
+			}
+		},
+		{
 			"path": "pages/component/tree/tree",
 			"style": {
 				"navigationBarTitleText": "vp-tree"

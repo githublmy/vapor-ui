@@ -1,0 +1,398 @@
+<template>
+	<view class="vp-collapse" :class="rootClass">
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-collapse 折叠面板容器
+	 * @description 将一组内容收纳在可折叠的区域中，支持多开与手风琴模式、default / inset / card 三种外观、
+	 * 箭头位置配置、异步 beforeToggle 拦截钩子、懒渲染与批量展开/收起方法
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import {
+		areSameActiveNames,
+		computeNextActiveNames,
+		computeToggleAllNames,
+		createCollapseRegistry,
+		formatCollapseModelValue,
+		hasCollapseName,
+		isSameCollapseName,
+		isValidCollapseName,
+		normalizeActiveNames,
+		shouldAllowToggle
+	} from './collapse-logic'
+	import {
+		VAPOR_COLLAPSE_KEY
+	} from './types'
+	import type {
+		CollapseArrowPosition,
+		CollapseBeforeToggle,
+		CollapseContext,
+		CollapseInstance,
+		CollapseItemPosition,
+		CollapseItemToggleEvent,
+		CollapseModelValue,
+		CollapseName,
+		CollapseToggleAllOptions,
+		CollapseVariant
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前展开面板的 name，配合 v-model 使用；普通模式为数组，手风琴模式为 string | number（全收起为空串 ''）；未传时走非受控模式
+		 */
+		modelValue? : CollapseModelValue
+		/**
+		 * @description 非受控模式下默认展开的面板标识（未绑定 v-model 时生效）
+		 * @default null
+		 */
+		defaultValue? : CollapseModelValue
+		/**
+		 * @description 是否开启手风琴模式（每次最多展开一个面板）
+		 * @default false
+		 */
+		accordion? : boolean
+		/**
+		 * @description 是否显示外边框与项间分隔线
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 外观变体：default（通栏连续）/ inset（内嵌圆角分组）/ card（独立分块卡片）
+		 * @default "default"
+		 */
+		variant? : CollapseVariant
+		/**
+		 * @description 是否禁用全部面板项
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 折叠箭头所在位置，可选 right（右侧，默认）/ left（左侧）
+		 * @default "right"
+		 */
+		arrowPosition? : CollapseArrowPosition
+		/**
+		 * @description 是否显示折叠箭头图标（子项显式传入 showArrow 时以子项为准）
+		 * @default true
+		 */
+		showArrow? : boolean
+		/**
+		 * @description 是否开启展开/收起过渡动效（箭头旋转与内容轻量淡入，避免高度逐帧重排）
+		 * @default true
+		 */
+		animated? : boolean
+		/**
+		 * @description 是否懒渲染内容区（首次展开前不挂载插槽内容，展开后保留以维持内部状态）
+		 * @default true
+		 */
+		lazyRender? : boolean
+		/**
+		 * @description 收起面板时是否卸载内容区插槽（适合内含重媒体或大表单需及时回收的场景）
+		 * @default false
+		 */
+		destroyOnClose? : boolean
+		/**
+		 * @description 展开/收起前的拦截钩子，返回 false 或 rejected Promise 时取消本次切换
+		 * @default null
+		 */
+		beforeToggle? : CollapseBeforeToggle | null
+		/**
+		 * @description 容器根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	/*
+	 * modelValue 不在此处设默认值：undefined 表示父级未绑定 v-model（非受控模式），
+	 * 此时由组件内部按 defaultValue 初始化并维护当前展开列表。
+	 */
+	const props = withDefaults(defineProps<Props>(), {
+		defaultValue: null,
+		accordion: false,
+		border: true,
+		variant: 'default',
+		disabled: false,
+		arrowPosition: 'right',
+		showArrow: true,
+		animated: true,
+		lazyRender: true,
+		destroyOnClose: false,
+		beforeToggle: null,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 双向绑定值变化 */
+		'update:modelValue': [value: CollapseName | CollapseName[]]
+		/** 展开面板列表变化时触发 */
+		change: [value: CollapseName | CollapseName[]]
+		/** 单个面板展开或收起完成时触发 */
+		'item-toggle': [event: CollapseItemToggleEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpCollapse',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，放置一组 vp-collapse-item
+		 */
+		default() : void
+	}>()
+
+	const registry = createCollapseRegistry()
+	/** 注册表变更版本号：供子项响应式重算匿名序号与首末位置 */
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+
+	/** 非受控模式内部展开状态 */
+	const innerActiveNames = ref<CollapseName[]>(
+		normalizeActiveNames(props.modelValue !== undefined ? props.modelValue : props.defaultValue, props.accordion)
+	)
+
+	/** 正在执行异步 beforeToggle 的面板标识列表（防并发连点竞态） */
+	const pendingNames : CollapseName[] = []
+	let accordionPending = false
+	let unmounted = false
+
+	onUnmounted(() => {
+		unmounted = true
+	})
+
+	const isControlled = computed<boolean>(() => {
+		return props.modelValue !== undefined
+	})
+
+	const activeNames = computed<CollapseName[]>(() => {
+		if (isControlled.value) {
+			return normalizeActiveNames(props.modelValue, props.accordion)
+		}
+		return normalizeActiveNames(innerActiveNames.value, props.accordion)
+	})
+
+	// 外部受控值变化时同步到内部缓冲，避免后续从受控切非受控时状态跳变
+	watch(
+		() => props.modelValue,
+		(nextVal : CollapseModelValue | undefined) => {
+			if (nextVal !== undefined) {
+				innerActiveNames.value = normalizeActiveNames(nextVal, props.accordion)
+			}
+		},
+		{ deep: true }
+	)
+
+	// 动态切到手风琴模式时收敛非受控内部多开列表，只保留首项
+	watch(
+		() => props.accordion,
+		(isAccordion : boolean) => {
+			if (isAccordion && !isControlled.value) {
+				const trimmed = normalizeActiveNames(innerActiveNames.value, true)
+				if (!areSameActiveNames(innerActiveNames.value, trimmed)) {
+					innerActiveNames.value = trimmed
+				}
+			}
+		}
+	)
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [`vp-collapse--${props.variant}`]
+		if (props.border && props.variant != 'card') {
+			classes.push(`vp-collapse--${props.variant}-border`)
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	function addPending(name : CollapseName) : void {
+		if (!hasCollapseName(pendingNames, name)) {
+			pendingNames.push(name)
+		}
+	}
+
+	function removePending(name : CollapseName) : void {
+		for (let i = pendingNames.length - 1; i >= 0; i--) {
+			if (isSameCollapseName(pendingNames[i], name)) {
+				pendingNames.splice(i, 1)
+			}
+		}
+	}
+
+	function commitActiveNames(nextNames : CollapseName[], toggledName : CollapseName | null = null) : void {
+		if (!isControlled.value) {
+			innerActiveNames.value = nextNames.slice()
+		}
+		const payload = formatCollapseModelValue(nextNames, props.accordion)
+		emit('update:modelValue', payload)
+		emit('change', payload)
+		if (toggledName != null) {
+			emit('item-toggle', {
+				name: toggledName,
+				expanded: hasCollapseName(nextNames, toggledName),
+				activeNames: nextNames.slice()
+			})
+		}
+	}
+
+	async function toggleItem(name : CollapseName, forceExpanded : boolean | null = null) : Promise<boolean> {
+		if (!isValidCollapseName(name)) {
+			return false
+		}
+		if (props.accordion && accordionPending) {
+			return false
+		}
+		if (hasCollapseName(pendingNames, name)) {
+			return false
+		}
+
+		const initial = computeNextActiveNames(activeNames.value, name, props.accordion, forceExpanded)
+		if (!initial.changed) {
+			return false
+		}
+
+		const hook = props.beforeToggle
+		if (typeof hook == 'function') {
+			if (props.accordion) {
+				accordionPending = true
+			}
+			addPending(name)
+			try {
+				const rawResult = hook({
+					name,
+					expanded: initial.expanded,
+					currentNames: activeNames.value.slice()
+				})
+				const resolved = rawResult instanceof Promise ? await rawResult : rawResult
+				if (unmounted || !shouldAllowToggle(resolved)) {
+					return false
+				}
+			} catch (_err) {
+				return false
+			} finally {
+				if (props.accordion) {
+					accordionPending = false
+				}
+				removePending(name)
+			}
+
+			// 异步返回后基于最新状态重算，避免多开模式下并发切换相互覆盖
+			const latest = computeNextActiveNames(activeNames.value, name, props.accordion, initial.expanded)
+			if (!latest.changed) {
+				return false
+			}
+			commitActiveNames(latest.nextNames, name)
+			return true
+		}
+
+		commitActiveNames(initial.nextNames, name)
+		return true
+	}
+
+	function toggleAll(options? : CollapseToggleAllOptions) : void {
+		const entries = registry.getEntries()
+		const result = computeToggleAllNames(activeNames.value, entries, props.accordion, options)
+		if (!result.changed) {
+			return
+		}
+		commitActiveNames(result.nextNames, null)
+	}
+
+	function open(name : CollapseName) : Promise<boolean> {
+		return toggleItem(name, true)
+	}
+
+	function close(name : CollapseName) : Promise<boolean> {
+		return toggleItem(name, false)
+	}
+
+	function toggle(name : CollapseName, expanded? : boolean) : Promise<boolean> {
+		return toggleItem(name, expanded !== undefined ? expanded : null)
+	}
+
+	function getActiveNames() : CollapseName[] {
+		return activeNames.value.slice()
+	}
+
+	const context : CollapseContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		register(uid : number, explicitName : CollapseName | null, disabled : boolean) : void {
+			registry.register(uid, explicitName, disabled)
+			registryVersion.value++
+		},
+		update(uid : number, explicitName : CollapseName | null, disabled : boolean) : void {
+			registry.update(uid, explicitName, disabled)
+			registryVersion.value++
+		},
+		unregister(uid : number) : void {
+			registry.unregister(uid)
+			registryVersion.value++
+		},
+		resolveName(uid : number) : CollapseName {
+			// 建立对注册表版本号的响应式依赖
+			void registryVersion.value
+			return registry.resolveName(uid)
+		},
+		getPosition(uid : number) : CollapseItemPosition {
+			void registryVersion.value
+			return registry.getPosition(uid)
+		},
+		isExpanded(name : CollapseName) : boolean {
+			return hasCollapseName(activeNames.value, name)
+		},
+		isDisabled() : boolean {
+			return props.disabled
+		},
+		hasBorder() : boolean {
+			return props.border
+		},
+		getVariant() : CollapseVariant {
+			return props.variant
+		},
+		getArrowPosition() : CollapseArrowPosition {
+			return props.arrowPosition
+		},
+		getShowArrow() : boolean {
+			return props.showArrow
+		},
+		isAnimated() : boolean {
+			return props.animated
+		},
+		isLazyRender() : boolean {
+			return props.lazyRender
+		},
+		isDestroyOnClose() : boolean {
+			return props.destroyOnClose
+		},
+		toggleItem
+	}
+
+	provide(VAPOR_COLLAPSE_KEY, context)
+
+	defineExpose<CollapseInstance>({
+		toggleAll,
+		open,
+		close,
+		toggle,
+		getActiveNames
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
