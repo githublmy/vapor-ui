@@ -1,3 +1,5 @@
+## 1.22.0 (2026-12-19)
+- 新增 `vp-safe-area` 安全区域组件：同时支持纯占位与默认插槽包裹两种形态，提供 `bottom` / `top` / `left` / `right` / `vertical` / `horizontal` / `all` 方向预设与 `edges` 自由边组合、顶部 `statusBar` 状态栏模式（兼容微信小程序与自定义导航栏）、`minSize` 最小兜底、`extra` 额外留白、`inset` 手动覆盖、`disabled` 动态收起（适配软键盘弹起场景）、`fixed` 贴边固定定位与 `placeholder` 自动文档流占位、深浅色 `surface` 底色、`--vp-safe-area-bg` / `--vp-safe-area-surface-bg` 主题变量，以及 `change` 事件与 `getInsets()` / `refresh()` 实例方法。
 ## 1.21.0 (2026-12-19)
 - 新增 `vp-collapse` / `vp-collapse-item` 折叠面板组件：支持多开与手风琴（`accordion`）、受控 `v-model` 与非受控 `defaultValue`（严格区分 `0` 与 `'0'`，缺省 `name` 自动避让冲突序号）、`default` / `inset` / `card` 三种外观变体（自动隐藏末项底线与首项外距）、左右箭头位置（`arrowPosition`）、`icon` / `label` / `value` / `disabled` / `readonly` 与六大作用域插槽、嵌套隔离与 `vp-collapse-item` 脱离容器独立使用（`v-model:open` / `defaultOpen`）；采用一次性高度切换 + 箭头旋转过渡 + 正文轻量淡入位移规避逐帧重排，内置 App 蒸汽模式深色按压态防闪白、`lazyRender` / `destroyOnClose`、防并发重入异步 `beforeToggle` 拦截钩子及 `toggleAll` / `open` / `close` / `toggle` / `getActiveNames` 实例方法。
 ## 1.20.0 (2026-12-19)

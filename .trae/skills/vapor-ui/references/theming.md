@@ -127,6 +127,10 @@
 
 `--vp-overlay-bg`（默认 `rgba(0, 0, 0, 0.5)`）、`--vp-overlay-bg-dark`（默认 `rgba(0, 0, 0, 0.6)`）。
 
+## 安全区域
+
+`--vp-safe-area-bg`（默认 `transparent`）、`--vp-safe-area-surface-bg`（默认 `#ffffff`），以及对应 `-dark` 版本（`--vp-safe-area-surface-bg-dark` 默认 `#161b22`）。
+
 ## 日历选择器
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。

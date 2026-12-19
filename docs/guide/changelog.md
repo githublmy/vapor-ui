@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.22.0 (2026-12-19)
+
+- **新增安全区域组件 `vp-safe-area`**：
+  - **纯占位与内容包裹双形态**：不传默认插槽时作为轻量安全区占位块，传入默认插槽后自动切换为包裹容器并通过作用域插槽透传实时安全区距离 `{ insets }`；支持 `bottom` / `top` / `left` / `right` / `vertical` / `horizontal` / `all` 七种方向预设，并支持通过 `edges` 数组自由组合任意边。
+  - **跨端顶部状态栏、最小兜底与额外留白**：默认基于原生 `env(safe-area-inset-*, 0px)` 自适应 App 页面与设备安全区，提供 `statusBar` 切换顶部为 `var(--status-bar-height, 0px)` 以适配自定义导航栏与微信小程序状态栏；支持 `minSize`（无手势条设备最小兜底）、`extra`（安全区外叠加留白，不依赖 `calc()`）、`inset` 手动覆盖及 `disabled` 动态收起安全区（适用于软键盘弹起场景）。
+  - **贴边固定定位、自动占位与主题表面色**：支持 `fixed` 单边固定定位（兼容如 `position="bottom"` 搭配 `edges="['bottom','left','right']"` 的横屏固定底栏）、`placeholder` 自动文档流等尺寸占位、`zIndex`、`background` 与深浅色自适应 `surface` 底色，暴露 `getInsets()` / `refresh()` 实例方法、`change` 事件与 `--vp-safe-area-bg` / `--vp-safe-area-surface-bg`（含 `-dark`）主题变量。
+
 ## 1.21.0 (2026-12-19)
 
 - **新增折叠面板组件 `vp-collapse` / `vp-collapse-item`**：

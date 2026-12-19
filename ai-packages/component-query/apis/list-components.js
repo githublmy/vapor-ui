@@ -22,6 +22,7 @@ const COMPONENTS = [
 	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },
 	{ name: 'vp-row', title: '布局行', category: '布局', summary: '12 分栏的行容器，支持分栏间隔与对齐' },
 	{ name: 'vp-col', title: '布局列', category: '布局', summary: '按栏数占据宽度并支持左偏移的列容器' },
+	{ name: 'vp-safe-area', title: '安全区域', category: '基础组件', summary: '全面屏/刘海屏安全区占位与包裹容器，支持四边预设与自由组合、状态栏、最小兜底、额外留白与固定底栏占位' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-collapse', title: '折叠面板', category: '数据展示', summary: '折叠内容容器，支持多开与手风琴、三种外观、异步拦截与批量展开收起' },

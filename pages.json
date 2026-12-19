@@ -97,6 +97,12 @@
 			}
 		},
 		{
+			"path": "pages/component/safe-area/safe-area",
+			"style": {
+				"navigationBarTitleText": "vp-safe-area"
+			}
+		},
+		{
 			"path": "pages/component/cell/cell",
 			"style": {
 				"navigationBarTitleText": "vp-cell"

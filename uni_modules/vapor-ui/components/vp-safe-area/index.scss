@@ -1,0 +1,181 @@
+/**
+ * vp-safe-area 安全区域组件样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立 BEM class 选择器、无关系选择器、
+ *     无伪类/伪元素、无嵌套 var()、不使用 calc()、显式声明 display: flex 与 flex-direction；
+ *   - 默认背景透明，开启 surface 后自动跟随浅/深色表面色并支持 CSS 变量覆写；
+ *   - 四边安全区尺寸直接由原生 env(safe-area-inset-*, 0px) 或 var(--status-bar-height, 0px) 驱动，
+ *     旋转屏幕或系统栏切换时零延迟同步更新。
+ */
+@import '../../theme.scss';
+
+.vp-safe-area-host {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+}
+
+.vp-safe-area-host--y {
+	width: 100%;
+	flex-direction: column;
+}
+
+.vp-safe-area-host--x {
+	flex-direction: row;
+	align-self: stretch;
+}
+
+.vp-safe-area-host--fixed-only {
+	width: 0px;
+	height: 0px;
+}
+
+.vp-safe-area__placeholder {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	pointer-events: none;
+}
+
+.vp-safe-area__placeholder--y {
+	width: 100%;
+	flex-direction: column;
+}
+
+.vp-safe-area__placeholder--x {
+	flex-direction: row;
+	align-self: stretch;
+}
+
+.vp-safe-area {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	background-color: var(--vp-safe-area-bg, transparent);
+}
+
+.vp-safe-area--y {
+	width: 100%;
+	flex-direction: column;
+}
+
+/* 非 fixed 纵向流式容器使用 flex-basis: auto + flex-grow: 1：
+   在 auto 高度宿主中按内容自然撑开不塌陷，在显式 flex: 1 / 定高宿主中自动铺满剩余高度。 */
+.vp-safe-area--flow-y {
+	flex-grow: 1;
+	flex-basis: auto;
+}
+
+.vp-safe-area--x {
+	flex-direction: row;
+	align-self: stretch;
+}
+
+.vp-safe-area--surface {
+	background-color: var(--vp-safe-area-surface-bg, #{$vp-bg});
+}
+
+.vp-safe-area--fixed {
+	position: fixed;
+	z-index: 900;
+}
+
+.vp-safe-area--fixed-top {
+	top: 0px;
+	left: 0px;
+	right: 0px;
+	width: auto;
+}
+
+.vp-safe-area--fixed-bottom {
+	bottom: 0px;
+	left: 0px;
+	right: 0px;
+	width: auto;
+}
+
+.vp-safe-area--fixed-left {
+	top: 0px;
+	bottom: 0px;
+	left: 0px;
+	width: auto;
+}
+
+.vp-safe-area--fixed-right {
+	top: 0px;
+	bottom: 0px;
+	right: 0px;
+	width: auto;
+}
+
+.vp-safe-area__middle {
+	display: flex;
+	flex-direction: row;
+	flex-shrink: 0;
+}
+
+.vp-safe-area__middle--y {
+	width: 100%;
+	flex-grow: 1;
+	flex-basis: auto;
+}
+
+.vp-safe-area__middle--fixed-x {
+	flex-grow: 1;
+	flex-basis: auto;
+}
+
+.vp-safe-area__middle--x {
+	align-self: stretch;
+}
+
+.vp-safe-area__content {
+	display: flex;
+	flex-direction: column;
+	flex-grow: 1;
+	flex-shrink: 1;
+	flex-basis: auto;
+	min-width: 0px;
+}
+
+.vp-safe-area__edge {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+}
+
+.vp-safe-area__edge--top {
+	width: 100%;
+	height: env(safe-area-inset-top, 0px);
+}
+
+.vp-safe-area__edge--status-bar {
+	width: 100%;
+	height: var(--status-bar-height, 0px);
+}
+
+.vp-safe-area__edge--bottom {
+	width: 100%;
+	height: env(safe-area-inset-bottom, 0px);
+}
+
+.vp-safe-area__edge--left {
+	width: env(safe-area-inset-left, 0px);
+	align-self: stretch;
+}
+
+.vp-safe-area__edge--right {
+	width: env(safe-area-inset-right, 0px);
+	align-self: stretch;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-safe-area {
+		background-color: var(--vp-safe-area-bg-dark, transparent);
+	}
+
+	.vp-safe-area--surface {
+		background-color: var(--vp-safe-area-surface-bg-dark, #{$vp-fill-dark});
+	}
+}

@@ -1,0 +1,616 @@
+<template>
+	<view class="vp-safe-area-host" :class="hostClass">
+		<!-- 固定定位文档流占位层（仅 fixed + placeholder 时渲染，避免固定条遮挡正文） -->
+		<view
+			v-if="showPlaceholder"
+			class="vp-safe-area__placeholder"
+			:class="placeholderClass"
+			:style="placeholderStyle"
+		>
+			<!-- 纯占位模式下直接复用同源安全区边，零测量延迟且横竖屏切换自动同步 -->
+			<view
+				v-if="showPlaceholderEdge"
+				class="vp-safe-area__edge"
+				:class="placeholderEdgeClass"
+				:style="placeholderEdgeStyle"
+			></view>
+		</view>
+
+		<!-- 安全区主容器（常规文档流或贴边 fixed 定位） -->
+		<view
+			ref="panelRef"
+			:id="panelDomId"
+			class="vp-safe-area"
+			:class="panelClass"
+			:style="panelStyle"
+		>
+			<!-- 顶部安全区边 -->
+			<view
+				v-if="activeEdges.top"
+				class="vp-safe-area__edge"
+				:class="topEdgeClass"
+				:style="topEdgeStyle"
+			></view>
+
+			<!-- 中间行：存在左右安全区边或默认插槽时挂载 -->
+			<view v-if="showMiddleRow" class="vp-safe-area__middle" :class="middleClass">
+				<!-- 左侧安全区边 -->
+				<view
+					v-if="activeEdges.left"
+					class="vp-safe-area__edge vp-safe-area__edge--left"
+					:style="leftEdgeStyle"
+				></view>
+
+				<!-- 默认插槽内容区（仅在传入插槽时挂载，纯占位模式零多余节点） -->
+				<view v-if="hasDefaultSlot" class="vp-safe-area__content" :class="contentClass">
+					<slot :insets="insets"></slot>
+				</view>
+
+				<!-- 右侧安全区边 -->
+				<view
+					v-if="activeEdges.right"
+					class="vp-safe-area__edge vp-safe-area__edge--right"
+					:style="rightEdgeStyle"
+				></view>
+			</view>
+
+			<!-- 底部安全区边 -->
+			<view
+				v-if="activeEdges.bottom"
+				class="vp-safe-area__edge vp-safe-area__edge--bottom"
+				:style="bottomEdgeStyle"
+			></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-safe-area 安全区域
+	 * @description 面向全面屏、刘海屏、灵动岛、折叠屏与横屏挖孔的跨端安全区域组件；
+	 * 同时支持纯占位与包裹内容两种形态，支持四边单选/多边自由组合、系统状态栏占位、
+	 * 最小兜底尺寸、额外留白、贴边固定定位与自动占位、实时安全区距离读取及深浅色表面底色
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import { createId } from '../../utils/id'
+	import {
+		DEFAULT_SAFE_AREA_Z_INDEX,
+		areSameSafeAreaInsets,
+		buildSafeAreaEdgeStyle,
+		buildSafeAreaPanelStyle,
+		buildSafeAreaPlaceholderStyle,
+		cloneSafeAreaInsets,
+		isHorizontalOnlySpacer,
+		normalizeSafeAreaInsets,
+		normalizeSafeAreaLength,
+		resolveFixedAnchor,
+		resolveSafeAreaEdges,
+		resolveSafeAreaZIndex
+	} from './safe-area-logic'
+	import type {
+		SafeAreaActiveEdges,
+		SafeAreaEdge,
+		SafeAreaFixedAnchor,
+		SafeAreaInsets,
+		SafeAreaInstance,
+		SafeAreaPosition
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 安全区适配方向，可选 bottom / top / left / right / vertical / horizontal / all；
+		 * 显式传入 edges 数组时，边启用状态以 edges 为准（fixed 锚点仍可由单边 position 指定）
+		 * @default "bottom"
+		 */
+		position? : SafeAreaPosition
+		/**
+		 * @description 自定义激活的安全区边集合（如 ['top', 'left', 'right']）；传 null 时沿用 position，传空数组 [] 表示全部关闭
+		 * @default null
+		 */
+		edges? : SafeAreaEdge[] | null
+		/**
+		 * @description 是否临时禁用安全区留白（禁用后四边安全区与 extra 收起为 0，包裹模式仍保留插槽内容，适合软键盘弹出时收起底部安全区）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 顶部安全区是否采用系统状态栏高度 var(--status-bar-height, 0px)；
+		 * 在 navigationStyle: "custom" 的微信小程序（含 Android 微信端）及沉浸式自定义导航栏场景建议开启
+		 * @default false
+		 */
+		statusBar? : boolean
+		/**
+		 * @description 是否贴边固定定位（position: fixed），支持 top / bottom / left / right 单边锚定
+		 * @default false
+		 */
+		fixed? : boolean
+		/**
+		 * @description 开启 fixed 时是否在原文档流位置生成等尺寸占位节点，防止固定条遮挡页面正文
+		 * @default false
+		 */
+		placeholder? : boolean
+		/**
+		 * @description fixed 固定定位时的层叠顺序，默认 900（低于 Web tabBar 998 与 vp-overlay 9995）
+		 * @default 900
+		 */
+		zIndex? : number
+		/**
+		 * @description 自定义背景颜色（最高优先级；留空时默认透明并遵循 --vp-safe-area-bg）
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 是否启用跟随深浅色主题的表面底色（浅色 #ffffff / 深色 #161b22），适合固定底栏与顶部状态栏托底
+		 * @default false
+		 */
+		surface? : boolean
+		/**
+		 * @description 在安全区基础上为每个激活边额外追加的留白尺寸，数字按 px 处理（支持 px / rpx / % 等单位）
+		 * @default 0
+		 */
+		extra? : number | string
+		/**
+		 * @description 单边安全区的最小兜底尺寸，数字按 px 处理（仅支持 px / rpx，App 端自动忽略非法百分比）；
+		 * 系统安全区大于 minSize 时按系统值生效，为 0 时兜底到 minSize
+		 * @default 0
+		 */
+		minSize? : number | string
+		/**
+		 * @description 手动覆盖系统安全区尺寸（数字按 px，传 0 显式归零，传 null 或空串时使用系统安全区），适合预览调试或外部测量值注入
+		 * @default null
+		 */
+		inset? : number | string | null
+		/**
+		 * @description 主容器外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 默认插槽内容区外部样式类（包裹模式下生效）
+		 * @default ""
+		 */
+		customContentClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		position: 'bottom',
+		edges: null,
+		disabled: false,
+		statusBar: false,
+		fixed: false,
+		placeholder: false,
+		zIndex: DEFAULT_SAFE_AREA_Z_INDEX,
+		background: '',
+		surface: false,
+		extra: 0,
+		minSize: 0,
+		inset: null,
+		customClass: '',
+		customContentClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 读取到的系统安全区插入距离变化时触发 */
+		change: [insets: SafeAreaInsets]
+	}>()
+
+	defineOptions({
+		name: 'VpSafeArea',
+		externalClasses: ['custom-class', 'custom-content-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 可选内容插槽；不传时为纯占位模式，传入时自动切换为包裹容器模式并透传当前安全区距离
+		 */
+		default(props : { insets : SafeAreaInsets }) : void
+	}>()
+
+	const panelDomId = createId('vp-safe-area-panel-')
+	const panelRef = ref<any>(null)
+	const instance = getCurrentInstance()
+	const slots = useSlots()
+
+	const hasDefaultSlot = computed<boolean>(() => {
+		return slots['default'] != null
+	})
+
+	const activeEdges = computed<SafeAreaActiveEdges>(() => {
+		return resolveSafeAreaEdges(props.position, props.edges, props.disabled)
+	})
+
+	const fixedAnchor = computed<SafeAreaFixedAnchor | null>(() => {
+		return resolveFixedAnchor(props.position, activeEdges.value, props.fixed)
+	})
+
+	const horizontalOnly = computed<boolean>(() => {
+		return isHorizontalOnlySpacer(activeEdges.value, hasDefaultSlot.value, fixedAnchor.value)
+	})
+
+	const normalizedInset = computed<string>(() => {
+		return normalizeSafeAreaLength(props.inset, {
+			allowZero: true,
+			allowPercent: false,
+			clampNegativeToZero: true
+		})
+	})
+
+	const normalizedMinSize = computed<string>(() => {
+		return normalizeSafeAreaLength(props.minSize, {
+			allowZero: false,
+			allowPercent: false
+		})
+	})
+
+	const normalizedExtra = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		return normalizeSafeAreaLength(props.extra, {
+			allowZero: false,
+			allowPercent: true
+		})
+	})
+
+	const resolvedZIndex = computed<number>(() => {
+		return resolveSafeAreaZIndex(props.zIndex, DEFAULT_SAFE_AREA_Z_INDEX)
+	})
+
+	const showMiddleRow = computed<boolean>(() => {
+		return hasDefaultSlot.value || activeEdges.value.left || activeEdges.value.right
+	})
+
+	const showPlaceholder = computed<boolean>(() => {
+		return fixedAnchor.value != null && props.placeholder
+	})
+
+	const showPlaceholderEdge = computed<boolean>(() => {
+		if (!showPlaceholder.value || hasDefaultSlot.value) {
+			return false
+		}
+		const anchor = fixedAnchor.value
+		if (anchor == 'top') return activeEdges.value.top
+		if (anchor == 'bottom') return activeEdges.value.bottom
+		if (anchor == 'left') return activeEdges.value.left
+		if (anchor == 'right') return activeEdges.value.right
+		return false
+	})
+
+	// ==================== 样式计算 ====================
+
+	const hostClass = computed<string>(() => {
+		if (fixedAnchor.value != null && !props.placeholder) {
+			return 'vp-safe-area-host--fixed-only'
+		}
+		if (fixedAnchor.value == 'left' || fixedAnchor.value == 'right') {
+			return 'vp-safe-area-host--x'
+		}
+		return horizontalOnly.value ? 'vp-safe-area-host--x' : 'vp-safe-area-host--y'
+	})
+
+	const panelClass = computed<string>(() => {
+		const classes : string[] = []
+		if (horizontalOnly.value) {
+			classes.push('vp-safe-area--x')
+		} else {
+			classes.push('vp-safe-area--y')
+			if (fixedAnchor.value == null) {
+				classes.push('vp-safe-area--flow-y')
+			}
+		}
+		if (props.surface) {
+			classes.push('vp-safe-area--surface')
+		}
+		if (fixedAnchor.value != null) {
+			classes.push('vp-safe-area--fixed')
+			classes.push(`vp-safe-area--fixed-${fixedAnchor.value}`)
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const panelStyle = computed<string>(() => {
+		return buildSafeAreaPanelStyle({
+			background: props.background,
+			zIndex: resolvedZIndex.value,
+			fixedAnchor: fixedAnchor.value,
+			activeEdges: activeEdges.value,
+			extraValue: normalizedExtra.value
+		})
+	})
+
+	const middleClass = computed<string>(() => {
+		if (horizontalOnly.value) {
+			return 'vp-safe-area__middle--x'
+		}
+		if (fixedAnchor.value == 'left' || fixedAnchor.value == 'right') {
+			return 'vp-safe-area__middle--fixed-x'
+		}
+		return 'vp-safe-area__middle--y'
+	})
+
+	const contentClass = computed<string>(() => {
+		return joinClasses([], props.customContentClass)
+	})
+
+	const topEdgeClass = computed<string>(() => {
+		return props.statusBar ? 'vp-safe-area__edge--status-bar' : 'vp-safe-area__edge--top'
+	})
+
+	const topEdgeStyle = computed<string>(() => {
+		return buildSafeAreaEdgeStyle('y', normalizedInset.value, normalizedMinSize.value)
+	})
+
+	const bottomEdgeStyle = computed<string>(() => {
+		return buildSafeAreaEdgeStyle('y', normalizedInset.value, normalizedMinSize.value)
+	})
+
+	const leftEdgeStyle = computed<string>(() => {
+		return buildSafeAreaEdgeStyle('x', normalizedInset.value, normalizedMinSize.value)
+	})
+
+	const rightEdgeStyle = computed<string>(() => {
+		return buildSafeAreaEdgeStyle('x', normalizedInset.value, normalizedMinSize.value)
+	})
+
+	const measuredPlaceholderSize = ref<number>(0)
+
+	const placeholderClass = computed<string>(() => {
+		const anchor = fixedAnchor.value
+		if (anchor == 'left' || anchor == 'right') {
+			return 'vp-safe-area__placeholder--x'
+		}
+		return 'vp-safe-area__placeholder--y'
+	})
+
+	const placeholderStyle = computed<string>(() => {
+		return buildSafeAreaPlaceholderStyle(
+			fixedAnchor.value,
+			hasDefaultSlot.value,
+			measuredPlaceholderSize.value,
+			activeEdges.value,
+			normalizedExtra.value
+		)
+	})
+
+	const placeholderEdgeClass = computed<string>(() => {
+		const anchor = fixedAnchor.value
+		if (anchor == 'top') {
+			return props.statusBar ? 'vp-safe-area__edge--status-bar' : 'vp-safe-area__edge--top'
+		}
+		if (anchor == 'bottom') return 'vp-safe-area__edge--bottom'
+		if (anchor == 'left') return 'vp-safe-area__edge--left'
+		if (anchor == 'right') return 'vp-safe-area__edge--right'
+		return ''
+	})
+
+	const placeholderEdgeStyle = computed<string>(() => {
+		const anchor = fixedAnchor.value
+		const axis : 'y' | 'x' = anchor == 'left' || anchor == 'right' ? 'x' : 'y'
+		return buildSafeAreaEdgeStyle(axis, normalizedInset.value, normalizedMinSize.value)
+	})
+
+	// ==================== 系统安全区读取与监听 ====================
+
+	function readSystemSafeAreaInsets() : SafeAreaInsets {
+		let pageInsets : any = null
+		let pageStatusBar : number | undefined = undefined
+
+		// #ifdef APP
+		// App 端 UniPage.safeAreaInsets 自动感知当前页面原生导航栏与 tabBar，与 CSS env() 口径一致
+		try {
+			const page : any = instance != null && instance.proxy != null ? (instance.proxy as any).$page : null
+			if (page != null) {
+				if (page.safeAreaInsets != null) {
+					pageInsets = page.safeAreaInsets
+				}
+				if (typeof page.statusBarHeight == 'number') {
+					pageStatusBar = page.statusBarHeight
+				}
+			}
+		} catch {}
+		// #endif
+
+		let winInfo : any = null
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				winInfo = uni.getWindowInfo()
+			}
+		} catch {}
+
+		const rawInsets = pageInsets != null ? pageInsets : (winInfo != null ? winInfo.safeAreaInsets : null)
+		const rawSafeArea = winInfo != null ? winInfo.safeArea : null
+		const screenWidth = winInfo != null && typeof winInfo.screenWidth == 'number' ? winInfo.screenWidth : 0
+		const screenHeight = winInfo != null && typeof winInfo.screenHeight == 'number' ? winInfo.screenHeight : 0
+		const statusBarHeight =
+			pageStatusBar !== undefined
+				? pageStatusBar
+				: (winInfo != null && typeof winInfo.statusBarHeight == 'number' ? winInfo.statusBarHeight : 0)
+
+		return normalizeSafeAreaInsets(rawInsets, rawSafeArea, screenWidth, screenHeight, statusBarHeight)
+	}
+
+	const insets = ref<SafeAreaInsets>(readSystemSafeAreaInsets())
+	let unmounted = false
+	let measureSeq = 0
+
+	function syncInsets(notify : boolean) : SafeAreaInsets {
+		const next = readSystemSafeAreaInsets()
+		if (!areSameSafeAreaInsets(insets.value, next)) {
+			insets.value = next
+			if (notify) {
+				emit('change', cloneSafeAreaInsets(next))
+			}
+		}
+		return cloneSafeAreaInsets(insets.value)
+	}
+
+	// ==================== fixed + placeholder 包裹模式尺寸测量 ====================
+
+	function readPanelSizeSync(isVertical : boolean) : number | null {
+		// #ifdef WEB
+		const el : any = panelRef.value
+		const domNode : any = el != null && el.$el != null ? el.$el : el
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null) {
+				const size = isVertical ? rect.height : rect.width
+				if (typeof size == 'number' && isFinite(size) && size >= 0) {
+					return Math.round(size * 100) / 100
+				}
+			}
+		}
+		// #endif
+		return null
+	}
+
+	function measureFixedPlaceholder() : void {
+		if (unmounted) {
+			return
+		}
+		if (!showPlaceholder.value || !hasDefaultSlot.value) {
+			measuredPlaceholderSize.value = 0
+			return
+		}
+		const anchor = fixedAnchor.value
+		if (anchor == null) {
+			measuredPlaceholderSize.value = 0
+			return
+		}
+		const isVertical = anchor == 'top' || anchor == 'bottom'
+		const seq = ++measureSeq
+
+		const syncSize = readPanelSizeSync(isVertical)
+		if (syncSize != null) {
+			measuredPlaceholderSize.value = syncSize
+			return
+		}
+
+		const el : any = panelRef.value
+		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
+			const pending = el.getBoundingClientRectAsync()
+			if (pending != null) {
+				pending
+					.then((rect : any) => {
+						if (unmounted || seq != measureSeq || rect == null) {
+							return
+						}
+						const size = isVertical ? rect.height : rect.width
+						if (typeof size == 'number' && isFinite(size) && size >= 0) {
+							measuredPlaceholderSize.value = Math.round(size * 100) / 100
+						}
+					})
+					.catch(() => {})
+				return
+			}
+		}
+
+		// 兜底：微信小程序通过 createSelectorQuery 查询固定层尺寸
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			try {
+				uni.createSelectorQuery()
+					.in(instance.proxy)
+					.select('#' + panelDomId)
+					.boundingClientRect((rect : any) => {
+						if (unmounted || seq != measureSeq || rect == null) {
+							return
+						}
+						const size = isVertical ? rect.height : rect.width
+						if (typeof size == 'number' && isFinite(size) && size >= 0) {
+							measuredPlaceholderSize.value = Math.round(size * 100) / 100
+						}
+					})
+					.exec()
+			} catch {}
+		}
+	}
+
+	function schedulePlaceholderMeasure() : void {
+		nextTick(() => {
+			measureFixedPlaceholder()
+		})
+	}
+
+	function getInsets() : SafeAreaInsets {
+		return cloneSafeAreaInsets(insets.value)
+	}
+
+	function refresh() : SafeAreaInsets {
+		const latest = syncInsets(true)
+		schedulePlaceholderMeasure()
+		return latest
+	}
+
+	const onWindowResize = () : void => {
+		if (unmounted) {
+			return
+		}
+		syncInsets(true)
+		schedulePlaceholderMeasure()
+	}
+
+	watch(
+		() => [
+			props.fixed,
+			props.placeholder,
+			props.position,
+			props.disabled,
+			props.statusBar,
+			props.inset,
+			props.minSize,
+			props.extra,
+			Array.isArray(props.edges) ? props.edges.join(',') : ''
+		],
+		() => {
+			schedulePlaceholderMeasure()
+		}
+	)
+
+	onMounted(() => {
+		unmounted = false
+		syncInsets(true)
+		nextTick(() => {
+			if (unmounted) {
+				return
+			}
+			syncInsets(true)
+			measureFixedPlaceholder()
+		})
+		if (typeof uni.onWindowResize == 'function') {
+			uni.onWindowResize(onWindowResize)
+		}
+	})
+
+	onPageShow(() => {
+		if (unmounted) {
+			return
+		}
+		syncInsets(true)
+		schedulePlaceholderMeasure()
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		if (typeof uni.offWindowResize == 'function') {
+			uni.offWindowResize(onWindowResize)
+		}
+	})
+
+	defineExpose<SafeAreaInstance>({
+		getInsets,
+		refresh
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

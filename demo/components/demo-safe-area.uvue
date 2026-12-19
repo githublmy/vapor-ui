@@ -1,0 +1,732 @@
+<template>
+	<view class="demo-safe-area">
+		<!-- 隐藏探针：读取当前设备与页面的真实安全区距离 -->
+		<vp-safe-area ref="probeRef" disabled @change="onInsetsChange" />
+
+		<!-- 1. 当前设备安全区实时读数 -->
+		<text class="dsa-title">{{ dt('当前设备安全区读数（getInsets / @change）', 'Live Device Insets (getInsets / @change)') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-metrics">
+				<view class="dsa-metric">
+					<text class="dsa-metric-label">top</text>
+					<text class="dsa-metric-val">{{ liveInsets.top }}px</text>
+				</view>
+				<view class="dsa-metric">
+					<text class="dsa-metric-label">bottom</text>
+					<text class="dsa-metric-val">{{ liveInsets.bottom }}px</text>
+				</view>
+				<view class="dsa-metric">
+					<text class="dsa-metric-label">left</text>
+					<text class="dsa-metric-val">{{ liveInsets.left }}px</text>
+				</view>
+				<view class="dsa-metric">
+					<text class="dsa-metric-label">right</text>
+					<text class="dsa-metric-val">{{ liveInsets.right }}px</text>
+				</view>
+			</view>
+			<view class="dsa-metric-foot">
+				<text class="dsa-metric-sub">{{ dt('状态栏高度 statusBarHeight：', 'Status Bar Height: ') }}{{ liveInsets.statusBarHeight }}px</text>
+				<vp-button size="mini" variant="soft" @click="onRefreshInsets">{{ dt('刷新读数', 'Refresh') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 方向预设与可视化预览 -->
+		<text class="dsa-title">{{ dt('方向预设（position）与包裹模式', 'Position Presets & Wrapper Mode') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-switch-row">
+				<text class="dsa-switch-label">{{ dt('模拟安全区（24px，便于桌面端直观观察）', 'Simulate 24px inset (helpful on desktop)') }}</text>
+				<vp-switch v-model="simulatePreset" size="small" />
+			</view>
+			<view class="dsa-chips">
+				<view
+					v-for="item in presetList"
+					:key="item"
+					class="dsa-chip"
+					:class="activePreset == item ? 'dsa-chip--active' : ''"
+					@click="activePreset = item"
+				>
+					<text class="dsa-chip-text" :class="activePreset == item ? 'dsa-chip-text--active' : ''">{{ item }}</text>
+				</view>
+			</view>
+
+			<view class="dsa-stage">
+				<vp-safe-area
+					:position="activePreset"
+					:inset="simulatePreset ? 24 : null"
+					background="rgba(41, 121, 255, 0.2)"
+					custom-class="dsa-stage-safe"
+					custom-content-class="dsa-stage-content"
+				>
+					<template #default="{ insets }">
+						<view class="dsa-stage-inner">
+							<text class="dsa-stage-badge">position="{{ activePreset }}"</text>
+							<text class="dsa-stage-desc">
+								{{ dt('蓝色高亮带为安全区留白区域，内部插槽内容自动避开屏幕边界。', 'Blue highlight shows the safe-area band keeping slot content clear of edges.') }}
+							</text>
+							<text class="dsa-stage-sub">
+								{{ dt('作用域插槽 insets.bottom：', 'Scoped slot insets.bottom: ') }}{{ insets.bottom }}px
+							</text>
+						</view>
+					</template>
+				</vp-safe-area>
+			</view>
+		</view>
+
+		<!-- 3. 自由边组合（edges）与顶部状态栏（status-bar） -->
+		<text class="dsa-title">{{ dt('自定义边组合（edges）与状态栏模式', 'Custom Edges & Status Bar Mode') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-chips">
+				<view
+					v-for="edge in allEdgeList"
+					:key="edge"
+					class="dsa-chip"
+					:class="hasCustomEdge(edge) ? 'dsa-chip--active' : ''"
+					@click="toggleCustomEdge(edge)"
+				>
+					<text class="dsa-chip-text" :class="hasCustomEdge(edge) ? 'dsa-chip-text--active' : ''">
+						{{ hasCustomEdge(edge) ? '✓ ' + edge : edge }}
+					</text>
+				</view>
+			</view>
+			<view class="dsa-stage">
+				<vp-safe-area
+					:edges="customEdges"
+					:inset="simulatePreset ? 20 : null"
+					background="rgba(15, 153, 80, 0.2)"
+					custom-class="dsa-stage-safe"
+					custom-content-class="dsa-stage-content"
+				>
+					<view class="dsa-stage-inner">
+						<text class="dsa-stage-badge">edges={{ formatEdges(customEdges) }}</text>
+						<text class="dsa-stage-desc">
+							{{ dt('传入自定义 edges 数组可按横屏或沉浸式页面需求自由组合任意边，传空数组 [] 则全部关闭。', 'Pass any subset of edges (e.g. landscape notch + bottom); pass [] to disable all edges.') }}
+						</text>
+					</view>
+				</vp-safe-area>
+			</view>
+			<view class="dsa-statusbar-box">
+				<vp-safe-area
+					position="top"
+					status-bar
+					:inset="simulatePreset ? 28 : null"
+					background="rgba(207, 130, 0, 0.24)"
+				/>
+				<view class="dsa-navbar-mock">
+					<text class="dsa-navbar-title">{{ dt('自定义导航栏（上方使用 position="top" status-bar）', 'Custom NavBar (position="top" status-bar above)') }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. minSize 最小兜底与 extra 额外留白对比 -->
+		<text class="dsa-title">{{ dt('最小兜底（min-size）与额外留白（extra）', 'Min Size Fallback vs Extra Padding') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-switch-row">
+				<text class="dsa-switch-label">{{ dt('切换系统底部安全区（0px ↔ 34px）', 'Toggle simulated bottom inset (0px ↔ 34px)') }}</text>
+				<vp-switch v-model="simHomeBar" size="small" />
+			</view>
+			<text class="dsa-hint">
+				{{ dt('当前模拟系统底部安全区：', 'Simulated system bottom inset: ') }}{{ simHomeBar ? '34px' : '0px' }}
+			</text>
+
+			<view class="dsa-compare-item">
+				<text class="dsa-compare-label">{{ dt('1) 仅系统安全区（预期 ', '1) Default (expected ') }}{{ simHomeBar ? '34px' : '0px' }}）</text>
+				<view class="dsa-bar-track">
+					<vp-safe-area position="bottom" :inset="simHomeBar ? 34 : 0" background="rgba(41, 121, 255, 0.35)" />
+				</view>
+			</view>
+
+			<view class="dsa-compare-item">
+				<text class="dsa-compare-label">{{ dt('2) :min-size="16"（0px 兜底 16px，34px 保持 34px）', '2) :min-size="16" (16px floor, stays 34px on iPhone)') }}</text>
+				<view class="dsa-bar-track">
+					<vp-safe-area position="bottom" :inset="simHomeBar ? 34 : 0" :min-size="16" background="rgba(15, 153, 80, 0.35)" />
+				</view>
+			</view>
+
+			<view class="dsa-compare-item">
+				<text class="dsa-compare-label">{{ dt('3) :extra="12"（在安全区外额外叠加 12px → ', '3) :extra="12" (adds 12px on top → ') }}{{ simHomeBar ? '46px' : '12px' }}）</text>
+				<view class="dsa-bar-track">
+					<vp-safe-area position="bottom" :inset="simHomeBar ? 34 : 0" :extra="12" background="rgba(207, 130, 0, 0.35)" />
+				</view>
+			</view>
+		</view>
+
+		<!-- 5. 纯占位模式（水平左/右占位与软键盘禁用） -->
+		<text class="dsa-title">{{ dt('纯占位与动态禁用（disabled）', 'Spacer Mode & Dynamic Disable') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-switch-row">
+				<text class="dsa-switch-label">{{ dt('模拟软键盘弹起（开启 disabled 收起安全区）', 'Simulate keyboard open (disabled collapses inset)') }}</text>
+				<vp-switch v-model="keyboardOpen" size="small" />
+			</view>
+			<view class="dsa-keyboard-preview">
+				<vp-safe-area
+					position="bottom"
+					surface
+					:disabled="keyboardOpen"
+					:inset="simulatePreset ? 28 : null"
+					custom-class="dsa-kbd-safe"
+				>
+					<view class="dsa-kbd-bar">
+						<text class="dsa-kbd-text">{{ dt('底部输入工具栏', 'Bottom Input Bar') }}</text>
+						<vp-tag :type="keyboardOpen ? 'warning' : 'success'" size="mini">
+							{{ keyboardOpen ? dt('已收起安全区', 'Inset collapsed') : dt('安全区生效中', 'Inset active') }}
+						</vp-tag>
+					</view>
+				</vp-safe-area>
+			</view>
+
+			<text class="dsa-sub-heading">{{ dt('横屏左/右纯占位（flex-direction: row）', 'Horizontal Left/Right Spacers (flex row)') }}</text>
+			<view class="dsa-row-demo">
+				<vp-safe-area position="left" :inset="simulatePreset ? 24 : null" background="rgba(41, 121, 255, 0.25)" />
+				<view class="dsa-row-center">
+					<text class="dsa-row-text">{{ dt('横屏安全内容区', 'Landscape Safe Content') }}</text>
+				</view>
+				<vp-safe-area position="right" :inset="simulatePreset ? 24 : null" background="rgba(41, 121, 255, 0.25)" />
+			</view>
+		</view>
+
+		<!-- 6. 贴边固定定位（fixed + surface + placeholder） -->
+		<text class="dsa-title">{{ dt('固定贴边底栏（fixed + surface + placeholder）', 'Fixed Bottom Bar (fixed + surface + placeholder)') }}</text>
+		<view class="dsa-card">
+			<view class="dsa-switch-row">
+				<text class="dsa-switch-label">{{ dt('开启页面底部固定操作栏', 'Enable fixed bottom action bar') }}</text>
+				<vp-switch v-model="showFixedBar" size="small" />
+			</view>
+			<view class="dsa-switch-row dsa-switch-row--last">
+				<text class="dsa-switch-label">{{ dt('开启文档流等高占位（placeholder）', 'Reserve flow space (placeholder)') }}</text>
+				<vp-switch v-model="fixedPlaceholder" size="small" :disabled="!showFixedBar" />
+			</view>
+			<text class="dsa-hint">
+				{{ dt('开启后页面底部将浮起深浅色自适应操作栏，自动适配底部安全区，并在文档流尾部补充等高占位防止遮挡本页最底端说明文字。', 'Shows a theme-aware fixed bottom bar with safe-area padding and optional flow placeholder to avoid covering trailing content.') }}
+			</text>
+		</view>
+
+		<text class="dsa-bottom-note">
+			{{ dt('—— 已到达页面底部（开启 placeholder 时不会被固定底栏遮挡） ——', '—— End of page (remains visible above fixed bar when placeholder is on) ——') }}
+		</text>
+
+		<!-- 实时固定底栏演示 -->
+		<vp-safe-area
+			v-if="showFixedBar"
+			position="bottom"
+			fixed
+			surface
+			:placeholder="fixedPlaceholder"
+			:min-size="12"
+			custom-class="dsa-fixed-bar-wrap"
+		>
+			<view class="dsa-fixed-bar">
+				<view class="dsa-fixed-info">
+					<text class="dsa-fixed-price">¥ 199.00</text>
+					<text class="dsa-fixed-tip">{{ dt('已自动适配底部安全区', 'Bottom safe area adapted') }}</text>
+				</view>
+				<vp-button size="small" round @click="showFixedBar = false">{{ dt('关闭固定栏', 'Hide Bar') }}</vp-button>
+			</view>
+		</vp-safe-area>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		SafeAreaEdge,
+		SafeAreaInsets,
+		SafeAreaInstance,
+		SafeAreaPosition
+	} from '../../uni_modules/vapor-ui/components/vp-safe-area/types'
+
+	const probeRef = ref<SafeAreaInstance | null>(null)
+	const liveInsets = ref<SafeAreaInsets>({
+		top: 0,
+		right: 0,
+		bottom: 0,
+		left: 0,
+		statusBarHeight: 0
+	})
+
+	function onInsetsChange(next : SafeAreaInsets) {
+		liveInsets.value = next
+	}
+
+	function onRefreshInsets() {
+		if (probeRef.value != null) {
+			liveInsets.value = probeRef.value.refresh()
+		}
+	}
+
+	const presetList : SafeAreaPosition[] = ['bottom', 'top', 'left', 'right', 'vertical', 'horizontal', 'all']
+	const activePreset = ref<SafeAreaPosition>('bottom')
+	const simulatePreset = ref<boolean>(true)
+
+	const allEdgeList : SafeAreaEdge[] = ['top', 'right', 'bottom', 'left']
+	const customEdges = ref<SafeAreaEdge[]>(['top', 'left', 'right'])
+
+	function hasCustomEdge(edge : SafeAreaEdge) : boolean {
+		return customEdges.value.indexOf(edge) >= 0
+	}
+
+	function toggleCustomEdge(edge : SafeAreaEdge) : void {
+		const idx = customEdges.value.indexOf(edge)
+		if (idx >= 0) {
+			const next = customEdges.value.slice()
+			next.splice(idx, 1)
+			customEdges.value = next
+		} else {
+			customEdges.value = customEdges.value.concat([edge])
+		}
+	}
+
+	function formatEdges(list : SafeAreaEdge[]) : string {
+		if (list.length == 0) {
+			return '[]'
+		}
+		return '[' + list.map((e) => `'${e}'`).join(', ') + ']'
+	}
+
+	const simHomeBar = ref<boolean>(false)
+	const keyboardOpen = ref<boolean>(false)
+	const showFixedBar = ref<boolean>(false)
+	const fixedPlaceholder = ref<boolean>(true)
+</script>
+
+<style lang="scss">
+	.demo-safe-area {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 24px;
+	}
+
+	.dsa-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.dsa-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		background-color: #ffffff;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.dsa-metrics {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+	}
+
+	.dsa-metric {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: 10px;
+		padding-bottom: 10px;
+		margin-left: 4px;
+		margin-right: 4px;
+		border-radius: 8px;
+		background-color: #f4f6fa;
+	}
+
+	.dsa-metric-label {
+		font-size: 11px;
+		line-height: 16px;
+		color: #6d7077;
+	}
+
+	.dsa-metric-val {
+		margin-top: 2px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #2563eb;
+	}
+
+	.dsa-metric-foot {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dsa-metric-sub {
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.dsa-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.dsa-switch-row--last {
+		margin-bottom: 4px;
+	}
+
+	.dsa-switch-label {
+		flex: 1;
+		margin-right: 10px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #303133;
+	}
+
+	.dsa-chips {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-bottom: 10px;
+	}
+
+	.dsa-chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-left: 10px;
+		padding-right: 10px;
+		padding-top: 5px;
+		padding-bottom: 5px;
+		margin-right: 8px;
+		margin-bottom: 8px;
+		border-radius: 999px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dcdfe6;
+		background-color: #fafafa;
+	}
+
+	.dsa-chip--active {
+		border-color: #2979ff;
+		background-color: #ecf5ff;
+	}
+
+	.dsa-chip-text {
+		font-size: 12px;
+		line-height: 16px;
+		color: #606266;
+	}
+
+	.dsa-chip-text--active {
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.dsa-stage {
+		display: flex;
+		flex-direction: column;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #a0cfff;
+		overflow: hidden;
+		background-color: #f8fafc;
+	}
+
+	.dsa-stage-safe {
+		width: 100%;
+	}
+
+	.dsa-stage-content {
+		background-color: #ffffff;
+	}
+
+	.dsa-stage-inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 18px 14px;
+	}
+
+	.dsa-stage-badge {
+		font-size: 13px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.dsa-stage-desc {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+		text-align: center;
+	}
+
+	.dsa-stage-sub {
+		margin-top: 6px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #6d7077;
+	}
+
+	.dsa-statusbar-box {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: column;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.dsa-navbar-mock {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 44px;
+		padding-left: 12px;
+		padding-right: 12px;
+		background-color: #f8fafc;
+	}
+
+	.dsa-navbar-title {
+		font-size: 13px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.dsa-hint {
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.dsa-compare-item {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dsa-compare-label {
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.dsa-bar-track {
+		display: flex;
+		flex-direction: column;
+		border-radius: 8px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #dcdfe6;
+		overflow: hidden;
+		background-color: #f8fafc;
+	}
+
+	.dsa-keyboard-preview {
+		display: flex;
+		flex-direction: column;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		overflow: hidden;
+		background-color: #f4f6fa;
+	}
+
+	.dsa-kbd-safe {
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #e4e7ed;
+	}
+
+	.dsa-kbd-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		height: 48px;
+		padding-left: 14px;
+		padding-right: 14px;
+	}
+
+	.dsa-kbd-text {
+		font-size: 13px;
+		font-weight: 500;
+		color: #303133;
+	}
+
+	.dsa-sub-heading {
+		margin-top: 14px;
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.dsa-row-demo {
+		display: flex;
+		flex-direction: row;
+		height: 54px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #a0cfff;
+		overflow: hidden;
+		background-color: #f8fafc;
+	}
+
+	.dsa-row-center {
+		flex: 1;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: #ffffff;
+	}
+
+	.dsa-row-text {
+		font-size: 13px;
+		color: #303133;
+	}
+
+	.dsa-bottom-note {
+		margin-top: 16px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+		text-align: center;
+	}
+
+	.dsa-fixed-bar-wrap {
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #e4e7ed;
+		box-shadow: 0px -4px 16px rgba(15, 23, 42, 0.08);
+	}
+
+	.dsa-fixed-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-top: 10px;
+		padding-bottom: 10px;
+	}
+
+	.dsa-fixed-info {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dsa-fixed-price {
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #d0271f;
+	}
+
+	.dsa-fixed-tip {
+		font-size: 11px;
+		line-height: 16px;
+		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dsa-title,
+		.dsa-switch-label,
+		.dsa-navbar-title,
+		.dsa-kbd-text,
+		.dsa-row-text {
+			color: #f1f5f9;
+		}
+
+		.dsa-card,
+		.dsa-statusbar-box {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dsa-metric {
+			background-color: #1c2229;
+		}
+
+		.dsa-metric-label,
+		.dsa-stage-sub,
+		.dsa-hint,
+		.dsa-bottom-note,
+		.dsa-fixed-tip {
+			color: #94a3b8;
+		}
+
+		.dsa-metric-val,
+		.dsa-chip-text--active,
+		.dsa-stage-badge {
+			color: #5b9bff;
+		}
+
+		.dsa-metric-sub,
+		.dsa-chip-text,
+		.dsa-stage-desc,
+		.dsa-compare-label,
+		.dsa-sub-heading {
+			color: #cbd5e1;
+		}
+
+		.dsa-chip {
+			border-color: #2b323b;
+			background-color: #1c2229;
+		}
+
+		.dsa-chip--active {
+			border-color: #5b9bff;
+			background-color: #172540;
+		}
+
+		.dsa-stage,
+		.dsa-bar-track,
+		.dsa-row-demo {
+			background-color: #0f1216;
+			border-color: #31507f;
+		}
+
+		.dsa-stage-content,
+		.dsa-row-center {
+			background-color: #161b22;
+		}
+
+		.dsa-navbar-mock {
+			background-color: #1c2229;
+		}
+
+		.dsa-keyboard-preview {
+			background-color: #0f1216;
+			border-color: #2b323b;
+		}
+
+		.dsa-kbd-safe,
+		.dsa-fixed-bar-wrap {
+			border-top-color: #2b323b;
+		}
+
+		.dsa-fixed-bar-wrap {
+			box-shadow: 0px -4px 16px rgba(0, 0, 0, 0.35);
+		}
+
+		.dsa-fixed-price {
+			color: #f87171;
+		}
+	}
+</style>

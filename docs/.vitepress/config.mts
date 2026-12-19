@@ -81,7 +81,8 @@ export default defineConfig({
             { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
             { text: 'Loading 加载指示器', link: '/components/loading' },
             { text: 'Tabs 标签页', link: '/components/tabs' },
-            { text: 'Layout 布局', link: '/components/layout' }
+            { text: 'Layout 布局', link: '/components/layout' },
+            { text: 'SafeArea 安全区域', link: '/components/safe-area' }
           ]
         },
         {

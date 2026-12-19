@@ -196,6 +196,32 @@
 插槽：`vp-row` 默认插槽放 `vp-col`；`vp-col` 默认插槽作用域 props 为 `span` / `offset`。
 实现：宽度用预置百分比表（`span/12`），gutter 用每栏左右 padding 各半，uvue 默认 `box-sizing: border-box`，不依赖 `gap`（蒸汽模式 5.33+ 才支持）/ `calc()` / 负 margin。gutter 尺寸复用统一 `normalizeSize` 约定（数字/纯数字按 px，带单位原样透传后折半）。
 
+## vp-safe-area
+
+安全区域：全面屏 / 刘海屏 / 灵动岛 / 手势条跨端适配组件，无插槽时纯占位，有插槽时自动切换包裹容器。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `position` | `'bottom' \| 'top' \| 'left' \| 'right' \| 'vertical' \| 'horizontal' \| 'all'` | `'bottom'` | 安全区方向预设；传入 `edges` 时以 `edges` 为准 |
+| `edges` | `('top' \| 'right' \| 'bottom' \| 'left')[] \| null` | `null` | 自定义激活边集合；`null` 沿用 `position`，`[]` 全部关闭 |
+| `disabled` | boolean | `false` | 临时收起安全区与 `extra` 留白（包裹模式仍渲染插槽，适合软键盘弹出） |
+| `statusBar` | boolean | `false` | 顶部安全区改用 `var(--status-bar-height, 0px)`（自定义导航栏在微信小程序与 App 推荐开启） |
+| `fixed` | boolean | `false` | 贴边固定定位（支持 `top` / `bottom` / `left` / `right` 单边锚定） |
+| `placeholder` | boolean | `false` | `fixed` 时在原文档流生成等尺寸占位节点，防止遮挡正文 |
+| `zIndex` | number | `900` | `fixed` 层级（低于 Web tabBar 998 与 `vp-overlay` 9995） |
+| `background` | string | `''` | 自定义背景色（优先于 `surface` 与 CSS 变量） |
+| `surface` | boolean | `false` | 启用深浅色表面底色（浅色 `#ffffff` / 深色 `#161b22`） |
+| `extra` | number \| string | `0` | 激活边在安全区外额外叠加的留白尺寸（数字按 px） |
+| `minSize` | number \| string | `0` | 单边最小兜底尺寸（数字按 px，仅支持 px/rpx，App 自动忽略百分比） |
+| `inset` | number \| string \| null | `null` | 手动覆盖系统安全区尺寸（`0` 显式归零，`null`/空串跟随系统） |
+| `customClass` | string | `''` | 主容器外部样式类 |
+| `customContentClass` | string | `''` | 默认插槽内容区外部样式类 |
+
+事件：`change(insets: { top, right, bottom, left, statusBarHeight })`。
+插槽：默认插槽作用域 props 为 `{ insets }`。
+方法（`ref`）：`getInsets()`、`refresh()`（重新读取系统安全区并重测 `fixed + placeholder` 尺寸）。
+主题变量：`--vp-safe-area-bg`、`--vp-safe-area-surface-bg`，以及对应 `-dark` 版本。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。

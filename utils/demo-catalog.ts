@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.21.0'
-export const DEMO_COMPONENT_TOTAL = 43
+export const DEMO_VERSION = '1.22.0'
+export const DEMO_COMPONENT_TOTAL = 44
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -78,7 +78,7 @@ export const DEMO_GROUPS : DemoGroupMeta[] = [
 ]
 
 export const DEMO_COMPONENTS : DemoComponentMeta[] = [
-	// ========= 基础与反馈 (10) =========
+	// ========= 基础与反馈 (11) =========
 	{
 		key: 'button',
 		codeName: 'vp-button',
@@ -198,6 +198,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/layout/layout',
 		keywords: 'grid row col flex column'
+	},
+	{
+		key: 'safe-area',
+		codeName: 'vp-safe-area',
+		zhName: '安全区域',
+		enName: 'SafeArea',
+		zhDesc: '刘海屏 / 手势条四边占位、内容包裹、最小兜底与固定底栏',
+		enDesc: '4-edge safe-area spacer, wrapper, min fallback & fixed bar',
+		icon: 'border-outer',
+		group: 'basic',
+		url: '/pages/component/safe-area/safe-area',
+		keywords: 'safe area inset notch status bar bottom top fixed'
 	},
 
 	// ========= 数据展示 (12) =========

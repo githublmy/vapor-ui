@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础与反馈、数据展示、表单与选择分类展示全部 43 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "组件库首页，按基础与反馈、数据展示、表单与选择分类展示全部 44 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -79,6 +79,11 @@
 			"path": "pages/component/layout/layout",
 			"name": "vp-row / vp-col 布局",
 			"description": "12 分栏栅格布局演示：span、offset、gutter 分栏间隔与主轴/交叉轴对齐"
+		},
+		{
+			"path": "pages/component/safe-area/safe-area",
+			"name": "vp-safe-area 安全区域",
+			"description": "安全区域演示：四边方向预设与自由组合、顶部状态栏、最小兜底与额外留白、内容包裹、动态禁用、固定底栏与自动占位"
 		},
 		{
 			"path": "pages/component/cell/cell",
