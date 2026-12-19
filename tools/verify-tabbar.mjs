@@ -13,7 +13,7 @@
  *   6. 双态图标与双态图片解析（activeIcon / activeImage 回退）；
  *   7. 外层 fixed z-index、独立背景层（纯色/渐变/毛玻璃与清除）、安全区占位与凸起按钮样式拼装；
  *   8. TabbarMetrics 构造、深拷贝与判等；
- *   9. 模板结构与蒸汽模式 SCSS 静态合规检查（顶层 --hover-dark、禁止 calc()/非法 %/组合选择器）。
+ *   9. 模板结构与蒸汽模式 SCSS 静态合规检查（无按压态背景/透明度残留、禁止 calc()/非法 %/组合选择器）。
  */
 
 import { createRequire } from 'node:module'
@@ -289,9 +289,8 @@ test('index.scss 严格遵守 uni-app x 蒸汽模式 CSS 约束', () => {
 	assert(!/(min-width|max-width|min-height|max-height|font-size|line-height|border-width)\s*:[^;]*%/.test(scss), '禁止在 <length> 属性使用百分比 %')
 	assert(!/\.vp-tabbar[a-zA-Z0-9_-]*\s+[.>~+]/.test(scss), '禁止使用后代或关系选择器')
 
-	const mediaIdx = scss.indexOf('@media (prefers-color-scheme: dark)')
-	const darkHoverIdx = scss.indexOf('.vp-tabbar__item--hover-dark')
-	assert(mediaIdx > 0 && darkHoverIdx > mediaIdx, '深色按压态 .vp-tabbar__item--hover-dark 必须位于 @media 之后的顶层')
+	assert(!scss.includes('.vp-tabbar__item--hover'), '标签项不应带有点击背景色按压态')
+	assert(!scss.includes('.vp-tabbar__mid-btn--hover'), '中间凸起按钮不应带有按压透明度反馈')
 
 	const rootRule = /\.vp-tabbar\s*\{([^}]*)\}/.exec(scss)
 	assert(rootRule != null && !rootRule[1].includes('pointer-events: none'), '禁止在 .vp-tabbar 父容器设置 pointer-events: none（App 原生端会屏蔽子树点击）')
@@ -302,7 +301,7 @@ test('vp-tabbar.uvue 关键结构与事件契约完备', () => {
 	const src = readFileSync(vuePath, 'utf8')
 
 	assert(src.includes("name: 'VpTabbar'"), '声明组件名 VpTabbar')
-	assert(src.includes('useAppDarkMode'), '接入 App 深色模式状态防止 hover-class 闪白')
+	assert(!src.includes('midHoverClass') && !src.includes('itemHoverClass'), '标签项与中间凸起按钮均不启用按压态类名')
 	assert(src.includes("'update:modelValue'"), '声明 update:modelValue 事件')
 	assert(src.includes("'click-item'"), '声明 click-item 事件')
 	assert(src.includes("'mid-click'"), '声明 mid-click 事件')

@@ -41,8 +41,7 @@
 							:key="itemKey(item, index)"
 							class="vp-tabbar__item"
 							:class="itemClass(item)"
-							:hover-class="itemHoverClass(item)"
-							:hover-stay-time="safeHoverStayTime"
+							hover-class="none"
 							@click="onItemClick(item, index)"
 						>
 							<slot
@@ -56,8 +55,7 @@
 									<view class="vp-tabbar__mid-wrap">
 										<view
 											class="vp-tabbar__mid-btn"
-											:hover-class="midHoverClass(item)"
-											:hover-stay-time="safeHoverStayTime"
+											hover-class="none"
 											:style="midBtnStyle(item)"
 										>
 											<slot
@@ -241,7 +239,6 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { useAppDarkMode } from '../vp-collapse/theme-state'
 	import { joinClasses } from '../../utils/style'
 	import { createId } from '../../utils/id'
 	import {
@@ -261,7 +258,6 @@
 		createTabbarMetrics,
 		formatTabbarBadge,
 		getTabbarItemValue,
-		isDarkOrSaturatedBg,
 		normalizeTabbarLength,
 		parseTabbarPx,
 		resolveTabbarActiveIndex,
@@ -407,11 +403,6 @@
 		 */
 		route? : boolean
 		/**
-		 * @description 按压反馈停留时长（ms）
-		 * @default 70
-		 */
-		hoverStayTime? : number
-		/**
 		 * @description 底栏根节点外部样式类
 		 * @default ""
 		 */
@@ -448,7 +439,6 @@
 		showZeroBadge: false,
 		beforeChange: null,
 		route: false,
-		hoverStayTime: 70,
 		customClass: '',
 		customItemClass: ''
 	})
@@ -486,7 +476,6 @@
 	const rootRef = ref<any>(null)
 
 	const instance = getCurrentInstance()
-	const isAppDark = useAppDarkMode()
 
 	let unmounted = false
 	let measureSeq = 0
@@ -503,12 +492,6 @@
 	const isFloating = computed<boolean>(() => resolvedShape.value == 'floating')
 	const resolvedIndicator = computed<TabbarIndicator>(() => resolveTabbarIndicator(props.indicator))
 	const resolvedBlur = computed<string>(() => resolveTabbarBlur(props.blur))
-
-	const safeHoverStayTime = computed<number>(() => {
-		return typeof props.hoverStayTime == 'number' && isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
-			? Math.round(props.hoverStayTime)
-			: 70
-	})
 
 	const activeIndex = computed<number>(() => {
 		return resolveTabbarActiveIndex(safeItems.value, props.modelValue)
@@ -738,10 +721,6 @@
 		return `width: ${s}px; height: ${s}px;`
 	})
 
-	const useDarkHover = computed<boolean>(() => {
-		return isAppDark.value || isDarkOrSaturatedBg(props.background)
-	})
-
 	const safeActiveColor = computed<string>(() => {
 		return typeof props.activeColor == 'string' ? props.activeColor.trim() : ''
 	})
@@ -819,20 +798,6 @@
 			classes.push('vp-tabbar__item--disabled')
 		}
 		return joinClasses(classes, props.customItemClass)
-	}
-
-	function itemHoverClass(item : TabbarItem) : string {
-		if (item.disabled === true || item.midButton === true) {
-			return 'none'
-		}
-		return useDarkHover.value ? 'vp-tabbar__item--hover-dark' : 'vp-tabbar__item--hover'
-	}
-
-	function midHoverClass(item : TabbarItem) : string {
-		if (item.disabled === true) {
-			return 'none'
-		}
-		return useDarkHover.value ? 'vp-tabbar__mid-btn--hover-dark' : 'vp-tabbar__mid-btn--hover'
 	}
 
 	function midBtnStyle(item : TabbarItem) : string {

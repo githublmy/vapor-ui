@@ -244,7 +244,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { useAppDarkMode } from '../vp-collapse/theme-state'
+	import { useAppDarkMode } from '../../utils/theme-state'
 	import { joinClasses } from '../../utils/style'
 	import { createId } from '../../utils/id'
 	import {

@@ -2,10 +2,10 @@
  * 示例项目组件与工具双语目录（单一元数据来源）
  *
  * 首页目录、分组筛选、中英双语检索、组件详情页顶部 Header 与导航栏标题均由此派生，
- * 保证全站 35 个组件页与 7 个工具页的信息完全对齐。
+ * 保证全站 40 个组件页与 7 个工具页的信息完全对齐。
  */
 
-export type DemoGroupKey = 'basic' | 'display' | 'form'
+export type DemoGroupKey = 'basic' | 'feedback' | 'display' | 'form'
 
 export type DemoGroupMeta = {
 	key : DemoGroupKey
@@ -43,19 +43,28 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.23.0'
+export const DEMO_VERSION = '1.23.1'
 export const DEMO_COMPONENT_TOTAL = 46
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
 	{
 		key: 'basic',
-		zhTitle: '基础与反馈',
-		enTitle: 'Basic & Feedback',
+		zhTitle: '基础组件',
+		enTitle: 'Basic',
 		zhShort: '基础',
 		enShort: 'Basic',
-		zhDesc: '按钮、图标、弹窗浮层与通用布局',
-		enDesc: 'Buttons, icons, overlays, modals & grid'
+		zhDesc: '按钮、图标、导航栏与通用布局',
+		enDesc: 'Buttons, icons, navigation & layout'
+	},
+	{
+		key: 'feedback',
+		zhTitle: '反馈组件',
+		enTitle: 'Feedback',
+		zhShort: '反馈',
+		enShort: 'Feedback',
+		zhDesc: '轻提示、模态框、遮罩、弹层与加载态',
+		enDesc: 'Toast, modal, overlay, popup & loading'
 	},
 	{
 		key: 'display',
@@ -78,7 +87,7 @@ export const DEMO_GROUPS : DemoGroupMeta[] = [
 ]
 
 export const DEMO_COMPONENTS : DemoComponentMeta[] = [
-	// ========= 基础与反馈 (13) =========
+	// ========= 基础组件 (7) =========
 	{
 		key: 'button',
 		codeName: 'vp-button',
@@ -102,78 +111,6 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/icon/icon',
 		keywords: 'glyph font svg symbol'
-	},
-	{
-		key: 'toast',
-		codeName: 'vp-toast',
-		zhName: '轻提示',
-		enName: 'Toast',
-		zhDesc: '全局轻提示、类型图标与上中下展示位置',
-		enDesc: 'Lightweight feedback notices with semantic icons & positions',
-		icon: 'notification',
-		group: 'basic',
-		url: '/pages/component/toast/toast',
-		keywords: 'message tip alert feedback'
-	},
-	{
-		key: 'modal',
-		codeName: 'vp-modal',
-		zhName: '模态框',
-		enName: 'Modal',
-		zhDesc: '标题、内容、确定取消与页头/页脚插槽',
-		enDesc: 'Centered dialog with actions & custom header/footer slots',
-		icon: 'message',
-		group: 'basic',
-		url: '/pages/component/modal/modal',
-		keywords: 'dialog confirm alert popup'
-	},
-	{
-		key: 'overlay',
-		codeName: 'vp-overlay',
-		zhName: '遮罩层',
-		enName: 'Overlay',
-		zhDesc: '全屏遮罩、透明度、毛玻璃模糊与嵌入内容',
-		enDesc: 'Backdrop mask with opacity, blur filter & embedded content',
-		icon: 'block',
-		group: 'basic',
-		url: '/pages/component/overlay/overlay',
-		keywords: 'mask backdrop blur dimmer'
-	},
-	{
-		key: 'popup',
-		codeName: 'vp-popup',
-		zhName: '弹出层',
-		enName: 'Popup',
-		zhDesc: '上下左右居中五向弹层、抽屉与安全区适配',
-		enDesc: '5-direction drawers & popups with safe-area adaptation',
-		icon: 'container',
-		group: 'basic',
-		url: '/pages/component/popup/popup',
-		keywords: 'drawer sheet modal bottom'
-	},
-	{
-		key: 'action-sheet',
-		codeName: 'vp-action-sheet',
-		zhName: '动作面板',
-		enName: 'ActionSheet',
-		zhDesc: '底部操作菜单、语义色、图标与禁用/加载态',
-		enDesc: 'Bottom action menu with semantic colors, icons & states',
-		icon: 'menu',
-		group: 'basic',
-		url: '/pages/component/action-sheet/action-sheet',
-		keywords: 'menu sheet options bottom'
-	},
-	{
-		key: 'loading',
-		codeName: 'vp-loading',
-		zhName: '加载指示器',
-		enName: 'Loading',
-		zhDesc: '圆环旋转、三点脉冲、垂直布局与全屏遮罩',
-		enDesc: 'Circular spinner, pulse dots & full-screen loading mask',
-		icon: 'reload',
-		group: 'basic',
-		url: '/pages/component/loading/loading',
-		keywords: 'spinner progress wait'
 	},
 	{
 		key: 'tabs',
@@ -236,7 +173,81 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'tabbar bottom nav dock navigation badge mid button floating fixed'
 	},
 
-	// ========= 数据展示 (12) =========
+	// ========= 反馈组件 (6) =========
+	{
+		key: 'toast',
+		codeName: 'vp-toast',
+		zhName: '轻提示',
+		enName: 'Toast',
+		zhDesc: '全局轻提示、类型图标与上中下展示位置',
+		enDesc: 'Lightweight feedback notices with semantic icons & positions',
+		icon: 'notification',
+		group: 'feedback',
+		url: '/pages/component/toast/toast',
+		keywords: 'message tip alert feedback'
+	},
+	{
+		key: 'modal',
+		codeName: 'vp-modal',
+		zhName: '模态框',
+		enName: 'Modal',
+		zhDesc: '标题、内容、确定取消与页头/页脚插槽',
+		enDesc: 'Centered dialog with actions & custom header/footer slots',
+		icon: 'message',
+		group: 'feedback',
+		url: '/pages/component/modal/modal',
+		keywords: 'dialog confirm alert popup'
+	},
+	{
+		key: 'overlay',
+		codeName: 'vp-overlay',
+		zhName: '遮罩层',
+		enName: 'Overlay',
+		zhDesc: '全屏遮罩、透明度、毛玻璃模糊与嵌入内容',
+		enDesc: 'Backdrop mask with opacity, blur filter & embedded content',
+		icon: 'block',
+		group: 'feedback',
+		url: '/pages/component/overlay/overlay',
+		keywords: 'mask backdrop blur dimmer'
+	},
+	{
+		key: 'popup',
+		codeName: 'vp-popup',
+		zhName: '弹出层',
+		enName: 'Popup',
+		zhDesc: '上下左右居中五向弹层、抽屉与安全区适配',
+		enDesc: '5-direction drawers & popups with safe-area adaptation',
+		icon: 'container',
+		group: 'feedback',
+		url: '/pages/component/popup/popup',
+		keywords: 'drawer sheet modal bottom'
+	},
+	{
+		key: 'action-sheet',
+		codeName: 'vp-action-sheet',
+		zhName: '动作面板',
+		enName: 'ActionSheet',
+		zhDesc: '底部操作菜单、语义色、图标与禁用/加载态',
+		enDesc: 'Bottom action menu with semantic colors, icons & states',
+		icon: 'menu',
+		group: 'feedback',
+		url: '/pages/component/action-sheet/action-sheet',
+		keywords: 'menu sheet options bottom'
+	},
+	{
+		key: 'loading',
+		codeName: 'vp-loading',
+		zhName: '加载指示器',
+		enName: 'Loading',
+		zhDesc: '圆环旋转、三点脉冲、垂直布局与全屏遮罩',
+		enDesc: 'Circular spinner, pulse dots & full-screen loading mask',
+		icon: 'reload',
+		group: 'feedback',
+		url: '/pages/component/loading/loading',
+		keywords: 'spinner progress wait'
+	},
+
+	// ========= 数据展示 (13) =========
 	{
 		key: 'text',
 		codeName: 'vp-text',

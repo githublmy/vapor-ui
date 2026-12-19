@@ -163,7 +163,6 @@ async function beforeChange(value : number | string) : Promise<boolean> {
 | `showZeroBadge` | 数值为 `0` 时是否仍显示角标 | `boolean` | `false` |
 | `beforeChange` | 切换前同步/异步拦截钩子，返回 `false` 取消切换 | `(value, index, item) => boolean \| Promise<boolean>` | `null` |
 | `route` | 是否在点击带 `url` 的项时自动路由跳转 | `boolean` | `false` |
-| `hoverStayTime` | 按压反馈停留时长（`ms`） | `number` | `70` |
 | `customClass` | 根节点外部样式类 | `string` | `''` |
 | `customItemClass` | 单个标签项外部样式类 | `string` | `''` |
 
@@ -220,7 +219,7 @@ async function beforeChange(value : number | string) : Promise<boolean> {
 | `--vp-tabbar-bg` / `--vp-tabbar-blur-bg` | 底栏背景色与毛玻璃半透明背景色 |
 | `--vp-tabbar-border-color` / `--vp-tabbar-floating-border` | 通栏顶部分割线与悬浮胶囊外描边色 |
 | `--vp-tabbar-active-color` / `--vp-tabbar-inactive-color` | 选中与未选中项文字/指示器颜色 |
-| `--vp-tabbar-disabled-color` / `--vp-tabbar-hover-bg` | 禁用项文字色与按压态背景色 |
+| `--vp-tabbar-disabled-color` | 禁用项文字色 |
 | `--vp-tabbar-pill-bg` / `--vp-tabbar-badge-bg` | 胶囊指示器浅底色与角标气泡背景色 |
 | `--vp-tabbar-mid-bg` / `--vp-tabbar-mid-ring` | 中间凸起按钮底色与外圈描边色 |
 | `--vp-tabbar-*-dark` | 上述全部变量的深色模式版本 |

@@ -266,7 +266,7 @@
 | `--vp-tabbar-bg` / `--vp-tabbar-blur-bg` | 底栏背景色与毛玻璃半透明背景色 |
 | `--vp-tabbar-border-color` / `--vp-tabbar-floating-border` | 通栏顶部分割线与悬浮胶囊外描边色 |
 | `--vp-tabbar-active-color` / `--vp-tabbar-inactive-color` | 选中与未选中态文字与指示器颜色 |
-| `--vp-tabbar-disabled-color` / `--vp-tabbar-hover-bg` | 禁用态文字色与按压反馈底色 |
+| `--vp-tabbar-disabled-color` | 禁用态文字色 |
 | `--vp-tabbar-pill-bg` / `--vp-tabbar-badge-bg` | 胶囊指示器背板色与角标/红点底色 |
 | `--vp-tabbar-mid-bg` / `--vp-tabbar-mid-ring` | 中间凸起大按钮背景色与外圈描边色 |
 | `--vp-tabbar-*-dark` | 上述全部底部标签栏变量的深色模式版本 |

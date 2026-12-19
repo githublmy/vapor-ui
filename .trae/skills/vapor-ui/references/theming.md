@@ -137,7 +137,7 @@
 
 ## 底部标签栏
 
-`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-hover-bg`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
+`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
 
 ## 日历选择器
 

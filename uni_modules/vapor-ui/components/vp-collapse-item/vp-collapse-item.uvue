@@ -90,8 +90,8 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses } from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
 	import { isValidCollapseName } from '../vp-collapse/collapse-logic'
-	import { useAppDarkMode } from '../vp-collapse/theme-state'
 	import { VAPOR_COLLAPSE_KEY } from '../vp-collapse/types'
 	import type {
 		CollapseArrowPosition,

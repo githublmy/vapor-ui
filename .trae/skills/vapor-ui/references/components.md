@@ -267,7 +267,7 @@
 事件：`update:modelValue(value)`、`change(value, index, item)`、`click-item(value, index, item)`、`mid-click(item, index)`、`layout(metrics)`。
 插槽：`#item`、`#icon`、`#text`、`#badge`。
 方法（`ref`）：`getMetrics()`、`refresh()`。
-主题变量：`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-hover-bg`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
+主题变量：`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
 
 ## vp-card
 

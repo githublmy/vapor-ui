@@ -5,9 +5,7 @@
  *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立 BEM class 选择器、无组合选择器、
  *     无伪类/伪元素、无嵌套 var()、不使用 calc()、显式声明 display: flex 与 flex-direction；
  *   - 背景层（.vp-tabbar__bg）与内容层分离，承载纯色 / 渐变 / 毛玻璃与圆角，
- *     主容器不裁切 overflow，确保中间凸起按钮（midButton）可自然突破栏顶悬浮展示；
- *   - 深色模式按压态同步提供 @media 覆盖与顶层 --hover-dark 类（置于 @media 之后），
- *     保障 Web / 微信小程序 / App 蒸汽模式一致不闪白。
+ *     主容器不裁切 overflow，确保中间凸起按钮（midButton）可自然突破栏顶悬浮展示。
  */
 @import '../../theme.scss';
 
@@ -189,6 +187,7 @@
 	overflow: visible;
 	/* #ifdef WEB */
 	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
 	/* #endif */
 }
 
@@ -201,10 +200,6 @@
 	/* #ifdef WEB */
 	cursor: not-allowed;
 	/* #endif */
-}
-
-.vp-tabbar__item--hover {
-	background-color: var(--vp-tabbar-hover-bg, rgba(15, 23, 42, 0.05));
 }
 
 /* 图标外层定位盒（承载激活胶囊背板 + 徽标/红点定位基准，显式 overflow: visible 防角标被圆角裁切） */
@@ -374,10 +369,9 @@
 	box-sizing: border-box;
 	flex-shrink: 0;
 	overflow: visible;
-}
-
-.vp-tabbar__mid-btn--hover {
-	opacity: 0.88;
+	/* #ifdef WEB */
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
 }
 
 /* 底部安全区占位：默认由 env(safe-area-inset-bottom) 驱动，与 vp-safe-area 口径一致 */
@@ -425,10 +419,6 @@
 		background-color: var(--vp-tabbar-border-color-dark, #{$vp-border-lighter-dark});
 	}
 
-	.vp-tabbar__item--hover {
-		background-color: var(--vp-tabbar-hover-bg-dark, rgba(255, 255, 255, 0.08));
-	}
-
 	.vp-tabbar__icon-wrap--pill-active {
 		background-color: var(--vp-tabbar-pill-bg-dark, rgba(91, 155, 255, 0.18));
 	}
@@ -453,13 +443,4 @@
 		border-color: var(--vp-tabbar-mid-ring-dark, #{$vp-fill-dark});
 		box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.45);
 	}
-}
-
-/* App 蒸汽模式深色按压态：置于 @media 之后且不包在 @media 内，防止 hover-class 动态挂载闪白 */
-.vp-tabbar__item--hover-dark {
-	background-color: var(--vp-tabbar-hover-bg-dark, rgba(255, 255, 255, 0.1));
-}
-
-.vp-tabbar__mid-btn--hover-dark {
-	opacity: 0.86;
 }

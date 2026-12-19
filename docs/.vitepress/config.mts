@@ -15,6 +15,7 @@ export default defineConfig({
         activeMatch: '/components/',
         items: [
           { text: '基础组件', link: '/components/button' },
+          { text: '反馈组件', link: '/components/toast' },
           { text: '数据展示', link: '/components/text' },
           { text: '表单组件', link: '/components/form' },
           { text: 'Layout 布局', link: '/components/layout' },
@@ -74,17 +75,22 @@ export default defineConfig({
           items: [
             { text: 'Button 按钮', link: '/components/button' },
             { text: 'Icon 图标', link: '/components/icon' },
-            { text: 'Toast 轻提示', link: '/components/toast' },
-            { text: 'Modal 模态框', link: '/components/modal' },
-            { text: 'Overlay 遮罩层', link: '/components/overlay' },
-            { text: 'Popup 弹出层', link: '/components/popup' },
-            { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
-            { text: 'Loading 加载指示器', link: '/components/loading' },
             { text: 'Tabs 标签页', link: '/components/tabs' },
             { text: 'Layout 布局', link: '/components/layout' },
             { text: 'SafeArea 安全区域', link: '/components/safe-area' },
             { text: 'Navbar 导航栏', link: '/components/navbar' },
             { text: 'Tabbar 底部标签栏', link: '/components/tabbar' }
+          ]
+        },
+        {
+          text: '反馈组件',
+          items: [
+            { text: 'Toast 轻提示', link: '/components/toast' },
+            { text: 'Modal 模态框', link: '/components/modal' },
+            { text: 'Overlay 遮罩层', link: '/components/overlay' },
+            { text: 'Popup 弹出层', link: '/components/popup' },
+            { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
+            { text: 'Loading 加载指示器', link: '/components/loading' }
           ]
         },
         {

@@ -181,7 +181,7 @@
 
 	const categoryTabs = computed<CategoryTabItem[]>(() => {
 		const q = keyword.value.trim().toLowerCase()
-		const counts : Record<string, number> = { basic: 0, display: 0, form: 0 }
+		const counts : Record<string, number> = { basic: 0, feedback: 0, display: 0, form: 0 }
 		let total = 0
 		for (let i = 0; i < DEMO_COMPONENTS.length; i++) {
 			const item = DEMO_COMPONENTS[i]
@@ -238,7 +238,10 @@
 		activeCategory.value = key
 	}
 
-	function getIconType(group : DemoGroupKey) : 'primary' | 'success' | 'default' {
+	function getIconType(group : DemoGroupKey) : 'primary' | 'warning' | 'success' | 'default' {
+		if (group == 'feedback') {
+			return 'warning'
+		}
 		if (group == 'display') {
 			return 'success'
 		}
@@ -578,6 +581,10 @@
 		background-color: #2563eb;
 	}
 
+	.section-dot--feedback {
+		background-color: #cf8200;
+	}
+
 	.section-dot--display {
 		background-color: #0f9950;
 	}
@@ -648,6 +655,10 @@
 
 	.entry-icon--basic {
 		background-color: #ecf5ff;
+	}
+
+	.entry-icon--feedback {
+		background-color: #fdf6ec;
 	}
 
 	.entry-icon--display {
@@ -787,6 +798,10 @@
 			background-color: #5b9bff;
 		}
 
+		.section-dot--feedback {
+			background-color: #fbbf24;
+		}
+
 		.section-dot--display {
 			background-color: #4ade80;
 		}
@@ -818,6 +833,10 @@
 
 		.entry-icon--basic {
 			background-color: #172540;
+		}
+
+		.entry-icon--feedback {
+			background-color: #2b2112;
 		}
 
 		.entry-icon--display {
