@@ -1,3 +1,6 @@
+## 1.23.2 (2026-12-20)
+- 重构 `vp-collapse` / `vp-collapse-item` 折叠动效：改用实测像素高度同步平滑拉帘过渡（`220ms cubic-bezier(0.4, 0, 0.2, 1)`），移除易引发首帧双闪与内容延迟的淡入关键帧，使面板容器高度、内容显露与箭头旋转严格同帧同步；展开完成后自动回写 `height: auto` 以适配动态内容与嵌套折叠面板，二次展开命中缓存高度即时启动。
+- 修复 `vp-collapse-item` 在 App（Android 蒸汽模式）及 Web 端偶发折叠动画丢失（含页面初次进入时默认展开项首次收起无过渡）的问题：App 与 Web 端改用 `UniElement.animate` 显式起止高度关键帧驱动，微信小程序等端保留 CSS `height` 过渡兜底，并支持展开或收起中途被打断时按缓动进度平滑折返。
 ## 1.23.1 (2026-12-19)
 - 优化 `vp-tabbar` 底部标签栏点击交互：移除标签项按压背景色块与中间凸起按钮（`midButton`）按压透明度反馈，并在 Web 端禁用默认触屏高亮，同时移除不再使用的 `hoverStayTime` 属性与 `--vp-tabbar-hover-bg` 主题变量。
 - 组件库内部结构优化：将 App 蒸汽模式深色主题状态监听模块（`theme-state.ts`）由 `vp-collapse` 目录抽离至公共目录 `utils/theme-state.ts`，消除 `vp-navbar` 与折叠面板之间的跨组件目录耦合。

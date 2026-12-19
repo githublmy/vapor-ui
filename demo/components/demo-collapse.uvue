@@ -9,9 +9,9 @@
 						{{ dt('蒸汽模式将视图层编译为字节码或机器码，逻辑层保留标准 JavaScript 引擎，兼具接近原生的渲染性能与灵活的开发体验。', 'Vapor mode compiles templates and styles into native bytecode while running scripts on a standard JS engine for near-native performance.') }}
 					</text>
 				</vp-collapse-item>
-				<vp-collapse-item name="perf" :title="dt('为什么不逐帧做高度动画？', 'Why avoid frame-by-frame height animation?')">
+				<vp-collapse-item name="perf" :title="dt('平滑高度过渡与动态内容', 'Smooth Height Transition & Dynamic Content')">
 					<text class="dc-body-text">
-						{{ dt('展开时直接切换容器高度并配合内容轻量淡入位移，下方兄弟节点仅重排一次，长列表中也能保持流畅帧率。', 'Toggling container height once with a lightweight content fade/slide avoids repeated layout reflows on sibling nodes below.') }}
+						{{ dt('展开与收起按内容实测高度同步平滑过渡，内容随容器高度实时展现无淡入延迟，展开完成后自动切回 height: auto 适配动态内容与嵌套面板。', 'Expand and collapse transition smoothly in sync with measured height and no fade delay, restoring height: auto after expansion for dynamic or nested content.') }}
 					</text>
 				</vp-collapse-item>
 				<vp-collapse-item :name="0" :title="dt('数字 0 与字符串 0 严格区分', 'Strict 0 vs string 0 Matching')">

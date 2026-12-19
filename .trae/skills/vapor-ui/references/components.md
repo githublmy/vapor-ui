@@ -335,7 +335,7 @@
 | `disabled` | boolean | `false` | 组级禁用 |
 | `arrowPosition` | `'right' \| 'left'` | `'right'` | 折叠箭头位置 |
 | `showArrow` | boolean | `true` | 是否显示折叠箭头 |
-| `animated` | boolean | `true` | 是否开启箭头旋转与正文轻量淡入动效 |
+| `animated` | boolean | `true` | 是否开启平滑高度拉帘过渡与同步箭头旋转动效 |
 | `lazyRender` | boolean | `true` | 首次展开前不挂载内容区，展开后保留状态 |
 | `destroyOnClose` | boolean | `false` | 收起时卸载内容区插槽 |
 | `beforeToggle` | `(payload) => boolean \| Promise<boolean>` | `null` | 切换前同步/异步拦截钩子，返回 `false` 取消 |

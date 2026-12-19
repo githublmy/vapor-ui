@@ -23,8 +23,8 @@ pageClass: has-phone-preview
 	<vp-collapse-item name="1" title="什么是蒸汽模式？">
 		<text>视图层编译为字节码或机器码，逻辑层运行在标准 JS 引擎上。</text>
 	</vp-collapse-item>
-	<vp-collapse-item name="2" title="为什么性能更稳？">
-		<text>展开时一次性切换容器高度并配合内容轻量淡入，下方节点仅重排一次。</text>
+	<vp-collapse-item name="2" title="平滑过渡与动态内容">
+		<text>按实测高度平滑展开与收起，内容与容器同步展现，展开后自动回写 height: auto。</text>
 	</vp-collapse-item>
 </vp-collapse>
 ```
@@ -168,7 +168,7 @@ function onBeforeToggle({ name, expanded }) {
 | `disabled` | `boolean` | `false` | 是否禁用全部面板项 |
 | `arrowPosition` | `'right' \| 'left'` | `'right'` | 折叠箭头所在位置 |
 | `showArrow` | `boolean` | `true` | 是否显示折叠箭头图标（子项可单独覆盖） |
-| `animated` | `boolean` | `true` | 是否开启箭头旋转与内容入场过渡动效 |
+| `animated` | `boolean` | `true` | 是否开启平滑高度拉帘过渡与同步箭头旋转动效 |
 | `lazyRender` | `boolean` | `true` | 是否懒渲染内容区（首次展开前不挂载插槽，展开后保持挂载） |
 | `destroyOnClose` | `boolean` | `false` | 收起面板时是否卸载内容区插槽 |
 | `beforeToggle` | `(payload: CollapseTogglePayload) => boolean \| Promise<boolean>` | `null` | 展开 / 收起前拦截钩子，返回 `false` 取消本次切换 |
@@ -248,6 +248,6 @@ function onBeforeToggle({ name, expanded }) {
 
 ## 性能与样式说明
 
-- **避免高度逐帧重排**：遵循蒸汽模式性能规范，折叠展开时容器一次性切换高度，同时配合固定尺寸 `<view>` 容器上的箭头旋转过渡与正文轻量淡入位移关键帧，既流畅自然又不触发下方大量兄弟节点的逐帧布局重排，在包含异步图片、动态表单或嵌套折叠面板时也不会出现高度裁切问题。
+- **同步平滑高度拉帘过渡**：App 与 Web 端基于 `UniElement.animate` 显式像素高度关键帧（微信小程序端自动回退为 CSS `height` 过渡）执行 `220ms cubic-bezier(0.4, 0, 0.2, 1)` 平滑拉帘动画，内层保持完整不透明度随容器高度实时展现（无淡入延迟），箭头与面板同帧起步并支持中途打断无缝折返；二次展开命中缓存高度即时启动，展开完成后自动回写 `height: auto` 兼容动态内容、异步图片与嵌套折叠面板，长列表也可传 `:animated="false"` 一键关闭过渡。
 - **App 端深色按压态**：组件内部已处理 App 蒸汽模式下 `hover-class` 动态挂载不命中 `@media` 的差异，深色模式下点击头部不会闪烁浅色底色。
 - **主题定制**：支持 `--vp-collapse-bg`、`--vp-collapse-item-bg`、`--vp-collapse-card-bg`、`--vp-collapse-border-color`、`--vp-collapse-divider-color`、`--vp-collapse-body-divider-color`、`--vp-collapse-hover-bg`、`--vp-collapse-title-color`、`--vp-collapse-label-color`、`--vp-collapse-value-color`、`--vp-collapse-disabled-color`、`--vp-collapse-body-bg` 及对应 `-dark` 变量，详见 [主题定制](/guide/theming)。

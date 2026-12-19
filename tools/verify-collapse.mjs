@@ -274,6 +274,37 @@ test('shouldAllowToggle：仅显式 false 拦截', () => {
 	assert(collapse.shouldAllowToggle(0) === true)
 })
 
+test('normalizeCollapseHeight / buildCollapsePanelStyle / createCollapseDomSeed：高度归一化与内联过渡样式构建', () => {
+	assertEq(collapse.normalizeCollapseHeight(0), 0)
+	assertEq(collapse.normalizeCollapseHeight(-10), 0)
+	assertEq(collapse.normalizeCollapseHeight(NaN), 0)
+	assertEq(collapse.normalizeCollapseHeight(null), 0)
+	assertEq(collapse.normalizeCollapseHeight(84.256), 84.26, '小数高度应保留两位小数避免切回 auto 时亚像素跳变')
+	assertEq(collapse.normalizeCollapseHeight(120), 120)
+
+	assertEq(
+		collapse.buildCollapsePanelStyle('84.26px', 220),
+		'transition-duration:220ms;height:84.26px;',
+		'transition-duration 应排在 height 之前'
+	)
+	assertEq(collapse.buildCollapsePanelStyle('auto', 0), 'transition-duration:0ms;height:auto;')
+	assertEq(collapse.buildCollapsePanelStyle('', -50), 'transition-duration:0ms;height:auto;')
+
+	const s1 = collapse.createCollapseDomSeed()
+	const s2 = collapse.createCollapseDomSeed()
+	assert(s2 === s1 + 1, 'DOM ID 序号应单调递增')
+
+	assertEq(collapse.evaluateCollapseEase(-0.5), 0)
+	assertEq(collapse.evaluateCollapseEase(0), 0)
+	assertEq(collapse.evaluateCollapseEase(1), 1)
+	assertEq(collapse.evaluateCollapseEase(1.5), 1)
+	const e25 = collapse.evaluateCollapseEase(0.25)
+	const e50 = collapse.evaluateCollapseEase(0.5)
+	const e75 = collapse.evaluateCollapseEase(0.75)
+	assert(e25 > 0 && e25 < e50 && e50 < e75 && e75 < 1, 'cubic-bezier(0.4, 0, 0.2, 1) 缓动曲线应严格单调递增')
+	assert(e50 > 0.7 && e50 < 0.9, `t=0.5 时 standard easing 应在 0.7~0.9 区间，实际=${e50}`)
+})
+
 // ==================== 6. 蒸汽模式 SCSS 与模板规范静态巡检 ====================
 
 test('vp-collapse-item 模板默认插槽不使用 Vue 保留属性 :name= 且无重复具名 slot', () => {

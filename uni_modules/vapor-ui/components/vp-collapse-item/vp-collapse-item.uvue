@@ -59,11 +59,20 @@
 			</view>
 		</view>
 
-		<!-- 展开内容区：外层一次切换高度，内部轻量淡入位移动画避免下方兄弟节点逐帧重排 -->
-		<view v-if="shouldMountBody" class="vp-collapse-item__panel" :class="panelClass">
-			<view v-if="showBodyDivider" class="vp-collapse-item__body-divider"></view>
-			<view class="vp-collapse-item__body" :class="bodyClass">
-				<slot :expanded="isExpanded" :item-name="resolvedName" :disabled="isDisabled"></slot>
+		<!-- 展开内容区：外层 panel 按实测像素高度平滑拉帘过渡（展开后回写 height: auto），内层 inner 保持自然高度与完整不透明度，确保展开与内容严格同步 -->
+		<view
+			v-if="shouldMountBody"
+			ref="panelRef"
+			:id="panelDomId"
+			class="vp-collapse-item__panel"
+			:class="panelClass"
+			:style="panelStyle"
+		>
+			<view ref="innerRef" :id="innerDomId" class="vp-collapse-item__inner">
+				<view v-if="showBodyDivider" class="vp-collapse-item__body-divider"></view>
+				<view class="vp-collapse-item__body" :class="bodyClass">
+					<slot :expanded="isExpanded" :item-name="resolvedName" :disabled="isDisabled"></slot>
+				</view>
 			</view>
 		</view>
 
@@ -91,7 +100,15 @@
 	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses } from '../../utils/style'
 	import { useAppDarkMode } from '../../utils/theme-state'
-	import { isValidCollapseName } from '../vp-collapse/collapse-logic'
+	import {
+		DEFAULT_COLLAPSE_DURATION,
+		buildCollapsePanelStyle,
+		createCollapseDomSeed,
+		evaluateCollapseEase,
+		isValidCollapseName,
+		normalizeCollapseHeight
+	} from '../vp-collapse/collapse-logic'
+	import type { CollapsePanelPhase } from '../vp-collapse/collapse-logic'
 	import { VAPOR_COLLAPSE_KEY } from '../vp-collapse/types'
 	import type {
 		CollapseArrowPosition,
@@ -318,8 +335,15 @@
 	}>()
 
 	const slots = useSlots()
+	const instance = getCurrentInstance()
 	const collapse = inject<CollapseContext | null>(VAPOR_COLLAPSE_KEY, null)
 	const isAppDark = useAppDarkMode()
+
+	const domSeed = createCollapseDomSeed()
+	const panelDomId = `vp-collapse-panel-${domSeed}`
+	const innerDomId = `vp-collapse-inner-${domSeed}`
+	const panelRef = ref<any>(null)
+	const innerRef = ref<any>(null)
 
 	/** 在父容器中的实例唯一编号；独立使用时为 0 */
 	const uid = collapse != null ? collapse.createUid() : 0
@@ -337,12 +361,6 @@
 			}
 		}
 	)
-
-	onUnmounted(() => {
-		if (collapse != null) {
-			collapse.unregister(uid)
-		}
-	})
 
 	/** 独立使用（无外层 vp-collapse）时的内部展开态 */
 	const standaloneOpen = ref<boolean>(props.open != null ? props.open : props.defaultOpen)
@@ -432,19 +450,609 @@
 		return collapse != null ? collapse.isDestroyOnClose() : false
 	})
 
+	const PANEL_DURATION = DEFAULT_COLLAPSE_DURATION
+	const RETRY_DELAY = 16
+	const FINISH_BUFFER = 24
+	const MAX_MEASURE_RETRY = 2
+
 	/** 是否曾经展开过（供 lazyRender 首次展开挂载并保持状态） */
 	const hasOpened = ref<boolean>(isExpanded.value)
-	/** 仅在交互展开时播放轻量进场动效，首屏默认展开不闪动 */
-	const animateEnter = ref<boolean>(false)
+	/** 面板高度过渡状态机：初始展开直接 auto，避免首屏闪烁与高度为 0 问题 */
+	const panelPhase = ref<CollapsePanelPhase>(isExpanded.value ? 'open' : 'closed')
+	const panelHeight = ref<string>(isExpanded.value ? 'auto' : '0px')
+	const panelDuration = ref<number>(0)
+	/** 是否使用 CSS transition 驱动高度（小程序端或不支持 UniElement.animate 的环境自动启用） */
+	const useCssTransition = ref<boolean>(false)
+	// #ifdef MP
+	useCssTransition.value = true
+	// #endif
+	/** 视觉箭头展开态：与面板高度过渡严格同帧启动，确保箭头与面板开合完全同步 */
+	const arrowExpanded = ref<boolean>(isExpanded.value)
+	/** 挂载首帧后再启用箭头过渡，避免默认展开项首屏误播旋转动画 */
+	const arrowReady = ref<boolean>(false)
+
+	let animSeq : number = 0
+	let lastMeasuredHeight : number = 0
+	let activeAnimation : any = null
+	let animStartTime : number = 0
+	let animFromHeight : number = 0
+	let animToHeight : number = 0
+	let animTotalDuration : number = 0
+	let frameTimer : number = 0
+	let rafHandle : number = 0
+	let rafHandle2 : number = 0
+	let finishTimer : number = 0
+	let cleanupAnimTimer : number = 0
+	let arrowTimer : number = 0
+	let unmounted : boolean = false
+
+	function cancelFrameHandle(handle : number) : void {
+		if (handle == 0) {
+			return
+		}
+		// #ifndef MP-WEIXIN
+		if (typeof cancelAnimationFrame == 'function') {
+			cancelAnimationFrame(handle)
+			return
+		}
+		// #endif
+		clearTimeout(handle)
+	}
+
+	function cancelActiveAnimation() : void {
+		if (cleanupAnimTimer != 0) {
+			clearTimeout(cleanupAnimTimer)
+			cleanupAnimTimer = 0
+		}
+		if (activeAnimation != null) {
+			const prev = activeAnimation
+			activeAnimation = null
+			try {
+				prev.onfinish = null
+				prev.oncancel = null
+				prev.cancel()
+			} catch (_e) {}
+		}
+	}
+
+	function clearPanelTimers() : void {
+		if (frameTimer != 0) {
+			clearTimeout(frameTimer)
+			frameTimer = 0
+		}
+		if (rafHandle != 0) {
+			cancelFrameHandle(rafHandle)
+			rafHandle = 0
+		}
+		if (rafHandle2 != 0) {
+			cancelFrameHandle(rafHandle2)
+			rafHandle2 = 0
+		}
+		if (finishTimer != 0) {
+			clearTimeout(finishTimer)
+			finishTimer = 0
+		}
+		if (cleanupAnimTimer != 0) {
+			clearTimeout(cleanupAnimTimer)
+			cleanupAnimTimer = 0
+		}
+	}
+
+	function getPanelAnimateNode() : any {
+		// #ifdef MP
+		return null
+		// #endif
+		const el = panelRef.value
+		const node : any = el != null && el.$el != null ? el.$el : el
+		if (node != null && typeof node.animate == 'function') {
+			return node
+		}
+		return null
+	}
+
+	function estimateCurrentAnimatedHeight() : number {
+		if (animTotalDuration <= 0 || animStartTime <= 0) {
+			return normalizeCollapseHeight(animToHeight)
+		}
+		const elapsed = Math.max(0, Date.now() - animStartTime)
+		const progress = Math.min(1, elapsed / animTotalDuration)
+		const eased = evaluateCollapseEase(progress)
+		return normalizeCollapseHeight(animFromHeight + (animToHeight - animFromHeight) * eased)
+	}
+
+	function playWaapiHeightAnimation(
+		seq : number,
+		fromHeight : number,
+		toHeight : number,
+		phase : 'expanding' | 'collapsing'
+	) : boolean {
+		const node = getPanelAnimateNode()
+		if (node == null) {
+			return false
+		}
+		cancelActiveAnimation()
+		const safeFrom = normalizeCollapseHeight(fromHeight)
+		const safeTo = normalizeCollapseHeight(toHeight)
+		let anim : any = null
+		try {
+			anim = node.animate(
+				{
+					height: [`${safeFrom}px`, `${safeTo}px`]
+				},
+				{
+					duration: PANEL_DURATION,
+					easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+					fill: 'forwards'
+				}
+			)
+		} catch (_e) {
+			return false
+		}
+		if (anim == null) {
+			return false
+		}
+
+		useCssTransition.value = false
+		activeAnimation = anim
+		animFromHeight = safeFrom
+		animToHeight = safeTo
+		animTotalDuration = PANEL_DURATION
+		animStartTime = Date.now()
+		arrowExpanded.value = phase == 'expanding'
+		panelDuration.value = 0
+		panelPhase.value = phase
+
+		let settled = false
+		const onDone = () => {
+			if (settled || unmounted || seq != animSeq) {
+				return
+			}
+			settled = true
+			if (finishTimer != 0) {
+				clearTimeout(finishTimer)
+				finishTimer = 0
+			}
+			if (phase == 'expanding') {
+				arrowExpanded.value = true
+				panelDuration.value = 0
+				panelHeight.value = 'auto'
+				panelPhase.value = 'open'
+			} else {
+				arrowExpanded.value = false
+				panelDuration.value = 0
+				panelHeight.value = '0px'
+				panelPhase.value = 'closed'
+			}
+			const finishedAnim = anim
+			nextTick(() => {
+				if (unmounted || seq != animSeq) {
+					return
+				}
+				cleanupAnimTimer = setTimeout(() => {
+					cleanupAnimTimer = 0
+					if (activeAnimation == finishedAnim) {
+						activeAnimation = null
+					}
+					try {
+						finishedAnim.onfinish = null
+						finishedAnim.oncancel = null
+						finishedAnim.cancel()
+					} catch (_e) {}
+				}, RETRY_DELAY)
+			})
+		}
+
+		try {
+			anim.onfinish = () => {
+				onDone()
+			}
+		} catch (_e) {}
+
+		finishTimer = setTimeout(() => {
+			finishTimer = 0
+			onDone()
+		}, PANEL_DURATION + FINISH_BUFFER)
+
+		return true
+	}
+
+	/**
+	 * 双帧调度：确保起始像素高度与 transition-duration 至少经历一次完整绘制提交，
+	 * 彻底避免单次 rAF 落在当帧绘制之前导致起始值与目标值被合并、偶发无动画的问题。
+	 */
+	function scheduleAfterPaint(callback : () => void) : void {
+		// #ifdef MP-WEIXIN
+		rafHandle = setTimeout(() => {
+			rafHandle = 0
+			rafHandle2 = setTimeout(() => {
+				rafHandle2 = 0
+				callback()
+			}, RETRY_DELAY)
+		}, RETRY_DELAY)
+		// #endif
+		// #ifndef MP-WEIXIN
+		if (typeof requestAnimationFrame == 'function') {
+			rafHandle = requestAnimationFrame(() => {
+				rafHandle = 0
+				rafHandle2 = requestAnimationFrame(() => {
+					rafHandle2 = 0
+					callback()
+				})
+			})
+		} else {
+			rafHandle = setTimeout(() => {
+				rafHandle = 0
+				rafHandle2 = setTimeout(() => {
+					rafHandle2 = 0
+					callback()
+				}, RETRY_DELAY)
+			}, RETRY_DELAY)
+		}
+		// #endif
+	}
+
+	function forceWebReflow() : void {
+		// #ifdef WEB
+		const el = panelRef.value
+		const domNode : any = el != null && el.$el != null ? el.$el : el
+		if (domNode != null) {
+			void domNode.offsetHeight
+		}
+		// #endif
+	}
+
+	function measureElementHeight(
+		elRef : any,
+		domId : string,
+		useScrollFallback : boolean,
+		callback : (height : number) => void
+	) : void {
+		// #ifdef WEB
+		const domNode : any = elRef != null && elRef.$el != null ? elRef.$el : elRef
+		if (domNode != null) {
+			let rectH = 0
+			if (typeof domNode.getBoundingClientRect == 'function') {
+				const rect = domNode.getBoundingClientRect()
+				if (rect != null && typeof rect.height == 'number' && Number.isFinite(rect.height)) {
+					rectH = rect.height
+				}
+			}
+			const scrollH = useScrollFallback && typeof domNode.scrollHeight == 'number' && Number.isFinite(domNode.scrollHeight)
+				? domNode.scrollHeight
+				: 0
+			callback(normalizeCollapseHeight(Math.max(rectH, scrollH)))
+			return
+		}
+		// #endif
+
+		if (elRef != null && typeof elRef.getBoundingClientRectAsync == 'function') {
+			const pending = elRef.getBoundingClientRectAsync()
+			if (pending != null) {
+				pending
+					.then((rect : any) => {
+						callback(normalizeCollapseHeight(rect != null ? rect.height : 0))
+					})
+					.catch(() => callback(0))
+				return
+			}
+		}
+
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			try {
+				uni.createSelectorQuery()
+					.in(instance.proxy)
+					.select('#' + domId)
+					.boundingClientRect((rect : any) => {
+						callback(normalizeCollapseHeight(rect != null ? rect.height : 0))
+					})
+					.exec()
+				return
+			} catch (_e) {}
+		}
+
+		callback(0)
+	}
+
+	function finishExpand(seq : number) : void {
+		if (unmounted || seq != animSeq) {
+			return
+		}
+		cancelActiveAnimation()
+		arrowExpanded.value = true
+		panelDuration.value = 0
+		panelHeight.value = 'auto'
+		panelPhase.value = 'open'
+	}
+
+	function finishCollapse(seq : number) : void {
+		if (unmounted || seq != animSeq) {
+			return
+		}
+		cancelActiveAnimation()
+		arrowExpanded.value = false
+		// CSS 过渡兜底路径保持 transition-duration 预热就位；WAAPI 路径保持 0ms 避免双重动画干扰
+		panelDuration.value = useCssTransition.value && effectiveAnimated.value ? PANEL_DURATION : 0
+		panelHeight.value = '0px'
+		panelPhase.value = 'closed'
+	}
+
+	function applyExpandTransition(seq : number, targetHeight : number, fromHeight : number = 0) : void {
+		if (unmounted || seq != animSeq) {
+			return
+		}
+		if (targetHeight <= 0) {
+			finishExpand(seq)
+			return
+		}
+		lastMeasuredHeight = targetHeight
+		if (playWaapiHeightAnimation(seq, fromHeight, targetHeight, 'expanding')) {
+			return
+		}
+		useCssTransition.value = true
+		arrowExpanded.value = true
+		panelDuration.value = PANEL_DURATION
+		panelHeight.value = `${targetHeight}px`
+		panelPhase.value = 'expanding'
+		finishTimer = setTimeout(() => {
+			finishTimer = 0
+			finishExpand(seq)
+		}, PANEL_DURATION + FINISH_BUFFER)
+	}
+
+	/** 同步展开后静默校验最新内容高度，适配收起期间动态内容或屏幕旋转导致的高度变化 */
+	function verifyExpandedHeight(seq : number, predictedHeight : number) : void {
+		measureElementHeight(innerRef.value, innerDomId, true, (latestH : number) => {
+			if (unmounted || seq != animSeq || panelPhase.value != 'expanding') {
+				return
+			}
+			if (latestH <= 0) {
+				finishExpand(seq)
+				return
+			}
+			lastMeasuredHeight = latestH
+			if (Math.abs(latestH - predictedHeight) > 0.5) {
+				if (activeAnimation != null) {
+					const curH = estimateCurrentAnimatedHeight()
+					playWaapiHeightAnimation(seq, curH, latestH, 'expanding')
+				} else {
+					panelHeight.value = `${latestH}px`
+				}
+			}
+		})
+	}
+
+	function measureAndExpand(seq : number, attempt : number, needStartFrame : boolean) : void {
+		if (unmounted || seq != animSeq) {
+			return
+		}
+		measureElementHeight(innerRef.value, innerDomId, true, (h : number) => {
+			if (unmounted || seq != animSeq) {
+				return
+			}
+			if (h <= 0 && attempt < MAX_MEASURE_RETRY) {
+				frameTimer = setTimeout(() => {
+					frameTimer = 0
+					measureAndExpand(seq, attempt + 1, needStartFrame)
+				}, RETRY_DELAY)
+				return
+			}
+			if (h <= 0) {
+				finishExpand(seq)
+				return
+			}
+			// 支持 WAAPI 时显式指定 0px -> h 关键帧，无需等待跨帧锁帧，0ms 立刻开播
+			if (getPanelAnimateNode() != null) {
+				applyExpandTransition(seq, h, 0)
+				return
+			}
+			if (needStartFrame) {
+				// CSS 过渡兜底：预先就位 transition-duration，再跨过一次真实绘制帧仅修改 height，避免跨端同帧合并丢动画
+				useCssTransition.value = true
+				panelDuration.value = PANEL_DURATION
+				nextTick(() => {
+					if (unmounted || seq != animSeq) {
+						return
+					}
+					forceWebReflow()
+					scheduleAfterPaint(() => {
+						applyExpandTransition(seq, h, 0)
+					})
+				})
+				return
+			}
+			applyExpandTransition(seq, h, 0)
+		})
+	}
+
+	function startExpand() : void {
+		animSeq++
+		const seq = animSeq
+		clearPanelTimers()
+		const wasMounted = shouldMountBody.value
+		hasOpened.value = true
+
+		if (!effectiveAnimated.value) {
+			finishExpand(seq)
+			return
+		}
+
+		if (panelPhase.value == 'open') {
+			arrowExpanded.value = true
+			return
+		}
+
+		// 收起准备帧尚未真正收缩，直接取消收起回到自适应高度
+		if (panelPhase.value == 'leaving-prep') {
+			finishExpand(seq)
+			return
+		}
+
+		// 收起中途被打断：估算当前实时高度 0ms 反向平滑展开，后台静默校验最新高度
+		if (panelPhase.value == 'collapsing') {
+			const curH = activeAnimation != null ? estimateCurrentAnimatedHeight() : 0
+			if (lastMeasuredHeight > 0) {
+				applyExpandTransition(seq, lastMeasuredHeight, curH)
+				verifyExpandedHeight(seq, lastMeasuredHeight)
+				return
+			}
+			measureAndExpand(seq, 0, false)
+			return
+		}
+
+		// 已挂载且处于 closed（height: 0px 稳态）并有缓存高度时：0ms 同步启动，彻底消除起手延迟
+		if (wasMounted && panelPhase.value == 'closed' && lastMeasuredHeight > 0) {
+			applyExpandTransition(seq, lastMeasuredHeight, 0)
+			verifyExpandedHeight(seq, lastMeasuredHeight)
+			return
+		}
+
+		cancelActiveAnimation()
+		panelDuration.value = 0
+		panelHeight.value = '0px'
+		panelPhase.value = 'entering'
+
+		nextTick(() => {
+			measureAndExpand(seq, 0, true)
+		})
+	}
+
+	function runCollapseFromHeight(seq : number, currentHeight : number) : void {
+		if (unmounted || seq != animSeq) {
+			return
+		}
+		if (currentHeight <= 0) {
+			finishCollapse(seq)
+			return
+		}
+
+		lastMeasuredHeight = currentHeight
+		// App / Web 优先通过 UniElement.animate 显式指定 currentHeight -> 0px 关键帧，彻底消除首屏 height: auto 首次收起丢动画问题
+		if (playWaapiHeightAnimation(seq, currentHeight, 0, 'collapsing')) {
+			return
+		}
+
+		// 小程序等不支持 WAAPI forwards 的端走 CSS transition 双帧锁高兜底
+		useCssTransition.value = true
+		panelDuration.value = PANEL_DURATION
+		panelHeight.value = `${currentHeight}px`
+		panelPhase.value = 'leaving-prep'
+
+		nextTick(() => {
+			if (unmounted || seq != animSeq) {
+				return
+			}
+			forceWebReflow()
+			scheduleAfterPaint(() => {
+				if (unmounted || seq != animSeq) {
+					return
+				}
+				arrowExpanded.value = false
+				panelDuration.value = PANEL_DURATION
+				panelHeight.value = '0px'
+				panelPhase.value = 'collapsing'
+				finishTimer = setTimeout(() => {
+					finishTimer = 0
+					finishCollapse(seq)
+				}, PANEL_DURATION + FINISH_BUFFER)
+			})
+		})
+	}
+
+	function startCollapse() : void {
+		animSeq++
+		const seq = animSeq
+		clearPanelTimers()
+
+		if (!effectiveAnimated.value) {
+			finishCollapse(seq)
+			return
+		}
+
+		if (panelPhase.value == 'closed' || panelPhase.value == 'entering') {
+			finishCollapse(seq)
+			return
+		}
+
+		// 展开中途被打断：直接从当前实时高度反向收起到 0px
+		if (panelPhase.value == 'expanding') {
+			if (activeAnimation != null) {
+				const curH = estimateCurrentAnimatedHeight()
+				if (curH <= 0) {
+					finishCollapse(seq)
+					return
+				}
+				if (playWaapiHeightAnimation(seq, curH, 0, 'collapsing')) {
+					return
+				}
+			}
+			useCssTransition.value = true
+			arrowExpanded.value = false
+			panelDuration.value = PANEL_DURATION
+			panelHeight.value = '0px'
+			panelPhase.value = 'collapsing'
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishCollapse(seq)
+			}, PANEL_DURATION + FINISH_BUFFER)
+			return
+		}
+
+		measureElementHeight(panelRef.value, panelDomId, false, (panelH : number) => {
+			if (unmounted || seq != animSeq) {
+				return
+			}
+			if (panelH > 0) {
+				runCollapseFromHeight(seq, panelH)
+				return
+			}
+			measureElementHeight(innerRef.value, innerDomId, true, (innerH : number) => {
+				runCollapseFromHeight(seq, innerH > 0 ? innerH : lastMeasuredHeight)
+			})
+		})
+	}
+
+	onMounted(() => {
+		nextTick(() => {
+			arrowTimer = setTimeout(() => {
+				arrowTimer = 0
+				if (!unmounted) {
+					arrowReady.value = true
+					// 首屏渲染稳定后，仅为走 CSS 过渡的常驻 closed 态面板预热 transition-duration
+					if (useCssTransition.value && panelPhase.value == 'closed' && effectiveAnimated.value) {
+						panelDuration.value = PANEL_DURATION
+					}
+				}
+			}, RETRY_DELAY)
+			// 非懒渲染且默认收起时预测量一次高度，使首次点击也能 0ms 同步起步
+			if (!effectiveLazyRender.value && !isExpanded.value) {
+				measureElementHeight(innerRef.value, innerDomId, true, (h : number) => {
+					if (!unmounted && h > 0) {
+						lastMeasuredHeight = h
+					}
+				})
+			}
+		})
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		animSeq++
+		clearPanelTimers()
+		cancelActiveAnimation()
+		if (arrowTimer != 0) {
+			clearTimeout(arrowTimer)
+			arrowTimer = 0
+		}
+		if (collapse != null) {
+			collapse.unregister(uid)
+		}
+	})
 
 	watch(isExpanded, (next : boolean, prev : boolean) => {
 		if (next) {
-			hasOpened.value = true
-			if (!prev && effectiveAnimated.value) {
-				animateEnter.value = true
-			}
+			startExpand()
 		} else {
-			animateEnter.value = false
+			startCollapse()
 		}
 		if (next != prev) {
 			emit('change', next)
@@ -453,7 +1061,8 @@
 
 	const shouldMountBody = computed<boolean>(() => {
 		if (effectiveDestroyOnClose.value) {
-			return isExpanded.value
+			// 收起动画进行期间保留内容挂载，动画收尾后再卸载
+			return isExpanded.value || panelPhase.value != 'closed'
 		}
 		if (effectiveLazyRender.value) {
 			return hasOpened.value || isExpanded.value
@@ -597,13 +1206,13 @@
 
 	const arrowClass = computed<string>(() => {
 		const classes : string[] = []
-		if (effectiveAnimated.value) {
+		if (arrowReady.value && effectiveAnimated.value) {
 			classes.push('vp-collapse-item__arrow--animated')
 		}
 		if (effectiveArrowPosition.value == 'left') {
-			classes.push(isExpanded.value ? 'vp-collapse-item__arrow--left-open' : 'vp-collapse-item__arrow--close')
+			classes.push(arrowExpanded.value ? 'vp-collapse-item__arrow--left-open' : 'vp-collapse-item__arrow--close')
 		} else {
-			classes.push(isExpanded.value ? 'vp-collapse-item__arrow--right-open' : 'vp-collapse-item__arrow--close')
+			classes.push(arrowExpanded.value ? 'vp-collapse-item__arrow--right-open' : 'vp-collapse-item__arrow--close')
 		}
 		if (isDisabled.value) {
 			classes.push('vp-collapse-item__arrow--disabled')
@@ -612,15 +1221,24 @@
 	})
 
 	const panelClass = computed<string>(() => {
-		return isExpanded.value ? '' : 'vp-collapse-item__panel--hidden'
+		const classes : string[] = []
+		if (useCssTransition.value) {
+			classes.push('vp-collapse-item__panel--css-transition')
+		}
+		if (panelPhase.value == 'closed') {
+			classes.push('vp-collapse-item__panel--closed')
+		} else if (panelPhase.value == 'collapsing' || panelPhase.value == 'entering') {
+			classes.push('vp-collapse-item__panel--transitioning')
+		}
+		return joinClasses(classes)
+	})
+
+	const panelStyle = computed<string>(() => {
+		return buildCollapsePanelStyle(panelHeight.value, effectiveAnimated.value ? panelDuration.value : 0)
 	})
 
 	const bodyClass = computed<string>(() => {
-		const classes : string[] = []
-		if (animateEnter.value && effectiveAnimated.value) {
-			classes.push('vp-collapse-item__body--enter')
-		}
-		return joinClasses(classes, props.customBodyClass)
+		return joinClasses([], props.customBodyClass)
 	})
 
 	function doToggle(forceExpanded? : boolean) : Promise<boolean> {

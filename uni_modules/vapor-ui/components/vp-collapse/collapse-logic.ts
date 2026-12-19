@@ -310,6 +310,79 @@ export function shouldAllowToggle(hookResult : unknown) : boolean {
 	return hookResult !== false
 }
 
+/** 折叠面板默认高度过渡时长（ms），与箭头旋转严格同频 */
+export const DEFAULT_COLLAPSE_DURATION : number = 220
+
+/**
+ * 折叠面板内容区动画阶段：
+ * - closed：完全收起（height: 0px，无过渡）
+ * - entering：首次挂载等待测高与启动展开（height: 0px，无过渡）
+ * - expanding：正在向目标像素高度平滑展开
+ * - open：完全展开（height: auto，自适应内部动态内容与嵌套面板）
+ * - leaving-prep：收起准备帧，先无动画锁定当前像素高度
+ * - collapsing：正在向 0px 平滑收起
+ */
+export type CollapsePanelPhase = 'closed' | 'entering' | 'expanding' | 'open' | 'leaving-prep' | 'collapsing'
+
+/**
+ * 归一化节点实测高度（px）：
+ * 过滤 NaN / 负数 / 0，保留两位小数避免与 height: auto 切回时出现亚像素跳变。
+ */
+export function normalizeCollapseHeight(raw : unknown) : number {
+	if (typeof raw != 'number' || !Number.isFinite(raw) || raw <= 0) {
+		return 0
+	}
+	return Number(raw.toFixed(2))
+}
+
+/** 全局自增 DOM ID 序号，确保多实例与嵌套场景下测量节点 ID 互不冲突 */
+let domSeedCounter = 0
+
+/** 生成单个面板项的唯一 DOM ID 序号 */
+export function createCollapseDomSeed() : number {
+	domSeedCounter++
+	return domSeedCounter
+}
+
+/**
+ * 构建折叠内容外层 panel 的内联样式：
+ * 将 transition-duration 置于 height 之前，确保跨端属性应用时序稳定；
+ * 展开态显式回写 height: auto，避免 App 端残留上一次像素高度。
+ */
+export function buildCollapsePanelStyle(height : string, durationMs : number) : string {
+	const safeDuration = typeof durationMs == 'number' && Number.isFinite(durationMs) && durationMs > 0
+		? Math.floor(durationMs)
+		: 0
+	const safeHeight = height != '' ? height : 'auto'
+	return `transition-duration:${safeDuration}ms;height:${safeHeight};`
+}
+
+/**
+ * 计算三次贝塞尔曲线 cubic-bezier(0.4, 0, 0.2, 1) 在进度 t ∈ [0, 1] 时的缓动值，
+ * 用于展开/收起中途被打断时同步估算当前瞬时高度，确保反向折返零跳变。
+ */
+export function evaluateCollapseEase(progress : number) : number {
+	if (typeof progress != 'number' || !Number.isFinite(progress) || progress <= 0) {
+		return 0
+	}
+	if (progress >= 1) {
+		return 1
+	}
+	// 牛顿迭代求解 B_x(u) = progress（P1=(0.4, 0), P2=(0.2, 1)）
+	let u = progress
+	for (let i = 0; i < 6; i++) {
+		const inv = 1 - u
+		const x = 3 * inv * inv * u * 0.4 + 3 * inv * u * u * 0.2 + u * u * u
+		const dx = 3 * inv * inv * 0.4 + 6 * inv * u * (0.2 - 0.4) + 3 * u * u * (1 - 0.2)
+		if (Math.abs(dx) < 1e-6) {
+			break
+		}
+		u = Math.min(1, Math.max(0, u - (x - progress) / dx))
+	}
+	const inv = 1 - u
+	return 3 * inv * u * u + u * u * u
+}
+
 /** 内部原始登记记录 */
 type RawCollapseRecord = {
 	uid : number

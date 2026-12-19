@@ -2,8 +2,8 @@
  * vp-collapse-item 折叠面板项样式
  * 说明：
  *   - 蒸汽模式仅支持独立 class 选择器，严禁后代/伪类选择器；
- *   - 箭头旋转挂在固定尺寸 view 容器上（App 端 text 上 transform 几乎不改变字形位置）；
- *   - 折叠展开直接切换面板显隐 + 正文轻量淡入上移关键帧，避免逐帧修改高度导致下方兄弟节点反复重排；
+ *   - 箭头旋转挂在固定尺寸 view 容器上（App 端 text 上 transform 几乎不改变字形位置），起始 transform 声明在 transition 之前；
+ *   - 折叠内容外层 panel 按实测像素高度平滑过渡（展开后回写 height: auto），内层 inner 保持完整不透明度与自然高度，展开与内容严格同步；
  *   - 深色模式按压态同步提供 @media 覆盖与顶层 --hover-dark 类，保障 Web CSSOM 换肤、小程序与 App 蒸汽模式一致。
  */
 @import '../../theme.scss';
@@ -174,7 +174,7 @@
 	margin-left: 6px;
 }
 
-/* 箭头旋转容器：固定正方形保证旋转中心稳定 */
+/* 箭头旋转容器：固定正方形保证旋转中心稳定；起始 transform 声明在 transition-property 之前 */
 .vp-collapse-item__arrow {
 	width: 18px;
 	height: 18px;
@@ -182,12 +182,13 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	transform: rotate(0deg);
 }
 
 .vp-collapse-item__arrow--animated {
 	transition-property: transform;
-	transition-duration: 200ms;
-	transition-timing-function: ease-out;
+	transition-duration: 220ms;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vp-collapse-item__arrow--close {
@@ -206,16 +207,37 @@
 	opacity: 0.45;
 }
 
-/* 内容面板 */
+/* 内容面板：App/Web 优先使用 UniElement.animate 显式关键帧驱动高度拉帘，小程序走 CSS height 过渡；展开完成后回写 height: auto */
 .vp-collapse-item__panel {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
+	height: auto;
 	background-color: var(--vp-collapse-body-bg, transparent);
 }
 
-.vp-collapse-item__panel--hidden {
-	display: none;
+.vp-collapse-item__panel--css-transition {
+	transition-property: height;
+	transition-duration: 0ms;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vp-collapse-item__panel--closed {
+	/* #ifdef WEB */
+	visibility: hidden;
+	/* #endif */
+	pointer-events: none;
+}
+
+.vp-collapse-item__panel--transitioning {
+	pointer-events: none;
+}
+
+/* 自然高度容器：flex-shrink: 0 防止外层 panel 为 0px 时被压扁，内容保持完整不透明度与外层高度同步显露 */
+.vp-collapse-item__inner {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
 }
 
 .vp-collapse-item__body-divider {
@@ -235,23 +257,6 @@
 	padding-right: 16px;
 	padding-top: 12px;
 	padding-bottom: 14px;
-}
-
-.vp-collapse-item__body--enter {
-	animation-name: vp-collapse-body-enter;
-	animation-duration: 180ms;
-	animation-timing-function: ease-out;
-}
-
-@keyframes vp-collapse-body-enter {
-	from {
-		opacity: 0;
-		transform: translateY(-6px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0px);
-	}
 }
 
 /* 项间底部分隔线 */

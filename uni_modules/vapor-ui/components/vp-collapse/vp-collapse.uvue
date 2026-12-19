@@ -90,7 +90,7 @@
 		 */
 		showArrow? : boolean
 		/**
-		 * @description 是否开启展开/收起过渡动效（箭头旋转与内容轻量淡入，避免高度逐帧重排）
+		 * @description 是否开启展开/收起过渡动效（平滑高度拉帘过渡与同步箭头旋转）
 		 * @default true
 		 */
 		animated? : boolean

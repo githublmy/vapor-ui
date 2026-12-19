@@ -43,7 +43,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.23.1'
+export const DEMO_VERSION = '1.23.2'
 export const DEMO_COMPONENT_TOTAL = 46
 export const DEMO_ICON_TOTAL = 601
 
