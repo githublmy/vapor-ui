@@ -106,6 +106,7 @@ export default defineConfig({
             { text: 'LineProgress 线性进度', link: '/components/line-progress' },
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
+            { text: 'DragCell 拖拽单元格', link: '/components/drag-cell' },
             { text: 'Collapse 折叠面板', link: '/components/collapse' },
             { text: 'Image 图片', link: '/components/image' },
             { text: 'Tree 树形视图', link: '/components/tree' },

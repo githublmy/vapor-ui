@@ -371,6 +371,31 @@
 
 插槽：`default`（组内单元格）、`title`（作用域 `title`）。
 
+## vp-drag-cell
+
+拖拽单元格：支持流式标签、单列列表与多列宫格拖拽排序，拖动中通过 `transform` 预览插空、松手后一次性提交 `v-model`；提供长按与手柄双模式、末尾固定 `#append` 入口与屏幕底部删除栏。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` / `modelValue` | `any[]` | `[]` | 可拖拽排序数组，松手提交后同步最新顺序或删除结果 |
+| `column` | number \| string | `0` | 网格列数；`> 0` 按等宽网格排布，`0` 按横向流式折行排布 |
+| `showClose` | boolean | `false` | 是否开启屏幕底部拖拽删除栏，拖入后松手删除 |
+| `showAppend` | boolean | `true` | 非拖拽状态下是否显示末尾 `#append` 插槽 |
+| `handleMode` | boolean | `false` | 是否启用手柄拖拽模式（无需长按，仅拖动手柄触发排序） |
+| `disabled` | boolean | `false` | 是否禁用拖拽排序 |
+| `longPressDuration` | number | `350` | 长按触发拖拽延迟（ms） |
+| `activeScale` | number \| null | `null` | 拖拽激活项放大倍数（默认长按 `1.12`、手柄 `1`） |
+| `transitionDuration` | number | `200` | 预览位移动画时长（ms） |
+| `vibrate` | boolean | `false` | 进入拖拽态或滑入删除栏时是否触发短震动 |
+| `deleteText` / `deleteActiveText` | string | `''` | 底部删除栏空闲与激活文案（留空跟随国际化） |
+| `deleteBarHeight` / `safeAreaInsetBottom` / `zIndex` | number / boolean / number | `56` / `true` / `920` | 删除栏高度、底部安全区适配与层级基数 |
+| `customClass` / `customItemClass` / `customHandleClass` / `customDeleteBarClass` | string | `''` | 根节点 / 单元项 / 手柄 / 删除栏外部样式类 |
+
+事件：`update:modelValue(list)`、`change(list)`、`drag-start({ item, index })`、`sort({ list, fromIndex, toIndex, item })`、`delete({ list, index, item })`、`drag-end({ list, fromIndex, toIndex, deleted, changed })`。
+插槽：`default`（`{ item, index, dragging, active }`）、`append`、`handle`（`{ item, index, active }`，不传时内置默认拖拽图标）、`delete-bar`（`{ active, text }`）。
+方法（`ref`）：`measure()`、`cancelDrag()`、`isDragging()`。
+主题变量：`--vp-drag-cell-delete-bg`、`--vp-drag-cell-delete-active-bg`、`--vp-drag-cell-delete-color`，以及对应 `-dark` 版本。
+
 ## vp-collapse / vp-collapse-item
 
 折叠面板：多开 / 手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步拦截与嵌套隔离；`vp-collapse-item` 支持脱离容器独立使用（`v-model:open` / `defaultOpen`）。

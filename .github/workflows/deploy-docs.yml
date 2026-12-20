@@ -144,6 +144,7 @@ jobs:
           node tools/verify-tabbar.mjs
           node tools/verify-count-down.mjs
           node tools/verify-fab.mjs
+          node tools/verify-drag-cell.mjs
           node tools/verify-locale.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js

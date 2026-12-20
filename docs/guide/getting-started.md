@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 48 个）
+## 组件清单（共 49 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -52,6 +52,7 @@
 | [vp-navbar](/components/navbar) | 导航栏，自定义顶部导航栏、状态栏占位、小程序胶囊避让、双键胶囊、毛玻璃与沉浸式滚动渐显 |
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
+| [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-collapse / vp-collapse-item](/components/collapse) | 折叠面板与面板项，多开 / 手风琴 / 三种外观 / 异步 `beforeToggle` / 懒渲染 / 嵌套与独立使用 |
 | [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |

@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.26.0 (2026-12-20)
+
+- **新增可拖拽排序单元格组件 `vp-drag-cell`**：
+  - **两阶段平滑拖拽排序**：支持 `column="0"` 流式标签折行与 `column > 0` 单列/多列等宽宫格排布；拖动过程中通过 `transform` 实时预览插空位移而不频繁改写外部 `v-model`，松手后一次性提交最终顺序并派发 `update:modelValue` / `change` / `sort` / `drag-end` 事件。
+  - **长按与手柄双交互模式**：默认长按触发（可配置 `longPressDuration`、`activeScale` 与 `vibrate` 震动反馈），等待期间手指滑动超阈值自动取消长按以免干扰页面滚动；开启 `handleMode` 后无需长按即可拖动右侧手柄即时排序（不传 `#handle` 时内置默认拖拽图标），支持 `disabled` 动态禁用。
+  - **尾部追加入口与底部删除栏**：提供 `#append` 末尾固定插槽（`showAppend` 控制显隐，不参与排序与删除）；开启 `showClose` 后拖动中在屏幕底部展示语义危险色删除栏（自动适配底部安全区与 `zh-Hans` / `en` 国际化文案，App 端自动启用独立代理浮层规避滚动容器切 `fixed` 异常），支持自定义 `deleteText` / `deleteActiveText` / `#delete-bar` 插槽，暴露 `measure()` / `cancelDrag()` / `isDragging()` 实例方法及 `--vp-drag-cell-*`（含 `-dark`）主题变量。
+
 ## 1.25.0 (2026-12-20)
 
 - **新增悬浮按钮组件 `vp-fab`**：

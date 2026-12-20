@@ -179,6 +179,9 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-fab__loading--default') return '.vp-fab__btn--default';
 	if (sel === '.vp-fab__text' || sel === '.vp-fab__loading') return '.vp-fab__btn--solid.vp-fab__btn--primary';
 
+	// vp-drag-cell：删除栏白字位于 .vp-drag-cell__delete-bar 语义危险色底上
+	if (sel === '.vp-drag-cell__delete-text') return '.vp-drag-cell__delete-bar';
+
 	return undefined;
 }
 

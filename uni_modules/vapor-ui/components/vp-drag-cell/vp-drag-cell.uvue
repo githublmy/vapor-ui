@@ -1,0 +1,1354 @@
+<template>
+	<view class="vp-drag-cell" :class="rootClass">
+		<view class="vp-drag-cell__list" :style="containerStyle">
+			<view
+				v-for="(item, index) in innerList"
+				:key="itemIds.length > index ? itemIds[index] : index"
+				class="vp-drag-cell__item"
+				:class="getItemClass(index)"
+				:style="getItemStyle(index)"
+				<!-- #ifdef WEB -->
+				@pointerdown.stop="onItemPointerDown($event, index)"
+				@dragstart.prevent="onNoop"
+				<!-- #endif -->
+				<!-- #ifndef WEB -->
+				@touchstart.stop="onItemTouchStart($event, index)"
+				@touchmove="onItemTouchMove($event, index)"
+				@touchend="onItemTouchEnd($event, index)"
+				@touchcancel="onItemTouchEnd($event, index)"
+				<!-- #endif -->
+			>
+				<view class="vp-drag-cell__inner">
+					<view class="vp-drag-cell__content">
+						<slot
+							:item="item"
+							:index="index"
+							:dragging="dragging"
+							:active="dragging && activeIndex == index"
+						></slot>
+					</view>
+					<view
+						v-if="handleModeEnabled"
+						class="vp-drag-cell__handle"
+						:class="getHandleClass(index)"
+						<!-- #ifdef WEB -->
+						@pointerdown.stop="onHandlePointerDown($event, index)"
+						<!-- #endif -->
+						<!-- #ifdef MP -->
+						@touchstart.stop="onHandleTouchStart($event, index)"
+						@touchmove.stop.prevent="onHandleTouchMove($event, index)"
+						@touchend.stop="onHandleTouchEnd($event, index)"
+						@touchcancel.stop="onHandleTouchEnd($event, index)"
+						<!-- #endif -->
+						<!-- #ifdef APP -->
+						@touchstart.stop="onHandleTouchStart($event, index)"
+						@touchmove.stop="onHandleTouchMove($event, index)"
+						@touchend.stop="onHandleTouchEnd($event, index)"
+						@touchcancel.stop="onHandleTouchEnd($event, index)"
+						<!-- #endif -->
+					>
+						<!-- 透传 item / index 同时激活小程序 scopedSlot 特殊编译逻辑 -->
+						<slot
+							name="handle"
+							:item="item"
+							:index="index"
+							:active="dragging && activeIndex == index"
+						>
+							<view class="vp-drag-cell__default-handle">
+								<vp-icon name="drag" :size="18" type="info"></vp-icon>
+							</view>
+						</slot>
+					</view>
+				</view>
+			</view>
+
+			<view
+				v-if="showAppendSlot && !dragging"
+				class="vp-drag-cell__append"
+				:style="appendStyle"
+			>
+				<slot name="append"></slot>
+			</view>
+
+			<view
+				v-if="showDeleteBar"
+				class="vp-drag-cell__delete-bar"
+				:class="deleteBarClass"
+				:style="deleteBarStyle"
+			>
+				<slot
+					name="delete-bar"
+					:active="overDeleteBar"
+					:text="deleteBarText"
+				>
+					<view class="vp-drag-cell__delete-content">
+						<view class="vp-drag-cell__delete-icon">
+							<vp-icon name="delete" :size="18" color="#ffffff"></vp-icon>
+						</view>
+						<text class="vp-drag-cell__delete-text">{{ deleteBarText }}</text>
+					</view>
+				</slot>
+			</view>
+
+			<!-- #ifdef (APP-ANDROID || APP-IOS) && !VUE3-VAPOR || APP && VUE3-VAPOR -->
+			<view
+				v-if="showDeleteProxy"
+				class="vp-drag-cell__delete-proxy"
+				:style="deleteProxyStyle"
+			>
+				<view class="vp-drag-cell__delete-proxy-inner">
+					<slot
+						:item="innerList[activeIndex]"
+						:index="activeIndex"
+						:dragging="true"
+						:active="true"
+					></slot>
+				</view>
+			</view>
+			<!-- #endif -->
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-drag-cell 可拖拽排序单元格
+	 * @description 面向 uni-app x 蒸汽模式的跨端可拖拽排序组件：支持流式标签、单列列表与多列宫格排序，
+	 *   采用「拖拽预览态 + 松手提交态」两阶段架构，提供长按拖拽与手柄拖拽双模式、底部删除栏、末尾固定追加插槽、
+	 *   国际化提示文案与深浅色主题适配。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses } from '../../utils/style'
+	import {
+		DEFAULT_DELETE_BAR_HEIGHT,
+		DEFAULT_DRAG_CELL_Z_INDEX,
+		DEFAULT_LONG_PRESS_DURATION,
+		DEFAULT_PRESS_CANCEL_DISTANCE,
+		DEFAULT_TRANSITION_DURATION,
+		applyListDelete,
+		applyListReorder,
+		buildAppendStyle,
+		buildContainerStyle,
+		buildDeleteBarStyle,
+		buildDeleteProxyStyle,
+		buildDragItemStyle,
+		buildPreviewOrder,
+		computeFlowHoverIndex,
+		computeGridAxisCenters,
+		computeGridHoverIndex,
+		computeScaledDragRect,
+		createIdentityOrder,
+		isOverDeleteZone,
+		isSameListShallow,
+		normalizeActiveScale,
+		normalizeColumnCount,
+		normalizeDeleteBarHeight,
+		normalizeDragCellZIndex,
+		normalizeLongPressDuration,
+		normalizeTransitionDuration,
+		shouldCancelPendingPress
+	} from './drag-cell-logic'
+	import type {
+		DragCellContainerLayout,
+		DragCellDeleteEvent,
+		DragCellDragEndEvent,
+		DragCellDragStartEvent,
+		DragCellInstance,
+		DragCellItemLayout,
+		DragCellRect,
+		DragCellSortEvent
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 可拖拽排序的数据源，配合 v-model 双向绑定，松手提交后同步最新顺序或删除结果
+		 * @default []
+		 */
+		modelValue? : any[]
+		/**
+		 * @description 网格列数；大于 0 时按等宽网格排布，等于 0 时按横向流式折行排布
+		 * @default 0
+		 */
+		column? : number | string
+		/**
+		 * @description 是否开启底部拖拽删除栏，拖入底部高亮区松手即可删除当前项
+		 * @default false
+		 */
+		showClose? : boolean
+		/**
+		 * @description 非拖拽状态下是否显示末尾的 append 固定插槽（不参与排序与删除）
+		 * @default true
+		 */
+		showAppend? : boolean
+		/**
+		 * @description 是否启用拖拽手柄模式；开启后无需长按，仅拖动右侧手柄触发排序
+		 * @default false
+		 */
+		handleMode? : boolean
+		/**
+		 * @description 是否禁用拖拽排序（禁用后仍正常展示内容并响应内部点击）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 长按触发拖拽的延迟时长（ms，仅非手柄模式生效）
+		 * @default 350
+		 */
+		longPressDuration? : number
+		/**
+		 * @description 拖拽激活项的放大倍数；不传时默认长按模式为 1.12，手柄模式为 1（避免单列被父容器裁剪）
+		 * @default null
+		 */
+		activeScale? : number | null
+		/**
+		 * @description 拖拽预览时其他项位移动画时长（ms）
+		 * @default 200
+		 */
+		transitionDuration? : number
+		/**
+		 * @description 进入拖拽态及滑入底部删除栏时是否触发短震动反馈
+		 * @default false
+		 */
+		vibrate? : boolean
+		/**
+		 * @description 底部删除栏空闲提示文案（留空自动跟随当前语言包）
+		 * @default ""
+		 */
+		deleteText? : string
+		/**
+		 * @description 拖入底部删除栏时的激活提示文案（留空自动跟随当前语言包）
+		 * @default ""
+		 */
+		deleteActiveText? : string
+		/**
+		 * @description 底部删除栏主体高度（px，不含底部安全区）
+		 * @default 56
+		 */
+		deleteBarHeight? : number
+		/**
+		 * @description 底部删除栏是否自动适配全面屏底部安全区
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 底部删除栏层级基数（拖拽浮层自动加 10）
+		 * @default 920
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点自定义样式类
+		 * @default ""
+		 */
+		customClass? : string
+		/**
+		 * @description 单元格项自定义样式类
+		 * @default ""
+		 */
+		customItemClass? : string
+		/**
+		 * @description 拖拽手柄容器自定义样式类
+		 * @default ""
+		 */
+		customHandleClass? : string
+		/**
+		 * @description 底部删除栏自定义样式类
+		 * @default ""
+		 */
+		customDeleteBarClass? : string
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: () => [],
+		column: 0,
+		showClose: false,
+		showAppend: true,
+		handleMode: false,
+		disabled: false,
+		longPressDuration: DEFAULT_LONG_PRESS_DURATION,
+		activeScale: null,
+		transitionDuration: DEFAULT_TRANSITION_DURATION,
+		vibrate: false,
+		deleteText: '',
+		deleteActiveText: '',
+		deleteBarHeight: DEFAULT_DELETE_BAR_HEIGHT,
+		safeAreaInsetBottom: true,
+		zIndex: DEFAULT_DRAG_CELL_Z_INDEX,
+		customClass: '',
+		customItemClass: '',
+		customHandleClass: '',
+		customDeleteBarClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 绑定值同步，参数为最新数组 */
+		'update:modelValue': [value: any[]]
+		/** 排序完成或删除完成后触发，参数为最新数组 */
+		change: [value: any[]]
+		/** 进入拖拽态时触发 */
+		'drag-start': [payload: DragCellDragStartEvent]
+		/** 排序发生实质变化并提交时触发 */
+		sort: [payload: DragCellSortEvent]
+		/** 拖入底部删除栏松手删除后触发 */
+		delete: [payload: DragCellDeleteEvent]
+		/** 每次拖拽结束时触发（无论顺序是否变化） */
+		'drag-end': [payload: DragCellDragEndEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpDragCell',
+		externalClasses: [
+			'custom-class',
+			'custom-item-class',
+			'custom-handle-class',
+			'custom-delete-bar-class'
+		]
+	})
+
+	defineSlots<{
+		/** 渲染每个可拖拽排序项 */
+		default(props : {
+			item : any
+			index : number
+			dragging : boolean
+			active : boolean
+		}) : void
+		/** 列表末尾固定入口（不参与排序与删除） */
+		append() : void
+		/** 手柄模式下的拖拽手柄区域 */
+		handle(props : {
+			item : any
+			index : number
+			active : boolean
+		}) : void
+		/** 自定义底部删除栏内容 */
+		'delete-bar'(props : {
+			active : boolean
+			text : string
+		}) : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+	const slots = useSlots()
+
+	// ==================== 内部状态 ====================
+
+	const innerList = ref<any[]>(Array.isArray(props.modelValue) ? props.modelValue.slice() : [])
+	const itemIds = ref<number[]>([])
+	const previewItemIds = ref<number[]>([])
+	const layouts = ref<DragCellItemLayout[]>([])
+	const gridColumnCenters = ref<number[]>([])
+	const gridRowCenters = ref<number[]>([])
+	const containerLayout = ref<DragCellContainerLayout | null>(null)
+
+	const dragging = ref<boolean>(false)
+	const settling = ref<boolean>(false)
+	const activeIndex = ref<number>(-1)
+	const hoverIndex = ref<number>(-1)
+	const pendingIndex = ref<number>(-1)
+	const overDeleteBar = ref<boolean>(false)
+
+	const dragOffsetX = ref<number>(0)
+	const dragOffsetY = ref<number>(0)
+	const startTouchX = ref<number>(0)
+	const startTouchY = ref<number>(0)
+	const activeViewLeft = ref<number>(0)
+	const activeViewTop = ref<number>(0)
+	const dragCoordOffsetX = ref<number>(0)
+	const dragCoordOffsetY = ref<number>(0)
+	const safeAreaBottom = ref<number>(0)
+
+	let nextItemId = 0
+	let longPressTimer = 0
+	let touchVersion = 0
+	let lastEmittedList : any[] | null = null
+	let pendingExternalSync = false
+	let latestPointerX = 0
+	let latestPointerY = 0
+	let hasMovedBeforeDrag = false
+
+	// #ifdef WEB
+	let webWindowBound = false
+	let webScrollBlockBound = false
+	let activePointerId : number | null = null
+	let clickSuppressTimer = 0
+	let clickSuppressBound = false
+	// #endif
+
+	// #ifndef WEB
+	let activeTouchId : number | null = null
+	// #endif
+
+	let useDeleteProxyForDeleteDrag = false
+	// #ifdef (APP-ANDROID || APP-IOS) && !VUE3-VAPOR || APP && VUE3-VAPOR
+	// App 端（含蒸汽模式）避免元素在 scroll-view 内切换 fixed/非 fixed 引发 touchcancel 或回位异常，使用独立代理浮层
+	useDeleteProxyForDeleteDrag = true
+	// #endif
+
+	let disableItemTransition = false
+	// #ifdef APP-ANDROID && !VUE3-VAPOR
+	disableItemTransition = true
+	// #endif
+
+	type TouchContext = {
+		index : number
+		version : number
+	}
+
+	let currentTouchContext : TouchContext | null = null
+
+	// ==================== 计算属性 ====================
+
+	const columnCount = computed<number>(() => normalizeColumnCount(props.column))
+	const resolvedLongPressDuration = computed<number>(() => normalizeLongPressDuration(props.longPressDuration))
+	const resolvedTransitionDuration = computed<number>(() => normalizeTransitionDuration(props.transitionDuration))
+	const resolvedDeleteBarHeight = computed<number>(() => normalizeDeleteBarHeight(props.deleteBarHeight))
+	const resolvedZIndex = computed<number>(() => normalizeDragCellZIndex(props.zIndex))
+
+	const showCloseEnabled = computed<boolean>(() => props.showClose == true)
+	const showAppendSlot = computed<boolean>(() => props.showAppend == true && slots['append'] != null)
+	const handleModeEnabled = computed<boolean>(() => props.handleMode == true)
+	const resolvedActiveScale = computed<number>(() => normalizeActiveScale(props.activeScale, handleModeEnabled.value))
+
+	const showDeleteBar = computed<boolean>(() => showCloseEnabled.value && dragging.value)
+	const showDeleteProxy = computed<boolean>(() => {
+		return useDeleteProxyForDeleteDrag &&
+			showCloseEnabled.value &&
+			dragging.value &&
+			activeIndex.value >= 0 &&
+			activeIndex.value < innerList.value.length
+	})
+
+	const deleteBarText = computed<string>(() => {
+		if (overDeleteBar.value) {
+			const custom = props.deleteActiveText != null ? String(props.deleteActiveText).trim() : ''
+			return custom != '' ? custom : t('dragCell.deleteActive')
+		}
+		const custom = props.deleteText != null ? String(props.deleteText).trim() : ''
+		return custom != '' ? custom : t('dragCell.deleteIdle')
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (dragging.value) {
+			classes.push('vp-drag-cell--dragging')
+		}
+		if (props.disabled) {
+			classes.push('vp-drag-cell--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const containerStyle = computed<string>(() => {
+		return buildContainerStyle(dragging.value, containerLayout.value)
+	})
+
+	const appendStyle = computed<string>(() => {
+		return buildAppendStyle(columnCount.value)
+	})
+
+	const deleteBarClass = computed<string>(() => {
+		const classes : string[] = []
+		if (overDeleteBar.value) {
+			classes.push('vp-drag-cell__delete-bar--active')
+		}
+		return joinClasses(classes, props.customDeleteBarClass)
+	})
+
+	const deleteBarStyle = computed<string>(() => {
+		return buildDeleteBarStyle(
+			resolvedDeleteBarHeight.value,
+			props.safeAreaInsetBottom ? safeAreaBottom.value : 0,
+			resolvedZIndex.value
+		)
+	})
+
+	const deleteProxyStyle = computed<string>(() => {
+		const layout = (activeIndex.value >= 0 && activeIndex.value < layouts.value.length)
+			? layouts.value[activeIndex.value]
+			: null
+		return buildDeleteProxyStyle({
+			visible: showDeleteProxy.value,
+			sourceLayout: layout,
+			activeViewLeft: activeViewLeft.value,
+			activeViewTop: activeViewTop.value,
+			dragOffsetX: dragOffsetX.value,
+			dragOffsetY: dragOffsetY.value,
+			activeScale: resolvedActiveScale.value,
+			zIndex: resolvedZIndex.value,
+			overDeleteBar: overDeleteBar.value
+		})
+	})
+
+	// ==================== 辅助工具 ====================
+
+	function onNoop() : void {}
+
+	function triggerVibrate() : void {
+		if (!props.vibrate) {
+			return
+		}
+		try {
+			if (typeof uni.vibrateShort == 'function') {
+				uni.vibrateShort({})
+			}
+		} catch {}
+	}
+
+	function readSafeAreaBottom() : number {
+		if (!props.safeAreaInsetBottom) {
+			return 0
+		}
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				const info : any = uni.getWindowInfo()
+				const inset = info != null && info.safeAreaInsets != null ? info.safeAreaInsets.bottom : 0
+				if (typeof inset == 'number' && isFinite(inset) && inset > 0) {
+					return Math.round(inset)
+				}
+			}
+		} catch {}
+		return 0
+	}
+
+	function getWebWindowTopOffset() : number {
+		// #ifdef WEB
+		try {
+			const info : any = uni.getWindowInfo()
+			if (info != null && typeof info.windowTop == 'number' && isFinite(info.windowTop)) {
+				return info.windowTop
+			}
+		} catch {}
+		// #endif
+		return 0
+	}
+
+	function readWindowHeight() : number {
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				const info : any = uni.getWindowInfo()
+				if (info != null && typeof info.windowHeight == 'number' && isFinite(info.windowHeight) && info.windowHeight > 0) {
+					return info.windowHeight
+				}
+			}
+		} catch {}
+		return 667
+	}
+
+	function buildIdList(length : number) : number[] {
+		const ids : number[] = []
+		for (let i = 0; i < length; i++) {
+			ids.push(nextItemId)
+			nextItemId = nextItemId + 1
+		}
+		return ids
+	}
+
+	function applyPreviewOrder(order : number[]) : void {
+		const nextPreview : number[] = []
+		const currentIds = itemIds.value
+		for (let i = 0; i < order.length; i++) {
+			const sourceIndex = order[i]
+			if (sourceIndex >= 0 && sourceIndex < currentIds.length) {
+				nextPreview.push(currentIds[sourceIndex])
+			}
+		}
+		previewItemIds.value = nextPreview
+	}
+
+	function resetItemIdsByListOrder() : void {
+		itemIds.value = buildIdList(innerList.value.length)
+		applyPreviewOrder(createIdentityOrder(innerList.value.length))
+	}
+
+	function clearLongPressTimer() : void {
+		if (longPressTimer != 0) {
+			clearTimeout(longPressTimer)
+			longPressTimer = 0
+		}
+	}
+
+	// #ifdef WEB
+	function onWebScrollBlock(event : Event) : void {
+		if (dragging.value && event.cancelable) {
+			event.preventDefault()
+		}
+	}
+
+	function bindWebScrollBlock() : void {
+		if (!webScrollBlockBound && typeof window != 'undefined') {
+			webScrollBlockBound = true
+			window.addEventListener('touchmove', onWebScrollBlock, { passive: false })
+			window.addEventListener('wheel', onWebScrollBlock, { passive: false })
+		}
+	}
+
+	function unbindWebScrollBlock() : void {
+		if (webScrollBlockBound && typeof window != 'undefined') {
+			webScrollBlockBound = false
+			window.removeEventListener('touchmove', onWebScrollBlock)
+			window.removeEventListener('wheel', onWebScrollBlock)
+		}
+	}
+
+	function onSuppressClickCapture(event : MouseEvent) : void {
+		event.stopPropagation()
+		event.preventDefault()
+		clearClickSuppress()
+	}
+
+	function clearClickSuppress() : void {
+		if (clickSuppressTimer != 0) {
+			clearTimeout(clickSuppressTimer)
+			clickSuppressTimer = 0
+		}
+		if (clickSuppressBound && typeof window != 'undefined') {
+			clickSuppressBound = false
+			window.removeEventListener('click', onSuppressClickCapture, true)
+		}
+	}
+
+	function suppressNextClick() : void {
+		if (typeof window == 'undefined') {
+			return
+		}
+		clearClickSuppress()
+		clickSuppressBound = true
+		window.addEventListener('click', onSuppressClickCapture, true)
+		clickSuppressTimer = setTimeout(() => {
+			clearClickSuppress()
+		}, 320) as unknown as number
+	}
+	// #endif
+
+	function resetDragState() : void {
+		clearLongPressTimer()
+		// #ifdef WEB
+		unbindWebScrollBlock()
+		// #endif
+		dragging.value = false
+		activeIndex.value = -1
+		hoverIndex.value = -1
+		pendingIndex.value = -1
+		overDeleteBar.value = false
+		activeViewLeft.value = 0
+		activeViewTop.value = 0
+		dragCoordOffsetX.value = 0
+		dragCoordOffsetY.value = 0
+		dragOffsetX.value = 0
+		dragOffsetY.value = 0
+		hasMovedBeforeDrag = false
+		applyPreviewOrder(createIdentityOrder(innerList.value.length))
+	}
+
+	function cancelPendingPress() : void {
+		clearLongPressTimer()
+		pendingIndex.value = -1
+		hasMovedBeforeDrag = false
+	}
+
+	// ==================== 布局测量与数据同步 ====================
+
+	function measureLayouts() : Promise<void> {
+		safeAreaBottom.value = readSafeAreaBottom()
+		if (instance == null || instance.proxy == null) {
+			return Promise.resolve()
+		}
+		const query = uni.createSelectorQuery().in(instance.proxy)
+		query.select('.vp-drag-cell__list').boundingClientRect((rect) => {
+			if (rect != null) {
+				const containerRect = rect as NodeInfo
+				let top = containerRect.top != null ? containerRect.top : 0
+				const height = containerRect.height != null ? containerRect.height : 0
+				if (top == 0 && containerRect.bottom != null) {
+					top = containerRect.bottom - height
+				}
+				containerLayout.value = {
+					left: containerRect.left != null ? containerRect.left : 0,
+					pageTop: top,
+					width: containerRect.width != null ? containerRect.width : 0,
+					height
+				}
+			}
+		})
+		query.selectAll('.vp-drag-cell__item').boundingClientRect((rects) => {
+			const nextLayouts : DragCellItemLayout[] = []
+			if (rects != null && Array.isArray(rects)) {
+				const rectList = rects as NodeInfo[]
+				for (let i = 0; i < rectList.length; i++) {
+					const rect = rectList[i]
+					const left = rect.left != null ? rect.left : 0
+					let top = rect.top != null ? rect.top : 0
+					const width = rect.width != null ? rect.width : 0
+					const height = rect.height != null ? rect.height : 0
+					if (top == 0 && rect.bottom != null) {
+						top = rect.bottom - height
+					}
+					nextLayouts.push({
+						left,
+						pageTop: top,
+						width,
+						height,
+						centerX: left + width / 2,
+						centerY: top + height / 2
+					})
+				}
+			}
+			layouts.value = nextLayouts
+			const axis = computeGridAxisCenters(nextLayouts, columnCount.value)
+			gridColumnCenters.value = axis.columnCenters
+			gridRowCenters.value = axis.rowCenters
+		})
+		return new Promise<void>((resolve) => {
+			query.exec(() => {
+				resolve()
+			})
+		})
+	}
+
+	function syncFromModel(source : any[] | undefined) : void {
+		const nextList = Array.isArray(source) ? source.slice() : []
+		if (isSameListShallow(nextList, innerList.value)) {
+			return
+		}
+		innerList.value = nextList
+		itemIds.value = buildIdList(innerList.value.length)
+		resetDragState()
+	}
+
+	watch(
+		() => (Array.isArray(props.modelValue) ? props.modelValue.slice() : []),
+		(nextList : any[]) => {
+			if (lastEmittedList != null && isSameListShallow(nextList, lastEmittedList)) {
+				lastEmittedList = null
+				return
+			}
+			if (dragging.value) {
+				pendingExternalSync = true
+				return
+			}
+			syncFromModel(nextList)
+		}
+	)
+
+	watch(
+		() => props.disabled,
+		(disabled : boolean) => {
+			if (disabled) {
+				cancelDrag()
+			}
+		}
+	)
+
+	// ==================== 拖拽核心流程 ====================
+
+	function getCurrentTargetRect(index : number) : DragCellRect | null {
+		if (index < 0 || index >= layouts.value.length) {
+			return null
+		}
+		const itemLayout = layouts.value[index]
+		return {
+			left: itemLayout.left,
+			top: itemLayout.pageTop,
+			width: itemLayout.width,
+			height: itemLayout.height,
+			right: itemLayout.left + itemLayout.width,
+			bottom: itemLayout.pageTop + itemLayout.height
+		}
+	}
+
+	function setDragContext(index : number, clientX : number, clientY : number) : void {
+		startTouchX.value = clientX
+		startTouchY.value = clientY
+		const rect = getCurrentTargetRect(index)
+		activeViewLeft.value = rect != null ? rect.left : 0
+		activeViewTop.value = rect != null ? (rect.top + getWebWindowTopOffset()) : 0
+	}
+
+	function updateHoverIndex() : void {
+		const currentActive = activeIndex.value
+		if (currentActive < 0 || currentActive >= layouts.value.length) {
+			return
+		}
+		const sourceLayout = layouts.value[currentActive]
+		if (columnCount.value > 0) {
+			const touchX = startTouchX.value + dragOffsetX.value + dragCoordOffsetX.value
+			const touchY = startTouchY.value + dragOffsetY.value + dragCoordOffsetY.value
+			const targetIndex = computeGridHoverIndex(
+				touchX,
+				touchY,
+				layouts.value.length,
+				columnCount.value,
+				gridColumnCenters.value,
+				gridRowCenters.value,
+				currentActive
+			)
+			if (targetIndex != hoverIndex.value) {
+				hoverIndex.value = targetIndex
+				applyPreviewOrder(buildPreviewOrder(innerList.value.length, currentActive, targetIndex))
+			}
+			return
+		}
+		const centerX = sourceLayout.left + sourceLayout.width / 2 + dragOffsetX.value
+		const centerY = sourceLayout.pageTop + sourceLayout.height / 2 + dragOffsetY.value
+		const nearestIndex = computeFlowHoverIndex(centerX, centerY, layouts.value, currentActive)
+		if (nearestIndex != hoverIndex.value) {
+			hoverIndex.value = nearestIndex
+			applyPreviewOrder(buildPreviewOrder(innerList.value.length, currentActive, nearestIndex))
+		}
+	}
+
+	function updateDeleteBarState() : void {
+		if (!showCloseEnabled.value || !dragging.value || activeIndex.value < 0 || activeIndex.value >= layouts.value.length) {
+			overDeleteBar.value = false
+			return
+		}
+		const sourceLayout = layouts.value[activeIndex.value]
+		const dragRect = computeScaledDragRect(
+			activeViewLeft.value + dragOffsetX.value,
+			activeViewTop.value + dragOffsetY.value,
+			sourceLayout.width,
+			sourceLayout.height,
+			resolvedActiveScale.value
+		)
+		const isInside = isOverDeleteZone(
+			dragRect,
+			getWebWindowTopOffset(),
+			readWindowHeight(),
+			resolvedDeleteBarHeight.value,
+			props.safeAreaInsetBottom ? safeAreaBottom.value : 0
+		)
+		if (isInside != overDeleteBar.value) {
+			overDeleteBar.value = isInside
+			if (isInside) {
+				triggerVibrate()
+				hoverIndex.value = activeIndex.value
+				applyPreviewOrder(createIdentityOrder(innerList.value.length))
+			}
+		}
+	}
+
+	function moveDrag(clientX : number, clientY : number) : void {
+		latestPointerX = clientX
+		latestPointerY = clientY
+		if (dragging.value && activeIndex.value >= 0) {
+			dragOffsetX.value = clientX - startTouchX.value
+			dragOffsetY.value = clientY - startTouchY.value
+			updateDeleteBarState()
+			if (!overDeleteBar.value) {
+				updateHoverIndex()
+			}
+			return
+		}
+		if (pendingIndex.value >= 0) {
+			if (shouldCancelPendingPress(startTouchX.value, startTouchY.value, clientX, clientY, DEFAULT_PRESS_CANCEL_DISTANCE)) {
+				touchVersion++
+				currentTouchContext = null
+				cancelPendingPress()
+				// #ifdef WEB
+				unbindWebWindowListeners()
+				// #endif
+			}
+		} else if (currentTouchContext != null) {
+			hasMovedBeforeDrag = true
+		}
+	}
+
+	function beginDrag(index : number, clientX : number, clientY : number) : void {
+		if (props.disabled || layouts.value.length != innerList.value.length || index < 0 || index >= layouts.value.length) {
+			cancelPendingPress()
+			return
+		}
+		clearLongPressTimer()
+		pendingIndex.value = -1
+		startTouchX.value = clientX
+		startTouchY.value = clientY
+		dragOffsetX.value = 0
+		dragOffsetY.value = 0
+		dragCoordOffsetX.value = layouts.value[index].left - activeViewLeft.value
+		dragCoordOffsetY.value = layouts.value[index].pageTop - activeViewTop.value
+		settling.value = false
+		dragging.value = true
+		activeIndex.value = index
+		hoverIndex.value = index
+		overDeleteBar.value = false
+		applyPreviewOrder(createIdentityOrder(innerList.value.length))
+		// #ifdef WEB
+		bindWebScrollBlock()
+		// #endif
+		triggerVibrate()
+		emit('drag-start', {
+			item: innerList.value[index],
+			index
+		})
+		if (hasMovedBeforeDrag && (latestPointerX != clientX || latestPointerY != clientY)) {
+			moveDrag(latestPointerX, latestPointerY)
+		}
+	}
+
+	function scheduleLongPress(context : TouchContext, clientX : number, clientY : number) : void {
+		clearLongPressTimer()
+		pendingIndex.value = context.index
+		startTouchX.value = clientX
+		startTouchY.value = clientY
+		latestPointerX = clientX
+		latestPointerY = clientY
+		hasMovedBeforeDrag = false
+		longPressTimer = setTimeout(() => {
+			longPressTimer = 0
+			if (touchVersion != context.version) {
+				return
+			}
+			measureLayouts().then(() => {
+				if (touchVersion != context.version) {
+					return
+				}
+				setDragContext(context.index, clientX, clientY)
+				beginDrag(context.index, clientX, clientY)
+			})
+		}, resolvedLongPressDuration.value) as unknown as number
+	}
+
+	function beginHandleDrag(context : TouchContext, clientX : number, clientY : number) : void {
+		startTouchX.value = clientX
+		startTouchY.value = clientY
+		latestPointerX = clientX
+		latestPointerY = clientY
+		hasMovedBeforeDrag = false
+		measureLayouts().then(() => {
+			if (touchVersion != context.version) {
+				return
+			}
+			setDragContext(context.index, clientX, clientY)
+			beginDrag(context.index, clientX, clientY)
+		})
+	}
+
+	function commitListUpdate(nextList : any[]) : any[] {
+		const emitted = nextList.slice()
+		lastEmittedList = emitted
+		innerList.value = nextList
+		resetItemIdsByListOrder()
+		emit('update:modelValue', emitted)
+		emit('change', emitted)
+		return emitted
+	}
+
+	function flushPendingExternalSync() : void {
+		if (pendingExternalSync) {
+			pendingExternalSync = false
+			syncFromModel(props.modelValue)
+		}
+	}
+
+	function finishDrag() : void {
+		if (pendingIndex.value >= 0) {
+			cancelPendingPress()
+			return
+		}
+		if (!dragging.value || activeIndex.value < 0) {
+			return
+		}
+		const fromIndex = activeIndex.value
+		const activeItem = innerList.value[fromIndex]
+		if (showCloseEnabled.value) {
+			updateDeleteBarState()
+		}
+
+		// 1. 命中底部删除栏 -> 删除当前项
+		if (showCloseEnabled.value && overDeleteBar.value) {
+			const nextList = applyListDelete(innerList.value, fromIndex)
+			settling.value = true
+			resetDragState()
+			const emitted = commitListUpdate(nextList)
+			emit('delete', {
+				list: emitted,
+				index: fromIndex,
+				item: activeItem
+			})
+			emit('drag-end', {
+				list: emitted,
+				fromIndex,
+				toIndex: -1,
+				deleted: true,
+				changed: true
+			})
+			nextTick(() => {
+				settling.value = false
+				flushPendingExternalSync()
+			})
+			return
+		}
+
+		// 2. 位置未变化 -> 直接归位
+		const targetIndex = hoverIndex.value
+		if (targetIndex < 0 || targetIndex == fromIndex) {
+			resetDragState()
+			const snapshot = innerList.value.slice()
+			emit('drag-end', {
+				list: snapshot,
+				fromIndex,
+				toIndex: fromIndex,
+				deleted: false,
+				changed: false
+			})
+			flushPendingExternalSync()
+			return
+		}
+
+		// 3. 排序变化 -> 提交最新顺序
+		const nextList = applyListReorder(innerList.value, fromIndex, targetIndex)
+		settling.value = true
+		resetDragState()
+		const emitted = commitListUpdate(nextList)
+		emit('sort', {
+			list: emitted,
+			fromIndex,
+			toIndex: targetIndex,
+			item: activeItem
+		})
+		emit('drag-end', {
+			list: emitted,
+			fromIndex,
+			toIndex: targetIndex,
+			deleted: false,
+			changed: true
+		})
+		nextTick(() => {
+			settling.value = false
+			flushPendingExternalSync()
+		})
+	}
+
+	// ==================== Web 指针事件处理 ====================
+
+	// #ifdef WEB
+	function unbindWebWindowListeners() : void {
+		if (webWindowBound && typeof window != 'undefined') {
+			webWindowBound = false
+			window.removeEventListener('pointermove', onWebWindowPointerMove)
+			window.removeEventListener('pointerup', onWebWindowPointerUp)
+			window.removeEventListener('pointercancel', onWebWindowPointerUp)
+		}
+		activePointerId = null
+	}
+
+	function bindWebWindowListeners(pointerId : number) : void {
+		activePointerId = pointerId
+		if (!webWindowBound && typeof window != 'undefined') {
+			webWindowBound = true
+			window.addEventListener('pointermove', onWebWindowPointerMove)
+			window.addEventListener('pointerup', onWebWindowPointerUp)
+			window.addEventListener('pointercancel', onWebWindowPointerUp)
+		}
+	}
+
+	function onWebWindowPointerMove(event : PointerEvent) : void {
+		if (activePointerId != null && event.pointerId != activePointerId) {
+			return
+		}
+		if (dragging.value) {
+			event.preventDefault()
+		}
+		moveDrag(event.clientX, event.clientY)
+	}
+
+	function onWebWindowPointerUp(event : PointerEvent) : void {
+		if (activePointerId != null && event.pointerId != activePointerId) {
+			return
+		}
+		const wasDragging = dragging.value
+		unbindWebWindowListeners()
+		touchVersion++
+		currentTouchContext = null
+		if (wasDragging) {
+			suppressNextClick()
+			finishDrag()
+		} else {
+			cancelPendingPress()
+		}
+	}
+
+	function onItemPointerDown(event : PointerEvent, index : number) : void {
+		if (props.disabled || handleModeEnabled.value || dragging.value) {
+			return
+		}
+		if (!event.isPrimary || event.button != 0) {
+			return
+		}
+		touchVersion++
+		const ctx : TouchContext = { index, version: touchVersion }
+		currentTouchContext = ctx
+		bindWebWindowListeners(event.pointerId)
+		scheduleLongPress(ctx, event.clientX, event.clientY)
+	}
+
+	function onHandlePointerDown(event : PointerEvent, index : number) : void {
+		if (props.disabled || !handleModeEnabled.value || dragging.value) {
+			return
+		}
+		if (!event.isPrimary || event.button != 0) {
+			return
+		}
+		event.preventDefault()
+		touchVersion++
+		const ctx : TouchContext = { index, version: touchVersion }
+		currentTouchContext = ctx
+		bindWebWindowListeners(event.pointerId)
+		beginHandleDrag(ctx, event.clientX, event.clientY)
+	}
+	// #endif
+
+	// ==================== App / 小程序触摸事件处理 ====================
+
+	// #ifndef WEB
+	function pickTouch(event : UniTouchEvent, targetId : number | null) : any {
+		const touches = event.touches
+		if (targetId != null && touches != null) {
+			for (let i = 0; i < touches.length; i++) {
+				if (touches[i].identifier == targetId) {
+					return touches[i]
+				}
+			}
+		}
+		if (touches != null && touches.length > 0) {
+			return touches[0]
+		}
+		const changed = event.changedTouches
+		if (changed != null && changed.length > 0) {
+			return changed[0]
+		}
+		return null
+	}
+
+	function isActiveTouchEnded(event : UniTouchEvent) : boolean {
+		if (activeTouchId == null) {
+			return true
+		}
+		const touches = event.touches
+		if (touches != null) {
+			for (let i = 0; i < touches.length; i++) {
+				if (touches[i].identifier == activeTouchId) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+
+	function onItemTouchStart(event : UniTouchEvent, index : number) : void {
+		if (props.disabled || handleModeEnabled.value || dragging.value) {
+			return
+		}
+		const touch = pickTouch(event, null)
+		if (touch == null) {
+			return
+		}
+		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : 0
+		touchVersion++
+		const ctx : TouchContext = { index, version: touchVersion }
+		currentTouchContext = ctx
+		scheduleLongPress(ctx, Number(touch.clientX), Number(touch.clientY))
+	}
+
+	function onItemTouchMove(event : UniTouchEvent, index : number) : void {
+		const touch = pickTouch(event, activeTouchId)
+		if (touch == null) {
+			return
+		}
+		if (dragging.value) {
+			if (typeof event.preventDefault == 'function') {
+				event.preventDefault()
+			}
+			if (index != activeIndex.value) {
+				return
+			}
+			moveDrag(Number(touch.clientX), Number(touch.clientY))
+			return
+		}
+		if (pendingIndex.value == index || (currentTouchContext != null && currentTouchContext.index == index)) {
+			moveDrag(Number(touch.clientX), Number(touch.clientY))
+		}
+	}
+
+	function onItemTouchEnd(event : UniTouchEvent, index : number) : void {
+		if (!isActiveTouchEnded(event)) {
+			return
+		}
+		activeTouchId = null
+		if (currentTouchContext != null && currentTouchContext.index == index) {
+			touchVersion++
+			currentTouchContext = null
+		}
+		if (dragging.value) {
+			if (index == activeIndex.value) {
+				finishDrag()
+			}
+			return
+		}
+		if (pendingIndex.value == index) {
+			cancelPendingPress()
+		}
+	}
+
+	function onHandleTouchStart(event : UniTouchEvent, index : number) : void {
+		if (props.disabled || !handleModeEnabled.value || dragging.value) {
+			return
+		}
+		const touch = pickTouch(event, null)
+		if (touch == null) {
+			return
+		}
+		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : 0
+		touchVersion++
+		const ctx : TouchContext = { index, version: touchVersion }
+		currentTouchContext = ctx
+		beginHandleDrag(ctx, Number(touch.clientX), Number(touch.clientY))
+	}
+
+	function onHandleTouchMove(event : UniTouchEvent, index : number) : void {
+		const touch = pickTouch(event, activeTouchId)
+		if (touch == null) {
+			return
+		}
+		if (dragging.value) {
+			if (typeof event.preventDefault == 'function') {
+				event.preventDefault()
+			}
+			if (index != activeIndex.value) {
+				return
+			}
+			moveDrag(Number(touch.clientX), Number(touch.clientY))
+			return
+		}
+		if (currentTouchContext != null && currentTouchContext.index == index) {
+			if (typeof event.preventDefault == 'function') {
+				event.preventDefault()
+			}
+			moveDrag(Number(touch.clientX), Number(touch.clientY))
+		}
+	}
+
+	function onHandleTouchEnd(event : UniTouchEvent, index : number) : void {
+		if (!isActiveTouchEnded(event)) {
+			return
+		}
+		activeTouchId = null
+		if (currentTouchContext != null && currentTouchContext.index == index) {
+			touchVersion++
+			currentTouchContext = null
+		}
+		if (dragging.value) {
+			finishDrag()
+			return
+		}
+		cancelPendingPress()
+	}
+	// #endif
+
+	// ==================== 样式计算 ====================
+
+	function getItemClass(index : number) : string {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-drag-cell__item--disabled')
+		} else if (handleModeEnabled.value) {
+			classes.push('vp-drag-cell__item--handle-mode')
+		}
+		if (dragging.value && activeIndex.value == index) {
+			classes.push('vp-drag-cell__item--dragging')
+		}
+		return joinClasses(classes, props.customItemClass)
+	}
+
+	function getHandleClass(index : number) : string {
+		const classes : string[] = []
+		if (handleModeEnabled.value && dragging.value && activeIndex.value == index) {
+			classes.push('vp-drag-cell__handle--active')
+		}
+		return joinClasses(classes, props.customHandleClass)
+	}
+
+	function getItemStyle(index : number) : string {
+		return buildDragItemStyle({
+			index,
+			columns: columnCount.value,
+			dragging: dragging.value,
+			settling: settling.value,
+			activeIndex: activeIndex.value,
+			showClose: showCloseEnabled.value,
+			useDeleteProxy: useDeleteProxyForDeleteDrag,
+			disableTransition: disableItemTransition,
+			transitionDuration: resolvedTransitionDuration.value,
+			containerLayout: containerLayout.value,
+			layouts: layouts.value,
+			itemIds: itemIds.value,
+			previewItemIds: previewItemIds.value,
+			activeViewLeft: activeViewLeft.value,
+			activeViewTop: activeViewTop.value,
+			dragOffsetX: dragOffsetX.value,
+			dragOffsetY: dragOffsetY.value,
+			activeScale: resolvedActiveScale.value,
+			zIndex: resolvedZIndex.value,
+			overDeleteBar: overDeleteBar.value
+		})
+	}
+
+	// ==================== 实例方法与生命周期 ====================
+
+	function cancelDrag() : void {
+		touchVersion++
+		currentTouchContext = null
+		// #ifdef WEB
+		unbindWebWindowListeners()
+		clearClickSuppress()
+		// #endif
+		// #ifndef WEB
+		activeTouchId = null
+		// #endif
+		resetDragState()
+		flushPendingExternalSync()
+	}
+
+	function isDragging() : boolean {
+		return dragging.value
+	}
+
+	onMounted(() => {
+		safeAreaBottom.value = readSafeAreaBottom()
+		itemIds.value = buildIdList(innerList.value.length)
+		applyPreviewOrder(createIdentityOrder(innerList.value.length))
+	})
+
+	onUnmounted(() => {
+		touchVersion++
+		currentTouchContext = null
+		clearLongPressTimer()
+		// #ifdef WEB
+		unbindWebWindowListeners()
+		unbindWebScrollBlock()
+		clearClickSuppress()
+		// #endif
+	})
+
+	defineExpose<DragCellInstance>({
+		measure: measureLayouts,
+		cancelDrag,
+		isDragging
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

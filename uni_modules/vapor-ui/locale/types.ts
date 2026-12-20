@@ -62,6 +62,10 @@ export type LocaleMessages = {
 		error : string
 		permission : string
 	}
+	dragCell : {
+		deleteIdle : string
+		deleteActive : string
+	}
 	image : {
 		loading : string
 		error : string

@@ -54,6 +54,10 @@ export const zhHans : LocaleMessages = {
 		error: '加载失败，请稍后重试',
 		permission: '暂无访问权限'
 	},
+	dragCell: {
+		deleteIdle: '拖到此处删除',
+		deleteActive: '松手删除'
+	},
 	image: {
 		loading: '加载中...',
 		error: '加载失败'

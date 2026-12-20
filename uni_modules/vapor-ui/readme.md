@@ -8,7 +8,7 @@
 
 - **基础组件**：按钮（`vp-button`）、悬浮按钮（`vp-fab`）、图标（`vp-icon`，内置 601 个字形）、标签页（`vp-tabs`）、12 分栏布局（`vp-row` / `vp-col`）、安全区域（`vp-safe-area`）、导航栏（`vp-navbar`）、底部标签栏（`vp-tabbar`）
 - **反馈组件**：轻提示（`vp-toast`）、模态框（`vp-modal`）、遮罩层（`vp-overlay`）、弹出层（`vp-popup`）、动作面板（`vp-action-sheet`）、加载指示器（`vp-loading`）
-- **数据展示**：文本（`vp-text`）、展开更多（`vp-read-more`）、标签（`vp-tag`）、徽标（`vp-badge`）、倒计时（`vp-count-down`）、环形/线性进度条（`vp-circle-progress` / `vp-line-progress`）、卡片（`vp-card`）、单元格与分组（`vp-cell` / `vp-cell-group`）、折叠面板（`vp-collapse` / `vp-collapse-item`）、图片（`vp-image`）、空状态（`vp-empty`）、虚拟列表分页（`vp-page-list`）、虚拟列表树形视图（`vp-tree`）
+- **数据展示**：文本（`vp-text`）、展开更多（`vp-read-more`）、标签（`vp-tag`）、徽标（`vp-badge`）、倒计时（`vp-count-down`）、环形/线性进度条（`vp-circle-progress` / `vp-line-progress`）、卡片（`vp-card`）、单元格与分组（`vp-cell` / `vp-cell-group`）、拖拽单元格（`vp-drag-cell`）、折叠面板（`vp-collapse` / `vp-collapse-item`）、图片（`vp-image`）、空状态（`vp-empty`）、虚拟列表分页（`vp-page-list`）、虚拟列表树形视图（`vp-tree`）
 - **常用表单**：表单校验（`vp-form` / `vp-form-item`）、输入框（`vp-input`）、数字步进器（`vp-number-box`）、文本域（`vp-textarea`）、多选/单选与分组（`vp-checkbox` / `vp-radio`）、开关（`vp-switch`）、滑块（`vp-slider`）、搜索框（`vp-search`）、下拉选择（`vp-select`）、滚轮选择器（`vp-picker`）、日期时间选择器（`vp-datetime-picker`）、日历选择器（`vp-calendar`）、文件上传（`vp-upload`）
 - **工具方法**：链式时间处理（`createDate`）、中国农历与二十四节气（`solarToLunar`）、防抖与节流（`debounce` / `throttle`）、随机 ID（`createId`）、全局轻提示控制器（`toast`）、内置轻量国际化（`locale`）
 - **Pinia 状态持久化**：`createPersistedState()` 插件，基于 `uni` 本地存储，支持全量/按路径持久化、自定义前缀与防抖写入

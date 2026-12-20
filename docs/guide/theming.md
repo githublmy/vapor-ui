@@ -297,6 +297,14 @@
 | `--vp-fab-action-label-bg` / `-label-color` | 操作菜单子项标签胶囊底色与文字色 |
 | `--vp-fab-*-dark` | 上述全部悬浮按钮变量的深色模式版本 |
 
+## 拖拽单元格变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-drag-cell-delete-bg` / `--vp-drag-cell-delete-active-bg` | 底部删除栏空闲与激活背景色 |
+| `--vp-drag-cell-delete-color` | 底部删除栏文字色 |
+| `--vp-drag-cell-*-dark` | 上述全部拖拽单元格变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

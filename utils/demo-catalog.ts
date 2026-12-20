@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.25.0'
-export const DEMO_COMPONENT_TOTAL = 48
+export const DEMO_VERSION = '1.26.0'
+export const DEMO_COMPONENT_TOTAL = 49
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -259,7 +259,7 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'spinner progress wait'
 	},
 
-	// ========= 数据展示 (14) =========
+	// ========= 数据展示 (15) =========
 	{
 		key: 'text',
 		codeName: 'vp-text',
@@ -367,6 +367,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/cell/cell',
 		keywords: 'list item row group'
+	},
+	{
+		key: 'drag-cell',
+		codeName: 'vp-drag-cell',
+		zhName: '拖拽单元格',
+		enName: 'DragCell',
+		zhDesc: '流式标签、单列列表与多列宫格拖拽排序，支持手柄模式、尾部追加与拖到底部删除',
+		enDesc: 'Sortable flow tags, lists & grids with handle mode, append slot & bottom delete bar',
+		icon: 'drag',
+		group: 'display',
+		url: '/pages/component/drag-cell/drag-cell',
+		keywords: 'drag sort reorder grid tag handle delete append cell'
 	},
 	{
 		key: 'collapse',

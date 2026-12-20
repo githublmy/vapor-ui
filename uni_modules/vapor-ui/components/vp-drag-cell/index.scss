@@ -1,0 +1,202 @@
+/**
+ * vp-drag-cell 可拖拽排序单元格样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、不使用 calc()、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 配色统一来源于 ../../theme.scss，底部删除栏采用语义危险色底 + 高对比度白字，
+ *     满足 WCAG AA 对比度门禁并完整支持浅色与深色模式。
+ */
+@import '../../theme.scss';
+
+.vp-drag-cell {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: visible;
+}
+
+.vp-drag-cell__list {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: flex-start;
+	width: 100%;
+	overflow: visible;
+}
+
+.vp-drag-cell__item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	transition-property: transform;
+	transition-timing-function: ease;
+	transform-origin: center center;
+	overflow: visible;
+	/* #ifdef WEB */
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+	/* #endif */
+}
+
+.vp-drag-cell__item--handle-mode {
+	/* #ifdef WEB */
+	cursor: default;
+	/* #endif */
+}
+
+.vp-drag-cell__item--disabled {
+	/* #ifdef WEB */
+	cursor: default;
+	/* #endif */
+}
+
+.vp-drag-cell__item--dragging {
+	/* #ifdef WEB */
+	cursor: grabbing;
+	touch-action: none;
+	/* #endif */
+}
+
+.vp-drag-cell__inner {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.vp-drag-cell__content {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+}
+
+.vp-drag-cell__handle {
+	position: absolute;
+	right: 0px;
+	top: 0px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	justify-content: center;
+	opacity: 0.84;
+	transition-property: transform, opacity;
+	transition-duration: 160ms;
+	transition-timing-function: ease;
+	/* #ifdef WEB */
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	/* #endif */
+}
+
+.vp-drag-cell__handle--active {
+	opacity: 1;
+	transform: scale(1.08);
+	/* #ifdef WEB */
+	cursor: grabbing;
+	/* #endif */
+}
+
+.vp-drag-cell__default-handle {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 6px;
+}
+
+.vp-drag-cell__append {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	overflow: visible;
+}
+
+.vp-drag-cell__delete-bar {
+	position: fixed;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background-color: var(--vp-drag-cell-delete-bg, $vp-color-danger);
+	transition-property: background-color, transform;
+	transition-duration: 160ms;
+	transition-timing-function: ease;
+	transform: translateY(0px);
+	z-index: 920;
+}
+
+.vp-drag-cell__delete-bar--active {
+	background-color: var(--vp-drag-cell-delete-active-bg, $vp-color-danger-active);
+	transform: scale(1.02);
+}
+
+.vp-drag-cell__delete-content {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-drag-cell__delete-icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 6px;
+}
+
+.vp-drag-cell__delete-text {
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	color: var(--vp-drag-cell-delete-color, #ffffff);
+	text-align: center;
+}
+
+.vp-drag-cell__delete-proxy {
+	position: fixed;
+	z-index: 930;
+	overflow: visible;
+}
+
+.vp-drag-cell__delete-proxy-inner {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+}
+
+/* ===================== 深色模式 ===================== */
+@media (prefers-color-scheme: dark) {
+	.vp-drag-cell__delete-bar {
+		background-color: var(--vp-drag-cell-delete-bg-dark, $vp-color-danger);
+	}
+
+	.vp-drag-cell__delete-bar--active {
+		background-color: var(--vp-drag-cell-delete-active-bg-dark, $vp-color-danger-active);
+	}
+
+	.vp-drag-cell__delete-text {
+		color: var(--vp-drag-cell-delete-color-dark, #ffffff);
+	}
+}

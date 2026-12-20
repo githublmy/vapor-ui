@@ -59,6 +59,10 @@ export const en : LocaleMessages = {
 		error: 'Failed to load, please try again',
 		permission: 'No permission'
 	},
+	dragCell: {
+		deleteIdle: 'Drag here to delete',
+		deleteActive: 'Release to delete'
+	},
 	image: {
 		loading: 'Loading...',
 		error: 'Failed to load'

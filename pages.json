@@ -134,6 +134,12 @@
 			}
 		},
 		{
+			"path": "pages/component/drag-cell/drag-cell",
+			"style": {
+				"navigationBarTitleText": "vp-drag-cell"
+			}
+		},
+		{
 			"path": "pages/component/collapse/collapse",
 			"style": {
 				"navigationBarTitleText": "vp-collapse"

@@ -29,6 +29,7 @@ const COMPONENTS = [
 	{ name: 'vp-tabbar', title: '底部标签栏', category: '基础组件', summary: '自定义底部标签栏，支持通栏与悬浮胶囊岛、底部安全区占位、双态图标与图片、角标红点、中间凸起按钮、毛玻璃与异步切换拦截' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
+	{ name: 'vp-drag-cell', title: '拖拽单元格', category: '数据展示', summary: '可拖拽排序容器，支持流式标签、单列列表与多列宫格排序、长按与手柄双模式、尾部固定追加插槽与底部删除栏' },
 	{ name: 'vp-collapse', title: '折叠面板', category: '数据展示', summary: '折叠内容容器，支持多开与手风琴、三种外观、异步拦截与批量展开收起' },
 	{ name: 'vp-collapse-item', title: '折叠面板项', category: '数据展示', summary: '单个折叠面板项，支持图标、副标题、右侧值、插槽定制与脱离容器独立使用' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },

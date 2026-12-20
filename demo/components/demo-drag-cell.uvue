@@ -1,0 +1,1085 @@
+<template>
+	<view class="demo-drag-cell">
+		<!-- 1. 流式标签拖拽排序 -->
+		<text class="db-dc-title">{{ dt('流式标签排序（长按拖拽）', 'Flow Tags (Long-Press Drag)') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('长按标签约 350ms 进入拖拽态并微放大预览，松手提交顺序；轻触标签正常触发点击回调。', 'Long-press a tag for ~350ms to drag and reorder; tapping triggers normal click.') }}</text>
+			<vp-drag-cell
+				v-model="tagList"
+				@sort="onTagSort"
+			>
+				<template #default="{ item, index }">
+					<view class="db-dc-tag-slot">
+						<view class="db-dc-tag-item" @click="onClickTag(item, index)">
+							<text class="db-dc-tag-text">{{ item }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<view class="db-dc-footer">
+				<text class="db-dc-result">{{ dt('当前顺序：', 'Order: ') }}{{ tagList.join(' / ') }}</text>
+				<vp-button size="mini" type="info" variant="plain" @click="resetTagList">{{ dt('重置顺序', 'Reset') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 三列宫格排序 -->
+		<text class="db-dc-title">{{ dt('三列宫格排序（column = 3）', '3-Column Grid (column = 3)') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('设置 column 大于 0 时自动等宽多列排布，拖动中实时计算行列中心实现平滑插空预览。', 'Set column > 0 for equal-width grid sorting with live slot preview.') }}</text>
+			<vp-drag-cell
+				v-model="gridList"
+				:column="3"
+				@change="onGridChange"
+			>
+				<template #default="{ item }">
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-grid-item" :style="'background-color:' + item.bg + ';'">
+							<text class="db-dc-grid-text">{{ item.name }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<text class="db-dc-result">{{ dt('当前顺序：', 'Order: ') }}{{ gridSummary }}</text>
+		</view>
+
+		<!-- 3. 单列列表排序 -->
+		<text class="db-dc-title">{{ dt('单列列表排序（column = 1）', 'Single-Column List (column = 1)') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('单列卡片按长按拖拽上下调整优先级，预留左右内边距可避免长按放大时被边缘裁切。', 'Long-press any card to reorder vertically; horizontal padding avoids edge clipping on scale.') }}</text>
+			<vp-drag-cell
+				v-model="singleList"
+				:column="1"
+			>
+				<template #default="{ item, index }">
+					<view class="db-dc-single-slot">
+						<view class="db-dc-single-item">
+							<view class="db-dc-single-badge">
+								<text class="db-dc-single-badge-text">{{ index + 1 }}</text>
+							</view>
+							<text class="db-dc-single-text">{{ item.name }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<text class="db-dc-result">{{ dt('当前顺序：', 'Order: ') }}{{ singleSummary }}</text>
+		</view>
+
+		<!-- 4. 可新增并拖到底部删除的标签 -->
+		<text class="db-dc-title">{{ dt('尾部追加入口 + 拖到底部删除', 'Append Slot & Drag-to-Delete') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('开启 show-close 与 #append 插槽：长按拖至屏幕底部红色删除栏松手即可移除，末尾「+」固定不参与排序。', 'Enable show-close and #append: drag onto the bottom red bar to delete; the trailing "+" stays pinned.') }}</text>
+			<vp-drag-cell
+				v-model="deleteTagList"
+				show-close
+				show-append
+				@delete="onTagDelete"
+			>
+				<template #default="{ item }">
+					<view class="db-dc-tag-slot">
+						<view class="db-dc-del-tag">
+							<text class="db-dc-del-tag-text">{{ item }}</text>
+						</view>
+					</view>
+				</template>
+				<template #append>
+					<view class="db-dc-tag-slot">
+						<view class="db-dc-add-tag" @click="onAddDeleteTag">
+							<vp-icon name="plus" :size="14" type="danger"></vp-icon>
+							<text class="db-dc-add-tag-text">{{ dt('新增', 'Add') }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<view class="db-dc-footer">
+				<text class="db-dc-result">{{ dt('剩余：', 'Count: ') }}{{ deleteTagList.length }}</text>
+				<vp-button size="mini" type="info" variant="plain" @click="resetDeleteTagList">{{ dt('恢复默认', 'Restore') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 5. 带删除功能的图标宫格 -->
+		<text class="db-dc-title">{{ dt('快捷应用图标宫格（可删除）', 'Icon Grid with Delete Bar') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('常用于首页金刚区/快捷入口自定义排序，拖至底部删除栏可卸载常用入口。', 'Ideal for customizable app shortcuts: long-press to reorder or drag to bottom bar to remove.') }}</text>
+			<vp-drag-cell
+				v-model="iconGridList"
+				:column="3"
+				show-close
+			>
+				<template #default="{ item }">
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-icon-card">
+							<view class="db-dc-icon-circle">
+								<vp-icon :name="item.icon" :size="20" :type="item.type"></vp-icon>
+							</view>
+							<text class="db-dc-icon-label">{{ dt(item.zh, item.en) }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<view class="db-dc-footer">
+				<text class="db-dc-result">{{ iconGridSummary }}</text>
+				<vp-button size="mini" type="info" variant="plain" @click="resetIconGridList">{{ dt('恢复', 'Reset') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 6. 九宫格图片选择与排序 -->
+		<text class="db-dc-title">{{ dt('九宫格图片选择与排序', '9-Grid Image Picker & Sort') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('点击「+」选择图片（达到上限自动隐藏追加入口），点击缩略图预览，长按排序或拖到底部删除。', 'Tap "+" to pick images (hides automatically at max count); tap to preview, long-press to sort or delete.') }}</text>
+			<vp-drag-cell
+				v-model="imageList"
+				:column="3"
+				show-close
+				:show-append="imageList.length < maxImageCount"
+			>
+				<template #default="{ item, index }">
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-img-box" @click="previewImages(index)">
+							<image class="db-dc-img" :src="item" mode="aspectFill"></image>
+						</view>
+					</view>
+				</template>
+				<template #append>
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-img-add" @click="chooseImages">
+							<vp-icon name="plus" :size="24" type="info"></vp-icon>
+							<text class="db-dc-img-add-text">{{ imageList.length }}/{{ maxImageCount }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+		</view>
+
+		<!-- 7. 手柄拖拽排序与禁用控制 -->
+		<text class="db-dc-title">{{ dt('手柄拖拽排序（支付方式优先级）', 'Handle Drag Mode (Payment Priority)') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('开启 handle-mode 后无需长按，拖动右侧手柄立即排序；内容区点击与页面滚动互不干扰，也可切换禁用态。', 'With handle-mode enabled, drag the right grip immediately without long-press; content stays clickable.') }}</text>
+			<view class="db-dc-switch-row">
+				<text class="db-dc-switch-label">{{ dt('禁用拖拽（disabled）', 'Disable Dragging') }}</text>
+				<vp-switch v-model="handleDisabled" size="small"></vp-switch>
+			</view>
+			<vp-drag-cell
+				v-model="handleList"
+				:column="1"
+				handle-mode
+				:disabled="handleDisabled"
+				@sort="onHandleSort"
+			>
+				<template #default="{ item, index }">
+					<view class="db-dc-handle-slot">
+						<view class="db-dc-handle-row" @click="onClickPay(item, index)">
+							<text class="db-dc-handle-rank">{{ index + 1 }}</text>
+							<text class="db-dc-handle-name">{{ dt(item.zh, item.en) }}</text>
+						</view>
+					</view>
+				</template>
+				<template #handle="{ item }">
+					<view class="db-dc-handle-grip">
+						<vp-icon name="menu" :size="18" type="info"></vp-icon>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<text class="db-dc-result">{{ dt('支付优先级：', 'Priority: ') }}{{ handleSummary }}</text>
+		</view>
+
+		<!-- 8. 自定义底部删除栏（#delete-bar + 自定义文案/高度/配色） -->
+		<text class="db-dc-title">{{ dt('自定义底部删除栏（#delete-bar）', 'Custom Delete Bar (#delete-bar)') }}</text>
+		<view class="db-dc-block db-dc-custom-del-wrap">
+			<text class="db-dc-tip">{{ dt('通过 #delete-bar 插槽、delete-bar-height 与 CSS 变量自定义删除栏配色、图标与双行提示文案；长按拖到底部体验空闲/命中双态切换。', 'Customize colors, icon badge, height and dual-line text via #delete-bar slot, delete-bar-height and CSS variables.') }}</text>
+			<vp-drag-cell
+				v-model="customDeleteList"
+				:column="3"
+				show-close
+				:delete-bar-height="68"
+				:delete-text="dt('拖到这里移出分组', 'Drag here to remove')"
+				:delete-active-text="dt('松手确认移出', 'Release to remove')"
+				@delete="onCustomBarDelete"
+			>
+				<template #default="{ item }">
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-custom-card">
+							<text class="db-dc-custom-card-tag">{{ dt(item.groupZh, item.groupEn) }}</text>
+							<text class="db-dc-custom-card-name">{{ dt(item.zh, item.en) }}</text>
+						</view>
+					</view>
+				</template>
+				<template #delete-bar="{ active, text }">
+					<view class="db-dc-bar-inner">
+						<view class="db-dc-bar-badge" :class="active ? 'db-dc-bar-badge--active' : ''">
+							<vp-icon :name="active ? 'close' : 'delete'" :size="16" color="#ffffff"></vp-icon>
+						</view>
+						<view class="db-dc-bar-texts">
+							<text class="db-dc-bar-title">{{ text }}</text>
+							<text class="db-dc-bar-sub">{{ active ? dt('松开手指后将从分组移除', 'Will be removed once released') : dt('可随时拖回取消删除', 'Drag back anytime to cancel') }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<view class="db-dc-footer">
+				<text class="db-dc-result">{{ dt('剩余：', 'Remaining: ') }}{{ customDeleteSummary }}</text>
+				<vp-button size="mini" type="info" variant="plain" @click="resetCustomDeleteList">{{ dt('恢复', 'Reset') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 9. 自定义角标点击删除（带确认弹窗） -->
+		<text class="db-dc-title">{{ dt('自定义角标点击删除（二次确认）', 'Custom Corner Delete Button (Confirm)') }}</text>
+		<view class="db-dc-block">
+			<text class="db-dc-tip">{{ dt('不开启 show-close，在卡片右上角放置自定义关闭按钮，点击弹窗确认后再移除；长按卡片仍可自由拖拽排序。', 'Leave show-close off and place a corner close button with modal confirmation while keeping drag-to-sort.') }}</text>
+			<vp-drag-cell
+				v-model="badgeDeleteList"
+				:column="3"
+			>
+				<template #default="{ item, index }">
+					<view class="db-dc-grid-slot">
+						<view class="db-dc-badge-card">
+							<view
+								class="db-dc-badge-close"
+								<!-- #ifdef WEB -->
+								@pointerdown.stop="onStopDragProp"
+								<!-- #endif -->
+								<!-- #ifndef WEB -->
+								@touchstart.stop="onStopDragProp"
+								<!-- #endif -->
+								@click.stop="onConfirmBadgeDelete(item, index)"
+							>
+								<vp-icon name="close" :size="11" color="#ffffff"></vp-icon>
+							</view>
+							<text class="db-dc-badge-title">{{ dt(item.zh, item.en) }}</text>
+						</view>
+					</view>
+				</template>
+			</vp-drag-cell>
+			<view class="db-dc-footer">
+				<text class="db-dc-result">{{ dt('当前：', 'Current: ') }}{{ badgeDeleteSummary }}</text>
+				<vp-button size="mini" type="info" variant="plain" @click="resetBadgeDeleteList">{{ dt('恢复', 'Reset') }}</vp-button>
+			</view>
+		</view>
+
+		<view class="db-dc-bottom-spacer"></view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		DragCellDeleteEvent,
+		DragCellSortEvent
+	} from '../../uni_modules/vapor-ui/components/vp-drag-cell/types'
+
+	type GridItem = {
+		id : string
+		name : string
+		bg : string
+	}
+
+	type SingleItem = {
+		id : string
+		name : string
+	}
+
+	type IconGridItem = {
+		id : string
+		icon : string
+		type : 'primary' | 'success' | 'warning' | 'danger' | 'info'
+		zh : string
+		en : string
+	}
+
+	type PayItem = {
+		id : string
+		zh : string
+		en : string
+	}
+
+	type CustomDeleteItem = {
+		id : string
+		groupZh : string
+		groupEn : string
+		zh : string
+		en : string
+	}
+
+	const maxImageCount = 9
+	let tagSeq = 6
+
+	const INITIAL_TAGS : string[] = ['Vapor', 'TypeScript', '跨端', '暗黑模式', '国际化', '零依赖']
+	const INITIAL_DELETE_TAGS : string[] = ['推荐', '科技', '设计', '效率', '开源']
+	const INITIAL_ICON_GRID : IconGridItem[] = [
+		{ id: 'home', icon: 'home', type: 'primary', zh: '首页', en: 'Home' },
+		{ id: 'message', icon: 'message', type: 'success', zh: '消息', en: 'Inbox' },
+		{ id: 'star', icon: 'star', type: 'warning', zh: '收藏', en: 'Saved' },
+		{ id: 'bell', icon: 'bell', type: 'danger', zh: '提醒', en: 'Alerts' },
+		{ id: 'image', icon: 'image', type: 'info', zh: '相册', en: 'Album' },
+		{ id: 'setting', icon: 'setting', type: 'primary', zh: '设置', en: 'Settings' }
+	]
+	const INITIAL_CUSTOM_DELETE : CustomDeleteItem[] = [
+		{ id: 'c1', groupZh: '高频', groupEn: 'Hot', zh: '日程', en: 'Schedule' },
+		{ id: 'c2', groupZh: '高频', groupEn: 'Hot', zh: '审批', en: 'Approval' },
+		{ id: 'c3', groupZh: '工具', groupEn: 'Tool', zh: '文档', en: 'Docs' },
+		{ id: 'c4', groupZh: '工具', groupEn: 'Tool', zh: '会议', en: 'Meeting' },
+		{ id: 'c5', groupZh: '数据', groupEn: 'Data', zh: '报表', en: 'Reports' },
+		{ id: 'c6', groupZh: '数据', groupEn: 'Data', zh: '看板', en: 'Board' }
+	]
+	const INITIAL_BADGE_DELETE : PayItem[] = [
+		{ id: 'b1', zh: '设计稿', en: 'Design' },
+		{ id: 'b2', zh: '接口文档', en: 'API Spec' },
+		{ id: 'b3', zh: '埋点表', en: 'Metrics' },
+		{ id: 'b4', zh: '测试用例', en: 'Tests' },
+		{ id: 'b5', zh: '发布单', en: 'Release' },
+		{ id: 'b6', zh: '复盘纪要', en: 'Retro' }
+	]
+
+	const tagList = ref<string[]>(INITIAL_TAGS.slice())
+	const gridList = ref<GridItem[]>([
+		{ id: 'g1', name: '01', bg: '#2979ff' },
+		{ id: 'g2', name: '02', bg: '#0f9950' },
+		{ id: 'g3', name: '03', bg: '#cf8200' },
+		{ id: 'g4', name: '04', bg: '#d93633' },
+		{ id: 'g5', name: '05', bg: '#6366f1' },
+		{ id: 'g6', name: '06', bg: '#0891b2' }
+	])
+	const singleList = ref<SingleItem[]>([
+		{ id: 's1', name: 'Step 1 · 需求评审' },
+		{ id: 's2', name: 'Step 2 · 视觉走查' },
+		{ id: 's3', name: 'Step 3 · 跨端联调' },
+		{ id: 's4', name: 'Step 4 · 灰度发布' }
+	])
+	const deleteTagList = ref<string[]>(INITIAL_DELETE_TAGS.slice())
+	const iconGridList = ref<IconGridItem[]>(INITIAL_ICON_GRID.slice())
+	const imageList = ref<string[]>([])
+	const handleList = ref<PayItem[]>([
+		{ id: 'wx', zh: '微信支付', en: 'WeChat Pay' },
+		{ id: 'ali', zh: '支付宝', en: 'Alipay' },
+		{ id: 'apple', zh: 'Apple Pay', en: 'Apple Pay' },
+		{ id: 'card', zh: '银行卡快捷支付', en: 'Bank Card' }
+	])
+	const handleDisabled = ref<boolean>(false)
+	const customDeleteList = ref<CustomDeleteItem[]>(INITIAL_CUSTOM_DELETE.slice())
+	const badgeDeleteList = ref<PayItem[]>(INITIAL_BADGE_DELETE.slice())
+
+	const gridSummary = computed<string>(() => gridList.value.map((item) => item.name).join(' · '))
+	const singleSummary = computed<string>(() => singleList.value.map((item) => item.id.toUpperCase()).join(' → '))
+	const iconGridSummary = computed<string>(() => iconGridList.value.map((item) => dt(item.zh, item.en)).join(' / '))
+	const handleSummary = computed<string>(() => handleList.value.map((item) => dt(item.zh, item.en)).join(' > '))
+	const customDeleteSummary = computed<string>(() => customDeleteList.value.map((item) => dt(item.zh, item.en)).join(' / '))
+	const badgeDeleteSummary = computed<string>(() => badgeDeleteList.value.map((item) => dt(item.zh, item.en)).join(' / '))
+
+	function onClickTag(item : string, index : number) : void {
+		uni.showToast({
+			title: dt(`点击第 ${index + 1} 项：${item}`, `Tapped #${index + 1}: ${item}`),
+			icon: 'none'
+		})
+	}
+
+	function onTagSort(payload : DragCellSortEvent) : void {
+		uni.showToast({
+			title: dt(`已移至第 ${payload.toIndex + 1} 位`, `Moved to #${payload.toIndex + 1}`),
+			icon: 'none'
+		})
+	}
+
+	function resetTagList() : void {
+		tagList.value = INITIAL_TAGS.slice()
+	}
+
+	function onGridChange(_list : any[]) : void {}
+
+	function onTagDelete(payload : DragCellDeleteEvent) : void {
+		uni.showToast({
+			title: dt(`已删除「${payload.item}」`, `Deleted "${payload.item}"`),
+			icon: 'none'
+		})
+	}
+
+	function onAddDeleteTag() : void {
+		const nextName = dt(`标签 ${tagSeq}`, `Tag ${tagSeq}`)
+		tagSeq++
+		deleteTagList.value = deleteTagList.value.concat([nextName])
+	}
+
+	function resetDeleteTagList() : void {
+		deleteTagList.value = INITIAL_DELETE_TAGS.slice()
+	}
+
+	function resetIconGridList() : void {
+		iconGridList.value = INITIAL_ICON_GRID.slice()
+	}
+
+	function chooseImages() : void {
+		const remain = maxImageCount - imageList.value.length
+		if (remain <= 0) {
+			return
+		}
+		uni.chooseImage({
+			count: remain,
+			success: (res : any) => {
+				const paths : string[] = []
+				const rawPaths = res != null && Array.isArray(res.tempFilePaths) ? res.tempFilePaths : []
+				for (let i = 0; i < rawPaths.length; i++) {
+					if (typeof rawPaths[i] == 'string' && rawPaths[i] != '') {
+						paths.push(rawPaths[i])
+					}
+				}
+				if (paths.length == 0 && res != null && Array.isArray(res.tempFiles)) {
+					for (let i = 0; i < res.tempFiles.length; i++) {
+						const path = res.tempFiles[i] != null ? res.tempFiles[i].path : ''
+						if (typeof path == 'string' && path != '') {
+							paths.push(path)
+						}
+					}
+				}
+				if (paths.length == 0) {
+					return
+				}
+				imageList.value = imageList.value.concat(paths).slice(0, maxImageCount)
+			}
+		})
+	}
+
+	function previewImages(index : number) : void {
+		if (index < 0 || index >= imageList.value.length) {
+			return
+		}
+		uni.previewImage({
+			urls: imageList.value,
+			current: imageList.value[index]
+		})
+	}
+
+	function onClickPay(item : PayItem, index : number) : void {
+		uni.showToast({
+			title: dt(`当前第 ${index + 1} 顺位：${item.zh}`, `Rank #${index + 1}: ${item.en}`),
+			icon: 'none'
+		})
+	}
+
+	function onHandleSort(payload : DragCellSortEvent) : void {
+		const item = payload.item as PayItem
+		uni.showToast({
+			title: dt(`${item.zh} 已调至第 ${payload.toIndex + 1} 位`, `${item.en} moved to #${payload.toIndex + 1}`),
+			icon: 'none'
+		})
+	}
+
+	function onCustomBarDelete(payload : DragCellDeleteEvent) : void {
+		const item = payload.item as CustomDeleteItem
+		uni.showToast({
+			title: dt(`已移出「${item.zh}」`, `Removed "${item.en}"`),
+			icon: 'none'
+		})
+	}
+
+	function resetCustomDeleteList() : void {
+		customDeleteList.value = INITIAL_CUSTOM_DELETE.slice()
+	}
+
+	function onStopDragProp() : void {}
+
+	function onConfirmBadgeDelete(item : PayItem, index : number) : void {
+		uni.showModal({
+			title: dt('确认移除', 'Confirm Removal'),
+			content: dt(`确定移除「${item.zh}」吗？`, `Remove "${item.en}" from the list?`),
+			confirmText: dt('移除', 'Remove'),
+			cancelText: dt('取消', 'Cancel'),
+			success: (res : any) => {
+				if (res != null && res.confirm == true) {
+					badgeDeleteList.value = badgeDeleteList.value.filter((_entry, idx) => idx != index)
+				}
+			}
+		})
+	}
+
+	function resetBadgeDeleteList() : void {
+		badgeDeleteList.value = INITIAL_BADGE_DELETE.slice()
+	}
+</script>
+
+<style lang="scss">
+	.demo-drag-cell {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+	}
+
+	.db-dc-title {
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+		margin-top: 12px;
+		margin-bottom: 10px;
+	}
+
+	.db-dc-block {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 12px;
+		margin-bottom: 12px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+		overflow: visible;
+	}
+
+	.db-dc-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+		margin-bottom: 12px;
+	}
+
+	.db-dc-footer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 8px;
+	}
+
+	.db-dc-result {
+		flex: 1;
+		margin-top: 6px;
+		margin-right: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	/* 1. 流式标签 */
+	.db-dc-tag-slot {
+		display: flex;
+		flex-direction: column;
+		padding-right: 10px;
+		padding-bottom: 10px;
+	}
+
+	.db-dc-tag-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 32px;
+		padding: 0px 14px;
+		border-radius: 6px;
+		background-color: #ecf5ff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #a0cfff;
+	}
+
+	.db-dc-tag-text {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #2563eb;
+	}
+
+	/* 2. 三列宫格 */
+	.db-dc-grid-slot {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: 5px;
+		box-sizing: border-box;
+	}
+
+	.db-dc-grid-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 68px;
+		border-radius: 8px;
+	}
+
+	.db-dc-grid-text {
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	/* 3. 单列列表 */
+	.db-dc-single-slot {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: 4px 12px;
+		box-sizing: border-box;
+	}
+
+	.db-dc-single-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+		height: 46px;
+		padding: 0px 14px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		background-color: #f3f4f6;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.db-dc-single-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 11px;
+		background-color: #2979ff;
+		margin-right: 10px;
+	}
+
+	.db-dc-single-badge-text {
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.db-dc-single-text {
+		font-size: 14px;
+		line-height: 20px;
+		color: #303133;
+	}
+
+	/* 4. 可删除标签 + 追加 */
+	.db-dc-del-tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 32px;
+		padding: 0px 14px;
+		border-radius: 6px;
+		background-color: #fef0f0;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #eba8a7;
+	}
+
+	.db-dc-del-tag-text {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #d0271f;
+	}
+
+	.db-dc-add-tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 32px;
+		padding: 0px 12px;
+		border-radius: 6px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #d93633;
+		background-color: #ffffff;
+	}
+
+	.db-dc-add-tag-text {
+		margin-left: 4px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #d0271f;
+	}
+
+	/* 5. 图标宫格 */
+	.db-dc-icon-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		padding: 12px 6px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		background-color: #fafafa;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.db-dc-icon-circle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 20px;
+		background-color: #ffffff;
+		margin-bottom: 6px;
+	}
+
+	.db-dc-icon-label {
+		font-size: 12px;
+		line-height: 16px;
+		color: #303133;
+	}
+
+	/* 6. 九宫格图片 */
+	.db-dc-img-box {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 92px;
+		border-radius: 8px;
+		overflow: hidden;
+		background-color: #f3f4f6;
+	}
+
+	.db-dc-img {
+		width: 100%;
+		height: 100%;
+		border-radius: 8px;
+	}
+
+	.db-dc-img-add {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 92px;
+		border-radius: 8px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #dcdfe6;
+		background-color: #fafafa;
+	}
+
+	.db-dc-img-add-text {
+		margin-top: 4px;
+		font-size: 11px;
+		line-height: 15px;
+		color: #6d7077;
+	}
+
+	/* 7. 手柄模式 */
+	.db-dc-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.db-dc-switch-label {
+		font-size: 13px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.db-dc-handle-slot {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: 4px 0px;
+		box-sizing: border-box;
+	}
+
+	.db-dc-handle-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+		height: 48px;
+		padding-left: 14px;
+		padding-right: 52px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.db-dc-handle-rank {
+		width: 22px;
+		margin-right: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 700;
+		color: #2563eb;
+		text-align: center;
+	}
+
+	.db-dc-handle-name {
+		font-size: 14px;
+		line-height: 20px;
+		color: #303133;
+	}
+
+	.db-dc-handle-grip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 56px;
+	}
+
+	/* 8. 自定义底部删除栏 */
+	.db-dc-custom-del-wrap {
+		--vp-drag-cell-delete-bg: #1e293b;
+		--vp-drag-cell-delete-active-bg: #b91c1c;
+		--vp-drag-cell-delete-color: #ffffff;
+		--vp-drag-cell-delete-bg-dark: #262e39;
+		--vp-drag-cell-delete-active-bg-dark: #dc2626;
+		--vp-drag-cell-delete-color-dark: #ffffff;
+	}
+
+	.db-dc-custom-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 64px;
+		padding: 8px 6px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #cbd5e1;
+	}
+
+	.db-dc-custom-card-tag {
+		font-size: 11px;
+		line-height: 15px;
+		color: #475569;
+		margin-bottom: 3px;
+	}
+
+	.db-dc-custom-card-name {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #0f172a;
+	}
+
+	.db-dc-bar-inner {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 0px 16px;
+	}
+
+	.db-dc-bar-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 17px;
+		background-color: rgba(255, 255, 255, 0.16);
+		margin-right: 10px;
+	}
+
+	.db-dc-bar-badge--active {
+		background-color: rgba(255, 255, 255, 0.28);
+	}
+
+	.db-dc-bar-texts {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+	}
+
+	.db-dc-bar-title {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.db-dc-bar-sub {
+		font-size: 11px;
+		line-height: 15px;
+		color: rgba(255, 255, 255, 0.85);
+		margin-top: 2px;
+	}
+
+	/* 9. 自定义角标点击删除 */
+	.db-dc-badge-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 58px;
+		padding: 0px 8px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		background-color: #f3f4f6;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.db-dc-badge-close {
+		position: absolute;
+		top: -6px;
+		right: -6px;
+		z-index: 2;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 20px;
+		height: 20px;
+		border-radius: 10px;
+		background-color: #64748b;
+	}
+
+	.db-dc-badge-title {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #303133;
+	}
+
+	.db-dc-bottom-spacer {
+		height: 72px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-dc-title {
+			color: #f1f5f9;
+		}
+
+		.db-dc-block {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.db-dc-tip {
+			color: #cbd5e1;
+		}
+
+		.db-dc-result {
+			color: #94a3b8;
+		}
+
+		.db-dc-tag-item {
+			background-color: #17253d;
+			border-color: #31507f;
+		}
+
+		.db-dc-tag-text {
+			color: #5b9bff;
+		}
+
+		.db-dc-single-item {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-dc-single-text {
+			color: #f1f5f9;
+		}
+
+		.db-dc-del-tag {
+			background-color: #33191b;
+			border-color: #783d3f;
+		}
+
+		.db-dc-del-tag-text {
+			color: #f87171;
+		}
+
+		.db-dc-add-tag {
+			background-color: #161b22;
+			border-color: #f87171;
+		}
+
+		.db-dc-add-tag-text {
+			color: #f87171;
+		}
+
+		.db-dc-icon-card {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-dc-icon-circle {
+			background-color: #0f1216;
+		}
+
+		.db-dc-icon-label {
+			color: #f1f5f9;
+		}
+
+		.db-dc-img-box {
+			background-color: #1c2229;
+		}
+
+		.db-dc-img-add {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-dc-img-add-text {
+			color: #94a3b8;
+		}
+
+		.db-dc-switch-label {
+			color: #cbd5e1;
+		}
+
+		.db-dc-handle-row {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-dc-handle-rank {
+			color: #5b9bff;
+		}
+
+		.db-dc-handle-name {
+			color: #f1f5f9;
+		}
+
+		.db-dc-custom-card {
+			background-color: #1c2229;
+			border-color: #334155;
+		}
+
+		.db-dc-custom-card-tag {
+			color: #94a3b8;
+		}
+
+		.db-dc-custom-card-name {
+			color: #f1f5f9;
+		}
+
+		.db-dc-badge-card {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.db-dc-badge-close {
+			background-color: #475569;
+		}
+
+		.db-dc-badge-title {
+			color: #f1f5f9;
+		}
+	}
+</style>

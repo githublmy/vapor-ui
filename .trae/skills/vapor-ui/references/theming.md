@@ -149,6 +149,10 @@
 
 `--vp-fab-{primary|success|warning|danger|info}-{bg|bg-active|on-bg|soft-bg|soft-fg|border|fg}`、`--vp-fab-plain-bg`、`--vp-fab-default-{bg|bg-active|border|fg}`、`--vp-fab-shadow` / `-drag-shadow`、`--vp-fab-overlay-bg`、`--vp-fab-badge-{bg|text|border}`、`--vp-fab-action-{bg|border|fg|shadow|label-bg|label-color}`，以及对应 `-dark` 版本。
 
+## 拖拽单元格
+
+`--vp-drag-cell-delete-bg`、`--vp-drag-cell-delete-active-bg`、`--vp-drag-cell-delete-color`，以及对应 `-dark` 版本。
+
 ## 日历选择器
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
