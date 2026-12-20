@@ -54,7 +54,8 @@ function isBrandFillRule(rule) {
 		/\.vp-badge__bubble--/.test(rule.sel) ||
 		/\.vp-count-down__block--/.test(rule.sel) ||
 		/\.vp-toast__body--/.test(rule.sel) ||
-		rule.sel === '.vp-tabs__badge'
+		rule.sel === '.vp-tabs__badge' ||
+		rule.sel === '.vp-fab__badge'
 	);
 }
 
@@ -74,6 +75,7 @@ function isNonContainerBg(sel) {
 		sel.includes('__indicator') ||
 		sel.includes('__back-top') ||
 		sel.includes('__remove') ||
+		sel.includes('__plus-bar') ||
 		sel.includes('--hover') ||
 		sel.includes('--pressing')
 	);
@@ -163,6 +165,19 @@ function explicitHostSelector(sel) {
 	// vp-tabbar：角标白字位于 .vp-tabbar__badge 气泡上，其余标签文字位于背景层 .vp-tabbar__bg 之上
 	if (sel === '.vp-tabbar__badge-text') return '.vp-tabbar__badge';
 	if (sel.startsWith('.vp-tabbar__')) return '.vp-tabbar__bg';
+
+	// vp-fab：角标白字位于 .vp-fab__badge，菜单标签位于 .vp-fab__action-label，子项缺省字位于 .vp-fab__action-btn，
+	// 主按钮文案按变体/类型配对对应的 .vp-fab__btn 规则
+	if (sel === '.vp-fab__badge-text') return '.vp-fab__badge';
+	if (sel.startsWith('.vp-fab__action-label-text')) return '.vp-fab__action-label';
+	if (sel === '.vp-fab__action-fallback') return '.vp-fab__action-btn';
+	if (sel === '.vp-fab__text--default') return '.vp-fab__btn--default';
+	const fabTextMatch = sel.match(/^\.vp-fab__text--(solid|soft|plain)\.vp-fab__text--([a-z-]+)$/);
+	if (fabTextMatch) return `.vp-fab__btn--${fabTextMatch[1]}.vp-fab__btn--${fabTextMatch[2]}`;
+	const fabLoadMatch = sel.match(/^\.vp-fab__loading--(solid|soft|plain)\.vp-fab__loading--([a-z-]+)$/);
+	if (fabLoadMatch) return `.vp-fab__btn--${fabLoadMatch[1]}.vp-fab__btn--${fabLoadMatch[2]}`;
+	if (sel === '.vp-fab__loading--default') return '.vp-fab__btn--default';
+	if (sel === '.vp-fab__text' || sel === '.vp-fab__loading') return '.vp-fab__btn--solid.vp-fab__btn--primary';
 
 	return undefined;
 }
@@ -364,6 +379,7 @@ function main() {
 		/* 品牌填充色块：实心按钮 / 实心标签的底色，「压在色块上的前景色」（on-bg）逐个与它们核对。 */
 		const brandFillRules = bgRules.filter((r) => {
 			if (!/--(solid|filled)\./.test(r.sel)) return false;
+			if (isNonContainerBg(r.sel)) return false;
 			return !modifiersOf(r.sel).split('+').includes('pressing');
 		});
 

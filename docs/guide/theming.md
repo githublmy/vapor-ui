@@ -282,6 +282,21 @@
 | `--vp-tabbar-mid-bg` / `--vp-tabbar-mid-ring` | 中间凸起大按钮背景色与外圈描边色 |
 | `--vp-tabbar-*-dark` | 上述全部底部标签栏变量的深色模式版本 |
 
+## 悬浮按钮变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-fab-<type>-bg` / `-bg-active` / `-on-bg` | 实心悬浮按钮底色、按下态底色与前景色 |
+| `--vp-fab-<type>-soft-bg` / `-soft-fg` | 柔和浅底悬浮按钮底色与前景色 |
+| `--vp-fab-plain-bg` / `--vp-fab-<type>-border` / `-fg` | 描边悬浮按钮底色、边框与前景色 |
+| `--vp-fab-default-bg` / `-bg-active` / `-border` / `-fg` | `type="default"` 中性卡片风悬浮按钮底色、按下态、边框与前景色 |
+| `--vp-fab-shadow` / `--vp-fab-drag-shadow` | 悬浮阴影与拖拽浮起阴影 |
+| `--vp-fab-overlay-bg` | 操作菜单展开背景遮罩色 |
+| `--vp-fab-badge-bg` / `-badge-text` / `-badge-border` | 徽标/红点底色、文字色与外描边色 |
+| `--vp-fab-action-bg` / `-border` / `-fg` / `-shadow` | 操作菜单子按钮底色、描边、缺省字色与阴影 |
+| `--vp-fab-action-label-bg` / `-label-color` | 操作菜单子项标签胶囊底色与文字色 |
+| `--vp-fab-*-dark` | 上述全部悬浮按钮变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

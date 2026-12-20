@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.25.0 (2026-12-20)
+
+- **新增悬浮按钮组件 `vp-fab`**：
+  - **固定四角悬浮与内联双形态**：默认以 `position: fixed` 悬浮在视口（支持 `right-bottom` / `left-bottom` / `right-top` / `left-top` 四角停靠、自定义 `offsetX` / `offsetY` 与 `zIndex`），自动避让顶部与底部全面屏安全区并支持 `topInset` / `bottomInset` 额外避让导航栏/底栏；设置 `:fixed="false"` 可作为内联按钮嵌入普通容器。
+  - **多外观与扩展胶囊形态**：提供 6 种语义配色（含 `default` 中性卡片风）× 3 种变体（`solid` / `soft` / `plain`）× 3 档尺寸（`small` / `medium` / `large`）、正圆与圆角方形切换，支持纯色与三参数 `linear-gradient` 渐变背景；默认内置零字体依赖的纯视图十字加号，同时支持 `vp-icon` / 自定义图片图标、传入 `text` 自动横向展开为 Extended FAB 胶囊按钮，以及 `badge` / `dot` 角标、`loading` 加载态与 `disabled` 禁用态。
+  - **全端自由拖拽与智能磁吸贴边**：开启 `draggable` 支持移动端触摸与 Web 桌面端鼠标拖拽，提供 `dragAxis`（`all` / `x` / `y`）轴向约束与 `magnetic`（`x` / `y` / `none`）松手平滑吸边，全程钳制在 `gap` 与安全区边界内并响应窗口尺寸变化；派发 `drag-start` / `drag-move` / `drag-end` 事件。
+  - **象限感知操作菜单（Speed Dial）**：传入 `actions` 自动升级为可展开操作菜单，提供 `v-model:open` 受控与非受控双模式、`auto` 方向按按钮实时所在屏幕象限自动向上/向下展开且子项标签始终置于屏幕内侧、主图标 45° 旋转或 `activeIcon` 切换、可选背景遮罩（默认不显示），暴露 `open()` / `close()` / `toggle()` / `getPosition()` / `setPosition()` / `resetPosition()` 实例方法、`default` / `action` 作用域插槽及 `--vp-fab-*`（含 `-dark`）主题变量。
+
 ## 1.24.2 (2026-12-20)
 
 - **优化 `vp-image` 原生属性平台兼容性**：`lazyLoad` 仅在微信小程序、支付宝小程序与 iOS 端透传原生 `lazy-load` 属性（Android 端默认懒加载不支持修改，Web 与 HarmonyOS 蒸汽模式不支持），`fadeShow` 仅在 Android 端透传原生 `fade-show` 属性。

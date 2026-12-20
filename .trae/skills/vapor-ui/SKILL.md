@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/text/read-more/tag/card/cell/cell-group/collapse/collapse-item/row/col/safe-area/navbar/tabbar/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/collapse/collapse-item/row/col/safe-area/navbar/tabbar/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -45,6 +45,7 @@ license: MIT
 | 组件 | 用途 |
 | --- | --- |
 | `vp-button` | 按钮：5 类型 × 5 变体 × 4 尺寸，图标、加载、禁用 |
+| `vp-fab` | 悬浮按钮：四角停靠与内联双形态、6 配色 × 3 变体 × 3 尺寸、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与智能象限展开操作菜单 |
 | `vp-icon` | 图标：599 个内置字形（含标准别名共 601 个名称），6 档配色 |
 | `vp-text` | 文本：7 类型（含 danger / info）× 5 字号，省略、前后缀 |
 | `vp-read-more` | 展开更多：超过 `lines` 行折叠并显示「展开更多」，展开后可收起，短文本自动隐藏按钮 |

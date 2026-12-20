@@ -1,0 +1,1683 @@
+<template>
+	<view class="vp-fab-host" :class="hostClass">
+		<!-- 菜单展开背景遮罩（独立平级挂载，避免父级设 pointer-events: none 影响 App 原生触摸） -->
+		<view
+			v-if="overlayVisible"
+			class="vp-fab__overlay"
+			:class="menuActive ? 'vp-fab__overlay--active' : ''"
+			:style="overlayStyle"
+			@click="onOverlayClick"
+			@touchmove.stop.prevent="onNoopTouchMove"
+		></view>
+
+		<!-- 固定模式平级菜单容器（懒挂载后常驻复用，收起切 display: none，避免反复建树卡顿） -->
+		<view
+			v-if="props.fixed && menuMounted && hasActions"
+			class="vp-fab__menu"
+			:class="menuClass"
+			:style="fixedMenuStyle"
+		>
+			<view
+				v-for="(action, index) in safeActions"
+				:key="actionKey(action, index)"
+				class="vp-fab__action"
+				:class="actionRowClass(action)"
+				@click.stop="onActionClick(action, index)"
+			>
+				<slot
+					name="action"
+					:action="action"
+					:index="index"
+					:open="isOpen"
+				>
+					<view
+						v-if="!isHorizontalMenu && actionText(action) != ''"
+						class="vp-fab__action-label"
+						:class="actionLabelClass"
+					>
+						<text class="vp-fab__action-label-text">{{ actionText(action) }}</text>
+					</view>
+
+					<view
+						class="vp-fab__action-btn"
+						:class="pressingActionIndex == index ? 'vp-fab__action-btn--pressing' : ''"
+						:style="actionBtnStyle(action)"
+						@touchstart="onActionTouchStart(action, index)"
+						@touchend="onActionTouchEnd"
+						@touchcancel="onActionTouchEnd"
+					>
+						<image
+							v-if="actionImage(action) != ''"
+							class="vp-fab__action-image"
+							:src="actionImage(action)"
+							mode="aspectFit"
+						></image>
+						<vp-icon
+							v-else-if="actionIcon(action) != ''"
+							:name="actionIcon(action)"
+							:size="20"
+							type="default"
+							:color="actionColor(action)"
+						/>
+						<text
+							v-else
+							class="vp-fab__action-fallback"
+							:style="actionFallbackStyle(action)"
+						>{{ actionFallbackChar(action, index) }}</text>
+
+						<view v-if="actionBadgeText(action) != ''" class="vp-fab__badge">
+							<text class="vp-fab__badge-text">{{ actionBadgeText(action) }}</text>
+						</view>
+						<view v-else-if="actionShowDot(action)" class="vp-fab__dot"></view>
+					</view>
+
+					<view
+						v-if="isHorizontalMenu && actionText(action) != ''"
+						class="vp-fab__action-label vp-fab__action-label--bottom"
+					>
+						<text class="vp-fab__action-label-text vp-fab__action-label-text--compact">{{ actionText(action) }}</text>
+					</view>
+				</slot>
+			</view>
+		</view>
+
+		<!-- 主按钮锚点容器 -->
+		<view
+			class="vp-fab__anchor"
+			:class="anchorClass"
+			:style="anchorStyle"
+		>
+			<!-- 内联模式操作菜单（相对锚点四向展开） -->
+			<view
+				v-if="!props.fixed && menuMounted && hasActions"
+				class="vp-fab__menu vp-fab__menu--inline"
+				:class="menuClass"
+			>
+				<view
+					v-for="(action, index) in safeActions"
+					:key="actionKey(action, index)"
+					class="vp-fab__action"
+					:class="actionRowClass(action)"
+					@click.stop="onActionClick(action, index)"
+				>
+					<slot
+						name="action"
+						:action="action"
+						:index="index"
+						:open="isOpen"
+					>
+						<view
+							v-if="!isHorizontalMenu && actionText(action) != ''"
+							class="vp-fab__action-label"
+							:class="actionLabelClass"
+						>
+							<text class="vp-fab__action-label-text">{{ actionText(action) }}</text>
+						</view>
+
+						<view
+							class="vp-fab__action-btn"
+							:class="pressingActionIndex == index ? 'vp-fab__action-btn--pressing' : ''"
+							:style="actionBtnStyle(action)"
+							@touchstart="onActionTouchStart(action, index)"
+							@touchend="onActionTouchEnd"
+							@touchcancel="onActionTouchEnd"
+						>
+							<image
+								v-if="actionImage(action) != ''"
+								class="vp-fab__action-image"
+								:src="actionImage(action)"
+								mode="aspectFit"
+							></image>
+							<vp-icon
+								v-else-if="actionIcon(action) != ''"
+								:name="actionIcon(action)"
+								:size="20"
+								type="default"
+								:color="actionColor(action)"
+							/>
+							<text
+								v-else
+								class="vp-fab__action-fallback"
+								:style="actionFallbackStyle(action)"
+							>{{ actionFallbackChar(action, index) }}</text>
+
+							<view v-if="actionBadgeText(action) != ''" class="vp-fab__badge">
+								<text class="vp-fab__badge-text">{{ actionBadgeText(action) }}</text>
+							</view>
+							<view v-else-if="actionShowDot(action)" class="vp-fab__dot"></view>
+						</view>
+
+						<view
+							v-if="isHorizontalMenu && actionText(action) != ''"
+							class="vp-fab__action-label vp-fab__action-label--bottom"
+						>
+							<text class="vp-fab__action-label-text vp-fab__action-label-text--compact">{{ actionText(action) }}</text>
+						</view>
+					</slot>
+				</view>
+			</view>
+
+			<!-- 悬浮主按钮 -->
+			<view
+				ref="btnRef"
+				<!-- #ifdef MP -->
+				:id="btnDomId"
+				<!-- #endif -->
+				class="vp-fab__btn"
+				:class="btnClass"
+				:style="btnStyle"
+				@click="onMainClick"
+				@touchstart="onTouchStart"
+				<!-- #ifdef MP -->
+				@touchmove.stop.prevent="onTouchMove"
+				<!-- #endif -->
+				<!-- #ifndef MP -->
+				@touchmove="onTouchMove"
+				<!-- #endif -->
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+				<!-- #ifdef WEB -->
+				@mousedown="onMouseDown"
+				<!-- #endif -->
+			>
+				<slot
+					v-if="hasDefaultSlot"
+					:open="isOpen"
+					:disabled="props.disabled"
+					:loading="props.loading"
+					:dragging="isDragging"
+					:type="resolvedType"
+					:variant="resolvedVariant"
+					:size="resolvedSize"
+				></slot>
+
+				<template v-else>
+					<!-- 加载指示器 -->
+					<view
+						v-if="props.loading"
+						class="vp-fab__loading-wrap"
+						:class="hasText ? 'vp-fab__loading-wrap--with-text' : ''"
+					>
+						<loading class="vp-fab__loading" :class="loadingClass" :style="loadingStyle"></loading>
+					</view>
+
+					<!-- 主图标 / 图片 / 内置十字加号 -->
+					<view
+						v-else-if="hasVisualIcon"
+						class="vp-fab__icon-box"
+						:class="iconBoxClass"
+					>
+						<image
+							v-if="trimmedImage != ''"
+							class="vp-fab__image"
+							:src="trimmedImage"
+							:style="imageStyle"
+							mode="aspectFit"
+						></image>
+						<vp-icon
+							v-else-if="displayIconName != ''"
+							:name="displayIconName"
+							:size="resolvedIconSize"
+							:type="iconSemanticType"
+							:on-bg="isIconOnBg"
+							:color="trimmedColor"
+							:custom-class="props.customIconClass"
+						/>
+						<view
+							v-else-if="showBuiltInPlus"
+							class="vp-fab__plus"
+							:class="plusContainerClass"
+						>
+							<view
+								flatten
+								class="vp-fab__plus-bar"
+								:class="plusBarClass"
+								:style="plusBarStyle"
+							></view>
+							<view
+								flatten
+								class="vp-fab__plus-bar vp-fab__plus-bar--vertical"
+								:class="plusBarClass"
+								:style="plusBarStyle"
+							></view>
+						</view>
+					</view>
+
+					<!-- 扩展胶囊文案 -->
+					<text
+						v-if="hasText"
+						class="vp-fab__text"
+						:class="textClass"
+						:style="textStyle"
+					>{{ trimmedText }}</text>
+				</template>
+			</view>
+
+			<!-- 主按钮徽标 / 红点（挂在锚点上避免与按钮阴影冲突） -->
+			<view v-if="mainBadgeText != ''" class="vp-fab__badge">
+				<text class="vp-fab__badge-text">{{ mainBadgeText }}</text>
+			</view>
+			<view v-else-if="mainShowDot" class="vp-fab__dot"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-fab 悬浮按钮
+	 * @description 面向 uni-app x 蒸汽模式的跨端悬浮操作按钮（Floating Action Button）；
+	 * 支持固定四角悬浮与内联双形态、6 种语义配色 × 3 种外观变体 × 3 档尺寸、圆形/圆角方形及
+	 * Extended FAB 扩展胶囊文案、内置纯视图十字加号与 vp-icon / 自定义图片图标、角标红点、
+	 * 全端自由拖拽与智能磁吸贴边（支持轴向约束与安全区避让），以及按屏幕象限智能展开的 Speed Dial 操作菜单。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { createId } from '../../utils/id'
+	import {
+		DEFAULT_FAB_BADGE_MAX,
+		DEFAULT_FAB_GAP,
+		DEFAULT_FAB_OFFSET_X,
+		DEFAULT_FAB_OFFSET_Y,
+		DEFAULT_FAB_Z_INDEX,
+		FAB_DRAG_THRESHOLD,
+		FAB_ICON_SIZE_PX,
+		FAB_SIZE_PX,
+		applyFabDragDelta,
+		buildFabAnchorStyle,
+		buildFabCustomBgStyle,
+		buildFabMenuFixedStyle,
+		clampFabPoint,
+		cloneFabPositionState,
+		computeFabBounds,
+		computeInitialFabPosition,
+		formatFabBadge,
+		hasFabActions,
+		normalizeFabViewport,
+		parseFabPx,
+		resolveFabDirection,
+		resolveFabDragAxis,
+		resolveFabHorizontalSide,
+		resolveFabMagnetic,
+		resolveFabMenuDirection,
+		resolveFabMenuLabelSide,
+		resolveFabPosition,
+		resolveFabShape,
+		resolveFabSize,
+		resolveFabType,
+		resolveFabVariant,
+		resolveFabZIndex,
+		shouldShowFabDot,
+		snapFabPosition
+	} from './fab-logic'
+	import type {
+		FabAction,
+		FabDirection,
+		FabDragAxis,
+		FabInstance,
+		FabMagnetic,
+		FabPosition,
+		FabPositionState,
+		FabResolvedDirection,
+		FabShape,
+		FabSize,
+		FabType,
+		FabVariant,
+		FabViewport
+	} from './types'
+
+	type IconSemanticType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+
+	type Props = {
+		/**
+		 * @description 操作菜单是否展开（配合 v-model:open 受控使用；不传时内部自动切换）
+		 * @default undefined
+		 */
+		open? : boolean
+		/**
+		 * @description 是否固定悬浮在视口（position: fixed）；设为 false 可内联放入卡片或自定义容器
+		 * @default true
+		 */
+		fixed? : boolean
+		/**
+		 * @description 固定悬浮模式下的初始停靠角
+		 * @default "right-bottom"
+		 */
+		position? : FabPosition
+		/**
+		 * @description 固定悬浮模式下距水平屏幕边缘的偏移（数字按 px，支持 px / rpx）
+		 * @default 16
+		 */
+		offsetX? : number | string
+		/**
+		 * @description 固定悬浮模式下距垂直屏幕边缘（或安全区）的偏移（数字按 px，支持 px / rpx）
+		 * @default 24
+		 */
+		offsetY? : number | string
+		/**
+		 * @description 固定悬浮层级，默认 920（高于导航栏/底栏 900，低于 Web 原生 tabbar 998 与 vp-overlay 9995）
+		 * @default 920
+		 */
+		zIndex? : number
+		/**
+		 * @description 语义配色：primary / success / warning / danger / info / default（中性卡片风）
+		 * @default "primary"
+		 */
+		type? : FabType
+		/**
+		 * @description 外观变体：solid 实心 / soft 柔和浅底 / plain 描边表面
+		 * @default "solid"
+		 */
+		variant? : FabVariant
+		/**
+		 * @description 按钮尺寸档位：small(44px) / medium(52px) / large(60px)
+		 * @default "medium"
+		 */
+		size? : FabSize
+		/**
+		 * @description 按钮形状：circle 正圆（含文案时自动扩展为胶囊）/ square 圆角方形
+		 * @default "circle"
+		 */
+		shape? : FabShape
+		/**
+		 * @description 主按钮内置 vp-icon 图标名；留空且未传 image 时按 showPlus 决定是否显示内置十字加号
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 菜单展开时替换展示的图标名（如 close）；未传时由 rotateOnOpen 将原图标旋转 45°
+		 * @default ""
+		 */
+		activeIcon? : string
+		/**
+		 * @description 主按钮自定义图片地址（优先级高于 icon 与默认十字加号）
+		 * @default ""
+		 */
+		image? : string
+		/**
+		 * @description 主图标/图片尺寸（数字按 px，支持带单位字符串；留空跟随 size 档位）
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 扩展胶囊按钮文案（传入后自动横向展开为 Extended FAB，如「新建」「客服」）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 未传 icon 与 image 时是否显示默认纯视图十字加号（纯文字胶囊可设为 false）
+		 * @default true
+		 */
+		showPlus? : boolean
+		/**
+		 * @description 自定义按钮背景色或三参数 linear-gradient(...) 渐变
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 自定义前景（图标、加号、文字、加载指示器）颜色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 主按钮右上角徽标内容（数字超过 badgeMax 自动显示 max+）
+		 * @default ""
+		 */
+		badge? : string | number
+		/**
+		 * @description 徽标数字上限，传 0 不截断
+		 * @default 99
+		 */
+		badgeMax? : number
+		/**
+		 * @description 是否在主按钮右上角显示小红点（存在有效 badge 时优先显示 badge）
+		 * @default false
+		 */
+		dot? : boolean
+		/**
+		 * @description 是否展示悬浮阴影
+		 * @default true
+		 */
+		shadow? : boolean
+		/**
+		 * @description 是否启用按压微缩反馈
+		 * @default true
+		 */
+		hover? : boolean
+		/**
+		 * @description 是否禁用（禁止点击、拖拽与菜单展开）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否展示加载态（拦截点击与菜单展开）
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 是否开启自由拖拽移动（仅 fixed=true 时生效）
+		 * @default false
+		 */
+		draggable? : boolean
+		/**
+		 * @description 拖拽允许移动的轴向：all 自由二维 / x 仅水平 / y 仅垂直
+		 * @default "all"
+		 */
+		dragAxis? : FabDragAxis
+		/**
+		 * @description 拖拽松手后的自动磁吸贴边方向：x 吸附左右边 / y 吸附上下边 / none 自由停留
+		 * @default "x"
+		 */
+		magnetic? : FabMagnetic
+		/**
+		 * @description 拖拽安全范围距视口四边的最小留白（数字按 px，支持 px / rpx）
+		 * @default 16
+		 */
+		gap? : number | string
+		/**
+		 * @description 是否自动避让顶部安全区（刘海屏 / 状态栏）
+		 * @default true
+		 */
+		safeAreaInsetTop? : boolean
+		/**
+		 * @description 是否自动避让底部安全区（全面屏手势条）
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 额外顶部避让高度（如页面有固定导航栏时可传 44）
+		 * @default 0
+		 */
+		topInset? : number | string
+		/**
+		 * @description 额外底部避让高度（如页面有固定底栏时可传 50）
+		 * @default 0
+		 */
+		bottomInset? : number | string
+		/**
+		 * @description 可展开的子操作项列表；非空时点击主按钮切换展开/收起操作菜单
+		 * @default []
+		 */
+		actions? : FabAction[]
+		/**
+		 * @description 菜单展开方向；auto 按按钮当前所处象限智能决定向上或向下，标签自动置于屏幕内侧
+		 * @default "auto"
+		 */
+		direction? : FabDirection
+		/**
+		 * @description 菜单展开时是否将主图标旋转 45°（传入 activeIcon 时不旋转）
+		 * @default true
+		 */
+		rotateOnOpen? : boolean
+		/**
+		 * @description 菜单展开时是否展示半透明背景遮罩
+		 * @default false
+		 */
+		overlay? : boolean
+		/**
+		 * @description 点击遮罩背景是否自动收起菜单
+		 * @default true
+		 */
+		overlayClosable? : boolean
+		/**
+		 * @description 点击操作菜单子项后是否自动收起菜单
+		 * @default true
+		 */
+		closeOnSelect? : boolean
+		/**
+		 * @description 主按钮自定义样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 主图标 / 内置加号自定义样式类
+		 * @default ""
+		 */
+		customIconClass? : string.ClassString
+		/**
+		 * @description 扩展胶囊文案自定义样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		open: undefined,
+		fixed: true,
+		position: 'right-bottom',
+		offsetX: DEFAULT_FAB_OFFSET_X,
+		offsetY: DEFAULT_FAB_OFFSET_Y,
+		zIndex: DEFAULT_FAB_Z_INDEX,
+		type: 'primary',
+		variant: 'solid',
+		size: 'medium',
+		shape: 'circle',
+		icon: '',
+		activeIcon: '',
+		image: '',
+		iconSize: '',
+		text: '',
+		showPlus: true,
+		background: '',
+		color: '',
+		badge: '',
+		badgeMax: DEFAULT_FAB_BADGE_MAX,
+		dot: false,
+		shadow: true,
+		hover: true,
+		disabled: false,
+		loading: false,
+		draggable: false,
+		dragAxis: 'all',
+		magnetic: 'x',
+		gap: DEFAULT_FAB_GAP,
+		safeAreaInsetTop: true,
+		safeAreaInsetBottom: true,
+		topInset: 0,
+		bottomInset: 0,
+		actions: () => [],
+		direction: 'auto',
+		rotateOnOpen: true,
+		overlay: false,
+		overlayClosable: true,
+		closeOnSelect: true,
+		customClass: '',
+		customIconClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 菜单展开状态同步，配合 v-model:open 使用 */
+		'update:open': [open: boolean]
+		/** 点击主按钮触发 */
+		click: [event: UniPointerEvent]
+		/** 操作菜单展开时触发 */
+		open: []
+		/** 操作菜单收起时触发 */
+		close: []
+		/** 点击操作菜单子项时触发 */
+		select: [action: FabAction, index: number]
+		/** 开始拖拽时触发 */
+		'drag-start': [position: FabPositionState]
+		/** 拖拽移动中触发 */
+		'drag-move': [position: FabPositionState]
+		/** 拖拽结束（含磁吸落点计算后）触发 */
+		'drag-end': [position: FabPositionState]
+	}>()
+
+	defineOptions({
+		name: 'VpFab',
+		externalClasses: ['custom-class', 'custom-icon-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/** 自定义主按钮内容 */
+		default(props : {
+			open : boolean
+			disabled : boolean
+			loading : boolean
+			dragging : boolean
+			type : FabType
+			variant : FabVariant
+			size : FabSize
+		}) : void
+		/** 自定义操作菜单单个子项 */
+		action(props : {
+			action : FabAction
+			index : number
+			open : boolean
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const btnRef = ref<any>(null)
+	const btnDomId = createId('vp_fab_btn_')
+
+	// ==================== 视口与安全区读取 ====================
+
+	function readViewportSafe() : FabViewport {
+		let windowWidth = 375
+		let windowHeight = 667
+		let safeTop = 0
+		let safeBottom = 0
+		let winTop = 0
+		let winBottom = 0
+		try {
+			if (typeof uni.getWindowInfo == 'function') {
+				const info : any = uni.getWindowInfo()
+				if (info != null) {
+					if (typeof info.windowWidth == 'number' && isFinite(info.windowWidth) && info.windowWidth > 0) {
+						windowWidth = info.windowWidth
+					}
+					if (typeof info.windowHeight == 'number' && isFinite(info.windowHeight) && info.windowHeight > 0) {
+						windowHeight = info.windowHeight
+					}
+					if (typeof info.windowTop == 'number' && isFinite(info.windowTop) && info.windowTop > 0) {
+						winTop = info.windowTop
+					}
+					if (typeof info.windowBottom == 'number' && isFinite(info.windowBottom) && info.windowBottom > 0) {
+						winBottom = info.windowBottom
+					}
+					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.top == 'number' && isFinite(info.safeAreaInsets.top)) {
+						safeTop = Math.max(0, info.safeAreaInsets.top)
+					} else if (typeof info.statusBarHeight == 'number' && isFinite(info.statusBarHeight)) {
+						safeTop = Math.max(0, info.statusBarHeight)
+					}
+					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.bottom == 'number' && isFinite(info.safeAreaInsets.bottom)) {
+						safeBottom = Math.max(0, info.safeAreaInsets.bottom)
+					} else if (
+						info.safeArea != null &&
+						typeof info.screenHeight == 'number' &&
+						typeof info.safeArea.bottom == 'number'
+					) {
+						const diff = info.screenHeight - info.safeArea.bottom
+						if (isFinite(diff) && diff > 0) {
+							safeBottom = Math.round(diff * 100) / 100
+						}
+					}
+				}
+			}
+		} catch {}
+		// #ifdef WEB
+		// Web 端 position: fixed 与 clientX/clientY 均以浏览器布局视口（不含滚动条、含顶部导航栏 windowTop 与底部 tabBar windowBottom）
+		// 为基准；而 uni.getWindowInfo().windowHeight 扣除了 windowTop/windowBottom，windowWidth 在桌面端可能含滚动条宽度。
+		// 统一换算到 CSS fixed 布局视口坐标系，并将 windowTop/windowBottom 纳入安全边界，消除拖拽后菜单垂直/水平错位。
+		if (typeof document != 'undefined' && document.documentElement != null) {
+			const cw = document.documentElement.clientWidth
+			const ch = document.documentElement.clientHeight
+			if (typeof cw == 'number' && isFinite(cw) && cw > 0) {
+				windowWidth = cw
+			}
+			if (typeof ch == 'number' && isFinite(ch) && ch > 0) {
+				windowHeight = ch
+			}
+		} else if (winTop > 0 || winBottom > 0) {
+			windowHeight = windowHeight + winTop + winBottom
+		}
+		if (winTop > safeTop) {
+			safeTop = winTop
+		}
+		if (winBottom > safeBottom) {
+			safeBottom = winBottom
+		}
+		// #endif
+		return normalizeFabViewport({ windowWidth, windowHeight, safeTop, safeBottom })
+	}
+
+	const viewport = ref<FabViewport>(readViewportSafe())
+
+	function syncViewport() : void {
+		const next = readViewportSafe()
+		const cur = viewport.value
+		if (
+			next.windowWidth != cur.windowWidth ||
+			next.windowHeight != cur.windowHeight ||
+			next.safeTop != cur.safeTop ||
+			next.safeBottom != cur.safeBottom
+		) {
+			viewport.value = next
+		}
+	}
+
+	// ==================== 归一化配置 ====================
+
+	const resolvedType = computed<FabType>(() => resolveFabType(props.type))
+	const resolvedVariant = computed<FabVariant>(() => resolveFabVariant(props.variant))
+	const resolvedSize = computed<FabSize>(() => resolveFabSize(props.size))
+	const resolvedShape = computed<FabShape>(() => resolveFabShape(props.shape))
+	const resolvedPosition = computed<FabPosition>(() => resolveFabPosition(props.position))
+	const resolvedZIndex = computed<number>(() => resolveFabZIndex(props.zIndex))
+	const resolvedDragAxis = computed<FabDragAxis>(() => resolveFabDragAxis(props.dragAxis))
+	const resolvedMagnetic = computed<FabMagnetic>(() => resolveFabMagnetic(props.magnetic))
+	const resolvedDirectionProp = computed<FabDirection>(() => resolveFabDirection(props.direction))
+
+	const safeActions = computed<FabAction[]>(() => {
+		return Array.isArray(props.actions) ? props.actions : []
+	})
+	const hasActions = computed<boolean>(() => hasFabActions(safeActions.value))
+
+	const offsetXPx = computed<number>(() => parseFabPx(props.offsetX, DEFAULT_FAB_OFFSET_X, viewport.value.windowWidth))
+	const offsetYPx = computed<number>(() => parseFabPx(props.offsetY, DEFAULT_FAB_OFFSET_Y, viewport.value.windowWidth))
+	const gapPx = computed<number>(() => parseFabPx(props.gap, DEFAULT_FAB_GAP, viewport.value.windowWidth))
+	const topInsetPx = computed<number>(() => parseFabPx(props.topInset, 0, viewport.value.windowWidth))
+	const bottomInsetPx = computed<number>(() => parseFabPx(props.bottomInset, 0, viewport.value.windowWidth))
+
+	const defaultBtnDim = computed<number>(() => FAB_SIZE_PX[resolvedSize.value])
+	const measuredWidth = ref<number>(0)
+	const measuredHeight = ref<number>(0)
+
+	const effectiveBtnWidth = computed<number>(() => {
+		return measuredWidth.value > 0 ? measuredWidth.value : defaultBtnDim.value
+	})
+	const effectiveBtnHeight = computed<number>(() => {
+		return measuredHeight.value > 0 ? measuredHeight.value : defaultBtnDim.value
+	})
+
+	const dragBounds = computed(() => {
+		return computeFabBounds({
+			viewport: viewport.value,
+			buttonWidth: effectiveBtnWidth.value,
+			buttonHeight: effectiveBtnHeight.value,
+			gap: gapPx.value,
+			safeAreaInsetTop: props.safeAreaInsetTop,
+			safeAreaInsetBottom: props.safeAreaInsetBottom,
+			topInset: topInsetPx.value,
+			bottomInset: bottomInsetPx.value
+		})
+	})
+
+	// ==================== 菜单展开状态机（受控/非受控 + 平滑挂载/卸载） ====================
+
+	const innerOpen = ref<boolean>(false)
+	const isControlledOpen = computed<boolean>(() => props.open !== undefined)
+	const isOpen = computed<boolean>(() => {
+		if (!hasActions.value) {
+			return false
+		}
+		return isControlledOpen.value ? props.open === true : innerOpen.value
+	})
+
+	const menuMounted = ref<boolean>(false)
+	const menuActive = ref<boolean>(false)
+	let menuEnterTimer : number = 0
+	let menuLeaveTimer : number = 0
+	let menuSeq : number = 0
+
+	function clearMenuTimers() : void {
+		if (menuEnterTimer != 0) {
+			clearTimeout(menuEnterTimer)
+			menuEnterTimer = 0
+		}
+		if (menuLeaveTimer != 0) {
+			clearTimeout(menuLeaveTimer)
+			menuLeaveTimer = 0
+		}
+	}
+
+	function setOpenState(next : boolean, notifyEvents : boolean = true) : void {
+		if (next && (!hasActions.value || props.disabled || props.loading)) {
+			return
+		}
+		const prev = isOpen.value
+		if (prev == next) {
+			return
+		}
+		if (next) {
+			syncViewport()
+		}
+		if (!isControlledOpen.value) {
+			innerOpen.value = next
+		}
+		emit('update:open', next)
+		if (notifyEvents) {
+			if (next) {
+				emit('open')
+			} else {
+				emit('close')
+			}
+		}
+	}
+
+	watch(isOpen, (visible : boolean) => {
+		menuSeq++
+		const seq = menuSeq
+		clearMenuTimers()
+		if (visible) {
+			if (menuMounted.value) {
+				menuActive.value = true
+				return
+			}
+			menuActive.value = false
+			menuMounted.value = true
+			nextTick(() => {
+				if (seq != menuSeq) return
+				menuEnterTimer = setTimeout(() => {
+					menuEnterTimer = 0
+					if (seq != menuSeq) return
+					menuActive.value = true
+				}, 24)
+			})
+		} else {
+			if (!menuMounted.value) {
+				menuActive.value = false
+				return
+			}
+			menuActive.value = false
+			menuLeaveTimer = setTimeout(() => {
+				menuLeaveTimer = 0
+				if (seq != menuSeq) return
+				menuMounted.value = false
+			}, 290)
+		}
+	}, { immediate: true })
+
+	const overlayVisible = computed<boolean>(() => {
+		return props.fixed && props.overlay && menuMounted.value && hasActions.value
+	})
+
+	// ==================== 自由坐标与拖拽手势状态 ====================
+
+	const freeCoords = ref<{ x : number; y : number } | null>(null)
+	const isDragging = ref<boolean>(false)
+	const animatingSnap = ref<boolean>(false)
+	const pressingMain = ref<boolean>(false)
+	const pressingActionIndex = ref<number>(-1)
+
+	let snapTimer : number = 0
+	let pointerActive : boolean = false
+	let activeTouchId : number | null = null
+	let pointerStartX : number = 0
+	let pointerStartY : number = 0
+	let dragOriginX : number = 0
+	let dragOriginY : number = 0
+	let suppressClickUntil : number = 0
+	let lastTouchTime : number = 0
+	let windowMouseBound : boolean = false
+	let unmounted : boolean = false
+
+	function clearSnapTimer() : void {
+		if (snapTimer != 0) {
+			clearTimeout(snapTimer)
+			snapTimer = 0
+		}
+	}
+
+	function triggerSnapAnimation() : void {
+		clearSnapTimer()
+		animatingSnap.value = true
+		snapTimer = setTimeout(() => {
+			snapTimer = 0
+			animatingSnap.value = false
+		}, 260)
+	}
+
+	function currentPositionState() : FabPositionState {
+		if (freeCoords.value != null) {
+			return cloneFabPositionState({
+				x: freeCoords.value.x,
+				y: freeCoords.value.y,
+				side: resolveFabHorizontalSide(freeCoords.value.x, effectiveBtnWidth.value, viewport.value)
+			})
+		}
+		return computeInitialFabPosition({
+			position: resolvedPosition.value,
+			viewport: viewport.value,
+			buttonWidth: effectiveBtnWidth.value,
+			buttonHeight: effectiveBtnHeight.value,
+			offsetX: offsetXPx.value,
+			offsetY: offsetYPx.value,
+			safeAreaInsetTop: props.safeAreaInsetTop,
+			safeAreaInsetBottom: props.safeAreaInsetBottom,
+			topInset: topInsetPx.value,
+			bottomInset: bottomInsetPx.value
+		})
+	}
+
+	function isDragEnabled() : boolean {
+		return props.fixed && props.draggable && !props.disabled
+	}
+
+	function beginPointer(clientX : number, clientY : number) : void {
+		if (props.disabled) {
+			return
+		}
+		if (props.hover) {
+			pressingMain.value = true
+		}
+		if (!isDragEnabled()) {
+			return
+		}
+		syncViewport()
+		const cur = currentPositionState()
+		pointerActive = true
+		pointerStartX = clientX
+		pointerStartY = clientY
+		dragOriginX = cur.x
+		dragOriginY = cur.y
+		clearSnapTimer()
+		animatingSnap.value = false
+	}
+
+	function movePointer(clientX : number, clientY : number, event? : any) : void {
+		if (!pointerActive || !isDragEnabled()) {
+			return
+		}
+		const dx = clientX - pointerStartX
+		const dy = clientY - pointerStartY
+
+		if (!isDragging.value) {
+			if (Math.abs(dx) < FAB_DRAG_THRESHOLD && Math.abs(dy) < FAB_DRAG_THRESHOLD) {
+				return
+			}
+			// 开始真正拖拽：若菜单正展开则先收起，避免菜单与按钮分离
+			if (isOpen.value) {
+				setOpenState(false)
+			}
+			pressingMain.value = false
+			isDragging.value = true
+			if (freeCoords.value == null) {
+				freeCoords.value = { x: dragOriginX, y: dragOriginY }
+			}
+			emit('drag-start', currentPositionState())
+		}
+
+		// 非小程序端在锁定拖拽后阻止页面跟随滚动
+		// #ifndef MP
+		if (event != null) {
+			if (typeof event.stopPropagation == 'function') {
+				event.stopPropagation()
+			}
+			if (typeof event.preventDefault == 'function') {
+				event.preventDefault()
+			}
+		}
+		// #endif
+
+		const next = applyFabDragDelta({
+			startX: dragOriginX,
+			startY: dragOriginY,
+			deltaX: dx,
+			deltaY: dy,
+			dragAxis: resolvedDragAxis.value,
+			bounds: dragBounds.value,
+			buttonWidth: effectiveBtnWidth.value,
+			viewport: viewport.value
+		})
+		freeCoords.value = { x: next.x, y: next.y }
+		emit('drag-move', cloneFabPositionState(next))
+	}
+
+	function endPointer() : void {
+		pressingMain.value = false
+		unbindWindowMouse()
+		if (!pointerActive) {
+			return
+		}
+		const wasDragging = isDragging.value
+		pointerActive = false
+		activeTouchId = null
+
+		if (!wasDragging) {
+			return
+		}
+
+		isDragging.value = false
+		suppressClickUntil = Date.now() + 350
+
+		const cur = freeCoords.value != null
+			? freeCoords.value
+			: { x: dragOriginX, y: dragOriginY }
+
+		const snapped = snapFabPosition({
+			x: cur.x,
+			y: cur.y,
+			magnetic: resolvedMagnetic.value,
+			bounds: dragBounds.value,
+			buttonWidth: effectiveBtnWidth.value,
+			buttonHeight: effectiveBtnHeight.value,
+			viewport: viewport.value
+		})
+
+		const movedBySnap = snapped.x != cur.x || snapped.y != cur.y
+		if (movedBySnap) {
+			triggerSnapAnimation()
+		}
+		freeCoords.value = { x: snapped.x, y: snapped.y }
+		emit('drag-end', cloneFabPositionState(snapped))
+	}
+
+	function pickTouchById(list : any, id : number) : any {
+		if (list == null) {
+			return null
+		}
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] != null && list[i].identifier === id) {
+				return list[i]
+			}
+		}
+		return null
+	}
+
+	function onTouchStart(e : UniTouchEvent) : void {
+		lastTouchTime = Date.now()
+		if (props.disabled) {
+			return
+		}
+		if (pointerActive && activeTouchId != null) {
+			return
+		}
+		const changed = e.changedTouches
+		const touches = e.touches
+		const touch : any = (changed != null && changed.length > 0)
+			? changed[0]
+			: (touches != null && touches.length > 0 ? touches[0] : null)
+		if (touch == null) {
+			if (props.hover) {
+				pressingMain.value = true
+			}
+			return
+		}
+		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : 0
+		beginPointer(Number(touch.clientX), Number(touch.clientY))
+	}
+
+	function onTouchMove(e : UniTouchEvent) : void {
+		if (!pointerActive || !isDragEnabled()) {
+			return
+		}
+		let matched : any = null
+		if (activeTouchId != null) {
+			matched = pickTouchById(e.changedTouches, activeTouchId)
+			if (matched == null) {
+				matched = pickTouchById(e.touches, activeTouchId)
+			}
+		}
+		if (matched == null && e.touches != null && e.touches.length > 0) {
+			matched = e.touches[0]
+		}
+		if (matched == null) {
+			return
+		}
+		movePointer(Number(matched.clientX), Number(matched.clientY), e)
+	}
+
+	function onTouchEnd(e : UniTouchEvent) : void {
+		lastTouchTime = Date.now()
+		if (activeTouchId != null) {
+			const matched = pickTouchById(e.changedTouches, activeTouchId)
+			if (matched == null && pickTouchById(e.touches, activeTouchId) != null) {
+				return
+			}
+		}
+		endPointer()
+	}
+
+	function onTouchCancel() : void {
+		endPointer()
+	}
+
+	function unbindWindowMouse() : void {
+		// #ifdef WEB
+		if (windowMouseBound && typeof window != 'undefined') {
+			windowMouseBound = false
+			window.removeEventListener('mousemove', onWindowMouseMove)
+			window.removeEventListener('mouseup', onWindowMouseUp)
+		}
+		// #endif
+	}
+
+	// #ifdef WEB
+	function onWindowMouseMove(e : MouseEvent) : void {
+		movePointer(e.clientX, e.clientY, e)
+	}
+
+	function onWindowMouseUp() : void {
+		endPointer()
+	}
+
+	function onMouseDown(e : MouseEvent) : void {
+		if (props.disabled || e.button != 0) {
+			return
+		}
+		// 移动端触屏后会派发模拟 mouse 事件，500ms 内忽略避免双触发
+		if (Date.now() - lastTouchTime < 500) {
+			return
+		}
+		if ((isDragEnabled() || props.hover) && typeof window != 'undefined' && !windowMouseBound) {
+			windowMouseBound = true
+			window.addEventListener('mousemove', onWindowMouseMove)
+			window.addEventListener('mouseup', onWindowMouseUp)
+		}
+		beginPointer(e.clientX, e.clientY)
+	}
+	// #endif
+
+	// ==================== 视觉内容与样式推导 ====================
+
+	const hasDefaultSlot = computed<boolean>(() => slots.default != null)
+	const trimmedText = computed<string>(() => (props.text != null ? String(props.text).trim() : ''))
+	const hasText = computed<boolean>(() => trimmedText.value != '')
+	const trimmedImage = computed<string>(() => (props.image != null ? String(props.image).trim() : ''))
+	const trimmedColor = computed<string>(() => (props.color != null ? String(props.color).trim() : ''))
+
+	const trimmedIcon = computed<string>(() => {
+		const raw = props.icon != null ? String(props.icon).trim() : ''
+		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+	})
+	const trimmedActiveIcon = computed<string>(() => {
+		const raw = props.activeIcon != null ? String(props.activeIcon).trim() : ''
+		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+	})
+
+	const displayIconName = computed<string>(() => {
+		if (isOpen.value && trimmedActiveIcon.value != '') {
+			return trimmedActiveIcon.value
+		}
+		return trimmedIcon.value
+	})
+
+	const showBuiltInPlus = computed<boolean>(() => {
+		return trimmedImage.value == '' && displayIconName.value == '' && props.showPlus
+	})
+
+	const hasVisualIcon = computed<boolean>(() => {
+		return trimmedImage.value != '' || displayIconName.value != '' || showBuiltInPlus.value
+	})
+
+	const shouldRotateIcon = computed<boolean>(() => {
+		return isOpen.value && props.rotateOnOpen && trimmedActiveIcon.value == '' && trimmedImage.value == ''
+	})
+
+	const resolvedIconSize = computed<string>(() => {
+		const custom = normalizeSize(props.iconSize)
+		if (custom != '') {
+			return custom
+		}
+		return `${FAB_ICON_SIZE_PX[resolvedSize.value]}px`
+	})
+
+	const iconSemanticType = computed<IconSemanticType>(() => {
+		return resolvedType.value == 'default' ? 'default' : resolvedType.value
+	})
+
+	const isIconOnBg = computed<boolean>(() => {
+		return resolvedType.value != 'default' && resolvedVariant.value == 'solid' && trimmedColor.value == ''
+	})
+
+	const mainBadgeText = computed<string>(() => formatFabBadge(props.badge, props.badgeMax))
+	const mainShowDot = computed<boolean>(() => shouldShowFabDot(props.dot, mainBadgeText.value))
+
+	const hostClass = computed<string>(() => {
+		return props.fixed ? 'vp-fab-host--fixed' : ''
+	})
+
+	const overlayStyle = computed<string>(() => {
+		return `z-index: ${Math.max(1, resolvedZIndex.value - 1)};`
+	})
+
+	const anchorClass = computed<string>(() => {
+		return props.fixed ? 'vp-fab__anchor--fixed' : ''
+	})
+
+	const anchorStyle = computed<string>(() => {
+		return buildFabAnchorStyle({
+			fixed: props.fixed,
+			zIndex: resolvedZIndex.value,
+			position: resolvedPosition.value,
+			offsetX: offsetXPx.value,
+			offsetY: offsetYPx.value,
+			safeTop: viewport.value.safeTop,
+			safeBottom: viewport.value.safeBottom,
+			safeAreaInsetTop: props.safeAreaInsetTop,
+			safeAreaInsetBottom: props.safeAreaInsetBottom,
+			topInset: topInsetPx.value,
+			bottomInset: bottomInsetPx.value,
+			freeCoords: freeCoords.value,
+			dragging: isDragging.value,
+			animatingSnap: animatingSnap.value
+		})
+	})
+
+	const btnClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-fab__btn--${resolvedSize.value}`,
+			`vp-fab__btn--${resolvedShape.value}`,
+			`vp-fab__btn--${resolvedType.value}`
+		]
+		if (resolvedType.value != 'default') {
+			classes.push(`vp-fab__btn--${resolvedVariant.value}`)
+		}
+		if (hasText.value || hasDefaultSlot.value) {
+			classes.push('vp-fab__btn--extended')
+		}
+		if (props.shadow) {
+			classes.push('vp-fab__btn--shadow')
+		}
+		if (isDragging.value) {
+			classes.push('vp-fab__btn--dragging')
+		} else if (pressingMain.value && props.hover && !props.disabled) {
+			classes.push('vp-fab__btn--pressing')
+		}
+		if (props.disabled) {
+			classes.push('vp-fab__btn--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const btnStyle = computed<string>(() => {
+		return buildFabCustomBgStyle(props.background, props.disabled)
+	})
+
+	const iconBoxClass = computed<string>(() => {
+		const classes : string[] = []
+		if (shouldRotateIcon.value) {
+			classes.push('vp-fab__icon-box--rotated')
+		}
+		if (hasText.value) {
+			classes.push('vp-fab__icon-box--with-text')
+		}
+		return classes.join(' ')
+	})
+
+	const plusContainerClass = computed<string>(() => {
+		return `vp-fab__plus--${resolvedSize.value}`
+	})
+
+	const plusBarClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-fab__plus-bar--${resolvedSize.value}`,
+			`vp-fab__plus-bar--${resolvedType.value}`
+		]
+		if (resolvedType.value != 'default') {
+			classes.push(`vp-fab__plus-bar--${resolvedVariant.value}`)
+		}
+		return joinClasses(classes, props.customIconClass)
+	})
+
+	const plusBarStyle = computed<string>(() => {
+		return trimmedColor.value != '' ? `background-color: ${trimmedColor.value};` : ''
+	})
+
+	const imageStyle = computed<string>(() => {
+		const custom = normalizeSize(props.iconSize)
+		return custom != '' ? `width: ${custom}; height: ${custom};` : ''
+	})
+
+	const loadingClass = computed<string>(() => {
+		const classes : string[] = [`vp-fab__loading--${resolvedType.value}`]
+		if (resolvedType.value != 'default') {
+			classes.push(`vp-fab__loading--${resolvedVariant.value}`)
+		}
+		return classes.join(' ')
+	})
+
+	const loadingStyle = computed<string>(() => {
+		return trimmedColor.value != '' ? `border-color: ${trimmedColor.value};` : ''
+	})
+
+	const textClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-fab__text--${resolvedSize.value}`,
+			`vp-fab__text--${resolvedType.value}`
+		]
+		if (resolvedType.value != 'default') {
+			classes.push(`vp-fab__text--${resolvedVariant.value}`)
+		}
+		return joinClasses(classes, props.customTextClass)
+	})
+
+	const textStyle = computed<string>(() => {
+		return trimmedColor.value != '' ? `color: ${trimmedColor.value};` : ''
+	})
+
+	// ==================== 操作菜单方向与子项样式 ====================
+
+	const effectiveDirection = computed<FabResolvedDirection>(() => {
+		return resolveFabMenuDirection({
+			direction: resolvedDirectionProp.value,
+			position: resolvedPosition.value,
+			freeCoords: freeCoords.value,
+			buttonWidth: effectiveBtnWidth.value,
+			buttonHeight: effectiveBtnHeight.value,
+			viewport: viewport.value
+		})
+	})
+
+	const isHorizontalMenu = computed<boolean>(() => {
+		return effectiveDirection.value == 'left' || effectiveDirection.value == 'right'
+	})
+
+	const menuLabelSide = computed<'left' | 'right'>(() => {
+		return resolveFabMenuLabelSide({
+			position: resolvedPosition.value,
+			freeCoords: freeCoords.value,
+			buttonWidth: effectiveBtnWidth.value,
+			viewport: viewport.value
+		})
+	})
+
+	const menuClass = computed<string>(() => {
+		const classes : string[] = [`vp-fab__menu--dir-${effectiveDirection.value}`]
+		if (!isHorizontalMenu.value) {
+			classes.push(menuLabelSide.value == 'left' ? 'vp-fab__menu--align-end' : 'vp-fab__menu--align-start')
+		}
+		if (menuActive.value) {
+			classes.push('vp-fab__menu--active')
+		}
+		return classes.join(' ')
+	})
+
+	const fixedMenuStyle = computed<string>(() => {
+		return buildFabMenuFixedStyle({
+			zIndex: resolvedZIndex.value,
+			direction: effectiveDirection.value,
+			position: resolvedPosition.value,
+			offsetX: offsetXPx.value,
+			offsetY: offsetYPx.value,
+			safeTop: viewport.value.safeTop,
+			safeBottom: viewport.value.safeBottom,
+			safeAreaInsetTop: props.safeAreaInsetTop,
+			safeAreaInsetBottom: props.safeAreaInsetBottom,
+			topInset: topInsetPx.value,
+			bottomInset: bottomInsetPx.value,
+			freeCoords: freeCoords.value,
+			buttonWidth: effectiveBtnWidth.value,
+			buttonHeight: effectiveBtnHeight.value,
+			viewport: viewport.value
+		})
+	})
+
+	const actionLabelClass = computed<string>(() => {
+		return menuLabelSide.value == 'left' ? 'vp-fab__action-label--left' : 'vp-fab__action-label--right'
+	})
+
+	function actionKey(action : FabAction, index : number) : string {
+		if (action != null && action.key != null && `${action.key}` != '') {
+			return `${action.key}`
+		}
+		return `fab_act_${index}`
+	}
+
+	function actionRowClass(action : FabAction) : string {
+		const classes : string[] = [
+			isHorizontalMenu.value ? 'vp-fab__action--horizontal' : 'vp-fab__action--vertical'
+		]
+		if (!isHorizontalMenu.value && menuLabelSide.value == 'right') {
+			classes.push('vp-fab__action--label-right')
+		}
+		if (action != null && action.disabled === true) {
+			classes.push('vp-fab__action--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function actionText(action : FabAction) : string {
+		return action != null && typeof action.text == 'string' ? action.text.trim() : ''
+	}
+
+	function actionImage(action : FabAction) : string {
+		return action != null && typeof action.image == 'string' ? action.image.trim() : ''
+	}
+
+	function actionIcon(action : FabAction) : string {
+		const raw = action != null && typeof action.icon == 'string' ? action.icon.trim() : ''
+		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+	}
+
+	function actionColor(action : FabAction) : string {
+		return action != null && typeof action.color == 'string' ? action.color.trim() : ''
+	}
+
+	function actionBtnStyle(action : FabAction) : string {
+		if (action == null) {
+			return ''
+		}
+		return buildFabCustomBgStyle(action.background ?? '', action.disabled === true)
+	}
+
+	function actionFallbackStyle(action : FabAction) : string {
+		const c = actionColor(action)
+		return c != '' ? `color: ${c};` : ''
+	}
+
+	function actionFallbackChar(action : FabAction, index : number) : string {
+		const t = actionText(action)
+		if (t != '') {
+			return t.slice(0, 1)
+		}
+		return `${index + 1}`
+	}
+
+	function actionBadgeText(action : FabAction) : string {
+		return action != null ? formatFabBadge(action.badge, props.badgeMax) : ''
+	}
+
+	function actionShowDot(action : FabAction) : boolean {
+		if (action == null) {
+			return false
+		}
+		return shouldShowFabDot(action.dot, actionBadgeText(action))
+	}
+
+	// ==================== 点击事件 ====================
+
+	function onNoopTouchMove() : void {
+	}
+
+	function onMainClick(event : UniPointerEvent) : void {
+		if (props.disabled || props.loading) {
+			return
+		}
+		if (Date.now() < suppressClickUntil) {
+			return
+		}
+		emit('click', event)
+		if (hasActions.value) {
+			setOpenState(!isOpen.value)
+		}
+	}
+
+	function onOverlayClick() : void {
+		if (props.overlayClosable) {
+			setOpenState(false)
+		}
+	}
+
+	function onActionTouchStart(action : FabAction, index : number) : void {
+		if (action != null && action.disabled === true) {
+			return
+		}
+		if (props.hover) {
+			pressingActionIndex.value = index
+		}
+	}
+
+	function onActionTouchEnd() : void {
+		pressingActionIndex.value = -1
+	}
+
+	function onActionClick(action : FabAction, index : number) : void {
+		pressingActionIndex.value = -1
+		if (action == null || action.disabled === true) {
+			return
+		}
+		emit('select', action, index)
+		if (props.closeOnSelect) {
+			setOpenState(false)
+		}
+	}
+
+	// ==================== 按钮几何尺寸测量与窗口变化监听 ====================
+
+	function measureButtonSize() : void {
+		if (unmounted) {
+			return
+		}
+		const el = btnRef.value
+		// #ifdef WEB
+		const domNode : any = el != null && el.$el != null ? el.$el : el
+		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
+			const rect = domNode.getBoundingClientRect()
+			if (rect != null && rect.width > 0 && rect.height > 0) {
+				measuredWidth.value = Math.round(rect.width * 100) / 100
+				measuredHeight.value = Math.round(rect.height * 100) / 100
+				return
+			}
+		}
+		// #endif
+
+		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
+			const pending = el.getBoundingClientRectAsync()
+			if (pending != null) {
+				pending
+					.then((rect : any) => {
+						if (!unmounted && rect != null && rect.width > 0 && rect.height > 0) {
+							measuredWidth.value = Math.round(rect.width * 100) / 100
+							measuredHeight.value = Math.round(rect.height * 100) / 100
+						}
+					})
+					.catch(() => {})
+				return
+			}
+		}
+
+		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
+			try {
+				uni.createSelectorQuery()
+					.in(instance.proxy)
+					.select('#' + btnDomId)
+					.boundingClientRect((rect : any) => {
+						if (!unmounted && rect != null && rect.width > 0 && rect.height > 0) {
+							measuredWidth.value = Math.round(rect.width * 100) / 100
+							measuredHeight.value = Math.round(rect.height * 100) / 100
+						}
+					})
+					.exec()
+			} catch {}
+		}
+	}
+
+	function scheduleMeasure() : void {
+		nextTick(() => {
+			measureButtonSize()
+		})
+	}
+
+	function onWindowResizeHandler() : void {
+		syncViewport()
+		if (freeCoords.value != null) {
+			const clamped = clampFabPoint(freeCoords.value.x, freeCoords.value.y, dragBounds.value)
+			freeCoords.value = { x: clamped.x, y: clamped.y }
+		}
+	}
+
+	let resizeListening : boolean = false
+
+	onMounted(() => {
+		syncViewport()
+		scheduleMeasure()
+		try {
+			if (typeof uni.onWindowResize == 'function') {
+				uni.onWindowResize(onWindowResizeHandler)
+				resizeListening = true
+			}
+		} catch {}
+	})
+
+	watch(
+		() => [props.size, props.shape, props.text, props.icon, props.fixed],
+		() => {
+			scheduleMeasure()
+		}
+	)
+
+	watch(
+		() => props.disabled,
+		(disabled : boolean) => {
+			if (disabled) {
+				pressingMain.value = false
+				if (pointerActive) {
+					endPointer()
+				}
+				if (isOpen.value) {
+					setOpenState(false)
+				}
+			}
+		}
+	)
+
+	onUnmounted(() => {
+		unmounted = true
+		clearMenuTimers()
+		clearSnapTimer()
+		unbindWindowMouse()
+		if (resizeListening) {
+			resizeListening = false
+			try {
+				if (typeof uni.offWindowResize == 'function') {
+					uni.offWindowResize(onWindowResizeHandler)
+				}
+			} catch {}
+		}
+	})
+
+	// ==================== 实例方法 ====================
+
+	function openMenu() : void {
+		setOpenState(true)
+	}
+
+	function closeMenu() : void {
+		setOpenState(false)
+	}
+
+	function toggleMenu() : void {
+		setOpenState(!isOpen.value)
+	}
+
+	function getPosition() : FabPositionState {
+		return currentPositionState()
+	}
+
+	function setPosition(x : number, y : number, animate : boolean = false) : FabPositionState {
+		syncViewport()
+		const clamped = clampFabPoint(x, y, dragBounds.value)
+		if (animate && freeCoords.value != null) {
+			triggerSnapAnimation()
+		} else {
+			clearSnapTimer()
+			animatingSnap.value = false
+		}
+		freeCoords.value = { x: clamped.x, y: clamped.y }
+		return currentPositionState()
+	}
+
+	function resetPosition(animate : boolean = false) : FabPositionState {
+		syncViewport()
+		if (animate && freeCoords.value != null) {
+			const init = computeInitialFabPosition({
+				position: resolvedPosition.value,
+				viewport: viewport.value,
+				buttonWidth: effectiveBtnWidth.value,
+				buttonHeight: effectiveBtnHeight.value,
+				offsetX: offsetXPx.value,
+				offsetY: offsetYPx.value,
+				safeAreaInsetTop: props.safeAreaInsetTop,
+				safeAreaInsetBottom: props.safeAreaInsetBottom,
+				topInset: topInsetPx.value,
+				bottomInset: bottomInsetPx.value
+			})
+			triggerSnapAnimation()
+			freeCoords.value = { x: init.x, y: init.y }
+			return cloneFabPositionState(init)
+		}
+		clearSnapTimer()
+		animatingSnap.value = false
+		freeCoords.value = null
+		return currentPositionState()
+	}
+
+	defineExpose<FabInstance>({
+		open: openMenu,
+		close: closeMenu,
+		toggle: toggleMenu,
+		getPosition,
+		setPosition,
+		resetPosition
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

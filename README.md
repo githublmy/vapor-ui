@@ -7,11 +7,12 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 47 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 48 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
 | `vp-button` | 按钮：`type` / `variant` / `size` / `round` / `block` / `disabled` / `loading` |
+| `vp-fab` | 悬浮按钮：四角悬浮与内联双形态、语义配色与变体、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与象限感知 Speed Dial 操作菜单 |
 | `vp-icon` | 图标：内置 iconfont 字形库，`name` / `size` / `type` / `color` / `on-bg` |
 | `vp-text` | 文本：`type` / `size` / `bold` / `decoration` / `color` / `lines` / `userSelect` |
 | `vp-read-more` | 展开更多：`text` / `lines` / `expanded` / `expandText` / `collapseText`，超出指定行数自动折叠，展开后可收起 |
@@ -110,7 +111,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 47 个组件
+    ├── components/          # 48 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

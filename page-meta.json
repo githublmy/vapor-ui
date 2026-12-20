@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 47 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 48 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -49,6 +49,11 @@
 			"path": "pages/component/button/button",
 			"name": "vp-button 按钮",
 			"description": "按钮演示：实心、朴素、虚线、浅底、文字五种变体，尺寸、图标、禁用与加载态"
+		},
+		{
+			"path": "pages/component/fab/fab",
+			"name": "vp-fab 悬浮按钮",
+			"description": "悬浮按钮演示：四角停靠与内联双形态、语义配色与变体、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与智能象限展开操作菜单"
 		},
 		{
 			"path": "pages/component/text/text",

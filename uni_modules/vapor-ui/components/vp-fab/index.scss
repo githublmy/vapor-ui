@@ -1,0 +1,733 @@
+/**
+ * vp-fab 悬浮按钮样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、不使用 calc()、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 配色统一来源于 ../../theme.scss，浅色实心采用品牌色底 + 白字，
+ *     深色实心采用亮色底 + 深底文字，与 vp-button / vp-badge 保持全库一致。
+ */
+@import '../../theme.scss';
+
+/* 类型配色：(品牌色, 浅色底, 文字色, 按下态色) */
+$vp-fab-colors: (
+	primary: ($vp-color-primary, $vp-color-primary-light, $vp-color-primary-text, $vp-color-primary-active),
+	success: ($vp-color-success, $vp-color-success-light, $vp-color-success-text, $vp-color-success-active),
+	warning: ($vp-color-warning, $vp-color-warning-light, $vp-color-warning-text, $vp-color-warning-active),
+	danger: ($vp-color-danger, $vp-color-danger-light, $vp-color-danger-text, $vp-color-danger-active),
+	info: ($vp-color-info, $vp-color-info-light, $vp-color-info-text, $vp-color-info-active)
+);
+
+/* 深色模式类型配色：(亮色, 柔和底, 按下态品牌色) */
+$vp-fab-colors-dark: (
+	primary: ($vp-color-primary-dark, mix($vp-color-primary-dark, $vp-bg-dark, 20%), $vp-color-primary),
+	success: ($vp-color-success-dark, mix($vp-color-success-dark, $vp-bg-dark, 20%), $vp-color-success),
+	warning: ($vp-color-warning-dark, mix($vp-color-warning-dark, $vp-bg-dark, 20%), $vp-color-warning),
+	danger: ($vp-color-danger-dark, mix($vp-color-danger-dark, $vp-bg-dark, 20%), $vp-color-danger),
+	info: ($vp-color-info-dark, mix($vp-color-info-dark, $vp-bg-dark, 20%), $vp-color-info)
+);
+
+/* 尺寸档位：(按钮高度/圆直径, 圆角方形 radius, 胶囊水平内边距, 字号, 行高, 十字加号尺寸, 加号粗细) */
+$vp-fab-sizes: (
+	small: (44px, 12px, 14px, 13px, 18px, 18px, 2px),
+	medium: (52px, 14px, 18px, 14px, 20px, 22px, 2px),
+	large: (60px, 16px, 22px, 15px, 22px, 26px, 2.5px)
+);
+
+/* 宿主节点：fixed 模式下不占据文档流空间；内联模式收缩包裹按钮自身 */
+.vp-fab-host {
+	display: flex;
+	flex-direction: row;
+	align-self: flex-start;
+	overflow: visible;
+}
+
+.vp-fab-host--fixed {
+	width: 0px;
+	height: 0px;
+	overflow: visible;
+}
+
+/* 背景遮罩层（仅菜单展开且开启 overlay 时挂载） */
+.vp-fab__overlay {
+	position: fixed;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	background-color: var(--vp-fab-overlay-bg, rgba(15, 23, 42, 0.36));
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: 200ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-fab__overlay--active {
+	opacity: 1;
+}
+
+/* 按钮定位锚点（不设 opacity 避免 Android overflow: visible 失效，不设 pointer-events: none） */
+.vp-fab__anchor {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	overflow: visible;
+}
+
+.vp-fab__anchor--fixed {
+	position: fixed;
+	z-index: 920;
+	transition-property: transform;
+	transition-duration: 0ms;
+	transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 主按钮主体 */
+.vp-fab__btn {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 52px;
+	height: 52px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-radius: 999px;
+	transform: scale(1);
+	transition-property: transform, background-color, border-color, box-shadow;
+	transition-duration: 150ms;
+	transition-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-fab__btn--extended {
+	width: auto;
+	min-width: 52px;
+	padding-left: 18px;
+	padding-right: 18px;
+}
+
+.vp-fab__btn--shadow {
+	box-shadow: var(--vp-fab-shadow, 0px 6px 18px rgba(15, 23, 42, 0.18));
+}
+
+.vp-fab__btn--pressing {
+	transform: scale(0.94);
+}
+
+.vp-fab__btn--dragging {
+	transform: scale(1.04);
+	box-shadow: var(--vp-fab-drag-shadow, 0px 10px 26px rgba(15, 23, 42, 0.26));
+}
+
+.vp-fab__btn--disabled {
+	opacity: 0.48;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+/* 尺寸档位 */
+@each $size, $cfg in $vp-fab-sizes {
+	$dim: nth($cfg, 1);
+	$sq-radius: nth($cfg, 2);
+	$pad-x: nth($cfg, 3);
+	$font-size: nth($cfg, 4);
+	$line-height: nth($cfg, 5);
+	$plus-dim: nth($cfg, 6);
+	$plus-thick: nth($cfg, 7);
+
+	.vp-fab__btn--#{$size} {
+		width: $dim;
+		height: $dim;
+	}
+
+	.vp-fab__btn--extended.vp-fab__btn--#{$size} {
+		width: auto;
+		min-width: $dim;
+		padding-left: $pad-x;
+		padding-right: $pad-x;
+	}
+
+	.vp-fab__btn--square.vp-fab__btn--#{$size} {
+		border-radius: $sq-radius;
+	}
+
+	.vp-fab__text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-fab__plus--#{$size} {
+		width: $plus-dim;
+		height: $plus-dim;
+	}
+
+	.vp-fab__plus-bar--#{$size} {
+		width: $plus-dim;
+		height: $plus-thick;
+	}
+}
+
+.vp-fab__btn--circle {
+	border-radius: 999px;
+}
+
+/* 主按钮图标容器（负责展开时的 45° 旋转平滑过渡） */
+.vp-fab__icon-box {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	transform: rotate(0deg);
+	transition-property: transform;
+	transition-duration: 220ms;
+	transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.vp-fab__icon-box--rotated {
+	transform: rotate(45deg);
+}
+
+.vp-fab__icon-box--with-text {
+	margin-right: 6px;
+}
+
+/* 内置纯视图十字加号（零字体依赖、缩放锐利） */
+.vp-fab__plus {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+}
+
+.vp-fab__plus-bar {
+	position: absolute;
+	width: 22px;
+	height: 2px;
+	border-radius: 2px;
+	background-color: #ffffff;
+}
+
+.vp-fab__plus-bar--vertical {
+	transform: rotate(90deg);
+}
+
+/* 自定义图片图标 */
+.vp-fab__image {
+	width: 24px;
+	height: 24px;
+	border-radius: 4px;
+	flex-shrink: 0;
+}
+
+/* 加载指示器 */
+.vp-fab__loading-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-fab__loading-wrap--with-text {
+	margin-right: 6px;
+}
+
+.vp-fab__loading {
+	width: 18px;
+	height: 18px;
+	border-color: #ffffff;
+}
+
+/* 扩展胶囊文案 */
+.vp-fab__text {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: #ffffff;
+	white-space: nowrap;
+}
+
+/* 徽标与小红点 */
+.vp-fab__badge {
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 18px;
+	height: 18px;
+	padding-left: 5px;
+	padding-right: 5px;
+	border-radius: 999px;
+	border-width: 1.5px;
+	border-style: solid;
+	border-color: var(--vp-fab-badge-border, #{$vp-bg});
+	background-color: var(--vp-fab-badge-bg, #{$vp-color-danger});
+}
+
+.vp-fab__badge-text {
+	font-size: 10px;
+	line-height: 14px;
+	font-weight: 600;
+	color: var(--vp-fab-badge-text, #ffffff);
+	text-align: center;
+	white-space: nowrap;
+}
+
+.vp-fab__dot {
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	z-index: 2;
+	width: 10px;
+	height: 10px;
+	border-radius: 5px;
+	border-width: 1.5px;
+	border-style: solid;
+	border-color: var(--vp-fab-badge-border, #{$vp-bg});
+	background-color: var(--vp-fab-badge-bg, #{$vp-color-danger});
+}
+
+/* 默认中性卡片表面风（type="default"） */
+.vp-fab__btn--default {
+	background-color: var(--vp-fab-default-bg, #{$vp-bg});
+	border-color: var(--vp-fab-default-border, #{$vp-border-lighter});
+}
+
+.vp-fab__btn--pressing.vp-fab__btn--default {
+	background-color: var(--vp-fab-default-bg-active, #{$vp-fill});
+}
+
+.vp-fab__text--default {
+	color: var(--vp-fab-default-fg, #{$vp-text-primary});
+}
+
+.vp-fab__plus-bar--default {
+	background-color: var(--vp-fab-default-fg, #{$vp-text-primary});
+}
+
+.vp-fab__loading--default {
+	border-color: #{$vp-text-primary};
+}
+
+/* 5 档语义配色 × 3 种外观变体（浅色模式） */
+@each $type, $cfg in $vp-fab-colors {
+	$main: nth($cfg, 1);
+	$light-bg: nth($cfg, 2);
+	$text-fg: nth($cfg, 3);
+	$active: nth($cfg, 4);
+
+	.vp-fab__btn--solid.vp-fab__btn--#{$type} {
+		background-color: var(--vp-fab-#{$type}-bg, #{$main});
+		border-color: var(--vp-fab-#{$type}-bg, #{$main});
+	}
+
+	.vp-fab__btn--pressing.vp-fab__btn--solid.vp-fab__btn--#{$type} {
+		background-color: var(--vp-fab-#{$type}-bg-active, #{$active});
+		border-color: var(--vp-fab-#{$type}-bg-active, #{$active});
+	}
+
+	.vp-fab__text--solid.vp-fab__text--#{$type} {
+		color: var(--vp-fab-#{$type}-on-bg, #ffffff);
+	}
+
+	.vp-fab__plus-bar--solid.vp-fab__plus-bar--#{$type} {
+		background-color: var(--vp-fab-#{$type}-on-bg, #ffffff);
+	}
+
+	.vp-fab__loading--solid.vp-fab__loading--#{$type} {
+		border-color: #ffffff;
+	}
+
+	.vp-fab__btn--soft.vp-fab__btn--#{$type} {
+		background-color: var(--vp-fab-#{$type}-soft-bg, #{$light-bg});
+		border-color: transparent;
+	}
+
+	.vp-fab__text--soft.vp-fab__text--#{$type} {
+		color: var(--vp-fab-#{$type}-soft-fg, #{$text-fg});
+	}
+
+	.vp-fab__plus-bar--soft.vp-fab__plus-bar--#{$type} {
+		background-color: var(--vp-fab-#{$type}-soft-fg, #{$text-fg});
+	}
+
+	.vp-fab__loading--soft.vp-fab__loading--#{$type} {
+		border-color: #{$text-fg};
+	}
+
+	.vp-fab__btn--plain.vp-fab__btn--#{$type} {
+		background-color: var(--vp-fab-plain-bg, #{$vp-bg});
+		border-color: var(--vp-fab-#{$type}-border, #{$main});
+	}
+
+	.vp-fab__text--plain.vp-fab__text--#{$type} {
+		color: var(--vp-fab-#{$type}-fg, #{$text-fg});
+	}
+
+	.vp-fab__plus-bar--plain.vp-fab__plus-bar--#{$type} {
+		background-color: var(--vp-fab-#{$type}-fg, #{$text-fg});
+	}
+
+	.vp-fab__loading--plain.vp-fab__loading--#{$type} {
+		border-color: #{$text-fg};
+	}
+}
+
+/* ==================== 操作菜单（Speed Dial） ==================== */
+
+.vp-fab__menu {
+	position: fixed;
+	display: flex;
+	flex-direction: column;
+	z-index: 920;
+	/* 四周预留 12px 透明内边距，将子项按钮/标签的 box-shadow 完整包在菜单布局矩形内部，
+	   避免 Android 在 opacity 过渡期启用离屏层时裁切外溢阴影导致动画结束后阴影延迟闪出。 */
+	padding-top: 12px;
+	padding-right: 12px;
+	padding-bottom: 12px;
+	padding-left: 12px;
+	opacity: 0;
+	transform: translate(0px, 12px) scale(0.96);
+	transition-property: opacity, transform;
+	transition-duration: 280ms;
+	transition-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+	overflow: visible;
+}
+
+.vp-fab__menu--inline {
+	position: absolute;
+}
+
+/* 内联模式下四向相对锚定（已有 12px 内边距承担与主按钮之间的视觉间距） */
+.vp-fab__menu--inline.vp-fab__menu--dir-top {
+	bottom: 100%;
+	margin-bottom: 0px;
+}
+
+.vp-fab__menu--inline.vp-fab__menu--dir-bottom {
+	top: 100%;
+	margin-top: 0px;
+}
+
+.vp-fab__menu--inline.vp-fab__menu--dir-left {
+	right: 100%;
+	margin-right: 0px;
+}
+
+.vp-fab__menu--inline.vp-fab__menu--dir-right {
+	left: 100%;
+	margin-left: 0px;
+}
+
+/* 四向展开起始态：沿展开方向偏移 12px 并微缩至 0.96（与激活态保持 translate + scale 同构便于各端平滑插值） */
+.vp-fab__menu--dir-top {
+	flex-direction: column-reverse;
+	transform: translate(0px, 12px) scale(0.96);
+}
+
+.vp-fab__menu--dir-bottom {
+	flex-direction: column;
+	transform: translate(0px, -12px) scale(0.96);
+}
+
+.vp-fab__menu--dir-left {
+	flex-direction: row-reverse;
+	align-items: center;
+	transform: translate(12px, 0px) scale(0.96);
+}
+
+.vp-fab__menu--dir-right {
+	flex-direction: row;
+	align-items: center;
+	transform: translate(-12px, 0px) scale(0.96);
+}
+
+.vp-fab__menu--align-end {
+	align-items: flex-end;
+}
+
+.vp-fab__menu--align-start {
+	align-items: flex-start;
+}
+
+/* 展开激活态置于方向类之后，保证覆盖各方向起始 transform */
+.vp-fab__menu--active {
+	opacity: 1;
+	transform: translate(0px, 0px) scale(1);
+}
+
+/* 单个操作子项行 */
+.vp-fab__action {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	overflow: visible;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-fab__action--vertical {
+	margin-top: 6px;
+	margin-bottom: 6px;
+}
+
+.vp-fab__action--horizontal {
+	flex-direction: column;
+	justify-content: center;
+	margin-left: 6px;
+	margin-right: 6px;
+}
+
+.vp-fab__action--label-right {
+	flex-direction: row-reverse;
+}
+
+.vp-fab__action--disabled {
+	opacity: 0.45;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+/* 操作子项文字标签胶囊 */
+.vp-fab__action-label {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 5px;
+	padding-bottom: 5px;
+	padding-left: 10px;
+	padding-right: 10px;
+	border-radius: 8px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-fab-action-border, #{$vp-border-lighter});
+	background-color: var(--vp-fab-action-label-bg, #{$vp-bg});
+	box-shadow: var(--vp-fab-action-shadow, 0px 2px 8px rgba(15, 23, 42, 0.12));
+}
+
+.vp-fab__action-label--left {
+	margin-right: 10px;
+}
+
+.vp-fab__action-label--right {
+	margin-left: 10px;
+}
+
+.vp-fab__action-label--bottom {
+	margin-top: 6px;
+	padding-top: 2px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	padding-right: 6px;
+}
+
+.vp-fab__action-label-text {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-fab-action-label-color, #{$vp-text-primary});
+	white-space: nowrap;
+}
+
+.vp-fab__action-label-text--compact {
+	font-size: 11px;
+	line-height: 15px;
+}
+
+/* 操作子项图标圆形按钮 */
+.vp-fab__action-btn {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 42px;
+	height: 42px;
+	border-radius: 21px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-fab-action-border, #{$vp-border-lighter});
+	background-color: var(--vp-fab-action-bg, #{$vp-bg});
+	box-shadow: var(--vp-fab-action-shadow, 0px 2px 8px rgba(15, 23, 42, 0.14));
+	overflow: visible;
+	transform: scale(1);
+	transition-property: transform;
+	transition-duration: 140ms;
+	transition-timing-function: ease-out;
+}
+
+.vp-fab__action-btn--pressing {
+	transform: scale(0.92);
+}
+
+.vp-fab__action-image {
+	width: 20px;
+	height: 20px;
+	border-radius: 4px;
+}
+
+.vp-fab__action-fallback {
+	font-size: 14px;
+	line-height: 18px;
+	font-weight: 600;
+	color: var(--vp-fab-action-fg, #{$vp-text-primary});
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-fab__overlay {
+		background-color: var(--vp-fab-overlay-bg-dark, rgba(0, 0, 0, 0.56));
+	}
+
+	.vp-fab__btn--shadow {
+		box-shadow: var(--vp-fab-shadow-dark, 0px 8px 22px rgba(0, 0, 0, 0.48));
+	}
+
+	.vp-fab__btn--dragging {
+		box-shadow: var(--vp-fab-drag-shadow-dark, 0px 12px 30px rgba(0, 0, 0, 0.62));
+	}
+
+	.vp-fab__btn--default {
+		background-color: var(--vp-fab-default-bg-dark, #{$vp-fill-2-dark});
+		border-color: var(--vp-fab-default-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-fab__btn--pressing.vp-fab__btn--default {
+		background-color: var(--vp-fab-default-bg-active-dark, #{$vp-fill-dark});
+	}
+
+	.vp-fab__text--default {
+		color: var(--vp-fab-default-fg-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-fab__plus-bar--default {
+		background-color: var(--vp-fab-default-fg-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-fab__loading--default {
+		border-color: #{$vp-text-primary-dark};
+	}
+
+	.vp-fab__badge {
+		border-color: var(--vp-fab-badge-border-dark, #{$vp-bg-dark});
+		background-color: var(--vp-fab-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-fab__badge-text {
+		color: var(--vp-fab-badge-text-dark, #{$vp-bg-dark});
+	}
+
+	.vp-fab__dot {
+		border-color: var(--vp-fab-badge-border-dark, #{$vp-bg-dark});
+		background-color: var(--vp-fab-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-fab__action-label {
+		border-color: var(--vp-fab-action-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-fab-action-label-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: var(--vp-fab-action-shadow-dark, 0px 4px 16px rgba(0, 0, 0, 0.42));
+	}
+
+	.vp-fab__action-label-text {
+		color: var(--vp-fab-action-label-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-fab__action-btn {
+		border-color: var(--vp-fab-action-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-fab-action-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: var(--vp-fab-action-shadow-dark, 0px 4px 16px rgba(0, 0, 0, 0.45));
+	}
+
+	.vp-fab__action-fallback {
+		color: var(--vp-fab-action-fg-dark, #{$vp-text-primary-dark});
+	}
+
+	@each $type, $cfg in $vp-fab-colors-dark {
+		$main-dark: nth($cfg, 1);
+		$soft-dark: nth($cfg, 2);
+		$active-dark: nth($cfg, 3);
+
+		.vp-fab__btn--solid.vp-fab__btn--#{$type} {
+			background-color: var(--vp-fab-#{$type}-bg-dark, #{$main-dark});
+			border-color: var(--vp-fab-#{$type}-bg-dark, #{$main-dark});
+		}
+
+		.vp-fab__btn--pressing.vp-fab__btn--solid.vp-fab__btn--#{$type} {
+			background-color: var(--vp-fab-#{$type}-bg-active-dark, #{$active-dark});
+			border-color: var(--vp-fab-#{$type}-bg-active-dark, #{$active-dark});
+		}
+
+		.vp-fab__text--solid.vp-fab__text--#{$type} {
+			color: var(--vp-fab-#{$type}-on-bg-dark, #{$vp-bg-dark});
+		}
+
+		.vp-fab__plus-bar--solid.vp-fab__plus-bar--#{$type} {
+			background-color: var(--vp-fab-#{$type}-on-bg-dark, #{$vp-bg-dark});
+		}
+
+		.vp-fab__loading--solid.vp-fab__loading--#{$type} {
+			border-color: #{$vp-bg-dark};
+		}
+
+		.vp-fab__btn--soft.vp-fab__btn--#{$type} {
+			background-color: var(--vp-fab-#{$type}-soft-bg-dark, #{$soft-dark});
+			border-color: transparent;
+		}
+
+		.vp-fab__text--soft.vp-fab__text--#{$type} {
+			color: var(--vp-fab-#{$type}-soft-fg-dark, #{$main-dark});
+		}
+
+		.vp-fab__plus-bar--soft.vp-fab__plus-bar--#{$type} {
+			background-color: var(--vp-fab-#{$type}-soft-fg-dark, #{$main-dark});
+		}
+
+		.vp-fab__loading--soft.vp-fab__loading--#{$type} {
+			border-color: #{$main-dark};
+		}
+
+		.vp-fab__btn--plain.vp-fab__btn--#{$type} {
+			background-color: var(--vp-fab-plain-bg-dark, #{$vp-fill-2-dark});
+			border-color: var(--vp-fab-#{$type}-border-dark, #{$main-dark});
+		}
+
+		.vp-fab__text--plain.vp-fab__text--#{$type} {
+			color: var(--vp-fab-#{$type}-fg-dark, #{$main-dark});
+		}
+
+		.vp-fab__plus-bar--plain.vp-fab__plus-bar--#{$type} {
+			background-color: var(--vp-fab-#{$type}-fg-dark, #{$main-dark});
+		}
+
+		.vp-fab__loading--plain.vp-fab__loading--#{$type} {
+			border-color: #{$main-dark};
+		}
+	}
+}

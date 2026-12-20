@@ -1,3 +1,5 @@
+## 1.25.0 (2026-12-20)
+- 新增 `vp-fab` 悬浮按钮组件：支持固定四角悬浮（自动避让顶部/底部安全区与 `topInset` / `bottomInset`）与 `:fixed="false"` 内联双形态；提供 6 种语义配色（含 `default` 中性卡片风）× 3 种外观变体（`solid` / `soft` / `plain`）× 3 档尺寸（`small` / `medium` / `large`）、正圆与圆角方形、纯色/渐变背景、内置纯视图十字加号与 `vp-icon` / 自定义图片、Extended FAB 扩展胶囊文案（`text`）、角标红点（`badge` / `dot`）、加载与禁用态；支持 `draggable` 跨端自由拖拽、`dragAxis` 轴向约束与 `magnetic`（`x` / `y` / `none`）智能磁吸贴边；传入 `actions` 可展开按按钮实时象限自动选择方向与内侧标签的 Speed Dial 操作菜单（支持 `v-model:open`、四向轻位移微缩放淡入展开动效、可选 `overlay` 背景遮罩、图标旋转与 `activeIcon`），暴露 `open()` / `close()` / `toggle()` / `getPosition()` / `setPosition()` / `resetPosition()` 实例方法、`default` / `action` 作用域插槽及 `--vp-fab-*`（含 `-dark`）深浅色主题变量。
 ## 1.24.2 (2026-12-20)
 - 优化 `vp-image` 图片组件平台兼容性：`lazyLoad` 仅在微信小程序、支付宝小程序与 iOS 端透传原生 `lazy-load` 属性，`fadeShow` 仅在 Android 端透传原生 `fade-show` 属性，避免在不支持的平台输出无效属性。
 - 优化 `vp-page-list` 分页列表平台兼容性：`direction`、`refresher-max-drag-distance` 与 `@scrollend` 仅在 App 与微信小程序端绑定，`@refresherpulling` 仅在 App 与 Web 端绑定，Web 端保持刷新区最大高度限制与回顶锁兜底。

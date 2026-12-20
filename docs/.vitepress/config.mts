@@ -74,6 +74,7 @@ export default defineConfig({
           text: '基础组件',
           items: [
             { text: 'Button 按钮', link: '/components/button' },
+            { text: 'Fab 悬浮按钮', link: '/components/fab' },
             { text: 'Icon 图标', link: '/components/icon' },
             { text: 'Tabs 标签页', link: '/components/tabs' },
             { text: 'Layout 布局', link: '/components/layout' },

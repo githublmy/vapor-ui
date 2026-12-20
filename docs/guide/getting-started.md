@@ -32,11 +32,12 @@
 </template>
 ```
 
-## 组件清单（共 47 个）
+## 组件清单（共 48 个）
 
 | 组件 | 说明 |
 | --- | --- |
 | [vp-button](/components/button) | 按钮，5 档语义色 × 5 种变体 × 4 档尺寸，支持图标、加载与禁用 |
+| [vp-fab](/components/fab) | 悬浮按钮，四角悬浮与内联双形态、扩展胶囊文案、自由拖拽磁吸贴边与智能象限展开操作菜单 |
 | [vp-icon](/components/icon) | 图标，内置 599 个 iconfont 字形（含标准别名共 601 个名称），6 档语义色 |
 | [vp-text](/components/text) | 文本，7 档语义色 × 5 档字号，支持装饰线 / 超行省略 / 前后缀 |
 | [vp-read-more](/components/read-more) | 展开更多，超行折叠省略与展开/收起切换 |

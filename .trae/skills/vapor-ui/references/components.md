@@ -24,6 +24,40 @@
 
 事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/variant/size/disabled/loading`。
 
+## vp-fab
+
+悬浮按钮：固定四角悬浮（默认）与内联（`:fixed="false"`）双形态，支持扩展胶囊文案、自由拖拽磁吸贴边与象限感知 Speed Dial 操作菜单。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `open` (`v-model:open`) | boolean | `undefined` | 菜单展开状态（不传非受控，传入受控） |
+| `fixed` | boolean | `true` | 是否固定悬浮在视口；`false` 退化为内联按钮 |
+| `position` | `right-bottom \| left-bottom \| right-top \| left-top` | `right-bottom` | 固定模式初始停靠角 |
+| `offsetX` / `offsetY` | number \| string | `16` / `24` | 距水平/垂直边缘偏移 |
+| `zIndex` | number | `920` | 固定层级 |
+| `type` | `primary \| success \| warning \| danger \| info \| default` | `primary` | 语义配色（`default` 为中性卡片风） |
+| `variant` | `solid \| soft \| plain` | `solid` | 外观变体 |
+| `size` | `small \| medium \| large` | `medium` | 尺寸（44 / 52 / 60px） |
+| `shape` | `circle \| square` | `circle` | 正圆（有文案为胶囊）/ 圆角方形 |
+| `icon` / `activeIcon` / `image` | string | `''` | 主图标 / 展开替换图标 / 自定义图片 |
+| `iconSize` | number \| string | `''` | 图标或图片尺寸 |
+| `text` | string | `''` | 扩展胶囊文案 |
+| `showPlus` | boolean | `true` | 未传 `icon` 与 `image` 时是否渲染内置纯视图十字加号 |
+| `background` / `color` | string | `''` | 自定义背景（支持 `linear-gradient`）/ 前景色 |
+| `badge` / `badgeMax` / `dot` | string \| number / number / boolean | `''` / `99` / `false` | 右上角徽标与小红点 |
+| `shadow` / `hover` / `disabled` / `loading` | boolean | `true` / `true` / `false` / `false` | 阴影、按压反馈、禁用与加载态 |
+| `draggable` / `dragAxis` / `magnetic` | boolean / `all \| x \| y` / `x \| y \| none` | `false` / `all` / `x` | 自由拖拽、轴向约束与磁吸贴边 |
+| `gap` / `topInset` / `bottomInset` | number \| string | `16` / `0` / `0` | 拖拽边距与额外顶部/底部避让 |
+| `safeAreaInsetTop` / `safeAreaInsetBottom` | boolean | `true` / `true` | 是否自动避让顶部/底部安全区 |
+| `actions` | `FabAction[]` | `[]` | 操作菜单子项（`{ key, text, icon, image, color, background, badge, dot, disabled }`） |
+| `direction` | `auto \| top \| bottom \| left \| right` | `auto` | 菜单展开方向；`auto` 按象限自动向上/向下，标签自动置于屏幕内侧 |
+| `rotateOnOpen` / `overlay` / `overlayClosable` / `closeOnSelect` | boolean | `true` / `false` / `true` / `true` | 展开旋转 45° / 可选遮罩（默认无）/ 点遮罩关闭 / 选中关闭 |
+| `customClass` / `customIconClass` / `customTextClass` | string | `''` | 主按钮 / 图标加号 / 文案样式类 |
+
+事件：`update:open(open)`、`click(UniPointerEvent)`、`open()`、`close()`、`select(action, index)`、`drag-start(pos)`、`drag-move(pos)`、`drag-end(pos)`。
+方法（ref `FabInstance`）：`open()`、`close()`、`toggle()`、`getPosition()`、`setPosition(x, y, animate?)`、`resetPosition(animate?)`。
+插槽：`default`（作用域 `open/disabled/loading/dragging/type/variant/size`）、`action`（作用域 `action/index/open`）。
+
 ## vp-icon
 
 图标：599 个内置字形，6 档配色。

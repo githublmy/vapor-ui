@@ -1,0 +1,470 @@
+<template>
+	<view class="demo-fab">
+		<text class="db-fab-title">{{ dt('基础形态与语义配色（内联展示）', 'Types & Inline Preview') }}</text>
+		<view class="db-fab-block">
+			<view class="db-fab-row">
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="primary" @click="onInlineClick('primary')"></vp-fab>
+					<text class="db-fab-caption">primary</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="success" icon="edit" @click="onInlineClick('success')"></vp-fab>
+					<text class="db-fab-caption">success</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="warning" icon="star" @click="onInlineClick('warning')"></vp-fab>
+					<text class="db-fab-caption">warning</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="danger" icon="heart" @click="onInlineClick('danger')"></vp-fab>
+					<text class="db-fab-caption">danger</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="info" icon="setting" @click="onInlineClick('info')"></vp-fab>
+					<text class="db-fab-caption">info</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="default" icon="totop" @click="onInlineClick('default')"></vp-fab>
+					<text class="db-fab-caption">default</text>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-fab-title">{{ dt('外观变体 variant', 'Variants (solid / soft / plain)') }}</text>
+		<view class="db-fab-block">
+			<view class="db-fab-row">
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" variant="solid" type="primary"></vp-fab>
+					<text class="db-fab-caption">solid</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" variant="soft" type="primary"></vp-fab>
+					<text class="db-fab-caption">soft</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" variant="plain" type="primary"></vp-fab>
+					<text class="db-fab-caption">plain</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" variant="soft" type="success" icon="scan"></vp-fab>
+					<text class="db-fab-caption">soft</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" variant="plain" type="danger" icon="bell"></vp-fab>
+					<text class="db-fab-caption">plain</text>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-fab-title">{{ dt('尺寸、形状与渐变定制', 'Size, Shape & Gradient') }}</text>
+		<view class="db-fab-block">
+			<view class="db-fab-row">
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" size="small"></vp-fab>
+					<text class="db-fab-caption">small</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" size="medium"></vp-fab>
+					<text class="db-fab-caption">medium</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" size="large"></vp-fab>
+					<text class="db-fab-caption">large</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" shape="square" icon="appstore"></vp-fab>
+					<text class="db-fab-caption">square</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab
+						:fixed="false"
+						icon="rocket"
+						background="linear-gradient(to right, #2563eb, #0ea5e9)"
+						color="#ffffff"
+					></vp-fab>
+					<text class="db-fab-caption">{{ dt('渐变', 'gradient') }}</text>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-fab-title">{{ dt('扩展胶囊、角标、加载与禁用', 'Extended Pill, Badges & States') }}</text>
+		<view class="db-fab-block">
+			<view class="db-fab-row">
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" :text="dt('新建任务', 'New Task')"></vp-fab>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab
+						:fixed="false"
+						type="default"
+						icon="customerservice"
+						:text="dt('客服', 'Support')"
+						:badge="12"
+					></vp-fab>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" icon="message" :badge="128"></vp-fab>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="warning" icon="bell" dot></vp-fab>
+				</view>
+			</view>
+			<view class="db-fab-gap"></view>
+			<view class="db-fab-row">
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" loading :text="dt('提交中', 'Saving')"></vp-fab>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" disabled></vp-fab>
+					<text class="db-fab-caption">disabled</text>
+				</view>
+				<view class="db-fab-cell">
+					<vp-fab :fixed="false" type="success" shape="square" :show-plus="false" :text="dt('纯文字', 'Text Only')"></vp-fab>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-fab-title">{{ dt('实时悬浮交互演练（请操作右下角悬浮按钮）', 'Live Floating Playground') }}</text>
+		<view class="db-fab-block">
+			<text class="db-fab-tip">{{ dt('下方配置将实时作用于当前页面悬浮的 vp-fab：可自由拖动并磁吸贴边，或切换为 Speed Dial 菜单观察按屏幕象限自动选择展开方向与内侧标签。', 'Controls below update the live floating vp-fab on this page: drag it across edges with magnetic docking, or switch to Speed Dial to see quadrant-aware expansion.') }}</text>
+
+			<text class="db-fab-sub">{{ dt('交互形态', 'Mode') }}</text>
+			<view class="db-fab-btns">
+				<vp-button
+					size="small"
+					:type="liveMode == 'menu' ? 'primary' : 'info'"
+					:variant="liveMode == 'menu' ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="liveMode = 'menu'"
+				>{{ dt('操作菜单', 'Speed Dial') }}</vp-button>
+				<vp-button
+					size="small"
+					:type="liveMode == 'single' ? 'primary' : 'info'"
+					:variant="liveMode == 'single' ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="liveMode = 'single'"
+				>{{ dt('单按钮', 'Single') }}</vp-button>
+				<vp-button
+					size="small"
+					:type="liveMode == 'extended' ? 'primary' : 'info'"
+					:variant="liveMode == 'extended' ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="liveMode = 'extended'"
+				>{{ dt('扩展胶囊', 'Extended') }}</vp-button>
+			</view>
+
+			<text class="db-fab-sub">{{ dt('初始停靠角 position', 'Anchor Position') }}</text>
+			<view class="db-fab-btns">
+				<vp-button
+					v-for="pos in positionOptions"
+					:key="pos"
+					size="small"
+					:type="livePosition == pos ? 'primary' : 'info'"
+					:variant="livePosition == pos ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="onChangePosition(pos)"
+				>{{ pos }}</vp-button>
+			</view>
+
+			<text class="db-fab-sub">{{ dt('拖拽与磁吸', 'Drag & Magnetic Dock') }}</text>
+			<view class="db-fab-switch-row">
+				<text class="db-fab-switch-label">{{ dt('开启自由拖拽 draggable', 'Enable draggable') }}</text>
+				<vp-switch v-model="liveDraggable" size="small"></vp-switch>
+			</view>
+			<view class="db-fab-btns">
+				<vp-button
+					v-for="mag in magneticOptions"
+					:key="mag"
+					size="small"
+					:type="liveMagnetic == mag ? 'primary' : 'info'"
+					:variant="liveMagnetic == mag ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="liveMagnetic = mag"
+				>{{ dt('磁吸 ', 'magnetic: ') }}{{ mag }}</vp-button>
+			</view>
+
+			<text class="db-fab-sub">{{ dt('菜单展开方向 direction', 'Menu Direction') }}</text>
+			<view class="db-fab-switch-row">
+				<text class="db-fab-switch-label">{{ dt('展开时显示遮罩 overlay', 'Show backdrop overlay') }}</text>
+				<vp-switch v-model="liveOverlay" size="small"></vp-switch>
+			</view>
+			<view class="db-fab-btns">
+				<vp-button
+					v-for="dir in directionOptions"
+					:key="dir"
+					size="small"
+					:type="liveDirection == dir ? 'primary' : 'info'"
+					:variant="liveDirection == dir ? 'solid' : 'plain'"
+					custom-class="db-fab-btn"
+					@click="liveDirection = dir"
+				>{{ dir }}</vp-button>
+			</view>
+
+			<text class="db-fab-sub">{{ dt('实例方法控制', 'Instance Methods') }}</text>
+			<view class="db-fab-btns">
+				<vp-button size="small" type="primary" variant="soft" custom-class="db-fab-btn" @click="onToggleLiveMenu">{{ dt('切换菜单', 'Toggle Menu') }}</vp-button>
+				<vp-button size="small" type="success" variant="soft" custom-class="db-fab-btn" @click="onResetLivePos">{{ dt('复位位置', 'Reset Position') }}</vp-button>
+				<vp-button size="small" type="info" variant="plain" custom-class="db-fab-btn" @click="onReadLivePos">{{ dt('读取坐标', 'Get Position') }}</vp-button>
+			</view>
+
+			<text class="db-fab-state">{{ dt('事件日志：', 'Event log: ') }}{{ eventLog }}</text>
+			<text class="db-fab-state">{{ dt('当前坐标：', 'Position: ') }}{{ positionLog }}</text>
+		</view>
+
+		<!-- 页面底部留白，避免最后一张卡片被悬浮按钮遮挡 -->
+		<view class="db-fab-bottom-spacer"></view>
+
+		<!-- 真实悬浮演练实例 -->
+		<vp-fab
+			ref="liveFabRef"
+			v-model:open="liveOpen"
+			:position="livePosition"
+			:draggable="liveDraggable"
+			:magnetic="liveMagnetic"
+			:direction="liveDirection"
+			:overlay="liveOverlay"
+			:actions="liveMode == 'menu' ? demoActions : []"
+			:text="liveMode == 'extended' ? dt('快速发布', 'Create') : ''"
+			:badge="liveMode == 'single' ? 3 : ''"
+			@click="onLiveClick"
+			@select="onLiveSelect"
+			@drag-start="onLiveDragStart"
+			@drag-end="onLiveDragEnd"
+		></vp-fab>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		FabAction,
+		FabDirection,
+		FabInstance,
+		FabMagnetic,
+		FabPosition,
+		FabPositionState
+	} from '../../uni_modules/vapor-ui/components/vp-fab/types'
+
+	type LiveMode = 'menu' | 'single' | 'extended'
+
+	const positionOptions : FabPosition[] = ['right-bottom', 'left-bottom', 'right-top', 'left-top']
+	const magneticOptions : FabMagnetic[] = ['x', 'y', 'none']
+	const directionOptions : FabDirection[] = ['auto', 'top', 'bottom', 'left', 'right']
+
+	const liveFabRef = ref<FabInstance | null>(null)
+	const liveMode = ref<LiveMode>('menu')
+	const liveOpen = ref<boolean>(false)
+	const livePosition = ref<FabPosition>('right-bottom')
+	const liveDraggable = ref<boolean>(true)
+	const liveMagnetic = ref<FabMagnetic>('x')
+	const liveDirection = ref<FabDirection>('auto')
+	const liveOverlay = ref<boolean>(false)
+
+	const eventLog = ref<string>(dt('点击或拖动悬浮按钮查看反馈', 'Tap or drag the floating button'))
+	const positionLog = ref<string>('right-bottom')
+
+	const demoActions = computed<FabAction[]>(() => [
+		{ key: 'edit', icon: 'edit', text: dt('新建文档', 'New Doc'), color: '#2979ff' },
+		{ key: 'scan', icon: 'scan', text: dt('扫一扫', 'Scan'), color: '#0f9950' },
+		{ key: 'share', icon: 'share', text: dt('分享页面', 'Share'), color: '#cf8200', dot: true },
+		{ key: 'service', icon: 'customerservice', text: dt('在线客服', 'Support'), color: '#d93633', badge: 2 }
+	])
+
+	function onInlineClick(label : string) {
+		eventLog.value = `inline click: ${label}`
+		uni.showToast({ title: dt(`点击了 ${label} 按钮`, `Clicked ${label}`), icon: 'none' })
+	}
+
+	function onChangePosition(pos : FabPosition) {
+		liveOpen.value = false
+		livePosition.value = pos
+		liveFabRef.value?.resetPosition(false)
+		positionLog.value = pos
+	}
+
+	function onToggleLiveMenu() {
+		if (liveMode.value != 'menu') {
+			liveMode.value = 'menu'
+		}
+		liveFabRef.value?.toggle()
+	}
+
+	function onResetLivePos() {
+		const pos = liveFabRef.value?.resetPosition(true)
+		if (pos != null) {
+			positionLog.value = `x=${pos.x}, y=${pos.y}, side=${pos.side}`
+		}
+		eventLog.value = dt('已复位到初始停靠角', 'Position reset')
+	}
+
+	function onReadLivePos() {
+		const pos = liveFabRef.value?.getPosition()
+		if (pos != null) {
+			positionLog.value = `x=${pos.x}, y=${pos.y}, side=${pos.side}`
+		}
+	}
+
+	function onLiveClick() {
+		eventLog.value = dt(`点击主按钮（模式：${liveMode.value}）`, `Main click (${liveMode.value})`)
+		if (liveMode.value != 'menu') {
+			uni.showToast({ title: dt('触发悬浮按钮点击', 'FAB clicked'), icon: 'none' })
+		}
+	}
+
+	function onLiveSelect(action : FabAction, index : number) {
+		const label = action.text ?? String(action.key ?? index)
+		eventLog.value = `select[${index}]: ${label}`
+		uni.showToast({ title: label, icon: 'none' })
+	}
+
+	function onLiveDragStart(pos : FabPositionState) {
+		eventLog.value = `drag-start (${pos.x}, ${pos.y})`
+	}
+
+	function onLiveDragEnd(pos : FabPositionState) {
+		positionLog.value = `x=${pos.x}, y=${pos.y}, side=${pos.side}`
+		eventLog.value = dt(`拖拽结束，停靠 ${pos.side} 侧`, `Drag ended at ${pos.side}`)
+	}
+</script>
+
+<style lang="scss">
+	.demo-fab {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+	}
+
+	.db-fab-title {
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+		margin-top: 12px;
+		margin-bottom: 10px;
+	}
+
+	.db-fab-block {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 12px;
+		margin-bottom: 12px;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+		background-color: #ffffff;
+		overflow: visible;
+	}
+
+	.db-fab-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		overflow: visible;
+	}
+
+	.db-fab-cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-right: 14px;
+		margin-bottom: 10px;
+		overflow: visible;
+	}
+
+	.db-fab-caption {
+		margin-top: 6px;
+		font-size: 11px;
+		line-height: 15px;
+		color: #6d7077;
+	}
+
+	.db-fab-gap {
+		height: 8px;
+	}
+
+	.db-fab-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #606266;
+		margin-bottom: 10px;
+	}
+
+	.db-fab-sub {
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 18px;
+		color: #303133;
+		margin-top: 8px;
+		margin-bottom: 6px;
+	}
+
+	.db-fab-btns {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.db-fab-btn {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-fab-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 8px;
+	}
+
+	.db-fab-switch-label {
+		font-size: 13px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.db-fab-state {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	.db-fab-bottom-spacer {
+		height: 88px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-fab-title {
+			color: #f1f5f9;
+		}
+
+		.db-fab-block {
+			border-color: #262e39;
+			background-color: #161b22;
+		}
+
+		.db-fab-caption {
+			color: #94a3b8;
+		}
+
+		.db-fab-tip {
+			color: #cbd5e1;
+		}
+
+		.db-fab-sub {
+			color: #f1f5f9;
+		}
+
+		.db-fab-switch-label {
+			color: #cbd5e1;
+		}
+
+		.db-fab-state {
+			color: #94a3b8;
+		}
+	}
+</style>

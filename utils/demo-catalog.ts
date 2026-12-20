@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.24.2'
-export const DEMO_COMPONENT_TOTAL = 47
+export const DEMO_VERSION = '1.25.0'
+export const DEMO_COMPONENT_TOTAL = 48
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -87,7 +87,7 @@ export const DEMO_GROUPS : DemoGroupMeta[] = [
 ]
 
 export const DEMO_COMPONENTS : DemoComponentMeta[] = [
-	// ========= 基础组件 (7) =========
+	// ========= 基础组件 (8) =========
 	{
 		key: 'button',
 		codeName: 'vp-button',
@@ -99,6 +99,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/button/button',
 		keywords: 'btn click submit action'
+	},
+	{
+		key: 'fab',
+		codeName: 'vp-fab',
+		zhName: '悬浮按钮',
+		enName: 'Fab',
+		zhDesc: '四角悬浮与内联双形态、扩展胶囊、自由拖拽磁吸贴边与智能操作菜单',
+		enDesc: 'Floating action button with pill text, magnetic drag & smart speed-dial menu',
+		icon: 'plus',
+		group: 'basic',
+		url: '/pages/component/fab/fab',
+		keywords: 'fab float floating button drag magnetic speed dial menu plus'
 	},
 	{
 		key: 'icon',

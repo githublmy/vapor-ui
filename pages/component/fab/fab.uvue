@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="fab">
+		<demo-fab></demo-fab>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoFab from '../../../demo/components/demo-fab.uvue'
+</script>

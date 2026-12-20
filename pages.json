@@ -61,6 +61,12 @@
 			}
 		},
 		{
+			"path": "pages/component/fab/fab",
+			"style": {
+				"navigationBarTitleText": "vp-fab"
+			}
+		},
+		{
 			"path": "pages/component/text/text",
 			"style": {
 				"navigationBarTitleText": "vp-text"
