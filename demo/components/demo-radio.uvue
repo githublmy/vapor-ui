@@ -22,6 +22,39 @@
 			</vp-radio-group>
 		</view>
 
+		<text class="db-radio-title">{{ dt('右侧选框与对勾形态（placement="right" + type="check"）', 'Right Placement & Check Style') }}</text>
+
+		<view class="db-radio-block db-radio-card">
+			<vp-radio-group v-model="rightCheckValue" placement="right" type="check">
+				<vp-radio custom-class="db-radio-row-divider" value="self" label="仅自己可见" />
+				<vp-radio custom-class="db-radio-row-divider" value="following" label="允许我关注的人查看这条动态，超长说明文字会自动换行且不挤压右侧选框" />
+				<vp-radio custom-class="db-radio-row-last" value="public" label="所有人可见" />
+			</vp-radio-group>
+		</view>
+
+		<text class="db-radio-info">当前值：{{ rightCheckValue || '（空）' }}</text>
+		<text class="db-radio-hint">placement="right" 让选框靠右对齐且支持长文字换行；type="check" 展示圆形对勾选中图标</text>
+
+		<text class="db-radio-title">{{ dt('只显示对勾（placement="right" + type="check-only"）', 'Check Only (placement="right" + type="check-only")') }}</text>
+
+		<view class="db-radio-block db-radio-card">
+			<vp-radio-group v-model="rightCheckOnlyValue" placement="right" type="check-only">
+				<vp-radio custom-class="db-radio-row-divider" value="smart" label="智能排序" />
+				<vp-radio custom-class="db-radio-row-divider" value="distance" label="距离最近" />
+				<vp-radio custom-class="db-radio-row-last" value="rating" label="评分最高" />
+			</vp-radio-group>
+		</view>
+
+		<text class="db-radio-info">当前排序：{{ rightCheckOnlyValue || '（空）' }}</text>
+		<text class="db-radio-hint">无外框，未选中留白，选中后在行尾显示主题色对勾（支持通过 themeColor 自定义）</text>
+
+		<view class="db-radio-block">
+			<vp-radio-group v-model="rightDotValue" placement="right">
+				<vp-radio value="a" label="右侧常规圆点单选（默认 type）" />
+				<vp-radio value="b" label="单项覆盖回左侧选框" placement="left" />
+			</vp-radio-group>
+		</view>
+
 		<text class="db-radio-title">{{ dt('按钮形态（组级 type="button"，连体分段）', 'Segmented Button Group (type="button")') }}</text>
 
 		<view class="db-radio-block">
@@ -125,6 +158,9 @@
 
 	const groupValue = ref<string>('daily')
 	const rowValue = ref<string>('0')
+	const rightCheckValue = ref<string>('self')
+	const rightCheckOnlyValue = ref<string>('smart')
+	const rightDotValue = ref<string>('a')
 	const buttonValue = ref<string>('daily')
 	const buttonMixedValue = ref<string>('a')
 	const buttonDisabledValue = ref<string>('on')
@@ -179,6 +215,31 @@
 		margin-right: 16px;
 	}
 
+	/* 右侧选框列表卡片示例 */
+	.db-radio-card {
+		padding: 4px 14px;
+		border-radius: 10px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #ebeef5;
+	}
+
+	.db-radio-row-divider {
+		padding-top: 12px;
+		padding-bottom: 12px;
+		margin-bottom: 0;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #ebeef5;
+	}
+
+	.db-radio-row-last {
+		padding-top: 12px;
+		padding-bottom: 12px;
+		margin-bottom: 0;
+	}
+
 	/* 外部样式类：作用于组件内部的圆环节点 */
 	.db-radio-custom-box {
 		border-color: #ff9900;
@@ -197,6 +258,15 @@
 
 		.db-radio-hint {
 			color: #94a3b8;
+		}
+
+		.db-radio-card {
+			background-color: #1e293b;
+			border-color: #334155;
+		}
+
+		.db-radio-row-divider {
+			border-bottom-color: #334155;
 		}
 	}
 </style>

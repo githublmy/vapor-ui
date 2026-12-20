@@ -60,6 +60,16 @@ export type FormGroupContext = {
 	 */
 	direction() : string
 	/**
+	 * 组级选框位置（left / right），单项未自行设置 placement 时跟随组。
+	 * 返回空串表示组未设置，由单项默认回落到 left。
+	 */
+	placement() : string
+	/**
+	 * 组级选中主题色，单项未自行设置 themeColor 时跟随组。
+	 * 返回空串表示组未设置，使用组件库默认主题色。
+	 */
+	themeColor() : string
+	/**
 	 * 登记单项并返回它在组内的序号（登记顺序即模板书写顺序）。
 	 * 按钮形态的单选项据此判断自己是不是首段 / 末段，好把圆角补在组的外侧。
 	 * @param value 单项的值
@@ -135,8 +145,10 @@ export function hasFieldValue(selected : FieldValue[] | FieldValue | null, targe
  * @param isDisabled 组级禁用的 getter
  * @param groupType  组级形态的 getter（如 radio-group 的 type），空串表示未设置
  * @param groupDirection  组排列方向的 getter（row / column）
+ * @param groupPlacement  组级选框位置的 getter（left / right），空串表示未设置
+ * @param groupThemeColor 组级选中主题色的 getter，空串表示未设置
  */
-export function useFormGroup(key: string, selected: () => FieldValue[] | FieldValue | null, onToggle: (value: FieldValue) => void, isDisabled: () => boolean, groupType: () => string, groupDirection: () => string) : { context: FormGroupContext, orderedValues: () => FieldValue[] } {
+export function useFormGroup(key: string, selected: () => FieldValue[] | FieldValue | null, onToggle: (value: FieldValue) => void, isDisabled: () => boolean, groupType: () => string, groupDirection: () => string, groupPlacement: () => string = () => '', groupThemeColor: () => string = () => '') : { context: FormGroupContext, orderedValues: () => FieldValue[] } {
 	/**
 	 * 单项登记表：保留原始值类型与显式 type，判等用 isSameFieldValue（类型 + 值），
 	 * 与 hasFieldValue 同一套规则。
@@ -226,6 +238,12 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		},
 		direction() : string {
 			return groupDirection()
+		},
+		placement() : string {
+			return groupPlacement()
+		},
+		themeColor() : string {
+			return groupThemeColor()
 		},
 		track(value : FieldValue, explicitType : string = '', uid? : number) : number {
 			const index = findEntryIndex(value, uid)

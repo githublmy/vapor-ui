@@ -51,6 +51,25 @@ pageClass: has-phone-preview
 <vp-checkbox v-model="agreed" label="同意《用户协议》与《隐私政策》"></vp-checkbox>
 ```
 
+## 右侧选框与只显示对勾
+
+`placement="right"` 将选框靠右对齐，纵向排列或独立使用时自动铺满整行，长文字在左侧自动换行不挤压选框；`type="check-only"` 不绘制外框、仅在选中后显示主题色对勾。`placement`、`type`、`themeColor` 都支持设在 `vp-checkbox-group` 上统一生效，也支持在单项 `vp-checkbox` 上单独覆盖：
+
+```html
+<!-- 右侧选框（默认保持方形） -->
+<vp-checkbox-group v-model="notices" placement="right">
+  <vp-checkbox value="push" label="接收系统通知" />
+  <vp-checkbox value="activity" label="接收关注的人动态更新提醒" />
+</vp-checkbox-group>
+
+<!-- 右侧只显示对勾（无外框，默认使用组件库主题色，可通过 theme-color 自定义） -->
+<vp-checkbox-group v-model="filters" placement="right" type="check-only">
+  <vp-checkbox value="free" label="免配送费" />
+  <vp-checkbox value="discount" label="满减优惠" />
+  <vp-checkbox value="fast" label="极速送达" />
+</vp-checkbox-group>
+```
+
 ## 形状
 
 `shape` 支持 `square`（方形，默认）/ `circle`（圆形）：
@@ -98,7 +117,9 @@ pageClass: has-phone-preview
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `shape` | `'square' \| 'circle'` | `'square'` | 形状：方形 / 圆形 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
-| `themeColor` | `string` | `''` | 选中时的填充色，留空使用组件库主题色 |
+| `type` | `'default' \| 'check-only'` | `''` | 形态：常规选框 / 纯对勾（无外框）；空串（未设置）时跟随所属组的 `type`，显式设置时优先于组 |
+| `placement` | `'left' \| 'right'` | `''` | 选框位置：选框在左 / 选框靠右（长文字自动换行）；空串（未设置）时跟随所属组的 `placement`，两者都未设置回落 `left` |
+| `themeColor` | `string` | `''` | 选中时的填充色（纯对勾态为图标色）；留空跟随组 `themeColor`，两者均未设置则使用组件库主题色 |
 | `customClass` | `string` | `''` | 复选框根节点样式类 |
 | `customBoxClass` | `string` | `''` | 方框样式类 |
 | `customLabelClass` | `string` | `''` | 文案样式类 |
@@ -134,6 +155,9 @@ pageClass: has-phone-preview
 | `disabled` | `boolean` | `false` | 是否禁用组内全部复选框 |
 | `direction` | `'row' \| 'column'` | `'column'` | 排列方向 |
 | `wrap` | `boolean` | `true` | 横向排列时是否允许换行 |
+| `type` | `'default' \| 'check-only'` | `''` | 组内复选框的形态；单项自身设置 `type` 时以单项为准，组未设置时单项回落到 `default` |
+| `placement` | `'left' \| 'right'` | `''` | 组内选框位置（选框在左 / 靠右对齐）；单项自身设置 `placement` 时以单项为准，组未设置时单项回落到 `left` |
+| `themeColor` | `string` | `''` | 组内复选框选中时的颜色，留空使用组件库主题色；单项自身设置 `themeColor` 时以单项为准 |
 | `customClass` | `string` | `''` | 组容器样式类 |
 
 ### 事件

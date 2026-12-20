@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.26.1 (2026-12-20)
+
+- **`vp-radio` / `vp-radio-group` 与 `vp-checkbox` / `vp-checkbox-group` 支持右侧选框与纯对勾形态**：
+  - **右侧选框（`placement="right"`）**：支持在组级统一设置或单项单独覆盖；纵向排列或独立使用时自动铺满整行，左侧长文字自动换行且不挤压右侧选框。
+  - **对勾形态与组级主题色**：`vp-radio` / `vp-radio-group` 的 `type` 新增 `check`（实心圆形对勾）与 `check-only`（无外框，选中后仅显示默认主题色对勾，未选中留空占位不抖动）；`vp-checkbox` / `vp-checkbox-group` 同步新增 `type="check-only"`；两个组组件均新增 `themeColor` 属性用于统一覆盖选中色（单项 `themeColor` 优先）。
+
 ## 1.26.0 (2026-12-20)
 
 - **新增可拖拽排序单元格组件 `vp-drag-cell`**：

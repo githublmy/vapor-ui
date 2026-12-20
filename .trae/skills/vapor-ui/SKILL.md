@@ -67,8 +67,8 @@ license: MIT
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
 | `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
-| `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出 |
-| `vp-radio` / `vp-radio-group` | 单选：单值、按钮形态 |
+| `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出，支持右侧选框（`placement="right"`）、纯对勾形态（`type="check-only"`）与组级 `themeColor` |
+| `vp-radio` / `vp-radio-group` | 单选：单值、圆环圆点 / 圆形对勾 / 纯对勾 / 连体按钮形态，支持右侧选框（`placement="right"`）与组级 `themeColor` |
 | `vp-switch` | 开关：boolean、轨道文案（轨道宽度随文案自适应）、`beforeChange` 变化前钩子（可异步，返回 false 取消） |
 | `vp-slider` | 滑块：单值 / 区间双滑块（`range`）、水平 / 垂直（`vertical`）、小数步长、间断点（`showStops`）、可点击刻度标注（`marks`）、气泡提示与表单校验联动 |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |

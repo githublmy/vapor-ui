@@ -25,6 +25,14 @@
 
 	/** 排列方向 */
 	type VpGroupDirection = 'row' | 'column'
+	/** 组内复选框形态：常规选框 / 纯对勾（无外框） */
+	type VpCheckboxGroupType = 'default' | 'check-only'
+	/** 组级 type 属性值：空串表示未设置，组内单项回落到 default */
+	type VpCheckboxGroupTypeProp = '' | VpCheckboxGroupType
+	/** 选框位置 */
+	type VpCheckboxPlacement = 'left' | 'right'
+	/** 组级 placement 属性值：空串表示未设置，组内单项回落到 left */
+	type VpCheckboxPlacementProp = '' | VpCheckboxPlacement
 
 	type Props = {
 		/**
@@ -48,6 +56,23 @@
 		 */
 		wrap? : boolean
 		/**
+		 * @description 组内复选框的形态，可选 default（方框/圆框选框）/ check-only（仅显示对勾，无外框）；
+		 * 空串（未设置）时组内单项回落到 default；单项自身设置了 type 时以单项为准
+		 * @default ""
+		 */
+		type? : VpCheckboxGroupTypeProp
+		/**
+		 * @description 组内选框位置，可选 left（选框在左）/ right（选框靠右，长文字自动换行）；
+		 * 空串（未设置）时组内单项回落到 left；单项自身设置了 placement 时以单项为准
+		 * @default ""
+		 */
+		placement? : VpCheckboxPlacementProp
+		/**
+		 * @description 组内复选框选中时的颜色，留空使用组件库主题色；单项自身设置了 themeColor 时以单项为准
+		 * @default ""
+		 */
+		themeColor? : string
+		/**
 		 * @description 组容器样式类
 		 * @default ""
 		 */
@@ -59,6 +84,9 @@
 		disabled: false,
 		direction: 'column',
 		wrap: true,
+		type: '',
+		placement: '',
+		themeColor: '',
 		customClass: ''
 	})
 
@@ -110,8 +138,9 @@
 
 	// 组不另存状态：选中值即 modelValue，避免受控 / 非受控两套来源
 	// provide 在 setup 阶段完成，早于任一子组件 setup，单项登记顺序即模板书写顺序
+	// type / placement / themeColor 经组上下文下发：单项未自行设置时跟随组
 	// direction 下发：横向排列的单项不需要纵向行距
-	const formGroup = useFormGroup(VAPOR_CHECKBOX_GROUP_KEY, () => selectedValues.value, onToggle, () => props.disabled, () => '', () => props.direction as string)
+	const formGroup = useFormGroup(VAPOR_CHECKBOX_GROUP_KEY, () => selectedValues.value, onToggle, () => props.disabled, () => props.type as string, () => props.direction as string, () => props.placement as string, () => props.themeColor)
 
 	/**
 	 * 单项点击后的取值：已选则移除，未选则追加。

@@ -48,6 +48,16 @@ $vp-checkbox-lines: (
 	margin-bottom: 0;
 }
 
+/* 右侧选框：反排主轴让选框落在右侧，纵向 / 独立使用时铺满整行 */
+.vp-checkbox--right {
+	flex-direction: row-reverse;
+	justify-content: space-between;
+}
+
+.vp-checkbox--right-block {
+	width: 100%;
+}
+
 /* 方框：固定尺寸由内联样式给出（随尺寸档），这里只负责形状与配色 */
 .vp-checkbox__box {
 	display: flex;
@@ -84,11 +94,31 @@ $vp-checkbox-lines: (
 	background-color: var(--vp-checkbox-disabled-bg, #{$vp-fill});
 }
 
+/* 纯对勾形态（type="check-only"）：去掉外框与底色，保留占位防布局抖动 */
+.vp-checkbox__box--check-only {
+	border-width: 0px;
+	border-color: transparent;
+	border-radius: 0px;
+	background-color: transparent;
+}
+
 /* 文案：蒸汽模式文字样式不继承，字号与行高各自声明 */
 .vp-checkbox__label {
 	margin-left: 8px;
 	line-height: 20px;
 	color: var(--vp-checkbox-text, #{$vp-text-primary});
+}
+
+/* 右侧选框时的文案：去掉左间距，改为右侧与选框留白；纵向整行时 flex: 1 支持长文字换行 */
+.vp-checkbox__label--right {
+	margin-left: 0;
+	margin-right: 8px;
+}
+
+.vp-checkbox__label--right-block {
+	flex: 1;
+	min-width: 0px;
+	margin-right: 12px;
 }
 
 .vp-checkbox__label--disabled {
@@ -109,6 +139,17 @@ $vp-checkbox-lines: (
 	align-items: center;
 	flex: 1;
 	margin-left: 8px;
+}
+
+.vp-checkbox__slot--right {
+	min-width: 0px;
+	margin-left: 0;
+	margin-right: 12px;
+}
+
+.vp-checkbox__slot--right-row {
+	flex: none;
+	margin-right: 8px;
 }
 
 /* 深色模式 */
@@ -132,6 +173,11 @@ $vp-checkbox-lines: (
 	.vp-checkbox__box--checked.vp-checkbox__box--disabled {
 		border-color: var(--vp-checkbox-disabled-border-dark, #{$vp-border-lighter-dark});
 		background-color: var(--vp-checkbox-disabled-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-checkbox__box--check-only {
+		border-color: transparent;
+		background-color: transparent;
 	}
 
 	.vp-checkbox__label {

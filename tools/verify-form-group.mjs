@@ -111,15 +111,19 @@ function makeGroup(options) {
 		selected: options.selected !== undefined ? options.selected : [],
 		disabled: options.disabled === true,
 		groupType: options.groupType !== undefined ? options.groupType : '',
-		direction: options.direction !== undefined ? options.direction : 'column'
+		direction: options.direction !== undefined ? options.direction : 'column',
+		placement: options.placement !== undefined ? options.placement : '',
+		themeColor: options.themeColor !== undefined ? options.themeColor : ''
 	}
 	const result = mod.useFormGroup(
-		'vaporRadioGroup',
+		options.key || 'vaporRadioGroup',
 		() => state.selected,
 		options.onToggle || (() => {}),
 		() => state.disabled,
 		() => state.groupType,
-		() => state.direction
+		() => state.direction,
+		options.placement !== undefined ? () => state.placement : undefined,
+		options.themeColor !== undefined ? () => state.themeColor : undefined
 	)
 	return { context: result.context, orderedValues: result.orderedValues, state }
 }
@@ -292,11 +296,43 @@ await test('登记数量变化：退订后不再触发', () => {
 	assertEq(g.orderedValues().length, 2, '退订不应影响登记')
 })
 
-await test('组级能力：disabled / groupType / direction 透传', () => {
-	const g = makeGroup({ disabled: true, groupType: 'button', direction: 'row' })
+await test('组级能力：disabled / groupType / direction / placement / themeColor 透传', () => {
+	const g = makeGroup({ disabled: true, groupType: 'button', direction: 'row', placement: 'right', themeColor: '#d81b60' })
 	assert(g.context.disabled() === true, 'disabled')
 	assert(g.context.groupType() === 'button', 'groupType')
 	assert(g.context.direction() === 'row', 'direction')
+	assert(g.context.placement() === 'right', 'placement')
+	assert(g.context.themeColor() === '#d81b60', 'themeColor')
+})
+
+await test('组级能力：未传 placement / themeColor 时默认空串', () => {
+	const g = makeGroup({})
+	assertEq(g.context.placement(), '', '未传 placement 应回落为空串')
+	assertEq(g.context.themeColor(), '', '未传 themeColor 应回落为空串')
+})
+
+await test('相邻分段：check 与 check-only 形态不按按钮分段处理', () => {
+	for (const groupType of ['check', 'check-only']) {
+		const g = makeGroup({ groupType })
+		g.context.track('a')
+		g.context.track('b')
+		assert(g.context.hasSegmentAfter('a') === false, groupType + ' 项后方不是按钮分段')
+		assert(g.context.hasSegmentBefore('b') === false, groupType + ' 项前方不是按钮分段')
+	}
+})
+
+await test('组级能力：checkbox-group 通道透传 placement / groupType / themeColor', () => {
+	const g = makeGroup({
+		key: 'vaporCheckboxGroup',
+		selected: ['a'],
+		groupType: 'check-only',
+		placement: 'right',
+		themeColor: '#19be6b'
+	})
+	assert(g.context.hasValue('a') === true, 'checkbox-group 选中判断')
+	assertEq(g.context.groupType(), 'check-only', 'checkbox-group groupType')
+	assertEq(g.context.placement(), 'right', 'checkbox-group placement')
+	assertEq(g.context.themeColor(), '#19be6b', 'checkbox-group themeColor')
 })
 
 await test('toggle：回调收到被点击的值', () => {

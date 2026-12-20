@@ -1,10 +1,11 @@
 <template>
 	<view class="vp-checkbox" :class="rootClass" @click.stop="onTap">
 		<view class="vp-checkbox__box" :class="boxClass" :style="boxStyle">
-			<vp-icon v-if="isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
+			<vp-icon v-if="isCheckOnly && isChecked" name="check" :size="checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
+			<vp-icon v-else-if="isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
 		</view>
 		<text class="vp-checkbox__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
-		<view class="vp-checkbox__slot" v-if="hasDefaultSlot">
+		<view class="vp-checkbox__slot" :class="slotClass" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
 	</view>
@@ -32,6 +33,14 @@
 
 	type CheckboxSize = 'mini' | 'small' | 'medium' | 'large'
 	type CheckboxShape = 'square' | 'circle'
+	/** 形态：常规选框 / 纯对勾（无外框） */
+	type CheckboxType = 'default' | 'check-only'
+	/** 单项的 type 属性值：空串表示未设置，跟随所属组的 type */
+	type CheckboxTypeProp = '' | CheckboxType
+	/** 选框位置：选框在左 / 选框靠右 */
+	type CheckboxPlacement = 'left' | 'right'
+	/** 单项的 placement 属性值：空串表示未设置，跟随所属组的 placement */
+	type CheckboxPlacementProp = '' | CheckboxPlacement
 
 	type Props = {
 		/**
@@ -65,7 +74,19 @@
 		 */
 		size? : CheckboxSize
 		/**
-		 * @description 选中时的填充色，留空使用组件库主题色
+		 * @description 形态，可选 default（方框/圆框选框）/ check-only（仅显示对勾，无外框）；
+		 * 空串（未设置）时跟随所属 vp-checkbox-group 的 type，两者都未设置才是 default
+		 * @default ""
+		 */
+		type? : CheckboxTypeProp
+		/**
+		 * @description 选框位置，可选 left（选框在左）/ right（选框靠右，长文字自动换行）；
+		 * 空串（未设置）时跟随所属 vp-checkbox-group 的 placement，两者都未设置才是 left
+		 * @default ""
+		 */
+		placement? : CheckboxPlacementProp
+		/**
+		 * @description 选中时的填充色（纯对勾态为图标色），留空跟随组 themeColor，两者均未设置则使用组件库主题色
 		 * @default ""
 		 */
 		themeColor? : string
@@ -93,6 +114,8 @@
 		disabled: false,
 		shape: 'square',
 		size: 'medium',
+		type: '' as CheckboxTypeProp,
+		placement: '' as CheckboxPlacementProp,
 		themeColor: '',
 		customClass: '',
 		customBoxClass: '',
@@ -191,6 +214,61 @@
 		return props.disabled || (group != null && group.disabled())
 	})
 
+	/** 生效形态：单项优先，未设置时跟随所属组，都未设回落到 default */
+	const effectiveType = computed<string>(() => {
+		if (props.type != '') {
+			return props.type
+		}
+		if (group != null && group.groupType() != '') {
+			return group.groupType()
+		}
+		return 'default'
+	})
+
+	/** 是否纯对勾形态：无外框，未选中留白，选中后仅显示主题色对勾 */
+	const isCheckOnly = computed<boolean>(() => {
+		return effectiveType.value == 'check-only'
+	})
+
+	/** 生效选框位置：单项优先，未设置时跟随所属组，都未设回落到 left */
+	const effectivePlacement = computed<string>(() => {
+		if (props.placement != '') {
+			return props.placement
+		}
+		if (group != null && group.placement() != '') {
+			return group.placement()
+		}
+		return 'left'
+	})
+
+	/** 选框是否靠右对齐 */
+	const isRightPlacement = computed<boolean>(() => {
+		return effectivePlacement.value == 'right'
+	})
+
+	/** 生效主题色：单项优先，未设置时跟随所属组 */
+	const effectiveThemeColor = computed<string>(() => {
+		const own = props.themeColor != null ? String(props.themeColor).trim() : ''
+		if (own != '') {
+			return own
+		}
+		if (group != null) {
+			const groupColor = group.themeColor()
+			if (groupColor != null && String(groupColor).trim() != '') {
+				return String(groupColor).trim()
+			}
+		}
+		return ''
+	})
+
+	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
+	const checkOnlyColor = computed<string>(() => {
+		if (isDisabled.value) {
+			return ''
+		}
+		return effectiveThemeColor.value
+	})
+
 	/** 方框尺寸、对勾图标尺寸随尺寸档变化 */
 	const boxSize = computed<number>(() => {
 		if (props.size == 'mini') {
@@ -218,6 +296,20 @@
 		return 13
 	})
 
+	/** 纯对勾形态（无外框遮挡）图标尺寸：与选框视觉份量相当 */
+	const checkOnlyIconSize = computed<number>(() => {
+		if (props.size == 'mini') {
+			return 14
+		}
+		if (props.size == 'small') {
+			return 15
+		}
+		if (props.size == 'large') {
+			return 19
+		}
+		return 17
+	})
+
 	/**
 	 * 所属组是否横向排列。横向时单项之间上下不需要留白，
 	 * 纵向行距的 margin-bottom 会把单项整体顶高，在表单里表现为与标签不同中线，
@@ -232,6 +324,12 @@
 		if (isRowGroup.value) {
 			classes.push('vp-checkbox--row')
 		}
+		if (isRightPlacement.value) {
+			classes.push('vp-checkbox--right')
+			if (!isRowGroup.value) {
+				classes.push('vp-checkbox--right-block')
+			}
+		}
 		if (isChecked.value) {
 			classes.push('vp-checkbox--checked')
 		}
@@ -242,6 +340,9 @@
 	})
 
 	const boxClass = computed<string>(() => {
+		if (isCheckOnly.value) {
+			return joinClasses(['vp-checkbox__box--check-only'], props.customBoxClass)
+		}
 		const classes : string[] = ['vp-checkbox__box--' + props.shape]
 		if (isChecked.value) {
 			classes.push('vp-checkbox__box--checked')
@@ -254,16 +355,33 @@
 
 	const labelClass = computed<string>(() => {
 		const classes : string[] = ['vp-checkbox__label--' + props.size]
+		if (isRightPlacement.value) {
+			classes.push('vp-checkbox__label--right')
+			if (!isRowGroup.value) {
+				classes.push('vp-checkbox__label--right-block')
+			}
+		}
 		if (isDisabled.value) {
 			classes.push('vp-checkbox__label--disabled')
 		}
 		return joinClasses(classes, props.customLabelClass)
 	})
 
+	const slotClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isRightPlacement.value) {
+			classes.push('vp-checkbox__slot--right')
+			if (isRowGroup.value) {
+				classes.push('vp-checkbox__slot--right-row')
+			}
+		}
+		return classes.join(' ')
+	})
+
 	/** 选中色与方框尺寸走内联样式：颜色属主题定制项，尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
 		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
-		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		const themeColor = effectiveThemeColor.value
 		if (themeColor != '') {
 			style.push(`--vp-checkbox-primary: ${themeColor};--vp-checkbox-primary-dark: ${themeColor};`)
 		}

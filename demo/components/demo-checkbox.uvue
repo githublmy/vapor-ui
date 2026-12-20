@@ -26,6 +26,39 @@
 
 		<text class="db-checkbox-hint">蒸汽模式不支持 gap，横向排列时给单项补 margin（这里用 customClass 补 margin-right）</text>
 
+		<text class="db-checkbox-title">{{ dt('右侧选框（placement="right"）', 'Right Placement (placement="right")') }}</text>
+
+		<view class="db-checkbox-block db-checkbox-card">
+			<vp-checkbox-group v-model="rightSquareValue" placement="right">
+				<vp-checkbox custom-class="db-checkbox-row-divider" value="push" label="接收系统通知" />
+				<vp-checkbox custom-class="db-checkbox-row-divider" value="activity" label="接收关注的人动态更新提醒，超长文案会自动换行且不挤压右侧选框" />
+				<vp-checkbox custom-class="db-checkbox-row-last" value="digest" label="每周精选汇总" />
+			</vp-checkbox-group>
+		</view>
+
+		<text class="db-checkbox-info">已选：{{ formatValues(rightSquareValue) }}</text>
+		<text class="db-checkbox-hint">placement="right" 让选框靠右对齐且支持长文字换行（默认保持方形）</text>
+
+		<text class="db-checkbox-title">{{ dt('右侧只显示对勾（placement="right" + type="check-only"）', 'Right Check Only') }}</text>
+
+		<view class="db-checkbox-block db-checkbox-card">
+			<vp-checkbox-group v-model="rightCheckOnlyValue" placement="right" type="check-only">
+				<vp-checkbox custom-class="db-checkbox-row-divider" value="free" label="免配送费" />
+				<vp-checkbox custom-class="db-checkbox-row-divider" value="discount" label="满减优惠" />
+				<vp-checkbox custom-class="db-checkbox-row-last" value="fast" label="极速送达" />
+			</vp-checkbox-group>
+		</view>
+
+		<text class="db-checkbox-info">已选筛选：{{ formatValues(rightCheckOnlyValue) }}</text>
+		<text class="db-checkbox-hint">无外框，未选中留白，选中后在行尾显示默认主题色对勾</text>
+
+		<view class="db-checkbox-block">
+			<vp-checkbox-group v-model="rightMixedValue" placement="right">
+				<vp-checkbox value="a" label="右侧方形复选框" />
+				<vp-checkbox value="b" label="单项覆盖回左侧选框" placement="left" />
+			</vp-checkbox-group>
+		</view>
+
 		<text class="db-checkbox-title">{{ dt('独立使用（不在组内，v-model 为 boolean）', 'Standalone (Boolean v-model)') }}</text>
 
 		<view class="db-checkbox-block">
@@ -104,6 +137,9 @@
 
 	const groupValue = ref<string[]>(['apple'])
 	const rowValue = ref<string[]>(['wifi', 'bluetooth'])
+	const rightSquareValue = ref<string[]>(['push'])
+	const rightCheckOnlyValue = ref<string[]>(['free', 'fast'])
+	const rightMixedValue = ref<string[]>(['a'])
 	const standaloneChecked = ref<boolean>(true)
 	const circleValue = ref<string[]>(['a'])
 	const disabledValue = ref<string[]>(['two'])
@@ -163,6 +199,31 @@
 		margin-right: 12px;
 	}
 
+	/* 右侧选框列表卡片示例 */
+	.db-checkbox-card {
+		padding: 4px 14px;
+		border-radius: 10px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #ebeef5;
+	}
+
+	.db-checkbox-row-divider {
+		padding-top: 12px;
+		padding-bottom: 12px;
+		margin-bottom: 0;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #ebeef5;
+	}
+
+	.db-checkbox-row-last {
+		padding-top: 12px;
+		padding-bottom: 12px;
+		margin-bottom: 0;
+	}
+
 	/* 外部样式类：作用于组件内部的方框节点 */
 	.db-checkbox-custom-box {
 		border-radius: 100%;
@@ -181,6 +242,15 @@
 
 		.db-checkbox-hint {
 			color: #94a3b8;
+		}
+
+		.db-checkbox-card {
+			background-color: #1e293b;
+			border-color: #334155;
+		}
+
+		.db-checkbox-row-divider {
+			border-bottom-color: #334155;
 		}
 	}
 </style>

@@ -44,6 +44,26 @@ pageClass: has-phone-preview
 <vp-radio v-model="checked" label="独立单选"></vp-radio>
 ```
 
+## 右侧选框与对勾形态
+
+`placement="right"` 将选框靠右对齐，纵向排列或独立使用时自动铺满整行，长文字在左侧自动换行不挤压选框；`type="check"` 将选中图标切换为实心圆形对勾，`type="check-only"` 不绘制外框、仅在选中后显示彩色对勾。三者（`placement` / `type` / `themeColor`）都支持设在 `vp-radio-group` 上统一生效，也支持在单项 `vp-radio` 上单独覆盖：
+
+```html
+<!-- 右侧圆形对勾 -->
+<vp-radio-group v-model="visibility" placement="right" type="check">
+  <vp-radio value="self" label="仅自己可见" />
+  <vp-radio value="following" label="允许我关注的人查看这条动态" />
+  <vp-radio value="public" label="所有人可见" />
+</vp-radio-group>
+
+<!-- 右侧只显示对勾（无外框，默认使用组件库主题色，可通过 theme-color 自定义） -->
+<vp-radio-group v-model="sort" placement="right" type="check-only">
+  <vp-radio value="smart" label="智能排序" />
+  <vp-radio value="distance" label="距离最近" />
+  <vp-radio value="rating" label="评分最高" />
+</vp-radio-group>
+```
+
 ## 按钮形态
 
 `type="button"` 把整项渲染成一段连体按钮：不画圆环与圆点，选中项填主题色、文案反白。放在 `direction="row"` 的组里即成一段连体按钮组，段与段共用一条描边。
@@ -117,8 +137,9 @@ pageClass: has-phone-preview
 | `label` | `string` | `''` | 选项文案（未提供默认插槽时生效） |
 | `disabled` | `boolean` | `false` | 是否禁用 |
 | `size` | `'mini' \| 'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档 |
-| `type` | `'default' \| 'button'` | `''` | 形态：圆环单选 / 按钮形态；空串（未设置）时跟随所属组的 `type`，显式 `type="default"` 可覆盖组的 `button` |
-| `themeColor` | `string` | `''` | 选中时的颜色（圆环描边与圆点，按钮形态为选中底色），留空使用组件库主题色 |
+| `type` | `'default' \| 'check' \| 'check-only' \| 'button'` | `''` | 形态：圆环圆点 / 圆形对勾 / 纯对勾（无外框）/ 按钮形态；空串（未设置）时跟随所属组的 `type`，显式设置时优先于组 |
+| `placement` | `'left' \| 'right'` | `''` | 选框位置：选框在左 / 选框靠右（长文字自动换行）；空串（未设置）时跟随所属组的 `placement`，两者都未设置回落 `left`（对 `button` 形态不生效） |
+| `themeColor` | `string` | `''` | 选中时的颜色（圆环描边与圆点、圆形对勾填充底色、纯对勾图标色、按钮形态选中底色）；留空跟随组 `themeColor`，两者均未设置则使用组件库主题色 |
 | `customClass` | `string` | `''` | 单选框根节点样式类 |
 | `customBoxClass` | `string` | `''` | 圆环样式类（按钮形态无圆环，不生效） |
 | `customLabelClass` | `string` | `''` | 文案样式类 |
@@ -150,11 +171,13 @@ pageClass: has-phone-preview
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `v-model` | `string \| number \| boolean` | `''` | 被选项的值 |
+| `v-model` | `string \| number \| boolean` | `null` | 被选项的值 |
 | `disabled` | `boolean` | `false` | 是否禁用组内全部单选框 |
 | `direction` | `'row' \| 'column'` | `'column'` | 排列方向 |
 | `wrap` | `boolean` | `true` | 横向排列时是否允许换行 |
-| `type` | `'default' \| 'button'` | `''` | 组内单选框的形态；单项自身设置 `type` 时以单项为准，组未设置时单项回落到 default |
+| `type` | `'default' \| 'check' \| 'check-only' \| 'button'` | `''` | 组内单选框的形态；单项自身设置 `type` 时以单项为准，组未设置时单项回落到 `default` |
+| `placement` | `'left' \| 'right'` | `''` | 组内选框位置（选框在左 / 靠右对齐）；单项自身设置 `placement` 时以单项为准，组未设置时单项回落到 `left` |
+| `themeColor` | `string` | `''` | 组内单选框选中时的颜色，留空使用组件库主题色；单项自身设置 `themeColor` 时以单项为准 |
 | `customClass` | `string` | `''` | 组容器样式类 |
 
 ### 事件

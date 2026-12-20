@@ -549,7 +549,9 @@
 | `disabled` | boolean | `false` | 禁用 |
 | `shape` | `square \| circle` | `square` | 形状 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `themeColor` | string | `''` | 选中填充色 |
+| `type` | `default \| check-only` | `''` | 形态（常规选框 / 纯对勾无外框）；空串跟随组 |
+| `placement` | `left \| right` | `''` | 选框位置（在左 / 靠右且长文字换行）；空串跟随组 |
+| `themeColor` | string | `''` | 选中填充色（纯对勾态为图标色）；空串跟随组 |
 | `customClass` / `customBoxClass` / `customLabelClass` | string | `''` | 样式类 |
 
 单项事件：`change`、`click`。插槽：`default`。
@@ -562,6 +564,9 @@
 | `disabled` | boolean | `false` | 整组禁用 |
 | `direction` | `row \| column` | `column` | 排列方向 |
 | `wrap` | boolean | `true` | 横向换行 |
+| `type` | `default \| check-only` | `''` | 组内形态；单项优先 |
+| `placement` | `left \| right` | `''` | 组内选框位置；单项优先 |
+| `themeColor` | string | `''` | 组内选中色；单项优先 |
 | `customClass` | string | `''` | 组容器样式类 |
 
 组事件：`change(value: FieldValue[])`，按模板顺序输出。
@@ -579,8 +584,9 @@
 | `label` | string | `''` | 文案；默认插槽优先 |
 | `disabled` | boolean | `false` | 禁用 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `type` | `default \| button` | `''` | 形态；空串跟随组 |
-| `themeColor` | string | `''` | 选中颜色 |
+| `type` | `default \| check \| check-only \| button` | `''` | 形态（圆环圆点 / 圆形对勾 / 纯对勾 / 连体按钮）；空串跟随组 |
+| `placement` | `left \| right` | `''` | 选框位置（在左 / 靠右且长文字换行）；空串跟随组，对 button 无效 |
+| `themeColor` | string | `''` | 选中颜色；空串跟随组 |
 | `customClass` / `customBoxClass` / `customLabelClass` | string | `''` | 样式类 |
 
 单项事件：`change`、`click`。插槽：`default`。
@@ -589,11 +595,13 @@
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `v-model` | string \| number \| boolean | `''` | 被选值 |
+| `v-model` | string \| number \| boolean | `null` | 被选值 |
 | `disabled` | boolean | `false` | 整组禁用 |
 | `direction` | `row \| column` | `column` | 排列方向 |
 | `wrap` | boolean | `true` | 横向换行 |
-| `type` | `default \| button` | `''` | 组内形态 |
+| `type` | `default \| check \| check-only \| button` | `''` | 组内形态；单项优先 |
+| `placement` | `left \| right` | `''` | 组内选框位置；单项优先 |
+| `themeColor` | string | `''` | 组内选中色；单项优先 |
 | `customClass` | string | `''` | 组容器样式类 |
 
 组事件：`change(value: FieldValue)`。

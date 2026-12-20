@@ -1,3 +1,6 @@
+## 1.26.1 (2026-12-20)
+- `vp-radio` / `vp-radio-group` 与 `vp-checkbox` / `vp-checkbox-group` 新增选框位置属性 `placement`（`'left' | 'right'`，默认 `'left'`）：设为 `'right'` 时选框靠右对齐，纵向排列或独立使用时自动铺满整行，左侧长文字自动换行且不挤压右侧选框，支持组级下发与单项覆盖。
+- `vp-radio` / `vp-radio-group` 扩展 `type` 形态：在 `default`（圆环圆点）与 `button`（连体分段按钮）基础上新增 `check`（选中时实心圆 + 反色对勾）与 `check-only`（无外框，选中后仅显示默认主题色对勾）；`vp-checkbox` / `vp-checkbox-group` 同步新增 `type`（`'default' | 'check-only'`），并支持在 `vp-radio-group` / `vp-checkbox-group` 上统一设置 `themeColor`（单项可覆盖）。
 ## 1.26.0 (2026-12-20)
 - 新增 `vp-drag-cell` 可拖拽排序单元格组件：支持流式标签（`column="0"`）、单列列表与多列等宽宫格（`column > 0`）拖拽排序，采用「预览态 `transform` 实时插空 + 松手提交 `v-model`」两阶段机制；提供默认长按拖拽（`longPressDuration` / `activeScale` / 滑动防误触取消）与 `handleMode` 手柄拖拽双模式（内置默认手柄并支持 `#handle` 自定义）、`disabled` 禁用与 `vibrate` 震动反馈；支持 `#append` 末尾固定追加入口（`showAppend`）与 `showClose` 屏幕底部删除栏（自动适配安全区、国际化文案与 App 端独立代理浮层，支持 `deleteText` / `deleteActiveText` / `#delete-bar` 定制），派发 `change` / `drag-start` / `sort` / `delete` / `drag-end` 事件，暴露 `measure()` / `cancelDrag()` / `isDragging()` 实例方法及 `--vp-drag-cell-*`（含 `-dark`）深浅色主题变量。
 ## 1.25.0 (2026-12-20)

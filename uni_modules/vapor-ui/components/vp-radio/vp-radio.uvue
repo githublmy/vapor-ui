@@ -1,11 +1,13 @@
 <template>
 	<view v-if="!isButton" class="vp-radio" :class="rootClass" @click.stop="onTap">
-		<!-- 常规形态：圆环 + 圆点 + 文案 -->
+		<!-- 常规 / 圆形对勾 / 纯对勾形态：选框（或无框占位）+ 文案 -->
 		<view class="vp-radio__box" :class="boxClass" :style="boxStyle">
-			<view class="vp-radio__dot" :class="dotClass" :style="dotStyle"></view>
+			<vp-icon v-if="isCheck && isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
+			<vp-icon v-else-if="isCheckOnly && isChecked" name="check" :size="checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
+			<view v-else-if="isDotType" class="vp-radio__dot" :class="dotClass" :style="dotStyle"></view>
 		</view>
 		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
-		<view class="vp-radio__slot" v-if="hasDefaultSlot">
+		<view class="vp-radio__slot" :class="slotClass" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
 	</view>
@@ -36,16 +38,23 @@
 	 * }
 	 */
 
+	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { FieldValue, FormGroupContext, VAPOR_RADIO_GROUP_KEY, createFormGroupEntryUid } from '../../utils/form-field'
 	import { joinClasses } from '../../utils/style'
 
 	type RadioSize = 'mini' | 'small' | 'medium' | 'large'
 
-	/** 形态：圆环单选 / 按钮形态 */
-	type RadioType = 'default' | 'button'
+	/** 形态：圆环圆点 / 圆形对勾 / 纯对勾（无外框）/ 连体按钮 */
+	type RadioType = 'default' | 'check' | 'check-only' | 'button'
 
 	/** 单项的 type 属性值：空串表示未设置，跟随所属组的 type */
 	type RadioTypeProp = '' | RadioType
+
+	/** 选框位置：选框在左 / 选框靠右 */
+	type RadioPlacement = 'left' | 'right'
+
+	/** 单项的 placement 属性值：空串表示未设置，跟随所属组的 placement */
+	type RadioPlacementProp = '' | RadioPlacement
 
 	type Props = {
 		/**
@@ -74,11 +83,17 @@
 		 */
 		size? : RadioSize
 		/**
-		 * @description 形态，可选 default（圆环单选）/ button（按钮形态，整项是一段连体按钮）；
+		 * @description 形态，可选 default（圆环圆点）/ check（圆形对勾）/ check-only（仅显示对勾，无外框）/ button（按钮形态，整项是一段连体按钮）；
 		 * 空串（未设置）时跟随所属 vp-radio-group 的 type，两者都未设置才是 default
 		 * @default ""
 		 */
 		type? : RadioTypeProp
+		/**
+		 * @description 选框位置，可选 left（选框在左）/ right（选框靠右，长文字自动换行）；
+		 * 空串（未设置）时跟随所属 vp-radio-group 的 placement，两者都未设置才是 left（对 button 形态不生效）
+		 * @default ""
+		 */
+		placement? : RadioPlacementProp
 		/**
 		 * @description 选中时的颜色（圆环与圆点），留空使用组件库主题色
 		 * @default ""
@@ -108,6 +123,7 @@
 		disabled: false,
 		size: 'medium',
 		type: '' as RadioTypeProp,
+		placement: '' as RadioPlacementProp,
 		themeColor: '',
 		customClass: '',
 		customBoxClass: '',
@@ -253,6 +269,63 @@
 		return effectiveType.value == 'button'
 	})
 
+	/** 是否对勾形态：选中时实心主题色圆 + 白色对勾图标 */
+	const isCheck = computed<boolean>(() => {
+		return effectiveType.value == 'check'
+	})
+
+	/** 是否纯对勾形态：无外框，未选中留白，选中后仅显示主题色对勾 */
+	const isCheckOnly = computed<boolean>(() => {
+		return effectiveType.value == 'check-only'
+	})
+
+	/** 是否常规圆环圆点形态 */
+	const isDotType = computed<boolean>(() => {
+		return !isCheck.value && !isCheckOnly.value
+	})
+
+	/** 生效主题色：单项优先，未设置时跟随所属组 */
+	const effectiveThemeColor = computed<string>(() => {
+		const own = props.themeColor != null ? String(props.themeColor).trim() : ''
+		if (own != '') {
+			return own
+		}
+		if (group != null) {
+			const groupColor = group.themeColor()
+			if (groupColor != null && String(groupColor).trim() != '') {
+				return String(groupColor).trim()
+			}
+		}
+		return ''
+	})
+
+	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
+	const checkOnlyColor = computed<string>(() => {
+		if (isDisabled.value) {
+			return ''
+		}
+		return effectiveThemeColor.value
+	})
+
+	/**
+	 * 生效选框位置：单项自身设置的 placement 优先，未设置时跟随所属组，
+	 * 组也没设置回落到 left。
+	 */
+	const effectivePlacement = computed<string>(() => {
+		if (props.placement != '') {
+			return props.placement
+		}
+		if (group != null && group.placement() != '') {
+			return group.placement()
+		}
+		return 'left'
+	})
+
+	/** 选框是否靠右对齐 */
+	const isRightPlacement = computed<boolean>(() => {
+		return effectivePlacement.value == 'right'
+	})
+
 	/** 所在组是否为按钮形态（组级 type="button"） */
 	const isButtonGroup = computed<boolean>(() => {
 		return group != null && group.groupType() == 'button'
@@ -298,10 +371,44 @@
 		return 9
 	})
 
+	/** 对勾图标尺寸：随尺寸档联动，与 vp-checkbox 保持一致 */
+	const iconSize = computed<number>(() => {
+		if (props.size == 'mini') {
+			return 11
+		}
+		if (props.size == 'small') {
+			return 12
+		}
+		if (props.size == 'large') {
+			return 15
+		}
+		return 13
+	})
+
+	/** 纯对勾形态（无外框遮挡）图标尺寸：比圆内对勾大一档，与选框视觉份量相当 */
+	const checkOnlyIconSize = computed<number>(() => {
+		if (props.size == 'mini') {
+			return 14
+		}
+		if (props.size == 'small') {
+			return 15
+		}
+		if (props.size == 'large') {
+			return 19
+		}
+		return 17
+	})
+
 	const rootClass = computed<string>(() => {
 		const classes : string[] = ['vp-radio--' + props.size]
 		if (isRowGroup.value) {
 			classes.push('vp-radio--row')
+		}
+		if (isRightPlacement.value) {
+			classes.push('vp-radio--right')
+			if (!isRowGroup.value) {
+				classes.push('vp-radio--right-block')
+			}
 		}
 		if (isChecked.value) {
 			classes.push('vp-radio--checked')
@@ -348,7 +455,7 @@
 
 	/** 按钮形态的主题色覆盖注入根节点：选中底色读 --vp-radio-primary / --vp-radio-primary-dark */
 	const buttonStyle = computed<string>(() => {
-		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		const themeColor = effectiveThemeColor.value
 		if (themeColor == '') {
 			return ''
 		}
@@ -356,9 +463,15 @@
 	})
 
 	const boxClass = computed<string>(() => {
+		if (isCheckOnly.value) {
+			return joinClasses(['vp-radio__box--check-only'], props.customBoxClass)
+		}
 		const classes : string[] = []
 		if (isChecked.value) {
 			classes.push('vp-radio__box--checked')
+			if (isCheck.value) {
+				classes.push('vp-radio__box--check-checked')
+			}
 		}
 		if (isDisabled.value) {
 			classes.push('vp-radio__box--disabled')
@@ -385,6 +498,11 @@
 			if (isChecked.value) {
 				classes.push('vp-radio__label--button-checked')
 			}
+		} else if (isRightPlacement.value) {
+			classes.push('vp-radio__label--right')
+			if (!isRowGroup.value) {
+				classes.push('vp-radio__label--right-block')
+			}
 		}
 		// 禁用文案色放最后追加，样式表里也把这条规则排在选中反白之后，
 		// 保证「选中 + 禁用」同时命中时以禁用置灰为准
@@ -394,10 +512,21 @@
 		return joinClasses(classes, props.customLabelClass)
 	})
 
+	const slotClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isRightPlacement.value) {
+			classes.push('vp-radio__slot--right')
+			if (isRowGroup.value) {
+				classes.push('vp-radio__slot--right-row')
+			}
+		}
+		return classes.join(' ')
+	})
+
 	/** 圆环与圆点尺寸走内联样式：尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
 		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
-		const themeColor = props.themeColor != null ? String(props.themeColor).trim() : ''
+		const themeColor = effectiveThemeColor.value
 		if (themeColor != '') {
 			style.push(`--vp-radio-primary: ${themeColor};--vp-radio-primary-dark: ${themeColor};`)
 		}
