@@ -1,3 +1,5 @@
+## 1.27.0 (2026-12-21)
+- 新增 `vp-steps` / `vp-step` 步骤条组件：支持横向向导与纵向时间轴（`direction`）、组合式子组件与 `items` 数组数据驱动双模式、`dot` 圆点与光晕高亮、`lineStyle` 实线/虚线连接、`reverse` 倒序最新置顶（自动适配视觉首末项与连线着色）以及 `timePosition`（`bottom` / `right` / `left`）三种时间戳排布，满足订单流转、快递物流轨迹与审批进程等场景；内置 `wait` / `process` / `finish` / `success` / `warning` / `error` 六种状态与单项 `status` 覆盖、快捷状态胶囊 `tag`、自定义图标与配色、`clickable` 点击切换与 `disabled` 禁用态，暴露 `next()` / `prev()` / `go()` / `getStepCount()` 实例方法、`default` / `icon` / `title` / `extra` / `desc` / `time` / `left` 作用域插槽及 `--vp-steps-*`（含 `-dark`）深浅色主题变量。
 ## 1.26.3 (2026-12-21)
 - 优化 `vp-calendar` 日历选择器「今天」单元格底部标识：移除默认的「今 / Today」短文案，改为 `6px` 圆点标注（选中态呈反色白点，未选中态呈主题色圆点，开启农历或配置自定义 `bottomText` 时仍优先展示文字，支持通过 `showTodayBadge`、`markers[dateKey].dot` 与 `formatter` 控制显隐）。
 ## 1.26.2 (2026-12-21)

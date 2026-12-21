@@ -305,6 +305,21 @@
 | `--vp-drag-cell-delete-color` | 底部删除栏文字色 |
 | `--vp-drag-cell-*-dark` | 上述全部拖拽单元格变量的深色模式版本 |
 
+## 步骤条变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-steps-active-color` / `-active-text-color` / `-active-on-bg` / `-active-ring-bg` | 进行中节点底色、高亮标题色、实心节点反色字与圆点外光晕环底色 |
+| `--vp-steps-finish-color` / `-finish-bg` / `-finish-text-color` | 已完成节点描边、浅底与图标/序号色 |
+| `--vp-steps-success-color` / `-success-bg` / `-success-text-color` | 成功通过态节点描边、浅底、图标与完成段连线色 |
+| `--vp-steps-warning-color` / `-warning-text-color` / `-warning-on-bg` / `-warning-ring-bg` | 告警/退回态节点、标题与光晕色 |
+| `--vp-steps-error-color` / `-error-text-color` / `-error-on-bg` / `-error-ring-bg` | 驳回/异常态节点、标题与光晕色 |
+| `--vp-steps-line-color` / `-line-active-color` | 未到达与已通过连接线颜色 |
+| `--vp-steps-node-bg` / `-wait-border-color` / `-wait-text-color` / `-dot-wait-color` | 待处理节点底色、描边、序号与圆点颜色 |
+| `--vp-steps-title-color` / `-wait-title-color` / `-desc-color` / `-desc-active-color` / `-wait-desc-color` / `-time-color` | 标题、描述与时间文本各状态色 |
+| `--vp-steps-disabled-color` / `-disabled-bg` / `-disabled-border-color` | 禁用态颜色 |
+| `--vp-steps-*-dark` | 上述全部步骤条变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

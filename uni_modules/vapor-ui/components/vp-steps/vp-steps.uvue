@@ -1,0 +1,432 @@
+<template>
+	<view class="vp-steps" :class="rootClass">
+		<!-- 数据驱动模式（传入 items 且无自定义插槽） -->
+		<template v-if="hasItems && !hasItemSlot">
+			<vp-step
+				v-for="(item, idx) in props.items"
+				:key="item.name != null ? String(item.name) : idx"
+				:index="idx"
+				:name="item.name != null ? item.name : null"
+				:title="item.title ?? ''"
+				:desc="item.desc ?? ''"
+				:time="item.time ?? ''"
+				:sub-time="item.subTime ?? ''"
+				:status="item.status ?? ''"
+				:icon="item.icon ?? ''"
+				:icon-size="item.iconSize ?? ''"
+				:active-color="item.activeColor ?? ''"
+				:disabled="item.disabled == true"
+				:tag="item.tag ?? ''"
+				:tag-type="item.tagType ?? ''"
+			/>
+		</template>
+		<!-- 数据驱动模式（含 #item 扩展插槽） -->
+		<template v-else-if="hasItems && hasItemSlot">
+			<vp-step
+				v-for="(item, idx) in props.items"
+				:key="item.name != null ? String(item.name) : idx"
+				:index="idx"
+				:name="item.name != null ? item.name : null"
+				:title="item.title ?? ''"
+				:desc="item.desc ?? ''"
+				:time="item.time ?? ''"
+				:sub-time="item.subTime ?? ''"
+				:status="item.status ?? ''"
+				:icon="item.icon ?? ''"
+				:icon-size="item.iconSize ?? ''"
+				:active-color="item.activeColor ?? ''"
+				:disabled="item.disabled == true"
+				:tag="item.tag ?? ''"
+				:tag-type="item.tagType ?? ''"
+			>
+				<slot
+					name="item"
+					:item="item"
+					:index="idx"
+					:status="getStatusAt(idx)"
+					:active="idx == currentActive"
+				></slot>
+			</vp-step>
+		</template>
+		<!-- 组合式子组件模式（默认插槽放置一组 vp-step） -->
+		<slot v-else></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-steps 步骤条容器
+	 * @description 引导用户按步骤完成流程或展示事件进度，适用于订单向导、快递物流轨迹、审批进程与时间轴等场景。
+	 * 支持横向 / 纵向、正序 / 倒序（reverse）、圆点模式（dot）、实线 / 虚线连接、三种时间排布位置（bottom / right / left）、
+	 * 组合式子组件 <vp-step> 与数据驱动 items 双模式，以及 next / prev / go 实例控制方法。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpStep from '../vp-step/vp-step.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import {
+		computeGoStep,
+		computeNextStep,
+		computePrevStep,
+		createStepsRegistry,
+		normalizeStepActive,
+		resolveStepPosition,
+		resolveStepStatus
+	} from './steps-logic'
+	import { VAPOR_STEPS_KEY } from './types'
+	import type {
+		StepClickEvent,
+		StepDirection,
+		StepItemOption,
+		StepLineStyle,
+		StepPosition,
+		StepStatus,
+		StepTimePosition,
+		StepsContext,
+		StepsInstance
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前激活步骤的索引（从 0 开始，支持 v-model:active；传步骤总数时表示全部已完成）
+		 * @default 0
+		 */
+		active? : number
+		/**
+		 * @description 步骤条排列方向：horizontal（横向）/ vertical（纵向时间轴）
+		 * @default "horizontal"
+		 */
+		direction? : StepDirection
+		/**
+		 * @description 数据驱动模式的步骤配置数组；不传时通过默认插槽放置一组 vp-step
+		 * @default []
+		 */
+		items? : StepItemOption[]
+		/**
+		 * @description 是否启用圆点模式（以精简圆点与高亮光晕替代序号/图标节点，适合快递轨迹与极简时间轴）
+		 * @default false
+		 */
+		dot? : boolean
+		/**
+		 * @description 当前激活步骤（index === active）的状态
+		 * @default "process"
+		 */
+		activeStatus? : StepStatus
+		/**
+		 * @description 已完成步骤（index < active）的状态，可设为 "finish"（主色）或 "success"（绿色）
+		 * @default "finish"
+		 */
+		finishStatus? : StepStatus
+		/**
+		 * @description 连接线样式：solid（实线）/ dashed（虚线）
+		 * @default "solid"
+		 */
+		lineStyle? : StepLineStyle
+		/**
+		 * @description 纵向模式下时间戳位置：bottom（描述下方）/ right（标题同行右侧）/ left（轴线左侧独立时间列）
+		 * @default "bottom"
+		 */
+		timePosition? : StepTimePosition
+		/**
+		 * @description timePosition="left" 时左侧时间列宽度（数字按 px，支持带单位字符串）
+		 * @default 68
+		 */
+		timeWidth? : number | string
+		/**
+		 * @description 是否倒序展示（最新步骤置顶/置左，视觉首末连线与高亮自动适配）
+		 * @default false
+		 */
+		reverse? : boolean
+		/**
+		 * @description 是否允许点击步骤项（开启后点击非禁用步骤触发 click-step 并同步 v-model:active）
+		 * @default false
+		 */
+		clickable? : boolean
+		/**
+		 * @description 自定义激活态高亮主色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 自定义已完成态颜色（留空时跟随 activeColor 或默认主题色）
+		 * @default ""
+		 */
+		finishColor? : string
+		/**
+		 * @description 自定义未到达态（wait）颜色
+		 * @default ""
+		 */
+		inactiveColor? : string
+		/**
+		 * @description 激活态默认 vp-icon 图标名（留空时非圆点模式显示步骤序号）
+		 * @default ""
+		 */
+		activeIcon? : string
+		/**
+		 * @description 已完成态默认 vp-icon 图标名（设为空串 "" 时显示步骤序号）
+		 * @default "check"
+		 */
+		finishIcon? : string
+		/**
+		 * @description 未到达态默认 vp-icon 图标名（留空时显示步骤序号）
+		 * @default ""
+		 */
+		inactiveIcon? : string
+		/**
+		 * @description 异常/驳回态（error）默认 vp-icon 图标名
+		 * @default "close"
+		 */
+		errorIcon? : string
+		/**
+		 * @description 告警/退回态（warning）默认 vp-icon 图标名
+		 * @default "exclaimination"
+		 */
+		warningIcon? : string
+		/**
+		 * @description 自定义纵向步间底部间距或横向单步最小宽度（数字按 px，支持带单位字符串）
+		 * @default ""
+		 */
+		space? : number | string
+		/**
+		 * @description 容器根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		active: 0,
+		direction: 'horizontal',
+		items: () => [],
+		dot: false,
+		activeStatus: 'process',
+		finishStatus: 'finish',
+		lineStyle: 'solid',
+		timePosition: 'bottom',
+		timeWidth: 68,
+		reverse: false,
+		clickable: false,
+		activeColor: '',
+		finishColor: '',
+		inactiveColor: '',
+		activeIcon: '',
+		finishIcon: 'check',
+		inactiveIcon: '',
+		errorIcon: 'close',
+		warningIcon: 'exclaimination',
+		space: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 支持 v-model:active 双向绑定 */
+		'update:active': [index: number]
+		/** 步骤切换变化时触发 */
+		change: [index: number]
+		/** 点击任意步骤项时触发（开启 clickable 或显式监听时回调） */
+		'click-step': [event: StepClickEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpSteps',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，放置一组 vp-step
+		 */
+		default() : void
+		/**
+		 * @description 数据驱动（items）模式下每个步骤底部的自定义扩展内容插槽
+		 */
+		item(props : {
+			item : StepItemOption
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const registry = createStepsRegistry()
+	/** 注册表变更版本号：驱动所有子项响应式更新位置、总数与连线着色 */
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+
+	const hasItems = computed<boolean>(() => {
+		return Array.isArray(props.items) && props.items.length > 0
+	})
+
+	const hasItemSlot = computed<boolean>(() => {
+		return slots['item'] != null
+	})
+
+	const currentActive = computed<number>(() => {
+		return normalizeStepActive(props.active)
+	})
+
+	const safeTimeWidth = computed<string>(() => {
+		const normalized = normalizeSize(props.timeWidth)
+		return normalized != '' ? normalized : '68px'
+	})
+
+	const safeSpace = computed<string>(() => {
+		return normalizeSize(props.space)
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [`vp-steps--${props.direction}`]
+		if (props.reverse) {
+			classes.push(`vp-steps--${props.direction}-reverse`)
+		}
+		if (props.dot) {
+			classes.push('vp-steps--dot')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	function getStatusAt(index : number) : StepStatus {
+		void registryVersion.value
+		const entry = registry.getEntryAt(index)
+		const itemStatus = entry != null ? entry.status : ''
+		return resolveStepStatus(index, currentActive.value, itemStatus, props.activeStatus, props.finishStatus)
+	}
+
+	function commitActive(nextIndex : number) : number {
+		if (nextIndex != currentActive.value) {
+			emit('update:active', nextIndex)
+			emit('change', nextIndex)
+		}
+		return nextIndex
+	}
+
+	function onStepClick(payload : StepClickEvent) : void {
+		emit('click-step', payload)
+		if (props.clickable && !payload.disabled) {
+			commitActive(payload.index)
+		}
+	}
+
+	function getStepCount() : number {
+		void registryVersion.value
+		const regTotal = registry.getTotal()
+		if (regTotal > 0) {
+			return regTotal
+		}
+		return hasItems.value ? props.items.length : 0
+	}
+
+	function next() : number {
+		const target = computeNextStep(currentActive.value, getStepCount())
+		return commitActive(target)
+	}
+
+	function prev() : number {
+		const target = computePrevStep(currentActive.value, getStepCount())
+		return commitActive(target)
+	}
+
+	function go(index : number) : number {
+		const target = computeGoStep(index, getStepCount())
+		return commitActive(target)
+	}
+
+	const context : StepsContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		register(uid : number, status : StepStatus | '', disabled : boolean, explicitIndex : number | null = null) : void {
+			registry.register(uid, status, disabled, explicitIndex)
+			registryVersion.value++
+		},
+		update(uid : number, status : StepStatus | '', disabled : boolean, explicitIndex : number | null = null) : void {
+			registry.update(uid, status, disabled, explicitIndex)
+			registryVersion.value++
+		},
+		unregister(uid : number) : void {
+			registry.unregister(uid)
+			registryVersion.value++
+		},
+		getPosition(uid : number) : StepPosition {
+			void registryVersion.value
+			const index = registry.findIndex(uid)
+			const total = registry.getTotal()
+			return resolveStepPosition(index, total, props.reverse)
+		},
+		getStatusAt,
+		getActive() : number {
+			return currentActive.value
+		},
+		getDirection() : StepDirection {
+			return props.direction
+		},
+		isDot() : boolean {
+			return props.dot
+		},
+		getActiveStatus() : StepStatus {
+			return props.activeStatus
+		},
+		getFinishStatus() : StepStatus {
+			return props.finishStatus
+		},
+		getLineStyle() : StepLineStyle {
+			return props.lineStyle
+		},
+		getTimePosition() : StepTimePosition {
+			return props.timePosition
+		},
+		getTimeWidth() : string {
+			return safeTimeWidth.value
+		},
+		isReverse() : boolean {
+			return props.reverse
+		},
+		isClickable() : boolean {
+			return props.clickable
+		},
+		getActiveColor() : string {
+			return props.activeColor
+		},
+		getFinishColor() : string {
+			return props.finishColor
+		},
+		getInactiveColor() : string {
+			return props.inactiveColor
+		},
+		getDefaultIcons() {
+			return {
+				active: props.activeIcon,
+				finish: props.finishIcon,
+				inactive: props.inactiveIcon,
+				error: props.errorIcon,
+				warning: props.warningIcon
+			}
+		},
+		getSpace() : string {
+			return safeSpace.value
+		},
+		onStepClick
+	}
+
+	provide(VAPOR_STEPS_KEY, context)
+
+	defineExpose<StepsInstance>({
+		next,
+		prev,
+		go,
+		getStepCount
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

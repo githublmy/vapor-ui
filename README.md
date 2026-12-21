@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 49 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 51 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -21,6 +21,7 @@
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `autoStart` / `millisecond` / `variant` / `type` / `size`，支持 `start` / `pause` / `reset` 实例方法 |
 | `vp-circle-progress` | 环形进度：`percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心可放自定义内容 |
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
+| `vp-steps` + `vp-step` | 步骤条：横向向导、纵向快递轨迹与审批进程、圆点模式、`reverse` 倒序、三位置时间戳、`items` 数据驱动与多状态覆盖 |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
 | `vp-cell-group` | 单元格组：为多个单元格提供分组标题与边框 |
@@ -112,7 +113,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 49 个组件
+    ├── components/          # 51 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

@@ -153,6 +153,10 @@
 
 `--vp-drag-cell-delete-bg`、`--vp-drag-cell-delete-active-bg`、`--vp-drag-cell-delete-color`，以及对应 `-dark` 版本。
 
+## 步骤条
+
+`--vp-steps-active-color`、`-active-text-color`、`-active-on-bg`、`-active-ring-bg`、`-finish-color`、`-finish-bg`、`-finish-text-color`、`-success-color`、`-success-bg`、`-success-text-color`、`-warning-color`、`-warning-text-color`、`-warning-on-bg`、`-warning-ring-bg`、`-error-color`、`-error-text-color`、`-error-on-bg`、`-error-ring-bg`、`-line-color`、`-line-active-color`、`-node-bg`、`-wait-border-color`、`-wait-text-color`、`-dot-wait-color`、`-title-color`、`-wait-title-color`、`-desc-color`、`-desc-active-color`、`-wait-desc-color`、`-time-color`、`-disabled-color`、`-disabled-bg`、`-disabled-border-color`，以及对应 `-dark` 版本。
+
 ## 日历选择器
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。

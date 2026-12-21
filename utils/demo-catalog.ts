@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.26.1'
-export const DEMO_COMPONENT_TOTAL = 49
+export const DEMO_VERSION = '1.27.0'
+export const DEMO_COMPONENT_TOTAL = 51
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -343,6 +343,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/line-progress/line-progress',
 		keywords: 'bar percent track'
+	},
+	{
+		key: 'steps',
+		codeName: 'vp-steps',
+		zhName: '步骤条',
+		enName: 'Steps',
+		zhDesc: '横向向导、快递物流时间轴、审批多状态流转与自定义插槽',
+		enDesc: 'Horizontal wizard, logistics timeline, approval workflow & custom slots',
+		icon: 'branches',
+		group: 'display',
+		url: '/pages/component/steps/steps',
+		keywords: 'steps step timeline express logistics approval process workflow progress'
 	},
 	{
 		key: 'card',

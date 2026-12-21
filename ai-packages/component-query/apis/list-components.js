@@ -21,6 +21,8 @@ const COMPONENTS = [
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
 	{ name: 'vp-circle-progress', title: '环形进度', category: '数据展示', summary: '环形百分比与中心自定义内容' },
 	{ name: 'vp-line-progress', title: '线性进度', category: '数据展示', summary: '条形填充与右侧百分比' },
+	{ name: 'vp-steps', title: '步骤条', category: '数据展示', summary: '流程与时间轴容器，支持横向向导、纵向快递轨迹与审批流、圆点模式、倒序排列、实/虚线连接与 items 数据驱动' },
+	{ name: 'vp-step', title: '步骤项', category: '数据展示', summary: '单个步骤节点，支持独立状态覆盖、图标、时间戳（底/右/左三位置）、快捷状态标签与多具名插槽' },
 	{ name: 'vp-card', title: '卡片', category: '数据展示', summary: '带标题、副标题与自定义内容' },
 	{ name: 'vp-row', title: '布局行', category: '布局', summary: '12 分栏的行容器，支持分栏间隔与对齐' },
 	{ name: 'vp-col', title: '布局列', category: '布局', summary: '按栏数占据宽度并支持左偏移的列容器' },

@@ -1,0 +1,931 @@
+<template>
+	<view
+		class="vp-step"
+		:class="rootClass"
+		:style="rootStyle"
+		@click="onClick"
+	>
+		<!-- 纵向左侧独立时间列（timePosition="left"） -->
+		<view v-if="showLeftTime" class="vp-step__left" :class="leftClass" :style="leftStyle">
+			<slot
+				name="left"
+				:time="safeTime"
+				:sub-time="safeSubTime"
+				:index="stepIndex"
+				:status="resolvedStatus"
+				:active="isActive"
+			>
+				<text
+					v-if="safeTime != ''"
+					class="vp-step__left-time"
+					:class="leftTimeClass"
+				>{{ safeTime }}</text>
+				<text
+					v-if="safeSubTime != ''"
+					class="vp-step__left-sub"
+					:class="leftSubClass"
+				>{{ safeSubTime }}</text>
+			</slot>
+		</view>
+
+		<!-- 节点与连接线轨道：横向为 [前线 | 节点 | 后线]，纵向为 [节点 / 向下竖线] -->
+		<view class="vp-step__rail" :class="railClass">
+			<!-- 横向左侧半段连接线（首项透明占位保持节点居中） -->
+			<view
+				v-if="isHorizontal"
+				class="vp-step__line-h vp-step__line-h--before"
+				:class="beforeLineClass"
+				:style="beforeLineStyle"
+			></view>
+
+			<!-- 步骤指示节点（唯一 #icon 插槽，兼容微信小程序） -->
+			<view class="vp-step__node-wrap" :class="nodeWrapClass">
+				<slot name="icon" :index="stepIndex" :status="resolvedStatus" :active="isActive">
+					<!-- 圆点模式 -->
+					<view v-if="isDot" class="vp-step__dot-ring" :class="dotRingClass" :style="dotRingStyle">
+						<view class="vp-step__dot" :class="dotClass" :style="dotStyle"></view>
+					</view>
+					<!-- 图标 / 编号圆环模式 -->
+					<view v-else class="vp-step__node" :class="nodeClass" :style="nodeStyle">
+						<vp-icon
+							v-if="resolvedIconName != ''"
+							:name="resolvedIconName"
+							:size="resolvedIconSize"
+							:color="resolvedNodeIconColor"
+						/>
+						<text
+							v-else
+							class="vp-step__node-num"
+							:class="nodeNumClass"
+							:style="nodeNumStyle"
+						>{{ stepIndex + 1 }}</text>
+					</view>
+				</slot>
+			</view>
+
+			<!-- 横向右侧半段连接线（末项透明占位保持节点居中） -->
+			<view
+				v-if="isHorizontal"
+				class="vp-step__line-h vp-step__line-h--after"
+				:class="afterLineClass"
+				:style="afterLineStyle"
+			></view>
+
+			<!-- 纵向向下延伸竖线（视觉末项不渲染） -->
+			<view
+				v-if="!isHorizontal && linesState.after.visible"
+				class="vp-step__line-v"
+				:class="afterLineClass"
+				:style="afterLineStyle"
+			></view>
+		</view>
+
+		<!-- 步骤主体内容区（标题、标签、描述、时间、自定义扩展插槽） -->
+		<view class="vp-step__body" :class="bodyClass" :style="bodyStyle">
+			<!-- 标题行：标题 + 快捷状态胶囊 + 右侧同行时间/扩展插槽 -->
+			<view v-if="hasHeader" class="vp-step__header" :class="headerClass">
+				<view class="vp-step__title-main" :class="titleMainClass">
+					<slot name="title" :title="safeTitle" :index="stepIndex" :status="resolvedStatus" :active="isActive">
+						<text
+							v-if="safeTitle != ''"
+							class="vp-step__title"
+							:class="titleClass"
+							:style="titleStyle"
+						>{{ safeTitle }}</text>
+					</slot>
+					<!-- 快捷状态徽标（如：已同意 / 审批中 / 已驳回 / 派送中） -->
+					<view v-if="safeTag != ''" class="vp-step__tag" :class="tagClass">
+						<text class="vp-step__tag-text" :class="tagTextClass">{{ safeTag }}</text>
+					</view>
+				</view>
+
+				<!-- 纵向标题右侧区：支持 timePosition="right" 同行时间与 #extra 扩展插槽 -->
+				<view v-if="showHeaderRight" class="vp-step__header-right">
+					<text
+						v-if="showRightInlineTime"
+						class="vp-step__time-inline"
+						:class="timeInlineClass"
+					>{{ safeTime }}</text>
+					<slot name="extra" :index="stepIndex" :status="resolvedStatus" :active="isActive"></slot>
+				</view>
+			</view>
+
+			<!-- 描述文本区 -->
+			<view v-if="hasDesc" class="vp-step__desc-wrap" :class="descWrapClass">
+				<slot name="desc" :desc="safeDesc" :index="stepIndex" :status="resolvedStatus" :active="isActive">
+					<text class="vp-step__desc" :class="descClass">{{ safeDesc }}</text>
+				</slot>
+			</view>
+
+			<!-- 底部时间区（唯一 #time 插槽） -->
+			<view v-if="showBottomTime" class="vp-step__time-wrap" :class="timeWrapClass">
+				<slot
+					name="time"
+					:time="safeTime"
+					:sub-time="safeSubTime"
+					:index="stepIndex"
+					:status="resolvedStatus"
+					:active="isActive"
+				>
+					<text class="vp-step__time" :class="timeClass">{{ safeTime }}</text>
+				</slot>
+			</view>
+
+			<!-- 自定义底部扩展内容区（审批意见卡片、审批人头像、物流快捷操作等） -->
+			<view v-if="hasDefaultSlot" class="vp-step__content" :class="contentClass">
+				<slot
+					:index="stepIndex"
+					:status="resolvedStatus"
+					:active="isActive"
+					:is-first="position.isVisualFirst"
+					:is-last="position.isVisualLast"
+				></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-step 步骤项
+	 * @description 配合 vp-steps 使用的单个步骤节点，支持自定义状态覆盖、图标、时间戳、快捷状态胶囊与多具名插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import {
+		isStepCompletedStatus,
+		resolveStepIconName,
+		resolveStepLinesState,
+		resolveStepStatus,
+		resolveStepTagType
+	} from '../vp-steps/steps-logic'
+	import { VAPOR_STEPS_KEY } from '../vp-steps/types'
+	import type {
+		StepDirection,
+		StepLineStyle,
+		StepLinesState,
+		StepName,
+		StepPosition,
+		StepStatus,
+		StepTagType,
+		StepTimePosition,
+		StepsContext
+	} from '../vp-steps/types'
+
+	type Props = {
+		/**
+		 * @description 步骤标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 步骤详细描述
+		 * @default ""
+		 */
+		desc? : string
+		/**
+		 * @description 步骤时间文本（如 "12-21 14:30" 或 "12-21"）
+		 * @default ""
+		 */
+		time? : string
+		/**
+		 * @description 辅助时间文本（timePosition="left" 时展示在主时间下方，如 "14:30"）
+		 * @default ""
+		 */
+		subTime? : string
+		/**
+		 * @description 单独覆盖当前步骤状态（wait / process / finish / success / warning / error）；留空时由容器 active 自动推导
+		 * @default ""
+		 */
+		status? : StepStatus | ''
+		/**
+		 * @description 自定义 vp-icon 图标名称（覆盖默认图标与步骤序号）
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 自定义图标字号（数字按 px，支持带单位字符串）
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 单项覆盖激活/高亮颜色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 是否禁用当前步骤（clickable 模式下不可点击且置灰）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 步骤顺序索引（可选；动态在列表头部插入节点时传入可确保顺序与连线精准）
+		 * @default null
+		 */
+		index? : number | null
+		/**
+		 * @description 步骤业务标识（可选，透传给 click-step 事件）
+		 * @default null
+		 */
+		name? : StepName | null
+		/**
+		 * @description 标题右侧快捷状态胶囊文案（如 "已同意"、"审批中"、"已驳回"）
+		 * @default ""
+		 */
+		tag? : string
+		/**
+		 * @description 快捷状态胶囊语义色；留空时随步骤状态自动推导
+		 * @default ""
+		 */
+		tagType? : StepTagType | ''
+		/**
+		 * @description 步骤项根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 标题文字样式类
+		 * @default ""
+		 */
+		customTitleClass? : string.ClassString
+		/**
+		 * @description 描述文字样式类
+		 * @default ""
+		 */
+		customDescClass? : string.ClassString
+		/**
+		 * @description 时间文字样式类
+		 * @default ""
+		 */
+		customTimeClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		desc: '',
+		time: '',
+		subTime: '',
+		status: '',
+		icon: '',
+		iconSize: '',
+		activeColor: '',
+		disabled: false,
+		index: null,
+		name: null,
+		tag: '',
+		tagType: '',
+		customClass: '',
+		customTitleClass: '',
+		customDescClass: '',
+		customTimeClass: ''
+	})
+
+	defineOptions({
+		name: 'VpStep',
+		externalClasses: [
+			'custom-class',
+			'custom-title-class',
+			'custom-desc-class',
+			'custom-time-class'
+		]
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，步骤底部自定义扩展内容（如审批意见卡片、物流快捷按钮等）
+		 */
+		default(props : {
+			index : number
+			status : StepStatus
+			active : boolean
+			isFirst : boolean
+			isLast : boolean
+		}) : void
+		/**
+		 * @description 自定义步骤指示节点（如头像、品牌图标）
+		 */
+		icon(props : {
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+		/**
+		 * @description 自定义步骤标题区域
+		 */
+		title(props : {
+			title : string
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+		/**
+		 * @description 标题右侧扩展区域（纵向模式下显示在标题行右侧）
+		 */
+		extra(props : {
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+		/**
+		 * @description 自定义描述区域
+		 */
+		desc(props : {
+			desc : string
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+		/**
+		 * @description 自定义底部时间区域
+		 */
+		time(props : {
+			time : string
+			subTime : string
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+		/**
+		 * @description 自定义纵向左侧时间列（timePosition="left" 时生效）
+		 */
+		left(props : {
+			time : string
+			subTime : string
+			index : number
+			status : StepStatus
+			active : boolean
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const steps = inject<StepsContext | null>(VAPOR_STEPS_KEY, null)
+	const isAppDark = useAppDarkMode()
+
+	const uid = steps != null ? steps.createUid() : 0
+	if (steps != null) {
+		steps.register(uid, props.status, props.disabled, props.index)
+	}
+
+	watch(
+		() => [props.status, props.disabled, props.index] as [StepStatus | '', boolean, number | null],
+		([nextStatus, nextDisabled, nextIndex]) => {
+			if (steps != null) {
+				steps.update(uid, nextStatus, nextDisabled, nextIndex)
+			}
+		}
+	)
+
+	onUnmounted(() => {
+		if (steps != null) {
+			steps.unregister(uid)
+		}
+	})
+
+	const position = computed<StepPosition>(() => {
+		if (steps != null) {
+			return steps.getPosition(uid)
+		}
+		return {
+			index: 0,
+			total: 1,
+			isFirst: true,
+			isLast: true,
+			isVisualFirst: true,
+			isVisualLast: true
+		}
+	})
+
+	const stepIndex = computed<number>(() => {
+		return position.value.index >= 0 ? position.value.index : 0
+	})
+
+	const direction = computed<StepDirection>(() => {
+		return steps != null ? steps.getDirection() : 'horizontal'
+	})
+
+	const isHorizontal = computed<boolean>(() => {
+		return direction.value == 'horizontal'
+	})
+
+	const isDot = computed<boolean>(() => {
+		return steps != null ? steps.isDot() : false
+	})
+
+	const isReverse = computed<boolean>(() => {
+		return steps != null ? steps.isReverse() : false
+	})
+
+	const lineStyle = computed<StepLineStyle>(() => {
+		return steps != null ? steps.getLineStyle() : 'solid'
+	})
+
+	const timePosition = computed<StepTimePosition>(() => {
+		return steps != null ? steps.getTimePosition() : 'bottom'
+	})
+
+	const isClickable = computed<boolean>(() => {
+		return steps != null && steps.isClickable() && !props.disabled
+	})
+
+	const resolvedStatus = computed<StepStatus>(() => {
+		const active = steps != null ? steps.getActive() : 0
+		const activeStatus = steps != null ? steps.getActiveStatus() : 'process'
+		const finishStatus = steps != null ? steps.getFinishStatus() : 'finish'
+		return resolveStepStatus(stepIndex.value, active, props.status, activeStatus, finishStatus)
+	})
+
+	const isActive = computed<boolean>(() => {
+		if (steps == null) {
+			return resolvedStatus.value == 'process'
+		}
+		return stepIndex.value == steps.getActive()
+	})
+
+	const prevStepStatus = computed<StepStatus | null>(() => {
+		if (steps == null || stepIndex.value <= 0) {
+			return null
+		}
+		return steps.getStatusAt(stepIndex.value - 1)
+	})
+
+	const nextStepStatus = computed<StepStatus | null>(() => {
+		if (steps == null || stepIndex.value >= position.value.total - 1) {
+			return null
+		}
+		return steps.getStatusAt(stepIndex.value + 1)
+	})
+
+	const linesState = computed<StepLinesState>(() => {
+		return resolveStepLinesState({
+			position: position.value,
+			direction: direction.value,
+			reverse: isReverse.value,
+			lineStyle: lineStyle.value,
+			currentStatus: resolvedStatus.value,
+			prevStatus: prevStepStatus.value,
+			nextStatus: nextStepStatus.value
+		})
+	})
+
+	const safeTitle = computed<string>(() => (typeof props.title == 'string' ? props.title : ''))
+	const safeDesc = computed<string>(() => (typeof props.desc == 'string' ? props.desc : ''))
+	const safeTime = computed<string>(() => (typeof props.time == 'string' ? props.time : ''))
+	const safeSubTime = computed<string>(() => (typeof props.subTime == 'string' ? props.subTime : ''))
+	const safeTag = computed<string>(() => (typeof props.tag == 'string' ? props.tag : ''))
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasExtraSlot = computed<boolean>(() => slots['extra'] != null)
+	const hasTitleSlot = computed<boolean>(() => slots['title'] != null)
+	const hasDescSlot = computed<boolean>(() => slots['desc'] != null)
+	const hasTimeSlot = computed<boolean>(() => slots['time'] != null)
+	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
+
+	const showLeftTime = computed<boolean>(() => {
+		return !isHorizontal.value && timePosition.value == 'left'
+	})
+
+	const showRightInlineTime = computed<boolean>(() => {
+		return !isHorizontal.value && timePosition.value == 'right' && safeTime.value != ''
+	})
+
+	const showHeaderRight = computed<boolean>(() => {
+		return !isHorizontal.value && (showRightInlineTime.value || hasExtraSlot.value)
+	})
+
+	const hasHeader = computed<boolean>(() => {
+		return safeTitle.value != '' || safeTag.value != '' || hasTitleSlot.value || showHeaderRight.value
+	})
+
+	const hasDesc = computed<boolean>(() => {
+		return safeDesc.value != '' || hasDescSlot.value
+	})
+
+	const showBottomTime = computed<boolean>(() => {
+		if (hasTimeSlot.value) {
+			return true
+		}
+		if (safeTime.value == '') {
+			return false
+		}
+		if (!isHorizontal.value && (timePosition.value == 'left' || timePosition.value == 'right')) {
+			return false
+		}
+		return true
+	})
+
+	const resolvedIconName = computed<string>(() => {
+		const defaults = steps != null
+			? steps.getDefaultIcons()
+			: { active: '', finish: 'check', inactive: '', error: 'close', warning: 'exclaimination' }
+		return resolveStepIconName(resolvedStatus.value, props.icon, defaults)
+	})
+
+	const resolvedIconSize = computed<number | string>(() => {
+		const custom = normalizeSize(props.iconSize)
+		return custom != '' ? custom : 13
+	})
+
+	/** 解析当前节点自定义主题色（仅覆盖非语义告警/错误态或用户显式单项 activeColor） */
+	const customActiveColor = computed<string>(() => {
+		if (typeof props.activeColor == 'string' && props.activeColor.trim() != '') {
+			return props.activeColor.trim()
+		}
+		const groupActive = steps != null ? steps.getActiveColor().trim() : ''
+		return groupActive
+	})
+
+	const customFinishColor = computed<string>(() => {
+		const groupFinish = steps != null ? steps.getFinishColor().trim() : ''
+		if (groupFinish != '') {
+			return groupFinish
+		}
+		return customActiveColor.value
+	})
+
+	const customInactiveColor = computed<string>(() => {
+		return steps != null ? steps.getInactiveColor().trim() : ''
+	})
+
+	/** 节点内 vp-icon 颜色：遵循深浅色 WCAG 对比度（浅色实心底配白字，深色亮色底配深底反色字） */
+	const resolvedNodeIconColor = computed<string>(() => {
+		const st = resolvedStatus.value
+		if (props.disabled) {
+			return isAppDark.value ? '#64748b' : '#c0c4cc'
+		}
+		if (st == 'process') {
+			return isAppDark.value ? '#0f1216' : '#ffffff'
+		}
+		if (st == 'error') {
+			return isAppDark.value ? '#0f1216' : '#ffffff'
+		}
+		if (st == 'warning') {
+			return isAppDark.value ? '#0f1216' : '#ffffff'
+		}
+		if (st == 'finish') {
+			if (customFinishColor.value != '') {
+				return customFinishColor.value
+			}
+			return isAppDark.value ? '#5b9bff' : '#2563eb'
+		}
+		if (st == 'success') {
+			if (customFinishColor.value != '' && steps != null && steps.getFinishColor().trim() != '') {
+				return customFinishColor.value
+			}
+			return isAppDark.value ? '#4ade80' : '#107a45'
+		}
+		// wait
+		if (customInactiveColor.value != '') {
+			return customInactiveColor.value
+		}
+		return isAppDark.value ? '#94a3b8' : '#6d7077'
+	})
+
+	const resolvedTagType = computed<StepTagType>(() => {
+		return resolveStepTagType(resolvedStatus.value, props.tagType)
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-step--${direction.value}`,
+			`vp-step--${resolvedStatus.value}`
+		]
+		if (isDot.value) {
+			classes.push('vp-step--dot')
+		}
+		if (isClickable.value) {
+			classes.push('vp-step--clickable')
+		}
+		if (props.disabled) {
+			classes.push('vp-step--disabled')
+		}
+		if (position.value.isVisualLast) {
+			classes.push('vp-step--last')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		const space = steps != null ? steps.getSpace() : ''
+		if (isHorizontal.value && space != '') {
+			return `min-width:${space};`
+		}
+		return ''
+	})
+
+	const leftClass = computed<string>(() => {
+		return isDot.value ? 'vp-step__left--dot' : ''
+	})
+
+	const leftStyle = computed<string>(() => {
+		const w = steps != null ? steps.getTimeWidth() : '68px'
+		return `width:${w};`
+	})
+
+	const leftTimeClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__left-time--${resolvedStatus.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__left-time--disabled')
+		}
+		return joinClasses(classes, props.customTimeClass)
+	})
+
+	const leftSubClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-step__left-sub--disabled')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const railClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__rail--${direction.value}`]
+		if (isDot.value) {
+			classes.push(`vp-step__rail--${direction.value}-dot`)
+		}
+		return joinClasses(classes, '')
+	})
+
+	const nodeWrapClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isDot.value) {
+			classes.push('vp-step__node-wrap--dot')
+		}
+		if (!isHorizontal.value) {
+			classes.push(isDot.value ? 'vp-step__node-wrap--v-dot' : 'vp-step__node-wrap--v')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const dotRingClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__dot-ring--${resolvedStatus.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__dot-ring--disabled')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const dotRingStyle = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		// 若用户自定义了激活色且当前处于 process，清除默认主题光晕底以免色相冲突
+		if (resolvedStatus.value == 'process' && customActiveColor.value != '') {
+			return 'background-color:transparent;'
+		}
+		return ''
+	})
+
+	const dotClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__dot--${resolvedStatus.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__dot--disabled')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const dotStyle = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		const st = resolvedStatus.value
+		if (st == 'process' && customActiveColor.value != '') {
+			return `background-color:${customActiveColor.value};`
+		}
+		if (isStepCompletedStatus(st) && customFinishColor.value != '') {
+			return `background-color:${customFinishColor.value};`
+		}
+		if (st == 'wait' && customInactiveColor.value != '') {
+			return `background-color:${customInactiveColor.value};`
+		}
+		return ''
+	})
+
+	const nodeClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__node--${resolvedStatus.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__node--disabled')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const nodeStyle = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		const st = resolvedStatus.value
+		if (st == 'process' && customActiveColor.value != '') {
+			return `background-color:${customActiveColor.value};border-color:${customActiveColor.value};`
+		}
+		if (st == 'finish' && customFinishColor.value != '') {
+			return `border-color:${customFinishColor.value};`
+		}
+		if (st == 'wait' && customInactiveColor.value != '') {
+			return `border-color:${customInactiveColor.value};`
+		}
+		return ''
+	})
+
+	const nodeNumClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__node-num--${resolvedStatus.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__node-num--disabled')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const nodeNumStyle = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		const st = resolvedStatus.value
+		if (st == 'finish' && customFinishColor.value != '') {
+			return `color:${customFinishColor.value};`
+		}
+		if (st == 'wait' && customInactiveColor.value != '') {
+			return `color:${customInactiveColor.value};`
+		}
+		return ''
+	})
+
+	function buildLineClass(visible : boolean, active : boolean, dashed : boolean, vertical : boolean) : string {
+		const classes : string[] = []
+		if (!visible) {
+			classes.push('vp-step__line--hidden')
+			return joinClasses(classes, '')
+		}
+		if (dashed) {
+			classes.push(vertical ? 'vp-step__line-v--dashed' : 'vp-step__line-h--dashed')
+		} else {
+			classes.push(vertical ? 'vp-step__line-v--solid' : 'vp-step__line-h--solid')
+		}
+		if (active) {
+			const finishSt = steps != null ? steps.getFinishStatus() : 'finish'
+			classes.push(finishSt == 'success' ? 'vp-step__line--success' : 'vp-step__line--active')
+		}
+		return joinClasses(classes, '')
+	}
+
+	function buildLineStyle(visible : boolean, active : boolean, dashed : boolean) : string {
+		if (!visible) {
+			return ''
+		}
+		const color = active ? customFinishColor.value : customInactiveColor.value
+		if (color == '') {
+			return ''
+		}
+		if (dashed) {
+			return `border-color:${color};`
+		}
+		return `background-color:${color};`
+	}
+
+	const beforeLineClass = computed<string>(() => {
+		const seg = linesState.value.before
+		return buildLineClass(seg.visible, seg.active, seg.dashed, false)
+	})
+
+	const beforeLineStyle = computed<string>(() => {
+		const seg = linesState.value.before
+		return buildLineStyle(seg.visible, seg.active, seg.dashed)
+	})
+
+	const afterLineClass = computed<string>(() => {
+		const seg = linesState.value.after
+		return buildLineClass(seg.visible, seg.active, seg.dashed, !isHorizontal.value)
+	})
+
+	const afterLineStyle = computed<string>(() => {
+		const seg = linesState.value.after
+		return buildLineStyle(seg.visible, seg.active, seg.dashed)
+	})
+
+	const bodyClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__body--${direction.value}`]
+		if (position.value.isVisualLast) {
+			classes.push('vp-step__body--last')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const bodyStyle = computed<string>(() => {
+		const space = steps != null ? steps.getSpace() : ''
+		if (!isHorizontal.value && !position.value.isVisualLast && space != '') {
+			return `padding-bottom:${space};`
+		}
+		return ''
+	})
+
+	const headerClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__header--${direction.value}`]
+		if (isDot.value && !isHorizontal.value) {
+			classes.push('vp-step__header--v-dot')
+		}
+		return joinClasses(classes, '')
+	})
+
+	const titleMainClass = computed<string>(() => {
+		return isHorizontal.value ? 'vp-step__title-main--horizontal' : 'vp-step__title-main--vertical'
+	})
+
+	const titleClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-step__title--${direction.value}`,
+			`vp-step__title--${resolvedStatus.value}`
+		]
+		if (isDot.value && !isHorizontal.value) {
+			classes.push('vp-step__title--v-dot')
+		}
+		if (props.disabled) {
+			classes.push('vp-step__title--disabled')
+		}
+		return joinClasses(classes, props.customTitleClass)
+	})
+
+	const titleStyle = computed<string>(() => {
+		if (props.disabled) {
+			return ''
+		}
+		if (resolvedStatus.value == 'process' && customActiveColor.value != '') {
+			return `color:${customActiveColor.value};`
+		}
+		return ''
+	})
+
+	const tagClass = computed<string>(() => {
+		return `vp-step__tag--${resolvedTagType.value}`
+	})
+
+	const tagTextClass = computed<string>(() => {
+		return `vp-step__tag-text--${resolvedTagType.value}`
+	})
+
+	const timeInlineClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.disabled) {
+			classes.push('vp-step__time-inline--disabled')
+		}
+		return joinClasses(classes, props.customTimeClass)
+	})
+
+	const descWrapClass = computed<string>(() => {
+		return isHorizontal.value ? 'vp-step__desc-wrap--horizontal' : 'vp-step__desc-wrap--vertical'
+	})
+
+	const descClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__desc--${direction.value}`]
+		if (resolvedStatus.value == 'process') {
+			classes.push('vp-step__desc--process')
+		} else if (resolvedStatus.value == 'wait') {
+			classes.push('vp-step__desc--wait')
+		}
+		if (props.disabled) {
+			classes.push('vp-step__desc--disabled')
+		}
+		return joinClasses(classes, props.customDescClass)
+	})
+
+	const timeWrapClass = computed<string>(() => {
+		return isHorizontal.value ? 'vp-step__time-wrap--horizontal' : 'vp-step__time-wrap--vertical'
+	})
+
+	const timeClass = computed<string>(() => {
+		const classes : string[] = [`vp-step__time--${direction.value}`]
+		if (props.disabled) {
+			classes.push('vp-step__time--disabled')
+		}
+		return joinClasses(classes, props.customTimeClass)
+	})
+
+	const contentClass = computed<string>(() => {
+		return isHorizontal.value ? 'vp-step__content--horizontal' : 'vp-step__content--vertical'
+	})
+
+	function onClick() : void {
+		if (steps == null || props.disabled) {
+			return
+		}
+		const stepName : StepName = props.name != null ? props.name : stepIndex.value
+		steps.onStepClick({
+			index: stepIndex.value,
+			name: stepName,
+			status: resolvedStatus.value,
+			title: safeTitle.value,
+			disabled: props.disabled
+		})
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

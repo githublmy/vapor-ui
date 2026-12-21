@@ -321,6 +321,17 @@
 方法（`ref`）：`getMetrics()`、`refresh()`。
 主题变量：`--vp-tabbar-bg`、`-blur-bg`、`-border-color`、`-floating-border`、`-active-color`、`-inactive-color`、`-disabled-color`、`-pill-bg`、`-badge-bg`、`-mid-bg`、`-mid-ring`，以及对应 `-dark` 版本。
 
+## vp-steps / vp-step
+
+步骤条：横向流程向导、纵向快递物流轨迹与审批进程，支持组合式 `<vp-step>` 与 `:items` 数组数据驱动。
+
+- `vp-steps` 属性：`active` / `v-model:active`（`number`，默认 `0`，传总数表示全部完成）、`direction`（`'horizontal' | 'vertical'`，默认 `'horizontal'`）、`items`（`StepItemOption[]`）、`dot`（`boolean`，圆点+光晕模式）、`activeStatus`（`'wait' | 'process' | 'finish' | 'success' | 'warning' | 'error'`，默认 `'process'`）、`finishStatus`（默认 `'finish'`，可设 `'success'`）、`lineStyle`（`'solid' | 'dashed'`）、`timePosition`（`'bottom' | 'right' | 'left'`，默认 `'bottom'`）、`timeWidth`（默认 `68`）、`reverse`（`boolean`，倒序最新置顶）、`clickable`（`boolean`）、`activeColor` / `finishColor` / `inactiveColor`、`activeIcon` / `finishIcon`（默认 `'check'`）/ `inactiveIcon` / `errorIcon`（默认 `'close'`）/ `warningIcon`（默认 `'exclaimination'`）、`space`、`customClass`。
+- `vp-steps` 事件：`update:active`、`change(index)`、`click-step({ index, name, status, title, disabled })`。
+- `vp-steps` 插槽：`default`（放置 `vp-step`）、`item({ item, index, status, active })`（`items` 模式底部扩展区）。
+- `vp-steps` 方法：`next()`、`prev()`、`go(index)`、`getStepCount()`。
+- `vp-step` 属性：`title`、`desc`、`time`、`subTime`（`timePosition="left"` 次行时间）、`status`（单项覆盖状态）、`icon`、`iconSize`、`activeColor`、`disabled`、`index`、`name`、`tag`（标题右侧快捷状态胶囊）、`tagType`（`'primary' | 'success' | 'warning' | 'danger' | 'info' | ''`）、`customClass` / `customTitleClass` / `customDescClass` / `customTimeClass`。
+- `vp-step` 插槽：`default({ index, status, active, isFirst, isLast })`、`icon`、`title`、`extra`、`desc`、`time`、`left`。
+
 ## vp-card
 
 卡片：标题 / 副标题 / 边框 / 阴影 / 点击态。

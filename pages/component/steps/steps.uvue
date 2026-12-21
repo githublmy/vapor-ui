@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="steps">
+		<demo-steps></demo-steps>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSteps from '../../../demo/components/demo-steps.uvue'
+</script>

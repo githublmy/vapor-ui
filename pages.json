@@ -206,6 +206,12 @@
 			}
 		},
 		{
+			"path": "pages/component/steps/steps",
+			"style": {
+				"navigationBarTitleText": "vp-steps"
+			}
+		},
+		{
 			"path": "pages/component/tabs/tabs",
 			"style": {
 				"navigationBarTitleText": "vp-tabs"

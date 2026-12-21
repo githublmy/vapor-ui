@@ -104,6 +104,7 @@ export default defineConfig({
             { text: 'CountDown 倒计时', link: '/components/count-down' },
             { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },
             { text: 'LineProgress 线性进度', link: '/components/line-progress' },
+            { text: 'Steps 步骤条', link: '/components/steps' },
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'DragCell 拖拽单元格', link: '/components/drag-cell' },

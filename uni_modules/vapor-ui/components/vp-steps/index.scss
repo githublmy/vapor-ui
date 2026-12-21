@@ -1,0 +1,29 @@
+/**
+ * vp-steps 步骤条容器样式
+ * 说明：蒸汽模式仅支持独立 class 选择器，排列方向与倒序布局均通过 BEM 修饰类表达。
+ */
+@import '../../theme.scss';
+
+.vp-steps {
+	display: flex;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-steps--horizontal {
+	flex-direction: row;
+	align-items: flex-start;
+}
+
+.vp-steps--horizontal-reverse {
+	flex-direction: row-reverse;
+}
+
+.vp-steps--vertical {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.vp-steps--vertical-reverse {
+	flex-direction: column-reverse;
+}

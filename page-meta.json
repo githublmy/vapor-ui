@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 49 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 51 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -169,6 +169,11 @@
 			"path": "pages/component/line-progress/line-progress",
 			"name": "vp-line-progress 线性进度",
 			"description": "线性进度演示：条形填充进度、轨道高度、自定义颜色与百分比显示"
+		},
+		{
+			"path": "pages/component/steps/steps",
+			"name": "vp-steps / vp-step 步骤条",
+			"description": "步骤条演示：基础横向步骤向导、快递物流左侧时间轴与倒序切换、OA 审批多状态与意见卡片、自定义图标虚线点击切换及 items 数据驱动模式"
 		},
 		{
 			"path": "pages/component/tabs/tabs",

@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 49 个）
+## 组件清单（共 51 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -46,6 +46,7 @@
 | [vp-count-down](/components/count-down) | 倒计时，格式模板 / 毫秒级渲染 / 截止时间戳 / 数字色块，支持开始、暂停与重置 |
 | [vp-circle-progress](/components/circle-progress) | 环形进度，纯 CSS 圆弧进度与中心自定义插槽 |
 | [vp-line-progress](/components/line-progress) | 线性进度，条形填充与右侧百分比展示 |
+| [vp-steps / vp-step](/components/steps) | 步骤条，横向向导、纵向快递物流时间轴、审批多状态流转、`reverse` 倒序与 `items` 数据驱动 |
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
 | [vp-safe-area](/components/safe-area) | 安全区域，刘海屏 / 手势条四边占位与内容包裹、状态栏、最小兜底、额外留白与固定底栏占位 |

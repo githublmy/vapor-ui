@@ -1,0 +1,732 @@
+<template>
+	<view class="demo-steps">
+		<!-- 1. 基础横向步骤条（订单流转 + 实例方法联动） -->
+		<text class="ds-title">{{ dt('基础横向步骤条（上一步 / 下一步）', 'Basic Horizontal Steps') }}</text>
+		<view class="ds-card">
+			<vp-steps ref="basicRef" v-model:active="basicActive">
+				<vp-step :title="dt('提交订单', 'Ordered')" :desc="dt('12-20 09:12', 'Dec 20 09:12')" />
+				<vp-step :title="dt('买家付款', 'Paid')" :desc="dt('12-20 09:15', 'Dec 20 09:15')" />
+				<vp-step :title="dt('商家发货', 'Shipped')" :desc="dt('12-20 14:20', 'Dec 20 14:20')" />
+				<vp-step :title="dt('确认收货', 'Delivered')" :desc="dt('预计次日达', 'Est. tomorrow')" />
+			</vp-steps>
+			<view class="ds-toolbar">
+				<view class="ds-tool-btn">
+					<vp-button size="small" variant="plain" @click="onBasicPrev">{{ dt('上一步', 'Prev') }}</vp-button>
+				</view>
+				<view class="ds-tool-btn">
+					<vp-button size="small" @click="onBasicNext">{{ dt('下一步', 'Next') }}</vp-button>
+				</view>
+				<view class="ds-tool-btn">
+					<vp-button size="small" variant="soft" @click="onBasicReset">{{ dt('重置', 'Reset') }}</vp-button>
+				</view>
+			</view>
+			<text class="ds-hint">
+				{{ dt('当前步骤索引：', 'Active index: ') }}{{ basicActive }}{{ basicActive >= 4 ? dt('（全部已完成）', ' (All completed)') : '' }}
+			</text>
+		</view>
+
+		<!-- 2. 快递物流轨迹（纵向 + 圆点模式 + 左侧时间轴 + 倒序/正序切换 + 扩展插槽） -->
+		<text class="ds-title">{{ dt('快递物流轨迹（左侧时间轴 / 圆点 / 倒序切换）', 'Express Tracking (Left Time / Dot / Reverse)') }}</text>
+		<view class="ds-card">
+			<view class="ds-express-head">
+				<view class="ds-express-meta">
+					<view class="ds-express-badge">
+						<vp-icon name="car" :size="15" color="#ffffff" />
+					</view>
+					<view class="ds-express-info">
+						<text class="ds-express-company">{{ dt('极速快递 · 派送中', 'Vapor Express · Out for Delivery') }}</text>
+						<text class="ds-express-no">{{ dt('运单号：SF1689204578123', 'Tracking: SF1689204578123') }}</text>
+					</view>
+				</view>
+				<view class="ds-express-toggle" @click="toggleExpressReverse">
+					<text class="ds-express-toggle-text">
+						{{ expressReverse ? dt('最新置顶', 'Newest First') : dt('时间正序', 'Chronological') }}
+					</text>
+				</view>
+			</view>
+
+			<view class="ds-divider"></view>
+
+			<vp-steps
+				direction="vertical"
+				dot
+				time-position="left"
+				:time-width="58"
+				:active="3"
+				:reverse="expressReverse"
+				finish-status="finish"
+			>
+				<vp-step
+					:title="dt('商家已发货', 'Dispatched')"
+					:desc="dt('包裹已出库，等待快递员上门揽收', 'Parcel left warehouse, awaiting courier pickup')"
+					time="12-19"
+					sub-time="18:40"
+				/>
+				<vp-step
+					:title="dt('已揽收', 'Picked Up')"
+					:desc="dt('【杭州市】余杭仓配中心快递员已揽件', '[Hangzhou] Courier picked up the parcel at Yuhang Hub')"
+					time="12-19"
+					sub-time="21:15"
+				/>
+				<vp-step
+					:title="dt('运输中', 'In Transit')"
+					:desc="dt('快件已到达【上海浦东转运中心】，正在分拣发往张江网点', 'Arrived at [Shanghai Pudong Hub], sorting for Zhangjiang branch')"
+					time="12-20"
+					sub-time="06:52"
+				/>
+				<vp-step
+					:title="dt('派送中', 'Out for Delivery')"
+					:desc="dt('【上海市】张江高科营业部派件员「陈师傅」正在为您派件，请保持电话畅通', '[Shanghai] Courier Mr. Chen is delivering your package now')"
+					time="12-21"
+					sub-time="09:28"
+					:tag="dt('最新', 'Latest')"
+				>
+					<view class="ds-courier-box">
+						<view class="ds-courier-left">
+							<vp-icon name="phone" :size="14" type="primary" />
+							<text class="ds-courier-phone">138-****-8826</text>
+						</view>
+						<view class="ds-courier-action" @click="onCallCourier">
+							<text class="ds-courier-action-text">{{ dt('联系派件员', 'Call Courier') }}</text>
+						</view>
+					</view>
+				</vp-step>
+			</vp-steps>
+		</view>
+
+		<!-- 3. OA 审批进程（多状态独立覆盖 + 审批人卡片 + 状态切换演示） -->
+		<text class="ds-title">{{ dt('审批进程（多状态覆盖 / 审批意见卡片）', 'Approval Workflow (Multi-Status & Comments)') }}</text>
+		<view class="ds-card">
+			<view class="ds-approval-switch">
+				<view class="ds-mode-pill" :class="approvalMode == 'normal' ? 'ds-mode-pill--active' : ''" @click="approvalMode = 'normal'">
+					<text class="ds-mode-pill-text" :class="approvalMode == 'normal' ? 'ds-mode-pill-text--active' : ''">
+						{{ dt('正常审批中', 'In Progress') }}
+					</text>
+				</view>
+				<view class="ds-mode-pill" :class="approvalMode == 'warning' ? 'ds-mode-pill--active' : ''" @click="approvalMode = 'warning'">
+					<text class="ds-mode-pill-text" :class="approvalMode == 'warning' ? 'ds-mode-pill-text--active' : ''">
+						{{ dt('退回补件', 'Needs Info') }}
+					</text>
+				</view>
+				<view class="ds-mode-pill" :class="approvalMode == 'error' ? 'ds-mode-pill--active' : ''" @click="approvalMode = 'error'">
+					<text class="ds-mode-pill-text" :class="approvalMode == 'error' ? 'ds-mode-pill-text--active' : ''">
+						{{ dt('审批已驳回', 'Rejected') }}
+					</text>
+				</view>
+			</view>
+
+			<vp-steps
+				direction="vertical"
+				time-position="right"
+				:active="2"
+				finish-status="success"
+				:active-status="approvalActiveStatus"
+			>
+				<vp-step
+					:title="dt('发起采购申请', 'Request Submitted')"
+					time="12-20 10:05"
+					:tag="dt('已提交', 'Submitted')"
+					:desc="dt('林晓 · 研发部（预算金额 ¥12,800）', 'Lin Xiao · R&D Dept (Budget ¥12,800)')"
+				/>
+				<vp-step
+					:title="dt('直属主管审批', 'Manager Review')"
+					time="12-20 11:42"
+					:tag="dt('已同意', 'Approved')"
+				>
+					<view class="ds-comment-card">
+						<view class="ds-comment-head">
+							<view class="ds-avatar ds-avatar--green">
+								<text class="ds-avatar-text">{{ dt('李', 'L') }}</text>
+							</view>
+							<text class="ds-approver-name">{{ dt('李明 · 技术总监', 'Li Ming · Tech Lead') }}</text>
+						</view>
+						<text class="ds-comment-body">
+							{{ dt('测试真机确为高频刚需，排期合理，同意按采购清单推进。', 'Test devices are needed for release verification. Approved.') }}
+						</text>
+					</view>
+				</vp-step>
+				<vp-step
+					:title="dt('财务复核', 'Finance Audit')"
+					:time="approvalMode == 'normal' ? dt('处理中', 'Pending') : '12-21 09:15'"
+					:tag="approvalTagText"
+				>
+					<view class="ds-comment-card" :class="approvalCardClass">
+						<view class="ds-comment-head">
+							<view class="ds-avatar" :class="approvalAvatarClass">
+								<text class="ds-avatar-text">{{ dt('周', 'Z') }}</text>
+							</view>
+							<text class="ds-approver-name">{{ dt('周晴 · 财务经理', 'Zhou Qing · Finance') }}</text>
+						</view>
+						<text class="ds-comment-body">{{ approvalCommentText }}</text>
+					</view>
+				</vp-step>
+				<vp-step
+					:title="dt('行政采购入库', 'Procurement & Archive')"
+					:tag="dt('待处理', 'Waiting')"
+					:desc="dt('财务通过后自动流转至行政采购专员', 'Auto-assigned after finance approval')"
+				/>
+			</vp-steps>
+		</view>
+
+		<!-- 4. 自定义图标、虚线连接与可点击切换 -->
+		<text class="ds-title">{{ dt('自定义图标、虚线与点击切换（clickable）', 'Custom Icons, Dashed Line & Clickable') }}</text>
+		<view class="ds-card">
+			<vp-steps
+				v-model:active="clickActive"
+				clickable
+				line-style="dashed"
+				active-color="#0f9950"
+				@click-step="onStepClick"
+			>
+				<vp-step name="auth" :title="dt('身份核验', 'Verify')" icon="idcard" />
+				<vp-step name="bind" :title="dt('绑定账户', 'Account')" icon="bank" />
+				<vp-step name="sign" :title="dt('签署协议', 'Sign')" icon="audit" />
+				<vp-step name="done" :title="dt('开通成功', 'Done')" icon="safetycertificate" disabled />
+			</vp-steps>
+			<text class="ds-hint">
+				{{ dt('点击前三个步骤可直接切换（末项已禁用）。最近点击：', 'Tap first 3 steps to switch (last is disabled). Last click: ') }}{{ lastClickLog == '' ? dt('（无）', '(none)') : lastClickLog }}
+			</text>
+		</view>
+
+		<!-- 5. 数据驱动模式（items 数组 + #item 扩展插槽） -->
+		<text class="ds-title">{{ dt('数据驱动模式（:items 数组）', 'Data-Driven Mode (:items)') }}</text>
+		<view class="ds-card">
+			<vp-steps
+				direction="vertical"
+				time-position="bottom"
+				:active="1"
+				:items="dataDrivenItems"
+			>
+				<template #item="{ item, index, active }">
+					<view v-if="active" class="ds-live-tip">
+						<text class="ds-live-tip-text">
+							{{ dt('当前正在执行第 ', 'Currently on step ') }}{{ index + 1 }}{{ dt(' 步：', ': ') }}{{ item.title }}
+						</text>
+					</view>
+				</template>
+			</vp-steps>
+		</view>
+
+		<!-- 全局轻提示挂载节点（供联系派件员演示按钮调用） -->
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils/toast'
+	import type {
+		StepClickEvent,
+		StepItemOption,
+		StepStatus,
+		StepsInstance
+	} from '../../uni_modules/vapor-ui/components/vp-steps/types'
+
+	// 1. 基础横向步骤条
+	const basicRef = ref<StepsInstance | null>(null)
+	const basicActive = ref<number>(1)
+
+	function onBasicPrev() {
+		basicRef.value?.prev()
+	}
+
+	function onBasicNext() {
+		basicRef.value?.next()
+	}
+
+	function onBasicReset() {
+		basicRef.value?.go(0)
+	}
+
+	// 2. 快递物流轨迹
+	const expressReverse = ref<boolean>(true)
+
+	function toggleExpressReverse() {
+		expressReverse.value = !expressReverse.value
+	}
+
+	function onCallCourier() {
+		toast.info(dt('模拟拨打派件员电话：138-****-8826', 'Calling courier: 138-****-8826'))
+	}
+
+	// 3. OA 审批进程
+	const approvalMode = ref<'normal' | 'warning' | 'error'>('normal')
+
+	const approvalActiveStatus = computed<StepStatus>(() => {
+		if (approvalMode.value == 'warning') {
+			return 'warning'
+		}
+		if (approvalMode.value == 'error') {
+			return 'error'
+		}
+		return 'process'
+	})
+
+	const approvalTagText = computed<string>(() => {
+		if (approvalMode.value == 'warning') {
+			return dt('需补件', 'Needs Info')
+		}
+		if (approvalMode.value == 'error') {
+			return dt('已驳回', 'Rejected')
+		}
+		return dt('审批中', 'Reviewing')
+	})
+
+	const approvalCardClass = computed<string>(() => {
+		if (approvalMode.value == 'warning') {
+			return 'ds-comment-card--warning'
+		}
+		if (approvalMode.value == 'error') {
+			return 'ds-comment-card--error'
+		}
+		return ''
+	})
+
+	const approvalAvatarClass = computed<string>(() => {
+		if (approvalMode.value == 'warning') {
+			return 'ds-avatar--warning'
+		}
+		if (approvalMode.value == 'error') {
+			return 'ds-avatar--error'
+		}
+		return 'ds-avatar--primary'
+	})
+
+	const approvalCommentText = computed<string>(() => {
+		if (approvalMode.value == 'warning') {
+			return dt('请补充三家供应商比价单及设备型号清单后重新提交复核。', 'Please attach vendor quotes and device specs before resubmitting.')
+		}
+		if (approvalMode.value == 'error') {
+			return dt('本季度硬件采购预算已用完，建议调整至下季度预算池重新申报。', 'Q4 hardware budget is exhausted. Please resubmit in Q1.')
+		}
+		return dt('正在核对部门年度预算额度，预计 2 小时内反馈结果。', 'Verifying annual department budget, estimated response within 2 hours.')
+	})
+
+	// 4. 可点击切换
+	const clickActive = ref<number>(1)
+	const lastClickLog = ref<string>('')
+
+	function onStepClick(ev : StepClickEvent) {
+		lastClickLog.value = `#${ev.index} (${String(ev.name)}) ${ev.title}`
+	}
+
+	// 5. 数据驱动模式
+	const dataDrivenItems = computed<StepItemOption[]>(() => [
+		{
+			name: 'create',
+			title: dt('创建工单', 'Ticket Created'),
+			desc: dt('系统已受理您的售后申请，工单编号 #TK-20261221', 'Ticket #TK-20261221 has been registered'),
+			time: '2026-12-21 09:00',
+			tag: dt('已完成', 'Done')
+		},
+		{
+			name: 'diagnose',
+			title: dt('工程师排查中', 'Under Investigation'),
+			desc: dt('高级技术支持正在复现并分析您提交的日志附件', 'Support engineer is reviewing your logs'),
+			time: '2026-12-21 10:25',
+			tag: dt('处理中', 'Active')
+		},
+		{
+			name: 'resolve',
+			title: dt('方案确认与闭环', 'Resolution & Closure'),
+			desc: dt('修复确认后可对本次服务进行满意度评价', 'Confirm fix and rate service quality')
+		}
+	])
+</script>
+
+<style lang="scss">
+	.demo-steps {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 28px;
+	}
+
+	.ds-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.ds-card {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e4e7ed;
+	}
+
+	.ds-toolbar {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: 14px;
+	}
+
+	.ds-tool-btn {
+		display: flex;
+		flex-direction: row;
+		margin-right: 8px;
+		margin-bottom: 4px;
+	}
+
+	.ds-hint {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	/* 快递物流卡片头部 */
+	.ds-express-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.ds-express-meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.ds-express-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
+		background-color: #2979ff;
+		margin-right: 10px;
+		flex-shrink: 0;
+	}
+
+	.ds-express-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.ds-express-company {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.ds-express-no {
+		font-size: 12px;
+		line-height: 16px;
+		color: #6d7077;
+		margin-top: 2px;
+	}
+
+	.ds-express-toggle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 10px;
+		padding-right: 10px;
+		padding-top: 4px;
+		padding-bottom: 4px;
+		border-radius: 999px;
+		background-color: #ecf5ff;
+		margin-left: 8px;
+		flex-shrink: 0;
+	}
+
+	.ds-express-toggle-text {
+		font-size: 11px;
+		line-height: 15px;
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.ds-divider {
+		height: 1px;
+		background-color: #ebeef5;
+		margin-top: 12px;
+		margin-bottom: 14px;
+	}
+
+	/* 派件员操作条 */
+	.ds-courier-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background-color: #f4f7fc;
+	}
+
+	.ds-courier-left {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.ds-courier-phone {
+		margin-left: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #303133;
+	}
+
+	.ds-courier-action {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 10px;
+		padding-right: 10px;
+		padding-top: 3px;
+		padding-bottom: 3px;
+		border-radius: 999px;
+		background-color: #2979ff;
+	}
+
+	.ds-courier-action-text {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 500;
+		color: #ffffff;
+	}
+
+	/* 审批模式切换胶囊 */
+	.ds-approval-switch {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-bottom: 14px;
+	}
+
+	.ds-mode-pill {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 10px;
+		padding-right: 10px;
+		padding-top: 4px;
+		padding-bottom: 4px;
+		margin-right: 8px;
+		margin-bottom: 6px;
+		border-radius: 999px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dcdfe6;
+		background-color: #fafafa;
+	}
+
+	.ds-mode-pill--active {
+		border-color: #2979ff;
+		background-color: #ecf5ff;
+	}
+
+	.ds-mode-pill-text {
+		font-size: 12px;
+		line-height: 16px;
+		color: #606266;
+	}
+
+	.ds-mode-pill-text--active {
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	/* 审批意见卡片 */
+	.ds-comment-card {
+		display: flex;
+		flex-direction: column;
+		padding: 10px 12px;
+		border-radius: 8px;
+		background-color: #f7f8fa;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #ebeef5;
+	}
+
+	.ds-comment-card--warning {
+		background-color: #fdf6ec;
+		border-color: #f3d9ad;
+	}
+
+	.ds-comment-card--error {
+		background-color: #fef0f0;
+		border-color: #f5c2c1;
+	}
+
+	.ds-comment-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 6px;
+	}
+
+	.ds-avatar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 11px;
+		margin-right: 8px;
+	}
+
+	.ds-avatar--green {
+		background-color: #0f9950;
+	}
+
+	.ds-avatar--primary {
+		background-color: #2979ff;
+	}
+
+	.ds-avatar--warning {
+		background-color: #cf8200;
+	}
+
+	.ds-avatar--error {
+		background-color: #d93633;
+	}
+
+	.ds-avatar-text {
+		font-size: 11px;
+		line-height: 14px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.ds-approver-name {
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.ds-comment-body {
+		font-size: 12px;
+		line-height: 19px;
+		color: #606266;
+	}
+
+	/* 数据驱动扩展提示 */
+	.ds-live-tip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 6px 10px;
+		border-radius: 6px;
+		background-color: #ecf5ff;
+	}
+
+	.ds-live-tip-text {
+		font-size: 12px;
+		line-height: 18px;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.ds-title {
+			color: #f1f5f9;
+		}
+
+		.ds-card {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.ds-hint,
+		.ds-express-no {
+			color: #94a3b8;
+		}
+
+		.ds-express-company,
+		.ds-courier-phone,
+		.ds-approver-name {
+			color: #f1f5f9;
+		}
+
+		.ds-express-toggle {
+			background-color: #172540;
+		}
+
+		.ds-express-toggle-text {
+			color: #5b9bff;
+		}
+
+		.ds-divider {
+			background-color: #2b323b;
+		}
+
+		.ds-courier-box {
+			background-color: #1c2229;
+		}
+
+		.ds-courier-action {
+			background-color: #5b9bff;
+		}
+
+		.ds-courier-action-text {
+			color: #0f1216;
+		}
+
+		.ds-mode-pill {
+			border-color: #2b323b;
+			background-color: #1c2229;
+		}
+
+		.ds-mode-pill--active {
+			border-color: #5b9bff;
+			background-color: #172540;
+		}
+
+		.ds-mode-pill-text {
+			color: #cbd5e1;
+		}
+
+		.ds-mode-pill-text--active {
+			color: #5b9bff;
+		}
+
+		.ds-comment-card {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.ds-comment-card--warning {
+			background-color: #2c2415;
+			border-color: #5c451c;
+		}
+
+		.ds-comment-card--error {
+			background-color: #2d191c;
+			border-color: #61262b;
+		}
+
+		.ds-comment-body {
+			color: #cbd5e1;
+		}
+
+		.ds-live-tip {
+			background-color: #172540;
+		}
+
+		.ds-live-tip-text {
+			color: #5b9bff;
+		}
+	}
+</style>

@@ -55,7 +55,10 @@ function isBrandFillRule(rule) {
 		/\.vp-count-down__block--/.test(rule.sel) ||
 		/\.vp-toast__body--/.test(rule.sel) ||
 		rule.sel === '.vp-tabs__badge' ||
-		rule.sel === '.vp-fab__badge'
+		rule.sel === '.vp-fab__badge' ||
+		rule.sel === '.vp-step__node--process' ||
+		rule.sel === '.vp-step__node--warning' ||
+		rule.sel === '.vp-step__node--error'
 	);
 }
 
@@ -181,6 +184,14 @@ function explicitHostSelector(sel) {
 
 	// vp-drag-cell：删除栏白字位于 .vp-drag-cell__delete-bar 语义危险色底上
 	if (sel === '.vp-drag-cell__delete-text') return '.vp-drag-cell__delete-bar';
+
+	// vp-step：节点序号位于同状态 .vp-step__node--*，快捷状态标签位于 .vp-step__tag--*，其余标题/描述/时间透出页面底色
+	if (sel === '.vp-step__node-num') return '.vp-step__node';
+	const stepNodeNumMatch = sel.match(/^\.vp-step__node-num--([a-z-]+)$/);
+	if (stepNodeNumMatch) return `.vp-step__node--${stepNodeNumMatch[1]}`;
+	const stepTagTextMatch = sel.match(/^\.vp-step__tag-text--([a-z-]+)$/);
+	if (stepTagTextMatch) return `.vp-step__tag--${stepTagTextMatch[1]}`;
+	if (sel.startsWith('.vp-step__')) return null;
 
 	return undefined;
 }

@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.27.0 (2026-12-21)
+
+- **新增步骤条组件 `vp-steps` / `vp-step`**：
+  - **多场景布局与双声明模式**：支持横向流程向导与纵向时间轴（`direction="horizontal" | "vertical"`），同时提供组合式 `<vp-step>` 子组件与 `:items` 数组数据驱动（含 `#item` 扩展插槽）两种用法，适配订单流程、快递物流轨迹、审批进程等场景。
+  - **快递物流与时间轴增强**：提供 `dot` 圆点与当前态光晕外环、`reverse` 倒序最新置顶（视觉首末项与连线着色自动适配）、`timePosition` 三种时间戳排布（`bottom` 描述下方 / `right` 标题同行右侧 / `left` 轴线左侧独立时间列，配合 `time` / `subTime` / `timeWidth`），以及 `solid` / `dashed` 实虚线连接。
+  - **审批进程与状态体系**：支持 `wait` / `process` / `finish` / `success` / `warning` / `error` 六种语义状态，可通过容器 `activeStatus` / `finishStatus` 全局控制或单个 `vp-step` 的 `status` 独立覆盖；内置标题右侧快捷状态胶囊（`tag` / `tagType`）、`clickable` 点击切换与 `disabled` 禁用、自定义图标与配色、`next()` / `prev()` / `go()` / `getStepCount()` 实例方法、`default` / `icon` / `title` / `extra` / `desc` / `time` / `left` 作用域插槽及 `--vp-steps-*`（含 `-dark`）深浅色主题变量。
+
 ## 1.26.3 (2026-12-21)
 
 - **优化 `vp-calendar` 日历选择器「今天」单元格底部标识**：
