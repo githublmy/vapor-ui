@@ -65,9 +65,9 @@ export type CalendarDay = {
 	selected : boolean
 	/** 顶部自定义短文案 */
 	topText : string
-	/** 底部自定义短文案（如「今」、农历或业务标签） */
+	/** 底部自定义短文案（如农历或业务标签） */
 	bottomText : string
-	/** 是否展示底部标记圆点 */
+	/** 是否展示底部标记圆点（默认在今天无底部文案时自动开启） */
 	dot : boolean
 	/** 农历信息（仅开启 showLunar 且公历年份在 1900 - 2100 内时填充） */
 	lunar : LunarDate | null

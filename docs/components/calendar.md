@@ -147,7 +147,7 @@ const info = solarToLunar(2026, 12, 22) // { fullText: '冬月十四', solarTerm
 | `defaultDate` | `string \| number \| Date` | `''` | 未绑定 `modelValue` 时的默认展示月份定位日期 |
 | `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 为周一起，`0` 为周日起 |
 | `showOtherMonth` | boolean | `true` | 是否显示前后月份补位日期（点击可跳转并选中） |
-| `showTodayBadge` | boolean | `true` | 是否在今天下方显示「今 / Today」标注 |
+| `showTodayBadge` | boolean | `true` | 是否在今天下方显示圆点标注 |
 | `showMonthMark` | boolean | `true` | 是否在日历网格背景显示浅色月份数字水印 |
 | `showLunar` | boolean | `false` | 是否在日期下方显示中国农历（覆盖 1900–2100 年），开启后事件载荷附带 `payload.lunar` |
 | `showFestival` | boolean | `true` | 开启 `showLunar` 时，是否优先显示并高亮传统节日、公历常见节日与二十四节气 |

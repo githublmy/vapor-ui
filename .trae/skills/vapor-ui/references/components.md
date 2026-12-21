@@ -1037,7 +1037,7 @@ async function requestPage(page : number, size : number) {
 | `showShortcuts` / `shortcuts` | boolean / `CalendarShortcut[] \| null` | `true` / `null` | 快捷选择条显隐与自定义项（未传默认：今天/昨天/明天/一周前/一周后） |
 | `minDate` / `maxDate` / `defaultDate` | `string \| number \| Date` | `''` | 可选日期上下界与未选中时的初始展示月份定位 |
 | `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 周一起、`0` 周日起 |
-| `showOtherMonth` / `showTodayBadge` / `showMonthMark` | boolean | `true` | 补位前后月日期 / 今天标注 / 底层浅色月份数字水印 |
+| `showOtherMonth` / `showTodayBadge` / `showMonthMark` | boolean | `true` | 补位前后月日期 / 今天圆点标注 / 底层浅色月份数字水印 |
 | `showLunar` / `showFestival` | boolean | `false` / `true` | 显示中国农历（1900–2100，事件载荷附带 `payload.lunar`） / 优先展示并高亮节日与 24 节气 |
 | `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头 / 年月速选面板 / 左右滑动切月 |
 | `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`），传 `'timestamp'` 输出当天 0 点时间戳 |

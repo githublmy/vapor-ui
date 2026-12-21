@@ -38,7 +38,6 @@ export type BuildMonthGridOptions = {
 	markers? : CalendarMarkers | null
 	formatter? : CalendarDayFormatter | null
 	showTodayBadge? : boolean
-	todayBadgeText? : string
 	showLunar? : boolean
 	showFestival? : boolean
 }
@@ -366,17 +365,15 @@ export function createCalendarDay(
 		} else if (lunarLabel.text != '') {
 			defaultBottom = lunarLabel.text
 			isFestival = lunarLabel.isFestival
-		} else if (options.showTodayBadge !== false && isToday) {
-			defaultBottom = options.todayBadgeText != null ? options.todayBadgeText : t('calendar.todayShort')
 		}
-	} else {
-		defaultBottom =
-			marker != null && marker.bottomText != null
-				? marker.bottomText
-				: (options.showTodayBadge !== false && isToday
-					? (options.todayBadgeText != null ? options.todayBadgeText : t('calendar.todayShort'))
-					: '')
+	} else if (marker != null && marker.bottomText != null) {
+		defaultBottom = marker.bottomText
 	}
+
+	const defaultDot =
+		marker != null && marker.dot !== undefined
+			? marker.dot === true
+			: (options.showTodayBadge !== false && isToday && defaultBottom == '')
 
 	const cell : CalendarDay = {
 		dateKey,
@@ -391,7 +388,7 @@ export function createCalendarDay(
 		selected: options.selectedKey != '' && dateKey == options.selectedKey,
 		topText: marker != null && marker.topText != null ? marker.topText : '',
 		bottomText: defaultBottom,
-		dot: marker != null && marker.dot === true,
+		dot: defaultDot,
 		lunar,
 		isFestival
 	}

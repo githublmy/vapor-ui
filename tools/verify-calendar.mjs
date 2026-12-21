@@ -141,7 +141,18 @@ test('动态周数矩阵：按实际周数生成 4 / 5 / 6 行，不额外补整
 	const flatMon = monGrid.flat()
 	const selected = flatMon.find((d) => d.dateKey === '2026-12-18')
 	assert(selected != null && selected.selected === true && selected.isToday === true, '选中且为今天')
-	assertEq(selected.bottomText, '今')
+	assertEq(selected.bottomText, '', '今天默认不显示底部文字')
+	assertEq(selected.dot, true, '今天默认显示底部圆点')
+
+	// 关闭 showTodayBadge 时今天不再默认展示底部圆点
+	const noBadgeGrid = cal.buildMonthGrid(2026, 12, {
+		selectedKey: '',
+		todayKey: '2026-12-18',
+		showTodayBadge: false
+	}).flat()
+	const todayNoBadge = noBadgeGrid.find((d) => d.dateKey === '2026-12-18')
+	assertEq(todayNoBadge.bottomText, '')
+	assertEq(todayNoBadge.dot, false, 'showTodayBadge=false 时今天不展示圆点')
 
 	// 周日起：周日 11-29、周一 11-30、周二 12-01，共 2 + 31 = 33 格 → 5 行
 	const sunGrid = cal.buildMonthGrid(2026, 12, {
@@ -184,7 +195,8 @@ test('单元格禁用、markers 与 formatter 优先级', () => {
 		disabledDate: (date) => date.getDay() === 0 || date.getDay() === 6,
 		markers: {
 			'2026-12-10': { topText: '休', bottomText: '会议', dot: true },
-			'2026-12-11': { disabled: true }
+			'2026-12-11': { disabled: true },
+			'2026-12-18': { dot: false }
 		},
 		formatter: (day) => {
 			if (day.dateKey === '2026-12-10') {
@@ -198,11 +210,13 @@ test('单元格禁用、markers 与 formatter 优先级', () => {
 	const d6 = grid.find((d) => d.dateKey === '2026-12-06') // 周日
 	const d10 = grid.find((d) => d.dateKey === '2026-12-10')
 	const d11 = grid.find((d) => d.dateKey === '2026-12-11')
+	const d18 = grid.find((d) => d.dateKey === '2026-12-18')
 	const d26 = grid.find((d) => d.dateKey === '2026-12-26')
 
 	assertEq(d4.disabled, true, '早于 minDate 禁用')
 	assertEq(d6.disabled, true, '命中 disabledDate 周末禁用')
 	assertEq(d11.disabled, true, '命中 marker.disabled 禁用')
+	assertEq(d18.dot, false, 'marker 显式 dot=false 可关闭今天默认圆点')
 	assertEq(d26.disabled, true, '晚于 maxDate 禁用')
 	assertEq(d10.disabled, false)
 	assertEq(d10.topText, '休')
@@ -463,7 +477,8 @@ test('vp-calendar 农历联动：showLunar / showFestival / markers / formatter 
 
 	assertEq(d09.bottomText, '冬月', '农历初一优先显示月份名')
 	assertEq(d09.isFestival, false)
-	assertEq(d19.bottomText, '十一', '开启农历时今天底部展示农历日而非「今」')
+	assertEq(d19.bottomText, '十一', '开启农历时今天底部展示农历日而非圆点')
+	assertEq(d19.dot, false, '开启农历展示底文时今天不额外置 dot')
 	assertEq(d19.lunar.fullText, '冬月十一')
 	assertEq(d20.bottomText, '自定义', 'formatter 覆盖农历文案')
 	assertEq(d22.topText, '节气')

@@ -1,3 +1,5 @@
+## 1.26.3 (2026-12-21)
+- 优化 `vp-calendar` 日历选择器「今天」单元格底部标识：移除默认的「今 / Today」短文案，改为 `6px` 圆点标注（选中态呈反色白点，未选中态呈主题色圆点，开启农历或配置自定义 `bottomText` 时仍优先展示文字，支持通过 `showTodayBadge`、`markers[dateKey].dot` 与 `formatter` 控制显隐）。
 ## 1.26.2 (2026-12-21)
 - 优化 `vp-page-list` 分页列表默认下拉刷新距离：`refresherThreshold` 默认值由 `60` 调整为 `50`，`refresherMaxDragDistance` 未传时的默认上限由 `阈值 × 2`（`120px`）调整为 `阈值 × 1.5`（`75px`），下拉区域视觉比例更紧凑。
 - 优化 `vp-page-list` Web（H5）端下拉刷新手感：改用内置指数阻尼曲线与纯 GPU `translate3d` 合成驱动（拖拽期间合帧直写位移、减少重排与重渲染），支持起步预热合成层、过阈值平滑变重、松手弹性回弹与刷新区居中对齐，并在滚动容器启用 `overscroll-behavior-y: contain` 避免触发外层页面下拉。

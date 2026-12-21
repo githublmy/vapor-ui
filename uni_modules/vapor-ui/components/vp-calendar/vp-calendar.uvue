@@ -497,7 +497,7 @@
 		 */
 		showOtherMonth ?: boolean
 		/**
-		 * @description 是否在今天日期下方显示「今 / Today」标注
+		 * @description 是否在今天日期下方显示圆点标注
 		 * @default true
 		 */
 		showTodayBadge ?: boolean
@@ -837,7 +837,6 @@
 
 	// 选中态 draftKey 与网格结构解耦：点击选日期时不重建 3×42=126 个日期对象，仅细粒度更新起止 2 格
 	const gridOptions = computed(() => {
-		void locale.value
 		return {
 			selectedKey: '',
 			todayKey: todayKey.value,
@@ -847,7 +846,6 @@
 			markers: props.markers,
 			formatter: props.formatter,
 			showTodayBadge: props.showTodayBadge,
-			todayBadgeText: t('calendar.todayShort'),
 			showLunar: props.showLunar,
 			showFestival: props.showFestival
 		}

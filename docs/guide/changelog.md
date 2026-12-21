@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.26.3 (2026-12-21)
+
+- **优化 `vp-calendar` 日历选择器「今天」单元格底部标识**：
+  - 移除默认的「今 / Today」底部短文案，改为更简洁的 `6px` 底部圆点标注（选中态展示反色白点，未选中态展示主题色圆点），并同步放大日期底部圆点尺寸以提升辨识度。
+  - 开启 `showLunar` 显示农历或为当天配置 `markers[dateKey].bottomText` 时仍优先展示文字；可通过 `:show-today-badge="false"`、`markers[dateKey].dot = false` 或 `formatter` 关闭默认圆点。
+
 ## 1.26.2 (2026-12-21)
 
 - **优化 `vp-page-list` 下拉刷新默认距离与 Web（H5）端阻尼手感**：
