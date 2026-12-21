@@ -151,8 +151,8 @@ function loadFirstPage() : void {
 | `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片按不同整数拆分 `list-item` 复用缓存池（请避开组件内置的 `9001`～`9005`；未配置时统一为 `0`） |
 | `autoLoad` | `boolean` | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | `boolean` | `true` | 是否开启下拉刷新 |
-| `refresherThreshold` | `number` | `60` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
-| `refresherMaxDragDistance` | `number` | `0`（自动取阈值 × 2，即 `120`） | 下拉刷新最大拖拽距离（px，不小于 `refresherThreshold`）；App / 小程序透传至 `list-view`，Web 端同步封顶刷新区高度避免拉到底 |
+| `refresherThreshold` | `number` | `50` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
+| `refresherMaxDragDistance` | `number` | `0`（自动取阈值 × 1.5，即 `75`） | 下拉刷新最大拖拽距离（px，不小于 `refresherThreshold`）；App / 小程序透传至 `list-view`，Web 端作为指数阻尼下拉的渐近上限 |
 | `refresherBackground` | `string` | `'transparent'` | 刷新区背景色 |
 | `lowerThreshold` | `number` | `100` | 距底部多少 px 触发加载更多 |
 | `showScrollbar` | `boolean` | `false` | 是否显示滚动条 |
@@ -241,7 +241,8 @@ function loadFirstPage() : void {
 > 组件基于内置 `list-view` / `list-item` 实现，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序。`list-view` 在 App 端不支持 `padding`，左右留白请加在默认插槽内的行容器元素上；组件内部状态条、首屏失败、空态、首屏加载与纯列表安全区分别保留了 `list-item` 的 `type` 值 `9001`～`9005`，使用 `itemType` 自定义多类型卡片时请避开该范围。
 >
 > **原生能力平台差异**（组件内部已按平台条件编译，详见[官方文档](https://doc.dcloud.net.cn/uni-app-x/component/list-view.html)）：
-> - `direction`、`refresher-max-drag-distance`、`@scrollend`：仅在 App 与微信小程序下绑定原生属性/事件；Web 端默认竖向滚动，最大下拉高度由组件内部同步限制刷新区容器高度，回顶锁由 `@scroll` 与定时兜底解除。
-> - `@refresherpulling`：仅在 App 与 Web 下绑定；微信小程序端 `list-view` 不支持该事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
+> - `direction`、`refresher-max-drag-distance`、`@scrollend`：仅在 App 与微信小程序下绑定原生属性/事件；Web 端默认竖向滚动，回顶锁由 `@scroll` 与定时兜底解除。
+> - 下拉刷新交互：App 与微信小程序使用原生 `list-view` 下拉刷新；Web 端内置自定义指数阻尼下拉刷新（基于 `translate3d` 合成与 `requestAnimationFrame` 合帧驱动），默认按 `refresherThreshold`（`50px`）触发、`refresherMaxDragDistance`（默认 `75px`）作为渐近上限，并支持 `refresher` 插槽与 `refresherBackground`。
+> - `@refresherpulling`：仅在 App 端绑定原生事件；Web 端由内部阻尼手势同步 `refresher` 插槽的 `distance` 与状态文案；微信小程序端 `list-view` 不支持该事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
 > **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。

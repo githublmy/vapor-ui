@@ -1,3 +1,6 @@
+## 1.26.2 (2026-12-21)
+- 优化 `vp-page-list` 分页列表默认下拉刷新距离：`refresherThreshold` 默认值由 `60` 调整为 `50`，`refresherMaxDragDistance` 未传时的默认上限由 `阈值 × 2`（`120px`）调整为 `阈值 × 1.5`（`75px`），下拉区域视觉比例更紧凑。
+- 优化 `vp-page-list` Web（H5）端下拉刷新手感：改用内置指数阻尼曲线与纯 GPU `translate3d` 合成驱动（拖拽期间合帧直写位移、减少重排与重渲染），支持起步预热合成层、过阈值平滑变重、松手弹性回弹与刷新区居中对齐，并在滚动容器启用 `overscroll-behavior-y: contain` 避免触发外层页面下拉。
 ## 1.26.1 (2026-12-20)
 - `vp-radio` / `vp-radio-group` 与 `vp-checkbox` / `vp-checkbox-group` 新增选框位置属性 `placement`（`'left' | 'right'`，默认 `'left'`）：设为 `'right'` 时选框靠右对齐，纵向排列或独立使用时自动铺满整行，左侧长文字自动换行且不挤压右侧选框，支持组级下发与单项覆盖。
 - `vp-radio` / `vp-radio-group` 扩展 `type` 形态：在 `default`（圆环圆点）与 `button`（连体分段按钮）基础上新增 `check`（选中时实心圆 + 反色对勾）与 `check-only`（无外框，选中后仅显示默认主题色对勾）；`vp-checkbox` / `vp-checkbox-group` 同步新增 `type`（`'default' | 'check-only'`），并支持在 `vp-radio-group` / `vp-checkbox-group` 上统一设置 `themeColor`（单项可覆盖）。

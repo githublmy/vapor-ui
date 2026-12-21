@@ -859,8 +859,8 @@ async function requestPage(page : number, size : number) {
 | `itemType` | `string \| ((item, index) => number)` | `''` | 可选，多样式卡片复用池 `type` 字段名或取值函数（避开 `9001`～`9005`） |
 | `autoLoad` | boolean | `true` | 挂载后是否自动加载第一页 |
 | `refresherEnabled` | boolean | `true` | 是否开启下拉刷新 |
-| `refresherThreshold` | number | `60` | 下拉触发阈值（px），刷新区高度同值 |
-| `refresherMaxDragDistance` | number | `0`（默认阈值 × 2） | 下拉最大拖拽距离（px）；App / 小程序透传原生属性，Web 端自动封顶刷新区高度 |
+| `refresherThreshold` | number | `50` | 下拉触发阈值（px），刷新区高度同值 |
+| `refresherMaxDragDistance` | number | `0`（默认阈值 × 1.5） | 下拉最大拖拽距离（px）；App / 小程序透传原生属性，Web 端作为指数阻尼下拉的渐近上限 |
 | `refresherBackground` | string | `'transparent'` | 刷新区背景色 |
 | `lowerThreshold` | number | `100` | 距底部多少 px 触发加载更多 |
 | `showScrollbar` | boolean | `false` | 是否显示滚动条 |
