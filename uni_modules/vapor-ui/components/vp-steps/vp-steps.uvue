@@ -288,9 +288,6 @@
 		if (props.reverse) {
 			classes.push(`vp-steps--${props.direction}-reverse`)
 		}
-		if (props.dot) {
-			classes.push('vp-steps--dot')
-		}
 		return joinClasses(classes, props.customClass)
 	})
 

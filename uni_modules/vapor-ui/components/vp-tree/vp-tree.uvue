@@ -54,10 +54,9 @@
 			</list-item>
 		</list-view>
 
-		<!-- 加载中 -->
+		<!-- 加载中（复用 vp-loading，避免独立手写旋转圆环） -->
 		<view class="vp-tree__loading" v-if="isLoading">
-			<view class="vp-tree__spinner-ring" :style="themeFillStyle"></view>
-			<text class="vp-tree__loading-text">{{ resolvedLoadingText }}</text>
+			<vp-loading size="medium" vertical :show="true" :color="themeColor" :text="resolvedLoadingText" />
 		</view>
 
 		<!-- 空态 -->
@@ -124,6 +123,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
 	import { joinClasses } from '../../utils/style'
 	import { useLocale } from '../../locale'
 	import {
@@ -256,286 +256,154 @@
 
 	type Props = {
 		/**
-		 * @description 树数据，节点结构 { id, label, children: [], disabled: false }；默认值为空数组
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 树数据，节点结构 { id, label, children: [], disabled: false }；默认值为空数组,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		data?: TreeNode[],
 		/**
-		 * @description 是否处于加载中；加载中会隐藏列表与搜索框，显示加载指示器，避免接口慢时页面空白，也可通过组件方法 setLoading(true/false) 控制；默认值为 false
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 是否处于加载中；加载中会隐藏列表与搜索框，显示加载指示器，避免接口慢时页面空白，也可通过组件方法 setLoading(true/false) 控制；默认值为 false,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		loading?: boolean,
 		/**
-		 * @description 加载中提示文案；默认值为"加载中..."
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 加载中提示文案；默认值为"加载中...",
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		loadingText?: string | null,
 		/**
-		 * @description 节点字段映射配置（对齐 el-tree 的 props）；每个字段都支持两种写法，字符串为节点对象上的属性名（如 { label: 'title' }），函数为取值逻辑（如 { label: (node) => node.title }）；支持 key、label、children、disabled 四个字段，默认值分别为 'id'、'label'、'children'、'disabled'；默认值为空对象
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 节点字段映射配置（对齐 el-tree 的 props）；每个字段都支持两种写法，字符串为节点对象上的属性名（如 { label: 'title' }），函数为取值逻辑（如 { label: (node) => node.title }）；支持 key、label、children、disabled 四个字段，默认值分别为 'id'、'label'、'children'、'disabled'；默认值为空对象,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		treeProps?: TreePropsConfig,
 		/**
-		 * @description v-model 绑定值；单选模式（未开启 checkable）为当前选中节点的 key，多选模式（开启 checkable）为已勾选的节点 key 数组；组件内部统一用字符串做索引比对，对外输出时会还原成节点原始的 key 类型；默认值为 null
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description v-model 绑定值；单选模式（未开启 checkable）为当前选中节点的 key，多选模式（开启 checkable）为已勾选的节点 key 数组；组件内部统一用字符串做索引比对，对外输出时会还原成节点原始的 key 类型；默认值为 null,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		modelValue?: TreeModelValue,
 		/**
-		 * @description 节点可选策略；'all' 表示所有节点都可被选中/勾选，'leaf' 表示只能选中叶子节点，有子节点的父节点不可被选中/勾选但箭头展开始终可用；默认值为 "all"
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 节点可选策略；'all' 表示所有节点都可被选中/勾选，'leaf' 表示只能选中叶子节点，有子节点的父节点不可被选中/勾选但箭头展开始终可用；默认值为 "all",
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		selectableType?: VpTreeSelectableType,
 		/**
-		 * @description 主题色，覆盖组件库主色，影响复选框选中态底色与边框、选中行背景、搜索命中文字高亮、搜索清除按钮与加载指示器；支持 #RRGGBB 与 #RGB 两种写法，留空则使用组件库主题色；默认值为空字符串
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 主题色，覆盖组件库主色，影响复选框选中态底色与边框、选中行背景、搜索命中文字高亮、搜索清除按钮与加载指示器；支持 #RRGGBB 与 #RGB 两种写法，留空则使用组件库主题色；默认值为空字符串,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		themeColor?: string,
 		/**
-		 * @description 是否显示复选框（多选 + 半选态）；默认值为 false
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 是否显示复选框（多选 + 半选态）；默认值为 false,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		checkable?: boolean,
 		/**
-		 * @description 在显示复选框（checkable 为 true）的情况下，是否严格遵循父子不互相关联的做法（与 Element Plus 一致）；开启后勾选节点互不影响、不产生半选态，且节点 disabled 仅禁用自身（子节点仍可勾选）；默认值为 false
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 在显示复选框（checkable 为 true）的情况下，是否严格遵循父子不互相关联的做法（与 Element Plus 一致）；开启后勾选节点互不影响、不产生半选态，且节点 disabled 仅禁用自身（子节点仍可勾选）；默认值为 false,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		checkStrictly?: boolean,
 		/**
-		 * @description 是否显示搜索框；默认值为 false
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 是否显示搜索框；默认值为 false,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		searchable?: boolean,
 		/**
-		 * @description 搜索框占位提示文案；默认值为 "输入关键字搜索"
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 搜索框占位提示文案；默认值为 "输入关键字搜索",
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		searchPlaceholder?: string | null,
 		/**
-		 * @description 搜索无匹配结果时的提示文案；默认值为 "未找到匹配结果"
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 搜索无匹配结果时的提示文案；默认值为 "未找到匹配结果",
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		searchEmptyText?: string | null,
 		/**
-		 * @description 是否默认展开全部节点；设为 true 时首次加载（以及树数据异步加载完成后）自动展开所有父节点，与 defaultExpandLevel 同时存在时以 defaultExpandLevel 的层级限制为准；默认值为 false
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 是否默认展开全部节点；设为 true 时首次加载（以及树数据异步加载完成后）自动展开所有父节点，与 defaultExpandLevel 同时存在时以 defaultExpandLevel 的层级限制为准；默认值为 false,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		defaultExpandAll?: boolean,
 		/**
-		 * @description 默认展开的层级上限；0 表示不限制层级（配合 defaultExpandAll 展开全部），1 表示只展开第一层，2 表示展开前两层；大数据量场景建议配合 defaultExpandAll 使用，避免一次性渲染过多节点；默认值为 0
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 默认展开的层级上限；0 表示不限制层级（配合 defaultExpandAll 展开全部），1 表示只展开第一层，2 表示展开前两层；大数据量场景建议配合 defaultExpandAll 使用，避免一次性渲染过多节点；默认值为 0,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		defaultExpandLevel?: number,
 		/**
-		 * @description 已展开的节点 key 列表（受控）；传入即同时作为初始展开状态，父组件后续修改该值会同步到组件内部；默认值为空数组
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 已展开的节点 key 列表（受控）；传入即同时作为初始展开状态，父组件后续修改该值会同步到组件内部；默认值为空数组,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		expandedKeys?: (string | number)[],
 		/**
-		 * @description 每级缩进像素；默认值为 18
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 每级缩进像素；默认值为 18,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		indentWidth?: number,
 		/**
-		 * @description 行高像素；默认值为 44
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 行高像素；默认值为 44,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		rowHeight?: number,
 		/**
-		 * @description 空数据提示文案；默认值为 "暂无数据"
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 空数据提示文案；默认值为 "暂无数据",
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		emptyText?: string | null,
 		/**
-		 * @description 组件根节点的自定义样式类（外部样式类）；默认值为空字符串
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 组件根节点的自定义样式类（外部样式类）；默认值为空字符串,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		customClass?: string.ClassString,
 		/**
-		 * @description 节点行的自定义样式类；默认值为空字符串
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 节点行的自定义样式类；默认值为空字符串,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		customNodeClass?: string.ClassString,
 		/**
-		 * @description 节点文本的自定义样式类；默认值为空字符串
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 节点文本的自定义样式类；默认值为空字符串,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
 		 */
 		customLabelClass?: string.ClassString,
 		/**
-		 * @description 搜索栏的自定义样式类；默认值为空字符串
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @description 搜索栏的自定义样式类；默认值为空字符串,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -571,13 +439,7 @@
 	const emit = defineEmits<{
 		/**
 		 * @description v-model 绑定值变化事件；单选模式参数为选中节点的 key，多选模式参数为已勾选的节点 key 数组
-		 * @param value 绑定值，单选为节点 key，多选为 key 数组
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param value 绑定值，单选为节点 key，多选为 key 数组,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -585,13 +447,7 @@
 		'update:modelValue': [value: TreeModelValue],
 		/**
 		 * @description expandedKeys 双向绑定同步事件（仅正常态触发，搜索态临时折叠不污染正常态）
-		 * @param keys 已展开的节点 key 列表（还原节点原始 key 类型）
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param keys 已展开的节点 key 列表（还原节点原始 key 类型）,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -599,13 +455,7 @@
 		'update:expandedKeys': [keys: any[]],
 		/**
 		 * @description 选中值变化事件；单选模式下选中节点、多选模式下勾选状态变化时触发，参数与 v-model 绑定值一致
-		 * @param value 选中值，单选为节点原始 key，多选为完全勾选的节点 key 数组（不含半选态节点）
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param value 选中值，单选为节点原始 key，多选为完全勾选的节点 key 数组（不含半选态节点）,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -613,13 +463,7 @@
 		'change': [value: TreeModelValue],
 		/**
 		 * @description 节点被点击事件；单选模式下点击节点文本触发，选中该节点并高亮整行
-		 * @param event 节点信息，包含 key、label、node、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param event 节点信息，包含 key、label、node、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -627,13 +471,7 @@
 		'node-click': [event: TreeNodeInfo],
 		/**
 		 * @description 勾选状态变化事件；多选模式下点击复选框触发
-		 * @param event 勾选信息，包含 key、label、checked、checkedKeys、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param event 勾选信息，包含 key、label、checked、checkedKeys、level（所在层级，根节点为 1）、path、pathLabels、pathKeys 以及 parentKey、parentKeys、parentLabel、parentPath、parentNode,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -641,13 +479,7 @@
 		'check': [event: TreeCheckEvent],
 		/**
 		 * @description 展开状态变化事件；点击箭头或调用 expandAll/collapseAll 方法触发
-		 * @param event 展开信息，包含 key、expanded、expandedKeys、level（所在层级，根节点为 1），以及路径与父级信息
-		 * @uniPlatform {
-		 *   "app": {
-		 *     "android": { "unixVpVer": "5.38" },
-		 *     "ios": { "unixVpVer": "5.38" },
-		 *     "harmony": { "unixVpVer": "5.38" }
-		 *   },
+		 * @param event 展开信息，包含 key、expanded、expandedKeys、level（所在层级，根节点为 1），以及路径与父级信息,
 		 *   "mp": { "weixin": { "unixVer": "5.38" } },
 		 *   "web": { "unixVer": "5.38" }
 		 * }
@@ -1499,6 +1331,23 @@
 		return filteredParents.filter((key) => !collapsedSet.has(key))
 	}
 
+	/** 统一构建节点路径/父级事件载荷，避免多处手工展开 11 个字段 */
+	function buildRowEventBase(row : TreeRow) {
+		return {
+			key: row.key,
+			label: row.label,
+			level: row.level,
+			path: row.path,
+			pathLabels: row.pathLabels,
+			pathKeys: row.pathKeys,
+			parentKey: row.parentKey,
+			parentKeys: row.parentKeys,
+			parentLabel: row.parentLabel,
+			parentPath: row.parentPath,
+			parentNode: row.parentNode
+		}
+	}
+
 	function toggleExpand(row: TreeRow): void {
 		if (!row.hasChildren) {
 			return
@@ -1514,19 +1363,9 @@
 			searchCollapsedKeys.value = Array.from(collapsedSet)
 			const expanded = !collapsedSet.has(row.key)
 			emit('expand', {
-				key: row.key,
-				label: row.label,
+				...buildRowEventBase(row),
 				expanded: expanded,
-				expandedKeys: toRawKeys(getSearchExpandedKeys()),
-				level: row.level,
-				path: row.path,
-				pathLabels: row.pathLabels,
-				pathKeys: row.pathKeys,
-				parentKey: row.parentKey,
-				parentKeys: row.parentKeys,
-				parentLabel: row.parentLabel,
-				parentPath: row.parentPath,
-				parentNode: row.parentNode
+				expandedKeys: toRawKeys(getSearchExpandedKeys())
 			})
 			return
 		}
@@ -1541,20 +1380,10 @@
 		const rawExpandedKeys = toRawKeys(innerExpandedKeys.value)
 		emitExpandedKeysUpdate(rawExpandedKeys)
 		emit('expand', {
-			key: row.key,
-			label: row.label,
+			...buildRowEventBase(row),
 			expanded: expanded,
 			// 对外输出还原节点原始 key 类型，与 v-model / 受控 expandedKeys 保持一致
-			expandedKeys: rawExpandedKeys,
-			level: row.level,
-			path: row.path,
-			pathLabels: row.pathLabels,
-			pathKeys: row.pathKeys,
-			parentKey: row.parentKey,
-			parentKeys: row.parentKeys,
-			parentLabel: row.parentLabel,
-			parentPath: row.parentPath,
-			parentNode: row.parentNode
+			expandedKeys: rawExpandedKeys
 		})
 	}
 
@@ -1609,20 +1438,10 @@
 		const rawCheckedKeys = toRawKeys(fullyCheckedKeys)
 		emitModelValue(rawCheckedKeys)
 		emit('check', {
-			key: row.key,
-			label: row.label,
+			...buildRowEventBase(row),
 			node: row.node,
 			checked: next,
-			checkedKeys: rawCheckedKeys,
-			level: row.level,
-			path: row.path,
-			pathLabels: row.pathLabels,
-			pathKeys: row.pathKeys,
-			parentKey: row.parentKey,
-			parentKeys: row.parentKeys,
-			parentLabel: row.parentLabel,
-			parentPath: row.parentPath,
-			parentNode: row.parentNode
+			checkedKeys: rawCheckedKeys
 		})
 	}
 
@@ -1676,18 +1495,8 @@
 		// v-model：单选模式输出选中的 key
 		emitModelValue(toRawKey(row.key))
 		emit('node-click', {
-			key: row.key,
-			label: row.label,
-			node: row.node,
-			level: row.level,
-			path: row.path,
-			pathLabels: row.pathLabels,
-			pathKeys: row.pathKeys,
-			parentKey: row.parentKey,
-			parentKeys: row.parentKeys,
-			parentLabel: row.parentLabel,
-			parentPath: row.parentPath,
-			parentNode: row.parentNode
+			...buildRowEventBase(row),
+			node: row.node
 		})
 	}
 

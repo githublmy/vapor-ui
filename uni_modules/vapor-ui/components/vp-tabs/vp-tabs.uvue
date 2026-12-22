@@ -1,5 +1,5 @@
 <template>
-	<view ref="rootRef" class="vp-tabs" :class="rootClass">
+	<view ref="rootRef" class="vp-tabs" :class="props.customClass">
 		<!-- 横向滚动模式：标签固定宽度，超出容器宽度时可左右滑动 -->
 		<scroll-view v-if="props.scrollable" ref="scrollRef" class="vp-tabs__scroll" direction="horizontal"
 			:show-scrollbar="false" @scroll="onScroll">
@@ -57,7 +57,10 @@
 	 * }
 	 */
 
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize, parseLengthToPx } from '../../utils/style'
+	import { debounce } from '../../utils/function'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 
 	type TabItem = {
 		/**
@@ -157,10 +160,6 @@
 	const scrollRef = ref<UniScrollViewElement | null>(null)
 	const indicatorRef = ref<UniElement | null>(null)
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
-
 	/** 标签实际的绑定值：传了 value 用它，否则回退为索引 */
 	function valueAt(index : number) : number | string {
 		if (index < 0 || index >= props.items.length) {
@@ -212,32 +211,10 @@
 		return 0
 	})
 
-	/** 尺寸转 px：数字按 px，字符串严格支持 px / rpx；无法换算的单位返回 0，仅影响布局计算 */
+	/** 尺寸转 px：数字按 px，字符串严格支持 px / rpx；无法换算或 <= 0 返回 0 */
 	function sizeToPx(raw : number | string) : number {
-		if (typeof raw == 'number') {
-			return Number.isFinite(raw) && raw > 0 ? raw : 0
-		}
-		if (typeof raw != 'string') {
-			return 0
-		}
-		const text = raw.trim()
-		if (text == '') {
-			return 0
-		}
-		const isRpx = /^[0-9]+(\.[0-9]+)?rpx$/i.test(text)
-		const isPx = /^[0-9]+(\.[0-9]+)?px$/i.test(text)
-		const isNumber = /^[0-9]+(\.[0-9]+)?$/.test(text)
-		if (!isPx && !isRpx && !isNumber) {
-			return 0
-		}
-		let num = parseFloat(text)
-		if (!Number.isFinite(num) || !(num > 0)) {
-			return 0
-		}
-		if (isRpx) {
-			num = num * uni.getWindowInfo().windowWidth / 750
-		}
-		return num
+		const px = parseLengthToPx(raw, readWindowInfoSafe().windowWidth)
+		return px != null && px > 0 ? px : 0
 	}
 
 	/** 标签宽度的 CSS 值；仅允许能转成 px 的长度，避免百分比/rem 等导致 CSS 与布局测量口径分裂 */
@@ -773,26 +750,16 @@
 		})
 	}
 
-	let resizeTimer = 0
-	const onWindowResize = () => {
-		if (resizeTimer != 0) {
-			clearTimeout(resizeTimer)
+	const debouncedResize = debounce(() => {
+		if (!unmounted) {
+			restartMeasure()
 		}
-		resizeTimer = setTimeout(() => {
-			resizeTimer = 0
-			if (!unmounted) {
-				restartMeasure()
-			}
-		}, 120)
-	}
+	}, 120)
+
+	useWindowResize(debouncedResize)
 
 	onMounted(() => {
 		restartMeasure()
-		try {
-			if (typeof uni.onWindowResize == 'function') {
-				uni.onWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
 	})
 
 	defineExpose({
@@ -818,15 +785,7 @@
 
 	onUnmounted(() => {
 		unmounted = true
-		if (resizeTimer != 0) {
-			clearTimeout(resizeTimer)
-			resizeTimer = 0
-		}
-		try {
-			if (typeof uni.offWindowResize == 'function') {
-				uni.offWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
+		debouncedResize.cancel()
 		measureSeq++
 		clearMeasureRetryTimer()
 		cancelScrollAnimation()

@@ -90,7 +90,7 @@
 				</slot>
 			</view>
 
-			<!-- #ifdef (APP-ANDROID || APP-IOS) && !VUE3-VAPOR || APP && VUE3-VAPOR -->
+			<!-- #ifdef APP -->
 			<view
 				v-if="showDeleteProxy"
 				class="vp-drag-cell__delete-proxy"
@@ -130,6 +130,8 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { useLocale } from '../../locale'
 	import { joinClasses } from '../../utils/style'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { findTouchById } from '../../utils/pointer-drag'
 	import {
 		DEFAULT_DELETE_BAR_HEIGHT,
 		DEFAULT_DRAG_CELL_Z_INDEX,
@@ -391,15 +393,12 @@
 	// #endif
 
 	let useDeleteProxyForDeleteDrag = false
-	// #ifdef (APP-ANDROID || APP-IOS) && !VUE3-VAPOR || APP && VUE3-VAPOR
-	// App 端（含蒸汽模式）避免元素在 scroll-view 内切换 fixed/非 fixed 引发 touchcancel 或回位异常，使用独立代理浮层
+	// #ifdef APP
+	// App 端避免元素在 scroll-view 内切换 fixed/非 fixed 引发 touchcancel 或回位异常，使用独立代理浮层
 	useDeleteProxyForDeleteDrag = true
 	// #endif
 
-	let disableItemTransition = false
-	// #ifdef APP-ANDROID && !VUE3-VAPOR
-	disableItemTransition = true
-	// #endif
+	const disableItemTransition = false
 
 	type TouchContext = {
 		index : number
@@ -439,16 +438,7 @@
 		return custom != '' ? custom : t('dragCell.deleteIdle')
 	})
 
-	const rootClass = computed<string>(() => {
-		const classes : string[] = []
-		if (dragging.value) {
-			classes.push('vp-drag-cell--dragging')
-		}
-		if (props.disabled) {
-			classes.push('vp-drag-cell--disabled')
-		}
-		return joinClasses(classes, props.customClass)
-	})
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
 
 	const containerStyle = computed<string>(() => {
 		return buildContainerStyle(dragging.value, containerLayout.value)
@@ -506,44 +496,28 @@
 		} catch {}
 	}
 
+	let cachedWindowTopOffset : number = 0
+	let cachedWindowHeight : number = 667
+
 	function readSafeAreaBottom() : number {
 		if (!props.safeAreaInsetBottom) {
 			return 0
 		}
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				const info : any = uni.getWindowInfo()
-				const inset = info != null && info.safeAreaInsets != null ? info.safeAreaInsets.bottom : 0
-				if (typeof inset == 'number' && isFinite(inset) && inset > 0) {
-					return Math.round(inset)
-				}
-			}
-		} catch {}
-		return 0
+		return Math.round(readViewportInfo(instance != null ? instance.proxy : null, false).safeAreaInsets.bottom)
 	}
 
-	function getWebWindowTopOffset() : number {
+	function refreshDragViewportCache() : void {
+		const vp = readViewportInfo(instance != null ? instance.proxy : null, false)
+		cachedWindowHeight = vp.height
 		// #ifdef WEB
-		try {
-			const info : any = uni.getWindowInfo()
-			if (info != null && typeof info.windowTop == 'number' && isFinite(info.windowTop)) {
-				return info.windowTop
-			}
-		} catch {}
+		cachedWindowTopOffset = vp.windowTop
 		// #endif
-		return 0
-	}
-
-	function readWindowHeight() : number {
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				const info : any = uni.getWindowInfo()
-				if (info != null && typeof info.windowHeight == 'number' && isFinite(info.windowHeight) && info.windowHeight > 0) {
-					return info.windowHeight
-				}
-			}
-		} catch {}
-		return 667
+		// #ifndef WEB
+		cachedWindowTopOffset = 0
+		// #endif
+		if (props.safeAreaInsetBottom) {
+			safeAreaBottom.value = Math.round(vp.safeAreaInsets.bottom)
+		}
 	}
 
 	function buildIdList(length : number) : number[] {
@@ -654,6 +628,7 @@
 
 	function cancelPendingPress() : void {
 		clearLongPressTimer()
+		refreshDragViewportCache()
 		pendingIndex.value = -1
 		hasMovedBeforeDrag = false
 	}
@@ -769,11 +744,12 @@
 	}
 
 	function setDragContext(index : number, clientX : number, clientY : number) : void {
+		refreshDragViewportCache()
 		startTouchX.value = clientX
 		startTouchY.value = clientY
 		const rect = getCurrentTargetRect(index)
 		activeViewLeft.value = rect != null ? rect.left : 0
-		activeViewTop.value = rect != null ? (rect.top + getWebWindowTopOffset()) : 0
+		activeViewTop.value = rect != null ? (rect.top + cachedWindowTopOffset) : 0
 	}
 
 	function updateHoverIndex() : void {
@@ -824,8 +800,8 @@
 		)
 		const isInside = isOverDeleteZone(
 			dragRect,
-			getWebWindowTopOffset(),
-			readWindowHeight(),
+			cachedWindowTopOffset,
+			cachedWindowHeight,
 			resolvedDeleteBarHeight.value,
 			props.safeAreaInsetBottom ? safeAreaBottom.value : 0
 		)
@@ -871,6 +847,7 @@
 			return
 		}
 		clearLongPressTimer()
+		refreshDragViewportCache()
 		pendingIndex.value = -1
 		startTouchX.value = clientX
 		startTouchY.value = clientY
@@ -1080,33 +1057,33 @@
 		}
 	}
 
-	function onItemPointerDown(event : PointerEvent, index : number) : void {
-		if (props.disabled || handleModeEnabled.value || dragging.value) {
+	function handlePointerDown(event : PointerEvent, index : number, isHandle : boolean) : void {
+		if (props.disabled || dragging.value || (isHandle ? !handleModeEnabled.value : handleModeEnabled.value)) {
 			return
 		}
 		if (!event.isPrimary || event.button != 0) {
 			return
 		}
+		if (isHandle) {
+			event.preventDefault()
+		}
 		touchVersion++
 		const ctx : TouchContext = { index, version: touchVersion }
 		currentTouchContext = ctx
 		bindWebWindowListeners(event.pointerId)
-		scheduleLongPress(ctx, event.clientX, event.clientY)
+		if (isHandle) {
+			beginHandleDrag(ctx, event.clientX, event.clientY)
+		} else {
+			scheduleLongPress(ctx, event.clientX, event.clientY)
+		}
+	}
+
+	function onItemPointerDown(event : PointerEvent, index : number) : void {
+		handlePointerDown(event, index, false)
 	}
 
 	function onHandlePointerDown(event : PointerEvent, index : number) : void {
-		if (props.disabled || !handleModeEnabled.value || dragging.value) {
-			return
-		}
-		if (!event.isPrimary || event.button != 0) {
-			return
-		}
-		event.preventDefault()
-		touchVersion++
-		const ctx : TouchContext = { index, version: touchVersion }
-		currentTouchContext = ctx
-		bindWebWindowListeners(event.pointerId)
-		beginHandleDrag(ctx, event.clientX, event.clientY)
+		handlePointerDown(event, index, true)
 	}
 	// #endif
 
@@ -1114,41 +1091,24 @@
 
 	// #ifndef WEB
 	function pickTouch(event : UniTouchEvent, targetId : number | null) : any {
-		const touches = event.touches
-		if (targetId != null && touches != null) {
-			for (let i = 0; i < touches.length; i++) {
-				if (touches[i].identifier == targetId) {
-					return touches[i]
-				}
-			}
+		const matched = findTouchById(event.touches, targetId)
+		if (matched != null) {
+			return matched
 		}
+		const touches = event.touches
 		if (touches != null && touches.length > 0) {
 			return touches[0]
 		}
 		const changed = event.changedTouches
-		if (changed != null && changed.length > 0) {
-			return changed[0]
-		}
-		return null
+		return changed != null && changed.length > 0 ? changed[0] : null
 	}
 
 	function isActiveTouchEnded(event : UniTouchEvent) : boolean {
-		if (activeTouchId == null) {
-			return true
-		}
-		const touches = event.touches
-		if (touches != null) {
-			for (let i = 0; i < touches.length; i++) {
-				if (touches[i].identifier == activeTouchId) {
-					return false
-				}
-			}
-		}
-		return true
+		return activeTouchId == null || findTouchById(event.touches, activeTouchId) == null
 	}
 
-	function onItemTouchStart(event : UniTouchEvent, index : number) : void {
-		if (props.disabled || handleModeEnabled.value || dragging.value) {
+	function handleTouchStart(event : UniTouchEvent, index : number, isHandle : boolean) : void {
+		if (props.disabled || dragging.value || (isHandle ? !handleModeEnabled.value : handleModeEnabled.value)) {
 			return
 		}
 		const touch = pickTouch(event, null)
@@ -1159,10 +1119,14 @@
 		touchVersion++
 		const ctx : TouchContext = { index, version: touchVersion }
 		currentTouchContext = ctx
-		scheduleLongPress(ctx, Number(touch.clientX), Number(touch.clientY))
+		if (isHandle) {
+			beginHandleDrag(ctx, Number(touch.clientX), Number(touch.clientY))
+		} else {
+			scheduleLongPress(ctx, Number(touch.clientX), Number(touch.clientY))
+		}
 	}
 
-	function onItemTouchMove(event : UniTouchEvent, index : number) : void {
+	function handleTouchMove(event : UniTouchEvent, index : number, isHandle : boolean) : void {
 		const touch = pickTouch(event, activeTouchId)
 		if (touch == null) {
 			return
@@ -1177,12 +1141,16 @@
 			moveDrag(Number(touch.clientX), Number(touch.clientY))
 			return
 		}
-		if (pendingIndex.value == index || (currentTouchContext != null && currentTouchContext.index == index)) {
+		const matchesContext = currentTouchContext != null && currentTouchContext.index == index
+		if (isHandle ? matchesContext : (pendingIndex.value == index || matchesContext)) {
+			if (isHandle && typeof event.preventDefault == 'function') {
+				event.preventDefault()
+			}
 			moveDrag(Number(touch.clientX), Number(touch.clientY))
 		}
 	}
 
-	function onItemTouchEnd(event : UniTouchEvent, index : number) : void {
+	function handleTouchEnd(event : UniTouchEvent, index : number, isHandle : boolean) : void {
 		if (!isActiveTouchEnded(event)) {
 			return
 		}
@@ -1192,68 +1160,33 @@
 			currentTouchContext = null
 		}
 		if (dragging.value) {
-			if (index == activeIndex.value) {
+			if (isHandle || index == activeIndex.value) {
 				finishDrag()
 			}
 			return
 		}
-		if (pendingIndex.value == index) {
+		if (isHandle || pendingIndex.value == index) {
 			cancelPendingPress()
 		}
 	}
 
+	function onItemTouchStart(event : UniTouchEvent, index : number) : void {
+		handleTouchStart(event, index, false)
+	}
+	function onItemTouchMove(event : UniTouchEvent, index : number) : void {
+		handleTouchMove(event, index, false)
+	}
+	function onItemTouchEnd(event : UniTouchEvent, index : number) : void {
+		handleTouchEnd(event, index, false)
+	}
 	function onHandleTouchStart(event : UniTouchEvent, index : number) : void {
-		if (props.disabled || !handleModeEnabled.value || dragging.value) {
-			return
-		}
-		const touch = pickTouch(event, null)
-		if (touch == null) {
-			return
-		}
-		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : 0
-		touchVersion++
-		const ctx : TouchContext = { index, version: touchVersion }
-		currentTouchContext = ctx
-		beginHandleDrag(ctx, Number(touch.clientX), Number(touch.clientY))
+		handleTouchStart(event, index, true)
 	}
-
 	function onHandleTouchMove(event : UniTouchEvent, index : number) : void {
-		const touch = pickTouch(event, activeTouchId)
-		if (touch == null) {
-			return
-		}
-		if (dragging.value) {
-			if (typeof event.preventDefault == 'function') {
-				event.preventDefault()
-			}
-			if (index != activeIndex.value) {
-				return
-			}
-			moveDrag(Number(touch.clientX), Number(touch.clientY))
-			return
-		}
-		if (currentTouchContext != null && currentTouchContext.index == index) {
-			if (typeof event.preventDefault == 'function') {
-				event.preventDefault()
-			}
-			moveDrag(Number(touch.clientX), Number(touch.clientY))
-		}
+		handleTouchMove(event, index, true)
 	}
-
 	function onHandleTouchEnd(event : UniTouchEvent, index : number) : void {
-		if (!isActiveTouchEnded(event)) {
-			return
-		}
-		activeTouchId = null
-		if (currentTouchContext != null && currentTouchContext.index == index) {
-			touchVersion++
-			currentTouchContext = null
-		}
-		if (dragging.value) {
-			finishDrag()
-			return
-		}
-		cancelPendingPress()
+		handleTouchEnd(event, index, true)
 	}
 	// #endif
 

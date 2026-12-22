@@ -54,10 +54,18 @@ pageClass: has-phone-preview
 | --- | --- | --- | --- |
 | `percentage` | `number` | `0` | 进度百分比，取值 0-100，超出自动收敛 |
 | `height` | `number \| string` | `6` | 进度条高度，数字按 px 处理，也可传带单位值 |
+| `strokeWidth` | `number \| string` | `''` | 进度条线宽（`height` 的同义别名，与 `vp-circle-progress` 对齐）；传入有效值时优先于 `height` |
 | `color` | `string` | `''` | 进度条颜色，留空使用组件库主题色 |
 | `trackColor` | `string` | `''` | 轨道颜色，留空使用组件库默认色 |
-| `showText` | `boolean` | `true` | 是否在右侧显示百分比 |
+| `showText` | `boolean` | `true` | 是否在右侧显示百分比或默认插槽 |
 | `customClass` | `string` | `''` | 根节点样式类 |
+| `customTextClass` | `string` | `''` | 右侧百分比文字样式类 |
+
+## 插槽
+
+| 插槽 | 作用域参数 | 说明 |
+| --- | --- | --- |
+| `default` | `{ percentage: number }` | 自定义右侧进度内容（`showText` 为 `true` 时生效） |
 
 ## 主题变量
 

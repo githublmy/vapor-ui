@@ -319,16 +319,16 @@
 		return hasMax() && getEffectiveValue() >= (props.max as number)
 	})
 
-	function onMinus() : void {
-		if (minusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
+	function stepBy(direction : -1 | 1) : void {
+		const blocked = direction < 0 ? minusDisabled.value : plusDisabled.value
+		if (blocked || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
 			return
 		}
 		const current = getEffectiveValue()
 		const scale = getOperationScale(current)
 		const stepScaled = Math.round(props.step * scale)
 		const minScaled = Math.round(props.min * scale)
-		const nextScaled = Math.round(current * scale) - stepScaled
-		// 步长超出剩余距离时收敛到 min，避免永远减不到下限
+		const nextScaled = Math.round(current * scale) + direction * stepScaled
 		if (nextScaled < minScaled) {
 			emitChange(props.min)
 			return
@@ -340,25 +340,12 @@
 		emitChange(nextScaled / scale)
 	}
 
+	function onMinus() : void {
+		stepBy(-1)
+	}
+
 	function onPlus() : void {
-		if (plusDisabled.value || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
-			return
-		}
-		const current = getEffectiveValue()
-		const scale = getOperationScale(current)
-		const stepScaled = Math.round(props.step * scale)
-		const minScaled = Math.round(props.min * scale)
-		const nextScaled = Math.round(current * scale) + stepScaled
-		// 步长超出剩余距离时收敛到 max，避免永远加不到上限
-		if (hasMax() && nextScaled > Math.round((props.max as number) * scale)) {
-			emitChange(props.max as number)
-			return
-		}
-		if (nextScaled < minScaled) {
-			emitChange(props.min)
-			return
-		}
-		emitChange(nextScaled / scale)
+		stepBy(1)
 	}
 
 	function onInput(event : UniInputEvent) : void {
@@ -479,11 +466,7 @@
 	})
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = ['vp-number-box--' + props.size]
-		if (props.disabled) {
-			classes.push('vp-number-box--disabled')
-		}
-		return joinClasses(classes, props.customClass)
+		return joinClasses(['vp-number-box--' + props.size], props.customClass)
 	})
 
 	const minusBtnClass = computed<string>(() => {

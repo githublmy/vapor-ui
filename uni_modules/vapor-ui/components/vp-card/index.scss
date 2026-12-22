@@ -37,11 +37,6 @@
 	padding-bottom: 14px;
 }
 
-.vp-card__header-inner {
-	display: flex;
-	flex-direction: column;
-}
-
 .vp-card__title {
 	font-size: map-get($vp-size-font, medium);
 	font-weight: 600;

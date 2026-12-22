@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-row" :class="rootClass" :style="rootStyle" @click="onClick">
+	<view class="vp-row" :class="props.customClass" :style="rootStyle" @click="onClick">
 		<slot></slot>
 	</view>
 </template>
@@ -19,7 +19,7 @@
 	 * }
 	 */
 
-	import { joinClasses } from '../../utils/style'
+	import { resolveEnum } from '../../utils/style'
 	import { VAPOR_LAYOUT_GUTTER_KEY, halfSize } from '../../utils/layout'
 	import type { LayoutContext } from '../../utils/layout'
 
@@ -80,12 +80,8 @@
 		default() : void
 	}>()
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
-
-	const VALID_JUSTIFY : string[] = ['center', 'flex-start', 'flex-end', 'space-between', 'space-around', 'space-evenly']
-	const VALID_ALIGN : string[] = ['center', 'flex-start', 'flex-end', 'stretch']
+	const VALID_JUSTIFY : readonly Justify[] = ['center', 'flex-start', 'flex-end', 'space-between', 'space-around', 'space-evenly']
+	const VALID_ALIGN : readonly Align[] = ['center', 'flex-start', 'flex-end', 'stretch']
 
 	/**
 	 * 仅在传入合法且非默认的对齐方式时输出内联样式，避免默认值锁死 customClass 的覆盖能力，
@@ -93,11 +89,13 @@
 	 */
 	const rootStyle = computed<string>(() => {
 		const parts : string[] = []
-		if (VALID_JUSTIFY.indexOf(props.justify) >= 0 && props.justify != 'flex-start') {
-			parts.push(`justify-content:${props.justify};`)
+		const justify = resolveEnum(props.justify, VALID_JUSTIFY, 'flex-start')
+		const align = resolveEnum(props.align, VALID_ALIGN, 'center')
+		if (justify != 'flex-start') {
+			parts.push(`justify-content:${justify};`)
 		}
-		if (VALID_ALIGN.indexOf(props.align) >= 0 && props.align != 'center') {
-			parts.push(`align-items:${props.align};`)
+		if (align != 'center') {
+			parts.push(`align-items:${align};`)
 		}
 		return parts.join('')
 	})

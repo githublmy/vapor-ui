@@ -162,6 +162,8 @@
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { halfSize } from '../../utils/layout'
 	import { createId } from '../../utils/id'
+	import { measureElementRect, readElementRectSync } from '../../utils/rect'
+	import { createTouchMouseGuard, findTouchById, useWebMouseDrag } from '../../utils/pointer-drag'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
 		applyRangeThumbMove,
@@ -410,12 +412,8 @@
 	let activeRect : SliderRailRect | null = null
 	let rangeAnchorValue = 0
 	let activeTouchId : number | null = null
-	let lastTouchTime = 0
+	const touchMouseGuard = createTouchMouseGuard(500)
 	let lastEmittedValue : SliderValue | null = null
-
-	// #ifdef WEB
-	let windowMouseBound = false
-	// #endif
 
 	const isInteractiveDisabled = computed<boolean>(() => {
 		return props.disabled || props.readonly
@@ -558,12 +556,9 @@
 	// ==================== 样式类与内联样式 ====================
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = ['vp-slider--' + props.size]
+		const classes : string[] = []
 		if (props.vertical) {
 			classes.push('vp-slider--vertical')
-		}
-		if (props.disabled) {
-			classes.push('vp-slider--disabled')
 		}
 		if (tooltipMode.value == 'always') {
 			classes.push(props.vertical ? 'vp-slider--vertical-tooltip-always' : 'vp-slider--tooltip-always')
@@ -817,74 +812,21 @@
 	// ==================== 跨端轨道几何测量 ====================
 
 	function readRailRectSync() : SliderRailRect | null {
-		// #ifdef WEB
-		const el : any = railRef.value
-		const domNode : any = el != null && el.$el != null ? el.$el : el
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null && rect.width > 0 && rect.height > 0) {
-				return {
-					left: rect.left,
-					top: rect.top,
-					width: rect.width,
-					height: rect.height
-				}
-			}
+		const rect = readElementRectSync(railRef)
+		if (rect != null && rect.width > 0 && rect.height > 0) {
+			return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 		}
-		// #endif
 		return null
 	}
 
 	function measureRailRect() : Promise<SliderRailRect | null> {
-		const syncRect = readRailRectSync()
-		if (syncRect != null) {
-			return Promise.resolve(syncRect)
-		}
-		const el : any = railRef.value
-		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
-			const pending = el.getBoundingClientRectAsync()
-			if (pending != null) {
-				return pending
-					.then((rect : any) => {
-						if (rect != null && rect.width > 0 && rect.height > 0) {
-							return {
-								left: rect.left,
-								top: rect.top,
-								width: rect.width,
-								height: rect.height
-							}
-						}
-						return null
-					})
-					.catch(() => null)
+		const proxy = instance != null ? instance.proxy : null
+		return measureElementRect(railRef, railDomId, proxy).then((rect) => {
+			if (rect != null && rect.width > 0 && rect.height > 0) {
+				return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 			}
-		}
-		// 兜底：小程序环境通过 createSelectorQuery 查询轨道矩形
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			return new Promise<SliderRailRect | null>((resolve) => {
-				try {
-					uni.createSelectorQuery()
-						.in(instance.proxy)
-						.select('#' + railDomId)
-						.boundingClientRect((rect : any) => {
-							if (rect != null && rect.width > 0 && rect.height > 0) {
-								resolve({
-									left: rect.left,
-									top: rect.top,
-									width: rect.width,
-									height: rect.height
-								})
-							} else {
-								resolve(null)
-							}
-						})
-						.exec()
-				} catch (_e) {
-					resolve(null)
-				}
-			})
-		}
-		return Promise.resolve(null)
+			return null
+		})
 	}
 
 	// ==================== 交互与值提交 ====================
@@ -1010,14 +952,25 @@
 		}
 	}
 
-	function unbindWindowMouse() : void {
-		// #ifdef WEB
-		if (windowMouseBound && typeof window != 'undefined') {
-			windowMouseBound = false
-			window.removeEventListener('mousemove', onWindowMouseMove)
-			window.removeEventListener('mouseup', onWindowMouseUp)
+	const webMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			if (!isDragging) return
+			moveDrag(props.vertical ? e.clientY : e.clientX)
+		},
+		(e : any) => {
+			if (!isDragging) {
+				unbindWindowMouse()
+				return
+			}
+			const coord = e != null && typeof e.clientX == 'number'
+				? (props.vertical ? e.clientY : e.clientX)
+				: latestCoord
+			endDrag(coord)
 		}
-		// #endif
+	)
+
+	function unbindWindowMouse() : void {
+		webMouseDrag.unbind()
 	}
 
 	function finalizeDrag(endCoord : number) : void {
@@ -1087,18 +1040,6 @@
 
 	// ==================== 触摸事件（App / 小程序 / 移动端 Web） ====================
 
-	function pickTouchById(list : any, id : number) : any {
-		if (list == null) {
-			return null
-		}
-		for (let i = 0; i < list.length; i++) {
-			if (list[i] != null && list[i].identifier === id) {
-				return list[i]
-			}
-		}
-		return null
-	}
-
 	function touchCoord(touch : any) : number {
 		return props.vertical ? Number(touch.clientY) : Number(touch.clientX)
 	}
@@ -1107,7 +1048,7 @@
 		if (isInteractiveDisabled.value) {
 			return
 		}
-		lastTouchTime = Date.now()
+		touchMouseGuard.markTouch()
 		if (isDragging && activeTouchId != null) {
 			return
 		}
@@ -1136,9 +1077,9 @@
 		}
 		let matched : any = null
 		if (activeTouchId != null) {
-			matched = pickTouchById(e.changedTouches, activeTouchId)
+			matched = findTouchById(e.changedTouches, activeTouchId)
 			if (matched == null) {
-				matched = pickTouchById(e.touches, activeTouchId)
+				matched = findTouchById(e.touches, activeTouchId)
 			}
 		}
 		if (matched == null && e.touches != null && e.touches.length > 0) {
@@ -1179,12 +1120,12 @@
 		if (!isDragging) {
 			return
 		}
-		lastTouchTime = Date.now()
+		touchMouseGuard.markTouch()
 		let matched : any = null
 		if (activeTouchId != null) {
-			matched = pickTouchById(e.changedTouches, activeTouchId)
+			matched = findTouchById(e.changedTouches, activeTouchId)
 			// 多指场景：当前松开的不是正在拖拽的那根手指，忽略本次 touchend
-			if (matched == null && pickTouchById(e.touches, activeTouchId) != null) {
+			if (matched == null && findTouchById(e.touches, activeTouchId) != null) {
 				return
 			}
 		}
@@ -1210,34 +1151,11 @@
 	// ==================== 桌面端鼠标拖拽（仅 Web） ====================
 
 	// #ifdef WEB
-	function onWindowMouseMove(e : MouseEvent) : void {
-		if (!isDragging) {
-			return
-		}
-		moveDrag(props.vertical ? e.clientY : e.clientX)
-	}
-
-	function onWindowMouseUp(e : MouseEvent) : void {
-		if (!isDragging) {
-			unbindWindowMouse()
-			return
-		}
-		endDrag(props.vertical ? e.clientY : e.clientX)
-	}
-
 	function onMouseDown(e : MouseEvent) : void {
-		if (isInteractiveDisabled.value || e.button != 0) {
+		if (isInteractiveDisabled.value || e.button != 0 || touchMouseGuard.shouldIgnoreMouse()) {
 			return
 		}
-		// 移动端触屏后会派发模拟鼠标事件，500ms 内直接忽略避免双触发
-		if (Date.now() - lastTouchTime < 500) {
-			return
-		}
-		if (typeof window != 'undefined' && !windowMouseBound) {
-			windowMouseBound = true
-			window.addEventListener('mousemove', onWindowMouseMove)
-			window.addEventListener('mouseup', onWindowMouseUp)
-		}
+		webMouseDrag.bind()
 		beginDrag(props.vertical ? e.clientY : e.clientX, false)
 	}
 	// #endif

@@ -37,14 +37,12 @@
 		formObjectKeys,
 		formPathKey,
 		getFormPath,
-		hasFormRulesForTrigger,
 		isEqualFormValue,
 		isFormRuleValueEqual,
 		isUnsafeFormKey,
 		resolveFormRuleGroup,
 		setFormPath,
-		updateFormPath,
-		validateFormRules
+		updateFormPath
 	} from '../../utils/form'
 	import { activeToastHostId, showToast } from '../../utils/toast'
 
@@ -270,53 +268,6 @@
 			setFormPath(source, prop, value)
 		}
 		commitModelUpdate(next)
-	}
-
-	/** 取字段的校验触发时机：表单项 > 规则组 > 表单默认 */
-	function getFieldTrigger(prop : FormPath, itemTrigger? : string, itemRules? : FormRule[] | null) : FormTrigger {
-		if (itemTrigger != null && itemTrigger != '') {
-			return itemTrigger as FormTrigger
-		}
-		const group = getFieldRules(prop, itemRules)
-		const groupTrigger = group.validateTrigger ?? group.trigger
-		return groupTrigger ?? props.validateTrigger
-	}
-
-	/** 当前字段在指定时机是否需要校验 */
-	function shouldValidateField(trigger : FormTrigger, prop : FormPath, itemTrigger? : string, itemRules? : FormRule[] | null) : boolean {
-		if (trigger == 'submit') {
-			return true
-		}
-		const group = getFieldRules(prop, itemRules)
-		const fieldTrigger = (itemTrigger != null && itemTrigger != '')
-			? (itemTrigger as FormTrigger)
-			: (group.validateTrigger ?? group.trigger ?? props.validateTrigger)
-		if (fieldTrigger == trigger) {
-			return true
-		}
-		return hasFormRulesForTrigger(group, trigger, fieldTrigger)
-	}
-
-	/** 错误文案里的标签：优先表单项标签，没有时退回字段路径 */
-	function labelForField(prop : FormPath) : string {
-		const key = formPathKey(prop)
-		const field = fieldMap.get(key)
-		if (field != null) {
-			const visibleLabel = field.getLabel()
-			if (visibleLabel != '') {
-				return visibleLabel
-			}
-		}
-		return key
-	}
-
-	/** 校验单个字段，返回失败项或 null */
-	async function validateFieldValue(prop : FormPath, value : any, itemRules? : FormRule[] | null, itemTrigger? : string, trigger : FormTrigger = 'submit') : Promise<FormIssue | null> {
-		const group = getFieldRules(prop, itemRules)
-		const fieldTrigger = (itemTrigger != null && itemTrigger != '')
-			? (itemTrigger as FormTrigger)
-			: (group.validateTrigger ?? group.trigger ?? props.validateTrigger)
-		return validateFormRules(value, group, trigger, currentModel.value, labelForField(prop), prop, fieldTrigger)
 	}
 
 	/** 模型变化：递增校验序号，丢弃正在进行的旧校验结果 */
@@ -766,9 +717,6 @@
 		getFieldValue,
 		setFieldValue,
 		getFieldRules,
-		getFieldTrigger,
-		shouldValidateField,
-		validateFieldValue,
 		notifyValidation,
 		notifyModelChange,
 		getBorder: () : boolean => props.border,

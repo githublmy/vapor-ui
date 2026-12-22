@@ -202,6 +202,17 @@
 	/* #endif */
 }
 
+.vp-tabbar__item-body {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	overflow: visible;
+}
+
 /* 图标外层定位盒（承载激活胶囊背板 + 徽标/红点定位基准，显式 overflow: visible 防角标被圆角裁切） */
 .vp-tabbar__icon-wrap {
 	position: relative;

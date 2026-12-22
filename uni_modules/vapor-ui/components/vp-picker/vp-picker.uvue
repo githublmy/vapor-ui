@@ -165,6 +165,7 @@
 	import VpPopup from '../vp-popup/vp-popup.uvue'
 	import VpLoading from '../vp-loading/vp-loading.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { useDarkMode } from '../../utils/theme-state'
 	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
@@ -360,89 +361,8 @@
 		}
 	}
 
-	/** 检测当前是否为深色主题，用于给原生 picker-view 配置暗色渐隐蒙层避免深色模式下出现刺眼白雾 */
-	const isDarkTheme = ref<boolean>(false)
-
-	function detectDarkTheme() : boolean {
-		// #ifdef WEB
-		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
-			return window.matchMedia('(prefers-color-scheme: dark)').matches
-		}
-		// #endif
-		try {
-			const appBase : any = typeof uni.getAppBaseInfo == 'function' ? uni.getAppBaseInfo() : null
-			// #ifdef APP
-			if (appBase != null && appBase.appTheme != null) {
-				if (appBase.appTheme == 'dark') return true
-				if (appBase.appTheme == 'light') return false
-			}
-			// #endif
-			if (appBase != null && (appBase.theme == 'dark' || appBase.hostTheme == 'dark')) {
-				return true
-			}
-			const sys : any = typeof uni.getSystemInfoSync == 'function' ? uni.getSystemInfoSync() : null
-			if (sys != null && (sys.osTheme == 'dark' || sys.theme == 'dark' || sys.appTheme == 'dark')) {
-				return true
-			}
-		} catch (_e) {}
-		return false
-	}
-
-	isDarkTheme.value = detectDarkTheme()
-
-	// #ifdef WEB
-	let darkMediaQuery : any = null
-	const onDarkMediaChange = (e : any) => {
-		isDarkTheme.value = Boolean(e != null && e.matches)
-	}
-	if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
-		darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-		if (typeof darkMediaQuery.addEventListener == 'function') {
-			darkMediaQuery.addEventListener('change', onDarkMediaChange)
-		}
-	}
-	// #endif
-
-	// #ifdef APP
-	let appThemeCallbackId : any = null
-	let osThemeCallbackId : any = null
-	try {
-		if (typeof (uni as any).onAppThemeChange == 'function') {
-			appThemeCallbackId = (uni as any).onAppThemeChange((res : any) => {
-				if (res != null && res.appTheme != null) {
-					isDarkTheme.value = res.appTheme == 'dark'
-				} else {
-					isDarkTheme.value = detectDarkTheme()
-				}
-			})
-		}
-		if (typeof (uni as any).onOsThemeChange == 'function') {
-			osThemeCallbackId = (uni as any).onOsThemeChange(() => {
-				isDarkTheme.value = detectDarkTheme()
-			})
-		}
-	} catch (_e) {}
-	// #endif
-
-	// #ifndef APP
-	const onUniThemeChange = (res : any) => {
-		if (res != null) {
-			const theme = res.hostTheme ?? res.theme
-			if (theme != null) {
-				isDarkTheme.value = theme == 'dark'
-				return
-			}
-		}
-		isDarkTheme.value = detectDarkTheme()
-	}
-	try {
-		if (typeof (uni as any).onHostThemeChange == 'function') {
-			;(uni as any).onHostThemeChange(onUniThemeChange)
-		} else if (typeof (uni as any).onThemeChange == 'function') {
-			;(uni as any).onThemeChange(onUniThemeChange)
-		}
-	} catch (_e) {}
-	// #endif
+	/** 全端单例深色主题状态，用于给原生 picker-view 配置暗色渐隐蒙层避免深色模式下出现刺眼白雾 */
+	const isDarkTheme = useDarkMode()
 
 	/** 根据外部 modelValue 同步列和逻辑/视图下标 */
 	function syncFromModel() : void {
@@ -571,30 +491,6 @@
 		reboundSeq++
 		clearMountTimer()
 		clearReboundTimer()
-		// #ifdef WEB
-		if (darkMediaQuery != null && typeof darkMediaQuery.removeEventListener == 'function') {
-			darkMediaQuery.removeEventListener('change', onDarkMediaChange)
-		}
-		// #endif
-		// #ifdef APP
-		try {
-			if (appThemeCallbackId != null && typeof (uni as any).offAppThemeChange == 'function') {
-				;(uni as any).offAppThemeChange(appThemeCallbackId)
-			}
-			if (osThemeCallbackId != null && typeof (uni as any).offOsThemeChange == 'function') {
-				;(uni as any).offOsThemeChange(osThemeCallbackId)
-			}
-		} catch (_e) {}
-		// #endif
-		// #ifndef APP
-		try {
-			if (typeof (uni as any).offHostThemeChange == 'function') {
-				;(uni as any).offHostThemeChange(onUniThemeChange)
-			} else if (typeof (uni as any).offThemeChange == 'function') {
-				;(uni as any).offThemeChange(onUniThemeChange)
-			}
-		} catch (_e) {}
-		// #endif
 	})
 
 	const rootClass = computed<string>(() => {

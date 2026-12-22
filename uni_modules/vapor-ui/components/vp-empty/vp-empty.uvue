@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-empty" :class="rootClass">
+	<view class="vp-empty" :class="props.customClass">
 		<!-- 顶部视觉区：image 插槽 > image 属性 > icon 图标 -->
 		<view class="vp-empty__visual">
 			<slot name="image">
@@ -59,7 +59,8 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import VpButton from '../vp-button/vp-button.uvue'
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { normalizeSize, parseLengthToPx } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
 
 	type EmptyType = 'default' | 'search' | 'network' | 'error' | 'permission'
@@ -196,24 +197,15 @@
 		return slots['default'] != null || props.buttonText != ''
 	})
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
-
 	const imageStyle = computed<string>(() => {
 		const size = normalizeSize(props.imageSize) || '120px'
 		return `width:${size};height:${size};`
 	})
 
-	/** 图标较大时按比例自动扩展底圆，避免溢出固定 84px 底圆 */
+	/** 图标较大时按比例自动扩展底圆，避免溢出固定 84px 底圆（兼容 px / rpx） */
 	const iconBoxStyle = computed<string>(() => {
-		const normalized = normalizeSize(props.iconSize)
-		const matched = /^([0-9]+(?:\.[0-9]+)?)px$/i.exec(normalized)
-		if (matched == null) {
-			return ''
-		}
-		const iconPx = parseFloat(matched[1])
-		if (!isFinite(iconPx) || iconPx <= 48) {
+		const iconPx = parseLengthToPx(props.iconSize, readWindowInfoSafe().windowWidth)
+		if (iconPx == null || iconPx <= 48) {
 			return ''
 		}
 		const boxPx = Math.round(iconPx * 1.75)

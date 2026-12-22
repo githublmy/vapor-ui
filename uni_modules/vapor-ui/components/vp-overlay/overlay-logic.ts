@@ -5,7 +5,7 @@
  * 既让组件主文件保持精简，也便于独立回归测试。
  */
 
-import { normalizeSize } from '../../utils/style'
+import { buildBlurStyle, normalizeSize, resolveBlur, resolveZIndex } from '../../utils/style'
 
 export const DEFAULT_OVERLAY_Z_INDEX : number = 9995
 export const DEFAULT_OVERLAY_DURATION : number = 220
@@ -35,10 +35,7 @@ export function resolveOverlayPosition(
  * 归一化遮罩层 z-index：仅接受有限数字并向下取整，其余回退默认值 9995
  */
 export function resolveOverlayZIndex(raw : number | null | undefined, fallback : number = DEFAULT_OVERLAY_Z_INDEX) : number {
-	if (typeof raw == 'number' && Number.isFinite(raw)) {
-		return Math.floor(raw)
-	}
-	return fallback
+	return resolveZIndex(raw, fallback, 'floor')
 }
 
 /**
@@ -83,16 +80,10 @@ export function resolveOverlayBackground(background : string | null | undefined,
 }
 
 /**
- * 归一化背景模糊半径（用于 backdrop-filter: blur(...)）：
- *   - 复用 normalizeSize 支持正数（按 px）或带单位长度字符串（如 8px / 12rpx）；
- *   - 过滤百分比（CSS blur() 不支持 %）及 0 / 负数 / 非法值，返回空串表示不启用模糊。
+ * 归一化背景模糊半径（用于 backdrop-filter: blur(...)）
  */
 export function resolveOverlayBlur(raw : number | string | null | undefined) : string {
-	const size = normalizeSize(raw)
-	if (size == '' || size.endsWith('%')) {
-		return ''
-	}
-	return size
+	return resolveBlur(raw, '')
 }
 
 export type OverlayMaskStyleOptions = {
@@ -119,17 +110,13 @@ export function buildOverlayMaskStyle(options : OverlayMaskStyleOptions) : strin
 		parts.push(`background-color:${bg};`)
 	}
 
-	const blur = resolveOverlayBlur(options.blur)
-	if (blur != '') {
-		if (options.includeWebkitBlur === true) {
-			parts.push(`-webkit-backdrop-filter:blur(${blur});`)
-		}
-		parts.push(`backdrop-filter:blur(${blur});`)
-	} else if (options.resetBlur === true) {
-		if (options.includeWebkitBlur === true) {
-			parts.push('-webkit-backdrop-filter:none;')
-		}
-		parts.push('backdrop-filter:none;')
+	const blurCss = buildBlurStyle(
+		resolveOverlayBlur(options.blur),
+		options.includeWebkitBlur === true,
+		options.resetBlur === true
+	)
+	if (blurCss != '') {
+		parts.push(blurCss)
 	}
 
 	return parts.join('')

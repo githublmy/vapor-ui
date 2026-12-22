@@ -5,7 +5,7 @@
  * 快捷选择解析与激活态计算、年月速选网格生成与格式化输出。
  */
 
-import { createDate } from '../../utils/date'
+import { createDate, getDaysInMonth, pad2, parseDateByFormat } from '../../utils/date'
 import { getLunarDayLabel, solarToLunar } from '../../utils/lunar'
 import type { LunarDate } from '../../utils/lunar'
 import { t } from '../../locale/core'
@@ -23,6 +23,8 @@ import type {
 	CalendarShortcut,
 	CalendarYearCell
 } from './types'
+
+export { getDaysInMonth }
 
 export type CalendarBounds = {
 	min : CalendarDateParts | null
@@ -57,10 +59,6 @@ export type ResolveShortcutsOptions = {
 const DEFAULT_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const DEFAULT_MONTH_NAMES = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-function pad2(n : number) : string {
-	return n < 10 ? '0' + n : String(n)
-}
-
 function pad4(n : number) : string {
 	let s = String(Math.abs(n))
 	while (s.length < 4) s = '0' + s
@@ -73,13 +71,6 @@ export function createLocalDate(year : number, month : number, day : number) : D
 	d.setFullYear(year, month - 1, day)
 	d.setHours(0, 0, 0, 0)
 	return d
-}
-
-/** 返回指定年月的天数（自动处理闰年 2 月） */
-export function getDaysInMonth(year : number, month : number) : number {
-	const d = new Date(0)
-	d.setFullYear(year, month, 0)
-	return d.getDate()
 }
 
 /** 将年月日拆解转为标准 YYYY-MM-DD 日期键 */
@@ -120,61 +111,16 @@ export function parseDateKey(key : string) : CalendarDateParts | null {
 	return { year, month, day }
 }
 
-/** 按自定义 valueFormat 解析日期字符串 */
+/** 按自定义 valueFormat 解析日期字符串（委托公共 parseDateByFormat） */
 function parseByCustomFormat(raw : string, valueFormat : string) : CalendarDateParts | null {
-	const trimmed = raw.trim()
-	if (trimmed == '' || valueFormat == '' || valueFormat == 'timestamp') return null
-	const tokens : string[] = []
-	const escaped = valueFormat.replace(
-		/\[([^\]]+)\]|YYYY|YY|MM|M|DD|D|[.*+?^${}()|[\]\\]/g,
-		(match : string, literal? : string) : string => {
-			if (literal !== undefined) {
-				return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-			}
-			if (match == 'YYYY') {
-				tokens.push('YYYY')
-				return '(\\d{4})'
-			}
-			if (match == 'YY') {
-				tokens.push('YY')
-				return '(\\d{2})'
-			}
-			if (match == 'MM') {
-				tokens.push('MM')
-				return '(\\d{2})'
-			}
-			if (match == 'M') {
-				tokens.push('M')
-				return '(\\d{1,2})'
-			}
-			if (match == 'DD') {
-				tokens.push('DD')
-				return '(\\d{2})'
-			}
-			if (match == 'D') {
-				tokens.push('D')
-				return '(\\d{1,2})'
-			}
-			return '\\' + match
-		}
-	)
-	if (tokens.length == 0) return null
-	const m = new RegExp('^' + escaped + '$').exec(trimmed)
-	if (m == null) return null
-	let year = -1
-	let month = -1
-	let day = -1
-	for (let i = 0; i < tokens.length; i++) {
-		const tk = tokens[i]
-		const val = parseInt(m[i + 1], 10)
-		if (tk == 'YYYY') year = val
-		else if (tk == 'YY') year = 2000 + val
-		else if (tk == 'MM' || tk == 'M') month = val
-		else if (tk == 'DD' || tk == 'D') day = val
+	const parsed = parseDateByFormat(raw, valueFormat, {
+		requireDateParts: true,
+		strictTwoDigits: true
+	})
+	if (parsed == null) {
+		return null
 	}
-	if (year < 0 || month < 1 || month > 12 || day < 1) return null
-	if (day > getDaysInMonth(year, month)) return null
-	return { year, month, day }
+	return { year: parsed.year, month: parsed.month, day: parsed.day }
 }
 
 /**

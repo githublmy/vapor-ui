@@ -1,28 +1,28 @@
 <template>
 	<view
 		class="vp-cell"
-		:class="rootClass"
+		:class="props.customClass"
 		:hover-class="hoverClass"
-		:hover-stay-time="props.hoverStayTime"
+		:hover-stay-time="safeHoverStayTime"
 		@click="onClick"
 	>
 		<view class="vp-cell__body">
-			<view class="vp-cell__left" :class="leftClass">
+			<view class="vp-cell__left" :class="props.customLeftClass">
 				<view class="vp-cell__title-area">
 					<slot name="title" :title="props.title">
-						<text class="vp-cell__title" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
+						<text class="vp-cell__title" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
 					</slot>
 				</view>
 				<view class="vp-cell__label-area" v-if="props.label != '' || slots['label'] != null">
 					<slot name="label" :label="props.label">
-						<text class="vp-cell__label" :class="labelClass">{{ props.label }}</text>
+						<text class="vp-cell__label" :class="props.customLabelClass">{{ props.label }}</text>
 					</slot>
 				</view>
 			</view>
 
-			<view class="vp-cell__right" :class="rightClass" v-if="props.value != '' || slots['value'] != null || props.isLink">
+			<view class="vp-cell__right" :class="props.customRightClass" v-if="props.value != '' || slots['value'] != null || props.isLink">
 				<slot name="value" :value="props.value">
-					<text class="vp-cell__value" :class="valueClass" v-if="props.value != ''">{{ props.value }}</text>
+					<text class="vp-cell__value" :class="props.customValueClass" v-if="props.value != ''">{{ props.value }}</text>
 				</slot>
 				<view class="vp-cell__arrow" v-if="props.isLink">
 					<vp-icon name="right" :size="18" type="info" />
@@ -49,7 +49,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { joinClasses } from '../../utils/style'
+	import { safeHoverStayTime as resolveHoverStayTime } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -191,12 +191,7 @@
 		return props.hover || props.isLink ? 'vp-cell--hover' : 'none'
 	})
 
-	const rootClass = computed<string>(() => joinClasses([], props.customClass))
-	const leftClass = computed<string>(() => joinClasses([], props.customLeftClass))
-	const rightClass = computed<string>(() => joinClasses([], props.customRightClass))
-	const titleClass = computed<string>(() => joinClasses([], props.customTitleClass))
-	const valueClass = computed<string>(() => joinClasses([], props.customValueClass))
-	const labelClass = computed<string>(() => joinClasses([], props.customLabelClass))
+	const safeHoverStayTime = computed<number>(() => resolveHoverStayTime(props.hoverStayTime, 100))
 
 	function onClick(event : UniPointerEvent) {
 		emit('click', event)

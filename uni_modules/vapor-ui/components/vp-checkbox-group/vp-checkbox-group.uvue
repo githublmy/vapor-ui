@@ -110,7 +110,7 @@
 	}>()
 
 	const rootClass = computed<string>(() => {
-		return joinClasses(['vp-checkbox-group--' + props.direction], props.customClass)
+		return joinClasses(props.direction == 'row' ? ['vp-checkbox-group--row'] : [], props.customClass)
 	})
 
 	/**

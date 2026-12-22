@@ -393,7 +393,7 @@
 		const fieldRules = form.getFieldRules(props.prop, effectiveRules.value)
 		const fieldTrigger : FormTrigger = props.validateTrigger != ''
 			? (props.validateTrigger as FormTrigger)
-			: (fieldRules.validateTrigger ?? fieldRules.trigger ?? (form.getValidateTrigger != null ? form.getValidateTrigger() : form.getFieldTrigger(props.prop, props.validateTrigger, effectiveRules.value)))
+			: (fieldRules.validateTrigger ?? fieldRules.trigger ?? form.getValidateTrigger())
 		const applicableRules = formRulesForTrigger(fieldRules, trigger, fieldTrigger)
 		if (applicableRules.length == 0) {
 			// 未命中当前触发时机的规则：按原逻辑仅在需要时清除历史校验状态

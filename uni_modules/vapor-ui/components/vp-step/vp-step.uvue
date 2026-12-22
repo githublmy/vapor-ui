@@ -93,9 +93,9 @@
 							:style="titleStyle"
 						>{{ safeTitle }}</text>
 					</slot>
-					<!-- 快捷状态徽标（如：已同意 / 审批中 / 已驳回 / 派送中） -->
-					<view v-if="safeTag != ''" class="vp-step__tag" :class="tagClass">
-						<text class="vp-step__tag-text" :class="tagTextClass">{{ safeTag }}</text>
+					<!-- 快捷状态徽标（复用 vp-tag 朴素风格，消除独立配色表重复） -->
+					<view v-if="safeTag != ''" class="vp-step__tag">
+						<vp-tag size="mini" :plain="true" :type="resolvedTagType" :text="safeTag" />
 					</view>
 				</view>
 
@@ -161,8 +161,9 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpTag from '../vp-tag/vp-tag.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { useAppDarkMode } from '../../utils/theme-state'
+	import { useDarkMode } from '../../utils/theme-state'
 	import {
 		isStepCompletedStatus,
 		resolveStepIconName,
@@ -370,7 +371,7 @@
 
 	const slots = useSlots()
 	const steps = inject<StepsContext | null>(VAPOR_STEPS_KEY, null)
-	const isAppDark = useAppDarkMode()
+	const isAppDark = useDarkMode()
 
 	const uid = steps != null ? steps.createUid() : 0
 	if (steps != null) {
@@ -459,13 +460,6 @@
 		return steps.getStatusAt(stepIndex.value - 1)
 	})
 
-	const nextStepStatus = computed<StepStatus | null>(() => {
-		if (steps == null || stepIndex.value >= position.value.total - 1) {
-			return null
-		}
-		return steps.getStatusAt(stepIndex.value + 1)
-	})
-
 	const linesState = computed<StepLinesState>(() => {
 		return resolveStepLinesState({
 			position: position.value,
@@ -474,7 +468,7 @@
 			lineStyle: lineStyle.value,
 			currentStatus: resolvedStatus.value,
 			prevStatus: prevStepStatus.value,
-			nextStatus: nextStepStatus.value
+			nextStatus: null
 		})
 	})
 
@@ -489,7 +483,6 @@
 	const hasTitleSlot = computed<boolean>(() => slots['title'] != null)
 	const hasDescSlot = computed<boolean>(() => slots['desc'] != null)
 	const hasTimeSlot = computed<boolean>(() => slots['time'] != null)
-	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
 
 	const showLeftTime = computed<boolean>(() => {
 		return !isHorizontal.value && timePosition.value == 'left'
@@ -596,21 +589,9 @@
 	})
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = [
-			`vp-step--${direction.value}`,
-			`vp-step--${resolvedStatus.value}`
-		]
-		if (isDot.value) {
-			classes.push('vp-step--dot')
-		}
+		const classes : string[] = [`vp-step--${direction.value}`]
 		if (isClickable.value) {
 			classes.push('vp-step--clickable')
-		}
-		if (props.disabled) {
-			classes.push('vp-step--disabled')
-		}
-		if (position.value.isVisualLast) {
-			classes.push('vp-step--last')
 		}
 		return joinClasses(classes, props.customClass)
 	})
@@ -657,14 +638,10 @@
 	})
 
 	const nodeWrapClass = computed<string>(() => {
-		const classes : string[] = []
-		if (isDot.value) {
-			classes.push('vp-step__node-wrap--dot')
-		}
 		if (!isHorizontal.value) {
-			classes.push(isDot.value ? 'vp-step__node-wrap--v-dot' : 'vp-step__node-wrap--v')
+			return isDot.value ? 'vp-step__node-wrap--v-dot' : 'vp-step__node-wrap--v'
 		}
-		return joinClasses(classes, '')
+		return ''
 	})
 
 	const dotRingClass = computed<string>(() => {
@@ -860,14 +837,6 @@
 			return `color:${customActiveColor.value};`
 		}
 		return ''
-	})
-
-	const tagClass = computed<string>(() => {
-		return `vp-step__tag--${resolvedTagType.value}`
-	})
-
-	const tagTextClass = computed<string>(() => {
-		return `vp-step__tag-text--${resolvedTagType.value}`
 	})
 
 	const timeInlineClass = computed<string>(() => {

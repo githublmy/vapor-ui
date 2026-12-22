@@ -115,7 +115,10 @@
 	 * 单项自己设 type="button"（组未设）时退化为独立按钮，不垫轨道。
 	 */
 	const rootClass = computed<string>(() => {
-		const classes : string[] = ['vp-radio-group--' + props.direction]
+		const classes : string[] = []
+		if (props.direction == 'row') {
+			classes.push('vp-radio-group--row')
+		}
 		if (props.type == 'button') {
 			classes.push('vp-radio-group--button')
 		}

@@ -3,7 +3,6 @@
  * 与 vp-checkbox-group 一致：组容器只负责排列方向，
  * 不裁切、不设背景，间距与对齐由外部或单项自身的 margin 控制。
  */
-@import '../../theme.scss';
 
 .vp-radio-group {
 	display: flex;

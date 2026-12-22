@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.27.4 (2026-12-22)
+
+- **全库组件内部架构精简与公共能力收敛**：
+  - 抽离跨端节点几何测量（`utils/rect.ts`）、视口与安全区读取（`utils/viewport.ts`）、触摸/鼠标拖拽手势（`utils/pointer-drag.ts`）、父子项注册（`utils/child-registry.ts`）以及文本输入与单/多选共享逻辑及样式（`utils/text-input.ts`、`utils/form-option.ts`、`styles/_input-variants.scss`、`styles/_form-option.scss`），在保持全部组件 API 向后兼容的前提下显著降低重复实现与样式冗余。
+  - 拆分 `vp-page-list` Web 端下拉刷新状态机为独立模块，合并 `vp-count-down` 秒级/毫秒级时钟调度器及 `vp-calendar` 月/年速选网格实现，统一各组件对深色模式监听与通用尺寸/颜色/日期工具的复用。
+- **跨端组件细节优化与缺陷修复**：
+  - `vp-fab` 将固定悬浮与内联模式合并为唯一 `#action` 插槽节点（规避微信小程序同名插槽冲突），默认加号图标改用内置 `vp-icon`（`plus`）。
+  - `vp-collapse-item` 精简折叠高度过渡链路（Web / App 走 `UniElement.animate`，微信小程序走 CSS `transition`）；`vp-step` 状态胶囊改复用 `vp-tag`；`vp-loading` 补齐微信小程序 `custom-class` 透传。
+  - 修复 `utils/theme-state.ts` 在 App 端条件编译下的 ASI 语法告警，修复 `utils/rect.ts` 在 Android 蒸汽模式下误解包带 `.value` 属性的原生节点导致 `vp-read-more` 等组件测量失效的问题。
+
 ## 1.27.2 (2026-12-22)
 
 - **优化 `vp-form` / `vp-form-item` 表单性能与错误提示体验**：

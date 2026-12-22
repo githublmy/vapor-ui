@@ -78,11 +78,6 @@ $vp-text-sizes: (
 		font-size: $font-size;
 		line-height: $line-height;
 	}
-
-	.vp-text__inner--#{$size} {
-		font-size: $font-size;
-		line-height: $line-height;
-	}
 }
 
 /* 类型 */
@@ -90,18 +85,10 @@ $vp-text-sizes: (
 	.vp-text--#{$type} {
 		color: var(--vp-text-#{$type}-color, #{$color});
 	}
-
-	.vp-text__inner--#{$type} {
-		color: var(--vp-text-#{$type}-color, #{$color});
-	}
 }
 
 /* 加粗 */
 .vp-text--bold {
-	font-weight: bold;
-}
-
-.vp-text__inner--bold {
 	font-weight: bold;
 }
 
@@ -114,22 +101,10 @@ $vp-text-sizes: (
 	text-decoration-line: line-through;
 }
 
-.vp-text__inner--underline {
-	text-decoration-line: underline;
-}
-
-.vp-text__inner--line-through {
-	text-decoration-line: line-through;
-}
-
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	@each $type, $color in $vp-text-colors-dark {
 		.vp-text--#{$type} {
-			color: var(--vp-text-#{$type}-color-dark, #{$color});
-		}
-
-		.vp-text__inner--#{$type} {
 			color: var(--vp-text-#{$type}-color-dark, #{$color});
 		}
 	}

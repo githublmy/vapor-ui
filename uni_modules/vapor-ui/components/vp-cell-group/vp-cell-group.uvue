@@ -1,11 +1,11 @@
 <template>
-	<view class="vp-cell-group" :class="rootClass">
+	<view class="vp-cell-group" :class="props.customClass">
 		<view class="vp-cell-group__title" v-if="hasTitle">
 			<slot name="title" :title="props.title">
-				<text class="vp-cell-group__title-text" :class="titleClass" v-if="props.title != ''">{{ props.title }}</text>
+				<text class="vp-cell-group__title-text" :class="props.customTitleClass" v-if="props.title != ''">{{ props.title }}</text>
 			</slot>
 		</view>
-		<view class="vp-cell-group__body" :class="bodyClass">
+		<view class="vp-cell-group__body" :class="props.border ? 'vp-cell-group__body--border' : ''">
 			<slot></slot>
 		</view>
 	</view>
@@ -26,8 +26,6 @@
 	 *   "web": { "unixVer": "5.38" }
 	 * }
 	 */
-
-	import { joinClasses } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -87,17 +85,6 @@
 
 	const hasTitle = computed<boolean>(() : boolean => {
 		return slots['title'] != null || props.title != ''
-	})
-
-	const rootClass = computed<string>(() : string => joinClasses([], props.customClass))
-	const titleClass = computed<string>(() : string => joinClasses([], props.customTitleClass))
-
-	const bodyClass = computed<string>(() : string => {
-		const classes : string[] = []
-		if (props.border) {
-			classes.push('vp-cell-group__body--border')
-		}
-		return joinClasses(classes)
 	})
 </script>
 

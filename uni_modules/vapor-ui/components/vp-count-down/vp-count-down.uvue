@@ -34,6 +34,7 @@
 	import {
 		normalizeTime,
 		parseTimeData,
+		tokenizeFormat,
 		formatSegments,
 		computeDisplayRemain
 	} from './count-down-logic'
@@ -164,9 +165,11 @@
 
 	const current = computed<CountDownTimeData>(() => parseTimeData(displayRemain.value))
 
+	const formatStr = computed<string>(() => (props.format != null && props.format != '' ? props.format : 'HH:mm:ss'))
+	const formatTokens = computed<CountDownSegment[]>(() => tokenizeFormat(formatStr.value))
+
 	const segments = computed<CountDownSegment[]>(() => {
-		const fmt = props.format != null && props.format != '' ? props.format : 'HH:mm:ss'
-		return formatSegments(fmt, current.value)
+		return formatSegments(formatStr.value, current.value, formatTokens.value)
 	})
 
 	const formatted = computed<string>(() => {
@@ -178,9 +181,7 @@
 		return text
 	})
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([`vp-count-down--${props.type}`, `vp-count-down--${props.size}`], props.customClass)
-	})
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
 
 	const textClass = computed<string>(() => {
 		const base = joinClasses([

@@ -1,0 +1,1 @@
+function t(){const t=[];function e(e){for(let n=0;n<t.length;n++)if(t[n].uid==e)return n;return-1}return{upsert(n,i){const s=e(n);s>=0?t[s].data=i:t.push({uid:n,data:i})},remove(n){const i=e(n);i>=0&&t.splice(i,1)},list:()=>t.slice(),indexOf:t=>e(t),getPosition(n){const i=t.length,s=e(n);return{index:s,total:i,isFirst:0==s,isLast:s>=0&&s==i-1}},size:()=>t.length}}export{t as c};

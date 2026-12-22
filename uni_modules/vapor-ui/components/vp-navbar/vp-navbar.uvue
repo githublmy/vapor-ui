@@ -245,8 +245,10 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { useAppDarkMode } from '../../utils/theme-state'
-	import { joinClasses } from '../../utils/style'
+	import { joinClasses, safeHoverStayTime as resolveSafeHoverStayTime } from '../../utils/style'
 	import { createId } from '../../utils/id'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { readSafeAreaInsets, readWindowInfoSafe } from '../../utils/viewport'
 	import {
 		DEFAULT_NAVBAR_HEIGHT,
 		DEFAULT_NAVBAR_SCROLL_THRESHOLD,
@@ -623,11 +625,7 @@
 
 	const resolvedTitleAlign = computed<NavbarTitleAlign>(() => resolveNavbarTitleAlign(props.titleAlign))
 
-	const safeHoverStayTime = computed<number>(() => {
-		return typeof props.hoverStayTime == 'number' && isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
-			? Math.round(props.hoverStayTime)
-			: 70
-	})
+	const safeHoverStayTime = computed<number>(() => resolveSafeHoverStayTime(props.hoverStayTime, 70))
 
 	const showDualCapsule = computed<boolean>(() => {
 		return !hasLeftSlot.value && props.leftArrow && props.showHome && safeLeftText.value == ''
@@ -714,25 +712,7 @@
 			if (statusBarOverrideCss.value != '') {
 				sbHeight = parseNavbarPx(props.statusBarHeight, 0)
 			} else {
-				// #ifdef APP
-				try {
-					const page : any = instance != null && instance.proxy != null ? (instance.proxy as any).$page : null
-					if (page != null && typeof page.statusBarHeight == 'number' && isFinite(page.statusBarHeight)) {
-						sbHeight = Math.max(0, page.statusBarHeight)
-					}
-				} catch {}
-				// #endif
-
-				if (sbHeight <= 0) {
-					try {
-						if (typeof uni.getWindowInfo == 'function') {
-							const info : any = uni.getWindowInfo()
-							if (info != null && typeof info.statusBarHeight == 'number' && isFinite(info.statusBarHeight)) {
-								sbHeight = Math.max(0, info.statusBarHeight)
-							}
-						}
-					} catch {}
-				}
+				sbHeight = readSafeAreaInsets(instance != null ? instance.proxy : null).statusBarHeight
 			}
 		}
 
@@ -742,13 +722,8 @@
 		// #ifdef MP-WEIXIN
 		if (props.avoidCapsule) {
 			try {
-				let winWidth = 0
-				if (typeof uni.getWindowInfo == 'function') {
-					const winInfo : any = uni.getWindowInfo()
-					if (winInfo != null && typeof winInfo.windowWidth == 'number') {
-						winWidth = winInfo.windowWidth
-					}
-				}
+				const winInfo = readWindowInfoSafe()
+				const winWidth = winInfo != null && typeof winInfo.windowWidth == 'number' ? winInfo.windowWidth : 0
 				if (typeof uni.getMenuButtonBoundingClientRect == 'function') {
 					const rawRect : any = uni.getMenuButtonBoundingClientRect()
 					if (rawRect != null && typeof rawRect.width == 'number' && rawRect.width > 0) {
@@ -965,136 +940,54 @@
 		return resolvedRightColor.value != '' ? `color: ${resolvedRightColor.value};` : ''
 	})
 
-	const leftActionHoverClass = computed<string>(() => {
-		if (props.leftDisabled) return 'none'
-		return isAppDark.value || useDarkGlassCapsule.value
-			? 'vp-navbar__action--hover-dark'
-			: 'vp-navbar__action--hover'
-	})
+	function resolveHoverClass(base : string, disabled : boolean = false) : string {
+		if (disabled) return 'none'
+		return isAppDark.value || useDarkGlassCapsule.value ? `${base}--hover-dark` : `${base}--hover`
+	}
 
-	const homeActionHoverClass = computed<string>(() => {
-		return isAppDark.value || useDarkGlassCapsule.value
-			? 'vp-navbar__action--hover-dark'
-			: 'vp-navbar__action--hover'
-	})
-
-	const rightActionHoverClass = computed<string>(() => {
-		if (props.rightDisabled) return 'none'
-		return isAppDark.value || useDarkGlassCapsule.value
-			? 'vp-navbar__action--hover-dark'
-			: 'vp-navbar__action--hover'
-	})
-
-	const capsuleHoverClass = computed<string>(() => {
-		if (props.leftDisabled) return 'none'
-		return isAppDark.value || useDarkGlassCapsule.value
-			? 'vp-navbar__capsule-btn--hover-dark'
-			: 'vp-navbar__capsule-btn--hover'
-	})
-
-	const homeHoverClass = computed<string>(() => {
-		return isAppDark.value || useDarkGlassCapsule.value
-			? 'vp-navbar__capsule-btn--hover-dark'
-			: 'vp-navbar__capsule-btn--hover'
-	})
+	const leftActionHoverClass = computed<string>(() => resolveHoverClass('vp-navbar__action', props.leftDisabled))
+	const homeActionHoverClass = computed<string>(() => resolveHoverClass('vp-navbar__action'))
+	const rightActionHoverClass = computed<string>(() => resolveHoverClass('vp-navbar__action', props.rightDisabled))
+	const capsuleHoverClass = computed<string>(() => resolveHoverClass('vp-navbar__capsule-btn', props.leftDisabled))
+	const homeHoverClass = computed<string>(() => resolveHoverClass('vp-navbar__capsule-btn'))
 
 	// ==================== 节点测量（侧边宽度防重叠与 #bottom 占位高度） ====================
-
-	function measureElementRect(
-		elRef : any,
-		domId : string,
-		callback : (rect : { width : number; height : number } | null) => void
-	) : void {
-		// #ifdef WEB
-		const domNode : any = elRef != null && elRef.$el != null ? elRef.$el : elRef
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null) {
-				callback({
-					width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
-					height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
-				})
-				return
-			}
-		}
-		// #endif
-
-		if (elRef != null && typeof elRef.getBoundingClientRectAsync == 'function') {
-			const pending = elRef.getBoundingClientRectAsync()
-			if (pending != null) {
-				pending
-					.then((rect : any) => {
-						if (rect == null) {
-							callback(null)
-							return
-						}
-						callback({
-							width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
-							height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
-						})
-					})
-					.catch(() => callback(null))
-				return
-			}
-		}
-
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			try {
-				uni.createSelectorQuery()
-					.in(instance.proxy)
-					.select('#' + domId)
-					.boundingClientRect((rect : any) => {
-						if (rect == null) {
-							callback(null)
-							return
-						}
-						callback({
-							width: typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0,
-							height: typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0
-						})
-					})
-					.exec()
-				return
-			} catch {}
-		}
-
-		callback(null)
-	}
 
 	function measureLayout() : void {
 		if (unmounted) {
 			return
 		}
 		const seq = ++measureSeq
+		const proxy = instance != null ? instance.proxy : null
 
 		if (hasLeftArea.value && resolvedTitleAlign.value == 'center') {
-			measureElementRect(leftRef.value, leftDomId, (rect) => {
+			measureElementRect(leftRef, leftDomId, proxy).then((rect) => {
 				if (unmounted || seq != measureSeq) return
-				measuredLeftWidth.value = rect != null && rect.width > 0 ? Math.round(rect.width * 100) / 100 : 0
+				measuredLeftWidth.value = rect != null && rect.width > 0 ? rect.width : 0
 			})
 		} else {
 			measuredLeftWidth.value = 0
 		}
 
 		if (hasRightArea.value && resolvedTitleAlign.value == 'center') {
-			measureElementRect(rightRef.value, rightDomId, (rect) => {
+			measureElementRect(rightRef, rightDomId, proxy).then((rect) => {
 				if (unmounted || seq != measureSeq) return
-				measuredRightWidth.value = rect != null && rect.width > 0 ? Math.round(rect.width * 100) / 100 : 0
+				measuredRightWidth.value = rect != null && rect.width > 0 ? rect.width : 0
 			})
 		} else {
 			measuredRightWidth.value = 0
 		}
 
 		if (hasBottomSlot.value) {
-			measureElementRect(bottomRef.value, bottomDomId, (rect) => {
+			measureElementRect(bottomRef, bottomDomId, proxy).then((rect) => {
 				if (unmounted || seq != measureSeq) return
-				measuredBottomHeight.value = rect != null && rect.height > 0 ? Math.round(rect.height * 100) / 100 : 0
+				measuredBottomHeight.value = rect != null && rect.height > 0 ? rect.height : 0
 				syncMetrics(true)
 			})
 			if (showPlaceholder.value) {
-				measureElementRect(navRef.value, navDomId, (rect) => {
+				measureElementRect(navRef, navDomId, proxy).then((rect) => {
 					if (unmounted || seq != measureSeq) return
-					measuredTotalHeight.value = rect != null && rect.height > 0 ? Math.round(rect.height * 100) / 100 : 0
+					measuredTotalHeight.value = rect != null && rect.height > 0 ? rect.height : 0
 				})
 			} else {
 				measuredTotalHeight.value = 0
@@ -1204,13 +1097,11 @@
 		return latest
 	}
 
-	const onWindowResize = () : void => {
-		if (unmounted) {
-			return
-		}
+	useWindowResize(() => {
+		if (unmounted) return
 		syncMetrics(true)
 		scheduleLayoutMeasure()
-	}
+	})
 
 	watch(
 		() => [
@@ -1241,9 +1132,6 @@
 			syncMetrics(true)
 			measureLayout()
 		})
-		if (typeof uni.onWindowResize == 'function') {
-			uni.onWindowResize(onWindowResize)
-		}
 	})
 
 	onPageShow(() => {
@@ -1254,9 +1142,6 @@
 
 	onUnmounted(() => {
 		unmounted = true
-		if (typeof uni.offWindowResize == 'function') {
-			uni.offWindowResize(onWindowResize)
-		}
 	})
 
 	defineExpose<NavbarInstance>({

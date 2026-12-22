@@ -10,12 +10,12 @@
 			@touchmove.stop.prevent="onNoopTouchMove"
 		></view>
 
-		<!-- 固定模式平级菜单容器（懒挂载后常驻复用，收起切 display: none，避免反复建树卡顿） -->
+		<!-- 操作菜单容器（fixed / inline 共用唯一节点与唯一 #action 插槽，兼容微信小程序） -->
 		<view
-			v-if="props.fixed && menuMounted && hasActions"
+			v-if="menuMounted && hasActions"
 			class="vp-fab__menu"
 			:class="menuClass"
-			:style="fixedMenuStyle"
+			:style="props.fixed ? fixedMenuStyle : ''"
 		>
 			<view
 				v-for="(action, index) in safeActions"
@@ -87,76 +87,6 @@
 			:class="anchorClass"
 			:style="anchorStyle"
 		>
-			<!-- 内联模式操作菜单（相对锚点四向展开） -->
-			<view
-				v-if="!props.fixed && menuMounted && hasActions"
-				class="vp-fab__menu vp-fab__menu--inline"
-				:class="menuClass"
-			>
-				<view
-					v-for="(action, index) in safeActions"
-					:key="actionKey(action, index)"
-					class="vp-fab__action"
-					:class="actionRowClass(action)"
-					@click.stop="onActionClick(action, index)"
-				>
-					<slot
-						name="action"
-						:action="action"
-						:index="index"
-						:open="isOpen"
-					>
-						<view
-							v-if="!isHorizontalMenu && actionText(action) != ''"
-							class="vp-fab__action-label"
-							:class="actionLabelClass"
-						>
-							<text class="vp-fab__action-label-text">{{ actionText(action) }}</text>
-						</view>
-
-						<view
-							class="vp-fab__action-btn"
-							:class="pressingActionIndex == index ? 'vp-fab__action-btn--pressing' : ''"
-							:style="actionBtnStyle(action)"
-							@touchstart="onActionTouchStart(action, index)"
-							@touchend="onActionTouchEnd"
-							@touchcancel="onActionTouchEnd"
-						>
-							<image
-								v-if="actionImage(action) != ''"
-								class="vp-fab__action-image"
-								:src="actionImage(action)"
-								mode="aspectFit"
-							></image>
-							<vp-icon
-								v-else-if="actionIcon(action) != ''"
-								:name="actionIcon(action)"
-								:size="20"
-								type="default"
-								:color="actionColor(action)"
-							/>
-							<text
-								v-else
-								class="vp-fab__action-fallback"
-								:style="actionFallbackStyle(action)"
-							>{{ actionFallbackChar(action, index) }}</text>
-
-							<view v-if="actionBadgeText(action) != ''" class="vp-fab__badge">
-								<text class="vp-fab__badge-text">{{ actionBadgeText(action) }}</text>
-							</view>
-							<view v-else-if="actionShowDot(action)" class="vp-fab__dot"></view>
-						</view>
-
-						<view
-							v-if="isHorizontalMenu && actionText(action) != ''"
-							class="vp-fab__action-label vp-fab__action-label--bottom"
-						>
-							<text class="vp-fab__action-label-text vp-fab__action-label-text--compact">{{ actionText(action) }}</text>
-						</view>
-					</slot>
-				</view>
-			</view>
-
 			<!-- 悬浮主按钮 -->
 			<view
 				ref="btnRef"
@@ -201,7 +131,7 @@
 						<loading class="vp-fab__loading" :class="loadingClass" :style="loadingStyle"></loading>
 					</view>
 
-					<!-- 主图标 / 图片 / 内置十字加号 -->
+					<!-- 主图标 / 图片（默认由 vp-icon plus 渲染，消除独立纯视图十字矩阵） -->
 					<view
 						v-else-if="hasVisualIcon"
 						class="vp-fab__icon-box"
@@ -223,24 +153,6 @@
 							:color="trimmedColor"
 							:custom-class="props.customIconClass"
 						/>
-						<view
-							v-else-if="showBuiltInPlus"
-							class="vp-fab__plus"
-							:class="plusContainerClass"
-						>
-							<view
-								flatten
-								class="vp-fab__plus-bar"
-								:class="plusBarClass"
-								:style="plusBarStyle"
-							></view>
-							<view
-								flatten
-								class="vp-fab__plus-bar vp-fab__plus-bar--vertical"
-								:class="plusBarClass"
-								:style="plusBarStyle"
-							></view>
-						</view>
 					</view>
 
 					<!-- 扩展胶囊文案 -->
@@ -284,6 +196,9 @@
 	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { createId } from '../../utils/id'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { createTouchMouseGuard, findTouchById, useWebMouseDrag } from '../../utils/pointer-drag'
 	import {
 		DEFAULT_FAB_BADGE_MAX,
 		DEFAULT_FAB_GAP,
@@ -647,72 +562,19 @@
 	// ==================== 视口与安全区读取 ====================
 
 	function readViewportSafe() : FabViewport {
-		let windowWidth = 375
-		let windowHeight = 667
-		let safeTop = 0
-		let safeBottom = 0
-		let winTop = 0
-		let winBottom = 0
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				const info : any = uni.getWindowInfo()
-				if (info != null) {
-					if (typeof info.windowWidth == 'number' && isFinite(info.windowWidth) && info.windowWidth > 0) {
-						windowWidth = info.windowWidth
-					}
-					if (typeof info.windowHeight == 'number' && isFinite(info.windowHeight) && info.windowHeight > 0) {
-						windowHeight = info.windowHeight
-					}
-					if (typeof info.windowTop == 'number' && isFinite(info.windowTop) && info.windowTop > 0) {
-						winTop = info.windowTop
-					}
-					if (typeof info.windowBottom == 'number' && isFinite(info.windowBottom) && info.windowBottom > 0) {
-						winBottom = info.windowBottom
-					}
-					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.top == 'number' && isFinite(info.safeAreaInsets.top)) {
-						safeTop = Math.max(0, info.safeAreaInsets.top)
-					} else if (typeof info.statusBarHeight == 'number' && isFinite(info.statusBarHeight)) {
-						safeTop = Math.max(0, info.statusBarHeight)
-					}
-					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.bottom == 'number' && isFinite(info.safeAreaInsets.bottom)) {
-						safeBottom = Math.max(0, info.safeAreaInsets.bottom)
-					} else if (
-						info.safeArea != null &&
-						typeof info.screenHeight == 'number' &&
-						typeof info.safeArea.bottom == 'number'
-					) {
-						const diff = info.screenHeight - info.safeArea.bottom
-						if (isFinite(diff) && diff > 0) {
-							safeBottom = Math.round(diff * 100) / 100
-						}
-					}
-				}
-			}
-		} catch {}
+		const vp = readViewportInfo(instance != null ? instance.proxy : null, true)
+		let safeTop = vp.safeAreaInsets.top > 0 ? vp.safeAreaInsets.top : vp.statusBarHeight
+		let safeBottom = vp.safeAreaInsets.bottom
 		// #ifdef WEB
-		// Web 端 position: fixed 与 clientX/clientY 均以浏览器布局视口（不含滚动条、含顶部导航栏 windowTop 与底部 tabBar windowBottom）
-		// 为基准；而 uni.getWindowInfo().windowHeight 扣除了 windowTop/windowBottom，windowWidth 在桌面端可能含滚动条宽度。
-		// 统一换算到 CSS fixed 布局视口坐标系，并将 windowTop/windowBottom 纳入安全边界，消除拖拽后菜单垂直/水平错位。
-		if (typeof document != 'undefined' && document.documentElement != null) {
-			const cw = document.documentElement.clientWidth
-			const ch = document.documentElement.clientHeight
-			if (typeof cw == 'number' && isFinite(cw) && cw > 0) {
-				windowWidth = cw
-			}
-			if (typeof ch == 'number' && isFinite(ch) && ch > 0) {
-				windowHeight = ch
-			}
-		} else if (winTop > 0 || winBottom > 0) {
-			windowHeight = windowHeight + winTop + winBottom
-		}
-		if (winTop > safeTop) {
-			safeTop = winTop
-		}
-		if (winBottom > safeBottom) {
-			safeBottom = winBottom
-		}
+		if (vp.windowTop > safeTop) safeTop = vp.windowTop
+		if (vp.windowBottom > safeBottom) safeBottom = vp.windowBottom
 		// #endif
-		return normalizeFabViewport({ windowWidth, windowHeight, safeTop, safeBottom })
+		return normalizeFabViewport({
+			windowWidth: vp.width,
+			windowHeight: vp.height,
+			safeTop,
+			safeBottom
+		})
 	}
 
 	const viewport = ref<FabViewport>(readViewportSafe())
@@ -882,8 +744,7 @@
 	let dragOriginX : number = 0
 	let dragOriginY : number = 0
 	let suppressClickUntil : number = 0
-	let lastTouchTime : number = 0
-	let windowMouseBound : boolean = false
+	const touchMouseGuard = createTouchMouseGuard(500)
 	let unmounted : boolean = false
 
 	function clearSnapTimer() : void {
@@ -1037,20 +898,8 @@
 		emit('drag-end', cloneFabPositionState(snapped))
 	}
 
-	function pickTouchById(list : any, id : number) : any {
-		if (list == null) {
-			return null
-		}
-		for (let i = 0; i < list.length; i++) {
-			if (list[i] != null && list[i].identifier === id) {
-				return list[i]
-			}
-		}
-		return null
-	}
-
 	function onTouchStart(e : UniTouchEvent) : void {
-		lastTouchTime = Date.now()
+		touchMouseGuard.markTouch()
 		if (props.disabled) {
 			return
 		}
@@ -1078,9 +927,9 @@
 		}
 		let matched : any = null
 		if (activeTouchId != null) {
-			matched = pickTouchById(e.changedTouches, activeTouchId)
+			matched = findTouchById(e.changedTouches, activeTouchId)
 			if (matched == null) {
-				matched = pickTouchById(e.touches, activeTouchId)
+				matched = findTouchById(e.touches, activeTouchId)
 			}
 		}
 		if (matched == null && e.touches != null && e.touches.length > 0) {
@@ -1093,10 +942,10 @@
 	}
 
 	function onTouchEnd(e : UniTouchEvent) : void {
-		lastTouchTime = Date.now()
+		touchMouseGuard.markTouch()
 		if (activeTouchId != null) {
-			const matched = pickTouchById(e.changedTouches, activeTouchId)
-			if (matched == null && pickTouchById(e.touches, activeTouchId) != null) {
+			const matched = findTouchById(e.changedTouches, activeTouchId)
+			if (matched == null && findTouchById(e.touches, activeTouchId) != null) {
 				return
 			}
 		}
@@ -1107,37 +956,26 @@
 		endPointer()
 	}
 
-	function unbindWindowMouse() : void {
-		// #ifdef WEB
-		if (windowMouseBound && typeof window != 'undefined') {
-			windowMouseBound = false
-			window.removeEventListener('mousemove', onWindowMouseMove)
-			window.removeEventListener('mouseup', onWindowMouseUp)
+	const webMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			movePointer(e.clientX, e.clientY, e)
+		},
+		() => {
+			endPointer()
 		}
-		// #endif
+	)
+
+	function unbindWindowMouse() : void {
+		webMouseDrag.unbind()
 	}
 
 	// #ifdef WEB
-	function onWindowMouseMove(e : MouseEvent) : void {
-		movePointer(e.clientX, e.clientY, e)
-	}
-
-	function onWindowMouseUp() : void {
-		endPointer()
-	}
-
 	function onMouseDown(e : MouseEvent) : void {
-		if (props.disabled || e.button != 0) {
+		if (props.disabled || e.button != 0 || touchMouseGuard.shouldIgnoreMouse()) {
 			return
 		}
-		// 移动端触屏后会派发模拟 mouse 事件，500ms 内忽略避免双触发
-		if (Date.now() - lastTouchTime < 500) {
-			return
-		}
-		if ((isDragEnabled() || props.hover) && typeof window != 'undefined' && !windowMouseBound) {
-			windowMouseBound = true
-			window.addEventListener('mousemove', onWindowMouseMove)
-			window.addEventListener('mouseup', onWindowMouseUp)
+		if (isDragEnabled() || props.hover) {
+			webMouseDrag.bind()
 		}
 		beginPointer(e.clientX, e.clientY)
 	}
@@ -1164,15 +1002,14 @@
 		if (isOpen.value && trimmedActiveIcon.value != '') {
 			return trimmedActiveIcon.value
 		}
-		return trimmedIcon.value
-	})
-
-	const showBuiltInPlus = computed<boolean>(() => {
-		return trimmedImage.value == '' && displayIconName.value == '' && props.showPlus
+		if (trimmedIcon.value != '') {
+			return trimmedIcon.value
+		}
+		return trimmedImage.value == '' && props.showPlus ? 'plus' : ''
 	})
 
 	const hasVisualIcon = computed<boolean>(() => {
-		return trimmedImage.value != '' || displayIconName.value != '' || showBuiltInPlus.value
+		return trimmedImage.value != '' || displayIconName.value != ''
 	})
 
 	const shouldRotateIcon = computed<boolean>(() => {
@@ -1270,25 +1107,6 @@
 		return classes.join(' ')
 	})
 
-	const plusContainerClass = computed<string>(() => {
-		return `vp-fab__plus--${resolvedSize.value}`
-	})
-
-	const plusBarClass = computed<string>(() => {
-		const classes : string[] = [
-			`vp-fab__plus-bar--${resolvedSize.value}`,
-			`vp-fab__plus-bar--${resolvedType.value}`
-		]
-		if (resolvedType.value != 'default') {
-			classes.push(`vp-fab__plus-bar--${resolvedVariant.value}`)
-		}
-		return joinClasses(classes, props.customIconClass)
-	})
-
-	const plusBarStyle = computed<string>(() => {
-		return trimmedColor.value != '' ? `background-color: ${trimmedColor.value};` : ''
-	})
-
 	const imageStyle = computed<string>(() => {
 		const custom = normalizeSize(props.iconSize)
 		return custom != '' ? `width: ${custom}; height: ${custom};` : ''
@@ -1349,6 +1167,9 @@
 
 	const menuClass = computed<string>(() => {
 		const classes : string[] = [`vp-fab__menu--dir-${effectiveDirection.value}`]
+		if (!props.fixed) {
+			classes.push('vp-fab__menu--inline')
+		}
 		if (!isHorizontalMenu.value) {
 			classes.push(menuLabelSide.value == 'left' ? 'vp-fab__menu--align-end' : 'vp-fab__menu--align-start')
 		}
@@ -1504,48 +1325,13 @@
 		if (unmounted) {
 			return
 		}
-		const el = btnRef.value
-		// #ifdef WEB
-		const domNode : any = el != null && el.$el != null ? el.$el : el
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null && rect.width > 0 && rect.height > 0) {
-				measuredWidth.value = Math.round(rect.width * 100) / 100
-				measuredHeight.value = Math.round(rect.height * 100) / 100
-				return
+		const proxy = instance != null ? instance.proxy : null
+		measureElementRect(btnRef, btnDomId, proxy).then((rect) => {
+			if (!unmounted && rect != null && rect.width > 0 && rect.height > 0) {
+				measuredWidth.value = rect.width
+				measuredHeight.value = rect.height
 			}
-		}
-		// #endif
-
-		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
-			const pending = el.getBoundingClientRectAsync()
-			if (pending != null) {
-				pending
-					.then((rect : any) => {
-						if (!unmounted && rect != null && rect.width > 0 && rect.height > 0) {
-							measuredWidth.value = Math.round(rect.width * 100) / 100
-							measuredHeight.value = Math.round(rect.height * 100) / 100
-						}
-					})
-					.catch(() => {})
-				return
-			}
-		}
-
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			try {
-				uni.createSelectorQuery()
-					.in(instance.proxy)
-					.select('#' + btnDomId)
-					.boundingClientRect((rect : any) => {
-						if (!unmounted && rect != null && rect.width > 0 && rect.height > 0) {
-							measuredWidth.value = Math.round(rect.width * 100) / 100
-							measuredHeight.value = Math.round(rect.height * 100) / 100
-						}
-					})
-					.exec()
-			} catch {}
-		}
+		})
 	}
 
 	function scheduleMeasure() : void {
@@ -1554,25 +1340,17 @@
 		})
 	}
 
-	function onWindowResizeHandler() : void {
+	useWindowResize(() => {
 		syncViewport()
 		if (freeCoords.value != null) {
 			const clamped = clampFabPoint(freeCoords.value.x, freeCoords.value.y, dragBounds.value)
 			freeCoords.value = { x: clamped.x, y: clamped.y }
 		}
-	}
-
-	let resizeListening : boolean = false
+	})
 
 	onMounted(() => {
 		syncViewport()
 		scheduleMeasure()
-		try {
-			if (typeof uni.onWindowResize == 'function') {
-				uni.onWindowResize(onWindowResizeHandler)
-				resizeListening = true
-			}
-		} catch {}
 	})
 
 	watch(
@@ -1602,14 +1380,6 @@
 		clearMenuTimers()
 		clearSnapTimer()
 		unbindWindowMouse()
-		if (resizeListening) {
-			resizeListening = false
-			try {
-				if (typeof uni.offWindowResize == 'function') {
-					uni.offWindowResize(onWindowResizeHandler)
-				}
-			} catch {}
-		}
 	})
 
 	// ==================== 实例方法 ====================

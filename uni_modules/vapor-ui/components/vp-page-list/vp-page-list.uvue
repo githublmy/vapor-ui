@@ -28,7 +28,7 @@
 				<view ref="webRefresherInnerRef" class="vp-page-list__refresher" :style="webRefresherInnerBaseStyle">
 					<slot name="refresher" :text="refresherText" :refreshing="refreshing" :distance="pullingDistance">
 						<view class="vp-page-list__refresher-body">
-							<view v-if="refreshing" class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
+							<vp-loading v-if="refreshing" size="small" type="info" :show="true" />
 							<view v-else :class="refresherArrowClass">
 								<vp-icon name="arrowdown" :size="14" type="info" />
 							</view>
@@ -93,7 +93,7 @@
 					<view class="vp-page-list__status" :class="props.customStatusClass">
 						<slot name="status" :status="status" :retry="retryLoadMore" :loadMore="onLoadMore">
 							<view class="vp-page-list__status-row" v-if="status === 'loading'">
-								<view class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
+								<vp-loading size="small" type="info" :show="true" />
 								<text class="vp-page-list__status-text vp-page-list__status-text--gap">{{ resolvedLoadingText }}</text>
 							</view>
 							<view class="vp-page-list__no-more" v-else-if="status === 'noMore'">
@@ -155,8 +155,7 @@
 				</view>
 				<view v-else class="vp-page-list__empty" :class="props.customEmptyClass" :style="emptyStyle">
 					<view class="vp-page-list__loading-body">
-						<view class="vp-page-list__spinner vp-page-list__spinner--lg"></view>
-						<text class="vp-page-list__empty-text vp-page-list__loading-label">{{ resolvedLoadingText }}</text>
+						<vp-loading size="medium" type="info" vertical :show="true" :text="resolvedLoadingText" />
 					</view>
 				</view>
 			</list-item>
@@ -192,7 +191,7 @@
 				<view class="vp-page-list__refresher" :style="refresherStyle">
 					<slot name="refresher" :text="refresherText" :refreshing="refreshing" :distance="pullingDistance">
 						<view class="vp-page-list__refresher-body">
-							<view v-if="refreshing" class="vp-page-list__spinner vp-page-list__spinner--sm"></view>
+							<vp-loading v-if="refreshing" size="small" type="info" :show="true" />
 							<view v-else :class="refresherArrowClass">
 								<vp-icon name="arrowdown" :size="14" type="info" />
 							</view>
@@ -244,8 +243,13 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { measureElementRect } from '../../utils/rect'
 	import { useLocale } from '../../locale'
+	// #ifdef WEB
+	import { useWebRefresher } from './web-refresher'
+	// #endif
 	import type {
 		PageListStatus,
 		PageListResult,
@@ -710,450 +714,28 @@
 	})
 
 	// #ifdef WEB
-	/** Web 端指数阻尼初始跟手斜率：起步轻快跟手，随距离无穷阶平滑增强阻力 */
-	const WEB_PULL_SLOPE : number = 0.85
-	/** 紧极限（maxDrag 接近 threshold）时的有限到达归一化系数 */
-	const WEB_PULL_TIGHT_REACH : number = 1 - Math.exp(-2.2)
-	const WEB_TRANSITION_TIMING : string = '0.28s cubic-bezier(0.22, 1, 0.36, 1)'
-	const WEB_COLLAPSE_DURATION : number = 300
-	/** Web 端当前阻尼下拉高度（非响应式变量，拖拽全程直写 GPU transform，避免触发 Vue 重渲染） */
-	let webPullY : number = 0
-	/** Web 端手势状态：idle 空闲 / pending 判定方向 / pulling 阻尼下拉中 / scrolling 原生滚动 / ignored 横向忽略 */
-	let webDragMode : string = 'idle'
-	let webTouchId : number = -1
-	let webStartX : number = 0
-	let webStartY : number = 0
-	let webPullStartY : number = 0
-	let webCollapseTimer : number = 0
-	let webPullRafId : number = 0
-	let webExpandRafId : number = 0
-	let webOverThreshold : boolean = false
-	let webBoundStageEl : any = null
-	/** 单次下拉手势期间缓存的真实 DOM 引用，避免 touchmove 阶段重复查询 */
-	let webPullListEl : any = null
-	let webPullWrapEl : any = null
-	let webPullInnerEl : any = null
-
-	/** 解析 Web 端 ref 对应的真实 DOM 元素 */
-	function resolveWebDomEl(raw : any) : any {
-		if (raw == null) {
-			return null
-		}
-		if (typeof raw.addEventListener == 'function') {
-			return raw
-		}
-		if (raw.$el != null && typeof raw.$el.addEventListener == 'function') {
-			return raw.$el
-		}
-		return null
-	}
-
-	/** 读取 Web 端 list-view 内部真实滚动容器 */
-	function getWebScrollContainer() : any {
-		const rootEl = resolveWebDomEl(listRef.value)
-		if (rootEl == null) {
-			return null
-		}
-		if (typeof rootEl.querySelector == 'function') {
-			const inner = rootEl.querySelector('.uni-list-view-container')
-			if (inner != null) {
-				return inner
-			}
-		}
-		return rootEl
-	}
-
-	/** 阻止实际滚动容器在顶部下拉时向上冒泡成外层页面滚动或浏览器整页刷新 */
-	function ensureWebScrollOverscroll() : void {
-		const container = getWebScrollContainer()
-		if (container != null && container.style != null && container.style.overscrollBehaviorY != 'contain') {
-			container.style.overscrollBehaviorY = 'contain'
-		}
-	}
-
-	/** 读取 Web 端 list-view 内部真实滚动位置 */
-	function getWebScrollTop() : number {
-		const container = getWebScrollContainer()
-		if (container != null && typeof container.scrollTop == 'number' && Number.isFinite(container.scrollTop)) {
-			return container.scrollTop as number
-		}
-		return currentTop
-	}
-
-	/**
-	 * 计算 Web 端指数阻尼后的下拉视觉高度：
-	 * - 常规区间（maxDrag > threshold + 4）：采用无穷阶光滑指数曲线 maxDrag * (1 - exp(-0.85 * dy / maxDrag))，
-	 *   初段轻快跟手，随距离无级变重，无折点、无硬撞墙、回推无空行程；
-	 * - 紧极限区间（maxDrag 接近或等于 threshold）：按有限到达系数平滑封顶至 maxDrag，确保始终可触发刷新。
-	 */
-	function calcWebDampedDistance(rawDy : number) : number {
-		if (rawDy <= 0) {
-			return 0
-		}
-		const threshold = safeRefresherThreshold.value
-		const maxDrag = safeRefresherMaxDragDistance.value
-		if (maxDrag > threshold + 4) {
-			return maxDrag * (1 - Math.exp(-(WEB_PULL_SLOPE * rawDy) / maxDrag))
-		}
-		const v = (maxDrag * (1 - Math.exp(-(WEB_PULL_SLOPE * rawDy) / maxDrag))) / WEB_PULL_TIGHT_REACH
-		return v > maxDrag ? maxDrag : v
-	}
-
-	function clearWebCollapseTimer() : void {
-		if (webCollapseTimer != 0) {
-			clearTimeout(webCollapseTimer)
-			webCollapseTimer = 0
-		}
-	}
-
-	function cancelWebRaf() : void {
-		if (webPullRafId != 0 && typeof cancelAnimationFrame == 'function') {
-			cancelAnimationFrame(webPullRafId)
-		}
-		webPullRafId = 0
-		if (webExpandRafId != 0 && typeof cancelAnimationFrame == 'function') {
-			cancelAnimationFrame(webExpandRafId)
-		}
-		webExpandRafId = 0
-	}
-
-	function clearWebCachedEls() : void {
-		webPullListEl = null
-		webPullWrapEl = null
-		webPullInnerEl = null
-	}
-
-	/** 清理 touchstart 预热的 will-change（手势未进入下拉刷新时调用，避免残留合成层） */
-	function clearWebPrewarm() : void {
-		if (webPullY <= 0 && !refreshing.value) {
-			if (webPullListEl != null && webPullListEl.style != null) {
-				webPullListEl.style.willChange = ''
-			}
-			if (webPullWrapEl != null && webPullWrapEl.style != null) {
-				webPullWrapEl.style.willChange = ''
-			}
-			if (webPullInnerEl != null && webPullInnerEl.style != null) {
-				webPullInnerEl.style.willChange = ''
-			}
-		}
-		clearWebCachedEls()
-	}
-
-	/** 直写 GPU 合成层 transform：拖拽与回弹全程零 Layout / 零 Paint / 零 Vue 组件重渲染 */
-	function applyWebPullTransform(y : number, animate : boolean) : void {
-		const listEl = webPullListEl != null ? webPullListEl : resolveWebDomEl(listRef.value)
-		const wrapEl = webPullWrapEl != null ? webPullWrapEl : resolveWebDomEl(webRefresherRef.value)
-		const innerEl = webPullInnerEl != null ? webPullInnerEl : resolveWebDomEl(webRefresherInnerRef.value)
-		const threshold = safeRefresherThreshold.value
-		const maxDrag = safeRefresherMaxDragDistance.value
-		const safeY = y > 0 ? Math.round(y * 100) / 100 : 0
-		const transition = animate ? 'transform ' + WEB_TRANSITION_TIMING : 'none'
-		if (listEl != null && listEl.style != null) {
-			listEl.style.willChange = 'transform'
-			listEl.style.transition = transition
-			listEl.style.transform = 'translate3d(0, ' + safeY.toString() + 'px, 0)'
-		}
-		if (wrapEl != null && wrapEl.style != null) {
-			const wrapY = Math.round((safeY - maxDrag) * 100) / 100
-			wrapEl.style.visibility = 'visible'
-			wrapEl.style.willChange = 'transform'
-			wrapEl.style.transition = transition
-			wrapEl.style.transform = 'translate3d(0, ' + wrapY.toString() + 'px, 0)'
-		}
-		if (innerEl != null && innerEl.style != null) {
-			const over = safeY - threshold
-			const innerY = over > 0 ? Math.round((-over * 0.5) * 100) / 100 : 0
-			innerEl.style.willChange = 'transform'
-			innerEl.style.transition = transition
-			innerEl.style.transform = 'translate3d(0, ' + innerY.toString() + 'px, 0)'
-		}
-	}
-
-	/** 静止后释放合成层与内联 transform，避免长期占用显存或影响 fixed 定位 */
-	function releaseWebPullStyles() : void {
-		const listEl = resolveWebDomEl(listRef.value)
-		const wrapEl = resolveWebDomEl(webRefresherRef.value)
-		const innerEl = resolveWebDomEl(webRefresherInnerRef.value)
-		if (listEl != null && listEl.style != null) {
-			listEl.style.transition = ''
-			listEl.style.transform = ''
-			listEl.style.willChange = ''
-		}
-		if (wrapEl != null && wrapEl.style != null) {
-			wrapEl.style.transition = 'none'
-			wrapEl.style.transform = 'translate3d(0, -100%, 0)'
-			wrapEl.style.visibility = 'hidden'
-			wrapEl.style.willChange = ''
-		}
-		if (innerEl != null && innerEl.style != null) {
-			innerEl.style.transition = ''
-			innerEl.style.transform = ''
-			innerEl.style.willChange = ''
-		}
-	}
-
-	/** 合帧提交一次 GPU 位移，并按需最小化同步 Vue 响应式状态 */
-	function flushWebPullFrame() : void {
-		webPullRafId = 0
-		if (unmounted || webDragMode !== 'pulling') {
-			return
-		}
-		applyWebPullTransform(webPullY, false)
-		const rounded = Math.round(webPullY)
-		const threshold = safeRefresherThreshold.value
-		if (slots['refresher'] != null) {
-			// 自定义 #refresher 插槽需要实时展示 distance：仅在整数变化时同步
-			if (pullingDistance.value !== rounded) {
-				pullingDistance.value = rounded
-			}
-		} else {
-			// 默认刷新区仅关心是否跨过阈值：整次手势最多触发 1 次 Vue 更新（切换文案与翻转箭头）
-			const nextOver = rounded >= threshold
-			if (nextOver !== webOverThreshold) {
-				webOverThreshold = nextOver
-				pullingDistance.value = nextOver ? threshold : 0
-			}
-		}
-	}
-
-	function scheduleWebPullRender() : void {
-		if (webPullRafId != 0) {
-			return
-		}
-		if (typeof requestAnimationFrame == 'function') {
-			webPullRafId = requestAnimationFrame(flushWebPullFrame)
-		} else {
-			flushWebPullFrame()
-		}
-	}
-
-	/** 立即清零 Web 端下拉状态（关闭刷新能力或卸载时使用，无过渡） */
-	function resetWebPullImmediate() : void {
-		clearWebCollapseTimer()
-		cancelWebRaf()
-		clearWebCachedEls()
-		webDragMode = 'idle'
-		webTouchId = -1
-		webPullY = 0
-		webOverThreshold = false
-		pullingDistance.value = 0
-		releaseWebPullStyles()
-	}
-
-	/** 编程触发 refresh() 时从 0 平滑展开到刷新阈值高度 */
-	function expandWebRefresherToThreshold() : void {
-		clearWebCollapseTimer()
-		cancelWebRaf()
-		applyWebPullTransform(0, false)
-		if (typeof requestAnimationFrame == 'function') {
-			webExpandRafId = requestAnimationFrame(() => {
-				webExpandRafId = requestAnimationFrame(() => {
-					webExpandRafId = 0
-					if (!unmounted && refreshing.value && effectiveRefresherEnabled.value) {
-						webPullY = safeRefresherThreshold.value
-						applyWebPullTransform(webPullY, true)
-					}
-				})
-			})
-		} else {
-			webPullY = safeRefresherThreshold.value
-			applyWebPullTransform(webPullY, true)
-		}
-	}
-
-	/** 带弹性过渡收起 Web 端刷新区，动画结束后释放合成层 */
-	function collapseWebRefresher() : void {
-		clearWebCollapseTimer()
-		cancelWebRaf()
-		webDragMode = 'idle'
-		webTouchId = -1
-		webOverThreshold = false
-		pullingDistance.value = 0
-		const hadOffset = webPullY > 0
-		webPullY = 0
-		if (!hadOffset) {
-			clearWebCachedEls()
-			releaseWebPullStyles()
-			return
-		}
-		applyWebPullTransform(0, true)
-		clearWebCachedEls()
-		webCollapseTimer = setTimeout(() => {
-			webCollapseTimer = 0
-			if (!unmounted && !refreshing.value && webDragMode !== 'pulling' && webPullY <= 0) {
-				releaseWebPullStyles()
-			}
-		}, WEB_COLLAPSE_DURATION)
-	}
-
-	function findWebTouch(touchList : any, id : number) : any {
-		if (touchList == null) {
-			return null
-		}
-		for (let i = 0; i < touchList.length; i++) {
-			if (touchList[i].identifier === id) {
-				return touchList[i]
-			}
-		}
-		return null
-	}
-
-	function onWebTouchStart(e : any) : void {
-		if (!effectiveRefresherEnabled.value || refreshing.value || e == null || e.touches == null || e.touches.length !== 1) {
-			return
-		}
-		ensureWebScrollOverscroll()
-		const touch = e.touches[0]
-		webTouchId = touch.identifier
-		webStartX = touch.clientX
-		webStartY = touch.clientY
-		webPullStartY = touch.clientY
-		webDragMode = 'pending'
-		// 已在顶部时提前缓存 DOM 并预热 GPU 合成层，消除首帧建层造成的轻微顿挫
-		if (getWebScrollTop() <= 1) {
-			webPullListEl = resolveWebDomEl(listRef.value)
-			webPullWrapEl = resolveWebDomEl(webRefresherRef.value)
-			webPullInnerEl = resolveWebDomEl(webRefresherInnerRef.value)
-			if (webPullListEl != null && webPullListEl.style != null) {
-				webPullListEl.style.willChange = 'transform'
-			}
-			if (webPullWrapEl != null && webPullWrapEl.style != null) {
-				webPullWrapEl.style.willChange = 'transform'
-			}
-			if (webPullInnerEl != null && webPullInnerEl.style != null) {
-				webPullInnerEl.style.willChange = 'transform'
-			}
-		}
-	}
-
-	function onWebTouchMove(e : any) : void {
-		if (webDragMode === 'idle' || webDragMode === 'ignored' || webDragMode === 'scrolling') {
-			return
-		}
-		if (!effectiveRefresherEnabled.value || refreshing.value) {
-			resetWebPullImmediate()
-			return
-		}
-		const touch = findWebTouch(e != null ? e.touches : null, webTouchId)
-		if (touch == null) {
-			return
-		}
-		if (webDragMode === 'pending') {
-			const dx = touch.clientX - webStartX
-			const dy = touch.clientY - webStartY
-			if (Math.abs(dx) < 4 && Math.abs(dy) < 4) {
-				return
-			}
-			if (Math.abs(dx) > Math.abs(dy)) {
-				webDragMode = 'ignored'
-				clearWebPrewarm()
-				return
-			}
-			if (dy <= 0 || getWebScrollTop() > 1) {
-				webDragMode = 'scrolling'
-				clearWebPrewarm()
-				return
-			}
-			clearWebCollapseTimer()
-			cancelWebRaf()
-			webDragMode = 'pulling'
-			webOverThreshold = false
-			// 仅扣除 4px 判定死区，避免快滑首帧吞掉起步位移造成卡顿感
-			webPullStartY = webStartY + 4
-			if (webPullListEl == null) {
-				webPullListEl = resolveWebDomEl(listRef.value)
-			}
-			if (webPullWrapEl == null) {
-				webPullWrapEl = resolveWebDomEl(webRefresherRef.value)
-			}
-			if (webPullInnerEl == null) {
-				webPullInnerEl = resolveWebDomEl(webRefresherInnerRef.value)
-			}
-		}
-		if (webDragMode === 'pulling') {
-			const rawDy = touch.clientY - webPullStartY
-			if (e.cancelable) {
-				e.preventDefault()
-			}
-			e.stopPropagation()
-			webPullY = rawDy > 0 ? calcWebDampedDistance(rawDy) : 0
-			scheduleWebPullRender()
-		}
-	}
-
-	function onWebTouchEnd(e : any) : void {
-		if (webDragMode === 'idle') {
-			return
-		}
-		const ended = findWebTouch(e != null ? e.changedTouches : null, webTouchId) != null
-			|| (e != null && e.touches != null && e.touches.length === 0)
-		if (!ended) {
-			return
-		}
-		const wasPulling = webDragMode === 'pulling'
-		webDragMode = 'idle'
-		webTouchId = -1
-		if (!wasPulling) {
-			clearWebPrewarm()
-			return
-		}
-		cancelWebRaf()
-		const finalY = webPullY
-		const threshold = safeRefresherThreshold.value
-		if (e != null && e.type === 'touchend' && effectiveRefresherEnabled.value && Math.round(finalY) >= threshold) {
-			clearWebCollapseTimer()
-			webPullY = threshold
-			webOverThreshold = false
-			applyWebPullTransform(threshold, true)
-			clearWebCachedEls()
+	const webRefresher = useWebRefresher({
+		stageRef,
+		listRef,
+		refresherRef: webRefresherRef,
+		refresherInnerRef: webRefresherInnerRef,
+		enabled: effectiveRefresherEnabled,
+		refreshing,
+		threshold: safeRefresherThreshold,
+		maxDrag: safeRefresherMaxDragDistance,
+		background: () => props.refresherBackground,
+		hasCustomSlot: () => slots['refresher'] != null,
+		getCurrentTop: () => currentTop,
+		isUnmounted: () => unmounted,
+		onPullDistance: (distance : number) => {
+			pullingDistance.value = distance
+		},
+		onTriggerRefresh: () => {
 			onRefresh()
-			if (!refreshing.value) {
-				collapseWebRefresher()
-			}
-		} else {
-			collapseWebRefresher()
-		}
-	}
-
-	function bindWebPullEvents() : void {
-		ensureWebScrollOverscroll()
-		const el = resolveWebDomEl(stageRef.value)
-		if (el == null || el === webBoundStageEl) {
-			return
-		}
-		unbindWebPullEvents()
-		webBoundStageEl = el
-		el.addEventListener('touchstart', onWebTouchStart, { passive: true })
-		el.addEventListener('touchmove', onWebTouchMove, { passive: false })
-		el.addEventListener('touchend', onWebTouchEnd, { passive: true })
-		el.addEventListener('touchcancel', onWebTouchEnd, { passive: true })
-	}
-
-	function unbindWebPullEvents() : void {
-		if (webBoundStageEl == null) {
-			return
-		}
-		webBoundStageEl.removeEventListener('touchstart', onWebTouchStart)
-		webBoundStageEl.removeEventListener('touchmove', onWebTouchMove)
-		webBoundStageEl.removeEventListener('touchend', onWebTouchEnd)
-		webBoundStageEl.removeEventListener('touchcancel', onWebTouchEnd)
-		webBoundStageEl = null
-	}
-
-	/** Web 端刷新区外层静态基础样式（对象写法保证 Vue patch 仅更新 height/backgroundColor，绝不覆盖 transform） */
-	const webRefresherBaseStyle = computed<any>(() => {
-		return {
-			height: safeRefresherMaxDragDistance.value.toString() + 'px',
-			backgroundColor: props.refresherBackground
 		}
 	})
-
-	/** Web 端刷新区内层静态基础高度（对象写法保护手写 transform 不被覆盖） */
-	const webRefresherInnerBaseStyle = computed<any>(() => {
-		return {
-			height: safeRefresherThreshold.value.toString() + 'px'
-		}
-	})
+	const webRefresherBaseStyle = webRefresher.baseStyle
+	const webRefresherInnerBaseStyle = webRefresher.innerBaseStyle
 	// #endif
 
 	/** 合法空态兜底高度：防止 <= 0 或 NaN 导致测量失败时空态高度坍塌 */
@@ -1257,30 +839,14 @@
 		if (unmounted || currentToken != measureToken) {
 			return
 		}
-		const el = listRef.value as any
-		if (el == null || typeof el.getBoundingClientRectAsync != 'function') {
+		const rect = await measureElementRect(listRef)
+		if (unmounted || currentToken != measureToken) {
 			return
 		}
-		try {
-			// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到
-			const pending = el.getBoundingClientRectAsync()
-			if (pending == null) {
-				retryMeasure(attempt, currentToken)
-				return
-			}
-			const rect = await pending
-			if (unmounted || currentToken != measureToken) {
-				return
-			}
-			if (rect != null && rect.height > 0) {
-				listHeight.value = rect.height
-			} else {
-				retryMeasure(attempt, currentToken)
-			}
-		} catch (_) {
-			if (!unmounted && currentToken == measureToken) {
-				retryMeasure(attempt, currentToken)
-			}
+		if (rect != null && rect.height > 0) {
+			listHeight.value = rect.height
+		} else {
+			retryMeasure(attempt, currentToken)
 		}
 	}
 
@@ -1559,9 +1125,7 @@
 				refreshing.value = true
 				refreshResetTimer = setTimeout(() => {
 					refreshResetTimer = 0
-					if (!unmounted && seq == requestSeq && currentLoadingPage != 1) {
-						refreshing.value = false
-					} else if (!unmounted && seq == requestSeq) {
+					if (!unmounted && seq == requestSeq) {
 						refreshing.value = false
 					}
 				}, 32)
@@ -1623,7 +1187,7 @@
 		// 下拉刷新相关手势期间或静默刷新进行中不放行翻页，避免误触或作废进行中的静默刷新
 		let webIsPulling : boolean = false
 		// #ifdef WEB
-		webIsPulling = webDragMode === 'pulling' || webPullY > 0
+		webIsPulling = webRefresher.isPulling()
 		// #endif
 		if (refreshing.value || silentRefreshing || pullingDistance.value > 0 || webIsPulling) {
 			return
@@ -1773,7 +1337,7 @@
 		clearShrinkCheckTimer()
 		finishRefresh()
 		// #ifdef WEB
-		collapseWebRefresher()
+		webRefresher.collapse()
 		// #endif
 		refreshFailed.value = false
 		list.value = []
@@ -1916,31 +1480,10 @@
 			pullingDistance.value = 0
 			finishRefresh()
 			// #ifdef WEB
-			resetWebPullImmediate()
+			webRefresher.resetImmediate()
 			// #endif
 		}
 	})
-
-	// #ifdef WEB
-	/** 联动 Web 端刷新区展开与弹性收起（覆盖手势触发、编程式 refresh() 与请求结束收起） */
-	watch(refreshing, (val : boolean) => {
-		if (val && effectiveRefresherEnabled.value) {
-			clearWebCollapseTimer()
-			if (webPullY <= 0) {
-				expandWebRefresherToThreshold()
-			}
-		} else {
-			collapseWebRefresher()
-		}
-	})
-
-	watch(safeRefresherThreshold, (nextThreshold : number) => {
-		if (refreshing.value && effectiveRefresherEnabled.value) {
-			webPullY = nextThreshold
-			applyWebPullTransform(nextThreshold, true)
-		}
-	})
-	// #endif
 
 	watch(() => props.listOnly, (only : boolean) => {
 		if (only) {
@@ -1965,7 +1508,7 @@
 	onMounted(() => {
 		measureListHeight(0)
 		// #ifdef WEB
-		nextTick(() => bindWebPullEvents())
+		nextTick(() => webRefresher.bind())
 		// #endif
 		if (props.list == null && props.autoLoad && typeof props.request == 'function') {
 			loadPage(1)
@@ -1984,10 +1527,7 @@
 		clearShrinkCheckTimer()
 		unlockBackTop()
 		// #ifdef WEB
-		clearWebCollapseTimer()
-		cancelWebRaf()
-		clearWebCachedEls()
-		unbindWebPullEvents()
+		webRefresher.dispose()
 		// #endif
 		if (measureTimer != 0) {
 			clearTimeout(measureTimer)

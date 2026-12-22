@@ -39,16 +39,8 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import {
-		FieldValue,
-		FormGroupContext,
-		FormOptionMetrics,
-		VAPOR_RADIO_GROUP_KEY,
-		createFormGroupEntryUid,
-		resolveFormGroupThemeColor,
-		resolveFormOptionMetrics,
-		syncFormGroupEntryValue
-	} from '../../utils/form-field'
+	import { FieldValue, VAPOR_RADIO_GROUP_KEY } from '../../utils/form-field'
+	import { useFormOptionItem } from '../../utils/form-option'
 	import { joinClasses } from '../../utils/style'
 
 	type RadioSize = 'mini' | 'small' | 'medium' | 'large'
@@ -160,33 +152,45 @@
 		default(): void
 	}>()
 
-	const slots = useSlots()
+	/** 登记变化回调的退订函数，卸载或退出按钮形态时调用 */
+	let stopCountListen : (() => void) | null = null
 
-	/** 找到所属组；不在组内时为 null，组件退化为独立的受控组件 */
-	const group = inject<FormGroupContext | null>(VAPOR_RADIO_GROUP_KEY, null)
-	const entryUid = createFormGroupEntryUid()
-
-	// 登记自身到组：登记顺序即模板书写顺序，组据此判断连体分段的首末位置。
-	if (group != null) {
-		const value = props.value
-		if (value == null) {
-			console.warn('vp-radio：在 vp-radio-group 内使用时应提供 value，当前项不参与组取值')
-		} else {
-			group.track(value, props.type, entryUid)
+	const {
+		group,
+		entryUid,
+		hasDefaultSlot,
+		hasLabel,
+		isChecked,
+		isDisabled,
+		effectiveType,
+		isCheckOnly,
+		isRightPlacement,
+		effectiveThemeColor,
+		checkOnlyColor,
+		optionMetrics,
+		isRowGroup,
+		slotClass,
+		boxStyle
+	} = useFormOptionItem({
+		groupKey: VAPOR_RADIO_GROUP_KEY,
+		componentName: 'vp-radio',
+		groupName: 'vp-radio-group',
+		cssPrefix: 'vp-radio',
+		value: () => props.value,
+		modelValue: () => props.modelValue,
+		label: () => props.label,
+		disabled: () => props.disabled,
+		size: () => props.size,
+		explicitType: () => props.type,
+		placement: () => props.placement,
+		themeColor: () => props.themeColor,
+		trackExplicitType: true,
+		onBeforeUnmount: () => {
+			if (stopCountListen != null) {
+				stopCountListen()
+				stopCountListen = null
+			}
 		}
-	}
-
-	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
-		syncFormGroupEntryValue(group, newValue, oldValue, props.type, entryUid)
-	})
-
-	watch(() : any => props.type, (newType : any) : void => {
-		const value = props.value
-		// 缺省值未登记，没有可更新的登记项
-		if (group == null || value == null) {
-			return
-		}
-		group.retrack(value, value, newType as string, entryUid)
 	})
 
 	/** 所在组是否为按钮形态（组级 type="button"） */
@@ -201,8 +205,6 @@
 
 	/** 组内登记变化的版本号：仅按钮分段场景使用，驱动首末段重算 */
 	const groupVersion = ref<number>(0)
-	/** 登记变化回调的退订函数，卸载或退出按钮形态时调用 */
-	let stopCountListen : (() => void) | null = null
 
 	watch(needsSegmentWatch, (active : boolean) : void => {
 		if (active) {
@@ -224,7 +226,6 @@
 		if (group == null || value == null) {
 			return true
 		}
-		// 读取版本号建立响应式依赖：组内单项增删后重新判断相邻段
 		return groupVersion.value >= 0 && !group.hasSegmentBefore(value, entryUid)
 	})
 
@@ -237,114 +238,17 @@
 		return groupVersion.value >= 0 && !group.hasSegmentAfter(value, entryUid)
 	})
 
-	const hasDefaultSlot = computed<boolean>(() => {
-		return slots['default'] != null
-	})
-
-	const hasLabel = computed<boolean>(() => {
-		return !hasDefaultSlot.value && props.label != ''
-	})
-
-	/** 当前选中态：在组内由组的值推导，独立使用时取自身绑定值 */
-	const isChecked = computed<boolean>(() => {
-		if (group != null) {
-			const value = props.value
-			// 缺省值的项没有登记，自然不参与选中判断
-			return value != null && group.hasValue(value)
-		}
-		return props.modelValue
-	})
-
-	/** 组级禁用与自身禁用取或 */
-	const isDisabled = computed<boolean>(() => {
-		return props.disabled || (group != null && group.disabled())
-	})
-
-	/**
-	 * 生效形态：单项自身设置的 type 优先（显式 default 也优先，因为空串才是「未设置」），
-	 * 未设置时跟随所属组，组也没设置才回落到 default。
-	 * 这样「整组按钮 + 其中一项保持圆环」可以共存。
-	 */
-	const effectiveType = computed<string>(() => {
-		if (props.type != '') {
-			return props.type
-		}
-		if (group != null && group.groupType() != '') {
-			return group.groupType()
-		}
-		return 'default'
-	})
-
 	/** 是否按钮形态：整项渲染为连体按钮的一段，不画圆环与圆点 */
-	const isButton = computed<boolean>(() => {
-		return effectiveType.value == 'button'
-	})
-
+	const isButton = computed<boolean>(() => effectiveType.value == 'button')
 	/** 是否对勾形态：选中时实心主题色圆 + 白色对勾图标 */
-	const isCheck = computed<boolean>(() => {
-		return effectiveType.value == 'check'
-	})
-
-	/** 是否纯对勾形态：无外框，未选中留白，选中后仅显示主题色对勾 */
-	const isCheckOnly = computed<boolean>(() => {
-		return effectiveType.value == 'check-only'
-	})
-
+	const isCheck = computed<boolean>(() => effectiveType.value == 'check')
 	/** 是否常规圆环圆点形态 */
-	const isDotType = computed<boolean>(() => {
-		return !isCheck.value && !isCheckOnly.value
-	})
-
-	/** 生效主题色：单项优先，未设置时跟随所属组 */
-	const effectiveThemeColor = computed<string>(() => {
-		return resolveFormGroupThemeColor(props.themeColor, group)
-	})
-
-	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
-	const checkOnlyColor = computed<string>(() => {
-		return isDisabled.value ? '' : effectiveThemeColor.value
-	})
-
-	/**
-	 * 生效选框位置：单项自身设置的 placement 优先，未设置时跟随所属组，
-	 * 组也没设置回落到 left。
-	 */
-	const effectivePlacement = computed<string>(() => {
-		if (props.placement != '') {
-			return props.placement
-		}
-		if (group != null && group.placement() != '') {
-			return group.placement()
-		}
-		return 'left'
-	})
-
-	/** 选框是否靠右对齐 */
-	const isRightPlacement = computed<boolean>(() => {
-		return effectivePlacement.value == 'right'
-	})
-
+	const isDotType = computed<boolean>(() => !isCheck.value && !isCheckOnly.value)
 	/** 按钮组内被单项改回圆环的项：渲染为圆环，但需要与相邻分段拉开间距 */
-	const isCircleInButtonGroup = computed<boolean>(() => {
-		return isButtonGroup.value && !isButton.value
-	})
-
-	/**
-	 * 所属组是否横向排列。横向时单项之间上下不需要留白，
-	 * 纵向行距的 margin-bottom 会把单项整体顶高，在表单里表现为与标签不同中线，
-	 * 因此横向组内由 --row 类去掉行距。
-	 */
-	const isRowGroup = computed<boolean>(() => {
-		return group != null && group.direction() == 'row'
-	})
-
-	/** 圆环、圆点与对勾图标尺寸随尺寸档统一映射 */
-	const optionMetrics = computed<FormOptionMetrics>(() => {
-		return resolveFormOptionMetrics(props.size)
-	})
+	const isCircleInButtonGroup = computed<boolean>(() => isButtonGroup.value && !isButton.value)
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = ['vp-radio--' + props.size]
+		const classes : string[] = []
 		if (isRowGroup.value) {
 			classes.push('vp-radio--row')
 		}
@@ -353,12 +257,6 @@
 			if (!isRowGroup.value) {
 				classes.push('vp-radio--right-block')
 			}
-		}
-		if (isChecked.value) {
-			classes.push('vp-radio--checked')
-		}
-		if (isDisabled.value) {
-			classes.push('vp-radio--disabled')
 		}
 		// 按钮组里的圆环项：与紧邻的按钮分段之间补间距，避免圆环贴着分段描边
 		const value = props.value
@@ -381,7 +279,6 @@
 		} else if (group != null) {
 			classes.push('vp-radio--button--column')
 		}
-		// 连体分段：圆角只落在组的外侧；横向首左末右，纵向首上末下；只有一段时四角都圆
 		if (isFirstItem.value) {
 			classes.push('vp-radio--button--first')
 		}
@@ -427,7 +324,6 @@
 		const classes : string[] = []
 		if (isChecked.value) {
 			classes.push('vp-radio__dot--checked')
-			// 仅在「已选中 + 禁用」时给实心圆点置灰，未选中禁用保持透明空环
 			if (isDisabled.value) {
 				classes.push('vp-radio__dot--disabled')
 			}
@@ -448,34 +344,10 @@
 				classes.push('vp-radio__label--right-block')
 			}
 		}
-		// 禁用文案色放最后追加，样式表里也把这条规则排在选中反白之后，
-		// 保证「选中 + 禁用」同时命中时以禁用置灰为准
 		if (isDisabled.value) {
 			classes.push('vp-radio__label--disabled')
 		}
 		return joinClasses(classes, props.customLabelClass)
-	})
-
-	const slotClass = computed<string>(() => {
-		const classes : string[] = []
-		if (isRightPlacement.value) {
-			classes.push('vp-radio__slot--right')
-			if (isRowGroup.value) {
-				classes.push('vp-radio__slot--right-row')
-			}
-		}
-		return classes.join(' ')
-	})
-
-	/** 圆环与圆点尺寸走内联样式：尺寸随档位变化 */
-	const boxStyle = computed<string>(() => {
-		const size = optionMetrics.value.boxSize
-		const style : string[] = [`width: ${size}px;`, `height: ${size}px;`]
-		const themeColor = effectiveThemeColor.value
-		if (themeColor != '') {
-			style.push(`--vp-radio-primary: ${themeColor};--vp-radio-primary-dark: ${themeColor};`)
-		}
-		return style.join('')
 	})
 
 	const dotStyle = computed<string>(() => {
@@ -493,7 +365,6 @@
 		}
 		const value = props.value
 		if (group != null) {
-			// 缺省值的项没有可写回组的值，点击不改变组取值
 			if (value == null) {
 				return
 			}
@@ -506,17 +377,6 @@
 		emit('change', true)
 		emit('click', value)
 	}
-
-	onUnmounted(() => {
-		// 先退订回调再注销登记：退订防止回调列表越积越多，注销让其余单项重算首末段
-		if (stopCountListen != null) {
-			stopCountListen()
-			stopCountListen = null
-		}
-		if (group != null) {
-			group.untrack(props.value != null ? props.value : '', entryUid)
-		}
-	})
 </script>
 
 <style lang="scss">

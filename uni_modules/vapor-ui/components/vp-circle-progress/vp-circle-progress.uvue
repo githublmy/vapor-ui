@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-circle-progress" :class="rootClass" :style="rootStyle">
+	<view class="vp-circle-progress" :class="props.customClass" :style="rootStyle">
 		<!-- 轨道：完整圆环，作为未完成部分的底色 -->
 		<view class="vp-circle-progress__track" :style="trackStyle"></view>
 		<!-- 左右两个半圆裁剪窗口，各自容纳一段 180° 彩边圆环，旋转角度决定露出多少 -->
@@ -11,7 +11,7 @@
 		</view>
 		<view v-if="showContent" class="vp-circle-progress__content">
 			<slot :percentage="percentageValue">
-				<text class="vp-circle-progress__text" :class="textClass">{{ displayText }}</text>
+				<text class="vp-circle-progress__text" :class="props.customTextClass">{{ displayText }}</text>
 			</slot>
 		</view>
 	</view>
@@ -33,7 +33,8 @@
 	 * }
 	 */
 
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { clampNumber, normalizeLength, parseLengthToPx, roundPx } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 
 	type Props = {
 		/**
@@ -106,18 +107,8 @@
 		}) : void
 	}>()
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
-
 	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
-	const percentageValue = computed<number>(() => {
-		const value = props.percentage
-		if (typeof value != 'number' || !Number.isFinite(value) || value <= 0) {
-			return 0
-		}
-		return value > 100 ? 100 : value
-	})
+	const percentageValue = computed<number>(() => clampNumber(props.percentage, 0, 100, 0))
 
 	const displayText = computed<string>(() => {
 		return Math.round(percentageValue.value) + '%'
@@ -157,45 +148,20 @@
 		return -135 + 3.6 * (percentageValue.value > 50 ? percentageValue.value - 50 : 0)
 	})
 
-	const textClass = computed<string>(() => {
-		return joinClasses([], props.customTextClass)
+	const diameter = computed<string>(() => {
+		return normalizeLength(props.size, { allowZero: false, allowPercent: false }) || '120px'
 	})
-
-	/** 仅接受合法的 px / rpx 正尺寸（过滤 % / rem / vw 等导致 border-width 失效或圆环塌陷的单位） */
-	function parsePxOrRpx(raw : number | string | null | undefined) : { value : number, unit : string, formatted : string } | null {
-		const normalized = normalizeSize(raw)
-		if (normalized == '') {
-			return null
-		}
-		const m = /^\+?(\d+(?:\.\d+)?|\.\d+)(px|rpx)$/i.exec(normalized)
-		if (m == null) {
-			return null
-		}
-		const num = parseFloat(m[1])
-		if (!Number.isFinite(num) || num <= 0) {
-			return null
-		}
-		const unit = m[2].toLowerCase()
-		return { value: num, unit, formatted: `${num}${unit}` }
-	}
-
-	const parsedDiameter = computed(() => {
-		return parsePxOrRpx(props.size) ?? { value: 120, unit: 'px', formatted: '120px' }
-	})
-
-	const diameter = computed<string>(() => parsedDiameter.value.formatted)
 
 	const stroke = computed<string>(() => {
-		const d = parsedDiameter.value
-		const s = parsePxOrRpx(props.strokeWidth) ?? { value: 6, unit: 'px', formatted: '6px' }
-		// 同单位（px / rpx）下限制线宽不超过半径，避免双半圆边框之和超过直径产生畸变
-		if (d.unit == s.unit) {
-			const maxStroke = d.value / 2
-			if (s.value > maxStroke) {
-				return `${maxStroke}${s.unit}`
-			}
+		const rawStroke = normalizeLength(props.strokeWidth, { allowZero: false, allowPercent: false }) || '6px'
+		const sw = readWindowInfoSafe().windowWidth
+		const dPx = parseLengthToPx(diameter.value, sw)
+		const sPx = parseLengthToPx(rawStroke, sw)
+		// 限制线宽不超过半径，避免双半圆边框之和超过直径产生畸变
+		if (dPx != null && sPx != null && sPx > dPx / 2) {
+			return `${roundPx(dPx / 2)}px`
 		}
-		return s.formatted
+		return rawStroke
 	})
 
 	const normalizedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')

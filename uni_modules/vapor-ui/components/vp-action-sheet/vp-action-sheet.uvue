@@ -37,7 +37,9 @@
 					@click="onSelect(item, index)"
 				>
 					<view class="vp-action-sheet__item-main">
-						<view v-if="item.loading" class="vp-action-sheet__spinner"></view>
+						<view v-if="item.loading" class="vp-action-sheet__spinner-wrap">
+							<vp-loading size="small" :show="true" />
+						</view>
 						<view v-else-if="item.icon != null && item.icon != ''" class="vp-action-sheet__icon">
 							<vp-icon
 								:name="item.icon"
@@ -71,7 +73,9 @@
 						@click="onSelect(item, index)"
 					>
 						<view class="vp-action-sheet__item-main">
-							<view v-if="item.loading" class="vp-action-sheet__spinner"></view>
+							<view v-if="item.loading" class="vp-action-sheet__spinner-wrap">
+								<vp-loading size="small" :show="true" />
+							</view>
 							<view v-else-if="item.icon != null && item.icon != ''" class="vp-action-sheet__icon">
 								<vp-icon
 									:name="item.icon"
@@ -128,6 +132,9 @@
 
 	import VpPopup from '../vp-popup/vp-popup.uvue'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
 	import type { ActionSheetItem } from './types'
 
@@ -313,32 +320,17 @@
 	}
 
 	function resolveMaxListHeight() : number {
-		try {
-			const info : any = typeof uni.getWindowInfo == 'function' ? uni.getWindowInfo() : null
-			if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
-				return Math.max(160, Math.round(info.windowHeight * 0.55))
-			}
-		} catch (_e) {}
+		const info = readWindowInfoSafe()
+		if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
+			return Math.max(160, Math.round(info.windowHeight * 0.55))
+		}
 		return 364
 	}
 
 	const maxListHeightPx = ref<number>(resolveMaxListHeight())
 
-	const onWindowResize = () : void => {
+	useWindowResize(() => {
 		maxListHeightPx.value = resolveMaxListHeight()
-	}
-	try {
-		if (typeof uni.onWindowResize == 'function') {
-			uni.onWindowResize(onWindowResize)
-		}
-	} catch (_e) {}
-
-	onUnmounted(() => {
-		try {
-			if (typeof uni.offWindowResize == 'function') {
-				uni.offWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
 	})
 
 	/** 估算选项列表自然高度（有 subname 约 68px，否则约 52px） */

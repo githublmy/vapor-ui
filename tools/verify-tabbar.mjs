@@ -137,18 +137,11 @@ test('normalizeTabbarLength & parseTabbarPx', () => {
 	assertEq(tabbar.resolveTabbarBlur(16), '16px')
 })
 
-// ==================== 3. 背景渐变与深浅背景识别 ====================
+// ==================== 3. 背景渐变识别 ====================
 
-test('isTabbarGradientBg & isDarkOrSaturatedBg', () => {
+test('isTabbarGradientBg', () => {
 	assertEq(tabbar.isTabbarGradientBg('linear-gradient(to right, #2563eb, #0ea5e9)'), true)
 	assertEq(tabbar.isTabbarGradientBg('#ffffff'), false)
-
-	assertEq(tabbar.isDarkOrSaturatedBg(''), false)
-	assertEq(tabbar.isDarkOrSaturatedBg('#ffffff'), false)
-	assertEq(tabbar.isDarkOrSaturatedBg('#f8fafc'), false)
-	assertEq(tabbar.isDarkOrSaturatedBg('#0f172a'), true)
-	assertEq(tabbar.isDarkOrSaturatedBg('#2563eb'), true)
-	assertEq(tabbar.isDarkOrSaturatedBg('linear-gradient(to right, #1e3a8a, #2563eb)'), true)
 })
 
 // ==================== 4. 项值解析与激活索引匹配 ====================

@@ -5,6 +5,7 @@
  * 样式字符串拼装等纯计算逻辑与组件视图解耦，便于单元测试与跨端一致性维护。
  */
 
+import { clampInt, clampNumber } from '../../utils/style'
 import type {
 	DragCellContainerLayout,
 	DragCellGridAxis,
@@ -59,10 +60,9 @@ export function normalizeColumnCount(raw : number | string | null | undefined) :
 
 /** 归一化长按延迟时间（ms），非法值回退默认 350ms，最小值 0 */
 export function normalizeLongPressDuration(raw : number | null | undefined) : number {
-	if (typeof raw != 'number' || !isFinite(raw) || raw < 0) {
-		return DEFAULT_LONG_PRESS_DURATION
-	}
-	return Math.round(raw)
+	return typeof raw == 'number' && isFinite(raw) && raw >= 0
+		? Math.round(raw)
+		: DEFAULT_LONG_PRESS_DURATION
 }
 
 /**
@@ -75,23 +75,16 @@ export function normalizeActiveScale(
 	handleModeEnabled : boolean
 ) : number {
 	if (typeof raw == 'number' && isFinite(raw) && raw > 0) {
-		if (raw < 0.5) {
-			return 0.5
-		}
-		if (raw > 2) {
-			return 2
-		}
-		return raw
+		return clampNumber(raw, 0.5, 2, DEFAULT_DRAG_ACTIVE_SCALE)
 	}
 	return handleModeEnabled ? 1 : DEFAULT_DRAG_ACTIVE_SCALE
 }
 
 /** 归一化预览位移动画时长（ms） */
 export function normalizeTransitionDuration(raw : number | null | undefined) : number {
-	if (typeof raw != 'number' || !isFinite(raw) || raw < 0) {
-		return DEFAULT_TRANSITION_DURATION
-	}
-	return Math.round(raw)
+	return typeof raw == 'number' && isFinite(raw) && raw >= 0
+		? Math.round(raw)
+		: DEFAULT_TRANSITION_DURATION
 }
 
 /** 归一化底部删除栏主体高度（px），最小 40px */
@@ -99,7 +92,7 @@ export function normalizeDeleteBarHeight(raw : number | null | undefined) : numb
 	if (typeof raw != 'number' || !isFinite(raw) || raw <= 0) {
 		return DEFAULT_DELETE_BAR_HEIGHT
 	}
-	return Math.max(40, Math.round(raw))
+	return clampInt(raw, 40, Number.MAX_SAFE_INTEGER, DEFAULT_DELETE_BAR_HEIGHT, 'round')
 }
 
 /** 归一化层级基数 */

@@ -60,7 +60,9 @@
 	 */
 
 	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
-	import { joinClasses } from '../../utils/style'
+	import { joinClasses, resolveZIndex } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
 
 	type Props = {
@@ -194,9 +196,7 @@
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
-	const resolvedZIndex = computed<number>(() => {
-		return typeof props.zIndex == 'number' && Number.isFinite(props.zIndex) ? Math.floor(props.zIndex) : 9997
-	})
+	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, 9997, 'floor'))
 
 	const overlayRootClass = computed<string>(() => {
 		return joinClasses(['vp-modal'], props.customClass)
@@ -257,38 +257,23 @@
 
 	/** 窗口最大面板高度（px）：App 端 max-height 不支持百分比，按视口高度 82% 计算 */
 	function resolveModalMaxHeight() : number {
-		try {
-			const info : any = typeof uni.getWindowInfo == 'function' ? uni.getWindowInfo() : null
-			if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
-				return Math.max(200, Math.round(info.windowHeight * 0.82))
-			}
-		} catch (_e) {}
+		const info = readWindowInfoSafe()
+		if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
+			return Math.max(200, Math.round(info.windowHeight * 0.82))
+		}
 		return 560
 	}
 
 	const panelMaxHeightPx = ref<number>(resolveModalMaxHeight())
 
-	const onWindowResize = () : void => {
+	useWindowResize(() => {
 		panelMaxHeightPx.value = resolveModalMaxHeight()
-	}
-	try {
-		if (typeof uni.onWindowResize == 'function') {
-			uni.onWindowResize(onWindowResize)
-		}
-	} catch (_e) {}
+	})
 
 	/** 面板缩放与最大高度：opacity 过渡由底层 vp-overlay 内容容器统一驱动，此处仅控制 scale 避免双重透明度叠加 */
 	const panelStyle = computed<string>(() : string => {
 		const motion = panelActive.value ? 'transform:scale(1);' : 'transform:scale(0.92);'
 		return `${motion}max-height:${panelMaxHeightPx.value}px;`
-	})
-
-	onUnmounted(() => {
-		try {
-			if (typeof uni.offWindowResize == 'function') {
-				uni.offWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
 	})
 </script>
 

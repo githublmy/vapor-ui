@@ -84,9 +84,13 @@ export function tokenizeFormat(format : string) : CountDownSegment[] {
 	return result
 }
 
-/** 按模板把剩余时间填充为片段数组（block 形态逐段渲染） */
-export function formatSegments(format : string, data : CountDownTimeData) : CountDownSegment[] {
-	const tokens = tokenizeFormat(format)
+/** 按模板把剩余时间填充为片段数组（block 形态逐段渲染，支持外部预分词复用避免毫秒级重复分词） */
+export function formatSegments(
+	format : string,
+	data : CountDownTimeData,
+	preTokens? : CountDownSegment[]
+) : CountDownSegment[] {
+	const tokens = preTokens != null ? preTokens : tokenizeFormat(format)
 	const has = (token : string) : boolean => {
 		for (let i = 0; i < tokens.length; i++) {
 			if (tokens[i].kind == 'unit' && tokens[i].text == token) {

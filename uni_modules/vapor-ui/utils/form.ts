@@ -100,9 +100,6 @@ export type FormContext = {
 	getFieldValue: (prop: FormPath) => any
 	setFieldValue: (prop: FormPath, value: any) => void
 	getFieldRules: (prop: FormPath, itemRules?: FormRule[] | null) => FormRuleGroup
-	getFieldTrigger: (prop: FormPath, itemTrigger?: string, itemRules?: FormRule[] | null) => FormTrigger
-	shouldValidateField: (trigger: FormTrigger, prop: FormPath, itemTrigger?: string, itemRules?: FormRule[] | null) => boolean
-	validateFieldValue: (prop: FormPath, value: any, itemRules?: FormRule[] | null, itemTrigger?: string, trigger?: FormTrigger) => Promise<FormIssue | null>
 	notifyValidation: (issue: FormIssue | null, emitEvent?: boolean) => void
 	notifyModelChange: () => void
 	getBorder: () => boolean
@@ -110,7 +107,7 @@ export type FormContext = {
 	getLabelPosition: () => string
 	getLabelAlign: () => string
 	getErrorTypes: () => string[]
-	getValidateTrigger?: () => FormTrigger
+	getValidateTrigger: () => FormTrigger
 	getModel: () => FormModel
 }
 
@@ -562,29 +559,6 @@ export function formRulesForTrigger(
 		}
 	}
 	return filtered
-}
-
-/** 当前字段在指定触发时机下是否有可执行的规则（短路返回，不分配过滤数组） */
-export function hasFormRulesForTrigger(
-	group: FormRuleGroup | FormRule[] | null | undefined,
-	trigger: FormTrigger,
-	defaultTrigger?: FormTrigger
-): boolean {
-	const rules = formGroupRules(group)
-	if (rules.length == 0) {
-		return false
-	}
-	if (trigger == 'submit') {
-		return true
-	}
-	for (const rule of rules) {
-		const configured = rule.validateTrigger ?? rule.trigger
-		const effective = configured ?? defaultTrigger
-		if (effective == null || effective == trigger) {
-			return true
-		}
-	}
-	return false
 }
 
 /* ------------------------------------------------------------------ */

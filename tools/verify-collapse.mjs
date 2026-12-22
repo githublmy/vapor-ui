@@ -293,16 +293,6 @@ test('normalizeCollapseHeight / buildCollapsePanelStyle / createCollapseDomSeed�
 	const s1 = collapse.createCollapseDomSeed()
 	const s2 = collapse.createCollapseDomSeed()
 	assert(s2 === s1 + 1, 'DOM ID 序号应单调递增')
-
-	assertEq(collapse.evaluateCollapseEase(-0.5), 0)
-	assertEq(collapse.evaluateCollapseEase(0), 0)
-	assertEq(collapse.evaluateCollapseEase(1), 1)
-	assertEq(collapse.evaluateCollapseEase(1.5), 1)
-	const e25 = collapse.evaluateCollapseEase(0.25)
-	const e50 = collapse.evaluateCollapseEase(0.5)
-	const e75 = collapse.evaluateCollapseEase(0.75)
-	assert(e25 > 0 && e25 < e50 && e50 < e75 && e75 < 1, 'cubic-bezier(0.4, 0, 0.2, 1) 缓动曲线应严格单调递增')
-	assert(e50 > 0.7 && e50 < 0.9, `t=0.5 时 standard easing 应在 0.7~0.9 区间，实际=${e50}`)
 })
 
 // ==================== 6. 蒸汽模式 SCSS 与模板规范静态巡检 ====================

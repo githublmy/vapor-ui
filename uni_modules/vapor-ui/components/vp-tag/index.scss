@@ -62,10 +62,12 @@ $vp-tag-sizes: (
 }
 /* #endif */
 
-/* 内部 text 不继承父级样式，inner 需独立携带尺寸与配色类 */
+/* #ifdef MP */
+/* 仅小程序端存在内部 text：独立携带尺寸与配色类，避免 App / Web 打包无用样式 */
 .vp-tag__inner {
 	color: $vp-text-primary;
 }
+/* #endif */
 
 /* 尺寸 */
 @each $size, $cfg in $vp-tag-sizes {
@@ -85,10 +87,12 @@ $vp-tag-sizes: (
 		border-radius: $radius;
 	}
 
+	/* #ifdef MP */
 	.vp-tag__inner--#{$size} {
 		font-size: $font-size;
 		line-height: $line-height;
 	}
+	/* #endif */
 }
 
 /* 类型：朴素风格 */
@@ -103,9 +107,11 @@ $vp-tag-sizes: (
 		color: var(--vp-tag-#{$type}-text, #{$fg});
 	}
 
+	/* #ifdef MP */
 	.vp-tag__inner--#{$type} {
 		color: var(--vp-tag-#{$type}-text, #{$fg});
 	}
+	/* #endif */
 }
 
 /* 类型：实心风格（复合 class 保证优先级在各端一致） */
@@ -119,9 +125,11 @@ $vp-tag-sizes: (
 		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
 	}
 
+	/* #ifdef MP */
 	.vp-tag__inner--filled.vp-tag__inner--#{$type} {
 		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
 	}
+	/* #endif */
 }
 
 .vp-tag--round {
@@ -143,9 +151,11 @@ $vp-tag-sizes: (
 			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
 		}
 
+		/* #ifdef MP */
 		.vp-tag__inner--#{$type} {
 			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
 		}
+		/* #endif */
 
 		.vp-tag--filled.vp-tag--#{$type} {
 			background-color: var(--vp-tag-#{$type}-solid-dark, #{$solid});
@@ -153,8 +163,10 @@ $vp-tag-sizes: (
 			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
 		}
 
+		/* #ifdef MP */
 		.vp-tag__inner--filled.vp-tag__inner--#{$type} {
 			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
 		}
+		/* #endif */
 	}
 }

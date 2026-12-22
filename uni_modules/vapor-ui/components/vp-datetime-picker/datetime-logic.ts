@@ -5,7 +5,7 @@
  * 滚轮多列生成、时间字符串/时间戳解析与格式化输出。
  */
 
-import { createDate } from '../../utils/date'
+import { createDate, getDaysInMonth, pad2, parseDateByFormat } from '../../utils/date'
 import { t } from '../../locale/core'
 import type { PickerOption } from '../vp-picker/types'
 import type {
@@ -16,6 +16,8 @@ import type {
 	DatetimePickerMode,
 	DatetimePickerPayload
 } from './types'
+
+export { getDaysInMonth }
 
 export type DatetimeBounds = {
 	minYear : number
@@ -35,23 +37,6 @@ export type DatetimeColumnsResult = {
 	columns : PickerOption[][]
 	values : number[]
 	parts : DatetimeParts
-}
-
-function pad2(n : number) : string {
-	return n < 10 ? '0' + n : String(n)
-}
-
-function pad4(n : number) : string {
-	let s = String(Math.abs(n))
-	while (s.length < 4) s = '0' + s
-	return n < 0 ? '-' + s : s
-}
-
-/** 返回指定年月的天数（自动处理闰年 2 月，使用 setFullYear 避免 0–99 年偏移） */
-export function getDaysInMonth(year : number, month : number) : number {
-	const d = new Date(0)
-	d.setFullYear(year, month, 0)
-	return d.getDate()
 }
 
 /** 返回各模式对应的列类型序列 */
@@ -375,69 +360,17 @@ export function clampDatetimeParts(
 
 /** 按自定义 valueFormat（含中文格式如 YYYY年MM月DD日 / HH时mm分）反向提取日期时间段 */
 function parseByValueFormat(text : string, format : string, fallback : Date) : DatetimeParts | null {
-	if (format == '' || format == 'timestamp') {
+	const parsed = parseDateByFormat(text, format, { fallback, requireDateParts: false })
+	if (parsed == null) {
 		return null
 	}
-	const tokenOrder : string[] = []
-	let pattern = ''
-	let i = 0
-	while (i < format.length) {
-		if (format[i] == '[') {
-			const close = format.indexOf(']', i + 1)
-			if (close > i) {
-				const literal = format.slice(i + 1, close)
-				pattern += literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-				i = close + 1
-				continue
-			}
-		}
-		const rest = format.slice(i)
-		const matchedToken = /^(YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s|SSS)/.exec(rest)
-		if (matchedToken != null) {
-			const tok = matchedToken[1]
-			tokenOrder.push(tok)
-			if (tok == 'YYYY') pattern += '(\\d{4})'
-			else if (tok == 'SSS') pattern += '(\\d{1,3})'
-			else pattern += '(\\d{1,2})'
-			i += tok.length
-		} else {
-			pattern += format[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-			i++
-		}
+	return {
+		year: parsed.year,
+		month: parsed.month,
+		day: parsed.day,
+		hour: parsed.hour,
+		minute: parsed.minute
 	}
-	if (tokenOrder.length == 0) {
-		return null
-	}
-	let regex : RegExp
-	try {
-		regex = new RegExp('^' + pattern + '$')
-	} catch (_e) {
-		return null
-	}
-	const execRes = regex.exec(text)
-	if (execRes == null) {
-		return null
-	}
-	let year = fallback.getFullYear()
-	let month = fallback.getMonth() + 1
-	let day = fallback.getDate()
-	let hour = fallback.getHours()
-	let minute = fallback.getMinutes()
-	for (let k = 0; k < tokenOrder.length; k++) {
-		const tok = tokenOrder[k]
-		const val = parseInt(execRes[k + 1], 10)
-		if (!isFinite(val)) return null
-		if (tok == 'YYYY') year = val
-		else if (tok == 'YY') year = Math.floor(fallback.getFullYear() / 100) * 100 + val
-		else if (tok == 'MM' || tok == 'M') month = val
-		else if (tok == 'DD' || tok == 'D') day = val
-		else if (tok == 'HH' || tok == 'H') hour = val
-		else if (tok == 'mm' || tok == 'm') minute = val
-	}
-	if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-		return null
-	}
-	return { year, month, day, hour, minute }
 }
 
 /** 解析外部 modelValue 为合法且已钳制的 DatetimeParts */

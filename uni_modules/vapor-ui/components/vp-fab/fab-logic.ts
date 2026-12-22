@@ -9,6 +9,14 @@
  *   5. 背景纯色 / 三参数渐变识别与内联样式构建。
  */
 
+import {
+	formatBadgeText,
+	isGradientBackground,
+	parseLengthToPx,
+	resolveEnum,
+	resolveZIndex,
+	roundPx
+} from '../../utils/style'
 import type {
 	FabAction,
 	FabBounds,
@@ -25,6 +33,8 @@ import type {
 	FabVariant,
 	FabViewport
 } from './types'
+
+export { roundPx }
 
 export const DEFAULT_FAB_Z_INDEX = 920
 export const DEFAULT_FAB_OFFSET_X = 16
@@ -59,119 +69,58 @@ export const FAB_ICON_SIZE_PX : Record<FabSize, number> = {
 	large: 26
 }
 
-/** 各尺寸档位内置十字加号边长（px） */
-export const FAB_PLUS_SIZE_PX : Record<FabSize, number> = {
-	small: 18,
-	medium: 22,
-	large: 26
-}
-
 /** 归一化语义配色 */
 export function resolveFabType(type : unknown) : FabType {
-	if (typeof type == 'string' && VALID_TYPES.indexOf(type as FabType) >= 0) {
-		return type as FabType
-	}
-	return 'primary'
+	return resolveEnum<FabType>(type, VALID_TYPES, 'primary')
 }
 
 /** 归一化外观变体 */
 export function resolveFabVariant(variant : unknown) : FabVariant {
-	if (typeof variant == 'string' && VALID_VARIANTS.indexOf(variant as FabVariant) >= 0) {
-		return variant as FabVariant
-	}
-	return 'solid'
+	return resolveEnum<FabVariant>(variant, VALID_VARIANTS, 'solid')
 }
 
 /** 归一化尺寸档位 */
 export function resolveFabSize(size : unknown) : FabSize {
-	if (typeof size == 'string' && VALID_SIZES.indexOf(size as FabSize) >= 0) {
-		return size as FabSize
-	}
-	return 'medium'
+	return resolveEnum<FabSize>(size, VALID_SIZES, 'medium')
 }
 
 /** 归一化按钮形状 */
 export function resolveFabShape(shape : unknown) : FabShape {
-	if (typeof shape == 'string' && VALID_SHAPES.indexOf(shape as FabShape) >= 0) {
-		return shape as FabShape
-	}
-	return 'circle'
+	return resolveEnum<FabShape>(shape, VALID_SHAPES, 'circle')
 }
 
 /** 归一化预设停靠角 */
 export function resolveFabPosition(position : unknown) : FabPosition {
-	if (typeof position == 'string' && VALID_POSITIONS.indexOf(position as FabPosition) >= 0) {
-		return position as FabPosition
-	}
-	return 'right-bottom'
+	return resolveEnum<FabPosition>(position, VALID_POSITIONS, 'right-bottom')
 }
 
 /** 归一化拖拽轴向 */
 export function resolveFabDragAxis(axis : unknown) : FabDragAxis {
-	if (typeof axis == 'string' && VALID_DRAG_AXES.indexOf(axis as FabDragAxis) >= 0) {
-		return axis as FabDragAxis
-	}
-	return 'all'
+	return resolveEnum<FabDragAxis>(axis, VALID_DRAG_AXES, 'all')
 }
 
 /** 归一化磁吸方向 */
 export function resolveFabMagnetic(magnetic : unknown) : FabMagnetic {
-	if (typeof magnetic == 'string' && VALID_MAGNETICS.indexOf(magnetic as FabMagnetic) >= 0) {
-		return magnetic as FabMagnetic
-	}
-	return 'x'
+	return resolveEnum<FabMagnetic>(magnetic, VALID_MAGNETICS, 'x')
 }
 
 /** 归一化菜单展开方向 */
 export function resolveFabDirection(direction : unknown) : FabDirection {
-	if (typeof direction == 'string' && VALID_DIRECTIONS.indexOf(direction as FabDirection) >= 0) {
-		return direction as FabDirection
-	}
-	return 'auto'
+	return resolveEnum<FabDirection>(direction, VALID_DIRECTIONS, 'auto')
 }
 
 /** 归一化层级 z-index */
 export function resolveFabZIndex(zIndex : unknown, fallback : number = DEFAULT_FAB_Z_INDEX) : number {
-	if (typeof zIndex == 'number' && isFinite(zIndex)) {
-		return Math.round(zIndex)
-	}
-	return fallback
-}
-
-/** 数值保留两位小数 */
-export function roundPx(value : number) : number {
-	if (!isFinite(value)) {
-		return 0
-	}
-	return Math.round(value * 100) / 100
+	return resolveZIndex(zIndex as any, fallback, 'round')
 }
 
 /** 解析长度到 px（支持数字、px 与 rpx，非法值回退 fallback） */
 export function parseFabPx(raw : unknown, fallback : number = 0, windowWidth : number = 375) : number {
-	if (typeof raw == 'number') {
-		return isFinite(raw) && raw >= 0 ? roundPx(raw) : fallback
-	}
-	if (typeof raw != 'string') {
+	if (typeof raw == 'string' && /upx$/i.test(raw.trim())) {
 		return fallback
 	}
-	const trimmed = raw.trim()
-	if (trimmed == '') {
-		return fallback
-	}
-	const match = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)?$/i.exec(trimmed)
-	if (match == null) {
-		return fallback
-	}
-	const num = parseFloat(match[1])
-	if (!isFinite(num) || num < 0) {
-		return fallback
-	}
-	const unit = match[2] != null ? match[2].toLowerCase() : 'px'
-	if (unit == 'rpx') {
-		const width = isFinite(windowWidth) && windowWidth > 0 ? windowWidth : 375
-		return roundPx((num * width) / 750)
-	}
-	return roundPx(num)
+	const px = parseLengthToPx(raw as any, windowWidth, false, true)
+	return px != null ? px : fallback
 }
 
 /** 规范化视口快照，避免极端或缺失数据导致除零或负边界 */
@@ -196,46 +145,14 @@ export function normalizeFabViewport(raw : Partial<FabViewport> | null | undefin
 	}
 }
 
-/** 判断背景字符串是否为线性渐变 */
+/** 判断背景字符串是否为渐变 */
 export function isFabGradientBg(bg : string) : boolean {
-	return /^\s*linear-gradient\s*\(/i.test(bg)
+	return isGradientBackground(bg)
 }
 
 /** 格式化徽标内容（数字超过 max 截断为 max+，0 或负数默认隐藏） */
 export function formatFabBadge(raw : string | number | null | undefined, max : number = DEFAULT_FAB_BADGE_MAX) : string {
-	if (raw == null) {
-		return ''
-	}
-	let text = ''
-	let numeric : number | null = null
-
-	if (typeof raw == 'number') {
-		if (!isFinite(raw) || raw <= 0) {
-			return ''
-		}
-		numeric = raw
-		text = `${raw}`
-	} else {
-		text = String(raw).trim()
-		if (text == '') {
-			return ''
-		}
-		if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
-			const parsed = parseFloat(text)
-			if (isFinite(parsed)) {
-				if (parsed <= 0) {
-					return ''
-				}
-				numeric = parsed
-			}
-		}
-	}
-
-	const safeMax = typeof max == 'number' && isFinite(max) ? Math.floor(max) : 0
-	if (numeric != null && safeMax > 0 && numeric > safeMax) {
-		return `${safeMax}+`
-	}
-	return text
+	return formatBadgeText(raw, max, false)
 }
 
 /** 判断是否应展示纯小红点（存在有效徽标文案时优先显示徽标） */
@@ -442,6 +359,31 @@ export function resolveFabMenuLabelSide(options : {
 	return pos == 'left-bottom' || pos == 'left-top' ? 'right' : 'left'
 }
 
+function resolveFabStaticInsets(options : {
+	position : FabPosition
+	offsetX : number
+	offsetY : number
+	safeTop : number
+	safeBottom : number
+	safeAreaInsetTop : boolean
+	safeAreaInsetBottom : boolean
+	topInset : number
+	bottomInset : number
+}) {
+	const pos = resolveFabPosition(options.position)
+	const ox = roundPx(Math.max(0, options.offsetX))
+	const oy = roundPx(Math.max(0, options.offsetY))
+	const topExtra = roundPx((options.safeAreaInsetTop ? Math.max(0, options.safeTop) : 0) + Math.max(0, options.topInset))
+	const bottomExtra = roundPx((options.safeAreaInsetBottom ? Math.max(0, options.safeBottom) : 0) + Math.max(0, options.bottomInset))
+	return {
+		pos,
+		isLeft: pos == 'left-bottom' || pos == 'left-top',
+		isTop: pos == 'left-top' || pos == 'right-top',
+		ox,
+		yDist: roundPx(oy + (pos == 'left-top' || pos == 'right-top' ? topExtra : bottomExtra))
+	}
+}
+
 /** 拼装固定模式下锚点容器定位样式（静态角停靠用 left/right + top/bottom；自由坐标用 transform） */
 export function buildFabAnchorStyle(options : {
 	fixed : boolean
@@ -465,9 +407,7 @@ export function buildFabAnchorStyle(options : {
 	const parts : string[] = [`z-index: ${resolveFabZIndex(options.zIndex)};`]
 
 	if (options.freeCoords != null) {
-		parts.push('left: 0px;')
-		parts.push('top: 0px;')
-		parts.push(`transform: translate(${roundPx(options.freeCoords.x)}px, ${roundPx(options.freeCoords.y)}px);`)
+		parts.push('left: 0px;', 'top: 0px;', `transform: translate(${roundPx(options.freeCoords.x)}px, ${roundPx(options.freeCoords.y)}px);`)
 		if (options.dragging) {
 			parts.push('transition-duration: 0ms;')
 		} else if (options.animatingSnap) {
@@ -476,25 +416,9 @@ export function buildFabAnchorStyle(options : {
 		return parts.join(' ')
 	}
 
-	const pos = resolveFabPosition(options.position)
-	const ox = roundPx(Math.max(0, options.offsetX))
-	const oy = roundPx(Math.max(0, options.offsetY))
-	const topExtra = roundPx((options.safeAreaInsetTop ? Math.max(0, options.safeTop) : 0) + Math.max(0, options.topInset))
-	const bottomExtra = roundPx((options.safeAreaInsetBottom ? Math.max(0, options.safeBottom) : 0) + Math.max(0, options.bottomInset))
-
-	if (pos == 'left-bottom') {
-		parts.push(`left: ${ox}px;`)
-		parts.push(`bottom: ${roundPx(oy + bottomExtra)}px;`)
-	} else if (pos == 'left-top') {
-		parts.push(`left: ${ox}px;`)
-		parts.push(`top: ${roundPx(oy + topExtra)}px;`)
-	} else if (pos == 'right-top') {
-		parts.push(`right: ${ox}px;`)
-		parts.push(`top: ${roundPx(oy + topExtra)}px;`)
-	} else {
-		parts.push(`right: ${ox}px;`)
-		parts.push(`bottom: ${roundPx(oy + bottomExtra)}px;`)
-	}
+	const s = resolveFabStaticInsets(options)
+	parts.push(s.isLeft ? `left: ${s.ox}px;` : `right: ${s.ox}px;`)
+	parts.push(s.isTop ? `top: ${s.yDist}px;` : `bottom: ${s.yDist}px;`)
 	return parts.join(' ')
 }
 
@@ -524,7 +448,6 @@ export function buildFabMenuFixedStyle(options : {
 	const btnH = Math.max(1, isFinite(options.buttonHeight) && options.buttonHeight > 0 ? options.buttonHeight : FAB_SIZE_PX.medium)
 	const parts : string[] = [`z-index: ${resolveFabZIndex(options.zIndex)};`]
 
-	// 计算按钮在视口中的绝对四边距离（px）
 	let leftDist = 0
 	let rightDist = 0
 	let topDist = 0
@@ -536,26 +459,11 @@ export function buildFabMenuFixedStyle(options : {
 		topDist = roundPx(options.freeCoords.y)
 		bottomDist = roundPx(Math.max(0, vp.windowHeight - options.freeCoords.y - btnH))
 	} else {
-		const pos = resolveFabPosition(options.position)
-		const ox = roundPx(Math.max(0, options.offsetX))
-		const oy = roundPx(Math.max(0, options.offsetY))
-		const topExtra = roundPx((options.safeAreaInsetTop ? Math.max(0, options.safeTop) : 0) + Math.max(0, options.topInset))
-		const bottomExtra = roundPx((options.safeAreaInsetBottom ? Math.max(0, options.safeBottom) : 0) + Math.max(0, options.bottomInset))
-
-		if (pos == 'left-bottom' || pos == 'left-top') {
-			leftDist = ox
-			rightDist = roundPx(Math.max(0, vp.windowWidth - ox - btnW))
-		} else {
-			rightDist = ox
-			leftDist = roundPx(Math.max(0, vp.windowWidth - ox - btnW))
-		}
-		if (pos == 'left-top' || pos == 'right-top') {
-			topDist = roundPx(oy + topExtra)
-			bottomDist = roundPx(Math.max(0, vp.windowHeight - topDist - btnH))
-		} else {
-			bottomDist = roundPx(oy + bottomExtra)
-			topDist = roundPx(Math.max(0, vp.windowHeight - bottomDist - btnH))
-		}
+		const s = resolveFabStaticInsets(options)
+		leftDist = s.isLeft ? s.ox : roundPx(Math.max(0, vp.windowWidth - s.ox - btnW))
+		rightDist = s.isLeft ? roundPx(Math.max(0, vp.windowWidth - s.ox - btnW)) : s.ox
+		topDist = s.isTop ? s.yDist : roundPx(Math.max(0, vp.windowHeight - s.yDist - btnH))
+		bottomDist = s.isTop ? roundPx(Math.max(0, vp.windowHeight - s.yDist - btnH)) : s.yDist
 	}
 
 	const alignRight = resolveFabMenuLabelSide({

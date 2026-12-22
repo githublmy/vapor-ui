@@ -5,6 +5,13 @@
  * 与内联样式拼装，便于跨端一致复用与 Node 端脱离宿主直接回归测试。
  */
 
+import { normalizeLength, resolveZIndex } from '../../utils/style'
+import {
+	areSameSafeAreaInsets,
+	cloneSafeAreaInsets,
+	normalizeSafeAreaInsets,
+	toNonNegativePx
+} from '../../utils/viewport'
 import type {
 	SafeAreaActiveEdges,
 	SafeAreaEdge,
@@ -12,6 +19,8 @@ import type {
 	SafeAreaInsets,
 	SafeAreaPosition
 } from './types'
+
+export { areSameSafeAreaInsets, cloneSafeAreaInsets, normalizeSafeAreaInsets }
 
 /** 默认 fixed 层级：低于 Web uni-tabbar (998) 与 vp-overlay (9995)，避免误盖弹层 */
 export const DEFAULT_SAFE_AREA_Z_INDEX = 900
@@ -155,87 +164,18 @@ export type SafeAreaLengthOptions = {
 }
 
 /**
- * 归一化安全区长度属性（extra / minSize / inset）。
- *
- * 规则：
- *   - 遵循 vapor-ui 统一约定：数字与纯数字字符串按 px 处理；
- *   - 仅接受 App 蒸汽模式与 Web/小程序跨端安全单位（px / rpx / upx，按需开放 %）以及 var() / env()；
- *   - 拦截 NaN / Infinity / 畸形字符串，minSize 额外拦截 App 端编译报错的百分比值。
+ * 归一化安全区长度属性（extra / minSize / inset），委托公共 normalizeLength。
  */
 export function normalizeSafeAreaLength(
 	raw : number | string | null | undefined,
 	options : SafeAreaLengthOptions = {}
 ) : string {
-	const allowZero = options.allowZero === true
-	const allowPercent = options.allowPercent !== false
-	const clampNegativeToZero = options.clampNegativeToZero === true
-
-	if (raw == null) {
-		return ''
-	}
-
-	if (typeof raw == 'number') {
-		if (!isFinite(raw)) {
-			return ''
-		}
-		if (raw < 0) {
-			return allowZero && clampNegativeToZero ? '0px' : ''
-		}
-		if (raw == 0) {
-			return allowZero ? '0px' : ''
-		}
-		return `${raw}px`
-	}
-
-	if (typeof raw != 'string') {
-		return ''
-	}
-
-	const text = raw.trim()
-	if (text == '') {
-		return ''
-	}
-
-	// 纯数字字符串按 px 处理
-	if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
-		const num = parseFloat(text)
-		if (!isFinite(num)) {
-			return ''
-		}
-		if (num < 0) {
-			return allowZero && clampNegativeToZero ? '0px' : ''
-		}
-		if (num == 0) {
-			return allowZero ? '0px' : ''
-		}
-		return `${num}px`
-	}
-
-	// CSS var() / env() 直接透传（阻断 App 不支持的嵌套 var()）
-	if (/^(var|env)\(.+\)$/i.test(text) && !/var\([^)]*var\(/i.test(text)) {
-		return text
-	}
-
-	const unitPattern = allowPercent
-		? /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(px|rpx|upx|%)$/i
-		: /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(px|rpx|upx)$/i
-	const matched = unitPattern.exec(text)
-	if (matched == null) {
-		return ''
-	}
-
-	const num = parseFloat(matched[1])
-	const unit = matched[2].toLowerCase()
-	if (!isFinite(num)) {
-		return ''
-	}
-	if (num < 0) {
-		return allowZero && clampNegativeToZero ? '0px' : ''
-	}
-	if (num == 0) {
-		return allowZero ? `0${unit == '%' ? '%' : 'px'}` : ''
-	}
-	return `${num}${unit}`
+	return normalizeLength(raw, {
+		allowZero: options.allowZero === true,
+		allowPercent: options.allowPercent !== false,
+		clampNegativeToZero: options.clampNegativeToZero === true,
+		units: 'cross-platform'
+	})
 }
 
 /** 归一化固定定位 z-index，非法值回退默认值 */
@@ -243,97 +183,7 @@ export function resolveSafeAreaZIndex(
 	raw : number | null | undefined,
 	fallback : number = DEFAULT_SAFE_AREA_Z_INDEX
 ) : number {
-	if (typeof raw == 'number' && isFinite(raw)) {
-		return Math.round(raw)
-	}
-	return fallback
-}
-
-function toNonNegativePx(raw : any) : number {
-	if (typeof raw != 'number' || !isFinite(raw) || raw <= 0) {
-		return 0
-	}
-	return Math.round(raw * 100) / 100
-}
-
-/**
- * 归一化系统安全区数据，兼容 UniPage.safeAreaInsets、uni.getWindowInfo().safeAreaInsets
- * 及缺失 safeAreaInsets 时基于 safeArea + screenWidth/screenHeight 的兜底反推。
- */
-export function normalizeSafeAreaInsets(
-	rawInsets : any,
-	rawSafeArea? : any,
-	screenWidth? : number,
-	screenHeight? : number,
-	statusBarHeight? : number
-) : SafeAreaInsets {
-	const sb = toNonNegativePx(statusBarHeight)
-	if (rawInsets != null && typeof rawInsets == 'object') {
-		const hasAnyField =
-			typeof rawInsets.top == 'number' ||
-			typeof rawInsets.right == 'number' ||
-			typeof rawInsets.bottom == 'number' ||
-			typeof rawInsets.left == 'number'
-		if (hasAnyField) {
-			return {
-				top: toNonNegativePx(rawInsets.top),
-				right: toNonNegativePx(rawInsets.right),
-				bottom: toNonNegativePx(rawInsets.bottom),
-				left: toNonNegativePx(rawInsets.left),
-				statusBarHeight: sb
-			}
-		}
-	}
-
-	if (rawSafeArea != null && typeof rawSafeArea == 'object') {
-		const top = toNonNegativePx(rawSafeArea.top)
-		const left = toNonNegativePx(rawSafeArea.left)
-		const sw = toNonNegativePx(screenWidth)
-		const sh = toNonNegativePx(screenHeight)
-		const right =
-			sw > 0 && typeof rawSafeArea.right == 'number' && isFinite(rawSafeArea.right)
-				? toNonNegativePx(sw - rawSafeArea.right)
-				: 0
-		const bottom =
-			sh > 0 && typeof rawSafeArea.bottom == 'number' && isFinite(rawSafeArea.bottom)
-				? toNonNegativePx(sh - rawSafeArea.bottom)
-				: 0
-		return {
-			top,
-			right,
-			bottom,
-			left,
-			statusBarHeight: sb
-		}
-	}
-
-	return {
-		top: 0,
-		right: 0,
-		bottom: 0,
-		left: 0,
-		statusBarHeight: sb
-	}
-}
-
-export function cloneSafeAreaInsets(insets : SafeAreaInsets) : SafeAreaInsets {
-	return {
-		top: insets.top,
-		right: insets.right,
-		bottom: insets.bottom,
-		left: insets.left,
-		statusBarHeight: insets.statusBarHeight
-	}
-}
-
-export function areSameSafeAreaInsets(a : SafeAreaInsets, b : SafeAreaInsets) : boolean {
-	return (
-		a.top == b.top &&
-		a.right == b.right &&
-		a.bottom == b.bottom &&
-		a.left == b.left &&
-		a.statusBarHeight == b.statusBarHeight
-	)
+	return resolveZIndex(raw, fallback, 'round')
 }
 
 /**

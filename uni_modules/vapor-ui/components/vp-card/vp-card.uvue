@@ -1,19 +1,17 @@
 <template>
 	<view class="vp-card" :class="rootClass" :hover-class="hoverClass" :hover-stay-time="safeHoverStayTime" @click="onClick">
-		<view class="vp-card__header" :class="headerClass" v-if="hasHeader">
+		<view class="vp-card__header" :class="props.customHeaderClass" v-if="hasHeader">
 			<slot name="header" :title="safeTitle" :subtitle="safeSubtitle">
-				<view class="vp-card__header-inner">
-					<text class="vp-card__title" :class="titleClass" v-if="safeTitle != ''">{{ safeTitle }}</text>
-					<text class="vp-card__subtitle" :class="subtitleClass" v-if="safeSubtitle != ''">{{ safeSubtitle }}</text>
-				</view>
+				<text class="vp-card__title" :class="props.customTitleClass" v-if="safeTitle != ''">{{ safeTitle }}</text>
+				<text class="vp-card__subtitle" :class="subtitleClass" v-if="safeSubtitle != ''">{{ safeSubtitle }}</text>
 			</slot>
 		</view>
 
-		<view class="vp-card__body" :class="bodyClass" v-if="hasBody">
+		<view class="vp-card__body" :class="props.customBodyClass" v-if="hasBody">
 			<slot :title="safeTitle" :subtitle="safeSubtitle"></slot>
 		</view>
 
-		<view class="vp-card__footer" :class="footerClass" v-if="hasFooter">
+		<view class="vp-card__footer" :class="props.customFooterClass" v-if="hasFooter">
 			<slot name="footer" :title="safeTitle" :subtitle="safeSubtitle"></slot>
 		</view>
 	</view>
@@ -34,7 +32,7 @@
 	 * }
 	 */
 
-	import { joinClasses } from '../../utils/style'
+	import { joinClasses, safeHoverStayTime as resolveHoverStayTime } from '../../utils/style'
 
 	type Props = {
 		/**
@@ -170,11 +168,7 @@
 
 	const safeTitle = computed<string>(() => props.title == null ? '' : String(props.title))
 	const safeSubtitle = computed<string>(() => props.subtitle == null ? '' : String(props.subtitle))
-	const safeHoverStayTime = computed<number>(() => {
-		return typeof props.hoverStayTime == 'number' && Number.isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
-			? Math.floor(props.hoverStayTime)
-			: 100
-	})
+	const safeHoverStayTime = computed<number>(() => resolveHoverStayTime(props.hoverStayTime, 100))
 
 	const hasHeader = computed<boolean>(() => {
 		return slots['header'] != null || safeTitle.value != '' || safeSubtitle.value != ''
@@ -204,30 +198,12 @@
 		return props.hover ? 'vp-card--hover' : 'none'
 	})
 
-	// 点击态保留时间直接取 props.hoverStayTime（默认 100ms，比原生 view 的 400ms 更快消失）
-
-	const headerClass = computed<string>(() => {
-		return joinClasses([], props.customHeaderClass)
-	})
-
-	const titleClass = computed<string>(() => {
-		return joinClasses([], props.customTitleClass)
-	})
-
 	const subtitleClass = computed<string>(() => {
 		const classes : string[] = []
 		if (safeTitle.value == '') {
 			classes.push('vp-card__subtitle--no-title')
 		}
 		return joinClasses(classes, props.customSubtitleClass)
-	})
-
-	const bodyClass = computed<string>(() => {
-		return joinClasses([], props.customBodyClass)
-	})
-
-	const footerClass = computed<string>(() => {
-		return joinClasses([], props.customFooterClass)
 	})
 
 	function onClick(event : UniPointerEvent) {

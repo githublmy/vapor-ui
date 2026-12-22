@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-col" :class="rootClass" :style="colStyle" @click="onClick">
+	<view class="vp-col" :class="props.customClass" :style="colStyle" @click="onClick">
 		<slot :span="spanValue" :offset="offsetValue"></slot>
 	</view>
 </template>
@@ -19,7 +19,6 @@
 	 * }
 	 */
 
-	import { joinClasses } from '../../utils/style'
 	import { VAPOR_LAYOUT_GUTTER_KEY, gridPercent, toGridCount } from '../../utils/layout'
 	import type { LayoutContext } from '../../utils/layout'
 
@@ -81,10 +80,6 @@
 		}
 		// span=0（内容自适应）时限制 offset <= 11，避免 margin-left: 100% 将整列推出行容器外部
 		return rawOffset > 11 ? 11 : rawOffset
-	})
-
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
 	})
 
 	/** row 未提供时回退到 0px，保证 vp-col 可单独使用 */

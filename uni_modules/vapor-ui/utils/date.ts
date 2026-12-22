@@ -405,3 +405,159 @@ export class DateTime {
 export function createDate(input? : DateInput | null) : DateTime {
 	return new DateTime(input)
 }
+
+/** 两位补零 */
+export function pad2(n : number) : string {
+	return n < 10 ? '0' + n : '' + n
+}
+
+/** 计算指定公历年月的天数（month 为 1-12） */
+export function getDaysInMonth(year : number, month : number) : number {
+	return makeDate(year, month, 0, 0, 0, 0, 0).getDate()
+}
+
+export type ParsedDateFormatParts = {
+	year : number
+	month : number
+	day : number
+	hour : number
+	minute : number
+	second : number
+	hasYear : boolean
+	hasMonth : boolean
+	hasDay : boolean
+	hasHour : boolean
+	hasMinute : boolean
+	hasSecond : boolean
+}
+
+export type ParseDateByFormatOptions = {
+	/** 缺省字段与 YY 世纪推导所用的基准时间，默认当前时间 */
+	fallback? : Date
+	/** 若为 true，则仅在格式串明确解析出 year/month/day 时返回结果 */
+	requireDateParts? : boolean
+	/** 若为 true，MM / DD / YY 严格要求 2 位数字 */
+	strictTwoDigits? : boolean
+}
+
+/**
+ * 按自定义格式串（支持 [转义字面量]、YYYY/YY/MM/M/DD/D/HH/H/mm/m/ss/s/SSS）反向提取日期时间段。
+ * 供 vp-datetime-picker 与 vp-calendar 共享，避免双端解析逻辑分叉。
+ */
+export function parseDateByFormat(
+	raw : string,
+	format : string,
+	options : ParseDateByFormatOptions = {}
+) : ParsedDateFormatParts | null {
+	const text = typeof raw == 'string' ? raw.trim() : ''
+	if (text == '' || format == '' || format == 'timestamp') {
+		return null
+	}
+	const strictTwoDigits = options.strictTwoDigits === true
+	const tokenOrder : string[] = []
+	let pattern = ''
+	let i = 0
+	while (i < format.length) {
+		if (format[i] == '[') {
+			const close = format.indexOf(']', i + 1)
+			if (close > i) {
+				const literal = format.slice(i + 1, close)
+				pattern += literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+				i = close + 1
+				continue
+			}
+		}
+		const rest = format.slice(i)
+		const matchedToken = /^(YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s|SSS)/.exec(rest)
+		if (matchedToken != null) {
+			const tok = matchedToken[1]
+			tokenOrder.push(tok)
+			if (tok == 'YYYY') {
+				pattern += '(\\d{4})'
+			} else if (tok == 'SSS') {
+				pattern += '(\\d{1,3})'
+			} else if (strictTwoDigits && (tok == 'YY' || tok == 'MM' || tok == 'DD' || tok == 'HH' || tok == 'mm' || tok == 'ss')) {
+				pattern += '(\\d{2})'
+			} else {
+				pattern += '(\\d{1,2})'
+			}
+			i += tok.length
+		} else {
+			pattern += format[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+			i++
+		}
+	}
+	if (tokenOrder.length == 0) {
+		return null
+	}
+	let regex : RegExp
+	try {
+		regex = new RegExp('^' + pattern + '$')
+	} catch (_e) {
+		return null
+	}
+	const execRes = regex.exec(text)
+	if (execRes == null) {
+		return null
+	}
+	const fallback = options.fallback != null ? options.fallback : new Date()
+	let year = fallback.getFullYear()
+	let month = fallback.getMonth() + 1
+	let day = fallback.getDate()
+	let hour = fallback.getHours()
+	let minute = fallback.getMinutes()
+	let second = fallback.getSeconds()
+	let hasYear = false
+	let hasMonth = false
+	let hasDay = false
+	let hasHour = false
+	let hasMinute = false
+	let hasSecond = false
+	const century = Math.floor(fallback.getFullYear() / 100) * 100
+	for (let k = 0; k < tokenOrder.length; k++) {
+		const tok = tokenOrder[k]
+		const val = parseInt(execRes[k + 1], 10)
+		if (!isFinite(val)) return null
+		if (tok == 'YYYY') {
+			year = val
+			hasYear = true
+		} else if (tok == 'YY') {
+			year = century + val
+			hasYear = true
+		} else if (tok == 'MM' || tok == 'M') {
+			month = val
+			hasMonth = true
+		} else if (tok == 'DD' || tok == 'D') {
+			day = val
+			hasDay = true
+		} else if (tok == 'HH' || tok == 'H') {
+			hour = val
+			hasHour = true
+		} else if (tok == 'mm' || tok == 'm') {
+			minute = val
+			hasMinute = true
+		} else if (tok == 'ss' || tok == 's') {
+			second = val
+			hasSecond = true
+		}
+	}
+	if (options.requireDateParts === true && (!hasYear || !hasMonth || !hasDay)) {
+		return null
+	}
+	if (
+		year < 0 ||
+		month < 1 ||
+		month > 12 ||
+		day < 1 ||
+		day > getDaysInMonth(year, month) ||
+		hour < 0 ||
+		hour > 23 ||
+		minute < 0 ||
+		minute > 59 ||
+		second < 0 ||
+		second > 59
+	) {
+		return null
+	}
+	return { year, month, day, hour, minute, second, hasYear, hasMonth, hasDay, hasHour, hasMinute, hasSecond }
+}

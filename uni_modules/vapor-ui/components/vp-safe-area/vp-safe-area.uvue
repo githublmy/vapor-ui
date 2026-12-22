@@ -29,7 +29,7 @@
 				v-if="activeEdges.top"
 				class="vp-safe-area__edge"
 				:class="topEdgeClass"
-				:style="topEdgeStyle"
+				:style="verticalEdgeStyle"
 			></view>
 
 			<!-- 中间行：存在左右安全区边或默认插槽时挂载 -->
@@ -38,7 +38,7 @@
 				<view
 					v-if="activeEdges.left"
 					class="vp-safe-area__edge vp-safe-area__edge--left"
-					:style="leftEdgeStyle"
+					:style="horizontalEdgeStyle"
 				></view>
 
 				<!-- 默认插槽内容区（仅在传入插槽时挂载，纯占位模式零多余节点） -->
@@ -50,7 +50,7 @@
 				<view
 					v-if="activeEdges.right"
 					class="vp-safe-area__edge vp-safe-area__edge--right"
-					:style="rightEdgeStyle"
+					:style="horizontalEdgeStyle"
 				></view>
 			</view>
 
@@ -58,7 +58,7 @@
 			<view
 				v-if="activeEdges.bottom"
 				class="vp-safe-area__edge vp-safe-area__edge--bottom"
-				:style="bottomEdgeStyle"
+				:style="verticalEdgeStyle"
 			></view>
 		</view>
 	</view>
@@ -83,6 +83,8 @@
 
 	import { joinClasses } from '../../utils/style'
 	import { createId } from '../../utils/id'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { readSafeAreaInsets } from '../../utils/viewport'
 	import {
 		DEFAULT_SAFE_AREA_Z_INDEX,
 		areSameSafeAreaInsets,
@@ -91,7 +93,6 @@
 		buildSafeAreaPlaceholderStyle,
 		cloneSafeAreaInsets,
 		isHorizontalOnlySpacer,
-		normalizeSafeAreaInsets,
 		normalizeSafeAreaLength,
 		resolveFixedAnchor,
 		resolveSafeAreaEdges,
@@ -346,19 +347,11 @@
 		return props.statusBar ? 'vp-safe-area__edge--status-bar' : 'vp-safe-area__edge--top'
 	})
 
-	const topEdgeStyle = computed<string>(() => {
+	const verticalEdgeStyle = computed<string>(() => {
 		return buildSafeAreaEdgeStyle('y', normalizedInset.value, normalizedMinSize.value)
 	})
 
-	const bottomEdgeStyle = computed<string>(() => {
-		return buildSafeAreaEdgeStyle('y', normalizedInset.value, normalizedMinSize.value)
-	})
-
-	const leftEdgeStyle = computed<string>(() => {
-		return buildSafeAreaEdgeStyle('x', normalizedInset.value, normalizedMinSize.value)
-	})
-
-	const rightEdgeStyle = computed<string>(() => {
+	const horizontalEdgeStyle = computed<string>(() => {
 		return buildSafeAreaEdgeStyle('x', normalizedInset.value, normalizedMinSize.value)
 	})
 
@@ -402,41 +395,7 @@
 	// ==================== 系统安全区读取与监听 ====================
 
 	function readSystemSafeAreaInsets() : SafeAreaInsets {
-		let pageInsets : any = null
-		let pageStatusBar : number | undefined = undefined
-
-		// #ifdef APP
-		// App 端 UniPage.safeAreaInsets 自动感知当前页面原生导航栏与 tabBar，与 CSS env() 口径一致
-		try {
-			const page : any = instance != null && instance.proxy != null ? (instance.proxy as any).$page : null
-			if (page != null) {
-				if (page.safeAreaInsets != null) {
-					pageInsets = page.safeAreaInsets
-				}
-				if (typeof page.statusBarHeight == 'number') {
-					pageStatusBar = page.statusBarHeight
-				}
-			}
-		} catch {}
-		// #endif
-
-		let winInfo : any = null
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				winInfo = uni.getWindowInfo()
-			}
-		} catch {}
-
-		const rawInsets = pageInsets != null ? pageInsets : (winInfo != null ? winInfo.safeAreaInsets : null)
-		const rawSafeArea = winInfo != null ? winInfo.safeArea : null
-		const screenWidth = winInfo != null && typeof winInfo.screenWidth == 'number' ? winInfo.screenWidth : 0
-		const screenHeight = winInfo != null && typeof winInfo.screenHeight == 'number' ? winInfo.screenHeight : 0
-		const statusBarHeight =
-			pageStatusBar !== undefined
-				? pageStatusBar
-				: (winInfo != null && typeof winInfo.statusBarHeight == 'number' ? winInfo.statusBarHeight : 0)
-
-		return normalizeSafeAreaInsets(rawInsets, rawSafeArea, screenWidth, screenHeight, statusBarHeight)
+		return readSafeAreaInsets(instance != null ? instance.proxy : null)
 	}
 
 	const insets = ref<SafeAreaInsets>(readSystemSafeAreaInsets())
@@ -456,23 +415,6 @@
 
 	// ==================== fixed + placeholder 包裹模式尺寸测量 ====================
 
-	function readPanelSizeSync(isVertical : boolean) : number | null {
-		// #ifdef WEB
-		const el : any = panelRef.value
-		const domNode : any = el != null && el.$el != null ? el.$el : el
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null) {
-				const size = isVertical ? rect.height : rect.width
-				if (typeof size == 'number' && isFinite(size) && size >= 0) {
-					return Math.round(size * 100) / 100
-				}
-			}
-		}
-		// #endif
-		return null
-	}
-
 	function measureFixedPlaceholder() : void {
 		if (unmounted) {
 			return
@@ -488,50 +430,17 @@
 		}
 		const isVertical = anchor == 'top' || anchor == 'bottom'
 		const seq = ++measureSeq
+		const proxy = instance != null ? instance.proxy : null
 
-		const syncSize = readPanelSizeSync(isVertical)
-		if (syncSize != null) {
-			measuredPlaceholderSize.value = syncSize
-			return
-		}
-
-		const el : any = panelRef.value
-		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
-			const pending = el.getBoundingClientRectAsync()
-			if (pending != null) {
-				pending
-					.then((rect : any) => {
-						if (unmounted || seq != measureSeq || rect == null) {
-							return
-						}
-						const size = isVertical ? rect.height : rect.width
-						if (typeof size == 'number' && isFinite(size) && size >= 0) {
-							measuredPlaceholderSize.value = Math.round(size * 100) / 100
-						}
-					})
-					.catch(() => {})
+		measureElementRect(panelRef, panelDomId, proxy).then((rect) => {
+			if (unmounted || seq != measureSeq || rect == null) {
 				return
 			}
-		}
-
-		// 兜底：微信小程序通过 createSelectorQuery 查询固定层尺寸
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			try {
-				uni.createSelectorQuery()
-					.in(instance.proxy)
-					.select('#' + panelDomId)
-					.boundingClientRect((rect : any) => {
-						if (unmounted || seq != measureSeq || rect == null) {
-							return
-						}
-						const size = isVertical ? rect.height : rect.width
-						if (typeof size == 'number' && isFinite(size) && size >= 0) {
-							measuredPlaceholderSize.value = Math.round(size * 100) / 100
-						}
-					})
-					.exec()
-			} catch {}
-		}
+			const size = isVertical ? rect.height : rect.width
+			if (size >= 0) {
+				measuredPlaceholderSize.value = size
+			}
+		})
 	}
 
 	function schedulePlaceholderMeasure() : void {
@@ -550,13 +459,13 @@
 		return latest
 	}
 
-	const onWindowResize = () : void => {
+	useWindowResize(() => {
 		if (unmounted) {
 			return
 		}
 		syncInsets(true)
 		schedulePlaceholderMeasure()
-	}
+	})
 
 	watch(
 		() => [
@@ -585,9 +494,6 @@
 			syncInsets(true)
 			measureFixedPlaceholder()
 		})
-		if (typeof uni.onWindowResize == 'function') {
-			uni.onWindowResize(onWindowResize)
-		}
 	})
 
 	onPageShow(() => {
@@ -600,9 +506,6 @@
 
 	onUnmounted(() => {
 		unmounted = true
-		if (typeof uni.offWindowResize == 'function') {
-			uni.offWindowResize(onWindowResize)
-		}
 	})
 
 	defineExpose<SafeAreaInstance>({

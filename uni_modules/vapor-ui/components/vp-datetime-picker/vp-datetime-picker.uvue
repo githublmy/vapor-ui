@@ -353,14 +353,9 @@
 	})
 
 	const built = computed(() => {
-		// 显式读取响应式 locale 与 t，使语言切换或词条热覆写时默认列标签文案实时刷新
+		// 显式读取响应式 locale，使语言切换或词条热覆写时默认列标签文案实时刷新
 		void locale.value
-		const fmt = props.formatter != null
-			? props.formatter
-			: (type : 'year' | 'month' | 'day' | 'hour' | 'minute', value : number) => {
-				const text = type == 'year' ? String(value) : (value < 10 ? '0' + value : String(value))
-				return t('datetimePicker.' + type, { value: text })
-			}
+		const fmt = props.formatter != null ? props.formatter : defaultDatetimeFormatter
 		return buildDatetimeColumns(
 			props.mode,
 			draftParts.value,

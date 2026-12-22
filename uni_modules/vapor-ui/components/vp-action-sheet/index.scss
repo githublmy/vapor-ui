@@ -87,30 +87,12 @@
 	margin-right: 6px;
 }
 
-.vp-action-sheet__spinner {
-	width: 15px;
-	height: 15px;
-	margin-right: 8px;
-	border-radius: 8px;
-	border-width: 2px;
-	border-style: solid;
-	border-right-color: var(--vp-action-sheet-spinner-track, #{$vp-border-lighter});
-	border-bottom-color: var(--vp-action-sheet-spinner-track, #{$vp-border-lighter});
-	border-left-color: var(--vp-action-sheet-spinner-track, #{$vp-border-lighter});
-	border-top-color: var(--vp-action-sheet-spinner-color, #{$vp-color-primary});
-	animation-name: vp-action-sheet-spin;
-	animation-duration: 0.8s;
-	animation-timing-function: linear;
-	animation-iteration-count: infinite;
-}
-
-@keyframes vp-action-sheet-spin {
-	from {
-		transform: rotate(0deg);
-	}
-	to {
-		transform: rotate(360deg);
-	}
+.vp-action-sheet__spinner-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 6px;
 }
 
 .vp-action-sheet__name {

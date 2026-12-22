@@ -12,7 +12,10 @@
 import { ref } from 'vue'
 
 const appDarkRef = ref<boolean>(false)
-let initialized = false
+let appInitialized = false
+
+const fullDarkRef = ref<boolean>(false)
+let fullInitialized = false
 
 function readAppDark() : boolean {
 	// #ifdef APP
@@ -37,26 +40,120 @@ function readAppDark() : boolean {
 	return false
 }
 
+function readFullDark() : boolean {
+	// #ifdef APP
+	return readAppDark()
+	// #endif
+	// #ifdef WEB
+	try {
+		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+			return window.matchMedia('(prefers-color-scheme: dark)').matches === true
+		}
+	} catch {}
+	return false
+	// #endif
+	// #ifdef MP
+	try {
+		if (typeof uni.getAppBaseInfo == 'function') {
+			const info : any = uni.getAppBaseInfo()
+			if (info != null && info.theme == 'dark') {
+				return true
+			}
+		}
+	} catch {}
+	return false
+	// #endif
+	return false
+}
+
 function ensureAppThemeListener() : void {
-	if (initialized) {
+	if (appInitialized) {
 		return
 	}
-	initialized = true
+	appInitialized = true
 	// #ifdef APP
-	appDarkRef.value = readAppDark()
+	const syncApp = () : void => {
+		const dark = readAppDark()
+		appDarkRef.value = dark
+		if (fullInitialized) {
+			fullDarkRef.value = dark
+		}
+	}
+	syncApp()
 	try {
 		if (typeof uni.onAppThemeChange == 'function') {
 			uni.onAppThemeChange((res : any) => {
 				if (res != null && (res.appTheme == 'dark' || res.appTheme == 'light')) {
-					appDarkRef.value = res.appTheme == 'dark'
+					const dark = res.appTheme == 'dark'
+					appDarkRef.value = dark
+					if (fullInitialized) {
+						fullDarkRef.value = dark
+					}
 				}
+			})
+		}
+	} catch {}
+	try {
+		if (typeof uni.onOsThemeChange == 'function') {
+			uni.onOsThemeChange(() => {
+				syncApp()
 			})
 		}
 	} catch {}
 	// #endif
 }
 
+function ensureFullThemeListener() : void {
+	if (fullInitialized) {
+		return
+	}
+	fullInitialized = true
+	// #ifdef APP
+	ensureAppThemeListener()
+	fullDarkRef.value = appDarkRef.value
+	// #endif
+	// #ifndef APP
+	fullDarkRef.value = readFullDark()
+	// #ifdef WEB
+	try {
+		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+			const mq = window.matchMedia('(prefers-color-scheme: dark)')
+			const onChange = (e : any) : void => {
+				fullDarkRef.value = !!(e != null ? e.matches : mq.matches)
+			}
+			if (typeof mq.addEventListener == 'function') {
+				mq.addEventListener('change', onChange)
+			} else if (typeof mq.addListener == 'function') {
+				mq.addListener(onChange)
+			}
+		}
+	} catch {}
+	// #endif
+	// #ifdef MP
+	try {
+		const onMpTheme = (res : any) : void => {
+			if (res != null && (res.theme == 'dark' || res.theme == 'light')) {
+				fullDarkRef.value = res.theme == 'dark'
+			}
+		}
+		if (typeof uni.onThemeChange == 'function') {
+			uni.onThemeChange(onMpTheme)
+		} else if (typeof (uni as any).onHostThemeChange == 'function') {
+			(uni as any).onHostThemeChange(onMpTheme)
+		}
+	} catch {}
+	// #endif
+	// #endif
+}
+
+/** 仅 App 端响应深色态（Web / 小程序恒为 false，专供 App 端 hover-class 切换） */
 export function useAppDarkMode() {
 	ensureAppThemeListener()
 	return appDarkRef
+}
+
+/** 全端（App / Web / 小程序）单例深色模式响应状态（供原生控件如 picker-view 蒙层配色使用） */
+export function useDarkMode() {
+	ensureFullThemeListener()
+	return fullDarkRef
 }

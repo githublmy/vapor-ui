@@ -28,16 +28,8 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import {
-		FieldValue,
-		FormGroupContext,
-		FormOptionMetrics,
-		VAPOR_CHECKBOX_GROUP_KEY,
-		createFormGroupEntryUid,
-		resolveFormGroupThemeColor,
-		resolveFormOptionMetrics,
-		syncFormGroupEntryValue
-	} from '../../utils/form-field'
+	import { FieldValue, VAPOR_CHECKBOX_GROUP_KEY } from '../../utils/form-field'
+	import { useFormOptionItem } from '../../utils/form-option'
 	import { joinClasses } from '../../utils/style'
 
 	type CheckboxSize = 'mini' | 'small' | 'medium' | 'large'
@@ -152,115 +144,36 @@
 		default(): void
 	}>()
 
-	const slots = useSlots()
-
-	/** 找到所属组；不在组内时为 null，组件退化为独立的受控组件 */
-	const group = inject<FormGroupContext | null>(VAPOR_CHECKBOX_GROUP_KEY, null)
-	const entryUid = createFormGroupEntryUid()
-
-	/**
-	 * 登记自身到组，组据此把已选值数组排成模板书写顺序输出。
-	 *
-	 * 组内必须提供 value：缺省项没有可用于判重的标识，多个缺省项会登记成同一个空值，
-	 * 点其中一项会让全部缺省项一起变成选中态。因此缺省项不登记、不参与组取值，并打印告警。
-	 */
-	if (group != null) {
-		const value = props.value
-		if (value == null) {
-			console.warn('vp-checkbox：在 vp-checkbox-group 内使用时应提供 value，当前项不参与组取值')
-		} else {
-			group.track(value, '', entryUid)
-		}
-	}
-
-	/**
-	 * 值变化时改写登记项
-	 */
-	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
-		syncFormGroupEntryValue(group, newValue, oldValue, '', entryUid)
-	})
-
-	const hasDefaultSlot = computed<boolean>(() => {
-		return slots['default'] != null
-	})
-
-	const hasLabel = computed<boolean>(() => {
-		return !hasDefaultSlot.value && props.label != ''
-	})
-
-	/** 当前选中态：在组内由组的值数组推导，独立使用时取自身绑定值 */
-	const isChecked = computed<boolean>(() => {
-		if (group != null) {
-			const value = props.value
-			// 缺省值的项没有登记，自然不参与选中判断
-			return value != null && group.hasValue(value)
-		}
-		return props.modelValue
-	})
-
-	/** 组级禁用与自身禁用取或 */
-	const isDisabled = computed<boolean>(() => {
-		return props.disabled || (group != null && group.disabled())
-	})
-
-	/** 生效形态：单项优先，未设置时跟随所属组，都未设回落到 default */
-	const effectiveType = computed<string>(() => {
-		if (props.type != '') {
-			return props.type
-		}
-		if (group != null && group.groupType() != '') {
-			return group.groupType()
-		}
-		return 'default'
-	})
-
-	/** 是否纯对勾形态：无外框，未选中留白，选中后仅显示主题色对勾 */
-	const isCheckOnly = computed<boolean>(() => {
-		return effectiveType.value == 'check-only'
-	})
-
-	/** 生效选框位置：单项优先，未设置时跟随所属组，都未设回落到 left */
-	const effectivePlacement = computed<string>(() => {
-		if (props.placement != '') {
-			return props.placement
-		}
-		if (group != null && group.placement() != '') {
-			return group.placement()
-		}
-		return 'left'
-	})
-
-	/** 选框是否靠右对齐 */
-	const isRightPlacement = computed<boolean>(() => {
-		return effectivePlacement.value == 'right'
-	})
-
-	/** 生效主题色：单项优先，未设置时跟随所属组 */
-	const effectiveThemeColor = computed<string>(() => {
-		return resolveFormGroupThemeColor(props.themeColor, group)
-	})
-
-	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
-	const checkOnlyColor = computed<string>(() => {
-		return isDisabled.value ? '' : effectiveThemeColor.value
-	})
-
-	/** 方框与对勾图标尺寸随尺寸档统一映射 */
-	const optionMetrics = computed<FormOptionMetrics>(() => {
-		return resolveFormOptionMetrics(props.size)
-	})
-
-	/**
-	 * 所属组是否横向排列。横向时单项之间上下不需要留白，
-	 * 纵向行距的 margin-bottom 会把单项整体顶高，在表单里表现为与标签不同中线，
-	 * 因此横向组内由 --row 类去掉行距。
-	 */
-	const isRowGroup = computed<boolean>(() => {
-		return group != null && group.direction() == 'row'
+	const {
+		group,
+		hasDefaultSlot,
+		hasLabel,
+		isChecked,
+		isDisabled,
+		isCheckOnly,
+		isRightPlacement,
+		checkOnlyColor,
+		optionMetrics,
+		isRowGroup,
+		slotClass,
+		boxStyle
+	} = useFormOptionItem({
+		groupKey: VAPOR_CHECKBOX_GROUP_KEY,
+		componentName: 'vp-checkbox',
+		groupName: 'vp-checkbox-group',
+		cssPrefix: 'vp-checkbox',
+		value: () => props.value,
+		modelValue: () => props.modelValue,
+		label: () => props.label,
+		disabled: () => props.disabled,
+		size: () => props.size,
+		explicitType: () => props.type,
+		placement: () => props.placement,
+		themeColor: () => props.themeColor
 	})
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = ['vp-checkbox--' + props.shape, 'vp-checkbox--' + props.size]
+		const classes : string[] = []
 		if (isRowGroup.value) {
 			classes.push('vp-checkbox--row')
 		}
@@ -270,12 +183,6 @@
 				classes.push('vp-checkbox--right-block')
 			}
 		}
-		if (isChecked.value) {
-			classes.push('vp-checkbox--checked')
-		}
-		if (isDisabled.value) {
-			classes.push('vp-checkbox--disabled')
-		}
 		return joinClasses(classes, props.customClass)
 	})
 
@@ -283,7 +190,10 @@
 		if (isCheckOnly.value) {
 			return joinClasses(['vp-checkbox__box--check-only'], props.customBoxClass)
 		}
-		const classes : string[] = ['vp-checkbox__box--' + props.shape]
+		const classes : string[] = []
+		if (props.shape == 'circle') {
+			classes.push('vp-checkbox__box--circle')
+		}
 		if (isChecked.value) {
 			classes.push('vp-checkbox__box--checked')
 		}
@@ -307,28 +217,6 @@
 		return joinClasses(classes, props.customLabelClass)
 	})
 
-	const slotClass = computed<string>(() => {
-		const classes : string[] = []
-		if (isRightPlacement.value) {
-			classes.push('vp-checkbox__slot--right')
-			if (isRowGroup.value) {
-				classes.push('vp-checkbox__slot--right-row')
-			}
-		}
-		return classes.join(' ')
-	})
-
-	/** 选中色与方框尺寸走内联样式：颜色属主题定制项，尺寸随档位变化 */
-	const boxStyle = computed<string>(() => {
-		const size = optionMetrics.value.boxSize
-		const style : string[] = [`width: ${size}px;`, `height: ${size}px;`]
-		const themeColor = effectiveThemeColor.value
-		if (themeColor != '') {
-			style.push(`--vp-checkbox-primary: ${themeColor};--vp-checkbox-primary-dark: ${themeColor};`)
-		}
-		return style.join('')
-	})
-
 	function onTap() : void {
 		if (isDisabled.value) {
 			return
@@ -349,13 +237,6 @@
 		emit('change', next)
 		emit('click', value)
 	}
-
-	onUnmounted(() => {
-		// 注销登记：按 entryUid 精准注销，即便 props.value 同帧变为 null 也不会漏删登记项
-		if (group != null) {
-			group.untrack(props.value != null ? props.value : '', entryUid)
-		}
-	})
 </script>
 
 <style lang="scss">

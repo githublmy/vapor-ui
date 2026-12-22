@@ -9,8 +9,11 @@
 		:mask-closable="false"
 		<!-- #ifdef MP-WEIXIN -->
 		background="var(--vp-loading-overlay-bg, rgba(0, 0, 0, 0.35))"
+		custom-class="vp-loading-overlay custom-class"
 		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="overlayRootClass"
+		<!-- #endif -->
 		custom-mask-class="vp-loading-overlay__mask"
 		@open="onOverlayOpen"
 		@closed="onOverlayClosed"

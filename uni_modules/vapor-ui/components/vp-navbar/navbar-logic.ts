@@ -4,13 +4,22 @@
  * 与 Vue / uni 运行时完全解耦，便于单元测试并在 App / Web / 微信小程序三端保持一致行为。
  */
 
-import { normalizeSize } from '../../utils/style'
+import {
+	isGradientBackground,
+	normalizeLength,
+	parseLengthToPx,
+	resolveBlur,
+	resolveEnum,
+	resolveZIndex
+} from '../../utils/style'
 import type {
 	NavbarCapsuleRect,
 	NavbarHomeOpenType,
 	NavbarMetrics,
 	NavbarTitleAlign
 } from './types'
+
+export { isGradientBackground }
 
 /** 默认导航主体高度（px） */
 export const DEFAULT_NAVBAR_HEIGHT = 44
@@ -34,18 +43,12 @@ export function resolveNavbarTitleAlign(raw : NavbarTitleAlign | string | null |
 
 /** 首页跳转方式归一化 */
 export function resolveNavbarHomeOpenType(raw : NavbarHomeOpenType | string | null | undefined) : NavbarHomeOpenType {
-	if (raw == 'switchTab' || raw == 'redirectTo') {
-		return raw
-	}
-	return 'reLaunch'
+	return resolveEnum<NavbarHomeOpenType>(raw, ['switchTab', 'redirectTo', 'reLaunch'], 'reLaunch')
 }
 
 /** zIndex 归一化 */
 export function resolveNavbarZIndex(raw : number | null | undefined, fallback : number = DEFAULT_NAVBAR_Z_INDEX) : number {
-	if (typeof raw == 'number' && isFinite(raw)) {
-		return Math.round(raw)
-	}
-	return fallback
+	return resolveZIndex(raw, fallback, 'round')
 }
 
 /** 返回层数 delta 归一化（至少 1） */
@@ -57,85 +60,27 @@ export function resolveNavbarBackDelta(raw : number | null | undefined) : number
 }
 
 /**
- * 归一化非负长度属性：
- *   - 支持数字（按 px）、纯数字字符串、px / rpx / upx / var() / env()；
- *   - allowZero=true 时允许 0（输出 '0px'），负数钳制为 '0px'；
- *   - 拒绝非法百分比或嵌套 var()，保障 App 蒸汽模式零编译与运行时异常。
+ * 归一化非负长度属性（委托公共 normalizeLength）
  */
 export function normalizeNavbarLength(
 	raw : number | string | null | undefined,
 	options : { allowZero? : boolean; allowPercent? : boolean; clampNegativeToZero? : boolean } = {}
 ) : string {
-	const allowZero = options.allowZero === true
-	const allowPercent = options.allowPercent === true
-	const clampNegativeToZero = options.clampNegativeToZero === true
-
-	if (raw == null) {
-		return ''
-	}
-	if (typeof raw == 'number') {
-		if (!isFinite(raw)) return ''
-		if (raw < 0) return clampNegativeToZero && allowZero ? '0px' : ''
-		if (raw == 0) return allowZero ? '0px' : ''
-		return `${Math.round(raw * 100) / 100}px`
-	}
-	if (typeof raw != 'string') {
-		return ''
-	}
-	const text = raw.trim()
-	if (text == '') {
-		return ''
-	}
-	// 拒绝嵌套 var(...) / env(...) 及 calc(...)
-	if (/calc\s*\(/i.test(text)) {
-		return ''
-	}
-	if (/^(var|env)\(/i.test(text)) {
-		const inner = text.slice(text.indexOf('(') + 1, -1)
-		if (/\b(?:var|env)\s*\(/i.test(inner)) {
-			return ''
-		}
-		return /^(var|env)\([^()]+\)$/i.test(text) ? text : ''
-	}
-	if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
-		const num = parseFloat(text)
-		if (!isFinite(num)) return ''
-		if (num < 0) return clampNegativeToZero && allowZero ? '0px' : ''
-		if (num == 0) return allowZero ? '0px' : ''
-		return `${Math.round(num * 100) / 100}px`
-	}
-	const matched = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(px|rpx|upx|%)$/i.exec(text)
-	if (matched == null) {
-		return ''
-	}
-	const unit = matched[2].toLowerCase()
-	if (unit == '%' && !allowPercent) {
-		return ''
-	}
-	const num = parseFloat(matched[1])
-	if (!isFinite(num)) return ''
-	if (num < 0) return clampNegativeToZero && allowZero ? `0${unit == '%' ? 'px' : unit}` : ''
-	if (num == 0) return allowZero ? `0${unit == '%' ? 'px' : unit}` : ''
-	return `${Math.round(num * 100) / 100}${unit}`
+	const result = normalizeLength(raw, {
+		allowZero: options.allowZero === true,
+		allowPercent: options.allowPercent === true,
+		clampNegativeToZero: options.clampNegativeToZero === true,
+		units: 'cross-platform'
+	})
+	return result == '0%' ? '0px' : result
 }
 
 /**
  * 解析纯 px 数值（供高度估算与 metrics 统计使用；非纯数字/px 单位时回退 fallback）
  */
 export function parseNavbarPx(raw : number | string | null | undefined, fallback : number) : number {
-	if (typeof raw == 'number' && isFinite(raw) && raw >= 0) {
-		return Math.round(raw * 100) / 100
-	}
-	if (typeof raw == 'string') {
-		const text = raw.trim()
-		if (/^(\d+(\.\d+)?|\.\d+)(px)?$/i.test(text)) {
-			const num = parseFloat(text)
-			if (isFinite(num) && num >= 0) {
-				return Math.round(num * 100) / 100
-			}
-		}
-	}
-	return fallback
+	const px = parseLengthToPx(raw, 375, false, false)
+	return px != null ? px : fallback
 }
 
 /**
@@ -150,34 +95,10 @@ export function resolveNavbarBarHeightCss(raw : number | string | null | undefin
 }
 
 /**
- * 归一化毛玻璃模糊半径：
- *   - false / 0 / '' -> ''（不启用）
- *   - true -> '12px'
- *   - 正数或合法长度字符串（不含 %）-> 对应长度
+ * 归一化毛玻璃模糊半径
  */
 export function resolveNavbarBlur(raw : boolean | number | string | null | undefined) : string {
-	if (raw === true) {
-		return `${DEFAULT_NAVBAR_BLUR_PX}px`
-	}
-	if (raw === false || raw == null) {
-		return ''
-	}
-	const size = normalizeSize(raw)
-	if (size == '' || size.endsWith('%')) {
-		return ''
-	}
-	return size
-}
-
-/**
- * 判断自定义背景字符串是否为渐变色（App 蒸汽模式渐变必须走 background-image）
- */
-export function isGradientBackground(raw : string | null | undefined) : boolean {
-	if (typeof raw != 'string') {
-		return false
-	}
-	const text = raw.trim().toLowerCase()
-	return text.startsWith('linear-gradient(') || text.startsWith('radial-gradient(')
+	return resolveBlur(raw, `${DEFAULT_NAVBAR_BLUR_PX}px`)
 }
 
 /**

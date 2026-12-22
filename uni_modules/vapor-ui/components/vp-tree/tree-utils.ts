@@ -40,13 +40,6 @@ export type TreeCheckState = {
 	indeterminate : boolean
 }
 
-/** 关键字命中后拆分的三段文本 */
-export type TreeMatch = {
-	before : string
-	match : string
-	after : string
-}
-
 /** 关键字多次命中拆分后的文本片段 */
 export type TreeLabelSegment = {
 	text : string
@@ -314,22 +307,6 @@ export function buildPathInfo(parentCtx : TreeParentCtx, key : string, label : s
 		parentKeys : parentKeys,
 		parentLabel : parentLabel,
 		parentPath : parentCtx.labels.length > 0 ? parentCtx.labels.join(' / ') : ''
-	}
-}
-
-/** 把命中关键字前后的文本拆开，供高亮渲染；未命中时 match 为空串 */
-export function splitLabelByKeyword(label : string, keyword : string) : TreeMatch {
-	if (keyword === '') {
-		return { before : label, match : '', after : '' }
-	}
-	const index = label.toLowerCase().indexOf(keyword)
-	if (index < 0) {
-		return { before : label, match : '', after : '' }
-	}
-	return {
-		before : label.substring(0, index),
-		match : label.substring(index, index + keyword.length),
-		after : label.substring(index + keyword.length)
 	}
 }
 

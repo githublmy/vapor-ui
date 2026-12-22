@@ -122,34 +122,16 @@
 			</view>
 		</view>
 
-		<!-- 月份速选视图：容器单事件委托 + 4×3 全拍平 -->
-		<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
-			<view <!-- #ifdef MP -->
-				:id="gridIdPrefix + 'm'"
-				<!-- #endif -->
-				class="vp-calendar__picker-grid"
-				@click="onPickerGridClick"
-				>
-				<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-					<view v-for="cell in row" :key="cell.month" flatten class="vp-calendar__grid-item"
-						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
-						<text flatten class="vp-calendar__grid-text"
-							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
-					</view>
-				</view>
-			</view>
-		</view>
-
-		<!-- 年份速选视图：容器单事件委托 + 4×3 全拍平 -->
+		<!-- 年 / 月速选视图：容器单事件委托 + 4×3 全拍平 -->
 		<view v-else class="vp-calendar__picker-panel">
 			<view <!-- #ifdef MP -->
-				:id="gridIdPrefix + 'y'"
+				:id="gridIdPrefix + (viewMode == 'month' ? 'm' : 'y')"
 				<!-- #endif -->
 				class="vp-calendar__picker-grid"
 				@click="onPickerGridClick"
 				>
-				<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-					<view v-for="cell in row" :key="cell.year" flatten class="vp-calendar__grid-item"
+				<view v-for="(row, rIdx) in activePickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+					<view v-for="(cell, cIdx) in row" :key="cIdx" flatten class="vp-calendar__grid-item"
 						:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
 						<text flatten class="vp-calendar__grid-text"
 							:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
@@ -309,34 +291,16 @@
 				</view>
 			</view>
 
-			<!-- 月份速选视图 -->
-			<view v-else-if="viewMode == 'month'" class="vp-calendar__picker-panel">
-				<view <!-- #ifdef MP -->
-					:id="gridIdPrefix + 'pm'"
-					<!-- #endif -->
-					class="vp-calendar__picker-grid"
-					@click="onPickerGridClick"
-					>
-					<view v-for="(row, rIdx) in monthPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-						<view v-for="cell in row" :key="cell.month" flatten class="vp-calendar__grid-item"
-							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
-							<text flatten class="vp-calendar__grid-text"
-								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
-						</view>
-					</view>
-				</view>
-			</view>
-
-			<!-- 年份速选视图 -->
+			<!-- 年 / 月速选视图 -->
 			<view v-else class="vp-calendar__picker-panel">
 				<view <!-- #ifdef MP -->
-					:id="gridIdPrefix + 'py'"
+					:id="gridIdPrefix + (viewMode == 'month' ? 'pm' : 'py')"
 					<!-- #endif -->
 					class="vp-calendar__picker-grid"
 					@click="onPickerGridClick"
 					>
-					<view v-for="(row, rIdx) in yearPickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
-						<view v-for="cell in row" :key="cell.year" flatten class="vp-calendar__grid-item"
+					<view v-for="(row, rIdx) in activePickerRows" :key="rIdx" flatten class="vp-calendar__picker-row">
+						<view v-for="(cell, cIdx) in row" :key="cIdx" flatten class="vp-calendar__grid-item"
 							:class="gridItemClass(cell.isSelected, cell.isCurrent, cell.disabled)">
 							<text flatten class="vp-calendar__grid-text"
 								:class="gridTextClass(cell.isSelected, cell.isCurrent, cell.disabled)">{{ cell.label }}</text>
@@ -379,6 +343,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import VpPopup from '../vp-popup/vp-popup.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { measureElementRect } from '../../utils/rect'
 	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
@@ -914,6 +879,10 @@
 		)
 	})
 
+	const activePickerRows = computed<Array<Array<CalendarMonthCell | CalendarYearCell>>>(() => {
+		return viewMode.value == 'month' ? monthPickerRows.value : yearPickerRows.value
+	})
+
 	const canPrevYear = computed<boolean>(() => {
 		return !isMonthOutOfBounds(viewYear.value - 1, viewMonth.value, bounds.value)
 	})
@@ -1202,49 +1171,50 @@
 		applySelection(day.dateKey, !day.inCurrentMonth, null)
 	}
 
+	/** 容器单事件坐标反算：根据点击位置与网格行列数定位 (row, col) */
+	async function resolveGridClickCell(e : UniPointerEvent, cols : number, rows : number) : Promise<{ row : number; col : number } | null> {
+		const target = e.currentTarget as UniElement | null
+		if (target == null || cols <= 0 || rows <= 0) return null
+		const rect = await measureElementRect(target)
+		if (rect == null || rect.width <= 0 || rect.height <= 0) return null
+		const col = Math.floor((e.clientX - rect.left) / (rect.width / cols))
+		const row = Math.floor((e.clientY - rect.top) / (rect.height / rows))
+		if (col < 0 || col >= cols || row < 0 || row >= rows) return null
+		return { row, col }
+	}
+
 	/**
 	 * 日历网格单容器事件委托：因内部日期格全部 flatten 拍平（不支持子节点独立事件），
 	 * 统一在容器 vp-calendar__grid 上按当月实际行数反算 (row, col)。
 	 */
 	async function onDayGridClick(e : UniPointerEvent) : Promise<void> {
-		const target = e.currentTarget as UniElement | null
-		if (target == null) return
-		const rect = await target.getBoundingClientRectAsync()
-		if (rect == null || rect.width <= 0 || rect.height <= 0) return
 		const weeks = props.swipeable ? swiperSlotGrids.value[lastSwiperIndex] : activeMonthWeeks.value
 		if (weeks == null || weeks.length == 0) return
-		const rowCount = weeks.length
-		const col = Math.floor((e.clientX - rect.left) / (rect.width / 7))
-		const row = Math.floor((e.clientY - rect.top) / (rect.height / rowCount))
-		if (col < 0 || col > 6 || row < 0 || row >= rowCount) return
-		if (weeks[row] == null) return
-		const day = weeks[row][col]
-		if (day == null) return
-		onDayClick(day)
+		const hit = await resolveGridClickCell(e, 7, weeks.length)
+		if (hit == null || weeks[hit.row] == null) return
+		const day = weeks[hit.row][hit.col]
+		if (day != null) {
+			onDayClick(day)
+		}
 	}
 
 	/**
 	 * 年 / 月速选网格（4×3）单容器事件委托：配合内部全量 flatten 拍平
 	 */
 	async function onPickerGridClick(e : UniPointerEvent) : Promise<void> {
-		const target = e.currentTarget as UniElement | null
-		if (target == null) return
-		const rect = await target.getBoundingClientRectAsync()
-		if (rect == null || rect.width <= 0 || rect.height <= 0) return
-		const col = Math.floor((e.clientX - rect.left) / (rect.width / 3))
-		const row = Math.floor((e.clientY - rect.top) / (rect.height / 4))
-		if (col < 0 || col > 2 || row < 0 || row > 3) return
+		const hit = await resolveGridClickCell(e, 3, 4)
+		if (hit == null) return
 		if (viewMode.value == 'month') {
-			const r = monthPickerRows.value[row]
-			if (r != null && r[col] != null) {
-				onMonthCellClick(r[col])
+			const r = monthPickerRows.value[hit.row]
+			if (r != null && r[hit.col] != null) {
+				onMonthCellClick(r[hit.col])
 			}
 			return
 		}
 		if (viewMode.value == 'year') {
-			const r = yearPickerRows.value[row]
-			if (r != null && r[col] != null) {
-				onYearCellClick(r[col])
+			const r = yearPickerRows.value[hit.row]
+			if (r != null && r[hit.col] != null) {
+				onYearCellClick(r[hit.col])
 			}
 		}
 	}

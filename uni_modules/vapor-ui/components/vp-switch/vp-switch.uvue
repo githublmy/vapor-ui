@@ -205,9 +205,7 @@
 		unmounted = true
 	})
 
-	const rootClass = computed<string>(() => {
-		return joinClasses(['vp-switch--' + props.size], props.customClass)
-	})
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
 
 	const trackClass = computed<string>(() => {
 		const classes : string[] = []
@@ -262,31 +260,29 @@
 		return onWidth > offWidth ? onWidth : offWidth
 	})
 
-	/**
-	 * 轨道与滑块尺寸走内联样式（随档位变化）；
-	 * 颜色同样内联，优先级高于 CSS 变量，便于按项定制。
-	 *
-	 * 注意：禁用态一律不注入内联颜色。内联样式优先级高于类选择器，
-	 * 一旦写入就会盖掉 .vp-switch__track--disabled / --thumb--disabled 的置灰底色。
-	 * 禁用态要改色请覆盖 --vp-switch-disabled-bg / --vp-switch-thumb-disabled-bg。
-	 */
-	const trackStyle = computed<string>(() => {
+	const trackLayout = computed<{ width : number; height : number; padding : number; thumbSide : number }>(() => {
 		const cfg = trackConfig.value
 		const thumbSide = cfg[1] - cfg[2] * 2
-		// 有文案时按「滑块 + 左右 padding + 文案槽 + 文案两侧外边距」重新算宽，
-		// 否则固定宽度会把两个字以上的文案裁掉（如 on-text="ON" 只剩一半）
 		const slot = textSlotWidth.value
 		const textBox = slot > 0 ? slot + TEXT_MARGIN * 2 : 0
 		const trackWidth = thumbSide + cfg[2] * 2 + textBox
-		const width = trackWidth > cfg[0] ? trackWidth : cfg[0]
+		return {
+			width: trackWidth > cfg[0] ? trackWidth : cfg[0],
+			height: cfg[1],
+			padding: cfg[2],
+			thumbSide
+		}
+	})
+
+	const trackStyle = computed<string>(() => {
+		const layout = trackLayout.value
 		const style : string[] = [
-			`width: ${width}px;`,
-			`height: ${cfg[1]}px;`,
-			`padding-left: ${cfg[2]}px;`,
-			`padding-right: ${cfg[2]}px;`
+			`width: ${layout.width}px;`,
+			`height: ${layout.height}px;`,
+			`padding-left: ${layout.padding}px;`,
+			`padding-right: ${layout.padding}px;`
 		]
 		if (!props.disabled) {
-			// 轨道底色：开启用 onColor（未指定则走 CSS 变量默认主题色），关闭用 offColor
 			const color = isOn.value ? props.onColor : props.offColor
 			if (color != '') {
 				style.push(`background-color: ${color};`)
@@ -301,18 +297,14 @@
 		if (slot <= 0) {
 			return ''
 		}
-		const cfg = trackConfig.value
-		const thumbSide = cfg[1] - cfg[2] * 2
-		const trackWidth = thumbSide + cfg[2] * 2 + slot + TEXT_MARGIN * 2
-		const width = trackWidth > cfg[0] ? trackWidth : cfg[0]
-		const available = width - cfg[2] * 2 - thumbSide - TEXT_MARGIN * 2
+		const layout = trackLayout.value
+		const available = layout.width - layout.padding * 2 - layout.thumbSide - TEXT_MARGIN * 2
 		const finalWidth = available > slot ? available : slot
 		return `width: ${finalWidth}px;`
 	})
 
 	const thumbStyle = computed<string>(() => {
-		const cfg = trackConfig.value
-		const side = cfg[1] - cfg[2] * 2
+		const side = trackLayout.value.thumbSide
 		const style : string[] = [`width: ${side}px;`, `height: ${side}px;`]
 		if (!props.disabled && props.thumbColor != '') {
 			style.push(`background-color: ${props.thumbColor};`)

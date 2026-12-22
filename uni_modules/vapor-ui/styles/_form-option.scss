@@ -1,0 +1,173 @@
+/**
+ * vapor-ui 表单选择项（vp-checkbox / vp-radio）共享样式混入
+ *
+ * 保持各自独立的 --<prefix>-* CSS 变量命名空间与蒸汽模式独立类选择器规范。
+ */
+
+$vp-form-option-sizes: (
+	mini: map-get($vp-size-font, mini),
+	small: map-get($vp-size-font, small),
+	medium: 14px,
+	large: map-get($vp-size-font, large)
+);
+
+$vp-form-option-lines: (
+	mini: map-get($vp-size-line-height, mini),
+	small: map-get($vp-size-line-height, small),
+	medium: 20px,
+	large: map-get($vp-size-line-height, large)
+);
+
+@mixin vp-form-option-base($prefix, $box-radius: 4px, $fill-checked-box: true) {
+	.#{$prefix} {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		min-height: 24px;
+		margin-bottom: 8px;
+	}
+
+	.#{$prefix}--row {
+		margin-bottom: 0;
+	}
+
+	.#{$prefix}--right {
+		flex-direction: row-reverse;
+		justify-content: space-between;
+	}
+
+	.#{$prefix}--right-block {
+		width: 100%;
+	}
+
+	.#{$prefix}__box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		border-width: 2px;
+		border-style: solid;
+		border-color: var(--#{$prefix}-border, #{$vp-border});
+		border-radius: $box-radius;
+		background-color: var(--#{$prefix}-bg, #{$vp-bg});
+		box-sizing: border-box;
+	}
+
+	.#{$prefix}__box--checked {
+		border-color: var(--#{$prefix}-primary, #{$vp-color-primary});
+		@if $fill-checked-box {
+			background-color: var(--#{$prefix}-primary, #{$vp-color-primary});
+		}
+	}
+
+	@content;
+
+	.#{$prefix}__box--disabled {
+		border-color: var(--#{$prefix}-disabled-border, #{$vp-border-lighter});
+		background-color: var(--#{$prefix}-disabled-bg, #{$vp-fill});
+	}
+
+	.#{$prefix}__box--checked.#{$prefix}__box--disabled {
+		border-color: var(--#{$prefix}-disabled-border, #{$vp-border-lighter});
+		@if $fill-checked-box {
+			background-color: var(--#{$prefix}-disabled-bg, #{$vp-fill});
+		}
+	}
+
+	.#{$prefix}__box--check-only {
+		border-width: 0px;
+		border-color: transparent;
+		border-radius: 0px;
+		background-color: transparent;
+	}
+
+	.#{$prefix}__label {
+		margin-left: 8px;
+		line-height: 20px;
+		color: var(--#{$prefix}-text, #{$vp-text-primary});
+	}
+
+	.#{$prefix}__label--right {
+		margin-left: 0;
+		margin-right: 8px;
+	}
+
+	.#{$prefix}__label--right-block {
+		flex: 1;
+		min-width: 0px;
+		margin-right: 12px;
+	}
+
+	.#{$prefix}__label--disabled {
+		color: var(--#{$prefix}-text-disabled, #{$vp-text-muted});
+	}
+
+	@each $size, $font-size in $vp-form-option-sizes {
+		.#{$prefix}__label--#{$size} {
+			font-size: $font-size;
+			line-height: map-get($vp-form-option-lines, $size);
+		}
+	}
+
+	.#{$prefix}__slot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		margin-left: 8px;
+	}
+
+	.#{$prefix}__slot--right {
+		min-width: 0px;
+		margin-left: 0;
+		margin-right: 12px;
+	}
+
+	.#{$prefix}__slot--right-row {
+		flex: none;
+		margin-right: 8px;
+	}
+}
+
+@mixin vp-form-option-dark($prefix, $fill-checked-box: true) {
+	.#{$prefix}__box {
+		border-color: var(--#{$prefix}-border-dark, #{$vp-border-dark});
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+	}
+
+	.#{$prefix}__box--checked {
+		border-color: var(--#{$prefix}-primary-dark, #{$vp-color-primary-dark});
+		@if $fill-checked-box {
+			background-color: var(--#{$prefix}-primary-dark, #{$vp-color-primary-dark});
+		}
+	}
+
+	@content;
+
+	.#{$prefix}__box--disabled {
+		border-color: var(--#{$prefix}-disabled-border-dark, #{$vp-border-lighter-dark});
+		background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-fill-dark});
+	}
+
+	.#{$prefix}__box--checked.#{$prefix}__box--disabled {
+		border-color: var(--#{$prefix}-disabled-border-dark, #{$vp-border-lighter-dark});
+		@if $fill-checked-box {
+			background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-fill-dark});
+		}
+	}
+
+	.#{$prefix}__box--check-only {
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.#{$prefix}__label {
+		color: var(--#{$prefix}-text-dark, #{$vp-text-primary-dark});
+	}
+
+	.#{$prefix}__label--disabled {
+		color: var(--#{$prefix}-text-disabled-dark, #{$vp-text-muted-dark});
+	}
+}

@@ -65,41 +65,6 @@
 	justify-content: center;
 }
 
-/* 旋转加载圆环：纯 CSS 绘制，默认采用与提示文字一致的中性灰，跨 App 蒸汽模式 / Web / 小程序一致且支持主题变量 */
-.vp-page-list__spinner {
-	border-style: solid;
-	border-color: var(--vp-page-list-spinner-track, #{$vp-border-lighter});
-	border-top-color: var(--vp-page-list-spinner-color, #{$vp-text-secondary});
-	animation-name: vp-page-list-spin;
-	animation-duration: 0.8s;
-	animation-timing-function: linear;
-	animation-iteration-count: infinite;
-}
-
-.vp-page-list__spinner--sm {
-	width: 14px;
-	height: 14px;
-	border-radius: 7px;
-	border-width: 2px;
-}
-
-.vp-page-list__spinner--lg {
-	width: 26px;
-	height: 26px;
-	border-radius: 13px;
-	border-width: 2px;
-}
-
-@keyframes vp-page-list-spin {
-	from {
-		transform: rotate(0deg);
-	}
-
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 /* 已有数据时下拉刷新失败：展示在列表顶部，左告警右刷新图标，点击重试 */
 .vp-page-list__refresh-error-wrap {
 	display: flex;
@@ -385,11 +350,6 @@
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
-	.vp-page-list__spinner {
-		border-color: var(--vp-page-list-spinner-track-dark, #{$vp-border-dark});
-		border-top-color: var(--vp-page-list-spinner-color-dark, #{$vp-text-secondary-dark});
-	}
-
 	.vp-page-list__status {
 		--vp-icon-info-color-dark: #{$vp-text-secondary-dark};
 	}

@@ -8,6 +8,7 @@
  *   4. 面板项注册表（自动为缺省 name 分配不冲突序号、维护首末项位置）。
  */
 
+import { createChildRegistry } from '../../utils/child-registry'
 import type {
 	CollapseItemEntry,
 	CollapseItemPosition,
@@ -357,39 +358,6 @@ export function buildCollapsePanelStyle(height : string, durationMs : number) : 
 	return `transition-duration:${safeDuration}ms;height:${safeHeight};`
 }
 
-/**
- * 计算三次贝塞尔曲线 cubic-bezier(0.4, 0, 0.2, 1) 在进度 t ∈ [0, 1] 时的缓动值，
- * 用于展开/收起中途被打断时同步估算当前瞬时高度，确保反向折返零跳变。
- */
-export function evaluateCollapseEase(progress : number) : number {
-	if (typeof progress != 'number' || !Number.isFinite(progress) || progress <= 0) {
-		return 0
-	}
-	if (progress >= 1) {
-		return 1
-	}
-	// 牛顿迭代求解 B_x(u) = progress（P1=(0.4, 0), P2=(0.2, 1)）
-	let u = progress
-	for (let i = 0; i < 6; i++) {
-		const inv = 1 - u
-		const x = 3 * inv * inv * u * 0.4 + 3 * inv * u * u * 0.2 + u * u * u
-		const dx = 3 * inv * inv * 0.4 + 6 * inv * u * (0.2 - 0.4) + 3 * u * u * (1 - 0.2)
-		if (Math.abs(dx) < 1e-6) {
-			break
-		}
-		u = Math.min(1, Math.max(0, u - (x - progress) / dx))
-	}
-	const inv = 1 - u
-	return 3 * inv * u * u + u * u * u
-}
-
-/** 内部原始登记记录 */
-type RawCollapseRecord = {
-	uid : number
-	explicitName : CollapseName | null
-	disabled : boolean
-}
-
 export type CollapseRegistry = {
 	register(uid : number, explicitName : CollapseName | null, disabled : boolean) : void
 	update(uid : number, explicitName : CollapseName | null, disabled : boolean) : void
@@ -400,27 +368,25 @@ export type CollapseRegistry = {
 }
 
 /**
- * 面板项注册表：
+ * 面板项注册表（底层复用公共 createChildRegistry）：
  *   - 追踪子项的模板挂载顺序，用于计算首末位置（分隔线与卡片间距）；
  *   - 为未显式传 name 的面板项分配稳定的非负整数序号，并自动避开已被显式占用的数字标识，防止混用串台。
  */
 export function createCollapseRegistry() : CollapseRegistry {
-	const records : RawCollapseRecord[] = []
+	const store = createChildRegistry<{ explicitName : CollapseName | null; disabled : boolean }>()
 
-	function findIndexByUid(uid : number) : number {
-		for (let i = 0; i < records.length; i++) {
-			if (records[i].uid == uid) {
-				return i
-			}
-		}
-		return -1
+	function upsertItem(uid : number, explicitName : CollapseName | null, disabled : boolean) : void {
+		store.upsert(uid, {
+			explicitName: isValidCollapseName(explicitName) ? explicitName : null,
+			disabled
+		})
 	}
 
 	function computeResolvedEntries() : CollapseItemEntry[] {
-		// 先收集所有显式指定的合法 name，供匿名项避让冲突
+		const records = store.list()
 		const explicitNames : CollapseName[] = []
 		for (let i = 0; i < records.length; i++) {
-			const raw = records[i].explicitName
+			const raw = records[i].data.explicitName
 			if (isValidCollapseName(raw)) {
 				explicitNames.push(raw)
 			}
@@ -428,14 +394,12 @@ export function createCollapseRegistry() : CollapseRegistry {
 
 		const usedNames : CollapseName[] = []
 		const entries : CollapseItemEntry[] = []
-
 		for (let i = 0; i < records.length; i++) {
 			const rec = records[i]
 			let resolved : CollapseName
-			if (isValidCollapseName(rec.explicitName)) {
-				resolved = rec.explicitName
+			if (isValidCollapseName(rec.data.explicitName)) {
+				resolved = rec.data.explicitName
 			} else {
-				// 优先使用当前下标 i；若与显式数字名或已分配名冲突，顺延至首个未占用非负整数
 				let candidate = i
 				while (hasCollapseName(explicitNames, candidate) || hasCollapseName(usedNames, candidate)) {
 					candidate++
@@ -446,55 +410,21 @@ export function createCollapseRegistry() : CollapseRegistry {
 			entries.push({
 				uid: rec.uid,
 				name: resolved,
-				disabled: rec.disabled
+				disabled: rec.data.disabled
 			})
 		}
-
 		return entries
 	}
 
 	return {
-		register(uid : number, explicitName : CollapseName | null, disabled : boolean) : void {
-			const idx = findIndexByUid(uid)
-			const normalizedExplicit = isValidCollapseName(explicitName) ? explicitName : null
-			if (idx != -1) {
-				records[idx].explicitName = normalizedExplicit
-				records[idx].disabled = disabled
-				return
-			}
-			records.push({
-				uid,
-				explicitName: normalizedExplicit,
-				disabled
-			})
-		},
-
-		update(uid : number, explicitName : CollapseName | null, disabled : boolean) : void {
-			const idx = findIndexByUid(uid)
-			const normalizedExplicit = isValidCollapseName(explicitName) ? explicitName : null
-			if (idx == -1) {
-				records.push({
-					uid,
-					explicitName: normalizedExplicit,
-					disabled
-				})
-				return
-			}
-			records[idx].explicitName = normalizedExplicit
-			records[idx].disabled = disabled
-		},
-
+		register: upsertItem,
+		update: upsertItem,
 		unregister(uid : number) : void {
-			const idx = findIndexByUid(uid)
-			if (idx != -1) {
-				records.splice(idx, 1)
-			}
+			store.remove(uid)
 		},
-
 		getEntries() : CollapseItemEntry[] {
 			return computeResolvedEntries()
 		},
-
 		resolveName(uid : number) : CollapseName {
 			const entries = computeResolvedEntries()
 			for (let i = 0; i < entries.length; i++) {
@@ -504,24 +434,12 @@ export function createCollapseRegistry() : CollapseRegistry {
 			}
 			return uid
 		},
-
 		getPosition(uid : number) : CollapseItemPosition {
-			const total = records.length
-			const index = findIndexByUid(uid)
-			if (index == -1) {
-				return {
-					index: -1,
-					total,
-					isFirst: true,
-					isLast: true
-				}
+			const pos = store.getPosition(uid)
+			if (pos.index == -1) {
+				return { index: -1, total: pos.total, isFirst: true, isLast: true }
 			}
-			return {
-				index,
-				total,
-				isFirst: index == 0,
-				isLast: index == total - 1
-			}
+			return pos
 		}
 	}
 }

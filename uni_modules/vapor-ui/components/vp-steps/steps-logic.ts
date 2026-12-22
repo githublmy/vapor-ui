@@ -10,6 +10,7 @@
  *   6. 子组件注册表（增删改稳定追踪顺序与相邻状态）。
  */
 
+import { createChildRegistry } from '../../utils/child-registry'
 import type {
 	StepDirection,
 	StepLineStyle,
@@ -82,11 +83,6 @@ export function resolveStepStatus(
 /** 判断某状态是否视为「已完成/已通过」（驱动连接线着色） */
 export function isStepCompletedStatus(status : StepStatus) : boolean {
 	return status == 'finish' || status == 'success'
-}
-
-/** 判断某状态是否视为「已到达」（含进行中、已完成、成功、告警、异常） */
-export function isStepReachedStatus(status : StepStatus) : boolean {
-	return status != 'wait'
 }
 
 /**
@@ -321,21 +317,12 @@ export type StepsRegistry = {
 }
 
 /**
- * 步骤项注册表：
+ * 步骤项注册表（底层复用公共 createChildRegistry）：
  * 追踪所有子级 vp-step 的顺序、单项显式 status 与禁用态，
  * 当传入 explicitIndex（如 items 模式动态头部插入）时自动按索引排序，保证逻辑序号与相邻连线状态始终精准。
  */
 export function createStepsRegistry() : StepsRegistry {
-	const records : StepRegistryEntry[] = []
-
-	function findRawIndex(uid : number) : number {
-		for (let i = 0; i < records.length; i++) {
-			if (records[i].uid == uid) {
-				return i
-			}
-		}
-		return -1
-	}
+	const store = createChildRegistry<StepRegistryEntry>()
 
 	function normalizeExplicitIndex(raw : number | null | undefined) : number | null {
 		if (typeof raw == 'number' && Number.isFinite(raw) && raw >= 0) {
@@ -344,24 +331,38 @@ export function createStepsRegistry() : StepsRegistry {
 		return null
 	}
 
+	function upsertStep(
+		uid : number,
+		status : StepStatus | '',
+		disabled : boolean,
+		explicitIndex : number | null = null
+	) : void {
+		store.upsert(uid, {
+			uid,
+			status: isValidStepStatus(status) ? status : '',
+			disabled,
+			explicitIndex: normalizeExplicitIndex(explicitIndex)
+		})
+	}
+
 	function getOrderedRecords() : StepRegistryEntry[] {
+		const rawList = store.list()
+		const result : StepRegistryEntry[] = []
 		let hasExplicit = false
-		for (let i = 0; i < records.length; i++) {
-			if (records[i].explicitIndex != null) {
+		for (let i = 0; i < rawList.length; i++) {
+			const entry = rawList[i].data
+			if (entry.explicitIndex != null) {
 				hasExplicit = true
-				break
 			}
+			result.push(entry)
 		}
 		if (!hasExplicit) {
-			return records.slice()
+			return result
 		}
-		return records.slice().sort((a, b) => {
+		return result.sort((a, b) => {
 			const ai = a.explicitIndex != null ? a.explicitIndex : Number.MAX_SAFE_INTEGER
 			const bi = b.explicitIndex != null ? b.explicitIndex : Number.MAX_SAFE_INTEGER
-			if (ai != bi) {
-				return ai - bi
-			}
-			return a.uid - b.uid
+			return ai != bi ? ai - bi : a.uid - b.uid
 		})
 	}
 
@@ -376,65 +377,21 @@ export function createStepsRegistry() : StepsRegistry {
 	}
 
 	return {
-		register(uid : number, status : StepStatus | '', disabled : boolean, explicitIndex : number | null = null) : void {
-			const idx = findRawIndex(uid)
-			const safeStatus : StepStatus | '' = isValidStepStatus(status) ? status : ''
-			const safeExplicit = normalizeExplicitIndex(explicitIndex)
-			if (idx != -1) {
-				records[idx].status = safeStatus
-				records[idx].disabled = disabled
-				records[idx].explicitIndex = safeExplicit
-				return
-			}
-			records.push({
-				uid,
-				status: safeStatus,
-				disabled,
-				explicitIndex: safeExplicit
-			})
-		},
-
-		update(uid : number, status : StepStatus | '', disabled : boolean, explicitIndex : number | null = null) : void {
-			const idx = findRawIndex(uid)
-			const safeStatus : StepStatus | '' = isValidStepStatus(status) ? status : ''
-			const safeExplicit = normalizeExplicitIndex(explicitIndex)
-			if (idx == -1) {
-				records.push({
-					uid,
-					status: safeStatus,
-					disabled,
-					explicitIndex: safeExplicit
-				})
-				return
-			}
-			records[idx].status = safeStatus
-			records[idx].disabled = disabled
-			records[idx].explicitIndex = safeExplicit
-		},
-
+		register: upsertStep,
+		update: upsertStep,
 		unregister(uid : number) : void {
-			const idx = findRawIndex(uid)
-			if (idx != -1) {
-				records.splice(idx, 1)
-			}
+			store.remove(uid)
 		},
-
 		getEntries() : StepRegistryEntry[] {
 			return getOrderedRecords()
 		},
-
 		getTotal() : number {
-			return records.length
+			return store.size()
 		},
-
 		findIndex,
-
 		getEntryAt(index : number) : StepRegistryEntry | null {
 			const ordered = getOrderedRecords()
-			if (index < 0 || index >= ordered.length) {
-				return null
-			}
-			return ordered[index]
+			return index >= 0 && index < ordered.length ? ordered[index] : null
 		}
 	}
 }

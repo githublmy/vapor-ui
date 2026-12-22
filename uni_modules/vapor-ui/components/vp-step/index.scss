@@ -3,27 +3,144 @@
  * 说明：
  *   - 蒸汽模式仅支持独立 class 选择器与复合 class 选择器，零后代选择器、零伪类/伪元素；
  *   - 虚线连接线统一设置四边 border-style: dashed + 单边 border-width，规避单边 border-style 回退实线问题；
- *   - 浅色与深色模式色板统一取自 ../../theme.scss，全部文字与实心节点满足 WCAG 对比度门禁。
+ *   - 浅色与深色模式色板统一通过 @mixin vp-step-theme 生成，零重复平铺并完整保留所有 --vp-steps-* CSS 变量。
  */
 @import '../../theme.scss';
 
-$vp-step-tag-colors: (
-	primary: ($vp-color-primary-light, $vp-color-primary-disabled, $vp-color-primary-text),
-	success: ($vp-color-success-light, $vp-color-success-disabled, $vp-color-success-text),
-	warning: ($vp-color-warning-light, $vp-color-warning-disabled, $vp-color-warning-text),
-	danger: ($vp-color-danger-light, $vp-color-danger-disabled, $vp-color-danger-text),
-	info: ($vp-color-info-light, $vp-color-info-disabled, $vp-color-info-text)
-);
+@mixin vp-step-theme(
+	$s,
+	$node-bg,
+	$wait-border,
+	$active,
+	$active-text,
+	$active-on-bg,
+	$active-ring,
+	$finish,
+	$finish-bg,
+	$finish-text,
+	$success,
+	$success-bg,
+	$success-text,
+	$warning,
+	$warning-text,
+	$warning-on-bg,
+	$warning-ring,
+	$error,
+	$error-text,
+	$error-on-bg,
+	$error-ring,
+	$title,
+	$wait-title,
+	$desc,
+	$desc-active,
+	$wait-desc,
+	$time,
+	$wait-text,
+	$dot-wait,
+	$line,
+	$line-dashed,
+	$disabled,
+	$disabled-bg,
+	$disabled-border,
+	$dot-disabled
+) {
+	.vp-step__left-time { color: var(--vp-steps-time-color#{$s}, #{$time}); }
+	.vp-step__left-time--process { color: var(--vp-steps-active-text-color#{$s}, #{$active-text}); }
+	.vp-step__left-time--finish,
+	.vp-step__left-time--success { color: var(--vp-steps-title-color#{$s}, #{$title}); }
+	.vp-step__left-time--warning { color: var(--vp-steps-warning-text-color#{$s}, #{$warning-text}); }
+	.vp-step__left-time--error { color: var(--vp-steps-error-text-color#{$s}, #{$error-text}); }
+	.vp-step__left-time--disabled,
+	.vp-step__left-sub--disabled { color: var(--vp-steps-disabled-color#{$s}, #{$disabled}); }
+	.vp-step__left-sub { color: var(--vp-steps-time-color#{$s}, #{$time}); }
 
-$vp-step-tag-colors-dark: (
-	primary: (mix($vp-color-primary-dark, $vp-bg-dark, 18%), mix($vp-color-primary-dark, $vp-bg-dark, 45%), $vp-color-primary-dark),
-	success: (mix($vp-color-success-dark, $vp-bg-dark, 18%), mix($vp-color-success-dark, $vp-bg-dark, 45%), $vp-color-success-dark),
-	warning: (mix($vp-color-warning-dark, $vp-bg-dark, 18%), mix($vp-color-warning-dark, $vp-bg-dark, 45%), $vp-color-warning-dark),
-	danger: (mix($vp-color-danger-dark, $vp-bg-dark, 18%), mix($vp-color-danger-dark, $vp-bg-dark, 45%), $vp-color-danger-dark),
-	info: (mix($vp-color-info-dark, $vp-bg-dark, 18%), mix($vp-color-info-dark, $vp-bg-dark, 45%), $vp-color-info-dark)
-);
+	.vp-step__node,
+	.vp-step__node--wait {
+		background-color: var(--vp-steps-node-bg#{$s}, #{$node-bg});
+		border-color: var(--vp-steps-wait-border-color#{$s}, #{$wait-border});
+	}
+	.vp-step__node--process {
+		background-color: var(--vp-steps-active-color#{$s}, #{$active});
+		border-color: var(--vp-steps-active-color#{$s}, #{$active});
+	}
+	.vp-step__node--finish {
+		background-color: var(--vp-steps-finish-bg#{$s}, #{$finish-bg});
+		border-color: var(--vp-steps-finish-color#{$s}, #{$finish});
+	}
+	.vp-step__node--success {
+		background-color: var(--vp-steps-success-bg#{$s}, #{$success-bg});
+		border-color: var(--vp-steps-success-color#{$s}, #{$success});
+	}
+	.vp-step__node--warning {
+		background-color: var(--vp-steps-warning-color#{$s}, #{$warning});
+		border-color: var(--vp-steps-warning-color#{$s}, #{$warning});
+	}
+	.vp-step__node--error {
+		background-color: var(--vp-steps-error-color#{$s}, #{$error});
+		border-color: var(--vp-steps-error-color#{$s}, #{$error});
+	}
+	.vp-step__node--disabled {
+		background-color: var(--vp-steps-disabled-bg#{$s}, #{$disabled-bg});
+		border-color: var(--vp-steps-disabled-border-color#{$s}, #{$disabled-border});
+	}
 
-/* ===================== 根节点 ===================== */
+	.vp-step__node-num,
+	.vp-step__node-num--wait { color: var(--vp-steps-wait-text-color#{$s}, #{$wait-text}); }
+	.vp-step__node-num--process { color: var(--vp-steps-active-on-bg#{$s}, #{$active-on-bg}); }
+	.vp-step__node-num--finish { color: var(--vp-steps-finish-text-color#{$s}, #{$finish-text}); }
+	.vp-step__node-num--success { color: var(--vp-steps-success-text-color#{$s}, #{$success-text}); }
+	.vp-step__node-num--warning { color: var(--vp-steps-warning-on-bg#{$s}, #{$warning-on-bg}); }
+	.vp-step__node-num--error { color: var(--vp-steps-error-on-bg#{$s}, #{$error-on-bg}); }
+	.vp-step__node-num--disabled { color: var(--vp-steps-disabled-color#{$s}, #{$disabled}); }
+
+	.vp-step__dot-ring--process { background-color: var(--vp-steps-active-ring-bg#{$s}, #{$active-ring}); }
+	.vp-step__dot-ring--warning { background-color: var(--vp-steps-warning-ring-bg#{$s}, #{$warning-ring}); }
+	.vp-step__dot-ring--error { background-color: var(--vp-steps-error-ring-bg#{$s}, #{$error-ring}); }
+
+	.vp-step__dot { background-color: var(--vp-steps-dot-wait-color#{$s}, #{$dot-wait}); }
+	.vp-step__dot--process { background-color: var(--vp-steps-active-color#{$s}, #{$active}); }
+	.vp-step__dot--finish { background-color: var(--vp-steps-finish-color#{$s}, #{$finish}); }
+	.vp-step__dot--success { background-color: var(--vp-steps-success-color#{$s}, #{$success}); }
+	.vp-step__dot--warning { background-color: var(--vp-steps-warning-color#{$s}, #{$warning}); }
+	.vp-step__dot--error { background-color: var(--vp-steps-error-color#{$s}, #{$error}); }
+	.vp-step__dot--disabled { background-color: var(--vp-steps-disabled-color#{$s}, #{$dot-disabled}); }
+
+	.vp-step__line-h,
+	.vp-step__line-h--solid,
+	.vp-step__line-v,
+	.vp-step__line-v--solid { background-color: var(--vp-steps-line-color#{$s}, #{$line}); }
+	.vp-step__line-h--dashed,
+	.vp-step__line-v--dashed { border-color: var(--vp-steps-line-color#{$s}, #{$line-dashed}); }
+	.vp-step__line-h--solid.vp-step__line--active,
+	.vp-step__line-v--solid.vp-step__line--active { background-color: var(--vp-steps-line-active-color#{$s}, #{$active}); }
+	.vp-step__line-h--solid.vp-step__line--success,
+	.vp-step__line-v--solid.vp-step__line--success { background-color: var(--vp-steps-success-color#{$s}, #{$success}); }
+	.vp-step__line-h--dashed.vp-step__line--active,
+	.vp-step__line-v--dashed.vp-step__line--active { border-color: var(--vp-steps-line-active-color#{$s}, #{$active}); }
+	.vp-step__line-h--dashed.vp-step__line--success,
+	.vp-step__line-v--dashed.vp-step__line--success { border-color: var(--vp-steps-success-color#{$s}, #{$success}); }
+
+	.vp-step__title,
+	.vp-step__title--finish,
+	.vp-step__title--success { color: var(--vp-steps-title-color#{$s}, #{$title}); }
+	.vp-step__title--wait { color: var(--vp-steps-wait-title-color#{$s}, #{$wait-title}); }
+	.vp-step__title--process { color: var(--vp-steps-active-text-color#{$s}, #{$active-text}); }
+	.vp-step__title--warning { color: var(--vp-steps-warning-text-color#{$s}, #{$warning-text}); }
+	.vp-step__title--error { color: var(--vp-steps-error-text-color#{$s}, #{$error-text}); }
+	.vp-step__title--disabled { color: var(--vp-steps-disabled-color#{$s}, #{$disabled}); }
+
+	.vp-step__time-inline,
+	.vp-step__time { color: var(--vp-steps-time-color#{$s}, #{$time}); }
+	.vp-step__time-inline--disabled,
+	.vp-step__time--disabled { color: var(--vp-steps-disabled-color#{$s}, #{$disabled}); }
+
+	.vp-step__desc { color: var(--vp-steps-desc-color#{$s}, #{$desc}); }
+	.vp-step__desc--process { color: var(--vp-steps-desc-active-color#{$s}, #{$desc-active}); }
+	.vp-step__desc--wait { color: var(--vp-steps-wait-desc-color#{$s}, #{$wait-desc}); }
+	.vp-step__desc--disabled { color: var(--vp-steps-disabled-color#{$s}, #{$disabled}); }
+}
+
+/* ===================== 根节点与布局结构 ===================== */
 .vp-step {
 	display: flex;
 	box-sizing: border-box;
@@ -67,41 +184,14 @@ $vp-step-tag-colors-dark: (
 	font-size: 13px;
 	line-height: 22px;
 	font-weight: 600;
-	color: var(--vp-steps-time-color, #{$vp-text-secondary});
 	text-align: right;
-}
-
-.vp-step__left-time--process {
-	color: var(--vp-steps-active-text-color, #{$vp-color-primary-text});
-}
-
-.vp-step__left-time--finish,
-.vp-step__left-time--success {
-	color: var(--vp-steps-title-color, #{$vp-text-primary});
-}
-
-.vp-step__left-time--warning {
-	color: var(--vp-steps-warning-text-color, #{$vp-color-warning-text});
-}
-
-.vp-step__left-time--error {
-	color: var(--vp-steps-error-text-color, #{$vp-color-danger-text});
-}
-
-.vp-step__left-time--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
 }
 
 .vp-step__left-sub {
 	font-size: 11px;
 	line-height: 16px;
-	color: var(--vp-steps-time-color, #{$vp-text-secondary});
 	text-align: right;
 	margin-top: 1px;
-}
-
-.vp-step__left-sub--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
 }
 
 /* ===================== 节点与连线轨道 ===================== */
@@ -133,7 +223,6 @@ $vp-step-tag-colors-dark: (
 	margin-right: 10px;
 }
 
-/* 节点包裹层：负责与标题首行垂直中心精确对齐 */
 .vp-step__node-wrap {
 	display: flex;
 	flex-direction: row;
@@ -142,15 +231,9 @@ $vp-step-tag-colors-dark: (
 	flex-shrink: 0;
 }
 
-.vp-step__node-wrap--v {
-	height: 24px;
-}
+.vp-step__node-wrap--v { height: 24px; }
+.vp-step__node-wrap--v-dot { height: 22px; }
 
-.vp-step__node-wrap--v-dot {
-	height: 22px;
-}
-
-/* ===================== 数字 / 图标节点 ===================== */
 .vp-step__node {
 	display: flex;
 	flex-direction: row;
@@ -162,83 +245,15 @@ $vp-step-tag-colors-dark: (
 	border-width: 1.5px;
 	border-style: solid;
 	box-sizing: border-box;
-	background-color: var(--vp-steps-node-bg, #{$vp-bg});
-	border-color: var(--vp-steps-wait-border-color, #{$vp-border});
 }
 
-.vp-step__node--wait {
-	background-color: var(--vp-steps-node-bg, #{$vp-bg});
-	border-color: var(--vp-steps-wait-border-color, #{$vp-border});
-}
-
-.vp-step__node--process {
-	background-color: var(--vp-steps-active-color, #{$vp-color-primary});
-	border-color: var(--vp-steps-active-color, #{$vp-color-primary});
-}
-
-.vp-step__node--finish {
-	background-color: var(--vp-steps-finish-bg, #{$vp-color-primary-light});
-	border-color: var(--vp-steps-finish-color, #{$vp-color-primary});
-}
-
-.vp-step__node--success {
-	background-color: var(--vp-steps-success-bg, #{$vp-color-success-light});
-	border-color: var(--vp-steps-success-color, #{$vp-color-success});
-}
-
-.vp-step__node--warning {
-	background-color: var(--vp-steps-warning-color, #{$vp-color-warning});
-	border-color: var(--vp-steps-warning-color, #{$vp-color-warning});
-}
-
-.vp-step__node--error {
-	background-color: var(--vp-steps-error-color, #{$vp-color-danger});
-	border-color: var(--vp-steps-error-color, #{$vp-color-danger});
-}
-
-.vp-step__node--disabled {
-	background-color: var(--vp-steps-disabled-bg, #{$vp-fill});
-	border-color: var(--vp-steps-disabled-border-color, #{$vp-border-lighter});
-}
-
-/* 节点内序号文字 */
 .vp-step__node-num {
 	font-size: 12px;
 	line-height: 14px;
 	font-weight: 600;
 	text-align: center;
-	color: var(--vp-steps-wait-text-color, #{$vp-text-secondary});
 }
 
-.vp-step__node-num--wait {
-	color: var(--vp-steps-wait-text-color, #{$vp-text-secondary});
-}
-
-.vp-step__node-num--process {
-	color: var(--vp-steps-active-on-bg, #ffffff);
-}
-
-.vp-step__node-num--finish {
-	color: var(--vp-steps-finish-text-color, #{$vp-color-primary-text});
-}
-
-.vp-step__node-num--success {
-	color: var(--vp-steps-success-text-color, #{$vp-color-success-text});
-}
-
-.vp-step__node-num--warning {
-	color: var(--vp-steps-warning-on-bg, #ffffff);
-}
-
-.vp-step__node-num--error {
-	color: var(--vp-steps-error-on-bg, #ffffff);
-}
-
-.vp-step__node-num--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
-}
-
-/* ===================== 圆点模式节点 ===================== */
 .vp-step__dot-ring {
 	display: flex;
 	flex-direction: row;
@@ -250,82 +265,30 @@ $vp-step-tag-colors-dark: (
 	background-color: transparent;
 }
 
-.vp-step__dot-ring--process {
-	background-color: var(--vp-steps-active-ring-bg, #{$vp-color-primary-light});
-}
-
-.vp-step__dot-ring--warning {
-	background-color: var(--vp-steps-warning-ring-bg, #{$vp-color-warning-light});
-}
-
-.vp-step__dot-ring--error {
-	background-color: var(--vp-steps-error-ring-bg, #{$vp-color-danger-light});
-}
-
-.vp-step__dot-ring--disabled {
-	background-color: transparent;
-}
+.vp-step__dot-ring--disabled { background-color: transparent; }
 
 .vp-step__dot {
 	width: 8px;
 	height: 8px;
 	border-radius: 4px;
-	background-color: var(--vp-steps-dot-wait-color, #{$vp-text-muted});
 }
 
-.vp-step__dot--process {
-	width: 10px;
-	height: 10px;
-	border-radius: 5px;
-	background-color: var(--vp-steps-active-color, #{$vp-color-primary});
-}
-
-.vp-step__dot--finish {
-	background-color: var(--vp-steps-finish-color, #{$vp-color-primary});
-}
-
-.vp-step__dot--success {
-	background-color: var(--vp-steps-success-color, #{$vp-color-success});
-}
-
-.vp-step__dot--warning {
-	width: 10px;
-	height: 10px;
-	border-radius: 5px;
-	background-color: var(--vp-steps-warning-color, #{$vp-color-warning});
-}
-
+.vp-step__dot--process,
+.vp-step__dot--warning,
 .vp-step__dot--error {
 	width: 10px;
 	height: 10px;
 	border-radius: 5px;
-	background-color: var(--vp-steps-error-color, #{$vp-color-danger});
 }
 
-.vp-step__dot--disabled {
-	background-color: var(--vp-steps-disabled-color, #{$vp-border});
-}
-
-/* ===================== 连接线（横向 / 纵向，实线 / 虚线） ===================== */
+/* ===================== 连接线 ===================== */
 .vp-step__line-h {
 	flex: 1;
 	height: 2px;
-	background-color: var(--vp-steps-line-color, #{$vp-border-lighter});
 }
 
-.vp-step__line-h--before {
-	margin-left: 0px;
-	margin-right: 4px;
-}
-
-.vp-step__line-h--after {
-	margin-left: 4px;
-	margin-right: 0px;
-}
-
-.vp-step__line-h--solid {
-	background-color: var(--vp-steps-line-color, #{$vp-border-lighter});
-}
+.vp-step__line-h--before { margin-left: 0px; margin-right: 4px; }
+.vp-step__line-h--after { margin-left: 4px; margin-right: 0px; }
 
 .vp-step__line-h--dashed {
 	height: 2px;
@@ -336,7 +299,6 @@ $vp-step-tag-colors-dark: (
 	border-right-width: 0px;
 	border-bottom-width: 0px;
 	border-left-width: 0px;
-	border-color: var(--vp-steps-line-color, #{$vp-border});
 }
 
 .vp-step__line-v {
@@ -346,11 +308,6 @@ $vp-step-tag-colors-dark: (
 	margin-top: 2px;
 	margin-bottom: 2px;
 	border-radius: 1px;
-	background-color: var(--vp-steps-line-color, #{$vp-border-lighter});
-}
-
-.vp-step__line-v--solid {
-	background-color: var(--vp-steps-line-color, #{$vp-border-lighter});
 }
 
 .vp-step__line-v--dashed {
@@ -362,27 +319,6 @@ $vp-step-tag-colors-dark: (
 	border-top-width: 0px;
 	border-right-width: 0px;
 	border-bottom-width: 0px;
-	border-color: var(--vp-steps-line-color, #{$vp-border});
-}
-
-.vp-step__line-h--solid.vp-step__line--active,
-.vp-step__line-v--solid.vp-step__line--active {
-	background-color: var(--vp-steps-line-active-color, #{$vp-color-primary});
-}
-
-.vp-step__line-h--solid.vp-step__line--success,
-.vp-step__line-v--solid.vp-step__line--success {
-	background-color: var(--vp-steps-success-color, #{$vp-color-success});
-}
-
-.vp-step__line-h--dashed.vp-step__line--active,
-.vp-step__line-v--dashed.vp-step__line--active {
-	border-color: var(--vp-steps-line-active-color, #{$vp-color-primary});
-}
-
-.vp-step__line-h--dashed.vp-step__line--success,
-.vp-step__line-v--dashed.vp-step__line--success {
-	border-color: var(--vp-steps-success-color, #{$vp-color-success});
 }
 
 .vp-step__line--hidden {
@@ -411,11 +347,8 @@ $vp-step-tag-colors-dark: (
 	padding-bottom: 20px;
 }
 
-.vp-step__body--last {
-	padding-bottom: 0px;
-}
+.vp-step__body--last { padding-bottom: 0px; }
 
-/* 标题行 */
 .vp-step__header {
 	display: flex;
 	flex-direction: row;
@@ -423,18 +356,9 @@ $vp-step-tag-colors-dark: (
 	width: 100%;
 }
 
-.vp-step__header--horizontal {
-	justify-content: center;
-}
-
-.vp-step__header--vertical {
-	justify-content: space-between;
-	min-height: 24px;
-}
-
-.vp-step__header--v-dot {
-	min-height: 22px;
-}
+.vp-step__header--horizontal { justify-content: center; }
+.vp-step__header--vertical { justify-content: space-between; min-height: 24px; }
+.vp-step__header--v-dot { min-height: 22px; }
 
 .vp-step__title-main {
 	display: flex;
@@ -443,104 +367,34 @@ $vp-step-tag-colors-dark: (
 	flex-wrap: wrap;
 }
 
-.vp-step__title-main--horizontal {
-	justify-content: center;
-}
-
-.vp-step__title-main--vertical {
-	flex: 1;
-	min-width: 0;
-}
+.vp-step__title-main--horizontal { justify-content: center; }
+.vp-step__title-main--vertical { flex: 1; min-width: 0; }
 
 .vp-step__title {
 	font-size: 14px;
 	line-height: 22px;
 	font-weight: 500;
-	color: var(--vp-steps-title-color, #{$vp-text-primary});
 }
 
-.vp-step__title--horizontal {
-	font-size: 13px;
-	line-height: 18px;
-	text-align: center;
-}
-
-.vp-step__title--vertical {
-	font-size: 14px;
-	line-height: 24px;
-	text-align: left;
-}
-
-.vp-step__title--v-dot {
-	line-height: 22px;
-}
-
-.vp-step__title--wait {
-	font-weight: 400;
-	color: var(--vp-steps-wait-title-color, #{$vp-text-secondary});
-}
-
-.vp-step__title--process {
-	font-weight: 600;
-	color: var(--vp-steps-active-text-color, #{$vp-color-primary-text});
-}
-
+.vp-step__title--horizontal { font-size: 13px; line-height: 18px; text-align: center; }
+.vp-step__title--vertical { font-size: 14px; line-height: 24px; text-align: left; }
+.vp-step__title--v-dot { line-height: 22px; }
+.vp-step__title--wait { font-weight: 400; }
+.vp-step__title--process,
 .vp-step__title--finish,
-.vp-step__title--success {
-	font-weight: 600;
-	color: var(--vp-steps-title-color, #{$vp-text-primary});
-}
+.vp-step__title--success,
+.vp-step__title--warning,
+.vp-step__title--error { font-weight: 600; }
 
-.vp-step__title--warning {
-	font-weight: 600;
-	color: var(--vp-steps-warning-text-color, #{$vp-color-warning-text});
-}
-
-.vp-step__title--error {
-	font-weight: 600;
-	color: var(--vp-steps-error-text-color, #{$vp-color-danger-text});
-}
-
-.vp-step__title--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
-}
-
-/* 快捷状态标签 */
+/* 快捷状态标签容器（内容由 vp-tag 承载） */
 .vp-step__tag {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	justify-content: center;
 	margin-left: 6px;
-	padding-left: 6px;
-	padding-right: 6px;
-	padding-top: 1px;
-	padding-bottom: 1px;
-	border-radius: 4px;
-	border-width: 1px;
-	border-style: solid;
 	flex-shrink: 0;
 }
 
-.vp-step__tag-text {
-	font-size: 11px;
-	line-height: 15px;
-	font-weight: 500;
-	white-space: nowrap;
-}
-
-@each $type, $cfg in $vp-step-tag-colors {
-	.vp-step__tag--#{$type} {
-		background-color: nth($cfg, 1);
-		border-color: nth($cfg, 2);
-	}
-
-	.vp-step__tag-text--#{$type} {
-		color: nth($cfg, 3);
-	}
-}
-
-/* 纵向标题右侧区 */
 .vp-step__header-right {
 	display: flex;
 	flex-direction: row;
@@ -552,95 +406,35 @@ $vp-step-tag-colors-dark: (
 .vp-step__time-inline {
 	font-size: 12px;
 	line-height: 18px;
-	color: var(--vp-steps-time-color, #{$vp-text-secondary});
 	white-space: nowrap;
 }
 
-.vp-step__time-inline--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
-}
-
-/* 描述区 */
 .vp-step__desc-wrap {
 	display: flex;
 	flex-direction: column;
 	margin-top: 3px;
 }
 
-.vp-step__desc-wrap--horizontal {
-	align-items: center;
-}
+.vp-step__desc-wrap--horizontal { align-items: center; }
+.vp-step__desc-wrap--vertical { align-items: flex-start; }
 
-.vp-step__desc-wrap--vertical {
-	align-items: flex-start;
-}
+.vp-step__desc { font-size: 13px; line-height: 19px; }
+.vp-step__desc--horizontal { font-size: 11px; line-height: 16px; text-align: center; }
+.vp-step__desc--vertical { font-size: 13px; line-height: 20px; text-align: left; }
 
-.vp-step__desc {
-	font-size: 13px;
-	line-height: 19px;
-	color: var(--vp-steps-desc-color, #{$vp-text-regular});
-}
-
-.vp-step__desc--horizontal {
-	font-size: 11px;
-	line-height: 16px;
-	text-align: center;
-}
-
-.vp-step__desc--vertical {
-	font-size: 13px;
-	line-height: 20px;
-	text-align: left;
-}
-
-.vp-step__desc--process {
-	color: var(--vp-steps-desc-active-color, #{$vp-text-primary});
-}
-
-.vp-step__desc--wait {
-	color: var(--vp-steps-wait-desc-color, #{$vp-text-secondary});
-}
-
-.vp-step__desc--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
-}
-
-/* 底部时间区 */
 .vp-step__time-wrap {
 	display: flex;
 	flex-direction: column;
 	margin-top: 4px;
 }
 
-.vp-step__time-wrap--horizontal {
-	align-items: center;
-}
+.vp-step__time-wrap--horizontal { align-items: center; }
+.vp-step__time-wrap--vertical { align-items: flex-start; }
 
-.vp-step__time-wrap--vertical {
-	align-items: flex-start;
-}
+.vp-step__time { font-size: 12px; line-height: 17px; }
+.vp-step__time--horizontal { font-size: 11px; line-height: 15px; text-align: center; }
+.vp-step__time--vertical { text-align: left; }
 
-.vp-step__time {
-	font-size: 12px;
-	line-height: 17px;
-	color: var(--vp-steps-time-color, #{$vp-text-secondary});
-}
-
-.vp-step__time--horizontal {
-	font-size: 11px;
-	line-height: 15px;
-	text-align: center;
-}
-
-.vp-step__time--vertical {
-	text-align: left;
-}
-
-.vp-step__time--disabled {
-	color: var(--vp-steps-disabled-color, #{$vp-text-muted});
-}
-
-/* 扩展插槽内容区 */
 .vp-step__content {
 	display: flex;
 	flex-direction: column;
@@ -648,253 +442,39 @@ $vp-step-tag-colors-dark: (
 	width: 100%;
 }
 
-.vp-step__content--horizontal {
-	align-items: center;
-}
+.vp-step__content--horizontal { align-items: center; }
+.vp-step__content--vertical { align-items: stretch; }
 
-.vp-step__content--vertical {
-	align-items: stretch;
-}
+/* ===================== 浅色模式色板 ===================== */
+@include vp-step-theme(
+	'',
+	$vp-bg, $vp-border,
+	$vp-color-primary, $vp-color-primary-text, #ffffff, $vp-color-primary-light,
+	$vp-color-primary, $vp-color-primary-light, $vp-color-primary-text,
+	$vp-color-success, $vp-color-success-light, $vp-color-success-text,
+	$vp-color-warning, $vp-color-warning-text, #ffffff, $vp-color-warning-light,
+	$vp-color-danger, $vp-color-danger-text, #ffffff, $vp-color-danger-light,
+	$vp-text-primary, $vp-text-secondary,
+	$vp-text-regular, $vp-text-primary, $vp-text-secondary,
+	$vp-text-secondary, $vp-text-secondary, $vp-text-muted,
+	$vp-border-lighter, $vp-border,
+	$vp-text-muted, $vp-fill, $vp-border-lighter, $vp-border
+);
 
-/* ===================== 深色模式 ===================== */
+/* ===================== 深色模式色板 ===================== */
 @media (prefers-color-scheme: dark) {
-	.vp-step__left-time {
-		color: var(--vp-steps-time-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__left-time--process {
-		color: var(--vp-steps-active-text-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__left-time--finish,
-	.vp-step__left-time--success {
-		color: var(--vp-steps-title-color-dark, #{$vp-text-primary-dark});
-	}
-
-	.vp-step__left-time--warning {
-		color: var(--vp-steps-warning-text-color-dark, #{$vp-color-warning-dark});
-	}
-
-	.vp-step__left-time--error {
-		color: var(--vp-steps-error-text-color-dark, #{$vp-color-danger-dark});
-	}
-
-	.vp-step__left-time--disabled,
-	.vp-step__left-sub--disabled {
-		color: var(--vp-steps-disabled-color-dark, #{$vp-text-muted-dark});
-	}
-
-	.vp-step__left-sub {
-		color: var(--vp-steps-time-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__node {
-		background-color: var(--vp-steps-node-bg-dark, #{$vp-fill-dark});
-		border-color: var(--vp-steps-wait-border-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-step__node--wait {
-		background-color: var(--vp-steps-node-bg-dark, #{$vp-fill-dark});
-		border-color: var(--vp-steps-wait-border-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-step__node--process {
-		background-color: var(--vp-steps-active-color-dark, #{$vp-color-primary-dark});
-		border-color: var(--vp-steps-active-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__node--finish {
-		background-color: var(--vp-steps-finish-bg-dark, #{mix($vp-color-primary-dark, $vp-bg-dark, 18%)});
-		border-color: var(--vp-steps-finish-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__node--success {
-		background-color: var(--vp-steps-success-bg-dark, #{mix($vp-color-success-dark, $vp-bg-dark, 18%)});
-		border-color: var(--vp-steps-success-color-dark, #{$vp-color-success-dark});
-	}
-
-	.vp-step__node--warning {
-		background-color: var(--vp-steps-warning-color-dark, #{$vp-color-warning-dark});
-		border-color: var(--vp-steps-warning-color-dark, #{$vp-color-warning-dark});
-	}
-
-	.vp-step__node--error {
-		background-color: var(--vp-steps-error-color-dark, #{$vp-color-danger-dark});
-		border-color: var(--vp-steps-error-color-dark, #{$vp-color-danger-dark});
-	}
-
-	.vp-step__node--disabled {
-		background-color: var(--vp-steps-disabled-bg-dark, #{$vp-fill-2-dark});
-		border-color: var(--vp-steps-disabled-border-color-dark, #{$vp-border-lighter-dark});
-	}
-
-	.vp-step__node-num {
-		color: var(--vp-steps-wait-text-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__node-num--wait {
-		color: var(--vp-steps-wait-text-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__node-num--process {
-		color: var(--vp-steps-active-on-bg-dark, #{$vp-bg-dark});
-	}
-
-	.vp-step__node-num--finish {
-		color: var(--vp-steps-finish-text-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__node-num--success {
-		color: var(--vp-steps-success-text-color-dark, #{$vp-color-success-dark});
-	}
-
-	.vp-step__node-num--warning {
-		color: var(--vp-steps-warning-on-bg-dark, #{$vp-bg-dark});
-	}
-
-	.vp-step__node-num--error {
-		color: var(--vp-steps-error-on-bg-dark, #{$vp-bg-dark});
-	}
-
-	.vp-step__node-num--disabled {
-		color: var(--vp-steps-disabled-color-dark, #{$vp-text-muted-dark});
-	}
-
-	.vp-step__dot-ring--process {
-		background-color: var(--vp-steps-active-ring-bg-dark, #{mix($vp-color-primary-dark, $vp-bg-dark, 22%)});
-	}
-
-	.vp-step__dot-ring--warning {
-		background-color: var(--vp-steps-warning-ring-bg-dark, #{mix($vp-color-warning-dark, $vp-bg-dark, 22%)});
-	}
-
-	.vp-step__dot-ring--error {
-		background-color: var(--vp-steps-error-ring-bg-dark, #{mix($vp-color-danger-dark, $vp-bg-dark, 22%)});
-	}
-
-	.vp-step__dot {
-		background-color: var(--vp-steps-dot-wait-color-dark, #{$vp-text-muted-dark});
-	}
-
-	.vp-step__dot--process {
-		background-color: var(--vp-steps-active-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__dot--finish {
-		background-color: var(--vp-steps-finish-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__dot--success {
-		background-color: var(--vp-steps-success-color-dark, #{$vp-color-success-dark});
-	}
-
-	.vp-step__dot--warning {
-		background-color: var(--vp-steps-warning-color-dark, #{$vp-color-warning-dark});
-	}
-
-	.vp-step__dot--error {
-		background-color: var(--vp-steps-error-color-dark, #{$vp-color-danger-dark});
-	}
-
-	.vp-step__dot--disabled {
-		background-color: var(--vp-steps-disabled-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-step__line-h,
-	.vp-step__line-h--solid,
-	.vp-step__line-v,
-	.vp-step__line-v--solid {
-		background-color: var(--vp-steps-line-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-step__line-h--dashed,
-	.vp-step__line-v--dashed {
-		border-color: var(--vp-steps-line-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-step__line-h--solid.vp-step__line--active,
-	.vp-step__line-v--solid.vp-step__line--active {
-		background-color: var(--vp-steps-line-active-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__line-h--solid.vp-step__line--success,
-	.vp-step__line-v--solid.vp-step__line--success {
-		background-color: var(--vp-steps-success-color-dark, #{$vp-color-success-dark});
-	}
-
-	.vp-step__line-h--dashed.vp-step__line--active,
-	.vp-step__line-v--dashed.vp-step__line--active {
-		border-color: var(--vp-steps-line-active-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__line-h--dashed.vp-step__line--success,
-	.vp-step__line-v--dashed.vp-step__line--success {
-		border-color: var(--vp-steps-success-color-dark, #{$vp-color-success-dark});
-	}
-
-	.vp-step__title {
-		color: var(--vp-steps-title-color-dark, #{$vp-text-primary-dark});
-	}
-
-	.vp-step__title--wait {
-		color: var(--vp-steps-wait-title-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__title--process {
-		color: var(--vp-steps-active-text-color-dark, #{$vp-color-primary-dark});
-	}
-
-	.vp-step__title--finish,
-	.vp-step__title--success {
-		color: var(--vp-steps-title-color-dark, #{$vp-text-primary-dark});
-	}
-
-	.vp-step__title--warning {
-		color: var(--vp-steps-warning-text-color-dark, #{$vp-color-warning-dark});
-	}
-
-	.vp-step__title--error {
-		color: var(--vp-steps-error-text-color-dark, #{$vp-color-danger-dark});
-	}
-
-	.vp-step__title--disabled {
-		color: var(--vp-steps-disabled-color-dark, #{$vp-text-muted-dark});
-	}
-
-	@each $type, $cfg in $vp-step-tag-colors-dark {
-		.vp-step__tag--#{$type} {
-			background-color: nth($cfg, 1);
-			border-color: nth($cfg, 2);
-		}
-
-		.vp-step__tag-text--#{$type} {
-			color: nth($cfg, 3);
-		}
-	}
-
-	.vp-step__time-inline,
-	.vp-step__time {
-		color: var(--vp-steps-time-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__time-inline--disabled,
-	.vp-step__time--disabled {
-		color: var(--vp-steps-disabled-color-dark, #{$vp-text-muted-dark});
-	}
-
-	.vp-step__desc {
-		color: var(--vp-steps-desc-color-dark, #{$vp-text-regular-dark});
-	}
-
-	.vp-step__desc--process {
-		color: var(--vp-steps-desc-active-color-dark, #{$vp-text-primary-dark});
-	}
-
-	.vp-step__desc--wait {
-		color: var(--vp-steps-wait-desc-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-step__desc--disabled {
-		color: var(--vp-steps-disabled-color-dark, #{$vp-text-muted-dark});
-	}
+	@include vp-step-theme(
+		'-dark',
+		$vp-fill-dark, $vp-border-dark,
+		$vp-color-primary-dark, $vp-color-primary-dark, $vp-bg-dark, mix($vp-color-primary-dark, $vp-bg-dark, 22%),
+		$vp-color-primary-dark, mix($vp-color-primary-dark, $vp-bg-dark, 18%), $vp-color-primary-dark,
+		$vp-color-success-dark, mix($vp-color-success-dark, $vp-bg-dark, 18%), $vp-color-success-dark,
+		$vp-color-warning-dark, $vp-color-warning-dark, $vp-bg-dark, mix($vp-color-warning-dark, $vp-bg-dark, 22%),
+		$vp-color-danger-dark, $vp-color-danger-dark, $vp-bg-dark, mix($vp-color-danger-dark, $vp-bg-dark, 22%),
+		$vp-text-primary-dark, $vp-text-secondary-dark,
+		$vp-text-regular-dark, $vp-text-primary-dark, $vp-text-secondary-dark,
+		$vp-text-secondary-dark, $vp-text-secondary-dark, $vp-text-muted-dark,
+		$vp-border-dark, $vp-border-dark,
+		$vp-text-muted-dark, $vp-fill-2-dark, $vp-border-lighter-dark, $vp-border-dark
+	);
 }

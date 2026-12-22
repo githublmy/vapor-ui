@@ -7,39 +7,34 @@
 			<vp-icon :name="props.icon" :size="iconSize" :type="iconType" :on-bg="props.variant == 'solid'" />
 		</view>
 		<!--
-			文字容器：App / Web 用 text 包裹即可应用文字样式；
-			小程序端 slot 放在 text 内时，父级数据变化不会刷新插槽内容，
-			因此小程序改用 view 包裹（文字样式通过继承生效）。
+			文字容器：App / Web 单层 text 直接承载文字或默认插槽；
+			小程序端 slot 放在 text 内时父级数据变化不会刷新插槽内容，仅插槽分支改用 view 包裹。
 		-->
 		<!-- #ifndef MP -->
-		<text class="vp-button__text" :class="textClass" v-if="hasContent">
-			<text class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
-				<slot
-					:text="props.text"
-					:type="props.type"
-					:variant="props.variant"
-					:size="props.size"
-					:disabled="props.disabled"
-					:loading="props.loading"
-				></slot>
-			</text>
-			<text class="vp-button__label" :class="labelClass" v-else>{{ props.text }}</text>
+		<text v-if="hasContent && !hasDefaultSlot" class="vp-button__text" :class="textClass">{{ props.text }}</text>
+		<text v-else-if="hasContent" class="vp-button__text" :class="textClass">
+			<slot
+				:text="props.text"
+				:type="props.type"
+				:variant="props.variant"
+				:size="props.size"
+				:disabled="props.disabled"
+				:loading="props.loading"
+			></slot>
 		</text>
 		<!-- #endif -->
 		<!-- #ifdef MP -->
-		<view class="vp-button__text" :class="textClass" v-if="hasContent">
-			<view class="vp-button__label" :class="labelClass" v-if="hasDefaultSlot">
-				<slot
-					:text="props.text"
-					:type="props.type"
-					:variant="props.variant"
-					:size="props.size"
-					:disabled="props.disabled"
-					:loading="props.loading"
-				></slot>
-			</view>
-			<text class="vp-button__label" :class="labelClass" v-else>{{ props.text }}</text>
+		<view v-if="hasContent && hasDefaultSlot" class="vp-button__text vp-button__text--slot" :class="textClass">
+			<slot
+				:text="props.text"
+				:type="props.type"
+				:variant="props.variant"
+				:size="props.size"
+				:disabled="props.disabled"
+				:loading="props.loading"
+			></slot>
 		</view>
+		<text v-else-if="hasContent" class="vp-button__text" :class="textClass">{{ props.text }}</text>
 		<!-- #endif -->
 	</view>
 </template>
@@ -61,7 +56,7 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { iconGlyphs } from '../vp-icon/icons'
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize, safeHoverStayTime as resolveHoverStayTime } from '../../utils/style'
 
 	type ButtonType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
 	type ButtonVariant = 'solid' | 'plain' | 'dashed' | 'soft' | 'text'
@@ -290,21 +285,11 @@
 		return `width: ${px}px; height: ${px}px;`
 	})
 
-	// customTextClass 仅挂在最内层 labelClass，避免 opacity / padding / margin 在双层节点重复叠加
 	const textClass = computed<string>(() => {
-		return [
+		return joinClasses([
 			`vp-button__text--${props.variant}`,
 			`vp-button__text--${props.type}`,
 			`vp-button__text--${props.size}`
-		].join(' ')
-	})
-
-	// 内部 text 需独立携带排版与配色类（App 平台 text 嵌套不继承父级样式）
-	const labelClass = computed<string>(() => {
-		return joinClasses([
-			`vp-button__label--${props.size}`,
-			`vp-button__label--${props.variant}`,
-			`vp-button__label--${props.type}`
 		], props.customTextClass)
 	})
 
@@ -324,9 +309,7 @@
 	})
 
 	const safeHoverStayTime = computed<number>(() => {
-		return typeof props.hoverStayTime == 'number' && Number.isFinite(props.hoverStayTime) && props.hoverStayTime >= 0
-			? Math.floor(props.hoverStayTime)
-			: 60
+		return resolveHoverStayTime(props.hoverStayTime, 60)
 	})
 
 	function onClick(event : UniPointerEvent) {

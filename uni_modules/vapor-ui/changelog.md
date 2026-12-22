@@ -1,3 +1,7 @@
+## 1.27.4 (2026-12-22)
+- 精简组件库内部架构与公共模块：抽取跨端节点几何测量（`utils/rect.ts`）、视口与安全区读取（`utils/viewport.ts`）、拖拽手势（`utils/pointer-drag.ts`）、子项注册（`utils/child-registry.ts`）、文本输入与单/多选共享逻辑及样式（`utils/text-input.ts`、`utils/form-option.ts`、`styles/_input-variants.scss`、`styles/_form-option.scss`），减少全库重复代码与样式体积；拆分 `vp-page-list` Web 端下拉刷新引擎，合并 `vp-count-down` 时钟调度器与 `vp-calendar` 年月速选网格。
+- 优化多端组件实现细节：`vp-fab` 合并固定与内联模式下的 `#action` 插槽节点（规避微信小程序同名插槽冲突）并改用内置 `vp-icon` `plus` 图标；`vp-collapse-item` 收敛为 Web / App 端 `UniElement.animate` + 小程序端 CSS 过渡双轨实现；`vp-step` 状态标签复用 `vp-tag`；`vp-loading` 补齐微信小程序 `custom-class` 透传。
+- 修复 `utils/theme-state.ts` 在 App 端条件编译下的 ASI 语法告警，以及 `utils/rect.ts` 在 Android 蒸汽模式下误解包带 `.value` 属性原生节点（如 `UniTextElement`）导致的测量异常。
 ## 1.27.2 (2026-12-22)
 - 优化 `vp-form` / `vp-form-item` 与 `utils/form.ts` 表单性能与内部实现：建立归一化规则索引与路径/正则缓存以消除高频重复查找和扫描，移除无消费者深响应包装与首屏重复深拷贝，整表校验支持并发执行并按字段顺序汇总结果，精简 `vp-form-item` 计算属性并压扁多余容器层级。
 - 优化 `vp-form` 的 `error-type="toast"` 错误提示：页面已挂载 `<vp-toast />` 时优先以纯文字 `vp-toast` 弹出，未挂载时自动回退至 `uni.showToast`。

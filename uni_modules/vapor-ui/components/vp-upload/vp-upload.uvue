@@ -359,9 +359,6 @@
 	/** 组件是否已卸载：卸载后拦截异步回调与事件派发 */
 	let unmounted = false
 
-	/** 最近一次通过 syncModel 派发给父级的快照引用，用于跳过自回流 */
-	let lastEmittedSnapshot : VpUploadFile[] | null = null
-
 	/** 本批次是否有至少一个未中断任务自然结束（避免纯 abort/clear/delete 误派 finish） */
 	let batchHadNormalEnd = false
 
@@ -373,12 +370,10 @@
 		(val : VpUploadFile[]) => {
 			const incoming = normalizeInitial(val)
 			if (sameFiles(files.value, incoming)) {
-				lastEmittedSnapshot = null
 				return
 			}
-			lastEmittedSnapshot = null
 			// 外部确实换了列表（含父级原地 push/splice）：先替换列表再静默中断旧任务，
-			// 避免 abortAll() 触发 syncModel() 反向把旧列表写回父级 v-model
+			// 避免中断触发 syncModel() 反向把旧列表写回父级 v-model
 			files.value = incoming
 			abortInternal('', true)
 		},
@@ -516,7 +511,6 @@
 
 	function syncModel() {
 		const snapshot = files.value.slice()
-		lastEmittedSnapshot = snapshot
 		emit('update:modelValue', snapshot)
 		emit('change', snapshot)
 	}
@@ -757,48 +751,34 @@
 		return result
 	}
 
+	function handleChooseFail(err : any) {
+		if (unmounted) {
+			return
+		}
+		if (!isChooseCancel(err)) {
+			emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
+		}
+	}
+
 	function chooseImage(remaining : number) {
 		let count = remaining
 		// #ifdef MP-WEIXIN
 		count = Math.min(remaining, 20)
 		// #endif
 		const exts = parseExtnames(props.fileExtname)
-		if (exts.length > 0) {
-			uni.chooseImage({
-				count: count,
-				sizeType: props.sizeType,
-				sourceType: props.sourceType,
-				albumMode: props.albumMode,
-				extension: toDotExtnames(exts),
-				success: (res) => { applyChooseImageResult(res) },
-				fail: (err) => {
-					if (unmounted) {
-						return
-					}
-					if (!isChooseCancel(err)) {
-						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
-					}
-				}
-			})
-			return
-		}
-		// H5 / 小程序端会把空数组 extension 判为非法参数（param extension should not be empty），
-		// 省略该参数即表示不过滤；App 端空数组同样表示不过滤，统一走省略分支。
-		uni.chooseImage({
+		// H5 / 小程序端会把空数组 extension 判为非法参数，仅在非空时挂入 extension
+		const options : any = {
 			count: count,
 			sizeType: props.sizeType,
 			sourceType: props.sourceType,
 			albumMode: props.albumMode,
-			success: (res) => { applyChooseImageResult(res) },
-			fail: (err) => {
-				if (unmounted) {
-					return
-				}
-				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
-				}
-			}
-		})
+			success: (res : any) => { applyChooseImageResult(res) },
+			fail: handleChooseFail
+		}
+		if (exts.length > 0) {
+			options.extension = toDotExtnames(exts)
+		}
+		uni.chooseImage(options)
 	}
 
 	function chooseVideo() {
@@ -890,38 +870,16 @@
 	}
 
 	function chooseFile(remaining : number, exts : string[]) {
-		if (exts.length > 0) {
-			uni.chooseFile({
-				type: 'all',
-				count: remaining,
-				extension: toDotExtnames(exts),
-				success: (res) => { applyChooseFileResult(res) },
-				fail: (err) => {
-					if (unmounted) {
-						return
-					}
-					if (!isChooseCancel(err)) {
-						emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
-					}
-				}
-			})
-			return
-		}
-		// H5 / 小程序端会把空数组 extension 判为非法参数（param extension should not be empty），
-		// 省略该参数即表示不过滤；App 端空数组同样表示不过滤，统一走省略分支。
-		uni.chooseFile({
+		const options : any = {
 			type: 'all',
 			count: remaining,
-			success: (res) => { applyChooseFileResult(res) },
-			fail: (err) => {
-				if (unmounted) {
-					return
-				}
-				if (!isChooseCancel(err)) {
-					emit('reject', [err != null && err.errMsg != null ? String(err.errMsg) : t('upload.chooseFailed')])
-				}
-			}
-		})
+			success: (res : any) => { applyChooseFileResult(res) },
+			fail: handleChooseFail
+		}
+		if (exts.length > 0) {
+			options.extension = toDotExtnames(exts)
+		}
+		uni.chooseFile(options)
 	}
 
 	/** 后缀过滤 + 去重 + 数量截断，三道都在组件层完成，不依赖各端 API 的过滤行为 */
@@ -1159,6 +1117,31 @@
 		startHttpUpload(current, current.path, record)
 	}
 
+	function markUploadFailure(key : string, message : string, responseText : string = '') {
+		const next = patchFile(key, 'fail', 0, '', responseText, message)
+		if (next != null) {
+			emit('fail', next, message)
+			syncModel()
+		}
+	}
+
+	/** 归一化 multipart formData 字段为字符串，避免 App / 小程序原生层拒绝数字或布尔值 */
+	function normalizeMultipartFormData(raw : Record<string, any> | null | undefined) : Record<string, string> {
+		const out : Record<string, string> = {}
+		if (raw == null || typeof raw != 'object') {
+			return out
+		}
+		const keys = Object.keys(raw)
+		for (let i = 0; i < keys.length; i++) {
+			const k = keys[i]
+			const v = raw[k]
+			if (v !== undefined && v !== null) {
+				out[k] = typeof v == 'string' ? v : String(v)
+			}
+		}
+		return out
+	}
+
 	/** content:// 落地失败时立刻置失败，避免任务无声挂着直到 120s 超时 */
 	function finishWithError(item : VpUploadFile, error : any, record : TaskRecord) {
 		if (record.aborted || unmounted) {
@@ -1166,12 +1149,7 @@
 			return
 		}
 		const detail = error != null && error.errMsg != null ? String(error.errMsg) : t('common.unknownError')
-		const message = t('upload.readFileFailed', { message: detail })
-		const next = patchFile(item.key, 'fail', 0, '', '', message)
-		if (next != null) {
-			emit('fail', next, message)
-			syncModel()
-		}
+		markUploadFailure(item.key, t('upload.readFileFailed', { message: detail }))
 		settleTaskPending(record, true)
 	}
 
@@ -1184,7 +1162,7 @@
 				filePath: filePath,
 				name: props.name,
 				header: props.header as UTSJSONObject,
-				formData: props.formData as UTSJSONObject,
+				formData: normalizeMultipartFormData(props.formData) as UTSJSONObject,
 				timeout: props.timeout,
 				success: (res) => {
 					if (record.aborted || unmounted) {
@@ -1192,11 +1170,7 @@
 					}
 					const status = res.statusCode
 					if (status != 0 && (status < 200 || status >= 300)) {
-						const next = patchFile(current.key, 'fail', 0, '', res.data != null ? String(res.data) : '', 'HTTP ' + status)
-						if (next != null) {
-							emit('fail', next, 'HTTP ' + status)
-							syncModel()
-						}
+						markUploadFailure(current.key, 'HTTP ' + status, res.data != null ? String(res.data) : '')
 						return
 					}
 					const data = res.data != null ? String(res.data) : ''
@@ -1212,11 +1186,7 @@
 						return
 					}
 					const message = err != null && err.errMsg != null ? String(err.errMsg) : t('upload.failed')
-					const next = patchFile(current.key, 'fail', 0, '', '', message)
-					if (next != null) {
-						emit('fail', next, message)
-						syncModel()
-					}
+					markUploadFailure(current.key, message)
 				},
 				complete: () => {
 					// 按 record.seq 精准清理自身记录；若任务是主动中断则不记作正常结束，避免误派 finish
@@ -1227,11 +1197,7 @@
 		} catch (e) {
 			const msg = e != null && (e as any).message != null ? String((e as any).message) : t('upload.initFailed')
 			if (!record.aborted && !unmounted) {
-				const next = patchFile(current.key, 'fail', 0, '', '', msg)
-				if (next != null) {
-					emit('fail', next, msg)
-					syncModel()
-				}
+				markUploadFailure(current.key, msg)
 			}
 			settleTaskPending(record, !record.aborted)
 			return
@@ -1304,10 +1270,6 @@
 
 	function abort(key : string = '') {
 		abortInternal(key, false)
-	}
-
-	function abortAll() {
-		abortInternal('', false)
 	}
 
 	function onRetry(item : VpUploadFile) {

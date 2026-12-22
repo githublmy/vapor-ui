@@ -2,6 +2,15 @@
  * vp-tabbar 纯逻辑工具（无 DOM / uni 依赖，便于跨端与 Node 单元测试复用）
  */
 
+import {
+	formatBadgeText,
+	isGradientBackground,
+	normalizeLength,
+	parseLengthToPx,
+	resolveBlur,
+	resolveEnum,
+	resolveZIndex
+} from '../../utils/style'
 import type {
 	TabbarIndicator,
 	TabbarItem,
@@ -17,7 +26,6 @@ export const DEFAULT_TABBAR_BADGE_MAX = 99
 export const DEFAULT_TABBAR_MID_SIZE = 46
 export const DEFAULT_TABBAR_MID_OFFSET = 14
 export const DEFAULT_TABBAR_FLOATING_BOTTOM = 12
-export const DEFAULT_TABBAR_FLOATING_MARGIN_X = 16
 export const DEFAULT_TABBAR_BLUR_PX = 12
 
 const VALID_SHAPES : TabbarShape[] = ['default', 'floating']
@@ -26,34 +34,22 @@ const VALID_OPEN_TYPES : TabbarOpenType[] = ['switchTab', 'navigateTo', 'redirec
 
 /** 归一化外观形态 */
 export function resolveTabbarShape(shape : unknown) : TabbarShape {
-	if (typeof shape == 'string' && VALID_SHAPES.indexOf(shape as TabbarShape) >= 0) {
-		return shape as TabbarShape
-	}
-	return 'default'
+	return resolveEnum<TabbarShape>(shape, VALID_SHAPES, 'default')
 }
 
 /** 归一化激活指示器形态 */
 export function resolveTabbarIndicator(indicator : unknown) : TabbarIndicator {
-	if (typeof indicator == 'string' && VALID_INDICATORS.indexOf(indicator as TabbarIndicator) >= 0) {
-		return indicator as TabbarIndicator
-	}
-	return 'none'
+	return resolveEnum<TabbarIndicator>(indicator, VALID_INDICATORS, 'none')
 }
 
 /** 归一化路由跳转方式 */
 export function resolveTabbarOpenType(openType : unknown) : TabbarOpenType {
-	if (typeof openType == 'string' && VALID_OPEN_TYPES.indexOf(openType as TabbarOpenType) >= 0) {
-		return openType as TabbarOpenType
-	}
-	return 'switchTab'
+	return resolveEnum<TabbarOpenType>(openType, VALID_OPEN_TYPES, 'switchTab')
 }
 
 /** 归一化层级 z-index */
 export function resolveTabbarZIndex(zIndex : unknown, fallback : number = DEFAULT_TABBAR_Z_INDEX) : number {
-	if (typeof zIndex == 'number' && isFinite(zIndex)) {
-		return Math.round(zIndex)
-	}
-	return fallback
+	return resolveZIndex(zIndex as any, fallback, 'round')
 }
 
 /** 归一化长度值（支持数字按 px，字符串支持 px / rpx） */
@@ -61,75 +57,26 @@ export function normalizeTabbarLength(
 	raw : unknown,
 	options : { allowZero? : boolean; clampNegativeToZero? : boolean } = {}
 ) : string {
-	const allowZero = options.allowZero === true
-	const clampNegativeToZero = options.clampNegativeToZero === true
-
-	if (raw == null) {
+	if (typeof raw == 'string' && /^(var|env)\(/i.test(raw.trim())) {
 		return ''
 	}
-	if (typeof raw == 'number') {
-		if (!isFinite(raw)) {
-			return ''
-		}
-		if (raw < 0) {
-			return clampNegativeToZero && allowZero ? '0px' : ''
-		}
-		if (raw == 0) {
-			return allowZero ? '0px' : ''
-		}
-		return `${Math.round(raw * 100) / 100}px`
-	}
-	if (typeof raw != 'string') {
-		return ''
-	}
-	const trimmed = raw.trim()
-	if (trimmed == '') {
-		return ''
-	}
-	const match = /^(-?[0-9]+(?:\.[0-9]+)?)(px|rpx)?$/i.exec(trimmed)
-	if (match == null) {
-		return ''
-	}
-	const num = parseFloat(match[1])
-	const unit = match[2] != null ? match[2].toLowerCase() : 'px'
-	if (!isFinite(num)) {
-		return ''
-	}
-	if (num < 0) {
-		return clampNegativeToZero && allowZero ? '0px' : ''
-	}
-	if (num == 0) {
-		return allowZero ? '0px' : ''
-	}
-	return `${Math.round(num * 100) / 100}${unit}`
+	const res = normalizeLength(raw as any, {
+		allowZero: options.allowZero === true,
+		allowPercent: false,
+		clampNegativeToZero: options.clampNegativeToZero === true,
+		units: 'cross-platform'
+	})
+	if (res.endsWith('upx')) return ''
+	return res == '0rpx' ? '0px' : res
 }
 
 /** 解析数值长度到 px（用于尺寸指标与定位计算） */
 export function parseTabbarPx(raw : unknown, fallback : number = 0, windowWidth : number = 375) : number {
-	if (typeof raw == 'number') {
-		return isFinite(raw) && raw >= 0 ? Math.round(raw * 100) / 100 : fallback
-	}
-	if (typeof raw != 'string') {
+	if (typeof raw == 'string' && /upx$/i.test(raw.trim())) {
 		return fallback
 	}
-	const trimmed = raw.trim()
-	if (trimmed == '') {
-		return fallback
-	}
-	const match = /^([0-9]+(?:\.[0-9]+)?)(px|rpx)?$/i.exec(trimmed)
-	if (match == null) {
-		return fallback
-	}
-	const num = parseFloat(match[1])
-	if (!isFinite(num) || num < 0) {
-		return fallback
-	}
-	const unit = match[2] != null ? match[2].toLowerCase() : 'px'
-	if (unit == 'rpx') {
-		const width = isFinite(windowWidth) && windowWidth > 0 ? windowWidth : 375
-		return Math.round((num * width / 750) * 100) / 100
-	}
-	return Math.round(num * 100) / 100
+	const px = parseLengthToPx(raw as any, windowWidth, false, true)
+	return px != null ? px : fallback
 }
 
 /** 解析主体栏高度 CSS 值 */
@@ -140,42 +87,15 @@ export function resolveTabbarHeightCss(height : unknown) : string {
 
 /** 解析毛玻璃模糊半径 */
 export function resolveTabbarBlur(blur : unknown) : string {
-	if (blur === false || blur == null || blur === '') {
-		return ''
-	}
 	if (blur === true) {
 		return `${DEFAULT_TABBAR_BLUR_PX}px`
 	}
 	return normalizeTabbarLength(blur, { allowZero: false })
 }
 
-/** 判断背景字符串是否为线性渐变 */
+/** 判断背景字符串是否为渐变 */
 export function isTabbarGradientBg(bg : string) : boolean {
-	return /^\s*linear-gradient\s*\(/i.test(bg)
-}
-
-/** 判断背景字符串是否为深色或高饱和品牌背景（用于辅助按压反馈色选择） */
-export function isDarkOrSaturatedBg(bg : string) : boolean {
-	const trimmed = typeof bg == 'string' ? bg.trim().toLowerCase() : ''
-	if (trimmed == '') {
-		return false
-	}
-	if (isTabbarGradientBg(trimmed)) {
-		return true
-	}
-	const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(trimmed)
-	if (hexMatch != null) {
-		let hex = hexMatch[1]
-		if (hex.length == 3) {
-			hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2]
-		}
-		const r = parseInt(hex.slice(0, 2), 16)
-		const g = parseInt(hex.slice(2, 4), 16)
-		const b = parseInt(hex.slice(4, 6), 16)
-		const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-		return lum < 0.55
-	}
-	return false
+	return isGradientBackground(bg)
 }
 
 /** 获取指定项的绑定值（传了 value 用 value，否则回退为索引） */
@@ -229,42 +149,7 @@ export function formatTabbarBadge(
 	max : number = DEFAULT_TABBAR_BADGE_MAX,
 	showZero : boolean = false
 ) : string {
-	if (raw == null) {
-		return ''
-	}
-	let text = ''
-	let numeric : number | null = null
-
-	if (typeof raw == 'number') {
-		if (!isFinite(raw)) {
-			return ''
-		}
-		if (raw <= 0 && !showZero) {
-			return ''
-		}
-		numeric = raw
-		text = `${raw}`
-	} else {
-		text = String(raw).trim()
-		if (text == '') {
-			return ''
-		}
-		if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(text)) {
-			const parsed = parseFloat(text)
-			if (isFinite(parsed)) {
-				if (parsed <= 0 && !showZero) {
-					return ''
-				}
-				numeric = parsed
-			}
-		}
-	}
-
-	const safeMax = typeof max == 'number' && isFinite(max) ? Math.floor(max) : 0
-	if (numeric != null && numeric >= 0 && safeMax > 0 && numeric > safeMax) {
-		return `${safeMax}+`
-	}
-	return text
+	return formatBadgeText(raw, max, showZero)
 }
 
 /** 判断某一项是否显示纯小红点（有效 badge 优先级高于 dot） */

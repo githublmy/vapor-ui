@@ -3,6 +3,9 @@
 		<!-- 触发框：外观与尺寸对齐 vp-input，跟随表单行内排布 -->
 		<view
 			ref="anchorRef"
+			<!-- #ifdef MP -->
+			:id="anchorDomId"
+			<!-- #endif -->
 			class="vp-select__field"
 			:class="fieldClass"
 			:style="fieldInlineStyle"
@@ -405,6 +408,8 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses } from '../../utils/style'
+	import { measureElementRect } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
 	import { debounce } from '../../utils/function'
 	import type { ControlledFunction } from '../../utils/function'
@@ -659,6 +664,7 @@
 	const footerActionRef = ref<any>(null)
 
 	const uid = instance != null && instance.uid != null ? String(instance.uid) : String(Math.floor(Math.random() * 1000000))
+	const anchorDomId = `vp-select-anchor-${uid}`
 	const listId = `vp-select-list-${uid}`
 	const footerId = `vp-select-footer-${uid}`
 
@@ -1131,13 +1137,7 @@
 	/* --------------------- 视口与触发框位置测量 --------------------- */
 
 	function getViewportInfo() : SelectViewportInfo {
-		let info : any = null
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				info = uni.getWindowInfo()
-			}
-		} catch (_e) {}
-
+		const info = readWindowInfoSafe()
 		// #ifdef WEB
 		if (typeof window != 'undefined') {
 			return {
@@ -1148,7 +1148,6 @@
 			}
 		}
 		// #endif
-
 		return {
 			width: info != null && typeof info.windowWidth == 'number' ? info.windowWidth : 0,
 			height: info != null && typeof info.windowHeight == 'number' ? info.windowHeight : 0,
@@ -1157,69 +1156,13 @@
 		}
 	}
 
-	function readAnchorRect() : Promise<SelectAnchorRect | null> {
-		const el : any = anchorRef.value
-		// #ifdef WEB
-		const domNode : any = el != null && el.$el != null ? el.$el : el
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null && rect.width > 0 && rect.height > 0) {
-				return Promise.resolve({
-					left: rect.left,
-					top: rect.top,
-					width: rect.width,
-					height: rect.height
-				})
-			}
+	async function readAnchorRect() : Promise<SelectAnchorRect | null> {
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(anchorRef, anchorDomId, proxy)
+		if (rect == null || rect.width <= 0 || rect.height <= 0) {
+			return null
 		}
-		// #endif
-
-		if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
-			const pending = el.getBoundingClientRectAsync()
-			if (pending != null) {
-				return pending
-					.then((rect : any) => {
-						if (rect == null || rect.width <= 0 || rect.height <= 0) {
-							return null
-						}
-						return {
-							left: rect.left,
-							top: rect.top,
-							width: rect.width,
-							height: rect.height
-						}
-					})
-					.catch(() => null)
-			}
-		}
-
-		// 兜底：部分小程序环境通过 createSelectorQuery 查询触发框矩形
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			return new Promise<SelectAnchorRect | null>((resolve) => {
-				try {
-					uni.createSelectorQuery()
-						.in(instance.proxy)
-						.select('.vp-select__field')
-						.boundingClientRect((rect : any) => {
-							if (rect != null && rect.width > 0 && rect.height > 0) {
-								resolve({
-									left: rect.left,
-									top: rect.top,
-									width: rect.width,
-									height: rect.height
-								})
-							} else {
-								resolve(null)
-							}
-						})
-						.exec()
-				} catch (_e) {
-					resolve(null)
-				}
-			})
-		}
-
-		return Promise.resolve(null)
+		return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 	}
 
 	async function refreshGeometry() : Promise<void> {

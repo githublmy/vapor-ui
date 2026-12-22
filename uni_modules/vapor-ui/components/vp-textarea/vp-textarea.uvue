@@ -60,7 +60,7 @@
 	 */
 
 	import { joinClasses, normalizeSize } from '../../utils/style'
-	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import { buildInputBorderStyle, useTextInput } from '../../utils/text-input'
 
 	/** 键盘右下角按钮文案 */
 	type VpTextareaConfirmType = 'return' | 'send' | 'search' | 'next' | 'go' | 'done'
@@ -227,72 +227,38 @@
 
 	const textareaRef = ref<UniTextareaElement | null>(null)
 
-	/** 所属表单项：放在 vp-form-item 内时自动接上失焦校验 */
-	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
-
-	/** 原生输入框是否处于不可编辑状态（内置 textarea 无 readonly 属性，用 disabled 实现） */
-	const isDisabled = computed<boolean>(() => {
-		return props.disabled || props.readonly
+	const {
+		isDisabled,
+		normalizedMaxlength,
+		displayValue,
+		innerFocus,
+		currentText,
+		onInput,
+		onCompositionStart,
+		onCompositionEnd,
+		onFocus,
+		onBlur,
+		focus,
+		blur
+	} = useTextInput({
+		elRef: textareaRef,
+		getModelValue: () => props.modelValue,
+		getMaxlength: () => props.maxlength,
+		getDisabled: () => props.disabled,
+		getReadonly: () => props.readonly,
+		getFocus: () => props.focus,
+		onUpdateModel: (val : string) => emit('update:modelValue', val),
+		onChangeValue: (val : string) => emit('change', val),
+		onInputEvent: (event : UniInputEvent) => emit('input', event),
+		onComposingInputEvent: (event : UniInputEvent) => emit('input', event),
+		onFocusEvent: (event : UniTextareaFocusEvent) => emit('focus', event),
+		onBlurEvent: (event : UniTextareaBlurEvent) => emit('blur', event)
 	})
-
-	/** 安全字符串值：兜底外部传入 null / undefined，避免 .length 崩溃 */
-	const safeValue = computed<string>(() => {
-		return props.modelValue == null ? '' : String(props.modelValue)
-	})
-
-	const instance = getCurrentInstance()
-	function isControlledModel() : boolean {
-		const rawProps = instance != null && instance.vnode != null ? instance.vnode.props : null
-		if (rawProps == null) {
-			return false
-		}
-		return 'modelValue' in rawProps || 'model-value' in rawProps || 'onUpdate:modelValue' in rawProps || 'onUpdate:model-value' in rawProps
-	}
-
-	/** 绑定到原生 textarea 的显示值 */
-	const displayValue = ref<string>(safeValue.value)
-	/** 内部聚焦态：兼容微信小程序 / 鸿蒙蒸汽端 UniElement 不支持 .focus()/.blur() 的限制 */
-	const innerFocus = ref<boolean>(props.focus)
-	let isComposing = false
-	let lastComposedValue : string | null = null
-
-	watch(safeValue, (val : string) => {
-		displayValue.value = val
-	})
-
-	watch(() => props.focus, (val : boolean) => {
-		innerFocus.value = val
-	})
-
-	/** 归一化 maxlength 为整数 */
-	const normalizedMaxlength = computed<number>(() => {
-		return typeof props.maxlength == 'number' && isFinite(props.maxlength) ? Math.floor(props.maxlength) : -1
-	})
-
-	/** 按 maxlength 安全截断，避免在 UTF-16 代理对（emoji）中间劈裂 */
-	function truncateByMaxlength(text : string, max : number) : string {
-		const limit = Math.floor(max)
-		if (limit < 0 || text.length <= limit) {
-			return text
-		}
-		if (limit == 0) {
-			return ''
-		}
-		let end = limit
-		const lastCode = text.charCodeAt(end - 1)
-		if (lastCode >= 0xD800 && lastCode <= 0xDBFF) {
-			end -= 1
-		}
-		return text.substring(0, end)
-	}
 
 	/* ---------------- 字数统计 ---------------- */
 
 	/** 当前输入长度 */
-	const currentLength = computed<number>(() => {
-		const text = isControlledModel() ? safeValue.value : displayValue.value
-		return text.length
-	})
+	const currentLength = computed<number>(() => currentText.value.length)
 
 	/** 是否超出上限（程序化赋值可能绕过原生 maxlength，超限时计数字标红） */
 	const isOver = computed<boolean>(() => {
@@ -369,100 +335,9 @@
 	})
 
 	/** 常态边框色：内联覆盖，避免依赖 CSS 变量注入 */
-	const borderStyle = computed(() => {
-		if (props.themeColor == '' || props.variant == 'none') {
-			return {}
-		}
-		if (props.variant == 'underline') {
-			return { borderBottomColor: props.themeColor }
-		}
-		return { borderColor: props.themeColor }
-	})
+	const borderStyle = computed(() => buildInputBorderStyle(props.themeColor, props.variant))
 
 	/* ---------------- 事件 ---------------- */
-
-	function commitInputValue(raw : string, event : UniInputEvent | null) {
-		const max = normalizedMaxlength.value
-		const value = max >= 0 ? truncateByMaxlength(raw, max) : raw
-		const controlled = isControlledModel()
-		if (value != raw && value == displayValue.value) {
-			displayValue.value = raw
-			nextTick(() => {
-				displayValue.value = controlled ? safeValue.value : value
-			})
-		} else {
-			displayValue.value = value
-		}
-		emit('update:modelValue', value)
-		emit('change', value)
-		if (event != null) {
-			emit('input', event)
-		}
-		if (controlled) {
-			nextTick(() => {
-				if (displayValue.value !== safeValue.value) {
-					displayValue.value = safeValue.value
-				}
-			})
-		}
-	}
-
-	function onInput(event: UniInputEvent) {
-		if (isDisabled.value) {
-			return
-		}
-		// 原生 maxlength 只截断显示：部分输入法 / 快速输入时，事件里的值仍可能超出上限，
-		// 直接写入 modelValue 会让字数统计出现「21/20」。这里按上限收敛。
-		const raw = event.detail.value == null ? '' : String(event.detail.value)
-		if (isComposing) {
-			displayValue.value = raw
-			emit('input', event)
-			return
-		}
-		if (lastComposedValue !== null && raw === lastComposedValue) {
-			lastComposedValue = null
-			emit('input', event)
-			return
-		}
-		lastComposedValue = null
-		commitInputValue(raw, event)
-	}
-
-	// #ifdef WEB
-	function onCompositionStart() {
-		isComposing = true
-		lastComposedValue = null
-	}
-
-	function onCompositionEnd(event : any) {
-		isComposing = false
-		if (isDisabled.value) {
-			return
-		}
-		const targetVal = event != null && event.target != null && event.target.value != null
-			? String(event.target.value)
-			: displayValue.value
-		lastComposedValue = targetVal
-		nextTick(() => {
-			lastComposedValue = null
-		})
-		commitInputValue(targetVal, null)
-	}
-	// #endif
-
-	function onFocus(event: UniTextareaFocusEvent) {
-		innerFocus.value = true
-		emit('focus', event)
-	}
-
-	function onBlur(event: UniTextareaBlurEvent) {
-		innerFocus.value = false
-		emit('blur', event)
-		// 失焦仅触发 blur 校验，避免原生事件快照覆盖模型或打断 submit 校验
-		if (formField != null) {
-			formField.onFieldBlur()
-		}
-	}
 
 	function onConfirm(event: UniInputConfirmEvent) {
 		emit('confirm', event)
@@ -474,38 +349,6 @@
 
 	function onKeyboardheightchange(event: UniInputKeyboardHeightChangeEvent) {
 		emit('keyboardheightchange', event)
-	}
-
-	/* ---------------- 对外方法 ---------------- */
-
-	/** 获取焦点（兼容 App / Web / 微信小程序 / 鸿蒙蒸汽端） */
-	function focus() {
-		if (isDisabled.value) {
-			return
-		}
-		const el : any = textareaRef.value
-		if (el != null && typeof el.focus == 'function') {
-			el.focus()
-		}
-		if (innerFocus.value) {
-			innerFocus.value = false
-			nextTick(() => {
-				if (!isDisabled.value) {
-					innerFocus.value = true
-				}
-			})
-		} else {
-			innerFocus.value = true
-		}
-	}
-
-	/** 失去焦点（兼容 App / Web / 微信小程序 / 鸿蒙蒸汽端） */
-	function blur() {
-		const el : any = textareaRef.value
-		if (el != null && typeof el.blur == 'function') {
-			el.blur()
-		}
-		innerFocus.value = false
 	}
 
 	defineExpose({

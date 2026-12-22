@@ -16,7 +16,7 @@ pageClass: has-phone-preview
 
 ## 基础用法
 
-默认以 `position: fixed` 悬浮在视口右下角，内置纯视图绘制的十字加号并自动避让全面屏安全区：
+默认以 `position: fixed` 悬浮在视口右下角，默认展示内置加号图标（`plus`）并自动避让全面屏安全区：
 
 ```html
 <vp-fab @click="onCreate" />
@@ -148,7 +148,7 @@ fabRef.value?.resetPosition(true)
 | `image` | `string` | `''` | 主按钮自定义图片地址（优先级高于 `icon`） |
 | `iconSize` | `number \| string` | `''` | 主图标或图片尺寸，留空随 `size` 自动匹配 |
 | `text` | `string` | `''` | 扩展胶囊文案 |
-| `showPlus` | `boolean` | `true` | 未传 `icon` 与 `image` 时是否渲染默认内置十字加号 |
+| `showPlus` | `boolean` | `true` | 未传 `icon` 与 `image` 时是否渲染默认加号图标（`plus`） |
 | `background` | `string` | `''` | 自定义背景色或三参数 `linear-gradient(...)` 渐变 |
 | `color` | `string` | `''` | 自定义前景（图标 / 加号 / 文字 / 加载器）颜色 |
 | `badge` | `string \| number` | `''` | 右上角徽标内容 |

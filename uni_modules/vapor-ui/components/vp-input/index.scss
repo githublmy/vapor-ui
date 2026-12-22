@@ -210,145 +210,13 @@ $vp-input-sizes: (
 	}
 }
 
-/* 外观：描边（默认） */
-.vp-input--outlined {
-	background-color: var(--vp-input-bg, #{$vp-bg});
-	border-color: var(--vp-input-border-color, #{$vp-border});
-}
+@import '../../styles/_input-variants.scss';
 
-/* 外观：浅灰底。保留 1px 透明边框，与描边变体保持同样的边框盒模型 */
-.vp-input--filled {
-	background-color: var(--vp-input-bg-filled, #{$vp-fill});
-	border-color: transparent;
-}
-
-/* 外观：下划线
-   置于 @each 尺寸档之后，按源码顺序覆盖 border-radius 且保持单类权重，
-   不压制后续禁用态或外部 customClass；三边透明 + 底边实色，保证只出现一条直线。 */
-.vp-input--underline {
-	border-width: 1px;
-	border-style: solid;
-	border-color: transparent;
-	border-bottom-color: var(--vp-input-border-underline, #{$vp-border});
-	border-radius: 0px;
-	background-color: transparent;
-}
-
-/* 外观：无样式（去边框、去背景、去圆角与水平内边距，适合嵌在表单项等已有外框容器中） */
-.vp-input--none {
-	border-width: 0px;
-	border-style: none;
-	border-color: transparent;
-	border-radius: 0px;
-	padding-left: 0px;
-	padding-right: 0px;
-	background-color: transparent;
-}
-
-/* 禁用态 */
-.vp-input--disabled {
-	background-color: var(--vp-input-bg-disabled, #{$vp-fill});
-	border-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
-}
-
-.vp-input--underline.vp-input--disabled {
-	border-color: transparent;
-	border-bottom-color: var(--vp-input-border-disabled, #{$vp-border-lighter});
-}
-
-.vp-input--none.vp-input--disabled {
-	border-width: 0px;
-	border-style: none;
-	border-color: transparent;
-	background-color: transparent;
-}
-
-/* 只读态：外观与正常态一致，仅底色略浅以示不可编辑 */
-.vp-input--readonly {
-	background-color: var(--vp-input-bg-readonly, #{$vp-bg});
-}
-
-.vp-input--none.vp-input--readonly {
-	border-width: 0px;
-	border-style: none;
-	border-color: transparent;
-	background-color: transparent;
-}
-
-/* 聚焦态：边框保持常态颜色，不换色。
-   这样边框颜色全程不变，既没有「等原生 focus 事件才变色」的延迟，
-   也没有滑动时的误亮闪烁；聚焦反馈由原生光标承担。 */
+@include vp-input-variants('vp-input', false);
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
-	.vp-input {
-		background-color: var(--vp-input-bg-dark, #{$vp-bg-dark});
-		border-color: var(--vp-input-border-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-input--outlined {
-		background-color: var(--vp-input-bg-dark, #{$vp-bg-dark});
-		border-color: var(--vp-input-border-color-dark, #{$vp-border-dark});
-	}
-
-	.vp-input--filled {
-		background-color: var(--vp-input-bg-filled-dark, #{$vp-fill-dark});
-		border-color: transparent;
-	}
-
-	.vp-input--underline {
-		border-color: transparent;
-		border-bottom-color: var(--vp-input-border-underline-dark, #{$vp-border-dark});
-		background-color: transparent;
-	}
-
-	.vp-input--none {
-		border-width: 0px;
-		border-style: none;
-		border-color: transparent;
-		background-color: transparent;
-	}
-
-	.vp-input--disabled {
-		background-color: var(--vp-input-bg-disabled-dark, #{$vp-fill-2-dark});
-		border-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
-	}
-
-	.vp-input--underline.vp-input--disabled {
-		border-color: transparent;
-		border-bottom-color: var(--vp-input-border-disabled-dark, #{$vp-border-lighter-dark});
-	}
-
-	.vp-input--none.vp-input--disabled {
-		border-width: 0px;
-		border-style: none;
-		border-color: transparent;
-		background-color: transparent;
-	}
-
-	.vp-input--readonly {
-		background-color: var(--vp-input-bg-readonly-dark, #{$vp-bg-dark});
-	}
-
-	.vp-input--none.vp-input--readonly {
-		border-width: 0px;
-		border-style: none;
-		border-color: transparent;
-		background-color: transparent;
-	}
-
-
-	.vp-input__field {
-		color: var(--vp-input-color-dark, #{$vp-text-primary-dark});
-	}
-
-	.vp-input__field--readonly {
-		color: var(--vp-input-color-readonly-dark, #{$vp-text-regular-dark});
-	}
-
-	.vp-input__field--disabled {
-		color: var(--vp-input-color-disabled-dark, #{$vp-text-muted-dark});
-	}
+	@include vp-input-dark-variants('vp-input');
 
 	.vp-input__label {
 		color: var(--vp-input-label-color-dark, #{$vp-text-regular-dark});
@@ -360,10 +228,6 @@ $vp-input-sizes: (
 
 	.vp-input__suffix {
 		color: var(--vp-input-suffix-color-dark, #{$vp-text-secondary-dark});
-	}
-
-	.vp-input--placeholder {
-		color: var(--vp-input-placeholder-color-dark, #{$vp-text-placeholder-dark});
 	}
 }
 

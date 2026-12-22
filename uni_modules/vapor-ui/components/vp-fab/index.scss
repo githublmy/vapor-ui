@@ -28,17 +28,20 @@ $vp-fab-colors-dark: (
 	info: ($vp-color-info-dark, mix($vp-color-info-dark, $vp-bg-dark, 20%), $vp-color-info)
 );
 
-/* 尺寸档位：(按钮高度/圆直径, 圆角方形 radius, 胶囊水平内边距, 字号, 行高, 十字加号尺寸, 加号粗细) */
+/* 尺寸档位：(按钮高度/圆直径, 圆角方形 radius, 胶囊水平内边距, 字号, 行高) */
 $vp-fab-sizes: (
-	small: (44px, 12px, 14px, 13px, 18px, 18px, 2px),
-	medium: (52px, 14px, 18px, 14px, 20px, 22px, 2px),
-	large: (60px, 16px, 22px, 15px, 22px, 26px, 2.5px)
+	small: (44px, 12px, 14px, 13px, 18px),
+	medium: (52px, 14px, 18px, 14px, 20px),
+	large: (60px, 16px, 22px, 15px, 22px)
 );
 
-/* 宿主节点：fixed 模式下不占据文档流空间；内联模式收缩包裹按钮自身 */
+/* 宿主节点：fixed 模式下不占据文档流空间；内联模式作为相对锚点收缩包裹按钮自身 */
 .vp-fab-host {
+	position: relative;
 	display: flex;
 	flex-direction: row;
+	align-items: center;
+	justify-content: center;
 	align-self: flex-start;
 	overflow: visible;
 }
@@ -144,8 +147,6 @@ $vp-fab-sizes: (
 	$pad-x: nth($cfg, 3);
 	$font-size: nth($cfg, 4);
 	$line-height: nth($cfg, 5);
-	$plus-dim: nth($cfg, 6);
-	$plus-thick: nth($cfg, 7);
 
 	.vp-fab__btn--#{$size} {
 		width: $dim;
@@ -166,16 +167,6 @@ $vp-fab-sizes: (
 	.vp-fab__text--#{$size} {
 		font-size: $font-size;
 		line-height: $line-height;
-	}
-
-	.vp-fab__plus--#{$size} {
-		width: $plus-dim;
-		height: $plus-dim;
-	}
-
-	.vp-fab__plus-bar--#{$size} {
-		width: $plus-dim;
-		height: $plus-thick;
 	}
 }
 
@@ -202,29 +193,6 @@ $vp-fab-sizes: (
 
 .vp-fab__icon-box--with-text {
 	margin-right: 6px;
-}
-
-/* 内置纯视图十字加号（零字体依赖、缩放锐利） */
-.vp-fab__plus {
-	position: relative;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-	width: 22px;
-	height: 22px;
-}
-
-.vp-fab__plus-bar {
-	position: absolute;
-	width: 22px;
-	height: 2px;
-	border-radius: 2px;
-	background-color: #ffffff;
-}
-
-.vp-fab__plus-bar--vertical {
-	transform: rotate(90deg);
 }
 
 /* 自定义图片图标 */
@@ -322,10 +290,6 @@ $vp-fab-sizes: (
 	color: var(--vp-fab-default-fg, #{$vp-text-primary});
 }
 
-.vp-fab__plus-bar--default {
-	background-color: var(--vp-fab-default-fg, #{$vp-text-primary});
-}
-
 .vp-fab__loading--default {
 	border-color: #{$vp-text-primary};
 }
@@ -351,10 +315,6 @@ $vp-fab-sizes: (
 		color: var(--vp-fab-#{$type}-on-bg, #ffffff);
 	}
 
-	.vp-fab__plus-bar--solid.vp-fab__plus-bar--#{$type} {
-		background-color: var(--vp-fab-#{$type}-on-bg, #ffffff);
-	}
-
 	.vp-fab__loading--solid.vp-fab__loading--#{$type} {
 		border-color: #ffffff;
 	}
@@ -368,10 +328,6 @@ $vp-fab-sizes: (
 		color: var(--vp-fab-#{$type}-soft-fg, #{$text-fg});
 	}
 
-	.vp-fab__plus-bar--soft.vp-fab__plus-bar--#{$type} {
-		background-color: var(--vp-fab-#{$type}-soft-fg, #{$text-fg});
-	}
-
 	.vp-fab__loading--soft.vp-fab__loading--#{$type} {
 		border-color: #{$text-fg};
 	}
@@ -383,10 +339,6 @@ $vp-fab-sizes: (
 
 	.vp-fab__text--plain.vp-fab__text--#{$type} {
 		color: var(--vp-fab-#{$type}-fg, #{$text-fg});
-	}
-
-	.vp-fab__plus-bar--plain.vp-fab__plus-bar--#{$type} {
-		background-color: var(--vp-fab-#{$type}-fg, #{$text-fg});
 	}
 
 	.vp-fab__loading--plain.vp-fab__loading--#{$type} {
@@ -627,10 +579,6 @@ $vp-fab-sizes: (
 		color: var(--vp-fab-default-fg-dark, #{$vp-text-primary-dark});
 	}
 
-	.vp-fab__plus-bar--default {
-		background-color: var(--vp-fab-default-fg-dark, #{$vp-text-primary-dark});
-	}
-
 	.vp-fab__loading--default {
 		border-color: #{$vp-text-primary-dark};
 	}
@@ -688,10 +636,6 @@ $vp-fab-sizes: (
 			color: var(--vp-fab-#{$type}-on-bg-dark, #{$vp-bg-dark});
 		}
 
-		.vp-fab__plus-bar--solid.vp-fab__plus-bar--#{$type} {
-			background-color: var(--vp-fab-#{$type}-on-bg-dark, #{$vp-bg-dark});
-		}
-
 		.vp-fab__loading--solid.vp-fab__loading--#{$type} {
 			border-color: #{$vp-bg-dark};
 		}
@@ -705,10 +649,6 @@ $vp-fab-sizes: (
 			color: var(--vp-fab-#{$type}-soft-fg-dark, #{$main-dark});
 		}
 
-		.vp-fab__plus-bar--soft.vp-fab__plus-bar--#{$type} {
-			background-color: var(--vp-fab-#{$type}-soft-fg-dark, #{$main-dark});
-		}
-
 		.vp-fab__loading--soft.vp-fab__loading--#{$type} {
 			border-color: #{$main-dark};
 		}
@@ -720,10 +660,6 @@ $vp-fab-sizes: (
 
 		.vp-fab__text--plain.vp-fab__text--#{$type} {
 			color: var(--vp-fab-#{$type}-fg-dark, #{$main-dark});
-		}
-
-		.vp-fab__plus-bar--plain.vp-fab__plus-bar--#{$type} {
-			background-color: var(--vp-fab-#{$type}-fg-dark, #{$main-dark});
 		}
 
 		.vp-fab__loading--plain.vp-fab__loading--#{$type} {

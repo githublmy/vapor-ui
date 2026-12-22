@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-read-more" :class="rootClass">
+	<view class="vp-read-more" :class="props.customClass">
 		<!-- 正文区：body 作为测量副本的定位上下文，clip 负责按行高裁剪 -->
 		<view class="vp-read-more__body">
 			<view class="vp-read-more__clip" :class="isCollapsed ? 'vp-read-more__clip--collapsed' : ''" :style="clipStyle">
@@ -19,7 +19,7 @@
 		<!-- 展开 / 收起：仅在文本确实超出指定行数时出现 -->
 		<view v-if="showToggle" class="vp-read-more__toggle" :class="toggleClass" hover-class="vp-read-more__toggle--hover"
 			:hover-stay-time="100" @click="onToggle">
-			<text class="vp-read-more__toggle-text" :class="toggleTextClass" :style="toggleColorStyle">{{ toggleText }}</text>
+			<text class="vp-read-more__toggle-text" :class="props.customToggleClass" :style="toggleColorStyle">{{ toggleText }}</text>
 			<view v-if="props.showIcon" class="vp-read-more__toggle-icon">
 				<vp-icon :name="isCollapsed ? 'arrowdown' : 'arrowup'"
 					:size="normalizedIconSize" :type="normalizedToggleColor == '' ? 'primary' : 'default'" :color="normalizedToggleColor" :custom-class="props.customToggleClass" />
@@ -54,9 +54,20 @@
 	 *    保持自然宽度；Android 端 justify 对连续中文不生效，可传 align="left" 保证各端一致。
 	 */
 
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize, resolveSizeToken } from '../../utils/style'
+	import { debounce } from '../../utils/function'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
 	import { useLocale } from '../../locale'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
+
+	/** 与 index.scss 的 $vp-read-more-sizes 行高列保持一致 */
+	const LINE_HEIGHT_TABLE : Record<string, number> = {
+		mini: 16,
+		small: 18,
+		base: 20,
+		medium: 22,
+		large: 26
+	}
 
 	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'
 	type ReadMoreSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
@@ -196,10 +207,6 @@
 	/** 测量令牌：文本 / 行数 / 字号快速变化时，丢弃过期结果 */
 	let measureToken : number = 0
 
-	const rootClass = computed<string>(() => {
-		return joinClasses([], props.customClass)
-	})
-
 	/** 折叠行数：至少 1 行，非有限值回退默认 3，小数向下取整 */
 	const maxLines = computed<number>(() => {
 		if (typeof props.lines != 'number' || !Number.isFinite(props.lines)) {
@@ -211,7 +218,9 @@
 
 	/** 有效单行行高：优先用单行参考节点实测值（支持 customTextClass 改行高），否则回退档位表 */
 	const effectiveLineHeight = computed<number>(() => {
-		return measuredLineHeight.value > 0 ? measuredLineHeight.value : lineHeightOf(props.size)
+		return measuredLineHeight.value > 0
+			? measuredLineHeight.value
+			: resolveSizeToken(props.size, LINE_HEIGHT_TABLE, 'medium')
 	})
 
 	/** 折叠高度：行数 × 实际行高 */
@@ -314,30 +323,8 @@
 		].join(' ')
 	})
 
-	/** 按钮文字节点独立挂类，customToggleClass 设的颜色才会作用到文字上 */
-	const toggleTextClass = computed<string>(() => {
-		return joinClasses([], props.customToggleClass)
-	})
-
-	/** 与 index.scss 的 $vp-read-more-sizes 行高列保持一致 */
-	function lineHeightOf(size : ReadMoreSize) : number {
-		if (size == 'mini') {
-			return 16
-		}
-		if (size == 'small') {
-			return 18
-		}
-		if (size == 'base') {
-			return 20
-		}
-		if (size == 'large') {
-			return 26
-		}
-		return 22
-	}
-
 	/**
-	 * 测量正文自然高度。
+	 * 并发测量正文自然高度与单行参考行高。
 	 * 首屏或布局切换时宽度可能还是 0，此时文字会按极窄宽度换行，高度虚高；
 	 * 宽度 / 高度无效时延迟重试，避免误判为超行。
 	 */
@@ -346,49 +333,19 @@
 		if (el == null || token != measureToken) {
 			return
 		}
-		// 返回值为「可空的 Promise」：元素已挂载但布局未完成时可能拿不到，先取出来判空再 await
-		const pending = el.getBoundingClientRectAsync()
-		if (pending == null) {
-			scheduleMeasure(attempt + 1, token)
-			return
-		}
-		let rect : DOMRect | null = null
-		try {
-			rect = await pending
-		} catch (_e) {
-			if (token == measureToken) {
-				scheduleMeasure(attempt + 1, token)
-			}
-			return
-		}
-		if (token != measureToken || rect == null) {
-			return
-		}
-		if (rect.width <= 0.5 && props.text != '') {
-			scheduleMeasure(attempt + 1, token)
-			return
-		}
-		if (rect.height <= 0 && props.text != '') {
-			scheduleMeasure(attempt + 1, token)
-			return
-		}
-		const lineEl = lineRef.value
-		if (lineEl != null) {
-			const linePending = lineEl.getBoundingClientRectAsync()
-			if (linePending != null) {
-				try {
-					const lineRect = await linePending
-					if (token != measureToken) {
-						return
-					}
-					if (lineRect != null && lineRect.height > 0) {
-						measuredLineHeight.value = lineRect.height
-					}
-				} catch (_e) {}
-			}
-		}
+		const [rect, lineRect] = await Promise.all([
+			measureElementRect(el),
+			measureElementRect(lineRef.value)
+		])
 		if (token != measureToken) {
 			return
+		}
+		if (rect == null || ((rect.width <= 0.5 || rect.height <= 0) && props.text != '')) {
+			scheduleMeasure(attempt + 1, token)
+			return
+		}
+		if (lineRect != null && lineRect.height > 0) {
+			measuredLineHeight.value = lineRect.height
 		}
 		contentHeight.value = rect.height > 0 ? rect.height : 0
 	}
@@ -467,16 +424,11 @@
 		}
 	)
 
-	let resizeTimer : number = 0
-	const onWindowResize = () => {
-		if (resizeTimer != 0) {
-			clearTimeout(resizeTimer)
-		}
-		resizeTimer = setTimeout(() => {
-			resizeTimer = 0
-			refreshMeasure()
-		}, 120)
-	}
+	const debouncedResize = debounce(() => {
+		refreshMeasure()
+	}, 120)
+
+	useWindowResize(debouncedResize)
 
 	onMounted(() => {
 		refreshMeasure()
@@ -485,15 +437,11 @@
 			settleTimer = 0
 			refreshMeasure()
 		}, 150)
-		try {
-			if (typeof uni.onWindowResize == 'function') {
-				uni.onWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
 	})
 
 	onUnmounted(() => {
 		measureToken++
+		debouncedResize.cancel()
 		if (measureTimer != 0) {
 			clearTimeout(measureTimer)
 			measureTimer = 0
@@ -502,15 +450,6 @@
 			clearTimeout(settleTimer)
 			settleTimer = 0
 		}
-		if (resizeTimer != 0) {
-			clearTimeout(resizeTimer)
-			resizeTimer = 0
-		}
-		try {
-			if (typeof uni.offWindowResize == 'function') {
-				uni.offWindowResize(onWindowResize)
-			}
-		} catch (_e) {}
 	})
 </script>
 

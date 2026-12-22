@@ -1,26 +1,18 @@
 <template>
 	<view class="vp-tabbar-host" :class="hostClass">
-		<!-- 固定定位文档流占位层（仅 fixed + placeholder 时渲染，避免遮挡页面底部正文） -->
-		<view
-			v-if="showPlaceholder"
-			class="vp-tabbar__placeholder"
-			:style="placeholderStyle"
-		>
-			<template v-if="measuredPlaceholderHeight <= 0">
-				<view class="vp-tabbar__bar" :style="barHeightStyle"></view>
-				<view v-if="isFloating" class="vp-tabbar__placeholder-float"></view>
-				<view
-					v-if="safeAreaInsetBottom"
-					class="vp-tabbar__safe-area"
-					:style="safeAreaStyle"
-				></view>
-			</template>
+		<!-- 固定定位文档流占位层（仅 fixed + placeholder 时渲染，同源 CSS 零抖动撑出与底栏一致的高度） -->
+		<view v-if="showPlaceholder" class="vp-tabbar__placeholder">
+			<view class="vp-tabbar__bar" :style="barHeightStyle"></view>
+			<view v-if="isFloating" class="vp-tabbar__placeholder-float"></view>
+			<view
+				v-if="safeAreaInsetBottom"
+				class="vp-tabbar__safe-area"
+				:style="safeAreaStyle"
+			></view>
 		</view>
 
 		<!-- 底部标签栏主容器 -->
 		<view
-			ref="rootRef"
-			:id="rootDomId"
 			class="vp-tabbar"
 			:class="rootClass"
 			:style="wrapperStyle"
@@ -50,108 +42,37 @@
 								:index="index"
 								:active="isActive(index)"
 							>
-								<!-- 中间凸起大按钮模式 -->
-								<template v-if="item.midButton === true">
-									<view class="vp-tabbar__mid-wrap">
-										<view
-											class="vp-tabbar__mid-btn"
-											hover-class="none"
-											:style="midBtnStyle(item)"
-										>
-											<slot
-												name="icon"
-												:item="item"
-												:index="index"
-												:active="isActive(index)"
-												:color="midIconColor(item)"
-												:size="midIconSizePx"
-											>
-												<image
-													v-if="itemImage(item, index) != ''"
-													class="vp-tabbar__icon-img"
-													:style="midImageStyle"
-													:src="itemImage(item, index)"
-													mode="aspectFit"
-												/>
-												<vp-icon
-													v-else-if="itemIcon(item, index) != ''"
-													:name="itemIcon(item, index)"
-													:size="midIconSizePx"
-													type="default"
-													:color="midIconColor(item)"
-												/>
-											</slot>
-
-											<!-- 凸起按钮角标 -->
-											<slot
-												name="badge"
-												:item="item"
-												:index="index"
-												:active="isActive(index)"
-												:text="itemBadgeText(item)"
-												:dot="itemShowDot(item)"
-											>
-												<view
-													v-if="itemBadgeText(item) != ''"
-													class="vp-tabbar__badge vp-tabbar__badge--mid"
-												>
-													<text class="vp-tabbar__badge-text">{{ itemBadgeText(item) }}</text>
-												</view>
-												<view
-													v-else-if="itemShowDot(item)"
-													class="vp-tabbar__dot vp-tabbar__dot--mid"
-												></view>
-											</slot>
-										</view>
-
-										<slot
-											name="text"
-											:item="item"
-											:index="index"
-											:active="isActive(index)"
-											:color="itemColor(item, index)"
-										>
-											<text
-												v-if="itemText(item) != ''"
-												class="vp-tabbar__text vp-tabbar__text--mid"
-												:class="textClass(item, index)"
-												:style="textStyle(item, index)"
-											>{{ itemText(item) }}</text>
-										</slot>
-									</view>
-								</template>
-
-								<!-- 常规标签项 -->
-								<template v-else>
+								<!-- 统一渲染常规项与中间凸起大按钮，保持全模板唯一 #icon / #badge / #text 插槽 -->
+								<view :class="item.midButton === true ? 'vp-tabbar__mid-wrap' : 'vp-tabbar__item-body'">
 									<view
-										class="vp-tabbar__icon-wrap"
-										:class="iconWrapClass(item, index)"
+										:class="item.midButton === true ? 'vp-tabbar__mid-btn' : ('vp-tabbar__icon-wrap ' + iconWrapClass(item, index))"
+										:style="item.midButton === true ? midBtnStyle(item) : ''"
+										hover-class="none"
 									>
 										<slot
 											name="icon"
 											:item="item"
 											:index="index"
 											:active="isActive(index)"
-											:color="itemColor(item, index)"
-											:size="iconSizePx"
+											:color="item.midButton === true ? midIconColor(item) : itemColor(item, index)"
+											:size="item.midButton === true ? midIconSizePx : iconSizePx"
 										>
 											<image
 												v-if="itemImage(item, index) != ''"
 												class="vp-tabbar__icon-img"
-												:style="iconImageStyle"
+												:style="item.midButton === true ? midImageStyle : iconImageStyle"
 												:src="itemImage(item, index)"
 												mode="aspectFit"
 											/>
 											<vp-icon
 												v-else-if="itemIcon(item, index) != ''"
 												:name="itemIcon(item, index)"
-												:size="iconSizePx"
-												:type="iconType(index)"
-												:color="itemColor(item, index)"
+												:size="item.midButton === true ? midIconSizePx : iconSizePx"
+												:type="item.midButton === true ? 'default' : iconType(index)"
+												:color="item.midButton === true ? midIconColor(item) : itemColor(item, index)"
 											/>
 										</slot>
 
-										<!-- 角标 / 小红点 -->
 										<slot
 											name="badge"
 											:item="item"
@@ -163,14 +84,14 @@
 											<view
 												v-if="itemBadgeText(item) != ''"
 												class="vp-tabbar__badge"
-												:class="resolvedIndicator == 'pill' ? 'vp-tabbar__badge--pill' : ''"
+												:class="item.midButton === true ? 'vp-tabbar__badge--mid' : (resolvedIndicator == 'pill' ? 'vp-tabbar__badge--pill' : '')"
 											>
 												<text class="vp-tabbar__badge-text">{{ itemBadgeText(item) }}</text>
 											</view>
 											<view
 												v-else-if="itemShowDot(item)"
 												class="vp-tabbar__dot"
-												:class="resolvedIndicator == 'pill' ? 'vp-tabbar__dot--pill' : ''"
+												:class="item.midButton === true ? 'vp-tabbar__dot--mid' : (resolvedIndicator == 'pill' ? 'vp-tabbar__dot--pill' : '')"
 											></view>
 										</slot>
 									</view>
@@ -185,18 +106,18 @@
 										<text
 											v-if="itemText(item) != ''"
 											class="vp-tabbar__text"
-											:class="textClass(item, index)"
+											:class="(item.midButton === true ? 'vp-tabbar__text--mid ' : '') + textClass(item, index)"
 											:style="textStyle(item, index)"
 										>{{ itemText(item) }}</text>
 									</slot>
 
 									<!-- 极简底部圆点指示器 -->
 									<view
-										v-if="resolvedIndicator == 'dot' && isActive(index)"
+										v-if="item.midButton !== true && resolvedIndicator == 'dot' && isActive(index)"
 										class="vp-tabbar__active-dot"
 										:style="activeDotStyle"
 									></view>
-								</template>
+								</view>
 							</slot>
 						</view>
 					</view>
@@ -240,7 +161,8 @@
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses } from '../../utils/style'
-	import { createId } from '../../utils/id'
+	import { useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
 	import {
 		DEFAULT_TABBAR_BADGE_MAX,
 		DEFAULT_TABBAR_FLOATING_BOTTOM,
@@ -472,13 +394,9 @@
 		badge(props : { item : TabbarItem; index : number; active : boolean; text : string; dot : boolean }) : void
 	}>()
 
-	const rootDomId = createId('vp-tabbar-root-')
-	const rootRef = ref<any>(null)
-
 	const instance = getCurrentInstance()
 
 	let unmounted = false
-	let measureSeq = 0
 	let blurUsed = false
 	let changeInFlight = false
 
@@ -498,34 +416,6 @@
 	})
 
 	const windowWidthPx = ref<number>(375)
-
-	function readWindowInfoSafe() : { windowWidth : number; safeAreaBottom : number } {
-		let winWidth = 375
-		let sbBottom = 0
-		try {
-			if (typeof uni.getWindowInfo == 'function') {
-				const info : any = uni.getWindowInfo()
-				if (info != null) {
-					if (typeof info.windowWidth == 'number' && isFinite(info.windowWidth) && info.windowWidth > 0) {
-						winWidth = info.windowWidth
-					}
-					if (info.safeAreaInsets != null && typeof info.safeAreaInsets.bottom == 'number' && isFinite(info.safeAreaInsets.bottom)) {
-						sbBottom = Math.max(0, info.safeAreaInsets.bottom)
-					} else if (
-						info.safeArea != null &&
-						typeof info.screenHeight == 'number' &&
-						typeof info.safeArea.bottom == 'number'
-					) {
-						const diff = info.screenHeight - info.safeArea.bottom
-						if (isFinite(diff) && diff > 0) {
-							sbBottom = Math.round(diff * 100) / 100
-						}
-					}
-				}
-			}
-		} catch {}
-		return { windowWidth: winWidth, safeAreaBottom: sbBottom }
-	}
 
 	const barHeightCss = computed<string>(() => resolveTabbarHeightCss(props.height))
 
@@ -554,18 +444,16 @@
 		return Math.max(18, Math.round(midSizePx.value * 0.48))
 	})
 
-	const measuredPlaceholderHeight = ref<number>(0)
-
 	function buildCurrentMetrics() : TabbarMetrics {
-		const win = readWindowInfoSafe()
-		windowWidthPx.value = win.windowWidth
-		const barPx = parseTabbarPx(props.height, DEFAULT_TABBAR_HEIGHT, win.windowWidth)
+		const vp = readViewportInfo(instance != null ? instance.proxy : null, false)
+		windowWidthPx.value = vp.width
+		const barPx = parseTabbarPx(props.height, DEFAULT_TABBAR_HEIGHT, vp.width)
 		let safeBottomPx = 0
 		if (props.safeAreaInsetBottom) {
 			if (safeAreaOverrideCss.value != '') {
-				safeBottomPx = parseTabbarPx(props.safeAreaBottom, 0, win.windowWidth)
+				safeBottomPx = parseTabbarPx(props.safeAreaBottom, 0, vp.width)
 			} else {
-				safeBottomPx = win.safeAreaBottom
+				safeBottomPx = vp.safeAreaInsets.bottom
 			}
 		}
 		const floatingOffset = isFloating.value ? DEFAULT_TABBAR_FLOATING_BOTTOM : 0
@@ -704,13 +592,6 @@
 		return buildTabbarSafeAreaStyle(safeAreaOverrideCss.value)
 	})
 
-	const placeholderStyle = computed<string>(() => {
-		if (measuredPlaceholderHeight.value > 0) {
-			return `height: ${measuredPlaceholderHeight.value}px;`
-		}
-		return ''
-	})
-
 	const iconImageStyle = computed<string>(() => {
 		const s = iconSizePx.value
 		return `width: ${s}px; height: ${s}px;`
@@ -844,80 +725,6 @@
 		return color != '' ? `color: ${color};` : ''
 	}
 
-	// ==================== 节点测量（供 placeholder 与 metrics 精确对齐） ====================
-
-	function measureRootHeight(callback : (height : number) => void) : void {
-		const elRef = rootRef.value
-		// #ifdef WEB
-		const domNode : any = elRef != null && elRef.$el != null ? elRef.$el : elRef
-		if (domNode != null && typeof domNode.getBoundingClientRect == 'function') {
-			const rect = domNode.getBoundingClientRect()
-			if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
-				callback(Math.round(rect.height * 100) / 100)
-				return
-			}
-		}
-		// #endif
-
-		if (elRef != null && typeof elRef.getBoundingClientRectAsync == 'function') {
-			const pending = elRef.getBoundingClientRectAsync()
-			if (pending != null) {
-				pending
-					.then((rect : any) => {
-						if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
-							callback(Math.round(rect.height * 100) / 100)
-						} else {
-							callback(0)
-						}
-					})
-					.catch(() => callback(0))
-				return
-			}
-		}
-
-		if (typeof uni.createSelectorQuery == 'function' && instance != null && instance.proxy != null) {
-			try {
-				uni.createSelectorQuery()
-					.in(instance.proxy)
-					.select('#' + rootDomId)
-					.boundingClientRect((rect : any) => {
-						if (rect != null && typeof rect.height == 'number' && isFinite(rect.height) && rect.height > 0) {
-							callback(Math.round(rect.height * 100) / 100)
-						} else {
-							callback(0)
-						}
-					})
-					.exec()
-				return
-			} catch {}
-		}
-
-		callback(0)
-	}
-
-	function measureLayout() : void {
-		if (unmounted) {
-			return
-		}
-		const seq = ++measureSeq
-		if (!showPlaceholder.value) {
-			measuredPlaceholderHeight.value = 0
-			return
-		}
-		measureRootHeight((h) => {
-			if (unmounted || seq != measureSeq) return
-			// 扣除顶部仅用于容纳凸起按钮的透明预留空间，保证文档流占位高度精确等于真实底栏高度
-			const bodyHeight = Math.max(0, Math.round((h - topOverflowPx.value) * 100) / 100)
-			measuredPlaceholderHeight.value = bodyHeight
-		})
-	}
-
-	function scheduleLayoutMeasure() : void {
-		nextTick(() => {
-			measureLayout()
-		})
-	}
-
 	// ==================== 交互与路由跳转 ====================
 
 	function navigateByItem(item : TabbarItem) : void {
@@ -991,16 +798,13 @@
 	}
 
 	function refresh() : TabbarMetrics {
-		const latest = syncMetrics(true)
-		scheduleLayoutMeasure()
-		return latest
+		return syncMetrics(true)
 	}
 
-	const onWindowResize = () : void => {
+	useWindowResize(() => {
 		if (unmounted) return
 		syncMetrics(true)
-		scheduleLayoutMeasure()
-	}
+	})
 
 	watch(
 		() => [
@@ -1013,7 +817,6 @@
 		],
 		() => {
 			syncMetrics(true)
-			scheduleLayoutMeasure()
 		}
 	)
 
@@ -1023,24 +826,16 @@
 		nextTick(() => {
 			if (unmounted) return
 			syncMetrics(true)
-			measureLayout()
 		})
-		if (typeof uni.onWindowResize == 'function') {
-			uni.onWindowResize(onWindowResize)
-		}
 	})
 
 	onPageShow(() => {
 		if (unmounted) return
 		syncMetrics(true)
-		scheduleLayoutMeasure()
 	})
 
 	onUnmounted(() => {
 		unmounted = true
-		if (typeof uni.offWindowResize == 'function') {
-			uni.offWindowResize(onWindowResize)
-		}
 	})
 
 	defineExpose<TabbarInstance>({

@@ -42,7 +42,7 @@
 | `icon` / `activeIcon` / `image` | string | `''` | 主图标 / 展开替换图标 / 自定义图片 |
 | `iconSize` | number \| string | `''` | 图标或图片尺寸 |
 | `text` | string | `''` | 扩展胶囊文案 |
-| `showPlus` | boolean | `true` | 未传 `icon` 与 `image` 时是否渲染内置纯视图十字加号 |
+| `showPlus` | boolean | `true` | 未传 `icon` 与 `image` 时是否渲染默认加号图标（`plus`） |
 | `background` / `color` | string | `''` | 自定义背景（支持 `linear-gradient`）/ 前景色 |
 | `badge` / `badgeMax` / `dot` | string \| number / number / boolean | `''` / `99` / `false` | 右上角徽标与小红点 |
 | `shadow` / `hover` / `disabled` / `loading` | boolean | `true` / `true` / `false` / `false` | 阴影、按压反馈、禁用与加载态 |
@@ -194,10 +194,14 @@
 | --- | --- | --- | --- |
 | `percentage` | number | `0` | 进度百分比，超出 0-100 自动收敛 |
 | `height` | number \| string | `6` | 进度条高度，数字按 px |
+| `strokeWidth` | number \| string | `''` | 进度条线宽（`height` 别名，有效值优先于 `height`） |
 | `color` | string | `''` | 进度条颜色，留空使用主题色 |
 | `trackColor` | string | `''` | 轨道颜色，留空使用默认色 |
-| `showText` | boolean | `true` | 是否在右侧显示百分比 |
+| `showText` | boolean | `true` | 是否在右侧显示百分比或默认插槽 |
 | `customClass` | string | `''` | 根节点样式类 |
+| `customTextClass` | string | `''` | 右侧百分比文字样式类 |
+
+插槽：`default`，作用域 `percentage`；传入后替代右侧百分比文字（`showText` 为 `true` 时生效）。
 
 动画：填充条宽度带 160ms 过渡，大跳变也安全补间。
 

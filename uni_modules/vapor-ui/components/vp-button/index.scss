@@ -106,15 +106,9 @@ $vp-button-sizes: (
 	text-align: center;
 }
 
-.vp-button__label {
-	font-size: map-get($vp-size-font, medium);
-	line-height: map-get($vp-size-line-height, medium);
-}
-
 /* #ifdef MP */
-/* 小程序分支文字容器为 view，显式改为横排居中，避免多节点默认插槽竖排堆叠并被裁切 */
-.vp-button__text,
-.vp-button__label {
+/* 小程序默认插槽分支容器为 view，显式改为横排居中，避免多节点插槽竖排堆叠并被裁切 */
+.vp-button__text--slot {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -171,11 +165,6 @@ $vp-button-sizes: (
 		font-size: $font-size;
 		line-height: $line-height;
 	}
-
-	.vp-button__label--#{$size} {
-		font-size: $font-size;
-		line-height: $line-height;
-	}
 }
 
 /* 胶囊圆角：必须放在尺寸类之后，否则会被同优先级的尺寸圆角覆盖 */
@@ -196,11 +185,6 @@ $vp-button-sizes: (
 	}
 
 	.vp-button__text--solid.vp-button__text--#{$type} {
-		color: var(--vp-button-#{$type}-on-bg, #ffffff);
-	}
-
-	/* 内部 text 不继承父级样式，label 需独立携带配色类 */
-	.vp-button__label--solid.vp-button__label--#{$type} {
 		color: var(--vp-button-#{$type}-on-bg, #ffffff);
 	}
 
@@ -226,17 +210,7 @@ $vp-button-sizes: (
 		color: var(--vp-button-#{$type}-fg, #{$text-fg});
 	}
 
-	.vp-button__label--plain.vp-button__label--#{$type},
-	.vp-button__label--dashed.vp-button__label--#{$type},
-	.vp-button__label--text.vp-button__label--#{$type} {
-		color: var(--vp-button-#{$type}-fg, #{$text-fg});
-	}
-
 	.vp-button__text--soft.vp-button__text--#{$type} {
-		color: var(--vp-button-#{$type}-soft-fg, #{$text-fg});
-	}
-
-	.vp-button__label--soft.vp-button__label--#{$type} {
 		color: var(--vp-button-#{$type}-soft-fg, #{$text-fg});
 	}
 
@@ -288,10 +262,6 @@ $vp-button-sizes: (
 			color: var(--vp-button-#{$type}-on-bg-dark, #{$vp-bg-dark});
 		}
 
-		.vp-button__label--solid.vp-button__label--#{$type} {
-			color: var(--vp-button-#{$type}-on-bg-dark, #{$vp-bg-dark});
-		}
-
 		.vp-button--plain.vp-button--#{$type},
 		.vp-button--dashed.vp-button--#{$type} {
 			background-color: var(--vp-button-plain-bg-dark, #{$vp-bg-dark});
@@ -314,17 +284,7 @@ $vp-button-sizes: (
 			color: var(--vp-button-#{$type}-fg-dark, #{$main});
 		}
 
-		.vp-button__label--plain.vp-button__label--#{$type},
-		.vp-button__label--dashed.vp-button__label--#{$type},
-		.vp-button__label--text.vp-button__label--#{$type} {
-			color: var(--vp-button-#{$type}-fg-dark, #{$main});
-		}
-
 		.vp-button__text--soft.vp-button__text--#{$type} {
-			color: var(--vp-button-#{$type}-soft-fg-dark, #{$text-fg});
-		}
-
-		.vp-button__label--soft.vp-button__label--#{$type} {
 			color: var(--vp-button-#{$type}-soft-fg-dark, #{$text-fg});
 		}
 

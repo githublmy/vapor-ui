@@ -1,0 +1,148 @@
+/**
+ * vapor-ui 输入类组件共享外观变体与浅/深色状态样式（供 vp-input / vp-textarea 复用）
+ *
+ * 保留各自独立的 --<prefix>-* CSS 变量名，保证 100% 外部主题定制兼容性。
+ */
+
+@mixin vp-input-variants($prefix, $zero-padding-y: false) {
+	/* 外观：描边（默认） */
+	.#{$prefix}--outlined {
+		background-color: var(--#{$prefix}-bg, #{$vp-bg});
+		border-color: var(--#{$prefix}-border-color, #{$vp-border});
+	}
+
+	/* 外观：浅灰底。保留 1px 透明边框，与描边变体保持同样的边框盒模型 */
+	.#{$prefix}--filled {
+		background-color: var(--#{$prefix}-bg-filled, #{$vp-fill});
+		border-color: transparent;
+	}
+
+	/* 外观：下划线 */
+	.#{$prefix}--underline {
+		border-width: 1px;
+		border-style: solid;
+		border-color: transparent;
+		border-bottom-color: var(--#{$prefix}-border-underline, #{$vp-border});
+		border-radius: 0px;
+		background-color: transparent;
+	}
+
+	/* 外观：无样式（去边框、去背景、去圆角与内边距） */
+	.#{$prefix}--none {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		border-radius: 0px;
+		@if $zero-padding-y {
+			padding-top: 0px;
+			padding-bottom: 0px;
+		}
+		padding-left: 0px;
+		padding-right: 0px;
+		background-color: transparent;
+	}
+
+	/* 禁用态 */
+	.#{$prefix}--disabled {
+		background-color: var(--#{$prefix}-bg-disabled, #{$vp-fill});
+		border-color: var(--#{$prefix}-border-disabled, #{$vp-border-lighter});
+	}
+
+	.#{$prefix}--underline.#{$prefix}--disabled {
+		border-color: transparent;
+		border-bottom-color: var(--#{$prefix}-border-disabled, #{$vp-border-lighter});
+	}
+
+	.#{$prefix}--none.#{$prefix}--disabled {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	/* 只读态 */
+	.#{$prefix}--readonly {
+		background-color: var(--#{$prefix}-bg-readonly, #{$vp-bg});
+	}
+
+	.#{$prefix}--none.#{$prefix}--readonly {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+}
+
+@mixin vp-input-dark-variants($prefix) {
+	.#{$prefix} {
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+		border-color: var(--#{$prefix}-border-color-dark, #{$vp-border-dark});
+	}
+
+	.#{$prefix}--outlined {
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+		border-color: var(--#{$prefix}-border-color-dark, #{$vp-border-dark});
+	}
+
+	.#{$prefix}--filled {
+		background-color: var(--#{$prefix}-bg-filled-dark, #{$vp-fill-dark});
+		border-color: transparent;
+	}
+
+	.#{$prefix}--underline {
+		border-color: transparent;
+		border-bottom-color: var(--#{$prefix}-border-underline-dark, #{$vp-border-dark});
+		background-color: transparent;
+	}
+
+	.#{$prefix}--none {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.#{$prefix}--disabled {
+		background-color: var(--#{$prefix}-bg-disabled-dark, #{$vp-fill-2-dark});
+		border-color: var(--#{$prefix}-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.#{$prefix}--underline.#{$prefix}--disabled {
+		border-color: transparent;
+		border-bottom-color: var(--#{$prefix}-border-disabled-dark, #{$vp-border-lighter-dark});
+	}
+
+	.#{$prefix}--none.#{$prefix}--disabled {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.#{$prefix}--readonly {
+		background-color: var(--#{$prefix}-bg-readonly-dark, #{$vp-bg-dark});
+	}
+
+	.#{$prefix}--none.#{$prefix}--readonly {
+		border-width: 0px;
+		border-style: none;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.#{$prefix}__field {
+		color: var(--#{$prefix}-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.#{$prefix}__field--readonly {
+		color: var(--#{$prefix}-color-readonly-dark, #{$vp-text-regular-dark});
+	}
+
+	.#{$prefix}__field--disabled {
+		color: var(--#{$prefix}-color-disabled-dark, #{$vp-text-muted-dark});
+	}
+
+	.#{$prefix}--placeholder {
+		color: var(--#{$prefix}-placeholder-color-dark, #{$vp-text-placeholder-dark});
+	}
+}

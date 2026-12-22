@@ -87,8 +87,8 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { FormFieldContext, VAPOR_FORM_FIELD_KEY } from '../../utils/form'
-	import { joinClasses } from '../../utils/style'
+	import { joinClasses, resolveSizeToken } from '../../utils/style'
+	import { useTextInput } from '../../utils/text-input'
 	import { useLocale } from '../../locale'
 
 	type SearchShape = 'round' | 'square'
@@ -240,61 +240,34 @@
 	}>()
 
 	const slots = useSlots()
-	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 	const inputRef = ref<UniInputElement | null>(null)
 
-	const isInputDisabled = computed<boolean>(() => {
-		return props.disabled || props.readonly
+	const {
+		isDisabled: isInputDisabled,
+		displayValue,
+		innerFocus,
+		currentText,
+		onInput,
+		onCompositionStart,
+		onCompositionEnd,
+		onFocus,
+		onBlur,
+		onClear,
+		focus,
+		blur
+	} = useTextInput({
+		elRef: inputRef,
+		getModelValue: () => props.modelValue,
+		getMaxlength: () => props.maxlength,
+		getDisabled: () => props.disabled,
+		getReadonly: () => props.readonly,
+		getFocus: () => props.focus,
+		onUpdateModel: (val : string) => emit('update:modelValue', val),
+		onChangeValue: (val : string) => emit('input', val),
+		onFocusEvent: (event : UniInputFocusEvent) => emit('focus', event),
+		onBlurEvent: (event : UniInputBlurEvent) => emit('blur', event),
+		onClearEvent: () => emit('clear')
 	})
-
-	const innerFocus = ref<boolean>(props.focus && !isInputDisabled.value)
-
-	watch(() => props.focus, (val : boolean) => {
-		innerFocus.value = val && !isInputDisabled.value
-	})
-
-	watch(isInputDisabled, (disabled : boolean) => {
-		if (disabled) {
-			innerFocus.value = false
-		}
-	})
-
-	const safeValue = computed<string>(() => {
-		return props.modelValue == null ? '' : String(props.modelValue)
-	})
-
-	const instance = getCurrentInstance()
-	function isControlledModel() : boolean {
-		const rawProps = instance != null && instance.vnode != null ? instance.vnode.props : null
-		if (rawProps == null) {
-			return false
-		}
-		return 'modelValue' in rawProps || 'model-value' in rawProps || 'onUpdate:modelValue' in rawProps || 'onUpdate:model-value' in rawProps
-	}
-
-	const displayValue = ref<string>(safeValue.value)
-	let isComposing = false
-	let lastComposedValue : string | null = null
-
-	watch(safeValue, (val : string) => {
-		displayValue.value = val
-	})
-
-	function truncateByMaxlength(text : string, max : number) : string {
-		const limit = Math.floor(max)
-		if (limit < 0 || text.length <= limit) {
-			return text
-		}
-		if (limit == 0) {
-			return ''
-		}
-		let end = limit
-		const lastCode = text.charCodeAt(end - 1)
-		if (lastCode >= 0xD800 && lastCode <= 0xDBFF) {
-			end -= 1
-		}
-		return text.substring(0, end)
-	}
 
 	const normalizedLeftIcon = computed<string>(() => {
 		return props.leftIcon != null ? String(props.leftIcon).trim() : ''
@@ -306,21 +279,13 @@
 	const hasLeftIcon = computed<boolean>(() => slots['left-icon'] != null || normalizedLeftIcon.value != '')
 
 	const showClear = computed<boolean>(() => {
-		const currentText = isControlledModel() ? safeValue.value : displayValue.value
-		return props.clearable && !props.disabled && !props.readonly && currentText.length > 0
+		return props.clearable && !isInputDisabled.value && currentText.value.length > 0
 	})
 
-	const iconSize = computed<number>(() => {
-		if (props.size == 'small') return 14
-		if (props.size == 'large') return 18
-		return 16
-	})
-
-	const clearIconSize = computed<number>(() => {
-		if (props.size == 'small') return 14
-		if (props.size == 'large') return 17
-		return 15
-	})
+	const SEARCH_ICON_SIZE : Record<string, number> = { small: 14, medium: 16, large: 18 }
+	const SEARCH_CLEAR_SIZE : Record<string, number> = { small: 14, medium: 15, large: 17 }
+	const iconSize = computed<number>(() => resolveSizeToken(props.size, SEARCH_ICON_SIZE))
+	const clearIconSize = computed<number>(() => resolveSizeToken(props.size, SEARCH_CLEAR_SIZE))
 
 	const rootClass = computed<string>(() => {
 		const classes : string[] = []
@@ -382,143 +347,18 @@
 	function onRightIconClick() : void {
 	}
 
-	function commitSearchValue(raw : string) : void {
-		const max = typeof props.maxlength == 'number' && isFinite(props.maxlength) ? Math.floor(props.maxlength) : -1
-		const val = max >= 0 ? truncateByMaxlength(raw, max) : raw
-		const controlled = isControlledModel()
-		if (val != raw && val == displayValue.value) {
-			displayValue.value = raw
-			nextTick(() => {
-				displayValue.value = controlled ? safeValue.value : val
-			})
-		} else {
-			displayValue.value = val
-		}
-		emit('update:modelValue', val)
-		emit('input', val)
-		if (controlled) {
-			nextTick(() => {
-				if (displayValue.value !== safeValue.value) {
-					displayValue.value = safeValue.value
-				}
-			})
-		}
-	}
-
-	function onInput(event : UniInputEvent) : void {
-		if (isInputDisabled.value) {
-			return
-		}
-		const raw = event.detail != null && event.detail.value != null ? String(event.detail.value) : ''
-		if (isComposing) {
-			displayValue.value = raw
-			return
-		}
-		if (lastComposedValue !== null && raw === lastComposedValue) {
-			lastComposedValue = null
-			return
-		}
-		lastComposedValue = null
-		commitSearchValue(raw)
-	}
-
-	// #ifdef WEB
-	function onCompositionStart() : void {
-		isComposing = true
-		lastComposedValue = null
-	}
-
-	function onCompositionEnd(event : any) : void {
-		isComposing = false
-		if (isInputDisabled.value) {
-			return
-		}
-		const targetVal = event != null && event.target != null && event.target.value != null
-			? String(event.target.value)
-			: displayValue.value
-		lastComposedValue = targetVal
-		nextTick(() => {
-			lastComposedValue = null
-		})
-		commitSearchValue(targetVal)
-	}
-	// #endif
-
-	function onFocus(event : UniInputFocusEvent) : void {
-		innerFocus.value = true
-		emit('focus', event)
-	}
-
-	function onBlur(event : UniInputBlurEvent) : void {
-		isComposing = false
-		lastComposedValue = null
-		innerFocus.value = false
-		emit('blur', event)
-		if (formField != null) {
-			formField.onFieldBlur()
-		}
-	}
-
 	function onConfirm(_event : UniInputConfirmEvent) : void {
 		if (isInputDisabled.value) {
 			return
 		}
-		const val = isControlledModel() ? safeValue.value : displayValue.value
-		emit('search', val)
-	}
-
-	function onClear() : void {
-		if (props.disabled || props.readonly) {
-			return
-		}
-		isComposing = false
-		lastComposedValue = null
-		const controlled = isControlledModel()
-		displayValue.value = ''
-		emit('update:modelValue', '')
-		emit('input', '')
-		emit('clear')
-		if (controlled) {
-			nextTick(() => {
-				if (displayValue.value !== safeValue.value) {
-					displayValue.value = safeValue.value
-				}
-			})
-		}
+		emit('search', currentText.value)
 	}
 
 	function onActionClick() : void {
 		if (props.disabled) {
 			return
 		}
-		const val = isControlledModel() ? safeValue.value : displayValue.value
-		emit('action', val)
-	}
-
-	function focus() : void {
-		if (isInputDisabled.value) return
-		const el : any = inputRef.value
-		if (el != null && typeof el.focus == 'function') {
-			el.focus()
-		}
-		if (innerFocus.value) {
-			innerFocus.value = false
-			nextTick(() => {
-				if (!isInputDisabled.value) {
-					innerFocus.value = true
-				}
-			})
-		} else {
-			innerFocus.value = true
-		}
-	}
-
-	function blur() : void {
-		const el : any = inputRef.value
-		if (el != null && typeof el.blur == 'function') {
-			el.blur()
-		}
-		innerFocus.value = false
+		emit('action', currentText.value)
 	}
 
 	function clear() : void {
