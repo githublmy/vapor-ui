@@ -1,14 +1,14 @@
 <template>
-	<view class="vp-form-item" :class="joinClasses([rootClass], joinClasses([rootErrorClass], borderErrorClass))">
+	<view class="vp-form-item" :class="rootClass">
 		<!-- 顶部布局：标签、说明、控件、错误依次纵向排列 -->
-		<view class="vp-form-item__top" v-if="isTop">
+		<template v-if="isTop">
 			<view v-if="hasLabelSlot" class="vp-form-item__label-slot vp-form-item__label-slot--top">
 				<slot name="label"></slot>
 			</view>
 			<text v-else-if="props.required && props.label == ''"
 				class="vp-form-item__required vp-form-item__required--top"
 				:class="props.customRequiredClass">*</text>
-			<view v-else-if="props.required" class="vp-form-item__label vp-form-item__label--top" :style="topLabelStyle">
+			<view v-else-if="props.required" class="vp-form-item__label vp-form-item__label--top" :style="labelJustifyStyle">
 				<text class="vp-form-item__required" :class="props.customRequiredClass">*</text>
 				<text class="vp-form-item__label-text vp-form-item__label-text--flex" :class="props.customLabelClass"
 					:style="labelTextAlignStyle">{{ props.label }}</text>
@@ -25,10 +25,10 @@
 			<text v-if="message != ''"
 				class="vp-form-item__error-message vp-form-item__error-message--top"
 				:class="props.customErrorMessageClass">{{ message }}</text>
-		</view>
+		</template>
 
 		<!-- 左侧布局：标签列与控件列横排，错误单独一行 -->
-		<view class="vp-form-item__main" v-else>
+		<template v-else>
 			<view class="vp-form-item__row">
 				<view v-if="hasLabelBlock" class="vp-form-item__label-block" :style="labelBlockStyle">
 					<view v-if="hasLabelSlot" class="vp-form-item__label-slot">
@@ -36,7 +36,8 @@
 					</view>
 					<text v-else-if="props.required && props.label == ''"
 						class="vp-form-item__required" :class="props.customRequiredClass">*</text>
-					<view v-else-if="props.required" class="vp-form-item__label" :class="labelFillClass" :style="labelInnerStyle">
+					<view v-else-if="props.required" class="vp-form-item__label"
+						:class="labelWidthValue != '' ? 'vp-form-item__label-fill' : ''" :style="labelJustifyStyle">
 						<text class="vp-form-item__required" :class="props.customRequiredClass">*</text>
 						<text class="vp-form-item__label-text vp-form-item__label-text--flex" :class="props.customLabelClass"
 							:style="labelTextAlignStyle">{{ props.label }}</text>
@@ -62,7 +63,7 @@
 				</view>
 				<view v-if="props.showArrow" class="vp-form-item__arrow-spacer"></view>
 			</view>
-		</view>
+		</template>
 	</view>
 </template>
 
@@ -93,7 +94,9 @@
 		FormRule,
 		FormTrigger,
 		formPathKey,
-		hasFormRulesForTrigger
+		formRulesForTrigger,
+		isEqualFormValue,
+		validateResolvedFormRules
 	} from '../../utils/form'
 
 	type FormTriggerProp = '' | FormTrigger
@@ -262,11 +265,18 @@
 	/** setValue 写入模型时跳过下一次 watcher 触发的 bind 校验 */
 	let skipNextModelChange = false
 
-	const fieldProp = computed<string>(() : string => props.prop)
-	const fieldKey = computed<string>(() : string => formPathKey(fieldProp.value))
-	const fieldValue = computed<any>(() : any => form == null ? undefined : form.getFieldValue(fieldProp.value))
+	/** 默认错误提示类型常量，避免未嵌套在 vp-form 内时每次新建数组 */
+	const DEFAULT_ERROR_TYPES : string[] = ['message']
+
+	const fieldKey = computed<string>(() : string => formPathKey(props.prop))
+	const fieldValue = computed<any>(() : any => form == null ? undefined : form.getFieldValue(props.prop))
 	const effectiveRules = computed<FormRule[] | null>(() : FormRule[] | null => localRules.value ?? props.rules)
 	const hasLabelSlot = computed<boolean>(() : boolean => slots['label'] != null)
+
+	/** 错误展示方式：表单配置，默认 message */
+	const errorTypes = computed<string[]>(() : string[] => {
+		return form == null ? DEFAULT_ERROR_TYPES : form.getErrorTypes()
+	})
 
 	/** 错误文案：errorMessage 优先；message 方式时才展示内部校验文案，动态切换 error-type 时即时联动 */
 	const message = computed<string>(() : string => {
@@ -276,16 +286,13 @@
 		if (typeof props.errorMessage == 'string' && props.errorMessage != '') {
 			return props.errorMessage
 		}
-		return showMessageError.value ? localErrorMessage.value : ''
+		return errorTypes.value.indexOf('message') != -1 ? localErrorMessage.value : ''
 	})
 
-	const positionValue = computed<string>(() : string => {
-		if (props.labelPosition != '') {
-			return props.labelPosition
-		}
-		return form == null ? 'left' : form.getLabelPosition()
+	const isTop = computed<boolean>(() : boolean => {
+		const pos = props.labelPosition != '' ? props.labelPosition : (form == null ? 'left' : form.getLabelPosition())
+		return pos == 'top'
 	})
-	const isTop = computed<boolean>(() : boolean => positionValue.value == 'top')
 	const showBorder = computed<boolean>(() : boolean => {
 		if (props.border != null) {
 			return props.border
@@ -294,30 +301,6 @@
 			return false
 		}
 		return !form.isLastItem(itemId)
-	})
-
-	/** 错误展示方式：表单配置，默认 message */
-	const errorTypes = computed<string[]>(() : string[] => {
-		return form == null ? ['message'] : form.getErrorTypes()
-	})
-	/** message 方式：控件下方红字 */
-	const showMessageError = computed<boolean>(() : boolean => {
-		return errorTypes.value.indexOf('message') != -1
-	})
-	/** border-bottom 方式：控件下方红色下划线 */
-	const showBorderError = computed<boolean>(() : boolean => {
-		return validateState.value == 'error' && errorTypes.value.indexOf('border-bottom') != -1
-	})
-	/** 下划线出现时挂上外部样式类 */
-	const borderErrorClass = computed<string.ClassString>(() : string.ClassString => {
-		return showBorderError.value ? props.customErrorClass : ''
-	})
-	/** 根节点：border-bottom 错误时把表单项底边框线染红（替代分隔线） */
-	const rootErrorClass = computed<string>(() : string => {
-		if (showBorderError.value) {
-			return 'vp-form-item--error-border'
-		}
-		return ''
 	})
 
 	/** 标签列的显式宽度；本项和表单都没写时返回空串 */
@@ -336,69 +319,44 @@
 
 	/** 左侧是否渲染标签列 */
 	const hasLabelBlock = computed<boolean>(() : boolean => {
-		if (hasLabelSlot.value || props.required) {
-			return true
-		}
-		if (props.label != '') {
-			return true
-		}
-		return props.description != ''
+		return hasLabelSlot.value || props.required || props.label != '' || props.description != ''
 	})
 
 	const labelBlockStyle = computed<string>(() : string => {
-		if (labelWidthValue.value == '') {
-			return ''
-		}
-		return 'width: ' + labelWidthValue.value + ';'
-	})
-
-	/** 写了标签宽度时让标签文字铺满这一列，label-align 才能在列内生效 */
-	const labelFillClass = computed<string>(() : string => {
-		return labelWidthValue.value == '' ? '' : 'vp-form-item__label-fill'
+		return labelWidthValue.value == '' ? '' : 'width: ' + labelWidthValue.value + ';'
 	})
 
 	const labelTextClass = computed<string>(() : string => {
-		return joinClasses([labelFillClass.value], props.customLabelClass)
+		return joinClasses(labelWidthValue.value == '' ? [] : ['vp-form-item__label-fill'], props.customLabelClass)
 	})
 
 	/** 左侧错误文字是否留出与控件列一致的左间距 */
 	const leftErrorIndentClass = computed<string>(() : string => {
-		if (!hasLabelBlock.value || labelWidthValue.value != '') {
-			return 'vp-form-item__error-main--indent'
-		}
-		return ''
+		return (!hasLabelBlock.value || labelWidthValue.value != '') ? 'vp-form-item__error-main--indent' : ''
 	})
 
 	/** 标签水平对齐 */
 	const horizontalAlign = computed<string>(() : string => {
 		const value = props.labelAlign != '' ? props.labelAlign : (form == null ? 'left' : form.getLabelAlign())
-		if (value == 'center' || value == 'right') {
-			return value
-		}
-		return 'left'
-	})
-
-	/** 星号与标签并排时的主轴对齐 */
-	const flexJustify = computed<string>(() : string => {
-		if (horizontalAlign.value == 'center') {
-			return 'center'
-		}
-		if (horizontalAlign.value == 'right') {
-			return 'flex-end'
-		}
-		return 'flex-start'
+		return (value == 'center' || value == 'right') ? value : 'left'
 	})
 
 	const labelTextAlignStyle = computed<string>(() : string => {
 		return 'text-align: ' + horizontalAlign.value + ';'
 	})
-	const topLabelStyle = computed<string>(() : string => {
-		return 'justify-content: ' + flexJustify.value + ';'
-	})
-	const labelInnerStyle = computed<string>(() : string => {
-		return 'justify-content: ' + flexJustify.value + ';'
+
+	/** 星号与标签并排时的主轴对齐（顶部布局与左侧布局共用） */
+	const labelJustifyStyle = computed<string>(() : string => {
+		if (horizontalAlign.value == 'center') {
+			return 'justify-content: center;'
+		}
+		if (horizontalAlign.value == 'right') {
+			return 'justify-content: flex-end;'
+		}
+		return 'justify-content: flex-start;'
 	})
 
+	/** 根节点类名：统一合并布局、分隔线、border-bottom 错误态与外部样式类 */
 	const rootClass = computed<string>(() : string => {
 		const classes : string[] = []
 		if (isTop.value) {
@@ -407,7 +365,12 @@
 		if (showBorder.value) {
 			classes.push('vp-form-item--border')
 		}
-		return joinClasses(classes, props.customClass)
+		const showBorderError = validateState.value == 'error' && errorTypes.value.indexOf('border-bottom') != -1
+		if (showBorderError) {
+			classes.push('vp-form-item--error-border')
+		}
+		const base = joinClasses(classes, props.customClass)
+		return showBorderError && props.customErrorClass != '' ? joinClasses([base], props.customErrorClass) : base
 	})
 
 	/**
@@ -417,7 +380,8 @@
 	 * @param notify 是否向表单发送 validate 事件
 	 */
 	async function validate(trigger : FormTrigger = 'submit', force : boolean = false, notify : boolean = true) : Promise<FormIssue | null> {
-		if (form == null || fieldKey.value == '') {
+		const key = fieldKey.value
+		if (form == null || key == '') {
 			return null
 		}
 		// 点击提交按钮引起的 blur 不能打断正在进行的 submit 校验；
@@ -425,19 +389,22 @@
 		if (trigger == 'blur' && activeValidationTrigger == 'submit') {
 			return null
 		}
-		const fieldRules = form.getFieldRules(fieldProp.value, effectiveRules.value)
-		const fieldTrigger = form.getFieldTrigger(fieldProp.value, props.validateTrigger, effectiveRules.value)
-		if (!force && !form.shouldValidateField(trigger, fieldProp.value, props.validateTrigger, effectiveRules.value)) {
-			// 输入变化会使上一次结果失效；提交中的 blur 不能清掉错误或打断正在进行的 bind 异步校验
-			if (trigger == 'bind' || (trigger == 'blur' && validateState.value != 'error' && validateState.value != 'validating')) {
-				clearValidate()
-			}
-			return null
-		}
-		const hasApplicableRules = hasFormRulesForTrigger(fieldRules, trigger, fieldTrigger)
-		if (!hasApplicableRules) {
-			// 例如表单为 bind 触发、单条规则声明 trigger: 'submit' 时，修改输入后清除历史错误提示
-			if (trigger == 'bind' && validateState.value == 'error') {
+		// 单次查表获取规则组与有效触发时机，避免反复解析路径与重复扫描规则
+		const fieldRules = form.getFieldRules(props.prop, effectiveRules.value)
+		const fieldTrigger : FormTrigger = props.validateTrigger != ''
+			? (props.validateTrigger as FormTrigger)
+			: (fieldRules.validateTrigger ?? fieldRules.trigger ?? (form.getValidateTrigger != null ? form.getValidateTrigger() : form.getFieldTrigger(props.prop, props.validateTrigger, effectiveRules.value)))
+		const applicableRules = formRulesForTrigger(fieldRules, trigger, fieldTrigger)
+		if (applicableRules.length == 0) {
+			// 未命中当前触发时机的规则：按原逻辑仅在需要时清除历史校验状态
+			const triggerMatched = force || trigger == 'submit' || fieldTrigger == trigger
+			if (!triggerMatched) {
+				if (trigger == 'bind' || (trigger == 'blur' && validateState.value != 'error' && validateState.value != 'validating')) {
+					if (validateState.value != 'untouched' || localErrorMessage.value != '') {
+						clearValidate()
+					}
+				}
+			} else if (trigger == 'bind' && validateState.value == 'error') {
 				clearValidate()
 			}
 			return null
@@ -445,9 +412,11 @@
 		validateState.value = 'validating'
 		const currentSequence = ++validationSequence
 		activeValidationTrigger = trigger
+		const groupLabel = fieldRules.label ?? ''
+		const label = groupLabel != '' ? groupLabel : (props.label != '' ? props.label : key)
 		let issue : FormIssue | null = null
 		try {
-			issue = await form.validateFieldValue(fieldProp.value, fieldValue.value, effectiveRules.value, props.validateTrigger, trigger)
+			issue = await validateResolvedFormRules(fieldValue.value, applicableRules, label, props.prop, form.getModel(), key)
 		} finally {
 			if (currentSequence == validationSequence) {
 				activeValidationTrigger = null
@@ -457,10 +426,9 @@
 			return null
 		}
 		setError(issue)
+		// 整表/批量校验（notify=false）由 vp-form 按字段顺序汇总后统一弹首条 toast，避免并发乱序弹窗
 		if (notify) {
 			form.notifyValidation(issue)
-		} else if (issue != null) {
-			form.notifyValidation(issue, false)
 		}
 		return issue
 	}
@@ -485,7 +453,7 @@
 	function setValue(value : any) : void {
 		if (form != null) {
 			skipNextChange()
-			form.setFieldValue(fieldProp.value, value)
+			form.setFieldValue(props.prop, value)
 			// 必须在模型写入后注册 nextTick，才能排在响应式 watch flush 之后兜底复位
 			nextTick(() => {
 				skipNextModelChange = false
@@ -530,7 +498,7 @@
 
 	/** 当前字段向表单注册的上下文，同时通过 provide 提供给插槽里的控件 */
 	const fieldContext : FormFieldContext = {
-		prop: fieldProp.value,
+		prop: props.prop,
 		key: fieldKey.value,
 		getValue: () : any => fieldValue.value,
 		setValue,
@@ -556,7 +524,7 @@
 		if (fieldContext.key != '') {
 			form.unregisterField(fieldContext)
 		}
-		fieldContext.prop = fieldProp.value
+		fieldContext.prop = props.prop
 		fieldContext.key = key
 		if (key != '') {
 			form.registerField(fieldContext)
@@ -573,8 +541,7 @@
 	}, { deep: true })
 
 	watch(() : any => fieldValue.value, (value : any, oldValue : any) => {
-		const unchanged = value === oldValue || (typeof value == 'number' && typeof oldValue == 'number' && isNaN(value) && isNaN(oldValue))
-		if (!unchanged) {
+		if (!isEqualFormValue(value, oldValue)) {
 			if (skipNextModelChange) {
 				skipNextModelChange = false
 				return

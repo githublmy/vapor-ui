@@ -37,18 +37,6 @@
 	border-bottom-color: var(--vp-form-item-error-border, #{$vp-color-danger});
 }
 
-.vp-form-item__top {
-	width: 100%;
-	display: flex;
-	flex-direction: column;
-}
-
-.vp-form-item__main {
-	width: 100%;
-	display: flex;
-	flex-direction: column;
-}
-
 .vp-form-item__row {
 	width: 100%;
 	display: flex;

@@ -120,20 +120,87 @@ export function hasFieldValue(selected : FieldValue[] | FieldValue | null, targe
 	if (target == null || selected == null) {
 		return false
 	}
-	const list : FieldValue[] = []
 	if (Array.isArray(selected)) {
 		for (let i = 0; i < selected.length; i++) {
-			list.push(selected[i])
+			if (isSameFieldValue(selected[i], target)) {
+				return true
+			}
 		}
-	} else {
-		list.push(selected)
+		return false
 	}
-	for (let i = 0; i < list.length; i++) {
-		if (isSameFieldValue(list[i], target)) {
-			return true
+	return isSameFieldValue(selected, target)
+}
+
+/** 单选 / 多选框各尺寸档位对应的像素规格 */
+export type FormOptionMetrics = {
+	boxSize : number
+	dotSize : number
+	iconSize : number
+	checkOnlyIconSize : number
+}
+
+const OPTION_METRICS_MINI : FormOptionMetrics = { boxSize: 15, dotSize: 7, iconSize: 11, checkOnlyIconSize: 14 }
+const OPTION_METRICS_SMALL : FormOptionMetrics = { boxSize: 16, dotSize: 8, iconSize: 12, checkOnlyIconSize: 15 }
+const OPTION_METRICS_MEDIUM : FormOptionMetrics = { boxSize: 18, dotSize: 9, iconSize: 13, checkOnlyIconSize: 17 }
+const OPTION_METRICS_LARGE : FormOptionMetrics = { boxSize: 20, dotSize: 10, iconSize: 15, checkOnlyIconSize: 19 }
+
+/** 按尺寸档获取多选/单选框统一视觉规格（供 vp-checkbox 与 vp-radio 共享） */
+export function resolveFormOptionMetrics(size : string) : FormOptionMetrics {
+	if (size == 'mini') {
+		return OPTION_METRICS_MINI
+	}
+	if (size == 'small') {
+		return OPTION_METRICS_SMALL
+	}
+	if (size == 'large') {
+		return OPTION_METRICS_LARGE
+	}
+	return OPTION_METRICS_MEDIUM
+}
+
+/** 同步单项的 value 变化到所属组的登记表（供 vp-checkbox 与 vp-radio 共享） */
+export function syncFormGroupEntryValue(
+	group : FormGroupContext | null,
+	newValue : any,
+	oldValue : any,
+	explicitType : string,
+	uid : number
+) : void {
+	if (group == null) {
+		return
+	}
+	const next : FieldValue | null = newValue == null ? null : (newValue as FieldValue)
+	const prev : FieldValue | null = oldValue == null ? null : (oldValue as FieldValue)
+	// 缺省值不登记：由 null 变为有值才开始登记，由有值变为 null 则注销
+	if (prev == null) {
+		if (next != null) {
+			group.track(next, explicitType, uid)
+		}
+		return
+	}
+	if (next == null) {
+		group.untrack(prev, uid)
+		return
+	}
+	group.retrack(next, prev, explicitType, uid)
+}
+
+/** 解析生效的主题色：单项自身优先，未设置时跟随所属组（供 vp-checkbox 与 vp-radio 共享） */
+export function resolveFormGroupThemeColor(ownColor : string | null | undefined, group : FormGroupContext | null) : string {
+	const own = ownColor != null ? String(ownColor).trim() : ''
+	if (own != '') {
+		return own
+	}
+	if (group != null) {
+		const groupColor = group.themeColor()
+		if (groupColor != null) {
+			const trimmed = String(groupColor).trim()
+			if (trimmed != '') {
+				return trimmed
+			}
 		}
 	}
-	return false
+	return ''
 }
 
 /**
@@ -147,8 +214,19 @@ export function hasFieldValue(selected : FieldValue[] | FieldValue | null, targe
  * @param groupDirection  组排列方向的 getter（row / column）
  * @param groupPlacement  组级选框位置的 getter（left / right），空串表示未设置
  * @param groupThemeColor 组级选中主题色的 getter，空串表示未设置
+ * @param selectedSet     可选的已选值 Set getter，多选组传入后 hasValue 查表从 O(M) 降为 O(1)
  */
-export function useFormGroup(key: string, selected: () => FieldValue[] | FieldValue | null, onToggle: (value: FieldValue) => void, isDisabled: () => boolean, groupType: () => string, groupDirection: () => string, groupPlacement: () => string = () => '', groupThemeColor: () => string = () => '') : { context: FormGroupContext, orderedValues: () => FieldValue[] } {
+export function useFormGroup(
+	key: string,
+	selected: () => FieldValue[] | FieldValue | null,
+	onToggle: (value: FieldValue) => void,
+	isDisabled: () => boolean,
+	groupType: () => string,
+	groupDirection: () => string,
+	groupPlacement: () => string = () => '',
+	groupThemeColor: () => string = () => '',
+	selectedSet: () => Set<FieldValue> | null = () => null
+) : { context: FormGroupContext, orderedValues: () => FieldValue[] } {
 	/**
 	 * 单项登记表：保留原始值类型与显式 type，判等用 isSameFieldValue（类型 + 值），
 	 * 与 hasFieldValue 同一套规则。
@@ -156,7 +234,19 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 	 * 因此这里的登记顺序就是模板书写顺序。
 	 */
 	const entries : FormGroupEntry[] = []
+	/** uid -> entries 下标索引，保证按 uid 查表与相邻分段判定为 O(1) */
+	const uidIndexMap = new Map<number, number>()
 	const countListeners : Array<() => void> = []
+
+	/** 从指定位置起回刷 uidIndexMap 下标（仅在删除中间项时触发） */
+	function reindexUidFrom(start : number) : void {
+		for (let i = start; i < entries.length; i++) {
+			const entryUid = entries[i].uid
+			if (entryUid != null) {
+				uidIndexMap.set(entryUid, i)
+			}
+		}
+	}
 
 	/** 登记顺序的副本，组组件据此把输出数组排成模板顺序 */
 	function orderedValues() : FieldValue[] {
@@ -169,6 +259,9 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 
 	/** 有新单项登记 / 注销时逐个通知，已登记的单项据此重算首末位置 */
 	function notifyCount() : void {
+		if (countListeners.length == 0) {
+			return
+		}
 		// 复制一份再遍历：回调里可能继续登记 / 注销，直接遍历原数组会漏项
 		const listeners = countListeners.slice()
 		for (let i = 0; i < listeners.length; i++) {
@@ -176,14 +269,10 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 		}
 	}
 
-	/** 按实例 uid 查找登记项，未登记返回 -1 */
+	/** 按实例 uid 查找登记项，未登记返回 -1（O(1)） */
 	function indexOfUid(uid : number) : number {
-		for (let i = 0; i < entries.length; i++) {
-			if (entries[i].uid == uid) {
-				return i
-			}
-		}
-		return -1
+		const index = uidIndexMap.get(uid)
+		return index !== undefined ? index : -1
 	}
 
 	/** 按值与类型查找登记项，未登记返回 -1 */
@@ -225,6 +314,10 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 
 	const context : FormGroupContext = {
 		hasValue(value: FieldValue) : boolean {
+			const fastSet = selectedSet()
+			if (fastSet != null) {
+				return value != null && fastSet.has(value)
+			}
 			return hasFieldValue(selected(), value)
 		},
 		toggle(value: FieldValue) : void {
@@ -254,16 +347,25 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 				notifyCount()
 				return index
 			}
+			const nextIndex = entries.length
 			entries.push({ uid : uid != null ? uid : null, value : value, explicitType : explicitType })
+			if (uid != null) {
+				uidIndexMap.set(uid, nextIndex)
+			}
 			notifyCount()
-			return entries.length - 1
+			return nextIndex
 		},
 		untrack(value : FieldValue, uid? : number) : void {
 			const index = findEntryIndex(value, uid)
 			if (index == -1) {
 				return
 			}
+			const removed = entries[index]
+			if (removed.uid != null) {
+				uidIndexMap.delete(removed.uid)
+			}
 			entries.splice(index, 1)
+			reindexUidFrom(index)
 			notifyCount()
 		},
 		retrack(value : FieldValue, oldValue : FieldValue, explicitType : string = '', uid? : number) : void {
@@ -274,7 +376,11 @@ export function useFormGroup(key: string, selected: () => FieldValue[] | FieldVa
 				if (newIndex != -1) {
 					entries[newIndex].explicitType = explicitType
 				} else {
+					const nextIndex = entries.length
 					entries.push({ uid : uid != null ? uid : null, value : value, explicitType : explicitType })
+					if (uid != null) {
+						uidIndexMap.set(uid, nextIndex)
+					}
 				}
 				notifyCount()
 				return

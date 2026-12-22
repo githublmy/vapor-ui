@@ -110,6 +110,7 @@ export type FormContext = {
 	getLabelPosition: () => string
 	getLabelAlign: () => string
 	getErrorTypes: () => string[]
+	getValidateTrigger?: () => FormTrigger
 	getModel: () => FormModel
 }
 
@@ -123,12 +124,25 @@ export const VAPOR_FORM_FIELD_KEY = 'vaporFormItem'
 /* 路径工具                                                            */
 /* ------------------------------------------------------------------ */
 
+const DIGITS_PATTERN = /^\d+$/
+const PATH_TOKEN_CACHE_LIMIT = 256
+const PATH_TOKEN_CACHE = new Map<string, FormPathToken[]>()
+
 /**
- * 判断路径段是否可能污染对象原型。
- * @param token 路径段
+ * 判断路径段或对象键是否可能污染对象原型。
+ * @param token 路径段或对象键
  */
-function isUnsafeToken(token: FormPathToken): boolean {
+export function isUnsafeFormKey(token: FormPathToken): boolean {
 	return token == '__proto__' || token == 'prototype' || token == 'constructor'
+}
+
+/**
+ * 判断两个值是否严格相等（兼容 NaN === NaN）。
+ * @param a 左值
+ * @param b 右值
+ */
+export function isEqualFormValue(a: any, b: any): boolean {
+	return a === b || (typeof a == 'number' && typeof b == 'number' && isNaN(a) && isNaN(b))
 }
 
 /**
@@ -143,11 +157,9 @@ export function formObjectKeys(value: any): string[] {
 }
 
 /**
- * 把路径归一化为路径段数组。
- * 支持 `users[0].name`、`users.0.name`、`['users', 0, 'name']` 三种写法。
- * @param path 字段路径
+ * 内部零拷贝路径解析（带缓存），返回只读路径段数组，调用方不可修改其内容。
  */
-export function normalizeFormPath(path: FormPath): FormPathToken[] {
+function parseFormPathTokens(path: FormPath): FormPathToken[] {
 	if (Array.isArray(path)) {
 		const result: FormPathToken[] = []
 		for (const item of path) {
@@ -157,7 +169,7 @@ export function normalizeFormPath(path: FormPath): FormPathToken[] {
 				if (item == '') {
 					continue
 				}
-				result.push(/^\d+$/.test(item) ? Number(item) : item)
+				result.push(DIGITS_PATTERN.test(item) ? Number(item) : item)
 			}
 		}
 		return result
@@ -169,15 +181,38 @@ export function normalizeFormPath(path: FormPath): FormPathToken[] {
 		return [path]
 	}
 	const text = typeof path == 'string' ? path : String(path)
-	const tokens: FormPathToken[] = []
-	const parts = text.replace(/\[(\d+)\]/g, '.$1').split('.')
-	for (const part of parts) {
-		if (part == '') {
-			continue
-		}
-		tokens.push(/^\d+$/.test(part) ? Number(part) : part)
+	const cached = PATH_TOKEN_CACHE.get(text)
+	if (cached !== undefined) {
+		return cached
 	}
+	let tokens: FormPathToken[]
+	// 最常见的单段字段名（如 "name"、"email"）走无正则快速路径
+	if (text.indexOf('.') == -1 && text.indexOf('[') == -1) {
+		tokens = [DIGITS_PATTERN.test(text) ? Number(text) : text]
+	} else {
+		tokens = []
+		const parts = text.replace(/\[(\d+)\]/g, '.$1').split('.')
+		for (const part of parts) {
+			if (part == '') {
+				continue
+			}
+			tokens.push(DIGITS_PATTERN.test(part) ? Number(part) : part)
+		}
+	}
+	if (PATH_TOKEN_CACHE.size >= PATH_TOKEN_CACHE_LIMIT) {
+		PATH_TOKEN_CACHE.clear()
+	}
+	PATH_TOKEN_CACHE.set(text, tokens)
 	return tokens
+}
+
+/**
+ * 把路径归一化为路径段数组。
+ * 支持 `users[0].name`、`users.0.name`、`['users', 0, 'name']` 三种写法。
+ * @param path 字段路径
+ */
+export function normalizeFormPath(path: FormPath): FormPathToken[] {
+	return parseFormPathTokens(path).slice()
 }
 
 /**
@@ -185,10 +220,25 @@ export function normalizeFormPath(path: FormPath): FormPathToken[] {
  * @param path 字段路径
  */
 export function formPathKey(path: FormPath): string {
-	const tokens = normalizeFormPath(path)
+	if (typeof path == 'string') {
+		if (path == '') {
+			return ''
+		}
+		// 常见单段路径快速返回，跳过数组分配与 join
+		if (path.indexOf('.') == -1 && path.indexOf('[') == -1) {
+			if (isUnsafeFormKey(path)) {
+				return ''
+			}
+			return DIGITS_PATTERN.test(path) ? String(Number(path)) : path
+		}
+	}
+	const tokens = parseFormPathTokens(path)
+	if (tokens.length == 0) {
+		return ''
+	}
 	const parts: string[] = []
 	for (const token of tokens) {
-		if (isUnsafeToken(token)) {
+		if (isUnsafeFormKey(token)) {
 			return ''
 		}
 		parts.push(token.toString())
@@ -202,9 +252,19 @@ export function formPathKey(path: FormPath): string {
  * @param path 字段路径
  */
 export function getFormPath(source: any, path: FormPath): any {
-	const tokens = normalizeFormPath(path)
+	if (source == null) {
+		return undefined
+	}
+	// 单段字符串属性直接读取，跳过路径数组解析
+	if (typeof path == 'string' && path != '' && path.indexOf('.') == -1 && path.indexOf('[') == -1) {
+		if (isUnsafeFormKey(path)) {
+			return undefined
+		}
+		return source[DIGITS_PATTERN.test(path) ? Number(path) : path]
+	}
+	const tokens = parseFormPathTokens(path)
 	for (const token of tokens) {
-		if (isUnsafeToken(token)) {
+		if (isUnsafeFormKey(token)) {
 			return undefined
 		}
 		if (source == null) {
@@ -222,13 +282,13 @@ export function getFormPath(source: any, path: FormPath): any {
  * @param value 要写入的值
  */
 export function setFormPath(source: any, path: FormPath, value: any): void {
-	const tokens = normalizeFormPath(path)
+	const tokens = parseFormPathTokens(path)
 	if (tokens.length == 0 || source == null) {
 		return
 	}
 	// 先全量预检危险路径段，避免半路失败在对象上留下脏中间节点
 	for (const token of tokens) {
-		if (isUnsafeToken(token)) {
+		if (isUnsafeFormKey(token)) {
 			return
 		}
 	}
@@ -257,7 +317,7 @@ function copyFormContainer(value: any, array: boolean): any {
 		return result
 	}
 	for (const key of formObjectKeys(value)) {
-		if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
+		if (isUnsafeFormKey(key)) {
 			continue
 		}
 		result[key] = value[key]
@@ -272,12 +332,12 @@ function copyFormContainer(value: any, array: boolean): any {
  * @param value 要写入的值
  */
 export function updateFormPath(source: any, path: FormPath, value: any): any {
-	const tokens = normalizeFormPath(path)
+	const tokens = parseFormPathTokens(path)
 	if (tokens.length == 0 || source == null) {
 		return source
 	}
 	for (const token of tokens) {
-		if (isUnsafeToken(token)) {
+		if (isUnsafeFormKey(token)) {
 			return source
 		}
 	}
@@ -306,13 +366,13 @@ export function updateFormPath(source: any, path: FormPath, value: any): any {
  * @param path 字段路径
  */
 export function deleteFormPath(source: any, path: FormPath): void {
-	const tokens = normalizeFormPath(path)
+	const tokens = parseFormPathTokens(path)
 	if (tokens.length == 0 || source == null) {
 		return
 	}
 	// 与 formPathKey / getFormPath / setFormPath / updateFormPath 一致，拒绝原型污染路径段
 	for (const token of tokens) {
-		if (isUnsafeToken(token)) {
+		if (isUnsafeFormKey(token)) {
 			return
 		}
 	}
@@ -340,12 +400,15 @@ export function deleteFormPath(source: any, path: FormPath): void {
 }
 
 /**
- * 深拷贝表单模型。Date 原样保留，避免被当成空对象。
+ * 深拷贝表单模型或规则值。保留函数引用，RegExp / Date 原样克隆，避免被当成空对象。
  * @param value 任意值
  */
 export function cloneFormModel(value: any): any {
 	if (value == null || typeof value != 'object') {
 		return value
+	}
+	if (value instanceof RegExp) {
+		return new RegExp(value.source, value.flags)
 	}
 	if (value instanceof Date) {
 		return new Date(value.getTime())
@@ -359,12 +422,65 @@ export function cloneFormModel(value: any): any {
 	}
 	const result: any = {}
 	for (const key of formObjectKeys(value)) {
-		if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
+		if (isUnsafeFormKey(key)) {
 			continue
 		}
 		result[key] = cloneFormModel(value[key])
 	}
 	return result
+}
+
+/**
+ * 深度比较两份表单规则或模型值是否等价：函数按引用比较，RegExp / Date 按内容比较。
+ * @param left 左值
+ * @param right 右值
+ */
+export function isFormRuleValueEqual(left: any, right: any): boolean {
+	if (left === right) {
+		return true
+	}
+	if (left == null || right == null) {
+		return left === right
+	}
+	if (typeof left == 'function' || typeof right == 'function') {
+		return left === right
+	}
+	if (left instanceof RegExp || right instanceof RegExp) {
+		return left instanceof RegExp && right instanceof RegExp && left.source == right.source && left.flags == right.flags
+	}
+	if (left instanceof Date || right instanceof Date) {
+		return left instanceof Date && right instanceof Date && left.getTime() == right.getTime()
+	}
+	if (typeof left != 'object' || typeof right != 'object') {
+		return left === right
+	}
+	const leftIsArray = Array.isArray(left)
+	const rightIsArray = Array.isArray(right)
+	if (leftIsArray || rightIsArray) {
+		if (leftIsArray != rightIsArray || left.length != right.length) {
+			return false
+		}
+		for (let index = 0; index < left.length; index++) {
+			if (!isFormRuleValueEqual(left[index], right[index])) {
+				return false
+			}
+		}
+		return true
+	}
+	const keysLeft = formObjectKeys(left)
+	const keysRight = formObjectKeys(right)
+	if (keysLeft.length != keysRight.length) {
+		return false
+	}
+	for (const key of keysLeft) {
+		if (!Object.prototype.hasOwnProperty.call(right, key)) {
+			return false
+		}
+		if (!isFormRuleValueEqual(left[key], right[key])) {
+			return false
+		}
+	}
+	return true
 }
 
 /**
@@ -448,13 +564,27 @@ export function formRulesForTrigger(
 	return filtered
 }
 
-/** 当前字段在指定触发时机下是否有可执行的规则 */
+/** 当前字段在指定触发时机下是否有可执行的规则（短路返回，不分配过滤数组） */
 export function hasFormRulesForTrigger(
 	group: FormRuleGroup | FormRule[] | null | undefined,
 	trigger: FormTrigger,
 	defaultTrigger?: FormTrigger
 ): boolean {
-	return formRulesForTrigger(group, trigger, defaultTrigger).length > 0
+	const rules = formGroupRules(group)
+	if (rules.length == 0) {
+		return false
+	}
+	if (trigger == 'submit') {
+		return true
+	}
+	for (const rule of rules) {
+		const configured = rule.validateTrigger ?? rule.trigger
+		const effective = configured ?? defaultTrigger
+		if (effective == null || effective == trigger) {
+			return true
+		}
+	}
+	return false
 }
 
 /* ------------------------------------------------------------------ */
@@ -635,33 +765,53 @@ function isValidFormFormat(value: any, format: string): boolean {
 	return true
 }
 
+const PATTERN_CACHE_LIMIT = 128
+const PATTERN_CACHE = new Map<string, RegExp | null>()
+
+/** 获取编译好的无状态正则（缓存字符串 pattern 与去除 g/y 标志后的 RegExp） */
+function getCachedFormRegExp(source: string, flags: string): RegExp | null {
+	const cacheKey = flags + '\0' + source
+	if (PATTERN_CACHE.has(cacheKey)) {
+		return PATTERN_CACHE.get(cacheKey) ?? null
+	}
+	let compiled: RegExp | null = null
+	try {
+		compiled = new RegExp(source, flags)
+	} catch (error) {
+		compiled = null
+	}
+	if (PATTERN_CACHE.size >= PATTERN_CACHE_LIMIT) {
+		PATTERN_CACHE.clear()
+	}
+	PATTERN_CACHE.set(cacheKey, compiled)
+	return compiled
+}
+
 /** range 规则：单个值命中即可；数组值要求每个元素都命中 */
 function isFormValueInRange(value: any, range: any[]): boolean {
-	const list: any[] = []
-	for (const item of range) {
-		if (item != null && typeof item == 'object' && item.value !== undefined) {
-			list.push(item.value)
-		} else {
-			list.push(item)
-		}
+	if (range.length == 0) {
+		return Array.isArray(value) && value.length == 0
 	}
 	if (Array.isArray(value)) {
+		if (value.length == 0) {
+			return true
+		}
+		// 多选值构建 Set 做 O(K + M) 查表，避免 O(K * M) 嵌套循环
+		const allowed = new Set<any>()
+		for (const item of range) {
+			allowed.add(item != null && typeof item == 'object' && item.value !== undefined ? item.value : item)
+		}
 		for (const element of value) {
-			let hit = false
-			for (const item of list) {
-				if (isSameFormValue(element, item)) {
-					hit = true
-					break
-				}
-			}
-			if (!hit) {
+			if (!allowed.has(element)) {
 				return false
 			}
 		}
 		return true
 	}
-	for (const item of list) {
-		if (isSameFormValue(value, item)) {
+	// 单值直接扫描短路返回，零临时数组分配
+	for (const item of range) {
+		const candidate = item != null && typeof item == 'object' && item.value !== undefined ? item.value : item
+		if (isSameFormValue(value, candidate)) {
 			return true
 		}
 	}
@@ -729,20 +879,18 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 		if (rule.pattern != null) {
 			let matched = false
 			if (typeof value == 'string') {
-				try {
-					if (typeof rule.pattern == 'string') {
-						matched = new RegExp(rule.pattern).test(value)
+				if (typeof rule.pattern == 'string') {
+					const reg = getCachedFormRegExp(rule.pattern, '')
+					matched = reg != null && reg.test(value)
+				} else {
+					const reg = rule.pattern as RegExp
+					// 避免带 /g 或 /y 标志的 RegExp 因 lastIndex 推进导致交替误判
+					if (reg.global || reg.sticky) {
+						const safeReg = getCachedFormRegExp(reg.source, reg.flags.replace(/[gy]/g, ''))
+						matched = safeReg != null && safeReg.test(value)
 					} else {
-						const reg = rule.pattern as RegExp
-						// 避免带 /g 或 /y 标志的 RegExp 因 lastIndex 推进导致交替误判
-						if (reg.global || reg.sticky) {
-							matched = new RegExp(reg.source, reg.flags.replace(/[gy]/g, '')).test(value)
-						} else {
-							matched = reg.test(value)
-						}
+						matched = reg.test(value)
 					}
-				} catch (error) {
-					matched = false
 				}
 			}
 			if (!matched) {
@@ -828,6 +976,41 @@ async function checkFormRule(rule: FormRule, value: any, allData: any, label: st
 }
 
 /**
+ * 执行已筛选好的规则列表，供 vp-form-item 热路径直接复用，避免重复路径解析与规则过滤。
+ *
+ * @param value 字段值
+ * @param rules 已按触发时机筛选后的规则列表
+ * @param label 字段标签
+ * @param prop 字段路径
+ * @param allData 整份表单数据
+ * @param resolvedKey 可选的预归一化字段键
+ */
+export async function validateResolvedFormRules(
+	value: any,
+	rules: FormRule[],
+	label: string,
+	prop: FormPath,
+	allData: any,
+	resolvedKey?: string
+): Promise<FormIssue | null> {
+	const key = resolvedKey ?? formPathKey(prop)
+	if (key == '' || rules.length == 0) {
+		return null
+	}
+	for (const rule of rules) {
+		const message = await checkFormRule(rule, value, allData, label)
+		if (message != '') {
+			return {
+				key: key,
+				path: normalizeFormPath(prop),
+				errorMessage: message
+			}
+		}
+	}
+	return null
+}
+
+/**
  * 校验单个字段，返回第一条失败项；通过时返回 null。
  *
  * @param value 字段值
@@ -856,15 +1039,5 @@ export async function validateFormRules(
 	}
 	const groupLabel = group != null && !Array.isArray(group) ? (group.label ?? '') : ''
 	const label = groupLabel != '' ? groupLabel : defaultLabel
-	for (const rule of rules) {
-		const message = await checkFormRule(rule, value, allData, label)
-		if (message != '') {
-			return {
-				key: key,
-				path: normalizeFormPath(prop),
-				errorMessage: message
-			}
-		}
-	}
-	return null
+	return validateResolvedFormRules(value, rules, label, prop, allData, key)
 }

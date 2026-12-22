@@ -1,10 +1,10 @@
 <template>
 	<view class="vp-checkbox" :class="rootClass" @click.stop="onTap">
 		<view class="vp-checkbox__box" :class="boxClass" :style="boxStyle">
-			<vp-icon v-if="isCheckOnly && isChecked" name="check" :size="checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
-			<vp-icon v-else-if="isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
+			<vp-icon v-if="isCheckOnly && isChecked" name="check" :size="optionMetrics.checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
+			<vp-icon v-else-if="isChecked" name="check" :size="optionMetrics.iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
 		</view>
-		<text class="vp-checkbox__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
+		<text class="vp-checkbox__label" :class="labelClass" v-if="hasLabel">{{ props.label }}</text>
 		<view class="vp-checkbox__slot" :class="slotClass" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
@@ -28,7 +28,16 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { FieldValue, FormGroupContext, VAPOR_CHECKBOX_GROUP_KEY, createFormGroupEntryUid } from '../../utils/form-field'
+	import {
+		FieldValue,
+		FormGroupContext,
+		FormOptionMetrics,
+		VAPOR_CHECKBOX_GROUP_KEY,
+		createFormGroupEntryUid,
+		resolveFormGroupThemeColor,
+		resolveFormOptionMetrics,
+		syncFormGroupEntryValue
+	} from '../../utils/form-field'
 	import { joinClasses } from '../../utils/style'
 
 	type CheckboxSize = 'mini' | 'small' | 'medium' | 'large'
@@ -168,23 +177,7 @@
 	 * 值变化时改写登记项
 	 */
 	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
-		if (group == null) {
-			return
-		}
-		const next : FieldValue | null = newValue == null ? null : (newValue as FieldValue)
-		const prev : FieldValue | null = oldValue == null ? null : (oldValue as FieldValue)
-		// 缺省值不登记：由 null 变为有值才开始登记，由有值变为 null 则注销
-		if (prev == null) {
-			if (next != null) {
-				group.track(next, '', entryUid)
-			}
-			return
-		}
-		if (next == null) {
-			group.untrack(prev, entryUid)
-			return
-		}
-		group.retrack(next, prev, '', entryUid)
+		syncFormGroupEntryValue(group, newValue, oldValue, '', entryUid)
 	})
 
 	const hasDefaultSlot = computed<boolean>(() => {
@@ -193,10 +186,6 @@
 
 	const hasLabel = computed<boolean>(() => {
 		return !hasDefaultSlot.value && props.label != ''
-	})
-
-	const labelText = computed<string>(() => {
-		return props.label
 	})
 
 	/** 当前选中态：在组内由组的值数组推导，独立使用时取自身绑定值 */
@@ -248,66 +237,17 @@
 
 	/** 生效主题色：单项优先，未设置时跟随所属组 */
 	const effectiveThemeColor = computed<string>(() => {
-		const own = props.themeColor != null ? String(props.themeColor).trim() : ''
-		if (own != '') {
-			return own
-		}
-		if (group != null) {
-			const groupColor = group.themeColor()
-			if (groupColor != null && String(groupColor).trim() != '') {
-				return String(groupColor).trim()
-			}
-		}
-		return ''
+		return resolveFormGroupThemeColor(props.themeColor, group)
 	})
 
 	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
 	const checkOnlyColor = computed<string>(() => {
-		if (isDisabled.value) {
-			return ''
-		}
-		return effectiveThemeColor.value
+		return isDisabled.value ? '' : effectiveThemeColor.value
 	})
 
-	/** 方框尺寸、对勾图标尺寸随尺寸档变化 */
-	const boxSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 15
-		}
-		if (props.size == 'small') {
-			return 16
-		}
-		if (props.size == 'large') {
-			return 20
-		}
-		return 18
-	})
-
-	const iconSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 11
-		}
-		if (props.size == 'small') {
-			return 12
-		}
-		if (props.size == 'large') {
-			return 15
-		}
-		return 13
-	})
-
-	/** 纯对勾形态（无外框遮挡）图标尺寸：与选框视觉份量相当 */
-	const checkOnlyIconSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 14
-		}
-		if (props.size == 'small') {
-			return 15
-		}
-		if (props.size == 'large') {
-			return 19
-		}
-		return 17
+	/** 方框与对勾图标尺寸随尺寸档统一映射 */
+	const optionMetrics = computed<FormOptionMetrics>(() => {
+		return resolveFormOptionMetrics(props.size)
 	})
 
 	/**
@@ -380,7 +320,8 @@
 
 	/** 选中色与方框尺寸走内联样式：颜色属主题定制项，尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
-		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
+		const size = optionMetrics.value.boxSize
+		const style : string[] = [`width: ${size}px;`, `height: ${size}px;`]
 		const themeColor = effectiveThemeColor.value
 		if (themeColor != '') {
 			style.push(`--vp-checkbox-primary: ${themeColor};--vp-checkbox-primary-dark: ${themeColor};`)

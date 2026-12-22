@@ -2,11 +2,11 @@
 	<view v-if="!isButton" class="vp-radio" :class="rootClass" @click.stop="onTap">
 		<!-- 常规 / 圆形对勾 / 纯对勾形态：选框（或无框占位）+ 文案 -->
 		<view class="vp-radio__box" :class="boxClass" :style="boxStyle">
-			<vp-icon v-if="isCheck && isChecked" name="check" :size="iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
-			<vp-icon v-else-if="isCheckOnly && isChecked" name="check" :size="checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
+			<vp-icon v-if="isCheck && isChecked" name="check" :size="optionMetrics.iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
+			<vp-icon v-else-if="isCheckOnly && isChecked" name="check" :size="optionMetrics.checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
 			<view v-else-if="isDotType" class="vp-radio__dot" :class="dotClass" :style="dotStyle"></view>
 		</view>
-		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
+		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ props.label }}</text>
 		<view class="vp-radio__slot" :class="slotClass" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
@@ -14,7 +14,7 @@
 
 	<view v-else class="vp-radio vp-radio--button" :class="buttonRootClass" :style="buttonStyle" @click.stop="onTap">
 		<!-- 按钮形态：整项是一段连体按钮，选中项填主题色、文案反白 -->
-		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ labelText }}</text>
+		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ props.label }}</text>
 		<view class="vp-radio__button-slot" v-if="hasDefaultSlot">
 			<slot></slot>
 		</view>
@@ -39,7 +39,16 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { FieldValue, FormGroupContext, VAPOR_RADIO_GROUP_KEY, createFormGroupEntryUid } from '../../utils/form-field'
+	import {
+		FieldValue,
+		FormGroupContext,
+		FormOptionMetrics,
+		VAPOR_RADIO_GROUP_KEY,
+		createFormGroupEntryUid,
+		resolveFormGroupThemeColor,
+		resolveFormOptionMetrics,
+		syncFormGroupEntryValue
+	} from '../../utils/form-field'
 	import { joinClasses } from '../../utils/style'
 
 	type RadioSize = 'mini' | 'small' | 'medium' | 'large'
@@ -168,23 +177,7 @@
 	}
 
 	watch(() : any => props.value, (newValue : any, oldValue : any) : void => {
-		if (group == null) {
-			return
-		}
-		const next : FieldValue | null = newValue == null ? null : (newValue as FieldValue)
-		const prev : FieldValue | null = oldValue == null ? null : (oldValue as FieldValue)
-		// 缺省值不登记：由 null 变为有值才开始登记，由有值变为 null 则注销
-		if (prev == null) {
-			if (next != null) {
-				group.track(next, props.type, entryUid)
-			}
-			return
-		}
-		if (next == null) {
-			group.untrack(prev, entryUid)
-			return
-		}
-		group.retrack(next, prev, props.type, entryUid)
+		syncFormGroupEntryValue(group, newValue, oldValue, props.type, entryUid)
 	})
 
 	watch(() : any => props.type, (newType : any) : void => {
@@ -196,12 +189,34 @@
 		group.retrack(value, value, newType as string, entryUid)
 	})
 
-	/** 组内登记变化的版本号：单项增删时递增，驱动首末段重算 */
+	/** 所在组是否为按钮形态（组级 type="button"） */
+	const isButtonGroup = computed<boolean>(() => {
+		return group != null && group.groupType() == 'button'
+	})
+
+	/** 仅在涉及按钮连体分段（自身或所属组为 button）时才订阅组登记变化，避免普通单选组挂载/卸载时产生 O(N^2) 广播 */
+	const needsSegmentWatch = computed<boolean>(() => {
+		return group != null && (props.type == 'button' || isButtonGroup.value)
+	})
+
+	/** 组内登记变化的版本号：仅按钮分段场景使用，驱动首末段重算 */
 	const groupVersion = ref<number>(0)
-	/** 登记变化回调的退订函数，卸载时调用，避免回调在组内越积越多 */
-	let stopCountListen = group != null ? group.onCountChanged(() => {
-		groupVersion.value += 1
-	}) : null
+	/** 登记变化回调的退订函数，卸载或退出按钮形态时调用 */
+	let stopCountListen : (() => void) | null = null
+
+	watch(needsSegmentWatch, (active : boolean) : void => {
+		if (active) {
+			if (stopCountListen == null && group != null) {
+				stopCountListen = group.onCountChanged(() => {
+					groupVersion.value += 1
+				})
+				groupVersion.value += 1
+			}
+		} else if (stopCountListen != null) {
+			stopCountListen()
+			stopCountListen = null
+		}
+	}, { immediate: true })
 
 	/** 是否是连体分段的首段：前面没有紧邻的按钮分段；独立使用或未登记时视为唯一一段 */
 	const isFirstItem = computed<boolean>(() => {
@@ -228,10 +243,6 @@
 
 	const hasLabel = computed<boolean>(() => {
 		return !hasDefaultSlot.value && props.label != ''
-	})
-
-	const labelText = computed<string>(() => {
-		return props.label
 	})
 
 	/** 当前选中态：在组内由组的值推导，独立使用时取自身绑定值 */
@@ -286,25 +297,12 @@
 
 	/** 生效主题色：单项优先，未设置时跟随所属组 */
 	const effectiveThemeColor = computed<string>(() => {
-		const own = props.themeColor != null ? String(props.themeColor).trim() : ''
-		if (own != '') {
-			return own
-		}
-		if (group != null) {
-			const groupColor = group.themeColor()
-			if (groupColor != null && String(groupColor).trim() != '') {
-				return String(groupColor).trim()
-			}
-		}
-		return ''
+		return resolveFormGroupThemeColor(props.themeColor, group)
 	})
 
 	/** 纯对勾形态图标色：禁用态走 info 灰，非禁用时使用自定义 themeColor（留空则走 primary 主题色） */
 	const checkOnlyColor = computed<string>(() => {
-		if (isDisabled.value) {
-			return ''
-		}
-		return effectiveThemeColor.value
+		return isDisabled.value ? '' : effectiveThemeColor.value
 	})
 
 	/**
@@ -326,11 +324,6 @@
 		return effectivePlacement.value == 'right'
 	})
 
-	/** 所在组是否为按钮形态（组级 type="button"） */
-	const isButtonGroup = computed<boolean>(() => {
-		return group != null && group.groupType() == 'button'
-	})
-
 	/** 按钮组内被单项改回圆环的项：渲染为圆环，但需要与相邻分段拉开间距 */
 	const isCircleInButtonGroup = computed<boolean>(() => {
 		return isButtonGroup.value && !isButton.value
@@ -345,58 +338,9 @@
 		return group != null && group.direction() == 'row'
 	})
 
-	const boxSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 15
-		}
-		if (props.size == 'small') {
-			return 16
-		}
-		if (props.size == 'large') {
-			return 20
-		}
-		return 18
-	})
-
-	const dotSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 7
-		}
-		if (props.size == 'small') {
-			return 8
-		}
-		if (props.size == 'large') {
-			return 10
-		}
-		return 9
-	})
-
-	/** 对勾图标尺寸：随尺寸档联动，与 vp-checkbox 保持一致 */
-	const iconSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 11
-		}
-		if (props.size == 'small') {
-			return 12
-		}
-		if (props.size == 'large') {
-			return 15
-		}
-		return 13
-	})
-
-	/** 纯对勾形态（无外框遮挡）图标尺寸：比圆内对勾大一档，与选框视觉份量相当 */
-	const checkOnlyIconSize = computed<number>(() => {
-		if (props.size == 'mini') {
-			return 14
-		}
-		if (props.size == 'small') {
-			return 15
-		}
-		if (props.size == 'large') {
-			return 19
-		}
-		return 17
+	/** 圆环、圆点与对勾图标尺寸随尺寸档统一映射 */
+	const optionMetrics = computed<FormOptionMetrics>(() => {
+		return resolveFormOptionMetrics(props.size)
 	})
 
 	const rootClass = computed<string>(() => {
@@ -525,7 +469,8 @@
 
 	/** 圆环与圆点尺寸走内联样式：尺寸随档位变化 */
 	const boxStyle = computed<string>(() => {
-		const style : string[] = [`width: ${boxSize.value}px;`, `height: ${boxSize.value}px;`]
+		const size = optionMetrics.value.boxSize
+		const style : string[] = [`width: ${size}px;`, `height: ${size}px;`]
 		const themeColor = effectiveThemeColor.value
 		if (themeColor != '') {
 			style.push(`--vp-radio-primary: ${themeColor};--vp-radio-primary-dark: ${themeColor};`)
@@ -534,7 +479,8 @@
 	})
 
 	const dotStyle = computed<string>(() => {
-		return `width: ${dotSize.value}px; height: ${dotSize.value}px;`
+		const size = optionMetrics.value.dotSize
+		return `width: ${size}px; height: ${size}px;`
 	})
 
 	/**

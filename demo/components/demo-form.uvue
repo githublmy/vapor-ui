@@ -209,6 +209,9 @@
 		</view>
 
 		<text class="db-form-info" v-if="memberSubmitted != ''">{{ memberSubmitted }}</text>
+
+		<!-- 页面级轻提示宿主：使 error-type="toast" 优先使用组件库纯文字 vp-toast -->
+		<vp-toast />
 	</view>
 </template>
 

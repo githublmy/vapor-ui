@@ -124,23 +124,31 @@
 		return `flex-wrap: ${props.wrap ? 'wrap' : 'nowrap'};`
 	})
 
-	/** 已选项：内部统一按数组处理，单项据此推导选中态 */
+	/** 已选项：内部统一按只读数组处理，避免重复拷贝 */
 	const selectedValues = computed<FieldValue[]>(() => {
-		const raw = props.modelValue
-		const list : FieldValue[] = []
-		if (Array.isArray(raw)) {
-			for (let i = 0; i < raw.length; i++) {
-				list.push(raw[i])
-			}
-		}
-		return list
+		return Array.isArray(props.modelValue) ? props.modelValue : ([] as FieldValue[])
+	})
+
+	/** 已选项 Set 索引：供组内子项 O(1) 判断选中态 */
+	const selectedSet = computed<Set<FieldValue>>(() => {
+		return new Set<FieldValue>(selectedValues.value)
 	})
 
 	// 组不另存状态：选中值即 modelValue，避免受控 / 非受控两套来源
 	// provide 在 setup 阶段完成，早于任一子组件 setup，单项登记顺序即模板书写顺序
 	// type / placement / themeColor 经组上下文下发：单项未自行设置时跟随组
 	// direction 下发：横向排列的单项不需要纵向行距
-	const formGroup = useFormGroup(VAPOR_CHECKBOX_GROUP_KEY, () => selectedValues.value, onToggle, () => props.disabled, () => props.type as string, () => props.direction as string, () => props.placement as string, () => props.themeColor)
+	const formGroup = useFormGroup(
+		VAPOR_CHECKBOX_GROUP_KEY,
+		() => selectedValues.value,
+		onToggle,
+		() => props.disabled,
+		() => props.type as string,
+		() => props.direction as string,
+		() => props.placement as string,
+		() => props.themeColor,
+		() => selectedSet.value
+	)
 
 	/**
 	 * 单项点击后的取值：已选则移除，未选则追加。
@@ -168,30 +176,21 @@
 		emit('change', sorted)
 	}
 
-	/** 按登记顺序重排已选值并去重；未登记的（组外程序化塞入的值）排在末尾 */
+	/** 按登记顺序重排已选值并去重（O(N + M)）；未登记的（组外程序化塞入的值）排在末尾 */
 	function sortByTemplateOrder(values : FieldValue[]) : FieldValue[] {
 		const order = formGroup.orderedValues()
+		const remaining = new Set<FieldValue>(values)
 		const sorted : FieldValue[] = []
-		const contains = (list : FieldValue[], target : FieldValue) : boolean => {
-			for (let k = 0; k < list.length; k++) {
-				if (isSameFieldValue(list[k], target)) {
-					return true
-				}
-			}
-			return false
-		}
 		for (let i = 0; i < order.length; i++) {
-			for (let j = 0; j < values.length; j++) {
-				if (isSameFieldValue(values[j], order[i]) && !contains(sorted, values[j])) {
-					sorted.push(values[j])
-				}
+			const item = order[i]
+			if (remaining.has(item)) {
+				sorted.push(item)
+				remaining.delete(item)
 			}
 		}
-		for (let j = 0; j < values.length; j++) {
-			if (!contains(sorted, values[j])) {
-				sorted.push(values[j])
-			}
-		}
+		remaining.forEach((item) => {
+			sorted.push(item)
+		})
 		return sorted
 	}
 </script>

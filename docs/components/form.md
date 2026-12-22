@@ -249,7 +249,7 @@ function onCustomBlur(value: string) {
 
 - `message`（默认）：在控件下方显示红色错误文字；
 - `border-bottom`：把表单项底部的边框线染成红色（未开启 `border` 分隔线时单独画一条红线）；
-- `toast`：弹出提示消息（第一条错误）；
+- `toast`：弹出提示消息（第一条错误）；页面已挂载 `<vp-toast />` 时优先以纯文字 `vp-toast` 展示，未挂载时自动回退到 `uni.showToast`；
 - `none`：不显示任何错误提示。
 
 ```html

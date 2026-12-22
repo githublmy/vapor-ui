@@ -1,3 +1,7 @@
+## 1.27.2 (2026-12-22)
+- 优化 `vp-form` / `vp-form-item` 与 `utils/form.ts` 表单性能与内部实现：建立归一化规则索引与路径/正则缓存以消除高频重复查找和扫描，移除无消费者深响应包装与首屏重复深拷贝，整表校验支持并发执行并按字段顺序汇总结果，精简 `vp-form-item` 计算属性并压扁多余容器层级。
+- 优化 `vp-form` 的 `error-type="toast"` 错误提示：页面已挂载 `<vp-toast />` 时优先以纯文字 `vp-toast` 弹出，未挂载时自动回退至 `uni.showToast`。
+- 优化 `vp-checkbox` / `vp-checkbox-group`、`vp-radio` / `vp-radio-group` 与 `utils/form-field.ts`：多选组选中态判断与按模板顺序重排改用 `Set` 查表与零拷贝遍历，单选框仅在按钮分段形态下按需订阅组变更通知，并抽离多选与单选共享的尺寸、主题色与值同步逻辑。
 ## 1.27.1 (2026-12-22)
 - 修复 `vp-toast` / `utils/toast.ts` 在页面弹出普通定时提示尚未消失时直接返回上一页（或切换其他页面）会再次弹出同一提示的问题：归属页离开（`deactivateToastHost`）及切换至其他页面宿主（`activateToastHost`）时均立即清空归属旧页的当前提示与定时器，同时保留同页 `setup`/`onLoad`/`onShow` 提前触发提示的首宿主认领机制。
 ## 1.27.0 (2026-12-21)

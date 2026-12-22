@@ -719,7 +719,7 @@
 | --- | --- | --- | --- |
 | `v-model` | object | `null` | 表单数据 |
 | `rules` | object | `{}` | 规则表，键为字段路径 |
-| `errorType` | string \| string[] | `'message'` | 错误展示：`message` / `border-bottom` / `toast` / `none`；数组可同时启用 |
+| `errorType` | string \| string[] | `'message'` | 错误展示：`message` / `border-bottom` / `toast`（有 `<vp-toast />` 时优先纯文字 `vp-toast`，否则回退 `uni.showToast`） / `none`；数组可同时启用 |
 | `validateTrigger` | `bind \| blur \| submit` | `submit` | 默认触发时机 |
 | `labelPosition` | `left \| top` | `left` | 标签位置 |
 | `labelWidth` | number \| string | `''` | 左布局标签宽度 |

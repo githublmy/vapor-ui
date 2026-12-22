@@ -34,15 +34,19 @@
 		FormTrigger,
 		cloneFormModel,
 		deleteFormPath,
-		formGroupRules,
 		formObjectKeys,
 		formPathKey,
 		getFormPath,
+		hasFormRulesForTrigger,
+		isEqualFormValue,
+		isFormRuleValueEqual,
+		isUnsafeFormKey,
 		resolveFormRuleGroup,
 		setFormPath,
 		updateFormPath,
 		validateFormRules
 	} from '../../utils/form'
+	import { activeToastHostId, showToast } from '../../utils/toast'
 
 	type FormErrorType = 'message' | 'border-bottom' | 'toast' | 'none'
 	type FormLabelPosition = 'left' | 'top'
@@ -130,45 +134,76 @@
 		default(): void
 	}>()
 
+	/** 空规则组常量，避免无规则字段查表时反复分配对象 */
+	const EMPTY_RULE_GROUP : FormRuleGroup = { rules: [] }
+
 	/** 没有外部 v-model 时使用的内部模型 */
 	const fallbackModel = ref<FormModel>({})
-	/** 已注册的表单项 */
-	const fields = ref<FormFieldContext[]>([])
-	/** 所有挂载中的 vp-form-item 登记顺序（含未传 prop 的项），用于自动判断末项分隔线 */
-	const itemIds = ref<number[]>([])
+	/** 已注册的表单项（普通数组保持模板顺序 + Map 提供 O(1) 键查找，无需深度响应式 Proxy） */
+	const fieldList : FormFieldContext[] = []
+	const fieldMap = new Map<string, FormFieldContext>()
+	/** 所有挂载中的 vp-form-item 登记顺序（含未传 prop 的项），仅末项 id 需响应式 */
+	const itemIds : number[] = []
+	const lastItemId = ref<number>(0)
 	let itemSequence = 0
-	/** 表单挂载时的初始值，resetFields 据此恢复 */
-	const initialModel = ref<FormModel>({})
-	/** setRules 写入的运行时规则，null 表示只使用 rules 属性 */
-	const localRules = ref<FormRules | null>(null)
+	/** 表单挂载时的初始值，resetFields 据此恢复（无模板依赖，普通对象即可） */
+	let initialModel : FormModel = {}
+	/** 表单自身是否已完成挂载（避免首屏挂载期与子项 registerField 重复深拷贝初始值） */
+	let isFormMounted = false
+	/** setRules 写入的运行时归一化规则表，null 表示只使用 rules 属性 */
+	const localRuleMap = ref<Map<string, FormRuleGroup> | null>(null)
 	/** 最近一次弹过的错误文案，避免同一次校验重复弹窗 */
-	const lastPopupMessage = ref<string>('')
+	let lastPopupMessage = ''
 	/** 校验序号：新一次校验 / 模型变更时递增，用于丢弃过期结果 */
 	let validationSequence = 0
 
-	/** 合并两份规则表，后者同名字段覆盖前者 */
-	function mergeRuleMaps(base: FormRules | null | undefined, overrides: FormRules | null | undefined) : FormRules {
-		const result : any = {}
-		const sources : any[] = [base, overrides]
-		for (const source of sources) {
-			if (source == null) {
-				continue
-			}
-			for (const key of formObjectKeys(source)) {
-				if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
-					continue
-				}
-				result[key] = source[key]
-			}
+	/** 把单条原始规则项归一化为 FormRuleGroup */
+	function normalizeRuleEntry(raw : any) : FormRuleGroup {
+		if (Array.isArray(raw)) {
+			return { rules: raw }
 		}
-		return result
+		return raw ?? EMPTY_RULE_GROUP
 	}
 
-	const effectiveRules = computed<FormRules>(() : FormRules => {
-		if (localRules.value == null) {
-			return props.rules ?? {}
+	/** 将规则表按归一化字段路径构建为 O(1) 查表 Map */
+	function buildNormalizedRuleMap(source : FormRules | null | undefined, clone : boolean = false) : Map<string, FormRuleGroup> {
+		const map = new Map<string, FormRuleGroup>()
+		if (source == null || typeof source != 'object') {
+			return map
 		}
-		return mergeRuleMaps(props.rules, localRules.value)
+		for (const rawKey of formObjectKeys(source)) {
+			if (isUnsafeFormKey(rawKey)) {
+				continue
+			}
+			const key = formPathKey(rawKey)
+			if (key == '') {
+				continue
+			}
+			const rawValue = source[rawKey]
+			if (rawValue === undefined) {
+				continue
+			}
+			map.set(key, normalizeRuleEntry(clone ? cloneFormModel(rawValue) : rawValue))
+		}
+		return map
+	}
+
+	/** 合并两份归一化规则表，后者同名字段覆盖前者 */
+	function mergeNormalizedRuleMaps(base : Map<string, FormRuleGroup>, overrides : Map<string, FormRuleGroup> | null) : Map<string, FormRuleGroup> {
+		if (overrides == null || overrides.size == 0) {
+			return base
+		}
+		const merged = new Map<string, FormRuleGroup>(base)
+		overrides.forEach((group, key) => {
+			merged.set(key, group)
+		})
+		return merged
+	}
+
+	/** 当前生效的归一化规则索引（props.rules 与 setRules 合并后的 O(1) 查表） */
+	const effectiveRuleMap = computed<Map<string, FormRuleGroup>>(() : Map<string, FormRuleGroup> => {
+		const baseMap = buildNormalizedRuleMap(props.rules)
+		return mergeNormalizedRuleMaps(baseMap, localRuleMap.value)
 	})
 
 	/** 当前表单模型：优先外部 v-model，未提供时用内部模型 */
@@ -179,117 +214,25 @@
 		return fallbackModel.value
 	})
 
-	/** 从指定规则表里按字段路径找出规则组（lookupFormRuleGroup 的底层实现） */
-	function lookupRuleGroupFrom(rulesMap : any, prop : FormPath) : FormRuleGroup {
-		const key = formPathKey(prop)
-		if (rulesMap == null || typeof rulesMap != 'object' || key == '') {
-			return { rules: [] }
-		}
-		let source : any = null
-		if (Object.prototype.hasOwnProperty.call(rulesMap, key) && rulesMap[key] !== undefined) {
-			source = rulesMap[key]
-		}
-		if (source == null) {
-			for (const ruleKey of formObjectKeys(rulesMap)) {
-				if (formPathKey(ruleKey) == key) {
-					source = rulesMap[ruleKey]
-					break
-				}
+	/** 仅在字段规则真正发生变化时清除对应字段校验状态，返回是否有字段受影响 */
+	function clearChangedFieldValidations(prevMap : Map<string, FormRuleGroup>, nextMap : Map<string, FormRuleGroup>) : boolean {
+		let changed = false
+		for (const field of fieldList) {
+			const prevGroup = prevMap.get(field.key) ?? EMPTY_RULE_GROUP
+			const nextGroup = nextMap.get(field.key) ?? EMPTY_RULE_GROUP
+			if (!isFormRuleValueEqual(prevGroup, nextGroup)) {
+				field.clearValidate()
+				changed = true
 			}
 		}
-		if (Array.isArray(source)) {
-			return { rules: source }
-		}
-		return source ?? { rules: [] }
-	}
-
-	/** 从表单规则表里找出字段的规则组 */
-	function lookupFormRuleGroup(prop : FormPath) : FormRuleGroup {
-		return lookupRuleGroupFrom(effectiveRules.value, prop)
-	}
-
-	/** 深拷贝规则值快照（保留函数引用，拷贝 RegExp / Date / 数组 / 普通对象），供 deep watch 比对原地变更 */
-	function cloneRuleValue(value : any) : any {
-		if (value == null || typeof value != 'object') {
-			return value
-		}
-		if (value instanceof RegExp) {
-			return new RegExp(value.source, value.flags)
-		}
-		if (value instanceof Date) {
-			return new Date(value.getTime())
-		}
-		if (Array.isArray(value)) {
-			return value.map((item) => cloneRuleValue(item))
-		}
-		const copy : Record<string, any> = {}
-		for (const key of formObjectKeys(value)) {
-			if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
-				continue
-			}
-			copy[key] = cloneRuleValue(value[key])
-		}
-		return copy
-	}
-
-	/** 深度比较两份值是否等价：函数按引用比较，RegExp/Date 按内容比较，避免 JSON 序列化丢函数导致误判相等 */
-	function rulesValueEqual(left : any, right : any) : boolean {
-		if (left === right) {
-			return true
-		}
-		if (left == null || right == null) {
-			return left === right
-		}
-		if (typeof left == 'function' || typeof right == 'function') {
-			return left === right
-		}
-		if (left instanceof RegExp || right instanceof RegExp) {
-			return left instanceof RegExp && right instanceof RegExp && left.source == right.source && left.flags == right.flags
-		}
-		if (left instanceof Date || right instanceof Date) {
-			return left instanceof Date && right instanceof Date && left.getTime() == right.getTime()
-		}
-		if (typeof left != 'object' || typeof right != 'object') {
-			return left === right
-		}
-		if (Array.isArray(left) && Array.isArray(right)) {
-			if (left.length != right.length) {
-				return false
-			}
-			for (let index = 0; index < left.length; index++) {
-				if (!rulesValueEqual(left[index], right[index])) {
-					return false
-				}
-			}
-			return true
-		}
-		if (Array.isArray(left) != Array.isArray(right)) {
-			return false
-		}
-		const keysLeft = formObjectKeys(left)
-		const keysRight = formObjectKeys(right)
-		if (keysLeft.length != keysRight.length) {
-			return false
-		}
-		for (const key of keysLeft) {
-			if (!Object.prototype.hasOwnProperty.call(right, key)) {
-				return false
-			}
-			if (!rulesValueEqual(left[key], right[key])) {
-				return false
-			}
-		}
-		return true
-	}
-
-	/** 两份规则组是否等价（用于判断字段规则是否真正变化） */
-	function ruleGroupEqual(left : FormRuleGroup, right : FormRuleGroup) : boolean {
-		return rulesValueEqual(left, right)
+		return changed
 	}
 
 	/** 取字段实际使用的规则组；表单项自己的规则会替换规则列表但保留 label */
 	function getFieldRules(prop : FormPath, itemRules? : FormRule[] | null) : FormRuleGroup {
-		return resolveFormRuleGroup(lookupFormRuleGroup(prop), itemRules)
+		const key = formPathKey(prop)
+		const formGroup = key != '' ? (effectiveRuleMap.value.get(key) ?? EMPTY_RULE_GROUP) : EMPTY_RULE_GROUP
+		return resolveFormRuleGroup(formGroup, itemRules)
 	}
 
 	/** 读取字段值 */
@@ -300,10 +243,24 @@
 	/** 记录最近一次内部派发的 model 引用，跳过自回流导致的重复序号递增 */
 	let lastEmittedModel : FormModel | null = null
 
+	/** 提交新模型引用到内部状态并派发 v-model 更新 */
+	function commitModelUpdate(next : FormModel) : void {
+		lastEmittedModel = next
+		if (props.modelValue == null) {
+			fallbackModel.value = next
+		}
+		emit('update:modelValue', next)
+	}
+
+	/** 仅对象/数组需要克隆，原始值直接复用 */
+	function cloneIfObject(value : any) : any {
+		return value != null && typeof value == 'object' ? cloneFormModel(value) : value
+	}
+
 	/** 写入字段值并派发 v-model 更新 */
 	function setFieldValue(prop : FormPath, value : any) : void {
 		const prev = getFieldValue(prop)
-		if (prev === value || (typeof prev == 'number' && typeof value == 'number' && isNaN(prev) && isNaN(value))) {
+		if (isEqualFormValue(prev, value)) {
 			return
 		}
 		notifyModelChange()
@@ -312,11 +269,7 @@
 		if (source != null) {
 			setFormPath(source, prop, value)
 		}
-		lastEmittedModel = next
-		if (props.modelValue == null) {
-			fallbackModel.value = next
-		}
-		emit('update:modelValue', next)
+		commitModelUpdate(next)
 	}
 
 	/** 取字段的校验触发时机：表单项 > 规则组 > 表单默认 */
@@ -334,29 +287,24 @@
 		if (trigger == 'submit') {
 			return true
 		}
-		if (getFieldTrigger(prop, itemTrigger, itemRules) == trigger) {
+		const group = getFieldRules(prop, itemRules)
+		const fieldTrigger = (itemTrigger != null && itemTrigger != '')
+			? (itemTrigger as FormTrigger)
+			: (group.validateTrigger ?? group.trigger ?? props.validateTrigger)
+		if (fieldTrigger == trigger) {
 			return true
 		}
-		const rules = formGroupRules(getFieldRules(prop, itemRules))
-		for (const rule of rules) {
-			const configured = rule.validateTrigger ?? rule.trigger
-			if (configured == trigger) {
-				return true
-			}
-		}
-		return false
+		return hasFormRulesForTrigger(group, trigger, fieldTrigger)
 	}
 
 	/** 错误文案里的标签：优先表单项标签，没有时退回字段路径 */
 	function labelForField(prop : FormPath) : string {
 		const key = formPathKey(prop)
-		for (const field of fields.value) {
-			if (field.key == key) {
-				const visibleLabel = field.getLabel()
-				if (visibleLabel != '') {
-					return visibleLabel
-				}
-				break
+		const field = fieldMap.get(key)
+		if (field != null) {
+			const visibleLabel = field.getLabel()
+			if (visibleLabel != '') {
+				return visibleLabel
 			}
 		}
 		return key
@@ -365,7 +313,9 @@
 	/** 校验单个字段，返回失败项或 null */
 	async function validateFieldValue(prop : FormPath, value : any, itemRules? : FormRule[] | null, itemTrigger? : string, trigger : FormTrigger = 'submit') : Promise<FormIssue | null> {
 		const group = getFieldRules(prop, itemRules)
-		const fieldTrigger = getFieldTrigger(prop, itemTrigger, itemRules)
+		const fieldTrigger = (itemTrigger != null && itemTrigger != '')
+			? (itemTrigger as FormTrigger)
+			: (group.validateTrigger ?? group.trigger ?? props.validateTrigger)
 		return validateFormRules(value, group, trigger, currentModel.value, labelForField(prop), prop, fieldTrigger)
 	}
 
@@ -391,15 +341,22 @@
 	/** 当前表单的错误展示方式 */
 	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => normalizeErrorTypes(props.errorType))
 
-	/** 弹出错误提示；单字段校验允许覆盖弹出，整表校验批次内只弹第一条 */
+	/** 弹出错误提示；单字段校验允许覆盖弹出，整表校验批次内只弹第一条；页面已挂 vp-toast 宿主时优先走纯文字 vp-toast，否则回退 uni.showToast */
 	function showValidationPopup(message : string, allowOverride : boolean = false) : void {
 		if (message == '' || errorTypes.value.indexOf('toast') == -1) {
 			return
 		}
-		if (!allowOverride && lastPopupMessage.value != '') {
+		if (!allowOverride && lastPopupMessage != '') {
 			return
 		}
-		lastPopupMessage.value = message
+		lastPopupMessage = message
+		if (activeToastHostId.value != 0) {
+			showToast({
+				message: message,
+				type: 'none'
+			})
+			return
+		}
 		uni.showToast({
 			title: message,
 			icon: 'none'
@@ -413,7 +370,7 @@
 		}
 		if (issue == null) {
 			if (emitEvent) {
-				lastPopupMessage.value = ''
+				lastPopupMessage = ''
 			}
 			return
 		}
@@ -426,22 +383,23 @@
 			return
 		}
 		validationSequence += 1
-		let existingIndex = -1
-		for (let index = 0; index < fields.value.length; index++) {
-			if (fields.value[index].key == field.key) {
-				existingIndex = index
-				break
+		const existing = fieldMap.get(field.key)
+		if (existing == null) {
+			fieldList.push(field)
+		} else {
+			const existingIndex = fieldList.indexOf(existing)
+			if (existingIndex != -1) {
+				fieldList[existingIndex] = field
+			} else {
+				fieldList.push(field)
 			}
 		}
-		if (existingIndex == -1) {
-			fields.value.push(field)
-		} else {
-			fields.value[existingIndex] = field
-		}
-		if (getFormPath(initialModel.value, field.prop) === undefined) {
+		fieldMap.set(field.key, field)
+		// 首屏挂载由父组件 onMounted 一次性快照 initialModel；仅挂载后动态新增的字段按需补记
+		if (isFormMounted && getFormPath(initialModel, field.prop) === undefined) {
 			const value = getFieldValue(field.prop)
 			if (value !== undefined) {
-				setFormPath(initialModel.value, field.prop, cloneFormModel(value))
+				setFormPath(initialModel, field.prop, cloneIfObject(value))
 			}
 		}
 	}
@@ -452,38 +410,40 @@
 			return
 		}
 		validationSequence += 1
-		const nextFields : FormFieldContext[] = []
-		for (const item of fields.value) {
-			if (item != field) {
-				nextFields.push(item)
-			}
+		const index = fieldList.indexOf(field)
+		if (index != -1) {
+			fieldList.splice(index, 1)
 		}
-		fields.value = nextFields
+		if (fieldMap.get(field.key) == field) {
+			fieldMap.delete(field.key)
+		}
 	}
 
 	/** 登记表单项实例（不依赖 prop），返回唯一序号用于判断末项 */
 	function registerItem() : number {
 		itemSequence += 1
 		const id = itemSequence
-		itemIds.value = itemIds.value.concat([id])
+		itemIds.push(id)
+		lastItemId.value = id
 		return id
 	}
 
 	/** 注销表单项实例 */
 	function unregisterItem(itemId : number) : void {
-		const nextIds : number[] = []
-		for (const id of itemIds.value) {
-			if (id != itemId) {
-				nextIds.push(id)
-			}
+		const index = itemIds.indexOf(itemId)
+		if (index == -1) {
+			return
 		}
-		itemIds.value = nextIds
+		itemIds.splice(index, 1)
+		const nextLast = itemIds.length > 0 ? itemIds[itemIds.length - 1] : 0
+		if (lastItemId.value != nextLast) {
+			lastItemId.value = nextLast
+		}
 	}
 
 	/** 判断指定表单项是否为当前已登记列表的最后一项 */
 	function isLastItem(itemId : number) : boolean {
-		const list = itemIds.value
-		return list.length > 0 && list[list.length - 1] == itemId
+		return lastItemId.value == itemId
 	}
 
 	/** 取当前表单模型 */
@@ -525,6 +485,37 @@
 		return list
 	}
 
+	/** 按指定字段路径列表筛选已注册表单项（O(M) 查表，保留字段顺序且去重） */
+	function selectFields(names : any, includeAllWhenEmpty : boolean) : FormFieldContext[] {
+		const requested = resolveNameList(names)
+		if (requested.length == 0) {
+			return includeAllWhenEmpty ? fieldList.slice() : []
+		}
+		const requestedKeys = new Set<string>()
+		for (const prop of requested) {
+			const key = formPathKey(prop)
+			if (key != '') {
+				requestedKeys.add(key)
+			}
+		}
+		if (requestedKeys.size == 0) {
+			return []
+		}
+		// 仅少量指定字段且保持注册顺序：单字段直接 O(1) 命中，多字段按注册顺序输出
+		if (requestedKeys.size == 1) {
+			const firstKey = requestedKeys.values().next().value as string
+			const matched = fieldMap.get(firstKey)
+			return matched != null ? [matched] : []
+		}
+		const selected : FormFieldContext[] = []
+		for (const field of fieldList) {
+			if (requestedKeys.has(field.key)) {
+				selected.push(field)
+			}
+		}
+		return selected
+	}
+
 	/** 组装校验通过后的表单数据 */
 	function buildResult(selectedFields : FormFieldContext[], keepItem : any) : FormModel {
 		const result : FormModel = {}
@@ -535,12 +526,12 @@
 			if (value === undefined) {
 				continue
 			}
-			setFormPath(result, field.prop, cloneFormModel(value))
+			setFormPath(result, field.prop, cloneIfObject(value))
 		}
 		for (const prop of resolveNameList(keepItem)) {
 			const value = getFieldValue(prop)
 			if (value !== undefined) {
-				setFormPath(result, prop, cloneFormModel(value))
+				setFormPath(result, prop, cloneIfObject(value))
 			}
 		}
 		return result
@@ -558,7 +549,7 @@
 
 	type ValidationResult = {
 		issues : FormIssue[]
-		data : FormModel
+		data : FormModel | null
 		stale? : boolean
 	}
 
@@ -567,38 +558,25 @@
 		return { stale: true, cancelled: true }
 	}
 
-	/** 执行一次校验 */
+	/** 执行一次校验（字段并发执行，按表单字段顺序汇总错误并统一弹首条 toast） */
 	async function runValidation(keepItem : any, onlyNames : any, validateAllWhenEmpty : boolean) : Promise<ValidationResult> {
 		const runId = ++validationSequence
-		lastPopupMessage.value = ''
-		const names = resolveNameList(onlyNames)
-		const selectedFields : FormFieldContext[] = []
-		for (const field of fields.value) {
-			if (names.length == 0) {
-				if (validateAllWhenEmpty) {
-					selectedFields.push(field)
-				}
-			} else {
-				for (const prop of names) {
-					if (formPathKey(prop) == field.key) {
-						selectedFields.push(field)
-						break
-					}
-				}
-			}
+		lastPopupMessage = ''
+		const selectedFields = selectFields(onlyNames, validateAllWhenEmpty)
+		const settled = await Promise.all(
+			selectedFields.map((field) => field.validate('submit', true, false))
+		)
+		if (runId != validationSequence) {
+			return { issues: [], data: null, stale: true }
 		}
 		const issues : FormIssue[] = []
-		for (const field of selectedFields) {
-			if (runId != validationSequence) {
-				return { issues: [], data: cloneFormModel(currentModel.value) as FormModel, stale: true }
-			}
-			const issue = await field.validate('submit', true, false)
+		for (const issue of settled) {
 			if (issue != null) {
 				mergeIssue(issues, issue)
 			}
 		}
-		if (runId != validationSequence) {
-			return { issues: [], data: cloneFormModel(currentModel.value) as FormModel, stale: true }
+		if (issues.length > 0) {
+			showValidationPopup(issues[0].errorMessage, false)
 		}
 		return {
 			issues: issues,
@@ -610,7 +588,7 @@
 	function finishValidation(result : ValidationResult, callback : any, submitEvent : boolean) : void {
 		if (result.stale == true) {
 			if (typeof callback == 'function') {
-				callback(cancelledValidationResult(), result.data)
+				callback(cancelledValidationResult(), result.data ?? cloneFormModel(currentModel.value))
 			}
 			return
 		}
@@ -629,23 +607,14 @@
 		}
 	}
 
-	/**
-	 * @description 校验整张表单；不传 callback 时返回 Promise，通过时返回表单数据，失败时拒绝并返回错误数组
-	 * @param keepItem 未注册为表单项但需要保留在校验结果中的字段路径或字段路径数组
-	 * @param callback 校验完成回调，参数为 errors 和 data
-	 */
-	function validate(keepItem? : any, callback? : any) : any {
-		if (typeof keepItem == 'function') {
-			callback = keepItem
-			keepItem = []
-		}
-		const task = runValidation(keepItem, [], true)
+	/** 统一分发回调或 Promise 形态的校验任务 */
+	function dispatchValidation(task : Promise<ValidationResult>, callback : any, submitEvent : boolean) : any {
 		if (typeof callback == 'function') {
-			task.then((result : ValidationResult) => finishValidation(result, callback, false))
+			task.then((result : ValidationResult) => finishValidation(result, callback, submitEvent))
 			return null
 		}
 		return task.then((result : ValidationResult) => {
-			finishValidation(result, null, false)
+			finishValidation(result, null, submitEvent)
 			if (result.stale == true) {
 				return Promise.reject(cancelledValidationResult())
 			}
@@ -654,6 +623,24 @@
 			}
 			return result.data
 		})
+	}
+
+	/** 执行整表校验（供 validate 与 submit 复用） */
+	function executeFormValidation(keepItem : any, callback : any, submitEvent : boolean) : any {
+		if (typeof keepItem == 'function') {
+			callback = keepItem
+			keepItem = []
+		}
+		return dispatchValidation(runValidation(keepItem, [], true), callback, submitEvent)
+	}
+
+	/**
+	 * @description 校验整张表单；不传 callback 时返回 Promise，通过时返回表单数据，失败时拒绝并返回错误数组
+	 * @param keepItem 未注册为表单项但需要保留在校验结果中的字段路径或字段路径数组
+	 * @param callback 校验完成回调，参数为 errors 和 data
+	 */
+	function validate(keepItem? : any, callback? : any) : any {
+		return executeFormValidation(keepItem, callback, false)
 	}
 
 	/**
@@ -666,21 +653,7 @@
 			callback = names
 			names = []
 		}
-		const task = runValidation([], names, false)
-		if (typeof callback == 'function') {
-			task.then((result : ValidationResult) => finishValidation(result, callback, false))
-			return null
-		}
-		return task.then((result : ValidationResult) => {
-			finishValidation(result, null, false)
-			if (result.stale == true) {
-				return Promise.reject(cancelledValidationResult())
-			}
-			if (result.issues.length > 0) {
-				return Promise.reject(result.issues)
-			}
-			return result.data
-		})
+		return dispatchValidation(runValidation([], names, false), callback, false)
 	}
 
 	/**
@@ -689,41 +662,11 @@
 	 */
 	function clearValidate(names? : any) : void {
 		validationSequence += 1
-		lastPopupMessage.value = ''
-		const requested = resolveNameList(names)
-		for (const field of fields.value) {
-			if (requested.length == 0) {
-				field.clearValidate()
-			} else {
-				for (const prop of requested) {
-					if (formPathKey(prop) == field.key) {
-						field.clearValidate()
-						break
-					}
-				}
-			}
+		lastPopupMessage = ''
+		const selected = selectFields(names, true)
+		for (const field of selected) {
+			field.clearValidate()
 		}
-	}
-
-	/** 把字段值写回模型并派发 v-model 更新 */
-	function applyModelUpdate(next : FormModel, changedProps : FormPath[]) : void {
-		notifyModelChange()
-		const source = currentModel.value
-		if (source != null) {
-			for (const prop of changedProps) {
-				const value = getFormPath(next, prop)
-				if (value === undefined) {
-					deleteFormPath(source, prop)
-				} else {
-					setFormPath(source, prop, cloneFormModel(value))
-				}
-			}
-		}
-		lastEmittedModel = next
-		if (props.modelValue == null) {
-			fallbackModel.value = next
-		}
-		emit('update:modelValue', next)
 	}
 
 	/**
@@ -731,37 +674,29 @@
 	 * @param names 字段路径或字段路径数组
 	 */
 	function resetFields(names? : any) : void {
-		lastPopupMessage.value = ''
-		const requested = resolveNameList(names)
-		const selected : FormFieldContext[] = []
-		for (const field of fields.value) {
-			if (requested.length == 0) {
-				selected.push(field)
-			} else {
-				for (const prop of requested) {
-					if (formPathKey(prop) == field.key) {
-						selected.push(field)
-						break
-					}
-				}
-			}
-		}
-		const next = cloneFormModel(currentModel.value ?? {}) as FormModel
-		const changedProps : FormPath[] = []
+		lastPopupMessage = ''
+		const selected = selectFields(names, true)
+		const source = currentModel.value
+		const next = cloneFormModel(source ?? {}) as FormModel
 		for (const field of selected) {
 			// 重置写回模型前跳过 bind 监听，防止重置瞬间误触发校验弹窗与 validate 错误事件
 			field.skipNextChange()
-			const initialValue = getFormPath(initialModel.value, field.prop)
+			const initialValue = getFormPath(initialModel, field.prop)
 			if (initialValue === undefined) {
 				deleteFormPath(next, field.prop)
+				if (source != null) {
+					deleteFormPath(source, field.prop)
+				}
 			} else {
-				setFormPath(next, field.prop, cloneFormModel(initialValue))
+				setFormPath(next, field.prop, cloneIfObject(initialValue))
+				if (source != null) {
+					setFormPath(source, field.prop, cloneIfObject(initialValue))
+				}
 			}
 			field.clearValidate()
-			changedProps.push(field.prop)
 		}
-		validationSequence += 1
-		applyModelUpdate(next, changedProps)
+		notifyModelChange()
+		commitModelUpdate(next)
 		// 模型写入后再注册 nextTick：保证排在响应式 watch flush 之后兜底清除跳过标记与错误态
 		nextTick(() => {
 			for (const field of selected) {
@@ -784,21 +719,17 @@
 	 * @param rules 要合并进去的规则表；null 表示清空本地覆盖
 	 */
 	function setRules(rules : FormRules | null) : void {
-		validationSequence += 1
-		const prevEffective = mergeRuleMaps(props.rules, localRules.value)
+		const prevMap = effectiveRuleMap.value
 		if (rules == null) {
-			localRules.value = null
+			localRuleMap.value = null
 		} else {
-			localRules.value = mergeRuleMaps(localRules.value, rules)
+			const incoming = buildNormalizedRuleMap(rules)
+			localRuleMap.value = mergeNormalizedRuleMaps(localRuleMap.value ?? new Map<string, FormRuleGroup>(), incoming)
 		}
-		const nextEffective = mergeRuleMaps(props.rules, localRules.value)
+		const nextMap = effectiveRuleMap.value
 		// 只清真正变化的字段，避免更新单个字段规则时误清其他字段的校验红字（与 watch(props.rules) 行为一致）
-		for (const field of fields.value) {
-			const prevGroup = lookupRuleGroupFrom(prevEffective, field.prop)
-			const nextGroup = lookupRuleGroupFrom(nextEffective, field.prop)
-			if (!ruleGroupEqual(prevGroup, nextGroup)) {
-				field.clearValidate()
-			}
+		if (clearChangedFieldValidations(prevMap, nextMap)) {
+			validationSequence += 1
 		}
 	}
 
@@ -809,10 +740,9 @@
 	 */
 	function setValue(prop : FormPath, value : any) : any {
 		const key = formPathKey(prop)
-		for (const field of fields.value) {
-			if (field.key == key) {
-				return field.onFieldChange(value, true)
-			}
+		const field = fieldMap.get(key)
+		if (field != null) {
+			return field.onFieldChange(value, true)
 		}
 		setFieldValue(prop, value)
 		return null
@@ -824,25 +754,7 @@
 	 * @param callback 校验完成回调
 	 */
 	function submit(keepItem? : any, callback? : any) : any {
-		if (typeof keepItem == 'function') {
-			callback = keepItem
-			keepItem = []
-		}
-		const task = runValidation(keepItem, [], true)
-		if (typeof callback == 'function') {
-			task.then((result : ValidationResult) => finishValidation(result, callback, true))
-			return null
-		}
-		return task.then((result : ValidationResult) => {
-			finishValidation(result, null, true)
-			if (result.stale == true) {
-				return Promise.reject(cancelledValidationResult())
-			}
-			if (result.issues.length > 0) {
-				return Promise.reject(result.issues)
-			}
-			return result.data
-		})
+		return executeFormValidation(keepItem, callback, true)
 	}
 
 	const formContext : FormContext = {
@@ -864,6 +776,7 @@
 		getLabelPosition: () : string => props.labelPosition,
 		getLabelAlign: () : string => props.labelAlign,
 		getErrorTypes: () : FormErrorType[] => errorTypes.value,
+		getValidateTrigger: () : FormTrigger => props.validateTrigger,
 		getModel
 	}
 
@@ -878,24 +791,21 @@
 	}, { flush: 'sync' })
 
 	// 规则变化后清空对应字段的错误：基于快照深比较，既能识别 reactive rules 原地修改，
-	// 又避免 computed/动态规则每次产生新对象时误清未变化字段的校验提示
-	let lastRulesSnapshot : any = cloneRuleValue(props.rules)
+	// 又避免 computed/动态规则每次产生新对象时误清未变化字段的校验提示或误取消在途校验
+	let lastPropsRuleSnapshot : Map<string, FormRuleGroup> = buildNormalizedRuleMap(props.rules, true)
 	watch(() => props.rules, (newRules) => {
-		validationSequence += 1
-		const prevEffective = mergeRuleMaps(lastRulesSnapshot, localRules.value)
-		const nextEffective = mergeRuleMaps(newRules, localRules.value)
-		lastRulesSnapshot = cloneRuleValue(newRules)
-		for (const field of fields.value) {
-			const prevGroup = lookupRuleGroupFrom(prevEffective, field.prop)
-			const nextGroup = lookupRuleGroupFrom(nextEffective, field.prop)
-			if (!ruleGroupEqual(prevGroup, nextGroup)) {
-				field.clearValidate()
-			}
+		const prevEffective = mergeNormalizedRuleMaps(lastPropsRuleSnapshot, localRuleMap.value)
+		const nextPropsMap = buildNormalizedRuleMap(newRules)
+		const nextEffective = mergeNormalizedRuleMaps(nextPropsMap, localRuleMap.value)
+		lastPropsRuleSnapshot = buildNormalizedRuleMap(newRules, true)
+		if (clearChangedFieldValidations(prevEffective, nextEffective)) {
+			validationSequence += 1
 		}
 	}, { deep: true })
 
 	onMounted(() => {
-		initialModel.value = cloneFormModel(currentModel.value ?? {}) as FormModel
+		initialModel = cloneFormModel(currentModel.value ?? {}) as FormModel
+		isFormMounted = true
 	})
 
 	defineExpose({
