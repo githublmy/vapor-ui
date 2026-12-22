@@ -61,8 +61,7 @@ export const activeToastHostId = ref<number>(0)
 
 let nextToastHostId = 1
 const activeHostStack : number[] = []
-/** 当前正在展示的提示是否属于常驻（duration <= 0）及归属宿主 */
-let currentPersistent = false
+/** 当前正在展示的提示归属宿主（0 表示尚未认领） */
 let currentOwnerHostId = 0
 
 let hideTimer : ReturnType<typeof setTimeout> | null = null
@@ -89,10 +88,9 @@ function clearTimers() : void {
 	clearOrphanTimer()
 }
 
-/** 立即清空提示与定时器（页面隐藏/卸载常驻提示清理用） */
+/** 立即清空提示与定时器（页面切换/离开清理用） */
 export function resetToastImmediate() : void {
 	clearTimers()
-	currentPersistent = false
 	currentOwnerHostId = 0
 	toastLeaving.value = false
 	toastVisible.value = false
@@ -108,19 +106,23 @@ export function registerToastHost() : number {
 /** 页面可见时将该页宿主置顶为当前活跃渲染宿主 */
 export function activateToastHost(id : number) : void {
 	clearOrphanTimer()
+	// 切换到其他页面宿主时，若当前提示归属于旧页面，立即清空，防止未消失的旧页提示在上一页/新页重新弹出
+	if (toastVisible.value && currentOwnerHostId != 0 && currentOwnerHostId != id) {
+		resetToastImmediate()
+	}
 	const index = activeHostStack.indexOf(id)
 	if (index >= 0) {
 		activeHostStack.splice(index, 1)
 	}
 	activeHostStack.push(id)
 	activeToastHostId.value = id
-	// 若页面在 setup/onLoad 早于子组件 <vp-toast /> 挂载时触发了常驻提示，首宿主激活时认领归属
-	if (toastVisible.value && currentPersistent && currentOwnerHostId == 0) {
+	// 若页面在 setup/onLoad/onShow 早于子组件 <vp-toast /> 激活时触发了提示，首宿主激活时认领归属
+	if (toastVisible.value && currentOwnerHostId == 0) {
 		currentOwnerHostId = id
 	}
 }
 
-/** 页面隐藏或卸载时停用宿主：常驻提示归属页离开立即清理；普通提示留出路由切换窗口避免跨页误杀 */
+/** 页面隐藏或卸载时停用宿主：归属页离开时立即清理当前提示，避免返回上一页或跳新页时重复弹出 */
 export function deactivateToastHost(id : number) : void {
 	const index = activeHostStack.indexOf(id)
 	if (index >= 0) {
@@ -130,7 +132,7 @@ export function deactivateToastHost(id : number) : void {
 	if (!toastVisible.value) {
 		return
 	}
-	if (currentPersistent && currentOwnerHostId == id) {
+	if (currentOwnerHostId == id) {
 		resetToastImmediate()
 		return
 	}
@@ -166,7 +168,6 @@ export function showToast(options : ToastOptions | string) : void {
 
 	const rawDuration = opts.duration ?? TOAST_DEFAULT_DURATION
 	const duration = typeof rawDuration == 'number' && isFinite(rawDuration) ? rawDuration : TOAST_DEFAULT_DURATION
-	currentPersistent = duration <= 0
 	currentOwnerHostId = activeToastHostId.value
 	if (duration > 0) {
 		hideTimer = setTimeout(() => {
@@ -192,7 +193,6 @@ export function hideToast() : void {
 		return
 	}
 	clearTimers()
-	currentPersistent = false
 	toastLeaving.value = true
 	leaveTimer = setTimeout(() => {
 		leaveTimer = null
