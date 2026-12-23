@@ -45,6 +45,7 @@
 				因此刷新区、状态条、空态、首屏加载都要各自包一层 list-item，并赋予独立 type 避免与业务项共享缓存池。
 			-->
 			<list-view
+				v-if="listMounted"
 				ref="listRef"
 				class="vp-page-list__list"
 				:class="props.customListClass"
@@ -69,7 +70,7 @@
 				<!-- #endif -->
 				:show-scrollbar="props.showScrollbar"
 				:scroll-top="scrollTop"
-				:scroll-with-animation="props.scrollWithAnimation"
+				:scroll-with-animation="effectiveScrollWithAnimation"
 				:lower-threshold="props.lowerThreshold"
 				@scrolltolower="onScrollToLower"
 				@scroll="onScroll"
@@ -247,6 +248,9 @@
 	import { joinClasses } from '../../utils/style'
 	import { measureElementRect } from '../../utils/rect'
 	import { useLocale } from '../../locale'
+	// #ifdef APP
+	import { useAppDarkMode } from '../../utils/theme-state'
+	// #endif
 	// #ifdef WEB
 	import { useWebRefresher } from './web-refresher'
 	// #endif
@@ -589,6 +593,14 @@
 	const refreshFailed = ref<boolean>(false)
 	const pullingDistance = ref<number>(0)
 	const scrollTop = ref<number>(0)
+	/**
+	 * App 蒸汽模式深浅色切换时重建 list-view：
+	 * list-view 回收池中已滑出视口的 list-item 处于脱离渲染树状态，切换系统/应用主题时
+	 * 不会重新匹配 @media (prefers-color-scheme: dark)，后续滚动复用会出现部分浅色、部分深色错乱。
+	 * 仅在 App 端主题变更时卸载再挂载 list-view 清空回收池，并无动画恢复滚动位置。
+	 */
+	const listMounted = ref<boolean>(true)
+	const restoringThemeScroll = ref<boolean>(false)
 	/** 列表视口高度：实测大于 0 时优先使用，测量失败时回退到 emptyHeight */
 	const listHeight = ref<number>(0)
 	const stageRef = ref<UniElement | null>(null)
@@ -633,6 +645,17 @@
 	let unmounted : boolean = false
 	/** 请求序号：并发或页面卸载后返回的旧响应直接丢弃 */
 	let requestSeq : number = 0
+	// #ifdef APP
+	const appDark = useAppDarkMode()
+	/** App 主题切换重建序号：合并连续切主题，丢弃过期回调 */
+	let themeRemountToken : number = 0
+	/** App 主题切换后延迟重新挂载 list-view 的定时器 */
+	let themeRemountTimer : number = 0
+	/** App 主题切换重新挂载后恢复 scrollTop 的定时器 */
+	let themeRestoreTimer : number = 0
+	/** App 主题切换前记录的滚动位置 */
+	let themeSavedTop : number = 0
+	// #endif
 
 	/** 提取列表项唯一 key（供 list-item :key 使用；取不到时回退下标） */
 	function resolveItemKey(item : any, index : number) : string | number {
@@ -684,6 +707,11 @@
 	/** 实际是否启用下拉刷新：listOnly、受控 :list 或未传 request 时强制关闭，避免原生刷新头卡死 */
 	const effectiveRefresherEnabled = computed<boolean>(() => {
 		return !props.listOnly && props.refresherEnabled && typeof props.request == 'function' && !Array.isArray(props.list)
+	})
+
+	/** 实际是否启用滚动动画：App 端主题切换重建恢复原滚动位置期间临时关闭动画，避免整页跳动 */
+	const effectiveScrollWithAnimation = computed<boolean>(() => {
+		return props.scrollWithAnimation && !restoringThemeScroll.value
 	})
 
 	/** 实际是否启用回到顶部按钮：显式传入 showBackTop 时以其为准；未传时，listOnly 模式默认 false，分页模式默认 true */
@@ -916,6 +944,33 @@
 			refreshResetTimer = 0
 		}
 	}
+
+	// #ifdef APP
+	/** 清理 App 主题切换重建相关的全部定时器 */
+	function clearThemeRemountTimers() : void {
+		themeRemountToken = themeRemountToken + 1
+		if (themeRemountTimer != 0) {
+			clearTimeout(themeRemountTimer)
+			themeRemountTimer = 0
+		}
+		if (themeRestoreTimer != 0) {
+			clearTimeout(themeRestoreTimer)
+			themeRestoreTimer = 0
+		}
+	}
+
+	/** 取消待执行的主题重建滚动位置恢复（如期间触发了 reload / scrollToTop） */
+	function cancelThemeScrollRestore() : void {
+		themeSavedTop = 0
+		if (themeRestoreTimer != 0) {
+			clearTimeout(themeRestoreTimer)
+			themeRestoreTimer = 0
+		}
+		if (listMounted.value) {
+			restoringThemeScroll.value = false
+		}
+	}
+	// #endif
 
 	/** 跨帧复位 scrollTop 到 0：通过 nextTick + 跨帧延迟避免批处理把 fromTop -> 0 合并导致不触发滚动 */
 	function resetScrollTop(fromTop : number) : void {
@@ -1296,6 +1351,9 @@
 
 	/** 回到顶部：已在顶部直接忽略，否则跨帧先把 scroll-top 置回当前位置再置 0 */
 	function scrollToTop() : void {
+		// #ifdef APP
+		cancelThemeScrollRestore()
+		// #endif
 		if (currentTop <= 0) {
 			backTopVisible.value = false
 			return
@@ -1331,6 +1389,9 @@
 		if (props.listOnly || Array.isArray(props.list)) {
 			return
 		}
+		// #ifdef APP
+		cancelThemeScrollRestore()
+		// #endif
 		requestSeq = requestSeq + 1
 		silentRefreshing = false
 		currentLoadingPage = 0
@@ -1500,6 +1561,67 @@
 		}
 	})
 
+	// #ifdef APP
+	/**
+	 * 监听 App 深浅色主题切换：重建 list-view 以清空蒸汽模式回收池里的旧主题缓存项，
+	 * 并在挂载完成后无动画恢复原滚动位置（若期间调用了 reload / scrollToTop 则自动回顶）。
+	 */
+	watch(appDark, (nextDark : boolean, prevDark : boolean | undefined) => {
+		if (unmounted || prevDark == null || nextDark == prevDark) {
+			return
+		}
+		// 仅在 list-view 当前已挂载时采集位置；连续快速切换时沿用首次采集的滚动位置
+		if (listMounted.value) {
+			const nativeTop = readNativeScrollTop()
+			themeSavedTop = nativeTop >= 0 ? nativeTop : currentTop
+		}
+		clearThemeRemountTimers()
+		clearScrollResetTimer()
+		clearRefreshResetTimer()
+		clearShrinkCheckTimer()
+		unlockBackTop()
+		pullingDistance.value = 0
+		const token = themeRemountToken
+		restoringThemeScroll.value = true
+		scrollTop.value = 0
+		listMounted.value = false
+		themeRemountTimer = setTimeout(() => {
+			themeRemountTimer = 0
+			if (unmounted || token != themeRemountToken) {
+				return
+			}
+			listMounted.value = true
+			const targetTop = themeSavedTop > 0 ? themeSavedTop : 0
+			if (targetTop > 0) {
+				nextTick(() => {
+					if (unmounted || token != themeRemountToken) {
+						return
+					}
+					themeRestoreTimer = setTimeout(() => {
+						themeRestoreTimer = 0
+						if (unmounted || token != themeRemountToken) {
+							return
+						}
+						const finalTop = themeSavedTop > 0 ? themeSavedTop : 0
+						if (finalTop > 0) {
+							currentTop = finalTop
+							scrollTop.value = finalTop
+						}
+						themeRestoreTimer = setTimeout(() => {
+							themeRestoreTimer = 0
+							if (!unmounted && token == themeRemountToken) {
+								restoringThemeScroll.value = false
+							}
+						}, 64)
+					}, 32)
+				})
+			} else {
+				restoringThemeScroll.value = false
+			}
+		}, 32)
+	})
+	// #endif
+
 	/** 重新测量列表视口高度（容器旋转、分屏或由隐藏变为可见时调用） */
 	function measure() : void {
 		measureListHeight(0)
@@ -1525,6 +1647,9 @@
 		clearScrollResetTimer()
 		clearRefreshResetTimer()
 		clearShrinkCheckTimer()
+		// #ifdef APP
+		clearThemeRemountTimers()
+		// #endif
 		unlockBackTop()
 		// #ifdef WEB
 		webRefresher.dispose()
