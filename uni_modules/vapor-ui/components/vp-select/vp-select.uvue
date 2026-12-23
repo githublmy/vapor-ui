@@ -106,15 +106,18 @@
 		<!-- #ifdef WEB -->
 		<teleport to="body">
 		<!-- #endif -->
-			<!-- 全屏透明遮罩：覆盖含触发框在内的面板外区域，彻底拦截 touchmove 与 Web 滚轮防止浮层脱节，点击即收起 -->
+			<!-- 全屏透明遮罩：覆盖含触发框在内的面板外区域，点击、滑动、长按松手或 Web 滚轮均收起下拉框，并拦截底层跟随滚动 -->
 			<view
 				class="vp-select__mask"
 				:class="overlayVisible ? '' : 'vp-select__fixed--hidden'"
 				:style="maskInlineStyle"
 				@click.stop="onMaskClick"
-				@touchmove.stop.prevent="onTouchMove"
+				@touchstart="onMaskTouchStart"
+				@touchmove.stop.prevent="onMaskTouchMove"
+				@touchend="onMaskTouchEnd"
+				@touchcancel="onMaskTouchCancel"
 				<!-- #ifdef WEB -->
-				@wheel.stop.prevent="onTouchMove"
+				@wheel.stop.prevent="onMaskWheel"
 				<!-- #endif -->
 			></view>
 
@@ -708,6 +711,16 @@
 	let measureSeq : number = 0
 	let activeLayerId : number = 0
 	let unmounted : boolean = false
+	/** 遮罩滑动关闭位移阈值（px）：略大于轻点微抖，避免点击瞬间提前隐藏造成底层穿透 */
+	const MASK_SWIPE_CLOSE_DISTANCE : number = 8
+	/** 遮罩长按兜底时间（ms）：长按原地松手不派发 click 时，由 touchend 延时收口 */
+	const MASK_LONG_PRESS_MS : number = 250
+	let maskTouchActive : boolean = false
+	let maskTouchMoved : boolean = false
+	let maskTouchStartX : number = 0
+	let maskTouchStartY : number = 0
+	let maskTouchStartTime : number = 0
+	let maskTouchCloseTimer : any = 0
 
 	const fieldKeys = computed<SelectFieldKeys>(() => ({
 		labelKey: props.labelKey,
@@ -1431,9 +1444,22 @@
 		listScrollReady.value = true
 	}
 
+	function clearMaskTouchState() : void {
+		maskTouchActive = false
+		maskTouchMoved = false
+		maskTouchStartX = 0
+		maskTouchStartY = 0
+		maskTouchStartTime = 0
+		if (maskTouchCloseTimer != 0) {
+			clearTimeout(maskTouchCloseTimer)
+			maskTouchCloseTimer = 0
+		}
+	}
+
 	function resetTransientState() : void {
 		cancelPendingSearch()
 		clearScrollInitTimer()
+		clearMaskTouchState()
 		query.value = ''
 		appliedQuery.value = ''
 		debouncing.value = false
@@ -1637,8 +1663,103 @@
 		}
 	}
 
+	function pickMaskTouch(event : any) : any {
+		if (event == null) {
+			return null
+		}
+		const touches = event.touches
+		if (touches != null && touches.length > 0) {
+			return touches[0]
+		}
+		const changed = event.changedTouches
+		if (changed != null && changed.length > 0) {
+			return changed[0]
+		}
+		return null
+	}
+
 	function onMaskClick() : void {
 		close(true)
+	}
+
+	function onMaskTouchStart(event : any) : void {
+		if (!overlayVisible.value) {
+			return
+		}
+		clearMaskTouchState()
+		maskTouchActive = true
+		maskTouchStartTime = Date.now()
+		const touch = pickMaskTouch(event)
+		if (touch != null) {
+			const x = Number(touch.clientX != null ? touch.clientX : touch.pageX)
+			const y = Number(touch.clientY != null ? touch.clientY : touch.pageY)
+			if (Number.isFinite(x) && Number.isFinite(y)) {
+				maskTouchStartX = x
+				maskTouchStartY = y
+			}
+		}
+	}
+
+	function onMaskTouchMove(event : any) : void {
+		if (!overlayVisible.value) {
+			return
+		}
+		if (!maskTouchActive) {
+			close(true)
+			return
+		}
+		maskTouchMoved = true
+		const touch = pickMaskTouch(event)
+		if (touch == null) {
+			close(true)
+			return
+		}
+		const x = Number(touch.clientX != null ? touch.clientX : touch.pageX)
+		const y = Number(touch.clientY != null ? touch.clientY : touch.pageY)
+		if (!Number.isFinite(x) || !Number.isFinite(y)) {
+			close(true)
+			return
+		}
+		if (Math.abs(x - maskTouchStartX) >= MASK_SWIPE_CLOSE_DISTANCE || Math.abs(y - maskTouchStartY) >= MASK_SWIPE_CLOSE_DISTANCE) {
+			close(true)
+		}
+	}
+
+	function onMaskTouchEnd() : void {
+		if (!overlayVisible.value || !maskTouchActive) {
+			clearMaskTouchState()
+			return
+		}
+		const moved = maskTouchMoved
+		const elapsed = Date.now() - maskTouchStartTime
+		maskTouchActive = false
+		// 轻点交由紧随其后的 click 关闭（防提前隐藏导致穿透）；
+		// 长按松手或微滑被系统取消 click 时，60ms 后兜底收起
+		if (moved || elapsed >= MASK_LONG_PRESS_MS) {
+			if (maskTouchCloseTimer != 0) {
+				clearTimeout(maskTouchCloseTimer)
+			}
+			maskTouchCloseTimer = setTimeout(() => {
+				maskTouchCloseTimer = 0
+				if (!unmounted && visible.value) {
+					close(true)
+				}
+			}, 60)
+		}
+	}
+
+	function onMaskTouchCancel() : void {
+		if (overlayVisible.value && maskTouchActive) {
+			close(true)
+			return
+		}
+		clearMaskTouchState()
+	}
+
+	function onMaskWheel() : void {
+		if (overlayVisible.value) {
+			close(true)
+		}
 	}
 
 	function onToggle() : void {
@@ -1833,6 +1954,7 @@
 		measureSeq++
 		cancelPendingSearch()
 		clearScrollInitTimer()
+		clearMaskTouchState()
 		unbindPositionListeners()
 		if (activeLayerId != 0) {
 			unregisterActiveSelect(activeLayerId)

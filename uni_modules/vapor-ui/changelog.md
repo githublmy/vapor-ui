@@ -1,3 +1,5 @@
+## 1.27.5 (2026-12-23)
+- 修复 `vp-select` 下拉面板展开时在遮罩层滑动、长按滑动或长按原地松手无法关闭下拉框的问题：监听遮罩 `touchstart` / `touchmove` / `touchend` / `touchcancel` 及 Web 端 `wheel` 事件，滑动位移达到阈值或滚轮滚动时立即收起面板，长按松手或微滑被系统吞掉 `click` 时延时兜底关闭（防底层点击穿透），同时保持面板内部滚动互不干扰。
 ## 1.27.4 (2026-12-22)
 - 精简组件库内部架构与公共模块：抽取跨端节点几何测量（`utils/rect.ts`）、视口与安全区读取（`utils/viewport.ts`）、拖拽手势（`utils/pointer-drag.ts`）、子项注册（`utils/child-registry.ts`）、文本输入与单/多选共享逻辑及样式（`utils/text-input.ts`、`utils/form-option.ts`、`styles/_input-variants.scss`、`styles/_form-option.scss`），减少全库重复代码与样式体积；拆分 `vp-page-list` Web 端下拉刷新引擎，合并 `vp-count-down` 时钟调度器与 `vp-calendar` 年月速选网格。
 - 优化多端组件实现细节：`vp-fab` 合并固定与内联模式下的 `#action` 插槽节点（规避微信小程序同名插槽冲突）并改用内置 `vp-icon` `plus` 图标；`vp-collapse-item` 收敛为 Web / App 端 `UniElement.animate` + 小程序端 CSS 过渡双轨实现；`vp-step` 状态标签复用 `vp-tag`；`vp-loading` 补齐微信小程序 `custom-class` 透传。
