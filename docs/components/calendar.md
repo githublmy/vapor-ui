@@ -161,7 +161,7 @@ const info = solarToLunar(2026, 12, 22) // { fullText: '冬月十四', solarTerm
 | `round` | boolean | `true` | 弹窗顶部是否圆角 |
 | `maskClosable` | boolean | `true` | 点击遮罩是否关闭弹窗 |
 | `safeAreaInsetBottom` | boolean | `true` | 是否开启底部安全区适配 |
-| `zIndex` | number | `9996` | 弹层层级 |
+| `zIndex` | number | `9200` | 弹层层级 |
 | `customClass` | string | `''` | 根节点外部样式类 |
 
 ### Events

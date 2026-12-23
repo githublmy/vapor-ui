@@ -264,7 +264,7 @@ $vp-button-sizes: (
 
 		.vp-button--plain.vp-button--#{$type},
 		.vp-button--dashed.vp-button--#{$type} {
-			background-color: var(--vp-button-plain-bg-dark, #{$vp-bg-dark});
+			background-color: var(--vp-button-plain-bg-dark, transparent);
 			border-color: var(--vp-button-#{$type}-border-dark, #{$main});
 		}
 
@@ -310,3 +310,16 @@ $vp-button-sizes: (
 		}
 	}
 }
+
+/* #ifdef WEB */
+.vp-button:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-button:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */

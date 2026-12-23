@@ -5,9 +5,9 @@
  * 既让组件主文件保持精简，也便于独立回归测试。
  */
 
-import { buildBlurStyle, normalizeSize, resolveBlur, resolveZIndex } from '../../utils/style'
+import { VP_Z_INDEX, buildBlurStyle, normalizeSize, resolveBlur, resolveZIndex } from '../../utils/style'
 
-export const DEFAULT_OVERLAY_Z_INDEX : number = 9995
+export const DEFAULT_OVERLAY_Z_INDEX : number = VP_Z_INDEX.overlay
 export const DEFAULT_OVERLAY_DURATION : number = 220
 
 export type OverlayPosition = '' | 'center' | 'bottom' | 'top' | 'left' | 'right'
@@ -32,7 +32,7 @@ export function resolveOverlayPosition(
 }
 
 /**
- * 归一化遮罩层 z-index：仅接受有限数字并向下取整，其余回退默认值 9995
+ * 归一化遮罩层 z-index：仅接受有限数字并向下取整，其余回退默认值 9100
  */
 export function resolveOverlayZIndex(raw : number | null | undefined, fallback : number = DEFAULT_OVERLAY_Z_INDEX) : number {
 	return resolveZIndex(raw, fallback, 'floor')

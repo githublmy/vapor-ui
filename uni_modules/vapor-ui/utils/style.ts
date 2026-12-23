@@ -255,6 +255,30 @@ export function parseLengthToPx(
 	return roundPx(num)
 }
 
+/**
+ * vapor-ui 统一层叠阶梯（与 theme.scss 中 $vp-z-* 保持一致）
+ *
+ * 每层预留充足间隔，避免多层弹窗/下拉框嵌套碰撞：
+ *   - chrome (900): 顶部导航栏 / 底部标签栏 / 安全区占位
+ *   - floating (920): 悬浮按钮 / 拖拽排序（代理层 +10 = 930）
+ *   - overlay (9100): 通用遮罩层
+ *   - popup (9200): 抽屉 / 动作面板 / 选择器 / 日历
+ *   - modal (9300): 模态对话框
+ *   - dropdown (9400): 下拉浮层（高于 popup 与 modal，支持弹窗内嵌下拉）
+ *   - loading (9500): 全屏加载遮罩
+ *   - toast (9600): 全局轻提示
+ */
+export const VP_Z_INDEX = {
+	chrome: 900,
+	floating: 920,
+	overlay: 9100,
+	popup: 9200,
+	modal: 9300,
+	dropdown: 9400,
+	loading: 9500,
+	toast: 9600
+}
+
 /** 归一化整数层叠顺序 z-index，非法值回退默认值 */
 export function resolveZIndex(
 	raw : number | null | undefined,

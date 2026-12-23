@@ -26,8 +26,8 @@
 	border-bottom-width: 0.5px;
 	border-bottom-style: solid;
 	border-bottom-color: var(--vp-form-item-border-color, #{$vp-divider});
-	padding-top: 10px;
-	padding-bottom: 10px;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
 }
 
 /* border-bottom 错误态：表单项底边框线染红（替代分隔线，无分隔线时单独画一条红线） */
@@ -59,8 +59,8 @@
 }
 
 .vp-form-item__label-slot--top {
-	margin-top: 8px;
-	margin-bottom: 6px;
+	margin-top: $vp-space-2;
+	margin-bottom: $vp-space-2;
 }
 
 /* 错误行里用于占位的标签列，高度压到 1px，不参与视觉 */
@@ -78,8 +78,8 @@
 
 .vp-form-item__label--top {
 	width: 100%;
-	margin-top: 8px;
-	margin-bottom: 6px;
+	margin-top: $vp-space-2;
+	margin-bottom: $vp-space-2;
 }
 
 .vp-form-item__label-fill {
@@ -97,13 +97,13 @@
 }
 
 .vp-form-item__required--top {
-	margin-top: 8px;
-	margin-bottom: 6px;
+	margin-top: $vp-space-2;
+	margin-bottom: $vp-space-2;
 }
 
 .vp-form-item__label-text {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 20px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-form-item-label-color, #{$vp-text-regular});
 }
 
@@ -114,8 +114,8 @@
 
 .vp-form-item__label-text--top {
 	width: 100%;
-	margin-top: 8px;
-	margin-bottom: 6px;
+	margin-top: $vp-space-2;
+	margin-bottom: $vp-space-2;
 }
 
 .vp-form-item__description {
@@ -127,7 +127,7 @@
 
 .vp-form-item__description--top {
 	margin-top: -2px;
-	margin-bottom: 6px;
+	margin-bottom: $vp-space-2;
 }
 
 .vp-form-item__body {

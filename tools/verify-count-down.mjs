@@ -397,10 +397,11 @@ await test('index.scss 蒸汽模式规范守卫：无关系选择器/伪类、�
 		join(root, 'uni_modules/vapor-ui/components/vp-count-down/index.scss'),
 		'utf8'
 	)
-	const stripped = scss.replace(/\/\*[\s\S]*?\*\//g, '')
+	const nonWebScss = scss.replace(/\/\*\s*#ifdef\s+WEB\s*\*\/[\s\S]*?\/\*\s*#endif\s*\*\//g, '')
+	const stripped = nonWebScss.replace(/\/\*[\s\S]*?\*\//g, '')
 	assert(!/\.vp-count-down[^\n{]*\s>\s/.test(stripped), '不应存在子代选择器 >')
 	assert(!/:(active|hover|before|after|first-child|nth-child)/.test(stripped), '不应存在蒸汽模式不支持的伪类/伪元素')
-	assert(!/font-variant-numeric/.test(stripped), 'uCSS 不支持 font-variant-numeric')
+	assert(!/font-variant-numeric/.test(stripped), '非 WEB 端 uCSS 不支持 font-variant-numeric')
 	assert(stripped.includes('@media (prefers-color-scheme: dark)'), '应包含深色模式适配')
 })
 

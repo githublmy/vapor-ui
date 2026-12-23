@@ -64,9 +64,9 @@
 	const LINE_HEIGHT_TABLE : Record<string, number> = {
 		mini: 16,
 		small: 18,
-		base: 20,
-		medium: 22,
-		large: 26
+		base: 22,
+		medium: 24,
+		large: 28
 	}
 
 	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'

@@ -264,7 +264,7 @@
 | `statusBar` | boolean | `false` | 顶部安全区改用 `var(--status-bar-height, 0px)`（自定义导航栏在微信小程序与 App 推荐开启） |
 | `fixed` | boolean | `false` | 贴边固定定位（支持 `top` / `bottom` / `left` / `right` 单边锚定） |
 | `placeholder` | boolean | `false` | `fixed` 时在原文档流生成等尺寸占位节点，防止遮挡正文 |
-| `zIndex` | number | `900` | `fixed` 层级（低于 Web tabBar 998 与 `vp-overlay` 9995） |
+| `zIndex` | number | `900` | `fixed` 层级（低于 Web tabBar 998 与 `vp-overlay` 9100） |
 | `background` | string | `''` | 自定义背景色（优先于 `surface` 与 CSS 变量） |
 | `surface` | boolean | `false` | 启用深浅色表面底色（浅色 `#ffffff` / 深色 `#161b22`） |
 | `extra` | number \| string | `0` | 激活边在安全区外额外叠加的留白尺寸（数字按 px） |
@@ -910,7 +910,7 @@ async function requestPage(page : number, size : number) {
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `v-model` | boolean | `false` | 显隐 |
-| `zIndex` | number | `9995` | 遮罩层级（低于 `vp-popup` 9996、`vp-modal` 9997 与 `vp-toast` 9999） |
+| `zIndex` | number | `9100` | 遮罩层级（低于 `vp-popup` 9200、`vp-modal` 9300、`vp-select` 9400、`vp-loading` 9500 与 `vp-toast` 9600） |
 | `duration` | number | `220` | 入场/退场过渡时长（ms），`0` 禁用动画 |
 | `opacity` | number \| null | `null` | 黑色背景不透明度（0 ~ 1），未传时跟随浅色 0.5 / 深色 0.6；`background` 优先 |
 | `background` | string | `''` | 自定义遮罩背景色 |
@@ -936,7 +936,7 @@ async function requestPage(page : number, size : number) {
 | `title` | string | `''` | 标题栏文案 |
 | `closeable` / `closeIcon` | boolean / string | `false` / `'close'` | 关闭按钮与图标 |
 | `width` / `height` | number \| string | `''` | 面板宽高 |
-| `zIndex` | number | `9996` | 层级 |
+| `zIndex` | number | `9200` | 层级 |
 | `safeAreaInsetBottom` / `safeAreaInsetTop` | boolean | `true` / `false` | 安全区适配 |
 | `lockScroll` | boolean | `true` | Web 锁定背景滚动 |
 | `customClass` / `customPanelClass` | string | `''` | 根节点 / 面板样式类 |
@@ -954,7 +954,7 @@ async function requestPage(page : number, size : number) {
 | `title` / `description` | string | `''` | 顶部标题与说明 |
 | `cancelText` | string | `'取消'` | 取消按钮文案，空串隐藏 |
 | `round` / `maskClosable` / `closeOnClickAction` | boolean | `true` | 圆角 / 遮罩关闭 / 选中后自动关闭 |
-| `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `9996` | 底部安全区 / 层级 |
+| `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `9200` | 底部安全区 / 层级 |
 
 事件：`select(item, index)`、`cancel`、`close`。插槽：`default`、`header`。
 
@@ -969,7 +969,7 @@ async function requestPage(page : number, size : number) {
 | `type` | `primary \| success \| warning \| danger \| info` | `'primary'` | 配色 |
 | `size` | `small \| medium \| large \| number \| string` | `'medium'` | 尺寸 |
 | `color` / `text` / `textSize` / `textColor` | string / number | `''` | 颜色与提示文案 |
-| `vertical` / `overlay` / `zIndex` | boolean / number | `false` / `false` / `9998` | 垂直排列 / 全屏遮罩 / 层级 |
+| `vertical` / `overlay` / `zIndex` | boolean / number | `false` / `false` / `9500` | 垂直排列 / 全屏遮罩 / 层级 |
 
 插槽：`default`（自定义提示文案）。
 
@@ -1057,7 +1057,7 @@ async function requestPage(page : number, size : number) {
 | `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头 / 年月速选面板 / 左右滑动切月 |
 | `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`），传 `'timestamp'` 输出当天 0 点时间戳 |
 | `disabledDate` / `markers` / `formatter` | fn / object / fn | `null` | 自定义禁用回调、静态日期标注映射（`topText`/`bottomText`/`dot`/`disabled`）与单元格格式化钩子 |
-| `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9996` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
+| `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9200` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
 
 事件：`select(payload)`、`change(payload)`、`shortcut(payload)`、`confirm(payload)`、`cancel`、`month-change({ year, month })`。方法：`goToMonth(year, month)`、`goToToday()`、`selectDate(date)`、`getSelected()`。
 
@@ -1080,6 +1080,6 @@ async function requestPage(page : number, size : number) {
 | `searchPlaceholder` / `debounce` | string / number | `'输入关键词搜索'` / `300` | 搜索占位与防抖间隔（ms，本地与远程搜索均生效） |
 | `loading` / `finished` / `errorText` / `emptyText` | boolean / string | `false` / `false` / `''` / `'暂无选项'` | 远程加载、末页、失败重试与空态 |
 | `virtual` / `wrap` | boolean | `false` / `false` | 开启 `list-view` 虚拟长列表复用；超长选项文案是否允许换行（仅非虚拟模式） |
-| `maxHeight` / `zIndex` | number | `240` / `9995` | 列表最大高度（px）与浮层基础层级 |
+| `maxHeight` / `zIndex` | number | `240` / `9400` | 列表最大高度（px）与浮层基础层级（默认高于 `vp-popup` 9200 与 `vp-modal` 9300） |
 
 事件：`change(value)`、`remove-tag(value)`、`clear`、`open`、`close`、`search(keyword)`、`load-more(keyword)`、`retry(keyword)`。插槽：`option({ option, index, selected })`、`empty`、`loading({ rows })`。方法：`open()`、`close()`、`toggle()`、`clear()`。

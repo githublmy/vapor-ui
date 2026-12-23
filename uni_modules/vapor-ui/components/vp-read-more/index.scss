@@ -81,6 +81,9 @@ $vp-read-more-toggle-half-leading: 3.5px;
 	/* max-lines 负责行数；省略号靠同节点上的 text-overflow: ellipsis
 	   （官方：超出行数时 Web 默认显示省略号，App 默认直接裁切） */
 	text-overflow: ellipsis;
+	/* #ifdef WEB */
+	line-break: strict;
+	/* #endif */
 }
 
 /* #ifdef WEB || MP */

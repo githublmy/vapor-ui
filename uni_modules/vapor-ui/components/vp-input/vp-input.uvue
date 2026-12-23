@@ -69,14 +69,31 @@
 			微信基础库有规则「touchstart 被 catch 则对应 tap 不触发」，
 			真机上表现为图标完全点不动（模拟器不复刻该规则，容易漏测）。
 		-->
-		<view class="vp-input__clear" :class="props.customClearClass"
-			v-if="showClear" @click="onClear">
+		<view
+			class="vp-input__clear"
+			:class="props.customClearClass"
+			v-if="showClear"
+			<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			aria-label="清除输入"
+			<!-- #endif -->
+			@click="onClear"
+		>
 			<vp-icon name="close" :size="clearIconSize" type="info" />
 		</view>
 
 		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换；同样不能加 @touchstart.stop -->
-		<view class="vp-input__password-toggle" v-if="showPasswordToggle"
-			@click="onTogglePassword">
+		<view
+			class="vp-input__password-toggle"
+			v-if="showPasswordToggle"
+			<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			:aria-label="showPassword ? '隐藏密码' : '显示密码'"
+			<!-- #endif -->
+			@click="onTogglePassword"
+		>
 			<!-- 密文时显示睁开的眼睛（点击可见），明文时显示闭眼（点击隐藏） -->
 			<vp-icon :name="showPassword ? 'eye-close' : 'eye'" :size="passwordIconSize" type="info" />
 		</view>

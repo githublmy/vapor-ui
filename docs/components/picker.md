@@ -63,7 +63,7 @@ pageClass: has-phone-preview
 | `itemHeight` | number | `44` | 单行选项高度（px） |
 | `visibleItemCount` | number | `5` | 可见行数 |
 | `safeAreaInsetBottom` | boolean | `true` | 是否适配底部安全区 |
-| `zIndex` | number | `9996` | 弹层层级 |
+| `zIndex` | number | `9200` | 弹层层级 |
 | `customClass` | string | `''` | 根节点样式类 |
 
 ### Events

@@ -134,7 +134,7 @@ $vp-form-option-lines: (
 @mixin vp-form-option-dark($prefix, $fill-checked-box: true) {
 	.#{$prefix}__box {
 		border-color: var(--#{$prefix}-border-dark, #{$vp-border-dark});
-		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-fill-dark});
 	}
 
 	.#{$prefix}__box--checked {
@@ -148,13 +148,13 @@ $vp-form-option-lines: (
 
 	.#{$prefix}__box--disabled {
 		border-color: var(--#{$prefix}-disabled-border-dark, #{$vp-border-lighter-dark});
-		background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-fill-dark});
+		background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-bg-dark});
 	}
 
 	.#{$prefix}__box--checked.#{$prefix}__box--disabled {
 		border-color: var(--#{$prefix}-disabled-border-dark, #{$vp-border-lighter-dark});
 		@if $fill-checked-box {
-			background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-fill-dark});
+			background-color: var(--#{$prefix}-disabled-bg-dark, #{$vp-bg-dark});
 		}
 	}
 

@@ -138,6 +138,12 @@ $vp-tag-sizes: (
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
+	/* #ifdef MP */
+	.vp-tag__inner {
+		color: $vp-text-primary-dark;
+	}
+	/* #endif */
+
 	@each $type, $cfg in $vp-tag-colors-dark {
 		$bg: nth($cfg, 1);
 		$border: nth($cfg, 2);

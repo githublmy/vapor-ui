@@ -1,17 +1,17 @@
 <template>
 	<view class="demo-page-host">
-		<!-- 统一组件展示头部：组件标识、分类胶囊与双语说明 -->
+		<!-- 统一组件展示头部：组件标识、静默分类标与双语说明 -->
 		<view class="dps-banner" v-if="meta != null">
 			<view class="dps-top">
-				<view class="dps-icon" :class="iconWellClass">
-					<vp-icon :name="meta.icon" :size="17" :type="iconType" :color="iconCustomColor"></vp-icon>
+				<view class="dps-icon">
+					<vp-icon :name="meta.icon" :size="18" type="primary"></vp-icon>
 				</view>
 				<view class="dps-titles">
 					<view class="dps-name-row">
 						<text class="dps-code">{{ meta.codeName }}</text>
 						<text class="dps-sub">{{ isDemoEnglish ? meta.enName : meta.zhName }}</text>
-						<view class="dps-cat" :class="catBadgeClass" v-if="groupMeta != null">
-							<text class="dps-cat-text" :class="catTextClass">{{ isDemoEnglish ? groupMeta.enShort : groupMeta.zhShort }}</text>
+						<view class="dps-cat" v-if="groupMeta != null">
+							<text class="dps-cat-text">{{ isDemoEnglish ? groupMeta.enShort : groupMeta.zhShort }}</text>
 						</view>
 					</view>
 					<text class="dps-desc">{{ isDemoEnglish ? meta.enDesc : meta.zhDesc }}</text>
@@ -37,7 +37,6 @@
 		syncDemoNavTitle
 	} from '../../utils/demo-locale'
 	import {
-		isDarkTheme,
 		syncDemoPageThemeChrome
 	} from '../../utils/demo-theme'
 
@@ -51,43 +50,6 @@
 	const groupMeta = computed(() => {
 		const m = meta.value
 		return m != null ? getDemoGroupMeta(m.group) : null
-	})
-
-	const iconWellClass = computed<string>(() => {
-		const g = meta.value != null ? meta.value.group : 'basic'
-		return `dps-icon--${g}`
-	})
-
-	const catBadgeClass = computed<string>(() => {
-		const g = meta.value != null ? meta.value.group : 'basic'
-		return `dps-cat--${g}`
-	})
-
-	const catTextClass = computed<string>(() => {
-		const g = meta.value != null ? meta.value.group : 'basic'
-		return `dps-cat-text--${g}`
-	})
-
-	const iconType = computed<'primary' | 'warning' | 'success' | 'default'>(() => {
-		const g = meta.value != null ? meta.value.group : 'basic'
-		if (g == 'feedback') {
-			return 'warning'
-		}
-		if (g == 'display') {
-			return 'success'
-		}
-		if (g == 'form') {
-			return 'default'
-		}
-		return 'primary'
-	})
-
-	const iconCustomColor = computed<string>(() => {
-		const g = meta.value != null ? meta.value.group : 'basic'
-		if (g == 'form') {
-			return isDarkTheme.value ? '#818cf8' : '#4f46e5'
-		}
-		return ''
 	})
 
 	const isPageActive = ref<boolean>(true)
@@ -139,11 +101,11 @@
 		margin-left: 16px;
 		margin-right: 16px;
 		margin-bottom: 4px;
-		padding: 13px 14px;
+		padding: 16px;
 		border-radius: 16px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e4eaf3;
+		border-color: #dce2ec;
 		background-color: #ffffff;
 	}
 
@@ -158,26 +120,11 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		width: 38px;
-		height: 38px;
-		border-radius: 11px;
-		margin-right: 11px;
-	}
-
-	.dps-icon--basic {
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		margin-right: 12px;
 		background-color: #ecf5ff;
-	}
-
-	.dps-icon--feedback {
-		background-color: #fdf6ec;
-	}
-
-	.dps-icon--display {
-		background-color: #e7f7ef;
-	}
-
-	.dps-icon--form {
-		background-color: #eef2ff;
 	}
 
 	.dps-titles {
@@ -195,18 +142,18 @@
 
 	.dps-code {
 		font-size: 15px;
-		line-height: 21px;
-		font-weight: 700;
-		color: #0f172a;
-		margin-right: 6px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+		margin-right: 8px;
 	}
 
 	.dps-sub {
 		font-size: 13px;
-		line-height: 19px;
-		font-weight: 500;
-		color: #475569;
-		margin-right: 7px;
+		line-height: 20px;
+		font-weight: 400;
+		color: #5f6b7c;
+		margin-right: 8px;
 	}
 
 	.dps-cat {
@@ -215,54 +162,24 @@
 		align-items: center;
 		padding-left: 6px;
 		padding-right: 6px;
-		padding-top: 1px;
-		padding-bottom: 1px;
-		border-radius: 5px;
-	}
-
-	.dps-cat--basic {
-		background-color: #ecf5ff;
-	}
-
-	.dps-cat--feedback {
-		background-color: #fdf6ec;
-	}
-
-	.dps-cat--display {
-		background-color: #e7f7ef;
-	}
-
-	.dps-cat--form {
-		background-color: #eef2ff;
+		padding-top: 2px;
+		padding-bottom: 2px;
+		border-radius: 4px;
+		background-color: #f1f5f9;
 	}
 
 	.dps-cat-text {
-		font-size: 10px;
-		line-height: 15px;
-		font-weight: 600;
-	}
-
-	.dps-cat-text--basic {
-		color: #2563eb;
-	}
-
-	.dps-cat-text--feedback {
-		color: #c2410c;
-	}
-
-	.dps-cat-text--display {
-		color: #107a45;
-	}
-
-	.dps-cat-text--form {
-		color: #4f46e5;
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 500;
+		color: #5f6b7c;
 	}
 
 	.dps-desc {
 		margin-top: 4px;
 		font-size: 12px;
 		line-height: 18px;
-		color: #64748b;
+		color: #5f6b7c;
 	}
 
 	.dps-body {
@@ -276,24 +193,12 @@
 		}
 
 		.dps-banner {
-			border-color: #262e39;
+			border-color: #2b323b;
 			background-color: #161b22;
 		}
 
-		.dps-icon--basic {
-			background-color: #172540;
-		}
-
-		.dps-icon--feedback {
-			background-color: #2b2112;
-		}
-
-		.dps-icon--display {
-			background-color: #132a21;
-		}
-
-		.dps-icon--form {
-			background-color: #1e2040;
+		.dps-icon {
+			background-color: #17263f;
 		}
 
 		.dps-code {
@@ -304,36 +209,12 @@
 			color: #cbd5e1;
 		}
 
-		.dps-cat--basic {
-			background-color: #172540;
+		.dps-cat {
+			background-color: #1c2229;
 		}
 
-		.dps-cat--feedback {
-			background-color: #2b2112;
-		}
-
-		.dps-cat--display {
-			background-color: #132a21;
-		}
-
-		.dps-cat--form {
-			background-color: #1e2040;
-		}
-
-		.dps-cat-text--basic {
-			color: #5b9bff;
-		}
-
-		.dps-cat-text--feedback {
-			color: #fbbf24;
-		}
-
-		.dps-cat-text--display {
-			color: #4ade80;
-		}
-
-		.dps-cat-text--form {
-			color: #818cf8;
+		.dps-cat-text {
+			color: #94a3b8;
 		}
 
 		.dps-desc {

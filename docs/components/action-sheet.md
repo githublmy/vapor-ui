@@ -56,7 +56,7 @@ const actions: ActionSheetItem[] = [
 | `maskClosable` | boolean | `true` | 点击遮罩是否关闭 |
 | `closeOnClickAction` | boolean | `true` | 选中选项后是否自动关闭 |
 | `safeAreaInsetBottom` | boolean | `true` | 是否适配底部安全区 |
-| `zIndex` | number | `9996` | 弹层层级 |
+| `zIndex` | number | `9200` | 弹层层级 |
 | `customClass` | string | `''` | 根节点样式类 |
 
 ### ActionSheetItem

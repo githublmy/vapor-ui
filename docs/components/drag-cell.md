@@ -255,8 +255,8 @@ const dragging = dragCellRef.value?.isDragging()
 
 | 变量 | 默认值（浅色 / 深色） | 说明 |
 | --- | --- | --- |
-| `--vp-drag-cell-delete-bg` / `--vp-drag-cell-delete-bg-dark` | `#d93633` / `#d93633` | 底部删除栏空闲背景色 |
-| `--vp-drag-cell-delete-active-bg` / `--vp-drag-cell-delete-active-bg-dark` | `#c22d2b` / `#c22d2b` | 拖入底部删除栏时的激活背景色 |
+| `--vp-drag-cell-delete-bg` / `--vp-drag-cell-delete-bg-dark` | `#d0271f` / `#d0271f` | 底部删除栏空闲背景色 |
+| `--vp-drag-cell-delete-active-bg` / `--vp-drag-cell-delete-active-bg-dark` | `#b51f18` / `#b51f18` | 拖入底部删除栏时的激活背景色 |
 | `--vp-drag-cell-delete-color` / `--vp-drag-cell-delete-color-dark` | `#ffffff` / `#ffffff` | 底部删除栏文字颜色 |
 
 ## 使用建议

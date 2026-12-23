@@ -82,7 +82,7 @@ pageClass: has-phone-preview
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `v-model` | boolean | `false` | 是否显示遮罩层 |
-| `zIndex` | number | `9995` | 遮罩层级（低于 `vp-popup` 9996、`vp-modal` 9997、`vp-loading` 9998 与 `vp-toast` 9999） |
+| `zIndex` | number | `9100` | 遮罩层级（低于 `vp-popup` 9200、`vp-modal` 9300、`vp-select` 9400、`vp-loading` 9500 与 `vp-toast` 9600） |
 | `duration` | number | `220` | 入场与退场过渡时长（ms），传 `0` 禁用动画 |
 | `opacity` | number \| null | `null` | 黑色遮罩背景不透明度（`0 ~ 1`）；未传时默认浅色 `0.5`、深色 `0.6` 并跟随深色模式 |
 | `background` | string | `''` | 自定义遮罩背景色，优先级高于 `opacity` 与默认深浅色背景 |

@@ -1,5 +1,23 @@
 # 更新日志
 
+## 1.27.6 (2026-12-23)
+
+- **设计令牌与色板体系升级**：
+  - 统一浅色冷灰中性色阶（文字 `#111827` / `#374151` / `#5f6b7c`，边框 `#dce2ec`，浅底 `#f1f5f9`），并加深品牌实心色（primary `#2563eb` / success `#107a45` / warning `#b45309` / danger `#d0271f` / info `#64748b`），使全库实心按钮、实心标签与文字对比度全部达到 WCAG AA（≥ 4.5:1）。
+  - 在 `theme.scss` 集中补充 4px 栅格间距、圆角、中性阴影、统一缓动曲线（`cubic-bezier(0.22, 1, 0.36, 1)`）与中文舒适行高令牌，统一各组件尺寸、圆角与字号下限（最低 `11px`）。
+- **深色模式表面阶差与对比度修复**：
+  - 建立三级深色表面层级（页底 `#0f1216` → 卡片/容器 `#161b22` → 浮层/抬升表面 `#1c2229`），移除 `vp-slider`、`vp-tabbar` 的彩色光晕投影与 `vp-card` 深色卡片阴影，将 `vp-button` 深色朴素/虚线变体底色调整为透明。
+  - 修复 `vp-tabs` 徽标、`vp-upload` 删除按钮、`vp-calendar` 选中日、`vp-tabbar` 默认中间凸起按钮以及 `vp-tag` / `vp-text` / `vp-fab` 在深色模式下的前背景对比度问题；将 `vp-line-progress`、`vp-circle-progress` 与 `vp-upload` 默认进度轨道色对齐至 `$vp-border` / `$vp-border-dark`，保障浅深色下的轨道清晰度。
+- **统一弹层层叠顺序（`z-index`）阶梯**：
+  - 通过 `VP_Z_INDEX` 与 `$vp-z-*` 收敛全库层级：常驻导航 `900` → 悬浮按钮/拖拽代理 `920/930` → `vp-overlay` `9100` → `vp-popup`（含 `vp-action-sheet` / `vp-picker` / `vp-datetime-picker` / `vp-calendar`）`9200` → `vp-modal` `9300` → `vp-select` `9400` → `vp-loading` `9500` → `vp-toast` `9600`。`vp-select` 嵌套在弹窗内时默认位于浮层上方，不再被外层弹窗遮挡。
+- **动效性能与无障碍优化**：
+  - `vp-line-progress`、`vp-upload` 与 `vp-slider` 的进度条过渡改用 `transform` 合成层位移/缩放驱动，收敛 `vp-fab` 展开曲线与按压缩放反馈；补齐 `vp-step` / `vp-steps` 的 `flex-direction` 声明，修正 `vp-tabbar` 悬浮态内部项嵌套圆角。
+  - Web 端新增 `:focus-visible` 键盘焦点环、`prefers-reduced-motion` 减弱动效适配、`tabular-nums` 等宽数字对齐及核心交互/表单控件的 ARIA 语义属性。
+
+## 1.27.5 (2026-12-23)
+
+- 修复 `vp-select` 下拉面板展开时在遮罩层滑动、长按滑动或长按原地松手无法关闭下拉框的问题：监听遮罩触摸事件及 Web 端滚轮事件，滑动位移达到阈值或滚轮滚动时立即收起面板，长按松手或微滑被系统吞掉 `click` 时延时兜底关闭（防底层点击穿透），同时保持面板内部滚动互不干扰。
+
 ## 1.27.4 (2026-12-22)
 
 - **全库组件内部架构精简与公共能力收敛**：

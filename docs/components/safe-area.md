@@ -120,7 +120,7 @@ function reloadInsets() {
 | `statusBar` | `boolean` | `false` | 顶部安全区是否采用 `var(--status-bar-height, 0px)`；自定义导航栏页面在微信小程序与 App 端建议开启 |
 | `fixed` | `boolean` | `false` | 是否固定贴边定位（`position: fixed`），支持 `top` / `bottom` / `left` / `right` 单边锚定 |
 | `placeholder` | `boolean` | `false` | 开启 `fixed` 时是否在原文档流位置保留等尺寸占位节点，防止固定层遮挡正文 |
-| `zIndex` | `number` | `900` | `fixed` 固定定位时的层叠顺序（低于 Web `tabBar` 998 与 `vp-overlay` 9995） |
+| `zIndex` | `number` | `900` | `fixed` 固定定位时的层叠顺序（低于 Web `tabBar` 998 与 `vp-overlay` 9100） |
 | `background` | `string` | `''` | 自定义背景色（优先级高于 `surface` 与 CSS 变量）；留空时默认透明 |
 | `surface` | `boolean` | `false` | 是否启用深浅色自适应表面底色（浅色 `#ffffff` / 深色 `#161b22`） |
 | `extra` | `number \| string` | `0` | 为每个激活边在安全区外额外追加的留白尺寸，数字按 `px` 处理（支持 `px` / `rpx` / `%`） |

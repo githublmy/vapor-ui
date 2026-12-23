@@ -39,7 +39,7 @@ pageClass: has-phone-preview
 | `textColor` | string | `''` | 提示文字颜色 |
 | `vertical` | boolean | `false` | 图标与文案垂直排列 |
 | `overlay` | boolean | `false` | 全屏遮罩卡片模式 |
-| `zIndex` | number | `9998` | 全屏遮罩层级 |
+| `zIndex` | number | `9500` | 全屏遮罩层级 |
 | `customClass` | string | `''` | 根节点样式类 |
 
 ### Slots

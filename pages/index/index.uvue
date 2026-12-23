@@ -4,12 +4,11 @@
 		<view v-show="activeTab == 'components'" class="home-panel">
 			<!-- 品牌展示卡 + 实时外观/语言控制坞 -->
 			<view class="hero-card">
-			<view class="hero-accent"></view>
 			<view class="hero-inner">
 				<view class="hero-top">
 					<view class="hero-brand">
 						<view class="hero-logo">
-							<vp-icon name="thunderbolt-fill" :size="20" color="#ffffff"></vp-icon>
+							<vp-icon name="thunderbolt-fill" :size="20" on-bg></vp-icon>
 						</view>
 						<view class="hero-brand-text">
 							<view class="hero-title-row">
@@ -23,17 +22,19 @@
 					</view>
 				</view>
 
-				<!-- 核心指标条 -->
+				<!-- 核心指标条（克制静默数值排版） -->
 				<view class="hero-stats">
-					<view class="hero-stat-pill">
+					<view class="hero-stat-item">
 						<text class="hero-stat-num">{{ DEMO_COMPONENT_TOTAL }}</text>
 						<text class="hero-stat-label">{{ dt('组件', 'Components') }}</text>
 					</view>
-					<view class="hero-stat-pill">
+					<view class="hero-stat-sep"></view>
+					<view class="hero-stat-item">
 						<text class="hero-stat-num">{{ DEMO_ICON_TOTAL }}</text>
 						<text class="hero-stat-label">{{ dt('图标', 'Icons') }}</text>
 					</view>
-					<view class="hero-stat-pill">
+					<view class="hero-stat-sep"></view>
+					<view class="hero-stat-item">
 						<text class="hero-stat-num">{{ DEMO_TOOLS.length }}</text>
 						<text class="hero-stat-label">{{ dt('工具', 'Utils') }}</text>
 					</view>
@@ -92,12 +93,11 @@
 				:key="item.url"
 				@click="goPage(item.url)"
 			>
-				<view class="entry-icon" :class="`entry-icon--${item.group}`">
+				<view class="entry-icon">
 					<vp-icon
 						:name="item.icon"
-						:size="19"
-						:type="getIconType(item.group)"
-						:color="getIconColor(item.group)"
+						:size="18"
+						type="info"
 					></vp-icon>
 				</view>
 				<view class="entry-main">
@@ -238,26 +238,6 @@
 		activeCategory.value = key
 	}
 
-	function getIconType(group : DemoGroupKey) : 'primary' | 'warning' | 'success' | 'default' {
-		if (group == 'feedback') {
-			return 'warning'
-		}
-		if (group == 'display') {
-			return 'success'
-		}
-		if (group == 'form') {
-			return 'default'
-		}
-		return 'primary'
-	}
-
-	function getIconColor(group : DemoGroupKey) : string {
-		if (group == 'form') {
-			return isDarkTheme.value ? '#818cf8' : '#4f46e5'
-		}
-		return ''
-	}
-
 	function goPage(url : string) : void {
 		uni.navigateTo({
 			url: url
@@ -338,7 +318,7 @@
 		display: flex;
 		flex-direction: column;
 		background-color: #f4f6fa;
-		padding: 14px 16px 16px;
+		padding: 16px;
 	}
 
 	.home-panel {
@@ -351,18 +331,13 @@
 	.hero-card {
 		display: flex;
 		flex-direction: column;
-		border-radius: 20px;
+		border-radius: 16px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e3eaf4;
+		border-color: #dce2ec;
 		background-color: #ffffff;
 		overflow: hidden;
-		box-shadow: 0px 4px 18px rgba(15, 23, 42, 0.04);
-	}
-
-	.hero-accent {
-		height: 4px;
-		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+		box-shadow: 0px 1px 2px rgba(15, 23, 42, 0.05);
 	}
 
 	.hero-inner {
@@ -390,10 +365,10 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		width: 42px;
-		height: 42px;
-		border-radius: 13px;
-		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		background-color: #2563eb;
 		margin-right: 12px;
 	}
 
@@ -410,10 +385,10 @@
 	}
 
 	.hero-title {
-		font-size: 21px;
-		line-height: 26px;
-		font-weight: 700;
-		color: #0f172a;
+		font-size: 20px;
+		line-height: 28px;
+		font-weight: 600;
+		color: #111827;
 	}
 
 	.hero-ver {
@@ -421,26 +396,29 @@
 		flex-direction: row;
 		align-items: center;
 		margin-left: 8px;
-		padding-left: 7px;
-		padding-right: 7px;
+		padding-left: 6px;
+		padding-right: 6px;
 		padding-top: 2px;
 		padding-bottom: 2px;
-		border-radius: 999px;
-		background-color: #ecf5ff;
+		border-radius: 4px;
+		background-color: #f1f5f9;
 	}
 
 	.hero-ver-text {
 		font-size: 11px;
-		line-height: 14px;
-		font-weight: 600;
-		color: #2563eb;
+		line-height: 16px;
+		font-weight: 500;
+		color: #5f6b7c;
+		/* #ifdef WEB */
+		font-variant-numeric: tabular-nums;
+		/* #endif */
 	}
 
 	.hero-sub {
 		margin-top: 2px;
 		font-size: 13px;
-		line-height: 18px;
-		color: #64748b;
+		line-height: 20px;
+		color: #5f6b7c;
 	}
 
 	/* 指标条 */
@@ -448,37 +426,44 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-top: 13px;
+		margin-top: 12px;
 	}
 
-	.hero-stat-pill {
+	.hero-stat-item {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-right: 8px;
-		padding: 4px 10px;
-		border-radius: 999px;
-		background-color: #f4f6fa;
+	}
+
+	.hero-stat-sep {
+		width: 1px;
+		height: 12px;
+		margin-left: 12px;
+		margin-right: 12px;
+		background-color: #e2e8f0;
 	}
 
 	.hero-stat-num {
-		font-size: 12px;
-		line-height: 16px;
-		font-weight: 700;
-		color: #2563eb;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
 		margin-right: 4px;
+		/* #ifdef WEB */
+		font-variant-numeric: tabular-nums;
+		/* #endif */
 	}
 
 	.hero-stat-label {
 		font-size: 12px;
-		line-height: 16px;
-		color: #475569;
+		line-height: 18px;
+		color: #5f6b7c;
 	}
 
 	.hero-dock-wrap {
 		display: flex;
 		flex-direction: column;
-		margin-top: 13px;
+		margin-top: 16px;
 	}
 
 	/* ============ 搜索栏 ============ */
@@ -486,17 +471,17 @@
 		display: flex;
 		flex-direction: column;
 		margin-top: 12px;
-		border-radius: 14px;
+		border-radius: 12px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e3eaf4;
+		border-color: #dce2ec;
 		background-color: #ffffff;
 		overflow: hidden;
 	}
 
 	.home-search-bar {
-		padding-top: 3px;
-		padding-bottom: 3px;
+		padding-top: 4px;
+		padding-bottom: 4px;
 		padding-left: 4px;
 		padding-right: 4px;
 		--vp-search-box-bg: transparent;
@@ -509,22 +494,22 @@
 		flex-direction: row;
 		align-items: center;
 		flex-wrap: wrap;
-		margin-top: 10px;
+		margin-top: 12px;
 	}
 
 	.cat-tab {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		height: 30px;
+		height: 32px;
 		padding-left: 12px;
-		padding-right: 10px;
+		padding-right: 12px;
 		margin-right: 8px;
-		margin-bottom: 6px;
-		border-radius: 999px;
+		margin-bottom: 8px;
+		border-radius: 8px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e2e8f0;
+		border-color: #dce2ec;
 		background-color: #ffffff;
 	}
 
@@ -535,9 +520,9 @@
 
 	.cat-tab-label {
 		font-size: 12px;
-		line-height: 16px;
-		font-weight: 600;
-		color: #475569;
+		line-height: 18px;
+		font-weight: 500;
+		color: #374151;
 	}
 
 	.cat-tab-label--active {
@@ -545,11 +530,14 @@
 	}
 
 	.cat-tab-count {
-		margin-left: 5px;
+		margin-left: 4px;
 		font-size: 11px;
-		line-height: 15px;
-		font-weight: 600;
-		color: #94a3b8;
+		line-height: 16px;
+		font-weight: 500;
+		color: #7c8798;
+		/* #ifdef WEB */
+		font-variant-numeric: tabular-nums;
+		/* #endif */
 	}
 
 	.cat-tab-count--active {
@@ -566,38 +554,23 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-top: 18px;
-		margin-bottom: 10px;
+		margin-top: 20px;
+		margin-bottom: 8px;
 	}
 
 	.section-dot {
 		width: 4px;
-		height: 15px;
+		height: 16px;
 		border-radius: 2px;
 		margin-right: 8px;
-	}
-
-	.section-dot--basic {
 		background-color: #2563eb;
-	}
-
-	.section-dot--feedback {
-		background-color: #cf8200;
-	}
-
-	.section-dot--display {
-		background-color: #0f9950;
-	}
-
-	.section-dot--form {
-		background-color: #4f46e5;
 	}
 
 	.section-title {
 		font-size: 15px;
 		line-height: 22px;
-		font-weight: 700;
-		color: #0f172a;
+		font-weight: 600;
+		color: #111827;
 	}
 
 	.section-count {
@@ -605,19 +578,22 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		margin-left: 6px;
+		margin-left: 8px;
 		padding-left: 6px;
 		padding-right: 6px;
 		height: 18px;
-		border-radius: 999px;
-		background-color: #e8eef6;
+		border-radius: 4px;
+		background-color: #e8edf4;
 	}
 
 	.section-count-text {
 		font-size: 11px;
-		line-height: 14px;
-		font-weight: 600;
-		color: #475569;
+		line-height: 16px;
+		font-weight: 500;
+		color: #5f6b7c;
+		/* #ifdef WEB */
+		font-variant-numeric: tabular-nums;
+		/* #endif */
 	}
 
 	.section-desc {
@@ -625,7 +601,7 @@
 		margin-left: 8px;
 		font-size: 12px;
 		line-height: 18px;
-		color: #64748b;
+		color: #5f6b7c;
 		text-overflow: ellipsis;
 	}
 
@@ -634,13 +610,13 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-bottom: 9px;
-		border-radius: 15px;
+		margin-bottom: 8px;
+		border-radius: 12px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e5ebf4;
+		border-color: #e2e8f0;
 		background-color: #ffffff;
-		padding: 13px 14px;
+		padding: 12px 16px;
 	}
 
 	.entry-icon {
@@ -650,23 +626,8 @@
 		justify-content: center;
 		width: 40px;
 		height: 40px;
-		border-radius: 12px;
-	}
-
-	.entry-icon--basic {
-		background-color: #ecf5ff;
-	}
-
-	.entry-icon--feedback {
-		background-color: #fdf6ec;
-	}
-
-	.entry-icon--display {
-		background-color: #e7f7ef;
-	}
-
-	.entry-icon--form {
-		background-color: #eef2ff;
+		border-radius: 8px;
+		background-color: #f1f5f9;
 	}
 
 	.entry-main {
@@ -685,24 +646,24 @@
 
 	.entry-code {
 		font-size: 15px;
-		line-height: 21px;
-		font-weight: 700;
-		color: #0f172a;
-		margin-right: 7px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+		margin-right: 8px;
 	}
 
 	.entry-name {
 		font-size: 13px;
-		line-height: 19px;
-		font-weight: 500;
-		color: #475569;
+		line-height: 20px;
+		font-weight: 400;
+		color: #5f6b7c;
 	}
 
 	.entry-desc {
-		margin-top: 3px;
+		margin-top: 2px;
 		font-size: 12px;
-		line-height: 17px;
-		color: #64748b;
+		line-height: 18px;
+		color: #5f6b7c;
 		text-overflow: ellipsis;
 	}
 
@@ -726,13 +687,13 @@
 		}
 
 		.hero-card {
-			border-color: #262e39;
+			border-color: #2b323b;
 			background-color: #161b22;
-			box-shadow: 0px 4px 18px rgba(0, 0, 0, 0.35);
+			box-shadow: none;
 		}
 
-		.hero-accent {
-			background-image: linear-gradient(to right, #5b9bff, #818cf8);
+		.hero-logo {
+			background-color: #5b9bff;
 		}
 
 		.hero-title {
@@ -740,36 +701,36 @@
 		}
 
 		.hero-ver {
-			background-color: #172540;
+			background-color: #1c2229;
 		}
 
 		.hero-ver-text {
-			color: #5b9bff;
+			color: #94a3b8;
 		}
 
 		.hero-sub {
 			color: #94a3b8;
 		}
 
-		.hero-stat-pill {
-			background-color: #1c2229;
+		.hero-stat-sep {
+			background-color: #2b323b;
 		}
 
 		.hero-stat-num {
-			color: #5b9bff;
+			color: #f1f5f9;
 		}
 
 		.hero-stat-label {
-			color: #cbd5e1;
+			color: #94a3b8;
 		}
 
 		.home-search {
-			border-color: #262e39;
+			border-color: #2b323b;
 			background-color: #161b22;
 		}
 
 		.cat-tab {
-			border-color: #262e39;
+			border-color: #2b323b;
 			background-color: #161b22;
 		}
 
@@ -787,27 +748,15 @@
 		}
 
 		.cat-tab-count {
-			color: #64748b;
+			color: #7a8699;
 		}
 
 		.cat-tab-count--active {
-			color: #172540;
+			color: #17263f;
 		}
 
-		.section-dot--basic {
+		.section-dot {
 			background-color: #5b9bff;
-		}
-
-		.section-dot--feedback {
-			background-color: #fbbf24;
-		}
-
-		.section-dot--display {
-			background-color: #4ade80;
-		}
-
-		.section-dot--form {
-			background-color: #818cf8;
 		}
 
 		.section-title {
@@ -823,28 +772,16 @@
 		}
 
 		.section-desc {
-			color: #8b99ad;
+			color: #94a3b8;
 		}
 
 		.entry {
-			border-color: #242c37;
+			border-color: #2b323b;
 			background-color: #161b22;
 		}
 
-		.entry-icon--basic {
-			background-color: #172540;
-		}
-
-		.entry-icon--feedback {
-			background-color: #2b2112;
-		}
-
-		.entry-icon--display {
-			background-color: #132a21;
-		}
-
-		.entry-icon--form {
-			background-color: #1e2040;
+		.entry-icon {
+			background-color: #1c2229;
 		}
 
 		.entry-code {
@@ -863,12 +800,12 @@
 	/* 独立顶层按压态（放在深色媒体查询之后）：
 	   App 蒸汽模式 hover-class 动态挂载时不命中 @media 内的覆盖规则，故按主题拆分为顶层类 */
 	.entry--hover {
-		background-color: #f3f7ff;
-		border-color: #c7d9fb;
+		background-color: #f8fafc;
+		border-color: #cbd5e1;
 	}
 
 	.entry--hover-dark {
-		background-color: #1c2432;
-		border-color: #324666;
+		background-color: #1c2229;
+		border-color: #364152;
 	}
 </style>

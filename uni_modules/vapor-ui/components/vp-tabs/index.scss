@@ -79,7 +79,7 @@
 
 .vp-tabs__text--active {
 	color: var(--vp-tabs-active, #{$vp-color-primary-text});
-	font-weight: 600;
+	font-weight: 500;
 }
 
 /* 自适应滚动模式下选中项仅变色，不加粗，避免文字变宽导致标签位移 */
@@ -89,17 +89,20 @@
 
 /* 徽标：跟随文字行内显示，不参与下划线测量 */
 .vp-tabs__badge {
-	margin-left: 4px;
-	padding-left: 4px;
-	padding-right: 4px;
+	margin-left: $vp-space-1;
+	padding-left: $vp-space-1;
+	padding-right: $vp-space-1;
 	height: 16px;
 	line-height: 16px;
-	font-size: 10px;
-	color: #ffffff;
+	font-size: map-get($vp-size-font, mini);
+	color: var(--vp-tabs-badge-text, #ffffff);
 	text-align: center;
-	border-radius: 8px;
+	border-radius: $vp-radius-full;
 	background-color: var(--vp-tabs-badge, #{$vp-color-danger});
 	flex-shrink: 0;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 /* 小红点 */
@@ -136,7 +139,7 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-tabs {
-		background-color: var(--vp-tabs-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-tabs-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-tabs__text {
@@ -157,9 +160,23 @@
 
 	.vp-tabs__badge {
 		background-color: var(--vp-tabs-badge-dark, #{$vp-color-danger-dark});
+		color: var(--vp-tabs-badge-text-dark, #{$vp-bg-dark});
 	}
 
 	.vp-tabs__dot {
 		background-color: var(--vp-tabs-badge-dark, #{$vp-color-danger-dark});
 	}
 }
+
+/* #ifdef WEB */
+.vp-tabs__item:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: -2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-tabs__item:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */

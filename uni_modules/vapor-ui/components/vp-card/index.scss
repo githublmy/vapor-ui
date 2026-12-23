@@ -9,7 +9,7 @@
 	display: flex;
 	flex-direction: column;
 	background-color: var(--vp-card-bg, #{$vp-bg});
-	border-radius: 10px;
+	border-radius: $vp-radius-lg;
 	border-width: 1px;
 	border-style: solid;
 	border-color: var(--vp-card-border-color, #{$vp-border});
@@ -21,7 +21,7 @@
 }
 
 .vp-card--shadow {
-	box-shadow: var(--vp-card-shadow, 0px 2px 8px rgba(0, 0, 0, 0.08));
+	box-shadow: var(--vp-card-shadow, #{$vp-shadow-sm});
 }
 
 .vp-card--hover {
@@ -31,10 +31,10 @@
 .vp-card__header {
 	display: flex;
 	flex-direction: column;
-	padding-left: 16px;
-	padding-right: 16px;
-	padding-top: 14px;
-	padding-bottom: 14px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	padding-top: $vp-space-4;
+	padding-bottom: $vp-space-3;
 }
 
 .vp-card__title {
@@ -58,10 +58,10 @@
 .vp-card__body {
 	display: flex;
 	flex-direction: column;
-	padding-left: 16px;
-	padding-right: 16px;
-	padding-top: 14px;
-	padding-bottom: 14px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	padding-top: $vp-space-4;
+	padding-bottom: $vp-space-4;
 }
 
 .vp-card__footer {
@@ -80,16 +80,16 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-card {
-		background-color: var(--vp-card-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-card-bg-dark, #{$vp-fill-dark});
 		border-color: var(--vp-card-border-color-dark, #{$vp-border-dark});
 	}
 
 	.vp-card--shadow {
-		box-shadow: var(--vp-card-shadow-dark, 0px 4px 12px rgba(0, 0, 0, 0.45));
+		box-shadow: var(--vp-card-shadow-dark, #{$vp-shadow-xs-dark});
 	}
 
 	.vp-card--hover {
-		background-color: var(--vp-card-hover-bg-dark, #{$vp-fill-dark});
+		background-color: var(--vp-card-hover-bg-dark, #{$vp-fill-2-dark});
 	}
 
 	.vp-card__title {

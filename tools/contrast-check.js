@@ -26,13 +26,13 @@ const ROOT = path.resolve(__dirname, '..');
 const PLUGIN = path.join(ROOT, 'uni_modules', 'vapor-ui');
 const COMPONENTS = path.join(PLUGIN, 'components');
 
-/* 页面底色：浅色取宿主默认浅灰底，深色与 theme.scss 的 $vp-bg-dark 保持一致 */
-const PAGE_BG = { light: '#f8f8f8', dark: '#0f1216' };
+/* 页面底色：浅色与 App.uvue 一致，深色与 theme.scss 的 $vp-bg-dark 保持一致 */
+const PAGE_BG = { light: '#f4f6fa', dark: '#0f1216' };
 
 const TEXT_MIN = 4.5;
 const GRAPHIC_MIN = 3.0;
-/* 品牌填充（实心按钮 / 实心标签 / 徽标 / 轻提示语义底色）上的白字：按 WCAG 1.4.11 非文本对比度判定 */
-const FILL_TEXT_MIN = 3.0;
+/* 品牌填充（实心按钮 / 实心标签 / 徽标 / 轻提示语义底色）上的白字：全部按 WCAG AA 正文 4.5:1 强校验 */
+const FILL_TEXT_MIN = 4.5;
 /* 失效控件的修饰类：WCAG 1.4.3 规定失效组件的文字没有对比度要求，只提示不阻断 */
 const INACTIVE_MODIFIERS = ['disabled', 'placeholder', 'muted'];
 
@@ -205,15 +205,19 @@ function compile() {
 	if (files.length === 0) {
 		throw new Error('未找到组件样式：' + COMPONENTS);
 	}
-	// 单次调用 sass 编译全部组件，比逐个拉起 npx 快一个数量级
-	const pairs = files
-		.map((file) => {
-			const out = path.join(outDir, path.basename(path.dirname(file)) + '.css');
-			return `"${file}:${out}"`;
-		})
-		.join(' ');
-	const cmd = `npx --yes sass@1.77.8 --no-source-map --style=expanded ${pairs}`;
-	execSync(cmd, { stdio: ['ignore', 'ignore', 'inherit'] });
+	// 按批编译组件 SCSS，避免 Windows 下命令行参数总长度超出 8191 字符上限
+	const CHUNK_SIZE = 15;
+	for (let i = 0; i < files.length; i += CHUNK_SIZE) {
+		const chunk = files.slice(i, i + CHUNK_SIZE);
+		const pairs = chunk
+			.map((file) => {
+				const out = path.join(outDir, path.basename(path.dirname(file)) + '.css');
+				return `"${file}:${out}"`;
+			})
+			.join(' ');
+		const cmd = `npx --yes sass@1.77.8 --no-source-map --style=expanded ${pairs}`;
+		execSync(cmd, { stdio: ['ignore', 'ignore', 'inherit'] });
+	}
 	return outDir;
 }
 
@@ -385,7 +389,40 @@ function main() {
 
 	for (const mode of ['light', 'dark']) {
 		const dark = mode === 'dark';
-		const pool = rules.filter((r) => r.dark === dark);
+		// 深色模式按选择器合并浅色基础声明与深色覆写，避免“深色改了背景但未改字色”漏检
+		let pool;
+		if (!dark) {
+			pool = rules.filter((r) => !r.dark);
+		} else {
+			const lightBySel = new Map();
+			for (const r of rules) {
+				if (!r.dark) {
+					lightBySel.set(r.sel, Object.assign({}, lightBySel.get(r.sel) || {}, r.decls));
+				}
+			}
+			const darkBySel = new Map();
+			for (const r of rules) {
+				if (r.dark) {
+					darkBySel.set(r.sel, Object.assign({}, darkBySel.get(r.sel) || {}, r.decls));
+				}
+			}
+			pool = [];
+			const seen = new Set();
+			for (const [sel, dDecls] of darkBySel.entries()) {
+				seen.add(sel);
+				pool.push({
+					sel,
+					decls: Object.assign({}, lightBySel.get(sel) || {}, dDecls),
+					dark: true
+				});
+			}
+			// 浅色声明了 color 且未在深色覆写的选择器（例如继承浅色白字但宿主背景变深/亮），也纳入深色校验
+			for (const [sel, lDecls] of lightBySel.entries()) {
+				if (!seen.has(sel) && (lDecls['color'] || lDecls['background-color'])) {
+					pool.push({ sel, decls: lDecls, dark: true });
+				}
+			}
+		}
 		const bgRules = pool.filter((r) => r.decls['background-color']);
 		const containerBgRules = bgRules.filter((r) => !isNonContainerBg(r.sel));
 		const lightBgRules = rules.filter((r) => !r.dark && r.decls['background-color']);

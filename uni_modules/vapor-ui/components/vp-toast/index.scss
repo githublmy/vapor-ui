@@ -10,7 +10,7 @@
 	position: fixed;
 	left: 0;
 	right: 0;
-	z-index: 9999;
+	z-index: $vp-z-toast;
 	pointer-events: none;
 	display: flex;
 	flex-direction: row;
@@ -38,11 +38,11 @@
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	padding-left: 14px;
-	padding-right: 14px;
-	padding-top: 10px;
-	padding-bottom: 10px;
-	border-radius: 6px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
+	border-radius: $vp-radius-md;
 	background-color: var(--vp-toast-bg, rgba(0, 0, 0, 0.76));
 	/* type="none" 搭配自定义 icon 时直接写具体色值（App 端不支持在变量定义中嵌套 var(--*)） */
 	--vp-icon-default-color: #ffffff;
@@ -71,7 +71,7 @@
 
 /* 淡出：由 toastLeaving 切换该 class 触发 */
 .vp-toast__body--leaving {
-	animation: vp-toast-out 150ms ease-in forwards;
+	animation: vp-toast-out $vp-duration-fast $vp-ease forwards;
 }
 
 /*
@@ -127,6 +127,14 @@ $vp-toast-type-colors: (
 
 	to {
 		opacity: 0;
-		transform: scale(0.9);
+		transform: scale(0.96);
 	}
 }
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-toast__body--leaving {
+		animation-duration: 0ms;
+	}
+}
+/* #endif */

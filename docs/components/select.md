@@ -230,7 +230,7 @@ const options = [
 | `virtual` | boolean | `false` | 开启虚拟列表（`list-view` 回收复用），适合大量本地选项；默认使用 `scroll-view` |
 | `wrap` | boolean | `false` | 超长选项文案是否允许换行展示（仅常规 `scroll-view` 模式生效；虚拟列表与触发框保持单行省略） |
 | `maxHeight` | number | `240` | 选项列表最大高度（px） |
-| `zIndex` | number | `9995` | 浮层基础层级；嵌套在弹窗内时可调高（如 `10000`） |
+| `zIndex` | number | `9400` | 浮层基础层级（默认高于 `vp-popup` 9200 与 `vp-modal` 9300） |
 | `customClass` | string | `''` | 根节点样式类 |
 | `customPanelClass` | string | `''` | 下拉面板样式类 |
 
@@ -289,5 +289,5 @@ const options = [
 
 - Web 端支持键盘操作：聚焦触发框可按 `Enter` / `Space` / 方向键展开，展开后支持 `ArrowUp` / `ArrowDown` 移动高亮、`Enter` 确认选择、`Esc` 收起并回焦，远程搜索框内可按 `Tab` 跳转至「重试」或「加载更多」。
 - 远程搜索过程中，组件会记住已选项的展示名称；若编辑页初始值尚未在当前页 `options` 中出现，建议先把已选对应项一并传入 `options`，否则初次展示会先回退显示业务值。
-- 当 `vp-select` 嵌套在 `vp-modal`（默认 `z-index: 9997`）或 `vp-popup`（默认 `z-index: 9996`）内部时，请传入更高的 `:z-index="10000"` 以保证浮层不被外层弹窗遮挡。
+- `vp-select` 默认 `zIndex` 为 `9400`，已位于 `vp-popup`（`9200`）与 `vp-modal`（`9300`）之上；若外层自定义了更高层级弹窗，再按需通过 `:z-index` 调高即可。
 - 开启 `virtual` 后底层使用 `list-view`（不支持支付宝小程序），受虚拟回收机制影响，远距离 `scroll-into-view` 为预估定位；常规数据量或远程分页场景保持默认 `scroll-view` 即可。

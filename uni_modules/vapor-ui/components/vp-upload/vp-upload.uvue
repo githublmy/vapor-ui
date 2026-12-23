@@ -26,7 +26,16 @@
 						<view class="vp-upload__progress-fill" :style="progressStyle(item.progress)"></view>
 					</view>
 					<!-- 删除钮必须在遮罩之后：原生视图按节点顺序叠放，放在蒙层前会被半透明遮罩压暗，且点击被蒙层吃掉 -->
-					<view class="vp-upload__del" v-if="showDelete" @click="onDelete(item)">
+					<view
+						class="vp-upload__del"
+						v-if="showDelete"
+						<!-- #ifdef WEB -->
+						role="button"
+						tabindex="0"
+						aria-label="删除文件"
+						<!-- #endif -->
+						@click="onDelete(item)"
+					>
 						<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
 					</view>
 				</view>
@@ -60,7 +69,16 @@
 				<view class="vp-upload__row-retry" v-if="item.status == 'fail' && !props.disabled && props.action != ''" @click="onRetry(item)">
 					<text class="vp-upload__row-retry-text">{{ t('common.retry') }}</text>
 				</view>
-				<view class="vp-upload__remove" v-if="showDelete" @click="onDelete(item)">
+				<view
+					class="vp-upload__remove"
+					v-if="showDelete"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					aria-label="删除文件"
+					<!-- #endif -->
+					@click="onDelete(item)"
+				>
 					<vp-icon name="close" :size="12" type="danger" :on-bg="true"></vp-icon>
 				</view>
 			</view>
@@ -566,7 +584,7 @@
 		if (value > 100) {
 			value = 100
 		}
-		return 'width:' + value + '%;'
+		return 'transform:translateX(' + (value - 100) + '%);'
 	}
 
 	/** 选择入口：按类型路由到官方四个选择 API */

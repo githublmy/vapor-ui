@@ -102,8 +102,8 @@
 		 */
 		maskClosable? : boolean
 		/**
-		 * @description 弹窗层级，默认 9997（高于 vp-popup 9996、低于 vp-toast 9999）
-		 * @default 9997
+		 * @description 弹窗层级，默认 9300（高于 vp-popup 9200、低于 vp-select 9400 与 vp-toast 9600）
+		 * @default 9300
 		 */
 		zIndex? : number
 		/**
@@ -122,7 +122,7 @@
 		cancelText: null,
 		confirmText: null,
 		maskClosable: false,
-		zIndex: 9997,
+		zIndex: 9300,
 		customClass: ''
 	})
 
@@ -196,7 +196,7 @@
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
-	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, 9997, 'floor'))
+	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, 9300, 'floor'))
 
 	const overlayRootClass = computed<string>(() => {
 		return joinClasses(['vp-modal'], props.customClass)

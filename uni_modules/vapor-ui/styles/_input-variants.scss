@@ -75,17 +75,17 @@
 
 @mixin vp-input-dark-variants($prefix) {
 	.#{$prefix} {
-		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-fill-dark});
 		border-color: var(--#{$prefix}-border-color-dark, #{$vp-border-dark});
 	}
 
 	.#{$prefix}--outlined {
-		background-color: var(--#{$prefix}-bg-dark, #{$vp-bg-dark});
+		background-color: var(--#{$prefix}-bg-dark, #{$vp-fill-dark});
 		border-color: var(--#{$prefix}-border-color-dark, #{$vp-border-dark});
 	}
 
 	.#{$prefix}--filled {
-		background-color: var(--#{$prefix}-bg-filled-dark, #{$vp-fill-dark});
+		background-color: var(--#{$prefix}-bg-filled-dark, #{$vp-fill-2-dark});
 		border-color: transparent;
 	}
 
@@ -103,7 +103,7 @@
 	}
 
 	.#{$prefix}--disabled {
-		background-color: var(--#{$prefix}-bg-disabled-dark, #{$vp-fill-2-dark});
+		background-color: var(--#{$prefix}-bg-disabled-dark, #{$vp-bg-dark});
 		border-color: var(--#{$prefix}-border-disabled-dark, #{$vp-border-lighter-dark});
 	}
 
@@ -120,7 +120,7 @@
 	}
 
 	.#{$prefix}--readonly {
-		background-color: var(--#{$prefix}-bg-readonly-dark, #{$vp-bg-dark});
+		background-color: var(--#{$prefix}-bg-readonly-dark, #{$vp-fill-dark});
 	}
 
 	.#{$prefix}--none.#{$prefix}--readonly {

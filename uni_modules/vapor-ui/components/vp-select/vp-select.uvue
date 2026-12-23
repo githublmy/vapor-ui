@@ -576,8 +576,8 @@
 		 */
 		maxHeight? : number
 		/**
-		 * @description 下拉浮层基础层级；嵌套在 vp-modal / vp-popup 内时可调高（如 10000）
-		 * @default 9995
+		 * @description 下拉浮层基础层级；默认 9400（高于 vp-popup 9200 与 vp-modal 9300，支持弹窗内嵌下拉）
+		 * @default 9400
 		 */
 		zIndex? : number
 		/**
@@ -617,7 +617,7 @@
 		virtual: false,
 		wrap: false,
 		maxHeight: 240,
-		zIndex: 9995,
+		zIndex: 9400,
 		customClass: '',
 		customPanelClass: ''
 	})

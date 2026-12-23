@@ -28,19 +28,19 @@
 
 .vp-tree__search-input {
 	flex: 1;
-	height: 34px;
+	height: map-get($vp-size-height, small);
 	font-size: map-get($vp-size-font, small);
 	color: var(--vp-tree-search-input-color, #{$vp-text-primary});
-	padding-left: 8px;
-	padding-right: 8px;
-	border-radius: 6px;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
+	border-radius: $vp-radius-sm;
 	background-color: var(--vp-tree-search-input-bg, #{$vp-fill});
 }
 
 .vp-tree__search-clear {
 	font-size: map-get($vp-size-font, small);
 	color: var(--vp-tree-primary-text, #{$vp-color-primary-text});
-	padding-left: 10px;
+	padding-left: $vp-space-3;
 }
 
 .vp-tree__list {
@@ -106,8 +106,8 @@
 	align-items: center;
 	justify-content: center;
 	transition-property: transform;
-	transition-duration: 180ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 /* 收起：指向右 */
@@ -145,7 +145,7 @@
 	justify-content: center;
 	width: 18px;
 	height: 18px;
-	border-radius: 5px;
+	border-radius: $vp-radius-xs;
 	border-width: 2px;
 	border-style: solid;
 	border-color: var(--vp-tree-check-border, #{$vp-border});
@@ -203,7 +203,7 @@
 .vp-tree__label-match {
 	font-size: map-get($vp-size-font, base);
 	color: var(--vp-tree-primary-text, #{$vp-color-primary-text});
-	font-weight: bold;
+	font-weight: 600;
 	white-space: nowrap;
 }
 
@@ -229,12 +229,12 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-tree__search-bar {
-		background-color: var(--vp-tree-search-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-tree-search-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-tree__search-input {
 		color: var(--vp-tree-search-input-color-dark, #{$vp-text-primary-dark});
-		background-color: var(--vp-tree-search-input-bg-dark, #{$vp-fill-dark});
+		background-color: var(--vp-tree-search-input-bg-dark, #{$vp-fill-2-dark});
 	}
 
 	.vp-tree__search-clear {
@@ -242,16 +242,16 @@
 	}
 
 	.vp-tree__row {
-		background-color: var(--vp-tree-row-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-tree-row-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-tree__row--selected {
-		background-color: var(--vp-tree-selected-bg-dark, #{mix($vp-color-primary-dark, $vp-bg-dark, 18%)});
+		background-color: var(--vp-tree-selected-bg-dark, #{mix($vp-color-primary-dark, $vp-fill-dark, 18%)});
 	}
 
 	.vp-tree__check-box {
 		border-color: var(--vp-tree-check-border-dark, #{$vp-border-dark});
-		background-color: var(--vp-tree-check-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-tree-check-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-tree__check-box--active {
@@ -261,12 +261,12 @@
 
 	.vp-tree__check-box--disabled {
 		border-color: var(--vp-tree-check-border-dark, #{$vp-border-dark});
-		background-color: var(--vp-tree-check-disabled-bg-dark, #{$vp-fill-dark});
+		background-color: var(--vp-tree-check-disabled-bg-dark, #{$vp-bg-dark});
 	}
 
 	.vp-tree__check-box--unselectable {
 		border-color: var(--vp-tree-check-disabled-border-dark, #{$vp-border-lighter-dark});
-		background-color: var(--vp-tree-check-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-tree-check-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-tree__label {
@@ -285,3 +285,11 @@
 		color: var(--vp-tree-empty-color-dark, #{$vp-text-secondary-dark});
 	}
 }
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-tree__arrow-icon {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

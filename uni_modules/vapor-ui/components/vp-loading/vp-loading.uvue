@@ -127,7 +127,7 @@
 		overlay? : boolean
 		/**
 		 * @description 全屏遮罩模式下的层级
-		 * @default 9998
+		 * @default 9500
 		 */
 		zIndex? : number
 		/**
@@ -148,7 +148,7 @@
 		textColor: '',
 		vertical: false,
 		overlay: false,
-		zIndex: 9998,
+		zIndex: 9500,
 		customClass: ''
 	})
 
@@ -180,7 +180,7 @@
 	})
 
 	const resolvedZIndex = computed<number>(() => {
-		return resolveOverlayZIndex(props.zIndex, 9998)
+		return resolveOverlayZIndex(props.zIndex, 9500)
 	})
 
 	const overlayRootClass = computed<string>(() => {

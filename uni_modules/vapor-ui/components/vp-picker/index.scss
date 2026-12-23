@@ -51,7 +51,7 @@
 }
 
 .vp-picker__btn-text--confirm {
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--vp-picker-confirm-color, #{$vp-color-primary-text});
 }
 
@@ -103,7 +103,7 @@
 }
 
 .vp-picker__item-text--active {
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--vp-picker-active-color, #{$vp-text-primary});
 }
 

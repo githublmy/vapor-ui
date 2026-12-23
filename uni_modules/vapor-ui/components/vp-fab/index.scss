@@ -30,9 +30,9 @@ $vp-fab-colors-dark: (
 
 /* 尺寸档位：(按钮高度/圆直径, 圆角方形 radius, 胶囊水平内边距, 字号, 行高) */
 $vp-fab-sizes: (
-	small: (44px, 12px, 14px, 13px, 18px),
-	medium: (52px, 14px, 18px, 14px, 20px),
-	large: (60px, 16px, 22px, 15px, 22px)
+	small: (44px, 12px, 16px, map-get($vp-size-font, small), map-get($vp-size-line-height, small)),
+	medium: (52px, 12px, 16px, map-get($vp-size-font, base), map-get($vp-size-line-height, base)),
+	large: (60px, 16px, 20px, map-get($vp-size-font, medium), map-get($vp-size-line-height, medium))
 );
 
 /* 宿主节点：fixed 模式下不占据文档流空间；内联模式作为相对锚点收缩包裹按钮自身 */
@@ -62,8 +62,8 @@ $vp-fab-sizes: (
 	background-color: var(--vp-fab-overlay-bg, rgba(15, 23, 42, 0.36));
 	opacity: 0;
 	transition-property: opacity;
-	transition-duration: 200ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-fab__overlay--active {
@@ -82,10 +82,10 @@ $vp-fab-sizes: (
 
 .vp-fab__anchor--fixed {
 	position: fixed;
-	z-index: 920;
+	z-index: $vp-z-floating;
 	transition-property: transform;
 	transition-duration: 0ms;
-	transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+	transition-timing-function: $vp-ease;
 }
 
 /* 主按钮主体 */
@@ -101,11 +101,11 @@ $vp-fab-sizes: (
 	border-width: 1px;
 	border-style: solid;
 	border-color: transparent;
-	border-radius: 999px;
+	border-radius: $vp-radius-full;
 	transform: scale(1);
-	transition-property: transform, background-color, border-color, box-shadow;
-	transition-duration: 150ms;
-	transition-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+	transition-property: transform, background-color, border-color;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
 	/* #ifdef WEB */
 	cursor: pointer;
 	user-select: none;
@@ -116,21 +116,21 @@ $vp-fab-sizes: (
 .vp-fab__btn--extended {
 	width: auto;
 	min-width: 52px;
-	padding-left: 18px;
-	padding-right: 18px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
 }
 
 .vp-fab__btn--shadow {
-	box-shadow: var(--vp-fab-shadow, 0px 6px 18px rgba(15, 23, 42, 0.18));
+	box-shadow: var(--vp-fab-shadow, #{$vp-shadow-md});
 }
 
 .vp-fab__btn--pressing {
-	transform: scale(0.94);
+	transform: scale(0.97);
 }
 
 .vp-fab__btn--dragging {
-	transform: scale(1.04);
-	box-shadow: var(--vp-fab-drag-shadow, 0px 10px 26px rgba(15, 23, 42, 0.26));
+	transform: scale(1.02);
+	box-shadow: var(--vp-fab-drag-shadow, #{$vp-shadow-lg});
 }
 
 .vp-fab__btn--disabled {
@@ -183,8 +183,8 @@ $vp-fab-sizes: (
 	flex-shrink: 0;
 	transform: rotate(0deg);
 	transition-property: transform;
-	transition-duration: 220ms;
-	transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-fab__icon-box--rotated {
@@ -192,7 +192,7 @@ $vp-fab-sizes: (
 }
 
 .vp-fab__icon-box--with-text {
-	margin-right: 6px;
+	margin-right: $vp-space-2;
 }
 
 /* 自定义图片图标 */
@@ -254,12 +254,15 @@ $vp-fab-sizes: (
 }
 
 .vp-fab__badge-text {
-	font-size: 10px;
+	font-size: map-get($vp-size-font, mini);
 	line-height: 14px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--vp-fab-badge-text, #ffffff);
 	text-align: center;
 	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 .vp-fab__dot {
@@ -362,8 +365,8 @@ $vp-fab-sizes: (
 	opacity: 0;
 	transform: translate(0px, 12px) scale(0.96);
 	transition-property: opacity, transform;
-	transition-duration: 280ms;
-	transition-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
 	overflow: visible;
 }
 
@@ -471,45 +474,45 @@ $vp-fab-sizes: (
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding-top: 5px;
-	padding-bottom: 5px;
-	padding-left: 10px;
-	padding-right: 10px;
-	border-radius: 8px;
+	padding-top: $vp-space-1;
+	padding-bottom: $vp-space-1;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	border-radius: $vp-radius-md;
 	border-width: 1px;
 	border-style: solid;
 	border-color: var(--vp-fab-action-border, #{$vp-border-lighter});
 	background-color: var(--vp-fab-action-label-bg, #{$vp-bg});
-	box-shadow: var(--vp-fab-action-shadow, 0px 2px 8px rgba(15, 23, 42, 0.12));
+	box-shadow: var(--vp-fab-action-shadow, #{$vp-shadow-sm});
 }
 
 .vp-fab__action-label--left {
-	margin-right: 10px;
+	margin-right: $vp-space-2;
 }
 
 .vp-fab__action-label--right {
-	margin-left: 10px;
+	margin-left: $vp-space-2;
 }
 
 .vp-fab__action-label--bottom {
-	margin-top: 6px;
+	margin-top: $vp-space-1;
 	padding-top: 2px;
 	padding-bottom: 2px;
-	padding-left: 6px;
-	padding-right: 6px;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
 }
 
 .vp-fab__action-label-text {
-	font-size: 13px;
-	line-height: 18px;
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
 	font-weight: 500;
 	color: var(--vp-fab-action-label-color, #{$vp-text-primary});
 	white-space: nowrap;
 }
 
 .vp-fab__action-label-text--compact {
-	font-size: 11px;
-	line-height: 15px;
+	font-size: map-get($vp-size-font, mini);
+	line-height: map-get($vp-size-line-height, mini);
 }
 
 /* 操作子项图标圆形按钮 */
@@ -520,23 +523,23 @@ $vp-fab-sizes: (
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	width: 42px;
-	height: 42px;
-	border-radius: 21px;
+	width: 40px;
+	height: 40px;
+	border-radius: $vp-radius-full;
 	border-width: 1px;
 	border-style: solid;
 	border-color: var(--vp-fab-action-border, #{$vp-border-lighter});
 	background-color: var(--vp-fab-action-bg, #{$vp-bg});
-	box-shadow: var(--vp-fab-action-shadow, 0px 2px 8px rgba(15, 23, 42, 0.14));
+	box-shadow: var(--vp-fab-action-shadow, #{$vp-shadow-sm});
 	overflow: visible;
 	transform: scale(1);
 	transition-property: transform;
-	transition-duration: 140ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-fab__action-btn--pressing {
-	transform: scale(0.92);
+	transform: scale(0.97);
 }
 
 .vp-fab__action-image {
@@ -559,11 +562,11 @@ $vp-fab-sizes: (
 	}
 
 	.vp-fab__btn--shadow {
-		box-shadow: var(--vp-fab-shadow-dark, 0px 8px 22px rgba(0, 0, 0, 0.48));
+		box-shadow: var(--vp-fab-shadow-dark, #{$vp-shadow-md-dark});
 	}
 
 	.vp-fab__btn--dragging {
-		box-shadow: var(--vp-fab-drag-shadow-dark, 0px 12px 30px rgba(0, 0, 0, 0.62));
+		box-shadow: var(--vp-fab-drag-shadow-dark, #{$vp-shadow-lg-dark});
 	}
 
 	.vp-fab__btn--default {
@@ -573,6 +576,10 @@ $vp-fab-sizes: (
 
 	.vp-fab__btn--pressing.vp-fab__btn--default {
 		background-color: var(--vp-fab-default-bg-active-dark, #{$vp-fill-dark});
+	}
+
+	.vp-fab__text {
+		color: $vp-bg-dark;
 	}
 
 	.vp-fab__text--default {
@@ -600,7 +607,7 @@ $vp-fab-sizes: (
 	.vp-fab__action-label {
 		border-color: var(--vp-fab-action-border-dark, #{$vp-border-dark});
 		background-color: var(--vp-fab-action-label-bg-dark, #{$vp-fill-2-dark});
-		box-shadow: var(--vp-fab-action-shadow-dark, 0px 4px 16px rgba(0, 0, 0, 0.42));
+		box-shadow: var(--vp-fab-action-shadow-dark, #{$vp-shadow-sm-dark});
 	}
 
 	.vp-fab__action-label-text {
@@ -610,7 +617,7 @@ $vp-fab-sizes: (
 	.vp-fab__action-btn {
 		border-color: var(--vp-fab-action-border-dark, #{$vp-border-dark});
 		background-color: var(--vp-fab-action-bg-dark, #{$vp-fill-2-dark});
-		box-shadow: var(--vp-fab-action-shadow-dark, 0px 4px 16px rgba(0, 0, 0, 0.45));
+		box-shadow: var(--vp-fab-action-shadow-dark, #{$vp-shadow-sm-dark});
 	}
 
 	.vp-fab__action-fallback {
@@ -667,3 +674,29 @@ $vp-fab-sizes: (
 		}
 	}
 }
+
+/* #ifdef WEB */
+.vp-fab__btn:focus-visible,
+.vp-fab__action-btn:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-fab__btn:focus-visible,
+	.vp-fab__action-btn:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vp-fab__overlay,
+	.vp-fab__anchor--fixed,
+	.vp-fab__btn,
+	.vp-fab__icon-box,
+	.vp-fab__menu,
+	.vp-fab__action-btn {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

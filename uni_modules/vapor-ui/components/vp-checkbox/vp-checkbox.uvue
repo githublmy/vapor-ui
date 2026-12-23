@@ -1,5 +1,15 @@
 <template>
-	<view class="vp-checkbox" :class="rootClass" @click.stop="onTap">
+	<view
+		class="vp-checkbox"
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		role="checkbox"
+		:tabindex="isDisabled ? -1 : 0"
+		:aria-checked="isChecked"
+		:aria-disabled="isDisabled"
+		<!-- #endif -->
+		@click.stop="onTap"
+	>
 		<view class="vp-checkbox__box" :class="boxClass" :style="boxStyle">
 			<vp-icon v-if="isCheckOnly && isChecked" name="check" :size="optionMetrics.checkOnlyIconSize" :type="isDisabled ? 'info' : 'primary'" :color="checkOnlyColor" />
 			<vp-icon v-else-if="isChecked" name="check" :size="optionMetrics.iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />

@@ -23,7 +23,7 @@
 
 .vp-cell-group__title-text {
 	font-size: map-get($vp-size-font, medium);
-	line-height: map-get($vp-size-line-height, base);
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-cell-group-title-color, #{$vp-text-secondary});
 }
 
@@ -45,7 +45,7 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-cell-group {
-		background-color: var(--vp-cell-group-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-cell-group-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-cell-group__title-text {

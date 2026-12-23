@@ -239,3 +239,18 @@
 		color: var(--vp-action-sheet-cancel-color-dark, #{$vp-text-regular-dark});
 	}
 }
+
+/* #ifdef WEB */
+.vp-action-sheet__item:focus-visible,
+.vp-action-sheet__cancel:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: -2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-action-sheet__item:focus-visible,
+	.vp-action-sheet__cancel:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */

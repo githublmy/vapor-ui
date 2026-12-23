@@ -186,7 +186,7 @@
 		safeAreaInsetBottom? : boolean
 		/**
 		 * @description 弹层层级
-		 * @default 9996
+		 * @default 9200
 		 */
 		zIndex? : number
 		/**
@@ -206,7 +206,7 @@
 		maskClosable: true,
 		closeOnClickAction: true,
 		safeAreaInsetBottom: true,
-		zIndex: 9996,
+		zIndex: 9200,
 		customClass: ''
 	})
 

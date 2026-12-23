@@ -54,7 +54,7 @@ pageClass: has-phone-preview
 | `closeIcon` | string | `'close'` | 关闭按钮图标名，取自 `vp-icon` |
 | `width` | number \| string | `''` | 面板宽度，数字按 px 处理 |
 | `height` | number \| string | `''` | 面板高度，数字按 px 处理 |
-| `zIndex` | number | `9996` | 弹层层级（低于 `vp-modal` 9997 与 `vp-toast` 9999） |
+| `zIndex` | number | `9200` | 弹层层级（低于 `vp-modal` 9300、`vp-select` 9400 与 `vp-toast` 9600） |
 | `safeAreaInsetBottom` | boolean | `true` | 是否适配底部安全区（`bottom` / `left` / `right` 生效） |
 | `safeAreaInsetTop` | boolean | `false` | 是否适配顶部安全区（`top` / `left` / `right` 生效） |
 | `lockScroll` | boolean | `true` | 打开时是否锁定背景页面滚动（Web 端生效） |

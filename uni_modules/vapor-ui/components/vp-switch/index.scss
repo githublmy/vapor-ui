@@ -29,12 +29,12 @@
 	 * 有文案时文案 flex: 1 占满剩余宽度，这条对齐自动失效 */
 	justify-content: flex-start;
 	flex-shrink: 0;
-	border-radius: 100px;
+	border-radius: $vp-radius-full;
 	background-color: var(--vp-switch-off-bg, #{$vp-border});
 	box-sizing: border-box;
 	transition-property: background-color;
-	transition-duration: 180ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-switch__track--on {
@@ -129,3 +129,23 @@
 		color: var(--vp-switch-text-disabled-dark, #{$vp-text-muted-dark});
 	}
 }
+
+/* #ifdef WEB */
+.vp-switch:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+	border-radius: $vp-radius-full;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-switch:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vp-switch__track {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

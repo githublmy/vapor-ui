@@ -34,7 +34,7 @@
 	height: 100%;
 	box-sizing: border-box;
 	border-style: solid;
-	border-color: var(--vp-circle-progress-track, #{$vp-fill});
+	border-color: var(--vp-circle-progress-track, #{$vp-border});
 	border-radius: 50%;
 }
 
@@ -70,8 +70,8 @@
 /* 小步变化时补间旋转，让进度连续推进；大跳变由组件移除该类，直接到位 */
 .vp-circle-progress__ring--smooth {
 	transition-property: transform;
-	transition-duration: 160ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
 }
 
 /* 右窗口：圆左移一个窗口宽度，使圆心与根节点圆心重合；上 + 右边框呈 180° 弧 */
@@ -102,15 +102,18 @@
 }
 
 .vp-circle-progress__text {
-	font-size: 15px;
-	line-height: 22px;
+	font-size: map-get($vp-size-font, medium);
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-circle-progress-text, #{$vp-text-primary});
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-circle-progress__track {
-		border-color: var(--vp-circle-progress-track-dark, #{$vp-fill-dark});
+		border-color: var(--vp-circle-progress-track-dark, #{$vp-border-dark});
 	}
 
 	.vp-circle-progress__ring--right {
@@ -127,3 +130,11 @@
 		color: var(--vp-circle-progress-text-dark, #{$vp-text-primary-dark});
 	}
 }
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-circle-progress__ring--smooth {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

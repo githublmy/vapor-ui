@@ -43,10 +43,13 @@ $vp-badge-colors: (
 }
 
 .vp-badge__bubble-text {
-	font-size: 10px;
-	line-height: 16px;
+	font-size: map-get($vp-size-font, mini);
+	line-height: map-get($vp-size-line-height, mini);
 	text-align: center;
 	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 /* 圆点 */

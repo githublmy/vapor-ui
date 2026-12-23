@@ -45,7 +45,16 @@
 			></view>
 
 			<!-- 清除按钮：不加 @touchstart.stop，避免微信小程序真机吞掉 tap -->
-			<view v-if="showClear" class="vp-search__clear" @click.stop="onClear">
+			<view
+				v-if="showClear"
+				class="vp-search__clear"
+				<!-- #ifdef WEB -->
+				role="button"
+				tabindex="0"
+				aria-label="清除搜索"
+				<!-- #endif -->
+				@click.stop="onClear"
+			>
 				<vp-icon name="close-circle-fill" :size="clearIconSize" type="info" />
 			</view>
 

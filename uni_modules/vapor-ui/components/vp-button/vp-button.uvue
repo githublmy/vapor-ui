@@ -1,5 +1,19 @@
 <template>
-	<view class="vp-button" :class="rootClass" :hover-class="hoverClass" :hover-stop-propagation="true" :hover-stay-time="safeHoverStayTime" @click="onClick">
+	<view
+		class="vp-button"
+		:class="rootClass"
+		:hover-class="hoverClass"
+		:hover-stop-propagation="true"
+		:hover-stay-time="safeHoverStayTime"
+		<!-- #ifdef WEB -->
+		role="button"
+		:tabindex="props.disabled || props.loading ? -1 : 0"
+		:aria-disabled="props.disabled || props.loading"
+		:aria-busy="props.loading"
+		:aria-label="!hasContent && props.icon != '' ? props.icon : undefined"
+		<!-- #endif -->
+		@click="onClick"
+	>
 		<view class="vp-button__loading-wrap" :class="hasContent ? '' : 'vp-button__loading-wrap--only'" v-if="props.loading">
 			<loading class="vp-button__loading" :class="loadingClass" :style="loadingStyle"></loading>
 		</view>

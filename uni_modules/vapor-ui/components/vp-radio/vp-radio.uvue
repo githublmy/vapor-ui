@@ -1,5 +1,16 @@
 <template>
-	<view v-if="!isButton" class="vp-radio" :class="rootClass" @click.stop="onTap">
+	<view
+		v-if="!isButton"
+		class="vp-radio"
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		role="radio"
+		:tabindex="isDisabled ? -1 : 0"
+		:aria-checked="isChecked"
+		:aria-disabled="isDisabled"
+		<!-- #endif -->
+		@click.stop="onTap"
+	>
 		<!-- 常规 / 圆形对勾 / 纯对勾形态：选框（或无框占位）+ 文案 -->
 		<view class="vp-radio__box" :class="boxClass" :style="boxStyle">
 			<vp-icon v-if="isCheck && isChecked" name="check" :size="optionMetrics.iconSize" :on-bg="!isDisabled" :type="isDisabled ? 'info' : 'default'" />
@@ -12,7 +23,19 @@
 		</view>
 	</view>
 
-	<view v-else class="vp-radio vp-radio--button" :class="buttonRootClass" :style="buttonStyle" @click.stop="onTap">
+	<view
+		v-else
+		class="vp-radio vp-radio--button"
+		:class="buttonRootClass"
+		:style="buttonStyle"
+		<!-- #ifdef WEB -->
+		role="radio"
+		:tabindex="isDisabled ? -1 : 0"
+		:aria-checked="isChecked"
+		:aria-disabled="isDisabled"
+		<!-- #endif -->
+		@click.stop="onTap"
+	>
 		<!-- 按钮形态：整项是一段连体按钮，选中项填主题色、文案反白 -->
 		<text class="vp-radio__label" :class="labelClass" v-if="hasLabel">{{ props.label }}</text>
 		<view class="vp-radio__button-slot" v-if="hasDefaultSlot">

@@ -1,63 +1,61 @@
 /**
- * vapor-ui 统一主题色板（唯一色源）
+ * vapor-ui 统一主题设计系统（唯一 Token 源）
  *
  * 功能色按档位组织，职责互不重叠：
- *   - 品牌色（$vp-color-*）：用于实心底色、描边、loading 指示器。
+ *   - 品牌色（$vp-color-*）：用于实心底色、描边、loading 指示器（白字对比度全部 ≥ 4.5:1 AA）。
  *   - 浅色底（$vp-color-*-light）：用于 soft 变体与朴素标签的底色。
  *   - 按下态（$vp-color-*-active）：用于实心按钮的点击反馈。
  *   - 禁用态（$vp-color-*-disabled）：用于朴素标签的描边。
- *   - 文字色（$vp-color-*-text）：同色相加深到 ≥ 4.5:1，用于一切「文字压在背景上」的场景。
- * 中性色为独立的一套灰阶；深色模式为独立的一套亮色。
- *
- * 浅色底、按下态、禁用态与文字色均在本文件集中维护，保证改一处全组件联动。
- * 使用：各组件 index.scss 通过 `@import '../../theme.scss';` 引入后派生各自配色 map。
+ *   - 文字色（$vp-color-*-text）：同色相保证压在白底 / 浅色底上 ≥ 4.5:1（AA）。
+ * 中性色采用统一冷灰（Ink/Slate）色阶，浅色与深色各自独立维护表面层级与文字角色。
+ * 间距、尺寸、圆角、阴影、动效与层叠顺序均在此集中定义，改一处全组件联动。
  */
 
 /* ===================== 功能色（品牌色）=====================
-   实心按钮白字对比度 primary 3.98 / success 3.69 / warning 3.07 / danger 4.64 / info 3.08，
-   均达到 3:1（大文本 / 图形对比度要求）。 */
-$vp-color-primary: #2979ff;
-$vp-color-success: #0f9950;
-$vp-color-warning: #cf8200;
-$vp-color-danger: #d93633;
-$vp-color-error: #d93633;
-$vp-color-info: #909399;
+   实心按钮白字对比度全部达到 WCAG AA 正文标准（≥ 4.5:1）：
+   primary 5.17 / success 5.40 / warning 5.02 / danger 5.37 / info 4.76。 */
+$vp-color-primary: #2563eb;
+$vp-color-success: #107a45;
+$vp-color-warning: #b45309;
+$vp-color-danger: #d0271f;
+$vp-color-error: #d0271f;
+$vp-color-info: #64748b;
 
 /* ===================== 功能色浅色底 =====================
    soft 变体与朴素标签的底色。 */
 $vp-color-primary-light: #ecf5ff;
-$vp-color-success-light: #dbf1e1;
-$vp-color-warning-light: #fdf6ec;
+$vp-color-success-light: #e2f5e9;
+$vp-color-warning-light: #fef5e7;
 $vp-color-danger-light: #fef0f0;
 $vp-color-error-light: #fef0f0;
-$vp-color-info-light: #f4f4f5;
+$vp-color-info-light: #f1f5f9;
 
 /* ===================== 功能色按下态 =====================
    实心按钮按下时的底色。 */
-$vp-color-primary-active: #2b85e4;
-$vp-color-success-active: #0d8847;
-$vp-color-warning-active: #b87200;
-$vp-color-danger-active: #c22d2b;
-$vp-color-error-active: #c22d2b;
-$vp-color-info-active: #82848a;
+$vp-color-primary-active: #1d4ed8;
+$vp-color-success-active: #0c6337;
+$vp-color-warning-active: #92400e;
+$vp-color-danger-active: #b51f18;
+$vp-color-error-active: #b51f18;
+$vp-color-info-active: #475569;
 
 /* ===================== 功能色禁用态 =====================
    朴素标签的描边色。 */
-$vp-color-primary-disabled: #a0cfff;
+$vp-color-primary-disabled: #93c5fd;
 $vp-color-success-disabled: #67c295;
-$vp-color-warning-disabled: #e9b96b;
+$vp-color-warning-disabled: #e6b46e;
 $vp-color-danger-disabled: #eba8a7;
 $vp-color-error-disabled: #eba8a7;
-$vp-color-info-disabled: #c8c9cc;
+$vp-color-info-disabled: #cbd5e1;
 
 /* ===================== 功能色文字色 =====================
-   保持原色相、加深明度，保证压在白底 / 浅色底上时 ≥ 4.5:1（AA）。 */
-$vp-color-primary-text: #2563eb;
-$vp-color-success-text: #107a45;
-$vp-color-warning-text: #c2410c;
-$vp-color-danger-text: #d0271f;
-$vp-color-error-text: #d0271f;
-$vp-color-info-text: #6d7077;
+   压在白底 / 浅色底上时 ≥ 4.5:1（AA）。 */
+$vp-color-primary-text: #1d4ed8;
+$vp-color-success-text: #0f703f;
+$vp-color-warning-text: #a54806;
+$vp-color-danger-text: #c2221b;
+$vp-color-error-text: #c2221b;
+$vp-color-info-text: #525e70;
 
 /* ===================== 功能色（深色模式）===================== */
 $vp-color-primary-dark: #5b9bff;
@@ -67,59 +65,118 @@ $vp-color-danger-dark: #f87171;
 $vp-color-error-dark: #f87171;
 $vp-color-info-dark: #94a3b8;
 
-/* ===================== 中性色（浅色模式）===================== */
-$vp-text-primary: #303133;
-$vp-text-regular: #606266;
-$vp-text-secondary: #6d7077;
-$vp-text-muted: #c0c4cc;
-$vp-text-placeholder: #c0c4cc;
+/* 深色模式辅助色表面（选中浅底 / 弱描边 / 禁用进度） */
+$vp-color-primary-soft-dark: #17263f;
+$vp-color-primary-border-dark: #2b4a78;
+$vp-color-primary-muted-dark: #334866;
 
+/* ===================== 中性色（浅色模式：统一冷灰阶）===================== */
+$vp-text-primary: #111827;
+$vp-text-regular: #374151;
+$vp-text-secondary: #5f6b7c;
+$vp-text-muted: #8893a4;
+$vp-text-placeholder: #7c8798;
+
+$vp-page-bg: #f4f6fa;
 $vp-bg: #ffffff;
-$vp-fill-light: #fafafa;
-$vp-fill: #f3f4f6;
-$vp-fill-2: #f1f1f1;
-$vp-border: #dcdfe6;
-$vp-border-lighter: #e4e7ed;
-$vp-divider: #dcdfe6;
+$vp-fill-light: #f8fafc;
+$vp-fill: #f1f5f9;
+$vp-fill-2: #e8edf4;
+$vp-border: #dce2ec;
+$vp-border-lighter: #e7ecf3;
+$vp-divider: #e2e8f0;
+$vp-tooltip-bg: #1e293b;
+$vp-watermark-color: #eef1f6;
 
-/* ===================== 中性色（深色模式）===================== */
+/* ===================== 中性色（深色模式：三层表面阶差）=====================
+   Level 0 页底 $vp-bg-dark → Level 1 卡片/容器 $vp-fill-dark → Level 2 浮层/抬升 $vp-fill-2-dark → Level 3 控件芯片 $vp-fill-3-dark */
 $vp-text-primary-dark: #f1f5f9;
 $vp-text-regular-dark: #cbd5e1;
 $vp-text-secondary-dark: #94a3b8;
-$vp-text-muted-dark: #64748b;
-$vp-text-placeholder-dark: #64748b;
+$vp-text-muted-dark: #7a8699;
+$vp-text-placeholder-dark: #7a8699;
 
 $vp-bg-dark: #0f1216;
 $vp-fill-dark: #161b22;
 $vp-fill-2-dark: #1c2229;
+$vp-fill-3-dark: #252d38;
 $vp-border-dark: #2b323b;
 $vp-border-lighter-dark: #1f252d;
 $vp-divider-dark: #2b323b;
+$vp-watermark-color-dark: #252c36;
 
-/* ===================== 尺寸 Token =====================
-   公用原子尺寸，各组件（button / tag 等）由此派生各自的尺寸 map，
-   保证同名档位（medium 等）的字号 / 行高 / 内边距跨组件一致，改这里即可全局联动。
-   档位：mini / small / base / medium / large；base 用于次要文字（如 cell 值、树节点），
-   无 mini 需求的组件可只取后几档。 */
-$vp-size-height: (mini: 25px, small: 30px, medium: 36px, large: 46px);
+/* ===================== 间距 Token（4px 栅格）===================== */
+$vp-space-1: 4px;
+$vp-space-2: 8px;
+$vp-space-3: 12px;
+$vp-space-4: 16px;
+$vp-space-5: 20px;
+$vp-space-6: 24px;
+$vp-space-8: 32px;
+$vp-space-10: 40px;
+$vp-space-12: 48px;
+
+/* ===================== 圆角 Token ===================== */
+$vp-radius-xs: 4px;
+$vp-radius-sm: 6px;
+$vp-radius-md: 8px;
+$vp-radius-lg: 12px;
+$vp-radius-xl: 16px;
+$vp-radius-2xl: 24px;
+$vp-radius-full: 999px;
+
+/* ===================== 阴影 Token（中性克制，禁用彩色光晕）=====================
+   浅色模式使用轻柔中性阴影；深色模式卡片优先依靠表面阶差与细描边，仅浮层保留低不透明度中性投影。 */
+$vp-shadow-xs: 0px 1px 2px rgba(15, 23, 42, 0.05);
+$vp-shadow-sm: 0px 2px 8px rgba(15, 23, 42, 0.08);
+$vp-shadow-md: 0px 6px 20px rgba(15, 23, 42, 0.10);
+$vp-shadow-md-up: 0px -6px 20px rgba(15, 23, 42, 0.10);
+$vp-shadow-lg: 0px 8px 24px rgba(15, 23, 42, 0.12);
+
+$vp-shadow-xs-dark: none;
+$vp-shadow-sm-dark: 0px 2px 8px rgba(0, 0, 0, 0.24);
+$vp-shadow-md-dark: 0px 6px 20px rgba(0, 0, 0, 0.32);
+$vp-shadow-md-up-dark: 0px -6px 20px rgba(0, 0, 0, 0.32);
+$vp-shadow-lg-dark: 0px 8px 24px rgba(0, 0, 0, 0.36);
+
+/* ===================== 动效 Token（统一单条缓动曲线与时长阶梯）===================== */
+$vp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$vp-duration-fast: 150ms;
+$vp-duration-base: 180ms;
+$vp-duration-enter: 220ms;
+
+/* ===================== 层叠顺序 Token（与 utils/style.ts VP_Z_INDEX 同步）===================== */
+$vp-z-chrome: 900;
+$vp-z-floating: 920;
+$vp-z-drag-proxy: 930;
+$vp-z-overlay: 9100;
+$vp-z-popup: 9200;
+$vp-z-modal: 9300;
+$vp-z-dropdown: 9400;
+$vp-z-loading: 9500;
+$vp-z-toast: 9600;
+
+/* ===================== 尺寸 Token（4px 栅格对齐 + CJK 舒适行高）=====================
+   公用原子尺寸，各组件（button / input / select / tag / text 等）由此派生各自的尺寸 map，
+   保证同名档位跨组件一致，改这里即可全局联动。 */
+$vp-size-height: (mini: 24px, small: 32px, medium: 36px, large: 44px);
 $vp-size-font: (mini: 11px, small: 12px, base: 14px, medium: 15px, large: 18px);
-$vp-size-line-height: (mini: 16px, small: 18px, base: 20px, medium: 22px, large: 26px);
-$vp-size-radius: (mini: 4px, small: 4px, medium: 5px, large: 6px);
+$vp-size-line-height: (mini: 16px, small: 18px, base: 22px, medium: 24px, large: 28px);
+$vp-size-radius: (mini: 4px, small: 6px, medium: 8px, large: 10px);
 
-/* 水平内边距：控件类（button）比标签类（tag）留白更大 */
-$vp-size-padding-x-control: (mini: 10px, small: 15px, medium: 20px, large: 20px);
-$vp-size-padding-x-tag: (mini: 6px, small: 8px, medium: 11px, large: 13px);
+/* 水平内边距：控件类（button）按 4px 栅格递增 */
+$vp-size-padding-x-control: (mini: 8px, small: 12px, medium: 16px, large: 20px);
+$vp-size-padding-x-tag: (mini: 6px, small: 8px, medium: 10px, large: 12px);
 
-/* 水平内边距：输入框（input）单独一档，比按钮控件更紧凑
-   输入框是「有边框的文本区」，留白过大会让文字离边框过远。 */
-$vp-size-padding-x-input: (mini: 6px, small: 8px, medium: 10px, large: 12px);
+/* 水平内边距：输入框（input / select）比按钮更紧凑 */
+$vp-size-padding-x-input: (mini: 8px, small: 8px, medium: 12px, large: 12px);
 
-/* 垂直内边距（tag 等由 padding 撑高的组件） */
-$vp-size-padding-y-tag: (mini: 3px, small: 4px, medium: 6px, large: 7px);
+/* 垂直内边距（tag 等由 padding 撑高的组件，2px 微步用于小控件平衡） */
+$vp-size-padding-y-tag: (mini: 2px, small: 4px, medium: 4px, large: 6px);
 
-/* 标签字号与行高独立一档：比按钮更紧凑 */
-$vp-size-font-tag: (mini: 10px, small: 11px, medium: 11px, large: 12px);
-$vp-size-line-height-tag: (mini: 14px, small: 15px, medium: 16px, large: 18px);
+/* 标签字号与行高独立一档：最低 11px 保障可读性，档位区分清晰 */
+$vp-size-font-tag: (mini: 11px, small: 11px, medium: 12px, large: 13px);
+$vp-size-line-height-tag: (mini: 16px, small: 16px, medium: 18px, large: 18px);
 
-/* 标签圆角：统一 3px */
-$vp-size-radius-tag: (mini: 3px, small: 3px, medium: 3px, large: 3px);
+/* 标签圆角：4px~6px */
+$vp-size-radius-tag: (mini: 4px, small: 4px, medium: 4px, large: 6px);

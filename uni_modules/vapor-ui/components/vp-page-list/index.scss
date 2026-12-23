@@ -77,11 +77,11 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 9px 14px;
+	padding: $vp-space-2 $vp-space-4;
 	background-color: var(--vp-page-list-refresh-error-bg, #{$vp-color-danger-light});
 	border-bottom-width: 1px;
 	border-bottom-style: solid;
-	border-bottom-color: rgba(217, 54, 51, 0.12);
+	border-bottom-color: rgba($vp-color-danger, 0.14);
 	--vp-icon-danger-color: #{$vp-color-danger-text};
 }
 
@@ -90,10 +90,10 @@
 }
 
 .vp-page-list__refresh-error-text {
-	margin-left: 6px;
-	margin-right: 6px;
-	font-size: 12px;
-	line-height: 18px;
+	margin-left: $vp-space-2;
+	margin-right: $vp-space-2;
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
 	color: var(--vp-page-list-refresh-error-color, #{$vp-color-danger-text});
 }
 
@@ -145,7 +145,7 @@
 }
 
 .vp-page-list__status-text--gap {
-	margin-left: 6px;
+	margin-left: $vp-space-2;
 }
 
 /* 没有更多：左右短分割线包夹提示文案，形成清晰的列表收尾感 */
@@ -163,8 +163,8 @@
 }
 
 .vp-page-list__no-more-text {
-	margin-left: 10px;
-	margin-right: 10px;
+	margin-left: $vp-space-3;
+	margin-right: $vp-space-3;
 }
 
 /* 可继续加载时的点击热区（内容不足一屏时可直接点击加载下一页） */
@@ -173,22 +173,22 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 6px 14px;
-	border-radius: 14px;
+	padding: $vp-space-2 $vp-space-4;
+	border-radius: $vp-radius-full;
 }
 
 .vp-page-list__more--hover {
 	opacity: 0.65;
 }
 
-/* 加载失败重试：带刷新图标与描边的胶囊按钮，白底与浅灰底上均清晰可辨 */
+/* 加载失败重试：带刷新图标与描边的按钮，白底与浅灰底上均清晰可辨 */
 .vp-page-list__retry {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	padding: 6px 14px;
-	border-radius: 16px;
+	padding: $vp-space-2 $vp-space-4;
+	border-radius: $vp-radius-md;
 	border-width: 1px;
 	border-style: solid;
 	border-color: var(--vp-page-list-retry-border, #{$vp-border});
@@ -201,9 +201,9 @@
 }
 
 .vp-page-list__retry-text {
-	margin-left: 5px;
-	font-size: 12px;
-	line-height: 18px;
+	margin-left: $vp-space-1;
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
 	color: var(--vp-page-list-retry-color, #{$vp-text-secondary});
 }
 
@@ -267,7 +267,7 @@
 }
 
 .vp-page-list__empty-retry {
-	margin-top: 14px;
+	margin-top: $vp-space-4;
 }
 
 /* 自定义刷新区：宽高同步挂在 list-item 与内层 view，需与 refresher-threshold 一致 */
@@ -296,15 +296,15 @@
  * 容器尺寸与图标字号（14px）一致，保证旋转居中不偏移。
  */
 .vp-page-list__refresher-arrow {
-	width: 14px;
-	height: 14px;
+	width: 16px;
+	height: 16px;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
 	transition-property: transform;
-	transition-duration: 180ms;
-	transition-timing-function: ease-out;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-page-list__refresher-arrow--pull {
@@ -333,9 +333,9 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	border-radius: 22px;
+	border-radius: $vp-radius-full;
 	background-color: var(--vp-page-list-back-top-bg, rgba(0, 0, 0, 0.5));
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	box-shadow: $vp-shadow-sm;
 	z-index: 10;
 }
 
@@ -398,3 +398,11 @@
 		color: var(--vp-page-list-refresh-error-color-dark, #{$vp-color-danger-dark});
 	}
 }
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-page-list__refresher-arrow {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

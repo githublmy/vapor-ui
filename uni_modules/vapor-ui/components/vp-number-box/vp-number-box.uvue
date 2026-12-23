@@ -4,6 +4,9 @@
 			class="vp-number-box__btn vp-number-box__minus"
 			:class="minusBtnClass"
 		<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			aria-label="减少"
 			@mousedown.prevent
 		<!-- #endif -->
 			@click="onMinus"
@@ -31,6 +34,9 @@
 			class="vp-number-box__btn vp-number-box__plus"
 			:class="plusBtnClass"
 		<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			aria-label="增加"
 			@mousedown.prevent
 		<!-- #endif -->
 			@click="onPlus"

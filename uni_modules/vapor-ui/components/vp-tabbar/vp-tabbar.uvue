@@ -69,6 +69,7 @@
 												:name="itemIcon(item, index)"
 												:size="item.midButton === true ? midIconSizePx : iconSizePx"
 												:type="item.midButton === true ? 'default' : iconType(index)"
+												:on-bg="item.midButton === true && isDefaultMidIcon(item)"
 												:color="item.midButton === true ? midIconColor(item) : itemColor(item, index)"
 											/>
 										</slot>
@@ -690,9 +691,20 @@
 		})
 	}
 
+	function isDefaultMidIcon(item : TabbarItem) : boolean {
+		const color = typeof item.midButtonColor == 'string' ? item.midButtonColor.trim() : ''
+		const bg = typeof item.midButtonBg == 'string' ? item.midButtonBg.trim() : ''
+		return color == '' && bg == ''
+	}
+
 	function midIconColor(item : TabbarItem) : string {
 		const color = typeof item.midButtonColor == 'string' ? item.midButtonColor.trim() : ''
-		return color != '' ? color : '#ffffff'
+		if (color != '') {
+			return color
+		}
+		// 未自定义底色时交由 vp-icon :on-bg 自动按浅/深色切换反色，自定义底色时默认白字
+		const bg = typeof item.midButtonBg == 'string' ? item.midButtonBg.trim() : ''
+		return bg != '' ? '#ffffff' : ''
 	}
 
 	function iconWrapClass(item : TabbarItem, index : number) : string {

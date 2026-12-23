@@ -52,6 +52,9 @@ $vp-number-box-sizes: (
 	border-width: 0px;
 	text-align: center;
 	color: var(--vp-number-box-color, #{$vp-text-primary});
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 /* 图标基类：仅为外部样式类提供挂载钩子，字形配色由 vp-icon 的 type 通道承担 */
@@ -126,3 +129,16 @@ $vp-number-box-sizes: (
 		color: var(--vp-number-box-color-disabled-dark, #{$vp-text-muted-dark});
 	}
 }
+
+/* #ifdef WEB */
+.vp-number-box__btn:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: -2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-number-box__btn:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */

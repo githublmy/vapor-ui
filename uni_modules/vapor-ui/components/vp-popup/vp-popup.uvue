@@ -44,6 +44,11 @@
 							class="vp-popup__close"
 							hover-class="vp-popup__close--pressing"
 							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							aria-label="关闭弹窗"
+							<!-- #endif -->
 							@click="onCloseClick"
 						>
 							<vp-icon :name="props.closeIcon" :size="18" type="info" />
@@ -59,6 +64,11 @@
 					class="vp-popup__close vp-popup__close--floating"
 					hover-class="vp-popup__close--pressing"
 					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					aria-label="关闭弹窗"
+					<!-- #endif -->
 					@click="onCloseClick"
 				>
 					<vp-icon :name="props.closeIcon" :size="18" type="info" />
@@ -152,8 +162,8 @@
 		 */
 		height? : number | string
 		/**
-		 * @description 弹层层级，默认 9996（低于 vp-modal 9997 与 vp-toast 9999）
-		 * @default 9996
+		 * @description 弹层层级，默认 9200（低于 vp-modal 9300、vp-select 9400 与 vp-toast 9600）
+		 * @default 9200
 		 */
 		zIndex? : number
 		/**
@@ -194,7 +204,7 @@
 		closeIcon: 'close',
 		width: '',
 		height: '',
-		zIndex: 9996,
+		zIndex: 9200,
 		safeAreaInsetBottom: true,
 		safeAreaInsetTop: false,
 		lockScroll: true,
@@ -254,7 +264,7 @@
 	})
 
 	const resolvedZIndex = computed<number>(() => {
-		return resolveOverlayZIndex(props.zIndex, 9996)
+		return resolveOverlayZIndex(props.zIndex, 9200)
 	})
 
 	const normalizedWidth = computed<string>(() => {

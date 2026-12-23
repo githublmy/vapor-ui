@@ -633,10 +633,10 @@
 
 	const barStyle = computed<string>(() => {
 		const startPct = (startRatio.value * 100).toFixed(4)
-		const spanPct = (Math.max(0, endRatio.value - startRatio.value) * 100).toFixed(4)
+		const spanRatio = Math.max(0, endRatio.value - startRatio.value).toFixed(6)
 		let style = props.vertical
-			? `bottom:${startPct}%;height:${spanPct}%;`
-			: `left:${startPct}%;width:${spanPct}%;`
+			? `transform:translateY(-${startPct}%) scaleY(${spanRatio});`
+			: `transform:translateX(${startPct}%) scaleX(${spanRatio});`
 		if (!props.disabled && normalizedActiveColor.value != '') {
 			style += `background-color:${normalizedActiveColor.value};`
 		}

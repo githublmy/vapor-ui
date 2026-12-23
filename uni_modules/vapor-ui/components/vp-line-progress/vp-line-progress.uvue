@@ -128,9 +128,10 @@
 		return style
 	})
 
-	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
+	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；进度位移走 compositor transform 避免 width 布局重排 */
 	const barStyle = computed<string>(() => {
-		let style = `width:${percentageValue.value}%;`
+		const offsetPct = percentageValue.value - 100
+		let style = `transform:translateX(${offsetPct}%);`
 		if (normalizedColor.value != '') {
 			style += `background-color:${normalizedColor.value};`
 		}

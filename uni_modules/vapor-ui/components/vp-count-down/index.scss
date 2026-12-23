@@ -26,9 +26,9 @@ $vp-count-down-colors-dark: (
 
 /* 尺寸：(字号, 行高, 色块水平内边距, 色块垂直内边距, 色块最小宽度, 色块圆角, 分隔符左右间距) */
 $vp-count-down-sizes: (
-	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small), 4px, 1px, 20px, 3px, 3px),
-	medium: (map-get($vp-size-font, base), map-get($vp-size-line-height, base), 5px, 2px, 24px, 4px, 4px),
-	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large), 6px, 3px, 32px, 6px, 6px)
+	small: (map-get($vp-size-font, small), map-get($vp-size-line-height, small), 4px, 2px, 20px, 4px, 4px),
+	medium: (map-get($vp-size-font, base), map-get($vp-size-line-height, base), 6px, 2px, 24px, 4px, 4px),
+	large: (map-get($vp-size-font, large), map-get($vp-size-line-height, large), 8px, 4px, 32px, 6px, 6px)
 );
 
 /* 根节点默认按内容宽度收缩，避免在纵向 flex 容器中被拉满 */
@@ -37,11 +37,13 @@ $vp-count-down-sizes: (
 }
 
 .vp-count-down--block {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }
 
 .vp-count-down--slot {
+	display: flex;
 	flex-direction: row;
 	align-items: center;
 }
@@ -52,28 +54,34 @@ $vp-count-down-sizes: (
 	line-height: map-get($vp-size-line-height, base);
 	color: $vp-text-primary;
 	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 .vp-count-down__block {
 	font-size: map-get($vp-size-font, base);
 	line-height: map-get($vp-size-line-height, base);
-	font-weight: 600;
+	font-weight: 500;
 	text-align: center;
 	white-space: nowrap;
-	padding: 2px 5px;
+	padding: 2px 6px;
 	min-width: 24px;
-	border-radius: 4px;
+	border-radius: $vp-radius-xs;
 	color: #ffffff;
 	background-color: $vp-text-primary;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
 }
 
 .vp-count-down__sep {
 	font-size: map-get($vp-size-font, base);
 	line-height: map-get($vp-size-line-height, base);
-	font-weight: 600;
+	font-weight: 500;
 	white-space: nowrap;
-	margin-left: 4px;
-	margin-right: 4px;
+	margin-left: $vp-space-1;
+	margin-right: $vp-space-1;
 	color: $vp-text-primary;
 }
 

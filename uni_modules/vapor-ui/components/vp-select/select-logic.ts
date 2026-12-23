@@ -404,7 +404,7 @@ export function computeSelectGeometry(
 
 	const baseZ = typeof options.zIndex == 'number' && Number.isFinite(options.zIndex) && options.zIndex > 0
 		? Math.floor(options.zIndex)
-		: 9995
+		: 9400
 
 	const panel : SelectLayerGeometry['panel'] = above
 		? {

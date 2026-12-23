@@ -2,7 +2,7 @@
 	<view class="dth-card">
 		<view class="dth-row">
 			<view class="dth-logo">
-				<vp-icon :name="props.icon" :size="20" color="#ffffff"></vp-icon>
+				<vp-icon :name="props.icon" :size="20" on-bg></vp-icon>
 			</view>
 			<view class="dth-main">
 				<text class="dth-title">{{ dt(props.zhTitle, props.enTitle) }}</text>
@@ -63,12 +63,12 @@
 	.dth-card {
 		display: flex;
 		flex-direction: column;
-		border-radius: 18px;
+		border-radius: 16px;
 		border-width: 1px;
 		border-style: solid;
-		border-color: #e3eaf4;
+		border-color: #dce2ec;
 		background-color: #ffffff;
-		padding: 15px 16px;
+		padding: 16px;
 	}
 
 	.dth-row {
@@ -84,8 +84,8 @@
 		justify-content: center;
 		width: 40px;
 		height: 40px;
-		border-radius: 12px;
-		background-image: linear-gradient(to right, #2563eb, #4f46e5);
+		border-radius: 10px;
+		background-color: #2563eb;
 	}
 
 	.dth-main {
@@ -97,22 +97,26 @@
 
 	.dth-title {
 		font-size: 18px;
-		line-height: 24px;
-		font-weight: 700;
-		color: #0f172a;
+		line-height: 26px;
+		font-weight: 600;
+		color: #111827;
 	}
 
 	.dth-sub {
 		margin-top: 2px;
 		font-size: 12px;
 		line-height: 18px;
-		color: #64748b;
+		color: #5f6b7c;
 	}
 
 	@media (prefers-color-scheme: dark) {
 		.dth-card {
-			border-color: #262e39;
+			border-color: #2b323b;
 			background-color: #161b22;
+		}
+
+		.dth-logo {
+			background-color: #5b9bff;
 		}
 
 		.dth-title {

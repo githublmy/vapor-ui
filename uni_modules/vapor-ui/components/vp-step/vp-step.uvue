@@ -550,11 +550,11 @@
 		return steps != null ? steps.getInactiveColor().trim() : ''
 	})
 
-	/** 节点内 vp-icon 颜色：遵循深浅色 WCAG 对比度（浅色实心底配白字，深色亮色底配深底反色字） */
+	/** 节点内 vp-icon 颜色：遵循深浅色 WCAG 对比度，与 theme.scss 保持同源 */
 	const resolvedNodeIconColor = computed<string>(() => {
 		const st = resolvedStatus.value
 		if (props.disabled) {
-			return isAppDark.value ? '#64748b' : '#c0c4cc'
+			return isAppDark.value ? '#7a8699' : '#8893a4'
 		}
 		if (st == 'process') {
 			return isAppDark.value ? '#0f1216' : '#ffffff'
@@ -569,19 +569,19 @@
 			if (customFinishColor.value != '') {
 				return customFinishColor.value
 			}
-			return isAppDark.value ? '#5b9bff' : '#2563eb'
+			return isAppDark.value ? '#5b9bff' : '#1d4ed8'
 		}
 		if (st == 'success') {
 			if (customFinishColor.value != '' && steps != null && steps.getFinishColor().trim() != '') {
 				return customFinishColor.value
 			}
-			return isAppDark.value ? '#4ade80' : '#107a45'
+			return isAppDark.value ? '#4ade80' : '#0f703f'
 		}
 		// wait
 		if (customInactiveColor.value != '') {
 			return customInactiveColor.value
 		}
-		return isAppDark.value ? '#94a3b8' : '#6d7077'
+		return isAppDark.value ? '#94a3b8' : '#5f6b7c'
 	})
 
 	const resolvedTagType = computed<StepTagType>(() => {

@@ -1,5 +1,15 @@
 <template>
-	<view class="vp-switch" :class="rootClass" @click.stop="onTap">
+	<view
+		class="vp-switch"
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		role="switch"
+		:tabindex="props.disabled ? -1 : 0"
+		:aria-checked="isOn"
+		:aria-disabled="props.disabled"
+		<!-- #endif -->
+		@click.stop="onTap"
+	>
 		<view class="vp-switch__track" :class="trackClass" :style="trackStyle">
 			<!-- 与内置 switch 一致：关闭时滑块在左、开启时滑块在右。
 				蒸汽模式的布局模型下绝对定位不可靠，滑块与文案的先后按状态输出两段子树，

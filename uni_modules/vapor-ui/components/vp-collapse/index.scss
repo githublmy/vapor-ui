@@ -29,7 +29,7 @@
 
 .vp-collapse--inset {
 	background-color: var(--vp-collapse-bg, #{$vp-bg});
-	border-radius: 10px;
+	border-radius: $vp-radius-lg;
 	overflow: hidden;
 }
 
@@ -46,7 +46,7 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
 	.vp-collapse--default {
-		background-color: var(--vp-collapse-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-collapse-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-collapse--default-border {

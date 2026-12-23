@@ -78,16 +78,16 @@ async function test(name, fn) {
 
 console.log('\nvp-overlay 遮罩层回归测试\n')
 
-await test('resolveOverlayZIndex：合法整数、小数向下取整与非法值回退默认 9995', () => {
+await test('resolveOverlayZIndex：合法整数、小数向下取整与非法值回退默认 9100', () => {
 	assertEq(mod.resolveOverlayZIndex(100), 100)
 	assertEq(mod.resolveOverlayZIndex(0), 0)
 	assertEq(mod.resolveOverlayZIndex(-1), -1)
 	assertEq(mod.resolveOverlayZIndex(10000.9), 10000)
-	assertEq(mod.resolveOverlayZIndex(NaN), 9995)
-	assertEq(mod.resolveOverlayZIndex(Infinity), 9995)
-	assertEq(mod.resolveOverlayZIndex(null), 9995)
-	assertEq(mod.resolveOverlayZIndex(undefined), 9995)
-	assertEq(mod.resolveOverlayZIndex('1000'), 9995)
+	assertEq(mod.resolveOverlayZIndex(NaN), 9100)
+	assertEq(mod.resolveOverlayZIndex(Infinity), 9100)
+	assertEq(mod.resolveOverlayZIndex(null), 9100)
+	assertEq(mod.resolveOverlayZIndex(undefined), 9100)
+	assertEq(mod.resolveOverlayZIndex('1000'), 9100)
 })
 
 await test('resolveOverlayDuration：允许 0 禁用动画，负数与非有限值回退默认 220', () => {

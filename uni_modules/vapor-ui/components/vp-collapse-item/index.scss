@@ -24,7 +24,7 @@
 
 .vp-collapse-item--card {
 	background-color: var(--vp-collapse-card-bg, #{$vp-bg});
-	border-radius: 10px;
+	border-radius: $vp-radius-lg;
 	overflow: hidden;
 }
 
@@ -35,17 +35,17 @@
 }
 
 .vp-collapse-item--card-gap {
-	margin-top: 10px;
+	margin-top: $vp-space-3;
 }
 
 .vp-collapse-item__header {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	padding-left: 16px;
-	padding-right: 16px;
-	padding-top: 13px;
-	padding-bottom: 13px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
 	/* #ifdef WEB */
 	cursor: pointer;
 	/* #endif */
@@ -89,7 +89,7 @@
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	margin-right: 10px;
+	margin-right: $vp-space-3;
 }
 
 .vp-collapse-item__icon--disabled {
@@ -112,7 +112,7 @@
 
 .vp-collapse-item__title {
 	font-size: map-get($vp-size-font, medium);
-	font-weight: 500;
+	font-weight: 600;
 	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-collapse-title-color, #{$vp-text-primary});
 }
@@ -125,7 +125,7 @@
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	margin-top: 3px;
+	margin-top: $vp-space-1;
 }
 
 .vp-collapse-item__label {
@@ -171,13 +171,13 @@
 }
 
 .vp-collapse-item__arrow-wrap--right {
-	margin-left: 6px;
+	margin-left: $vp-space-2;
 }
 
 /* 箭头旋转容器：固定正方形保证旋转中心稳定；起始 transform 声明在 transition-property 之前 */
 .vp-collapse-item__arrow {
-	width: 18px;
-	height: 18px;
+	width: 20px;
+	height: 20px;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -187,8 +187,8 @@
 
 .vp-collapse-item__arrow--animated {
 	transition-property: transform;
-	transition-duration: 220ms;
-	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
 }
 
 .vp-collapse-item__arrow--close {
@@ -219,7 +219,7 @@
 .vp-collapse-item__panel--css-transition {
 	transition-property: height;
 	transition-duration: 0ms;
-	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	transition-timing-function: $vp-ease;
 }
 
 .vp-collapse-item__panel--closed {
@@ -253,10 +253,10 @@
 .vp-collapse-item__body {
 	display: flex;
 	flex-direction: column;
-	padding-left: 16px;
-	padding-right: 16px;
-	padding-top: 12px;
-	padding-bottom: 14px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-4;
 }
 
 /* 项间底部分隔线 */
@@ -273,7 +273,7 @@
 @media (prefers-color-scheme: dark) {
 	.vp-collapse-item,
 	.vp-collapse-item--default {
-		background-color: var(--vp-collapse-item-bg-dark, #{$vp-bg-dark});
+		background-color: var(--vp-collapse-item-bg-dark, #{$vp-fill-dark});
 	}
 
 	.vp-collapse-item--inset,
@@ -286,7 +286,7 @@
 	}
 
 	.vp-collapse-item__header--hover {
-		background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-dark});
+		background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-2-dark});
 	}
 
 	.vp-collapse-item__header--hover-surface {
@@ -332,9 +332,29 @@
 
 /* App 蒸汽模式深色按压态：置于 @media 之后，避免动态挂载 hover-class 闪浅色底 */
 .vp-collapse-item__header--hover-dark {
-	background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-dark});
+	background-color: var(--vp-collapse-hover-bg-dark, #{$vp-fill-2-dark});
 }
 
 .vp-collapse-item__header--hover-dark-surface {
 	background-color: var(--vp-collapse-hover-surface-bg-dark, #{$vp-fill-2-dark});
 }
+
+/* #ifdef WEB */
+.vp-collapse-item__header:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: -2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-collapse-item__header:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vp-collapse-item__arrow--animated,
+	.vp-collapse-item__panel--css-transition {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

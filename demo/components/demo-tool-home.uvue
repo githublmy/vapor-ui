@@ -2,11 +2,10 @@
 	<view class="tool-home">
 		<!-- 工具工作台头部 -->
 		<view class="tool-hero-card">
-			<view class="tool-hero-accent"></view>
 			<view class="tool-hero-inner">
 				<view class="tool-hero-row">
 					<view class="tool-hero-logo">
-						<vp-icon name="code" :size="20" color="#ffffff"></vp-icon>
+						<vp-icon name="code" :size="20" on-bg></vp-icon>
 					</view>
 					<view class="tool-hero-main">
 						<text class="tool-hero-title">{{ dt('工具方法', 'Utilities') }}</text>

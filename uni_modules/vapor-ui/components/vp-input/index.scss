@@ -32,17 +32,17 @@ $vp-input-sizes: (
 /* 左侧标签 */
 .vp-input__label {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-input-label-color, #{$vp-text-regular});
-	margin-right: 8px;
+	margin-right: $vp-space-2;
 }
 
 /* 前缀 */
 .vp-input__prefix {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-input-prefix-color, #{$vp-text-secondary});
-	margin-right: 6px;
+	margin-right: $vp-space-2;
 }
 
 /* 前缀图标：字体图标（vp-icon），只负责留白与对齐，颜色由图标自身配色决定 */
@@ -51,15 +51,15 @@ $vp-input-sizes: (
 	flex-direction: row;
 	align-items: center;
 	flex-shrink: 0;
-	margin-right: 4px;
+	margin-right: $vp-space-1;
 }
 
 /* 后缀 */
 .vp-input__suffix {
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-input-suffix-color, #{$vp-text-secondary});
-	margin-left: 6px;
+	margin-left: $vp-space-2;
 }
 
 /* 后缀图标 */
@@ -105,7 +105,7 @@ $vp-input-sizes: (
 	width: auto;
 	height: map-get($vp-size-height, medium) - 2px;
 	font-size: map-get($vp-size-font, medium);
-	line-height: 22px;
+	line-height: map-get($vp-size-line-height, medium);
 	color: var(--vp-input-color, #{$vp-text-primary});
 	background-color: transparent;
 	border-width: 0px;
@@ -154,10 +154,10 @@ $vp-input-sizes: (
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	width: 22px;
-	height: 22px;
-	margin-left: 6px;
-	border-radius: 11px;
+	width: 24px;
+	height: 24px;
+	margin-left: $vp-space-1;
+	border-radius: $vp-radius-full;
 }
 
 /* 密码明文切换：眼睛图标，点击热区与清除按钮一致，便于手指点击 */
@@ -167,10 +167,10 @@ $vp-input-sizes: (
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	width: 22px;
-	height: 22px;
-	margin-left: 6px;
-	border-radius: 11px;
+	width: 24px;
+	height: 24px;
+	margin-left: $vp-space-1;
+	border-radius: $vp-radius-full;
 }
 
 /* 尺寸 */
@@ -230,4 +230,19 @@ $vp-input-sizes: (
 		color: var(--vp-input-suffix-color-dark, #{$vp-text-secondary-dark});
 	}
 }
+
+/* #ifdef WEB */
+.vp-input__clear:focus-visible,
+.vp-input__password-toggle:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-input__clear:focus-visible,
+	.vp-input__password-toggle:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */
 
