@@ -233,8 +233,9 @@
 	/* #endif */
 }
 
+/* 按压态：不铺底色块，仅通过降低前景不透明度让图标与文案变浅 */
 .vp-navbar__action--hover {
-	background-color: var(--vp-navbar-hover-bg, rgba(15, 23, 42, 0.08));
+	opacity: 0.45;
 }
 
 .vp-navbar__action-text {
@@ -350,7 +351,7 @@
 	}
 
 	.vp-navbar__action--hover {
-		background-color: var(--vp-navbar-hover-bg-dark, rgba(255, 255, 255, 0.1));
+		opacity: 0.55;
 	}
 
 	.vp-navbar__action-text {
@@ -381,7 +382,7 @@
 
 /* App 蒸汽模式深色按压态：置于 @media 之后且不包在 @media 内，防止 hover-class 动态挂载闪白 */
 .vp-navbar__action--hover-dark {
-	background-color: var(--vp-navbar-hover-bg-dark, rgba(255, 255, 255, 0.1));
+	opacity: 0.55;
 }
 
 .vp-navbar__capsule-btn--hover-dark {
