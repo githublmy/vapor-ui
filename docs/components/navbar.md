@@ -245,5 +245,5 @@ function onNavbarLayout(metrics : NavbarMetrics) {
 ## 跨端与主题说明
 
 - **微信小程序端**：在 `pages.json` 中为页面配置 `"navigationStyle": "custom"` 后，开启默认的 `avoid-capsule` 与 `safe-area-inset-top` 即可自动读取 `uni.getMenuButtonBoundingClientRect()` 避让右上角胶囊并同步对称收缩居中标题区域，避免遮挡与重叠。
-- **App 蒸汽模式**：支持深浅色自动切换，按钮按压态采用独立顶层深色类避免深色模式下按下闪浅色底；背景渐变自动映射至 `background-image`，并遵循三参数 `linear-gradient` 规范。
+- **App 蒸汽模式**：支持深浅色自动切换，左右操作按钮按压采用前景不透明度反馈（浅色 `0.45` / 深色及沉浸态 `0.55`），双键胶囊按压态采用独立顶层深色类避免深色模式下按下闪浅色底；背景渐变自动映射至 `background-image`，并遵循三参数 `linear-gradient` 规范。
 - **主题定制**：支持 `--vp-navbar-bg`、`--vp-navbar-blur-bg`、`--vp-navbar-title-color`、`--vp-navbar-subtitle-color`、`--vp-navbar-action-color`、`--vp-navbar-disabled-color`、`--vp-navbar-border-color`、`--vp-navbar-hover-bg`、`--vp-navbar-capsule-bg`、`--vp-navbar-capsule-border` 及对应 `-dark` 变量，详见 [主题定制](/guide/theming)。

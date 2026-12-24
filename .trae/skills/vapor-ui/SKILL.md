@@ -52,7 +52,7 @@ license: MIT
 | `vp-tag` | 标签：朴素 / 实心，胶囊圆角 |
 | `vp-badge` | 徽标：数字 / 文字 / 圆点，可包裹内容定位右上角 |
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `millisecond` / `variant`（text / block 色块），ref 方法 `start` / `pause` / `reset` |
-| `vp-circle-progress` | 环形进度：0-100，中心百分比或自定义插槽 |
+| `vp-circle-progress` | 环形进度：Canvas 2D 矢量圆环（0-100），支持 `lineCap` 端点、`duration` 逐帧平滑动画与中心自定义插槽 |
 | `vp-line-progress` | 线性进度：条形填充 + 右侧百分比 |
 | `vp-steps` / `vp-step` | 步骤条：横向向导 / 纵向快递物流与审批进程，`dot` 圆点 / `reverse` 倒序 / `timePosition`（bottom/right/left）/ `lineStyle`（solid/dashed）/ 多状态与 `items` 数据驱动 |
 | `vp-card` | 卡片：标题 / 副标题 / 页头 / 页尾 |

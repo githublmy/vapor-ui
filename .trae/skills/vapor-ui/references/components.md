@@ -170,21 +170,24 @@
 
 ## vp-circle-progress
 
-环形进度：纯 CSS 绘制，0-100，中心显示百分比或自定义内容。
+环形进度：Canvas 2D 矢量一笔绘制（缺少 `uni-canvas` 模块时自动降级视图圆环），0-100，支持端点样式、逐帧插值动画与自定义中心内容。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `percentage` | number | `0` | 进度百分比，超出 0-100 自动收敛 |
-| `size` | number \| string | `120` | 圆环直径，数字按 px |
-| `strokeWidth` | number \| string | `6` | 圆环线宽，数字按 px |
-| `color` | string | `''` | 进度环颜色，留空使用主题色 |
-| `trackColor` | string | `''` | 轨道颜色，留空使用默认色 |
+| `size` | number \| string | `120` | 圆环直径，数字按 px，支持带单位字符串 |
+| `strokeWidth` | number \| string | `6` | 圆环线宽，数字按 px，支持带单位字符串 |
+| `lineCap` | `round \| butt` | `round` | 进度弧端点形状：圆头 / 平头（满环 100% 自动平口闭合） |
+| `duration` | number | `300` | 进度变化动画时长（ms），`0` 关闭动画直接到位 |
+| `color` | string | `''` | 进度环颜色，留空使用主题色（随浅/深色自动重绘） |
+| `trackColor` | string | `''` | 轨道颜色，留空使用默认色（随浅/深色自动重绘） |
 | `showText` | boolean | `true` | 是否显示中心内容 |
 | `customClass` | string | `''` | 根节点样式类 |
+| `customTextClass` | string | `''` | 中心百分比文字样式类 |
 
-插槽：`default`，作用域 `percentage`；传入后替代中心百分比文字。
+插槽：`default`，作用域 `percentage`；传入后替代中心百分比文字（`showText` 为 `true` 时生效）。
 
-动画：相邻进度差 ≤ 10 时两段圆弧带 160ms 补间；大跳变直接到位（避免左右半圆反向旋转的错误中间态）。
+动画：采用逐帧 `easeOutCubic` 插值动画，支持任意幅度及跨 50% 连续平滑过渡与中途无缝打断，默认中心百分比同步滚动。
 
 ## vp-line-progress
 

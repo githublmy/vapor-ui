@@ -245,4 +245,4 @@ function loadFirstPage() : void {
 > - 下拉刷新交互：App 与微信小程序使用原生 `list-view` 下拉刷新；Web 端内置自定义指数阻尼下拉刷新（基于 `translate3d` 合成与 `requestAnimationFrame` 合帧驱动），默认按 `refresherThreshold`（`50px`）触发、`refresherMaxDragDistance`（默认 `75px`）作为渐近上限，并支持 `refresher` 插槽与 `refresherBackground`。
 > - `@refresherpulling`：仅在 App 端绑定原生事件；Web 端由内部阻尼手势同步 `refresher` 插槽的 `distance` 与状态文案；微信小程序端 `list-view` 不支持该事件，下拉过程中不会切换「松开立即刷新」文案与实时 `distance`。
 >
-> **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。
+> **回收复用与吸顶说明**：组件已将 `list-view` 与第一个带 `:key` 的 `list-item v-for` 封装在同一 `.uvue` 文件内，App 蒸汽模式下默认触发编译期 DOM / 实例回收复用，并在动态切换系统/应用深浅色主题时自动刷新回收池且保持当前滚动位置；若行内子组件存在不受 props 控制的内部状态，请在子组件 `onReuse` 生命周期中重置。若业务需要在 `list-view` 下直接插入 `sticky-header` / `sticky-section`，请在业务页面直接编写 `list-view`。

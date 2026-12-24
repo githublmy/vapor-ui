@@ -19,7 +19,7 @@
 | `vp-tag` | 标签：`type` / `plain` / `round` / `size` |
 | `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `autoStart` / `millisecond` / `variant` / `type` / `size`，支持 `start` / `pause` / `reset` 实例方法 |
-| `vp-circle-progress` | 环形进度：`percentage` / `size` / `strokeWidth` / `color` / `trackColor` / `showText`，中心可放自定义内容 |
+| `vp-circle-progress` | 环形进度：Canvas 2D 矢量圆环，`percentage` / `size` / `strokeWidth` / `lineCap` / `duration` / `color` / `trackColor` / `showText`，支持逐帧平滑动画与自定义中心内容 |
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
 | `vp-steps` + `vp-step` | 步骤条：横向向导、纵向快递轨迹与审批进程、圆点模式、`reverse` 倒序、三位置时间戳、`items` 数据驱动与多状态覆盖 |
 | `vp-card` | 卡片：`title` / `subtitle` / `border` / `shadow` / `hover` |

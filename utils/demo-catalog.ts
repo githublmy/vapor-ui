@@ -43,7 +43,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.27.6'
+export const DEMO_VERSION = '1.27.9'
 export const DEMO_COMPONENT_TOTAL = 51
 export const DEMO_ICON_TOTAL = 601
 
@@ -325,12 +325,12 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-circle-progress',
 		zhName: '环形进度',
 		enName: 'CircleProgress',
-		zhDesc: '纯 CSS 圆环进度、线宽配色与自定义中心插槽',
-		enDesc: 'Pure CSS circular progress ring with custom center slot',
+		zhDesc: 'Canvas 2D 矢量圆环、圆头/平头端点、跨 50% 平滑动画与中心插槽',
+		enDesc: 'Canvas 2D circular progress ring with line caps, smooth animation & center slot',
 		icon: 'piechart',
 		group: 'display',
 		url: '/pages/component/circle-progress/circle-progress',
-		keywords: 'ring chart percent'
+		keywords: 'ring chart percent canvas animation linecap'
 	},
 	{
 		key: 'line-progress',

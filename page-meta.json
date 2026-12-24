@@ -163,7 +163,7 @@
 		{
 			"path": "pages/component/circle-progress/circle-progress",
 			"name": "vp-circle-progress 环形进度",
-			"description": "环形进度演示：纯 CSS 圆弧进度、尺寸线宽、自定义配色与中心插槽"
+			"description": "环形进度演示：Canvas 2D 矢量圆环、端点样式、尺寸线宽、自定义配色、中心插槽与平滑动画控制"
 		},
 		{
 			"path": "pages/component/line-progress/line-progress",

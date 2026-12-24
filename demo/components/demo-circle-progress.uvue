@@ -1,49 +1,242 @@
 <template>
 	<view class="demo-circle-progress">
-		<text class="db-progress-title">{{ dt('基础用法', 'Basic Usage') }}</text>
-
-		<view class="db-progress-row">
-			<vp-circle-progress :percentage="40" :size="96" />
-			<vp-circle-progress :percentage="75" :size="96" />
-			<vp-circle-progress :percentage="100" :size="96" />
-		</view>
-
-		<text class="db-progress-title">{{ dt('尺寸与线宽（size / stroke-width）', 'Size & Stroke Width') }}</text>
-
-		<view class="db-progress-row">
-			<vp-circle-progress :percentage="30" :size="72" :stroke-width="4" />
-			<vp-circle-progress :percentage="60" :size="108" :stroke-width="8" />
-			<vp-circle-progress :percentage="90" :size="136" :stroke-width="12" />
-		</view>
-
-		<text class="db-progress-title">{{ dt('自定义颜色（color / track-color）', 'Custom Colors (color / track-color)') }}</text>
-
-		<view class="db-progress-row">
-			<vp-circle-progress :percentage="55" color="#19be6b" track-color="#e8f8ef" />
-			<vp-circle-progress :percentage="80" color="#ff9900" track-color="#fdf6ec" />
-		</view>
-
-		<text class="db-progress-title">{{ dt('中心内容（默认插槽）', 'Center Content (Default Slot)') }}</text>
-
-		<view class="db-progress-row">
-			<vp-circle-progress :percentage="66" :size="130" :stroke-width="8">
-				<view class="db-progress-center">
-					<vp-icon name="thunderbolt" :size="22" type="primary"></vp-icon>
-					<text class="db-progress-center-text">充电中</text>
+		<!-- 1. 基础用法 -->
+		<text class="dcp-title">{{ dt('基础用法', 'Basic Usage') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row">
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="0" :size="88" />
+					<text class="dcp-caption">0%</text>
 				</view>
-			</vp-circle-progress>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="65" :size="88" />
+					<text class="dcp-caption">65%</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="100" :size="88" />
+					<text class="dcp-caption">100%</text>
+				</view>
+			</view>
+			<text class="dcp-hint">{{ dt('基于 Canvas 2D 一笔矢量绘制，0–100 任意进度均无拼接缝，默认随浅/深色主题自动重绘。', 'Single-stroke Canvas 2D arc with zero seams; automatically redraws on light/dark theme switches.') }}</text>
 		</view>
 
-		<text class="db-progress-title">{{ dt('动态更新', 'Dynamic Updates') }}</text>
-
-		<view class="db-progress-row">
-			<vp-circle-progress :percentage="dynamicValue" :size="130" color="#d93633" />
-			<view class="db-progress-actions">
-				<view class="db-progress-action">
-					<vp-button size="small" variant="plain" @click="increase">增加 10%</vp-button>
+		<!-- 2. 端点样式 -->
+		<text class="dcp-title">{{ dt('端点样式（line-cap）', 'Line Cap (line-cap)') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row dcp-row--around">
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="72" :size="104" :stroke-width="10" />
+					<text class="dcp-caption">{{ dt('round（默认圆头）', 'round (default)') }}</text>
 				</view>
-				<view class="db-progress-action">
-					<vp-button size="small" variant="plain" type="info" @click="decrease">减少 10%</vp-button>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="72" :size="104" :stroke-width="10" line-cap="butt" />
+					<text class="dcp-caption">{{ dt('butt（平头）', 'butt (flat)') }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 3. 尺寸与线宽 -->
+		<text class="dcp-title">{{ dt('尺寸与线宽（size / stroke-width）', 'Size & Stroke Width') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row">
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="35" :size="68" :stroke-width="4" />
+					<text class="dcp-caption">68px / 4px</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="68" :size="96" :stroke-width="8" />
+					<text class="dcp-caption">96px / 8px</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="88" size="220rpx" stroke-width="20rpx" />
+					<text class="dcp-caption">220rpx / 20rpx</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. 自定义颜色 -->
+		<text class="dcp-title">{{ dt('自定义颜色（color / track-color）', 'Custom Colors (color / track-color)') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row">
+				<view class="dcp-cell">
+					<vp-circle-progress
+						:percentage="55"
+						:size="88"
+						:stroke-width="7"
+						:color="isDarkTheme ? '#4ade80' : '#107a45'"
+						:track-color="isDarkTheme ? '#152a20' : '#e2f5e9'"
+					/>
+					<text class="dcp-caption">{{ dt('成功绿', 'Success') }}</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress
+						:percentage="78"
+						:size="88"
+						:stroke-width="7"
+						:color="isDarkTheme ? '#fbbf24' : '#b45309'"
+						:track-color="isDarkTheme ? '#2c2313' : '#fef5e7'"
+					/>
+					<text class="dcp-caption">{{ dt('警告橙', 'Warning') }}</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress
+						:percentage="92"
+						:size="88"
+						:stroke-width="7"
+						:color="isDarkTheme ? '#f87171' : '#d0271f'"
+						:track-color="isDarkTheme ? '#2e1819' : '#fef0f0'"
+					/>
+					<text class="dcp-caption">{{ dt('告警红', 'Danger') }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 5. 隐藏中心内容与自定义文字样式 -->
+		<text class="dcp-title">{{ dt('中心文字控制（show-text / custom-text-class）', 'Center Text (show-text / custom-text-class)') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row dcp-row--around">
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="60" :size="96" :stroke-width="8" :show-text="false" />
+					<text class="dcp-caption">{{ dt('隐藏文字', 'No Text') }}</text>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress
+						:percentage="84"
+						:size="96"
+						:stroke-width="8"
+						:color="isDarkTheme ? '#a78bfa' : '#7c3aed'"
+						custom-text-class="dcp-accent-text"
+					/>
+					<text class="dcp-caption">custom-text-class</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 6. 默认插槽自定义中心内容 -->
+		<text class="dcp-title">{{ dt('中心内容（默认插槽）', 'Center Content (Default Slot)') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-row dcp-row--around">
+				<view class="dcp-cell">
+					<vp-circle-progress
+						:percentage="66"
+						:size="124"
+						:stroke-width="8"
+						:color="isDarkTheme ? '#4ade80' : '#107a45'"
+					>
+						<template #default="{ percentage }">
+							<view class="dcp-slot-center">
+								<vp-icon name="thunderbolt-fill" :size="20" type="success"></vp-icon>
+								<text class="dcp-slot-value">{{ percentage }}%</text>
+								<text class="dcp-slot-label">{{ dt('极速充电中', 'Charging') }}</text>
+							</view>
+						</template>
+					</vp-circle-progress>
+				</view>
+				<view class="dcp-cell">
+					<vp-circle-progress :percentage="85" :size="124" :stroke-width="8">
+						<template #default="{ percentage }">
+							<view class="dcp-slot-center">
+								<view class="dcp-score-row">
+									<text class="dcp-score-num">{{ percentage }}</text>
+									<text class="dcp-score-unit">{{ dt('分', 'pt') }}</text>
+								</view>
+								<text class="dcp-slot-label">{{ dt('今日达标', 'Daily Goal') }}</text>
+							</view>
+						</template>
+					</vp-circle-progress>
+				</view>
+			</view>
+		</view>
+
+		<!-- 7. 动态更新与平滑过渡演练 -->
+		<text class="dcp-title">{{ dt('动态更新与平滑动画（duration / 跨 50% 跳变）', 'Dynamic Updates & Smooth Transition') }}</text>
+		<view class="dcp-card">
+			<view class="dcp-stage">
+				<vp-circle-progress
+					:percentage="livePercent"
+					:size="144"
+					:stroke-width="10"
+					:line-cap="liveLineCap"
+					:duration="liveDuration"
+					:color="liveColor"
+					custom-text-class="dcp-stage-text"
+				/>
+				<text class="dcp-stage-meta">
+					{{ dt(`目标进度：${livePercent}% ｜ 时长：${liveDuration}ms ｜ 端点：${liveLineCap}`, `Target: ${livePercent}% | Duration: ${liveDuration}ms | Cap: ${liveLineCap}`) }}
+				</text>
+			</view>
+
+			<text class="dcp-sub">{{ dt('拖动实时联动（搭配 vp-slider）', 'Drag to Sync (with vp-slider)') }}</text>
+			<view class="dcp-slider-wrap">
+				<vp-slider
+					v-model="livePercent"
+					show-value
+					@drag-start="stopAutoPlay"
+				/>
+			</view>
+
+			<text class="dcp-sub">{{ dt('快捷跨段跳转（支持任意幅度与中途打断）', 'Quick Jumps (Arbitrary Delta & Interruptible)') }}</text>
+			<view class="dcp-btns">
+				<view v-for="val in presetPercents" :key="val" class="dcp-btn-item">
+					<vp-button
+						size="small"
+						:type="livePercent == val ? 'primary' : 'info'"
+						:variant="livePercent == val ? 'solid' : 'plain'"
+						@click="setLivePercent(val)"
+					>{{ val }}%</vp-button>
+				</view>
+			</view>
+
+			<text class="dcp-sub">{{ dt('步进与自动加载', 'Step & Auto-Play') }}</text>
+			<view class="dcp-btns">
+				<view class="dcp-btn-item">
+					<vp-button size="small" variant="plain" type="info" @click="decrease">-10%</vp-button>
+				</view>
+				<view class="dcp-btn-item">
+					<vp-button size="small" variant="plain" @click="increase">+10%</vp-button>
+				</view>
+				<view class="dcp-btn-item">
+					<vp-button size="small" variant="soft" @click="jumpRandom">{{ dt('随机跨段', 'Random Jump') }}</vp-button>
+				</view>
+				<view class="dcp-btn-item">
+					<vp-button
+						size="small"
+						:type="autoPlaying ? 'danger' : 'success'"
+						variant="soft"
+						@click="toggleAutoPlay"
+					>{{ autoPlaying ? dt('停止加载', 'Stop') : dt('自动加载', 'Auto Load') }}</vp-button>
+				</view>
+			</view>
+
+			<text class="dcp-sub">{{ dt('动画时长（duration）', 'Animation Duration (duration)') }}</text>
+			<view class="dcp-btns">
+				<view v-for="item in durationOptions" :key="item.value" class="dcp-btn-item">
+					<vp-button
+						size="small"
+						:type="liveDuration == item.value ? 'primary' : 'info'"
+						:variant="liveDuration == item.value ? 'solid' : 'plain'"
+						@click="liveDuration = item.value"
+					>{{ dt(item.zh, item.en) }}</vp-button>
+				</view>
+			</view>
+
+			<text class="dcp-sub">{{ dt('端点样式（line-cap）', 'Line Cap (line-cap)') }}</text>
+			<view class="dcp-btns">
+				<view class="dcp-btn-item">
+					<vp-button
+						size="small"
+						:type="liveLineCap == 'round' ? 'primary' : 'info'"
+						:variant="liveLineCap == 'round' ? 'solid' : 'plain'"
+						@click="liveLineCap = 'round'"
+					>{{ dt('round 圆头', 'round') }}</vp-button>
+				</view>
+				<view class="dcp-btn-item">
+					<vp-button
+						size="small"
+						:type="liveLineCap == 'butt' ? 'primary' : 'info'"
+						:variant="liveLineCap == 'butt' ? 'solid' : 'plain'"
+						@click="liveLineCap = 'butt'"
+					>{{ dt('butt 平头', 'butt') }}</vp-button>
 				</view>
 			</view>
 		</view>
@@ -51,69 +244,309 @@
 </template>
 
 <script setup lang="ts">
+	import { computed, onUnmounted, ref } from 'vue'
 	import { dt } from '../../utils/demo-locale'
+	import { isDarkTheme } from '../../utils/demo-theme'
 	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
 	// 无需 import、无需 components 注册即可直接使用
 
-	const dynamicValue = ref<number>(30)
+	type DurationOption = {
+		value : number
+		zh : string
+		en : string
+	}
+
+	const presetPercents : number[] = [0, 25, 50, 75, 100]
+
+	const durationOptions : DurationOption[] = [
+		{ value: 0, zh: '0ms 无动画', en: '0ms Instant' },
+		{ value: 300, zh: '300ms 默认', en: '300ms Default' },
+		{ value: 800, zh: '800ms 舒缓', en: '800ms Smooth' }
+	]
+
+	const livePercent = ref<number>(30)
+	const liveDuration = ref<number>(300)
+	const liveLineCap = ref<'round' | 'butt'>('round')
+	const autoPlaying = ref<boolean>(false)
+
+	let autoTimer : any = 0
+
+	/** 进度达 100% 自动切换成功色，低进度提示暖橙，常规走主题默认色 */
+	const liveColor = computed<string>(() => {
+		if (livePercent.value >= 100) {
+			return isDarkTheme.value ? '#4ade80' : '#107a45'
+		}
+		if (livePercent.value > 0 && livePercent.value <= 20) {
+			return isDarkTheme.value ? '#fbbf24' : '#b45309'
+		}
+		return ''
+	})
+
+	function stopAutoPlay() : void {
+		if (autoTimer != 0) {
+			clearInterval(autoTimer)
+			autoTimer = 0
+		}
+		autoPlaying.value = false
+	}
+
+	function setLivePercent(value : number) : void {
+		stopAutoPlay()
+		livePercent.value = Math.max(0, Math.min(100, value))
+	}
 
 	function increase() : void {
-		dynamicValue.value = Math.min(100, dynamicValue.value + 10)
+		stopAutoPlay()
+		livePercent.value = Math.min(100, livePercent.value + 10)
 	}
 
 	function decrease() : void {
-		dynamicValue.value = Math.max(0, dynamicValue.value - 10)
+		stopAutoPlay()
+		livePercent.value = Math.max(0, livePercent.value - 10)
 	}
+
+	/** 生成至少相差 35% 的随机进度，便于直观体验跨 50% 连续扫过与中途打断 */
+	function jumpRandom() : void {
+		stopAutoPlay()
+		const current = livePercent.value
+		let next = current
+		for (let i = 0; i < 8; i++) {
+			const candidate = Math.floor(Math.random() * 101)
+			if (Math.abs(candidate - current) >= 35) {
+				next = candidate
+				break
+			}
+		}
+		if (next == current) {
+			next = current >= 50 ? 15 : 85
+		}
+		livePercent.value = next
+	}
+
+	function toggleAutoPlay() : void {
+		if (autoPlaying.value) {
+			stopAutoPlay()
+			return
+		}
+		if (livePercent.value >= 100) {
+			livePercent.value = 0
+		} else {
+			const firstNext = Math.min(100, livePercent.value + 15)
+			livePercent.value = firstNext
+			if (firstNext >= 100) {
+				return
+			}
+		}
+		autoPlaying.value = true
+		autoTimer = setInterval(() => {
+			const next = Math.min(100, livePercent.value + 15)
+			livePercent.value = next
+			if (next >= 100) {
+				stopAutoPlay()
+			}
+		}, 420)
+	}
+
+	onUnmounted(() => {
+		stopAutoPlay()
+	})
 </script>
 
 <style lang="scss">
 	.demo-circle-progress {
+		display: flex;
 		flex-direction: column;
-		padding: 0 16px 16px;
+		padding: 0 16px 24px;
 	}
 
-	.db-progress-title {
+	.dcp-title {
 		margin-top: 16px;
-		margin-bottom: 12px;
+		margin-bottom: 10px;
 		font-size: 15px;
+		line-height: 22px;
 		font-weight: 600;
-		color: #303133;
+		color: #111827;
 	}
 
-	.db-progress-row {
+	.dcp-card {
+		display: flex;
+		flex-direction: column;
+		padding: 16px 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+		overflow: visible;
+	}
+
+	.dcp-row {
+		display: flex;
 		flex-direction: row;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		margin-bottom: 12px;
 	}
 
-	.db-progress-center {
+	.dcp-row--around {
+		justify-content: space-around;
+	}
+
+	.dcp-cell {
+		display: flex;
 		flex-direction: column;
+		align-items: center;
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+
+	.dcp-caption {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dcp-hint {
+		margin-top: 12px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dcp-slot-center {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dcp-slot-value {
+		margin-top: 2px;
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #111827;
+	}
+
+	.dcp-slot-label {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dcp-score-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+	}
+
+	.dcp-score-num {
+		font-size: 24px;
+		line-height: 28px;
+		font-weight: 700;
+		color: #2563eb;
+	}
+
+	.dcp-score-unit {
+		margin-left: 2px;
+		margin-bottom: 2px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dcp-accent-text {
+		font-size: 18px;
+		line-height: 24px;
+		font-weight: 700;
+		color: #7c3aed;
+		--vp-circle-progress-text: #7c3aed;
+	}
+
+	.dcp-stage {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: 4px;
+		padding-bottom: 10px;
+	}
+
+	.dcp-stage-text {
+		font-size: 22px;
+		line-height: 28px;
+		font-weight: 700;
+	}
+
+	.dcp-stage-meta {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dcp-sub {
+		margin-top: 12px;
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #374151;
+	}
+
+	.dcp-slider-wrap {
+		display: flex;
+		flex-direction: column;
+		overflow: visible;
+	}
+
+	.dcp-btns {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
 		align-items: center;
 	}
 
-	.db-progress-center-text {
-		margin-top: 4px;
-		font-size: 12px;
-		line-height: 18px;
-		color: #606266;
-	}
-
-	.db-progress-actions {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.db-progress-action {
-		margin-bottom: 10px;
+	.dcp-btn-item {
+		display: flex;
+		flex-direction: row;
+		margin-right: 8px;
+		margin-bottom: 8px;
 	}
 
 	@media (prefers-color-scheme: dark) {
-		.db-progress-title {
+		.dcp-title {
 			color: #f1f5f9;
 		}
 
-		.db-progress-center-text {
+		.dcp-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dcp-caption,
+		.dcp-hint,
+		.dcp-slot-label,
+		.dcp-score-unit,
+		.dcp-stage-meta {
+			color: #94a3b8;
+		}
+
+		.dcp-slot-value {
+			color: #f1f5f9;
+		}
+
+		.dcp-score-num {
+			color: #5b9bff;
+		}
+
+		.dcp-accent-text {
+			color: #a78bfa;
+			--vp-circle-progress-text-dark: #a78bfa;
+		}
+
+		.dcp-sub {
 			color: #cbd5e1;
 		}
 	}
