@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.27.11 (2026-12-24)
+
+- **优化 `vp-input` / `vp-search` 图标**：
+  - 清除图标由叉号改为圆形 `close-circle-fill`，尺寸比同档图标小 2px（`vp-input` 13 / 15 / 17 / 20，`vp-search` 14 / 16 / 18），视觉上与眼睛、前后缀图标大小一致。
+  - `vp-input` 前后缀图标与密码显隐眼睛图标统一调大为 15 / 17 / 19 / 22，`vp-search` 左侧图标调大为 16 / 18 / 20。
+
 ## 1.27.10 (2026-12-24)
 
 - **修复 `vp-circle-progress` 微信小程序开发态告警**：创建画布上下文时改传原生组件实例，不再触发 Vue 的 `Avoid app logic that relies on enumerating keys on a component instance` 告警，其余端行为不变。

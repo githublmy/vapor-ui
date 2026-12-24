@@ -1,3 +1,5 @@
+## 1.27.11 (2026-12-24)
+- 优化 `vp-input` 与 `vp-search` 的图标：清除图标由叉号 `close` 改为圆形 `close-circle-fill`；前后缀图标、`vp-input` 密码显隐图标与 `vp-search` 左侧图标整体调大一档（`vp-input` 前后缀与密码眼睛 15 / 17 / 19 / 22，`vp-search` 左侧图标 16 / 18 / 20），圆形清除图标按视觉体量比同档图标小 2px，使清除、眼睛、前后缀图标看起来大小一致。
 ## 1.27.10 (2026-12-24)
 - 修复 `vp-circle-progress` 在微信小程序开发态下触发 Vue 告警 `Avoid app logic that relies on enumerating keys on a component instance` 的问题：创建画布上下文时改传原生组件实例，不再把 Vue 实例代理交给微信内部枚举，其余端行为不变。
 ## 1.27.9 (2026-12-24)

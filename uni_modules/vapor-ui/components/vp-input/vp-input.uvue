@@ -80,7 +80,7 @@
 			<!-- #endif -->
 			@click="onClear"
 		>
-			<vp-icon name="close" :size="clearIconSize" type="info" />
+			<vp-icon name="close-circle-fill" :size="clearIconSize" type="info" />
 		</view>
 
 		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换；同样不能加 @touchstart.stop -->
@@ -498,15 +498,16 @@
 
 	const inputRef = ref<UniInputElement | null>(null)
 
-	const AFFIX_ICON_SIZE : Record<string, number> = { mini: 13, small: 14, medium: 17, large: 20 }
-	const ACTION_ICON_SIZE : Record<string, number> = { mini: 14, small: 15, medium: 18, large: 20 }
+	const AFFIX_ICON_SIZE : Record<string, number> = { mini: 15, small: 17, medium: 19, large: 22 }
 
 	/** 前后缀图标尺寸 */
 	const prefixIconSize = computed<number>(() => resolveSizeToken(props.size, AFFIX_ICON_SIZE))
 	const suffixIconSize = prefixIconSize
-	/** 清除叉号与密码眼睛图标尺寸 */
-	const clearIconSize = computed<number>(() => resolveSizeToken(props.size, ACTION_ICON_SIZE))
-	const passwordIconSize = clearIconSize
+	/** 圆形清除图标尺寸：实心圆视觉体量大，比眼睛 / 前后缀图标小 2px 才看起来等大 */
+	const CLEAR_ICON_SIZE : Record<string, number> = { mini: 13, small: 15, medium: 17, large: 20 }
+	const clearIconSize = computed<number>(() => resolveSizeToken(props.size, CLEAR_ICON_SIZE))
+	/** 密码眼睛图标尺寸：与前后缀图标一致 */
+	const passwordIconSize = prefixIconSize
 
 	const {
 		isDisabled,

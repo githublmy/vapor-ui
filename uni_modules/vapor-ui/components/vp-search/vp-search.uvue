@@ -291,8 +291,8 @@
 		return props.clearable && !isInputDisabled.value && currentText.value.length > 0
 	})
 
-	const SEARCH_ICON_SIZE : Record<string, number> = { small: 14, medium: 16, large: 18 }
-	const SEARCH_CLEAR_SIZE : Record<string, number> = { small: 14, medium: 15, large: 17 }
+	const SEARCH_ICON_SIZE : Record<string, number> = { small: 16, medium: 18, large: 20 }
+	const SEARCH_CLEAR_SIZE : Record<string, number> = { small: 14, medium: 16, large: 18 }
 	const iconSize = computed<number>(() => resolveSizeToken(props.size, SEARCH_ICON_SIZE))
 	const clearIconSize = computed<number>(() => resolveSizeToken(props.size, SEARCH_CLEAR_SIZE))
 
