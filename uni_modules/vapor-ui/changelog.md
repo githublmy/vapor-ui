@@ -1,3 +1,5 @@
+## 1.27.9 (2026-12-24)
+- 重构 `vp-circle-progress` 环形进度条底层绘制与过渡引擎：由双半圆 CSS 边框拼接升级为跨端 `<canvas>` 2D 矢量 `arc()` 一笔绘制（显式绑定画布尺寸、自动按设备 `pixelRatio` 高清缩放，内收抗锯齿边缘防裁平，并补齐首次 layout 二次校准与支付宝小程序 `@ready` 适配），彻底消除 90° 分色边框缝与 6 点钟半圆裁剪接缝；新增逐帧 `easeOutCubic` 插值动画（优先使用 `CanvasContext.requestAnimationFrame`，兼容兜底 `setTimeout`），支持任意幅度及跨 50% 的连续顺滑过渡与中途无缝打断；新增 `lineCap`（`'round' | 'butt'`，默认 `'round'`）与 `duration`（默认 `300ms`，`0` 关闭动画）属性，并接入全端 `useDarkMode()` 深浅色自动重绘、Web `prefers-reduced-motion` 适配及缺少 `uni-canvas` 模块（如旧自定义基座）时的自动视图降级兜底。
 ## 1.27.8 (2026-12-24)
 - 优化 `vp-navbar` 左右操作按钮（`.vp-navbar__action`）的按压反馈：移除按压时的灰色圆角背景色块，改为仅通过降低前景不透明度（浅色 `opacity: 0.45` / 深色及沉浸态 `opacity: 0.55`）使图标与文案变浅，跨浅色、深色与沉浸透明模式均保持一致且无底框残留。
 ## 1.27.7 (2026-12-23)

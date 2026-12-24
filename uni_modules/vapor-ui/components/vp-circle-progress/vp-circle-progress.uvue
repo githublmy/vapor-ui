@@ -1,14 +1,45 @@
 <template>
-	<view class="vp-circle-progress" :class="props.customClass" :style="rootStyle">
-		<!-- 轨道：完整圆环，作为未完成部分的底色 -->
-		<view class="vp-circle-progress__track" :style="trackStyle"></view>
-		<!-- 左右两个半圆裁剪窗口，各自容纳一段 180° 彩边圆环，旋转角度决定露出多少 -->
-		<view class="vp-circle-progress__half vp-circle-progress__half--right">
-			<view class="vp-circle-progress__ring vp-circle-progress__ring--right" :class="smoothClass" :style="rightRingStyle"></view>
-		</view>
-		<view class="vp-circle-progress__half vp-circle-progress__half--left">
-			<view class="vp-circle-progress__ring vp-circle-progress__ring--left" :class="smoothClass" :style="leftRingStyle"></view>
-		</view>
+	<view :id="rootId" class="vp-circle-progress" :class="props.customClass" :style="rootStyle">
+		<!-- Canvas 2D 矢量绘制层（支持 uni-canvas 模块时生效，一笔绘制零接缝、支持圆头端点） -->
+		<!-- #ifdef MP-ALIPAY -->
+		<canvas
+			v-if="!canvasFailed"
+			:id="canvasId"
+			type="2d"
+			class="vp-circle-progress__canvas"
+			:style="canvasStyle"
+			@ready="onCanvasReady"
+		></canvas>
+		<!-- #endif -->
+		<!-- #ifdef MP-WEIXIN -->
+		<canvas
+			v-if="!canvasFailed"
+			:id="canvasId"
+			type="2d"
+			class="vp-circle-progress__canvas"
+			:style="canvasStyle"
+		></canvas>
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+		<canvas
+			v-if="!canvasFailed"
+			:id="canvasId"
+			class="vp-circle-progress__canvas"
+			:style="canvasStyle"
+		></canvas>
+		<!-- #endif -->
+
+		<!-- 无 uni-canvas 模块时的视图兜底层（如旧自定义基座未打入 uni-canvas），复用同一帧插值动画不白屏 -->
+		<template v-if="canvasFailed">
+			<view class="vp-circle-progress__track" :style="fallbackTrackStyle"></view>
+			<view class="vp-circle-progress__half vp-circle-progress__half--right">
+				<view class="vp-circle-progress__ring vp-circle-progress__ring--right" :style="fallbackRightRingStyle"></view>
+			</view>
+			<view class="vp-circle-progress__half vp-circle-progress__half--left">
+				<view class="vp-circle-progress__ring vp-circle-progress__ring--left" :style="fallbackLeftRingStyle"></view>
+			</view>
+		</template>
+
 		<view v-if="showContent" class="vp-circle-progress__content">
 			<slot :percentage="percentageValue">
 				<text class="vp-circle-progress__text" :class="props.customTextClass">{{ displayText }}</text>
@@ -20,8 +51,10 @@
 <script setup lang="ts">
 	/**
 	 * vp-circle-progress 环形进度条
-	 * @description 环形进度展示，进度值 0-100，支持直径、线宽、进度色与轨道色定制，
-	 * 中心默认显示百分比，也可通过默认插槽自定义内容
+	 * @description 基于 Canvas 2D 矢量绘制与逐帧插值动画的环形进度条，进度值 0-100，
+	 * 一笔绘制无边框拼接缝，任意幅度及跨 50% 跳变均可连续平滑过渡，支持直径、线宽、
+	 * 端点样式、动画时长、进度色与轨道色定制；若当前自定义基座未包含 uni-canvas 模块，
+	 * 自动降级为视图圆环并打印提示日志，避免空白。
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -33,8 +66,13 @@
 	 * }
 	 */
 
+	import { createId } from '../../utils/id'
+	import { useWindowResize } from '../../utils/rect'
 	import { clampNumber, normalizeLength, parseLengthToPx, roundPx } from '../../utils/style'
+	import { useDarkMode } from '../../utils/theme-state'
 	import { readWindowInfoSafe } from '../../utils/viewport'
+
+	type CircleLineCap = 'round' | 'butt'
 
 	type Props = {
 		/**
@@ -52,6 +90,16 @@
 		 * @default 6
 		 */
 		strokeWidth? : number | string
+		/**
+		 * @description 进度弧端点形状：round 圆头 / butt 平头
+		 * @default "round"
+		 */
+		lineCap? : CircleLineCap
+		/**
+		 * @description 进度变化动画时长（ms），传 0 关闭过渡动画直接到位
+		 * @default 300
+		 */
+		duration? : number
 		/**
 		 * @description 进度环颜色，留空使用组件库主题色
 		 * @default ""
@@ -83,6 +131,8 @@
 		percentage: 0,
 		size: 120,
 		strokeWidth: 6,
+		lineCap: 'round',
+		duration: 300,
 		color: '',
 		trackColor: '',
 		showText: true,
@@ -107,61 +157,44 @@
 		}) : void
 	}>()
 
+	/** 与 theme.scss 保持同源的浅/深色默认令牌 */
+	const DEFAULT_COLOR_LIGHT = '#2563eb'
+	const DEFAULT_TRACK_LIGHT = '#dce2ec'
+	const DEFAULT_COLOR_DARK = '#5b9bff'
+	const DEFAULT_TRACK_DARK = '#2b323b'
+
+	const rootId = createId('vp-cp-root-')
+	const canvasId = createId('vp-cp-canvas-')
+
+	const instance = getCurrentInstance()
+	const isDark = useDarkMode()
+
 	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
 	const percentageValue = computed<number>(() => clampNumber(props.percentage, 0, 100, 0))
 
+	/** 当前动画帧渲染的进度百分比（用于连续过渡与默认文字同步） */
+	const animatedPercent = ref<number>(percentageValue.value)
+
+	/** 运行环境不支持 uni-canvas（如未包含 uni-canvas 的旧自定义基座）时自动切至兜底视图 */
+	const canvasFailed = ref<boolean>(false)
+
 	const displayText = computed<string>(() => {
-		return Math.round(percentageValue.value) + '%'
-	})
-
-	/**
-	 * 动画策略：只在相邻两次进度差值较小时启用补间。
-	 * 左右半圆是独立旋转的节点，一次跨越 50% 的大跳变会让两段弧同时转动，
-	 * 中间态不符合真实进度（如 0 → 100 会提前显示满环），因此大跳变直接到位。
-	 */
-	const smooth = ref<boolean>(true)
-
-	const smoothClass = computed<string>(() => {
-		return smooth.value ? 'vp-circle-progress__ring--smooth' : ''
-	})
-
-	watch(percentageValue, (value : number, oldValue : number) : void => {
-		const crossesHalf = (oldValue < 50 && value > 50) || (oldValue > 50 && value < 50)
-		smooth.value = !crossesHalf && Math.abs(value - oldValue) <= 10
+		return Math.round(animatedPercent.value) + '%'
 	})
 
 	/** 按 showText 契约控制中心内容显隐（默认 true，有插槽且未关闭时显示插槽） */
-	const showContent = computed<boolean>(() => {
-		return props.showText
-	})
+	const showContent = computed<boolean>(() => props.showText)
 
-	/**
-	 * 右侧半圆负责 0-50%，左侧负责 50-100%。
-	 * 彩边圆环由「上 + 右」或「下 + 左」两条相邻边框组成 180° 圆弧，
-	 * 顺时针从 12 点开始：左侧起点 -135°、终点 45°，每 1% 旋转 3.6°。
-	 */
-	const rightRotate = computed<number>(() => {
-		return -135 + 3.6 * (percentageValue.value > 50 ? 50 : percentageValue.value)
-	})
-
-	const leftRotate = computed<number>(() => {
-		return -135 + 3.6 * (percentageValue.value > 50 ? percentageValue.value - 50 : 0)
+	const resolvedLineCap = computed<CircleLineCap>(() => {
+		return props.lineCap == 'butt' ? 'butt' : 'round'
 	})
 
 	const diameter = computed<string>(() => {
 		return normalizeLength(props.size, { allowZero: false, allowPercent: false }) || '120px'
 	})
 
-	const stroke = computed<string>(() => {
-		const rawStroke = normalizeLength(props.strokeWidth, { allowZero: false, allowPercent: false }) || '6px'
-		const sw = readWindowInfoSafe().windowWidth
-		const dPx = parseLengthToPx(diameter.value, sw)
-		const sPx = parseLengthToPx(rawStroke, sw)
-		// 限制线宽不超过半径，避免双半圆边框之和超过直径产生畸变
-		if (dPx != null && sPx != null && sPx > dPx / 2) {
-			return `${roundPx(dPx / 2)}px`
-		}
-		return rawStroke
+	const strokeCss = computed<string>(() => {
+		return normalizeLength(props.strokeWidth, { allowZero: false, allowPercent: false }) || '6px'
 	})
 
 	const normalizedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')
@@ -171,29 +204,524 @@
 		return `width:${diameter.value};height:${diameter.value};`
 	})
 
-	const trackStyle = computed<string>(() => {
-		let style = `border-width:${stroke.value};`
+	const canvasStyle = computed<string>(() => {
+		return `width:${diameter.value};height:${diameter.value};`
+	})
+
+	// ==================== 兜底视图样式（仅 canvasFailed=true 时参与渲染） ====================
+
+	const fallbackStroke = computed<string>(() => {
+		const win = readWindowInfoSafe()
+		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+		const dPx = parseLengthToPx(diameter.value, sw)
+		const sPx = parseLengthToPx(strokeCss.value, sw)
+		if (dPx != null && sPx != null && sPx > dPx / 2) {
+			return `${roundPx(dPx / 2)}px`
+		}
+		return strokeCss.value
+	})
+
+	const fallbackTrackStyle = computed<string>(() => {
+		let style = `border-width:${fallbackStroke.value};`
 		if (normalizedTrackColor.value != '') {
 			style += `border-color:${normalizedTrackColor.value};`
 		}
 		return style
 	})
 
-	/** 自定义颜色以内联样式写入，优先级高于 CSS 变量；留空时走主题色 */
-	const rightRingStyle = computed<string>(() => {
+	const fallbackRightRingStyle = computed<string>(() => {
+		const p = clampNumber(animatedPercent.value, 0, 100, 0)
+		const deg = -135 + 3.6 * (p > 50 ? 50 : p)
 		let color = ''
 		if (normalizedColor.value != '') {
 			color = `border-top-color:${normalizedColor.value};border-right-color:${normalizedColor.value};`
 		}
-		return `border-width:${stroke.value};${color}transform: rotate(${rightRotate.value}deg);`
+		return `border-width:${fallbackStroke.value};${color}transform: rotate(${deg}deg);`
 	})
 
-	const leftRingStyle = computed<string>(() => {
+	const fallbackLeftRingStyle = computed<string>(() => {
+		const p = clampNumber(animatedPercent.value, 0, 100, 0)
+		const deg = -135 + 3.6 * (p > 50 ? p - 50 : 0)
 		let color = ''
 		if (normalizedColor.value != '') {
 			color = `border-bottom-color:${normalizedColor.value};border-left-color:${normalizedColor.value};`
 		}
-		return `border-width:${stroke.value};${color}transform: rotate(${leftRotate.value}deg);`
+		return `border-width:${fallbackStroke.value};${color}transform: rotate(${deg}deg);`
+	})
+
+	// ==================== Canvas 2D 运行时状态与动画调度 ====================
+
+	let unmounted = false
+	let canvasCtx : any = null
+	let renderingCtx : any = null
+	let canvasEl : any = null
+	let initInFlight = false
+	let initTimeoutId : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let configuredWidth = 0
+	let configuredHeight = 0
+	let configuredDpr = 0
+	let alipayLayoutSize = 0
+	let animFrameId : any = 0
+	let animUsingTimer = false
+	let animToken = 0
+
+	function clearInitTimers() : void {
+		if (initTimeoutId != 0) {
+			clearTimeout(initTimeoutId)
+			initTimeoutId = 0
+		}
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function readDpr() : number {
+		const win = readWindowInfoSafe()
+		if (win != null && typeof win.pixelRatio == 'number' && isFinite(win.pixelRatio) && win.pixelRatio > 0) {
+			return win.pixelRatio
+		}
+		try {
+			if (typeof uni != 'undefined' && typeof uni.getDeviceInfo == 'function') {
+				const dev : any = uni.getDeviceInfo()
+				if (dev != null && typeof dev.devicePixelRatio == 'number' && isFinite(dev.devicePixelRatio) && dev.devicePixelRatio > 0) {
+					return dev.devicePixelRatio
+				}
+			}
+		} catch {}
+		return 1
+	}
+
+	function resolveMetrics() : { logicalSize : number; strokePx : number; fromLayout : boolean } {
+		const win = readWindowInfoSafe()
+		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+		const parsedDiameter = parseLengthToPx(diameter.value, sw)
+		const fallbackSize = parsedDiameter != null && parsedDiameter > 0 ? parsedDiameter : 120
+
+		let logicalSize = fallbackSize
+		let fromLayout = false
+
+		// #ifdef MP-ALIPAY
+		if (alipayLayoutSize > 0) {
+			logicalSize = alipayLayoutSize
+			fromLayout = true
+		}
+		// #endif
+		// #ifndef MP-ALIPAY
+		if (canvasEl != null) {
+			try {
+				const ow = canvasEl.offsetWidth
+				if (typeof ow == 'number' && isFinite(ow) && ow > 0) {
+					logicalSize = ow
+					fromLayout = true
+				}
+			} catch {}
+		}
+		// #endif
+
+		const parsedStroke = parseLengthToPx(strokeCss.value, sw)
+		const rawStroke = parsedStroke != null && parsedStroke > 0 ? parsedStroke : 6
+		// 限制线宽不超过半径，避免过粗导致圆环中心完全闭合畸变
+		const strokePx = Math.min(rawStroke, roundPx(logicalSize / 2))
+
+		return { logicalSize, strokePx, fromLayout }
+	}
+
+	function readWebCssVar(name : string) : string {
+		// #ifdef WEB
+		try {
+			if (typeof document != 'undefined' && typeof window != 'undefined' && typeof window.getComputedStyle == 'function') {
+				const el = document.getElementById(rootId)
+				if (el != null) {
+					const val = window.getComputedStyle(el).getPropertyValue(name)
+					if (typeof val == 'string' && val.trim() != '') {
+						return val.trim()
+					}
+				}
+			}
+		} catch {}
+		// #endif
+		return ''
+	}
+
+	function resolveColors() : { activeColor : string; trackColor : string } {
+		const dark = isDark.value
+		let activeColor = normalizedColor.value
+		if (activeColor == '') {
+			const cssColor = readWebCssVar(dark ? '--vp-circle-progress-color-dark' : '--vp-circle-progress-color')
+			activeColor = cssColor != '' ? cssColor : (dark ? DEFAULT_COLOR_DARK : DEFAULT_COLOR_LIGHT)
+		}
+
+		let trackColor = normalizedTrackColor.value
+		if (trackColor == '') {
+			const cssTrack = readWebCssVar(dark ? '--vp-circle-progress-track-dark' : '--vp-circle-progress-track')
+			trackColor = cssTrack != '' ? cssTrack : (dark ? DEFAULT_TRACK_DARK : DEFAULT_TRACK_LIGHT)
+		}
+
+		return { activeColor, trackColor }
+	}
+
+	function resolveAnimDuration() : number {
+		const raw = typeof props.duration == 'number' && isFinite(props.duration) ? props.duration : 300
+		if (raw <= 0) {
+			return 0
+		}
+		// #ifdef WEB
+		try {
+			if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+				if (window.matchMedia('(prefers-reduced-motion: reduce)').matches === true) {
+					return 0
+				}
+			}
+		} catch {}
+		// #endif
+		return raw
+	}
+
+	function syncCanvasBuffer(logicalSize : number) : void {
+		if (canvasEl == null || renderingCtx == null) {
+			return
+		}
+		const dpr = readDpr()
+		const targetW = Math.max(1, Math.round(logicalSize * dpr))
+		const targetH = Math.max(1, Math.round(logicalSize * dpr))
+		if (targetW != configuredWidth || targetH != configuredHeight || dpr != configuredDpr) {
+			try {
+				canvasEl.width = targetW
+				canvasEl.height = targetH
+			} catch {}
+			try {
+				if (typeof renderingCtx.setTransform == 'function') {
+					renderingCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+				} else {
+					renderingCtx.scale(dpr, dpr)
+				}
+			} catch {
+				try {
+					renderingCtx.scale(dpr, dpr)
+				} catch {}
+			}
+			configuredWidth = targetW
+			configuredHeight = targetH
+			configuredDpr = dpr
+		}
+	}
+
+	function drawProgress(percent : number) : void {
+		if (unmounted || canvasFailed.value) {
+			return
+		}
+		if (renderingCtx == null || canvasEl == null) {
+			if (!initInFlight) {
+				initCanvas(true)
+			}
+			return
+		}
+
+		const { logicalSize, strokePx } = resolveMetrics()
+		if (logicalSize <= 0 || strokePx <= 0) {
+			return
+		}
+
+		syncCanvasBuffer(logicalSize)
+		renderingCtx.clearRect(0, 0, logicalSize, logicalSize)
+
+		const cx = logicalSize / 2
+		const cy = logicalSize / 2
+		// 内收 0.5px 预留抗锯齿边缘，避免上下左右极点被画布边缘裁平
+		const radius = Math.max(0.5, (logicalSize - strokePx) / 2 - 0.5)
+		const { activeColor, trackColor } = resolveColors()
+
+		// 1. 底轨整圆
+		renderingCtx.beginPath()
+		renderingCtx.lineWidth = strokePx
+		renderingCtx.strokeStyle = trackColor
+		renderingCtx.lineCap = 'butt'
+		renderingCtx.arc(cx, cy, radius, 0, Math.PI * 2, false)
+		renderingCtx.stroke()
+
+		// 2. 进度弧（从 12 点钟方向顺时针一笔绘制，彻底消除 CSS 边框接缝）
+		const safePercent = clampNumber(percent, 0, 100, 0)
+		if (safePercent > 0) {
+			const startAngle = -Math.PI / 2
+			const endAngle = startAngle + (Math.PI * 2 * safePercent) / 100
+			renderingCtx.beginPath()
+			renderingCtx.lineWidth = strokePx
+			renderingCtx.strokeStyle = activeColor
+			renderingCtx.lineCap = safePercent >= 100 ? 'butt' : resolvedLineCap.value
+			renderingCtx.arc(cx, cy, radius, startAngle, endAngle, false)
+			renderingCtx.stroke()
+		}
+	}
+
+	function cancelFrame() : void {
+		animToken++
+		if (animFrameId != 0) {
+			if (animUsingTimer) {
+				clearTimeout(animFrameId)
+			} else if (canvasCtx != null && typeof canvasCtx.cancelAnimationFrame == 'function') {
+				try {
+					canvasCtx.cancelAnimationFrame(animFrameId)
+				} catch {}
+			}
+			animFrameId = 0
+			animUsingTimer = false
+		}
+	}
+
+	function scheduleFrame(cb : () => void) : void {
+		const token = animToken
+		const run = () : void => {
+			if (unmounted || token != animToken) {
+				return
+			}
+			animFrameId = 0
+			animUsingTimer = false
+			cb()
+		}
+		if (!canvasFailed.value && canvasCtx != null && typeof canvasCtx.requestAnimationFrame == 'function') {
+			animUsingTimer = false
+			animFrameId = canvasCtx.requestAnimationFrame(run)
+		} else {
+			animUsingTimer = true
+			animFrameId = setTimeout(run, 16)
+		}
+	}
+
+	function animateTo(target : number) : void {
+		cancelFrame()
+		const start = animatedPercent.value
+		const diff = target - start
+		const dur = resolveAnimDuration()
+
+		if (dur <= 0 || Math.abs(diff) < 0.05) {
+			animatedPercent.value = target
+			drawProgress(target)
+			return
+		}
+
+		const startTime = Date.now()
+		const step = () : void => {
+			const elapsed = Date.now() - startTime
+			const rawT = Math.min(1, Math.max(0, elapsed / dur))
+			// easeOutCubic：起步干脆、收尾柔和，任意幅度与跨 50% 均连续扫过
+			const eased = 1 - Math.pow(1 - rawT, 3)
+			const next = rawT >= 1 ? target : start + diff * eased
+			animatedPercent.value = next
+			drawProgress(next)
+			if (rawT < 1) {
+				scheduleFrame(step)
+			}
+		}
+		scheduleFrame(step)
+	}
+
+	function fallbackToView(reason : string, err? : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (!canvasFailed.value) {
+			canvasFailed.value = true
+			console.warn(
+				'[vp-circle-progress] ' + reason + '，已自动降级为视图渲染（若为 App 自定义调试基座，请确认已重新打包以包含 uni-canvas 模块，或切换标准基座运行）。',
+				err != null ? err : ''
+			)
+		}
+	}
+
+	/** 首次挂载可能先于原生 CanvasView layout 完成，延迟二次校准确保 onSizeChanged 后不留白 */
+	function scheduleLayoutVerify() : void {
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawProgress(animatedPercent.value)
+		}, 60)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawProgress(animatedPercent.value)
+		}, 200)
+	}
+
+	function handleContextReady(context : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (unmounted || context == null) {
+			return
+		}
+		let ctx2d : any = null
+		try {
+			ctx2d = context.getContext('2d')
+		} catch (e) {
+			fallbackToView('获取 2D 绘图上下文异常', e)
+			return
+		}
+		if (ctx2d == null || ctx2d.canvas == null) {
+			fallbackToView('Canvas 2D 上下文不可用')
+			return
+		}
+		canvasCtx = context
+		renderingCtx = ctx2d
+		canvasEl = ctx2d.canvas
+		canvasFailed.value = false
+		configuredWidth = 0
+		configuredHeight = 0
+		configuredDpr = 0
+
+		// #ifdef MP-ALIPAY
+		try {
+			uni.createSelectorQuery().select('#' + canvasId).boundingClientRect().exec((ret : any) => {
+				if (unmounted) return
+				const rect = Array.isArray(ret) && ret.length > 0 ? ret[0] : null
+				if (rect != null && typeof rect.width == 'number' && rect.width > 0) {
+					alipayLayoutSize = rect.width
+					configuredWidth = 0
+					configuredHeight = 0
+				}
+				drawProgress(animatedPercent.value)
+			})
+			return
+		} catch {}
+		// #endif
+
+		drawProgress(animatedPercent.value)
+		scheduleLayoutVerify()
+	}
+
+	function retryInitCanvas() : void {
+		// #ifdef MP-WEIXIN
+		// 微信小程序自定义组件必须在 component 作用域内查找节点，首次 fail 多为节点尚未就绪，延迟 80ms 保持 component 重试
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null || canvasFailed.value) return
+			initCanvas(true, true)
+		}, 80)
+		// #endif
+		// #ifndef MP-WEIXIN
+		initCanvas(false, true)
+		// #endif
+	}
+
+	function initCanvas(withComponent : boolean, isRetry : boolean = false) : void {
+		if (unmounted || initInFlight || renderingCtx != null || canvasFailed.value) {
+			return
+		}
+		if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+			fallbackToView('当前环境缺少 uni.createCanvasContextAsync')
+			return
+		}
+		initInFlight = true
+		const proxy = withComponent && instance != null ? instance.proxy : null
+
+		// 兜底守卫：部分旧基座缺少 uni-canvas 时可能既不触发 success 也不触发 fail
+		clearInitTimers()
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null) return
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				fallbackToView('createCanvasContextAsync 响应超时')
+			}
+		}, 600)
+
+		const options : any = {
+			id: canvasId,
+			success: (context : any) => {
+				handleContextReady(context)
+			},
+			fail: (err : any) => {
+				clearInitTimers()
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					retryInitCanvas()
+				} else {
+					fallbackToView('createCanvasContextAsync 调用失败', err)
+				}
+			}
+		}
+		// #ifndef MP-ALIPAY
+		if (proxy != null) {
+			options.component = proxy
+		}
+		// #endif
+
+		try {
+			uni.createCanvasContextAsync(options)
+		} catch (e) {
+			clearInitTimers()
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				fallbackToView('createCanvasContextAsync 抛出异常', e)
+			}
+		}
+	}
+
+	function onCanvasReady() : void {
+		// #ifdef MP-ALIPAY
+		initCanvas(false)
+		// #endif
+	}
+
+	function redrawAfterLayout() : void {
+		nextTick(() => {
+			if (unmounted) return
+			drawProgress(animatedPercent.value)
+		})
+	}
+
+	watch(percentageValue, (value : number) : void => {
+		animateTo(value)
+	})
+
+	watch(
+		() => [normalizedColor.value, normalizedTrackColor.value, resolvedLineCap.value, isDark.value],
+		() : void => {
+			drawProgress(animatedPercent.value)
+		}
+	)
+
+	watch(
+		() => [diameter.value, strokeCss.value],
+		() : void => {
+			configuredWidth = 0
+			configuredHeight = 0
+			redrawAfterLayout()
+		}
+	)
+
+	useWindowResize(() => {
+		if (unmounted) return
+		configuredWidth = 0
+		configuredHeight = 0
+		redrawAfterLayout()
+	})
+
+	onMounted(() => {
+		unmounted = false
+		// #ifndef MP-ALIPAY
+		nextTick(() => {
+			initCanvas(true)
+		})
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearInitTimers()
+		cancelFrame()
+		canvasCtx = null
+		renderingCtx = null
+		canvasEl = null
 	})
 </script>
 
