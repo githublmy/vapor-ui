@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.27.10 (2026-12-24)
+
+- **修复 `vp-circle-progress` 微信小程序开发态告警**：创建画布上下文时改传原生组件实例，不再触发 Vue 的 `Avoid app logic that relies on enumerating keys on a component instance` 告警，其余端行为不变。
+
 ## 1.27.9 (2026-12-24)
 
 - **重构 `vp-circle-progress` 环形进度条绘制与动画引擎**：

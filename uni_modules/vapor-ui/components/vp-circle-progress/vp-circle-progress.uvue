@@ -647,7 +647,15 @@
 				}
 			}
 		}
-		// #ifndef MP-ALIPAY
+		// #ifdef MP-WEIXIN
+		// uni.createCanvasContextAsync 内部直接调用原生 wx.createSelectorQuery().in(component)，
+		// 传入 Vue 实例代理会被微信内部 Object.keys 枚举而触发开发态告警，改传原生组件实例 $scope
+		if (proxy != null) {
+			const scope : any = (proxy as any).$scope
+			options.component = scope != null ? scope : proxy
+		}
+		// #endif
+		// #ifndef MP-ALIPAY || MP-WEIXIN
 		if (proxy != null) {
 			options.component = proxy
 		}

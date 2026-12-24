@@ -3,267 +3,267 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "组件库首页，按基础组件、反馈组件、数据展示、表单与选择分类展示全部 51 个组件入口，支持分类筛选、全局中英双语与深浅色主题实时切换"
+			"description": "51 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
 			"name": "vapor-ui 工具总览",
-			"description": "工具方法首页，展示时间工具、防抖、节流、随机 ID、Pinia 持久化与网络请求入口"
+			"description": "时间、防抖、节流、ID、持久化、请求入口"
 		},
 		{
 			"path": "pages/tool/date",
 			"name": "createDate 时间工具",
-			"description": "链式日期工具演示：格式化模板、时间边界、日期加减与跨端兼容"
+			"description": "链式日期格式化与加减"
 		},
 		{
 			"path": "pages/tool/debounce",
 			"name": "debounce 防抖",
-			"description": "防抖工具演示：leading / trailing 策略与 cancel / flush / pending 控制"
+			"description": "防抖策略与取消/立即执行"
 		},
 		{
 			"path": "pages/tool/throttle",
 			"name": "throttle 节流",
-			"description": "节流工具演示：leading / trailing 策略与 cancel / flush / pending 控制"
+			"description": "节流策略与取消/立即执行"
 		},
 		{
 			"path": "pages/tool/id",
 			"name": "createId 随机 ID",
-			"description": "随机 ID 工具演示：前缀、长度、大小写与短位数去重"
+			"description": "前缀、长度与大小写"
 		},
 		{
 			"path": "pages/tool/persist",
 			"name": "Pinia 状态持久化",
-			"description": "Pinia 持久化插件演示：全量/指定路径持久化、前缀与防抖写入"
+			"description": "全量或指定路径持久化"
 		},
 		{
 			"path": "pages/tool/request",
 			"name": "request 网络请求",
-			"description": "网络请求模块演示：GET/POST、拦截器、params、中断请求与上传下载"
+			"description": "拦截器、中断与上传下载"
 		},
 		{
 			"path": "pages/tool/locale",
 			"name": "国际化 locale",
-			"description": "函数式国际化演示：跟随系统语言、中英切换、词条热覆写与组件/表单/请求错误提示联动"
+			"description": "中英切换与词条覆写"
 		},
 		{
 			"path": "pages/component/button/button",
 			"name": "vp-button 按钮",
-			"description": "按钮演示：实心、朴素、虚线、浅底、文字五种变体，尺寸、图标、禁用与加载态"
+			"description": "五种变体、尺寸、图标与加载态"
 		},
 		{
 			"path": "pages/component/fab/fab",
 			"name": "vp-fab 悬浮按钮",
-			"description": "悬浮按钮演示：四角停靠与内联双形态、语义配色与变体、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与智能象限展开操作菜单"
+			"description": "四角停靠、拖拽吸边与展开菜单"
 		},
 		{
 			"path": "pages/component/text/text",
 			"name": "vp-text 文本",
-			"description": "文本演示：语义配色、字号档位、加粗、装饰线、超行省略与前后缀"
+			"description": "配色、字号、装饰线与超行省略"
 		},
 		{
 			"path": "pages/component/read-more/read-more",
 			"name": "vp-read-more 展开更多",
-			"description": "展开更多演示：超过指定行数自动折叠省略、展开收起切换与受控状态"
+			"description": "超行折叠与展开收起"
 		},
 		{
 			"path": "pages/component/tag/tag",
 			"name": "vp-tag 标签",
-			"description": "标签演示：朴素与实心样式、语义配色、尺寸档位与胶囊圆角"
+			"description": "朴素/实心、语义配色与尺寸"
 		},
 		{
 			"path": "pages/component/badge/badge",
 			"name": "vp-badge 徽标",
-			"description": "徽标演示：数字、文字、圆点角标，max 截断与包裹内容右上角定位"
+			"description": "数字、文字、圆点角标"
 		},
 		{
 			"path": "pages/component/count-down/count-down",
 			"name": "vp-count-down 倒计时",
-			"description": "倒计时演示：自定义格式模板、毫秒级渲染、数字色块形态、语义配色与尺寸、截止时间戳、开始/暂停/重置控制与自定义插槽"
+			"description": "格式模板、毫秒级与启停控制"
 		},
 		{
 			"path": "pages/component/card/card",
 			"name": "vp-card 卡片",
-			"description": "卡片演示：标题与副标题、边框与阴影、点击态与页头/正文/页尾插槽"
+			"description": "标题、边框阴影与插槽"
 		},
 		{
 			"path": "pages/component/layout/layout",
 			"name": "vp-row / vp-col 布局",
-			"description": "12 分栏栅格布局演示：span、offset、gutter 分栏间隔与主轴/交叉轴对齐"
+			"description": "12 分栏栅格与对齐"
 		},
 		{
 			"path": "pages/component/safe-area/safe-area",
 			"name": "vp-safe-area 安全区域",
-			"description": "安全区域演示：四边方向预设与自由组合、顶部状态栏、最小兜底与额外留白、内容包裹、动态禁用、固定底栏与自动占位"
+			"description": "四边方向、最小兜底与占位"
 		},
 		{
 			"path": "pages/component/navbar/navbar",
 			"name": "vp-navbar 导航栏",
-			"description": "导航栏演示：基础返回与副标题、左对齐与返回+首页双键胶囊、品牌纯色/渐变/毛玻璃、沉浸滚动渐显、自定义搜索栏与底部标签插槽、固定吸顶占位与实时尺寸读数"
+			"description": "返回键、渐变毛玻璃与沉浸渐显"
 		},
 		{
 			"path": "pages/component/tabbar/tabbar",
 			"name": "vp-tabbar 底部标签栏",
-			"description": "底部标签栏演示：通栏与悬浮胶囊岛形态、双态图标、角标数字与红点、中间凸起发布按钮、毛玻璃、激活指示器、禁用与异步拦截、固定底栏与安全区占位"
+			"description": "通栏/悬浮、角标与凸起按钮"
 		},
 		{
 			"path": "pages/component/cell/cell",
-			"name": "vp-cell / vp-cell-group 单元格",
-			"description": "单元格与分组演示：标题、内容值、辅助说明、跳转箭头与自定义插槽"
+			"name": "vp-cell 单元格",
+			"description": "标题、内容、箭头与分组"
 		},
 		{
 			"path": "pages/component/drag-cell/drag-cell",
 			"name": "vp-drag-cell 拖拽单元格",
-			"description": "可拖拽排序单元格演示：流式标签排序、多列宫格与单列列表排序、底部删除栏、尾部固定追加入口与手柄拖拽模式"
+			"description": "标签、宫格与列表拖拽排序"
 		},
 		{
 			"path": "pages/component/collapse/collapse",
-			"name": "vp-collapse / vp-collapse-item 折叠面板",
-			"description": "折叠面板演示：多开与手风琴模式、通栏/内嵌/卡片外观、箭头位置、异步拦截、嵌套与独立使用"
+			"name": "vp-collapse 折叠面板",
+			"description": "多开、手风琴与异步拦截"
 		},
 		{
 			"path": "pages/component/tree/tree",
 			"name": "vp-tree 树形视图",
-			"description": "树形视图演示：展开收起、单选、多选与半选、关键字搜索与虚拟列表"
+			"description": "展开、单多选、搜索与虚拟列表"
 		},
 		{
 			"path": "pages/component/input/input",
 			"name": "vp-input 输入框",
-			"description": "输入框演示：清除按钮、密码明文切换、前后缀、三种外观与四档尺寸"
+			"description": "清除、密码切换、前后缀与尺寸"
 		},
 		{
 			"path": "pages/component/number-box/number-box",
 			"name": "vp-number-box 数字输入框",
-			"description": "数字输入框演示：加减步进、上下界限制、小数步长、精度显示与禁用态"
+			"description": "步进、上下界与精度"
 		},
 		{
 			"path": "pages/component/textarea/textarea",
 			"name": "vp-textarea 文本域",
-			"description": "多行文本域演示：字数统计、最大长度限制、自动增高、外观与尺寸"
+			"description": "字数统计与自动增高"
 		},
 		{
 			"path": "pages/component/checkbox/checkbox",
-			"name": "vp-checkbox / vp-checkbox-group 多选框",
-			"description": "多选框演示：方形与圆形、独立与组内数组绑定、排列方向与禁用态"
+			"name": "vp-checkbox 多选框",
+			"description": "方形/圆形与组内数组绑定"
 		},
 		{
 			"path": "pages/component/radio/radio",
-			"name": "vp-radio / vp-radio-group 单选框",
-			"description": "单选框演示：圆环与连体按钮形态、组内单选绑定、排列方向与禁用态"
+			"name": "vp-radio 单选框",
+			"description": "圆环/按钮形态与组内单选"
 		},
 		{
 			"path": "pages/component/switch/switch",
 			"name": "vp-switch 开关",
-			"description": "开关演示：状态切换、轨道文案自适应、尺寸配色、禁用态与异步 beforeChange"
+			"description": "轨道文案、尺寸与异步切换"
 		},
 		{
 			"path": "pages/component/slider/slider",
 			"name": "vp-slider 滑块",
-			"description": "滑块演示：单滑块与区间双滑块、水平与垂直方向、小数步长、间断点、刻度标注、拖拽气泡与表单校验联动"
+			"description": "单滑块、区间、刻度与气泡"
 		},
 		{
 			"path": "pages/component/circle-progress/circle-progress",
 			"name": "vp-circle-progress 环形进度",
-			"description": "环形进度演示：Canvas 2D 矢量圆环、端点样式、尺寸线宽、自定义配色、中心插槽与平滑动画控制"
+			"description": "Canvas 圆环、端点、配色与动画"
 		},
 		{
 			"path": "pages/component/line-progress/line-progress",
 			"name": "vp-line-progress 线性进度",
-			"description": "线性进度演示：条形填充进度、轨道高度、自定义颜色与百分比显示"
+			"description": "条形进度、高度与颜色"
 		},
 		{
 			"path": "pages/component/steps/steps",
-			"name": "vp-steps / vp-step 步骤条",
-			"description": "步骤条演示：基础横向步骤向导、快递物流左侧时间轴与倒序切换、OA 审批多状态与意见卡片、自定义图标虚线点击切换及 items 数据驱动模式"
+			"name": "vp-steps 步骤条",
+			"description": "横向向导、时间轴与审批状态"
 		},
 		{
 			"path": "pages/component/tabs/tabs",
 			"name": "vp-tabs 标签页",
-			"description": "标签栏演示：等宽与横向滚动模式、下划线指示器、徽标与红点"
+			"description": "等宽/滚动、指示器与徽标"
 		},
 		{
 			"path": "pages/component/form/form",
-			"name": "vp-form / vp-form-item 表单",
-			"description": "表单演示：嵌套路径字段收集、同步/异步规则校验、错误提示与重置"
+			"name": "vp-form 表单",
+			"description": "字段收集、规则校验与重置"
 		},
 		{
 			"path": "pages/component/icon/icon",
 			"name": "vp-icon 图标",
-			"description": "字体图标演示：内置 601 个图标名称检索、尺寸、语义配色与点击复制"
+			"description": "601 个图标检索与点击复制"
 		},
 		{
 			"path": "pages/component/upload/upload",
 			"name": "vp-upload 上传",
-			"description": "文件上传演示：图片/视频/文件/混合选择、宫格与列表模式、进度中断与失败重试"
+			"description": "图片视频文件、宫格列表与重试"
 		},
 		{
 			"path": "pages/component/toast/toast",
 			"name": "vp-toast 轻提示",
-			"description": "轻提示演示：文本与语义类型图标提示、上中下位置、时长与手动关闭"
+			"description": "语义图标、位置与时长"
 		},
 		{
 			"path": "pages/component/image/image",
 			"name": "vp-image 图片",
-			"description": "图片演示：裁剪模式、预设圆角与圆形、加载中占位与失败点击重试"
+			"description": "裁剪模式、圆角与失败重试"
 		},
 		{
 			"path": "pages/component/modal/modal",
 			"name": "vp-modal 模态框",
-			"description": "模态框演示：居中对话框、确认/取消操作、遮罩关闭与自定义页头/内容/页脚插槽"
+			"description": "确认取消、遮罩关闭与插槽"
 		},
 		{
 			"path": "pages/component/page-list/page-list",
 			"name": "vp-page-list 分页列表",
-			"description": "分页列表演示：下拉刷新、上滑加载更多、加载失败重试、空态与回到顶部"
+			"description": "下拉刷新、加载更多与空态"
 		},
 		{
 			"path": "pages/component/overlay/overlay",
 			"name": "vp-overlay 遮罩层",
-			"description": "遮罩层演示：全屏遮罩、透明度与自定义背景色、毛玻璃模糊、嵌入居中/自由排布内容与过渡时长"
+			"description": "透明度、毛玻璃与居中内容"
 		},
 		{
 			"path": "pages/component/popup/popup",
 			"name": "vp-popup 弹出层",
-			"description": "弹出层演示：上下左右居中弹出方向、圆角、标题栏、关闭按钮与安全区适配"
+			"description": "四向弹出、圆角与安全区"
 		},
 		{
 			"path": "pages/component/action-sheet/action-sheet",
 			"name": "vp-action-sheet 动作面板",
-			"description": "动作面板演示：底部操作菜单、语义色、图标、二级说明、禁用与加载态"
+			"description": "底部菜单、语义色与禁用加载"
 		},
 		{
 			"path": "pages/component/loading/loading",
 			"name": "vp-loading 加载指示器",
-			"description": "加载指示器演示：圆环旋转、三点脉冲、尺寸配色、垂直布局与全屏遮罩"
+			"description": "圆环、三点脉冲与全屏遮罩"
 		},
 		{
 			"path": "pages/component/empty/empty",
 			"name": "vp-empty 空状态",
-			"description": "空状态演示：默认、搜索无果、网络异常、加载失败、无权限五种预设与操作按钮"
+			"description": "五种预设与操作按钮"
 		},
 		{
 			"path": "pages/component/search/search",
 			"name": "vp-search 搜索框",
-			"description": "搜索框演示：胶囊与方形样式、清除按钮、只读跳转、操作按钮与前后插槽"
+			"description": "胶囊/方形、清除与操作按钮"
 		},
 		{
 			"path": "pages/component/select/select",
 			"name": "vp-select 下拉选择",
-			"description": "下拉选择演示：跟随表单展开与自动翻转、单选/多选折叠、本地搜索、远程分页重试与表单校验联动"
+			"description": "单多选、搜索与远程分页"
 		},
 		{
 			"path": "pages/component/picker/picker",
 			"name": "vp-picker 滚轮选择器",
-			"description": "滚轮选择器演示：单列、多列与级联选择，支持底部弹窗与内嵌模式"
+			"description": "单列、多列、级联与内嵌"
 		},
 		{
 			"path": "pages/component/datetime-picker/datetime-picker",
 			"name": "vp-datetime-picker 日期时间选择器",
-			"description": "日期时间选择器演示：date / datetime / time / year-month / year 五种模式、范围限制与分钟步长"
+			"description": "五种模式、范围与分钟步长"
 		},
 		{
 			"path": "pages/component/calendar/calendar",
 			"name": "vp-calendar 日历选择器",
-			"description": "通用单选日历演示：弹窗与内嵌双形态、内置与自定义快捷选择、年月速选、范围与周末禁用、日期标注打点"
+			"description": "弹窗/内嵌、快捷选择与打点"
 		}
 	]
 }
