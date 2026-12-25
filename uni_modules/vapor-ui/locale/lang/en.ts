@@ -145,6 +145,11 @@ export const en : LocaleMessages = {
 	dropdownMenu: {
 		empty: 'No options'
 	},
+	table: {
+		empty: 'No data',
+		loading: 'Loading...',
+		summary: 'Total'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

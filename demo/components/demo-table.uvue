@@ -1,0 +1,400 @@
+<template>
+	<view class="demo-table">
+		<!-- 1. 基础拍平用法 + 行高亮与坐标反算 cell-click -->
+		<text class="db-tbl-title">{{ dt('基础拍平用法（flatten + 坐标反算）', 'Basic Flattened Table (flatten + hit-test)') }}</text>
+		<text class="db-tbl-sub">{{ dt('单组件通过 columns / data 扁平配置驱动；纯文本格自动父子成组 flatten 拍平，点击任意格反算行列坐标。', 'Driven by flat columns/data without column child wrappers; plain cells are flattened with row-level hit testing.') }}</text>
+
+		<vp-table
+			:columns="basicColumns"
+			:data="basicRows"
+			row-key="id"
+			highlight-current-row
+			v-model:current-row-key="selectedRowKey"
+			@row-click="onBasicRowClick"
+			@cell-click="onBasicCellClick"
+		/>
+		<text v-if="lastClickInfo != ''" class="db-tbl-feedback">{{ lastClickInfo }}</text>
+
+		<!-- 2. 斑马纹、边框与密度档位 -->
+		<text class="db-tbl-title">{{ dt('密度、斑马纹与网格边框', 'Density, Stripe & Borders') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-seg-wrap">
+				<vp-segmented v-model="demoSize" :options="sizeOptions" size="small" />
+			</view>
+			<view class="db-tbl-toggles">
+				<vp-button
+					size="mini"
+					:variant="demoStripe ? 'solid' : 'soft'"
+					@click="demoStripe = !demoStripe"
+				>{{ dt('斑马纹', 'Stripe') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button
+					size="mini"
+					:variant="demoBorder ? 'solid' : 'soft'"
+					@click="demoBorder = !demoBorder"
+				>{{ dt('网格线', 'Border') }}</vp-button>
+			</view>
+		</view>
+
+		<vp-table
+			:columns="basicColumns"
+			:data="basicRows"
+			row-key="id"
+			:size="demoSize"
+			:stripe="demoStripe"
+			:border="demoBorder"
+			show-index
+		/>
+
+		<!-- 3. 点击表头排序 + 底部自动汇总 -->
+		<text class="db-tbl-title">{{ dt('表头排序与底部汇总行', 'Sorting & Summary Row') }}</text>
+		<view class="db-tbl-toolbar">
+			<text class="db-tbl-hint">{{ sortHintText }}</text>
+			<vp-button size="mini" variant="text" @click="onClearSort">{{ dt('重置排序', 'Reset') }}</vp-button>
+		</view>
+
+		<vp-table
+			ref="sortTableRef"
+			:columns="sortColumns"
+			:data="salesRows"
+			row-key="id"
+			border
+			stripe
+			show-summary
+			v-model:sort-by="sortBy"
+			v-model:sort-order="sortOrder"
+			@sort-change="onSortChange"
+		/>
+
+		<!-- 4. 左侧冻结列 + 横向滚动 -->
+		<text class="db-tbl-title">{{ dt('左侧冻结列 + 横向滚动', 'Fixed Left Column + Horizontal Scroll') }}</text>
+		<text class="db-tbl-sub">{{ dt('左滑查看其余列时，首列保持固定并在右侧边缘浮现柔和阴影分隔。', 'Scroll horizontally to inspect all columns while the first column stays pinned with a subtle edge shadow.') }}</text>
+
+		<vp-table
+			ref="fixedTableRef"
+			:columns="wideColumns"
+			:data="wideRows"
+			row-key="id"
+			border
+			stripe
+			show-summary
+		/>
+
+		<!-- 5. 表头吸顶纵向滚动 + 首列冻结（maxHeight） -->
+		<text class="db-tbl-title">{{ dt('表头吸顶 + 双向滚动（maxHeight）', 'Sticky Header + Vertical Scroll') }}</text>
+		<view class="db-tbl-toolbar">
+			<text class="db-tbl-hint">{{ dt('固定表体最大高度 220px，表头与合计吸顶/吸底。', 'Body height capped at 220px with pinned header & footer.') }}</text>
+			<vp-button size="mini" variant="soft" @click="onScrollStickyTop">{{ dt('回顶', 'Top') }}</vp-button>
+		</view>
+
+		<vp-table
+			ref="stickyTableRef"
+			:columns="wideColumns"
+			:data="longRows"
+			row-key="id"
+			max-height="220"
+			border
+			stripe
+			show-index
+			show-summary
+		/>
+
+		<!-- 6. 拍平 #cell 按列自定义插槽 + 加载态 / 空态 -->
+		<text class="db-tbl-title">{{ dt('拍平 #cell 按列插槽与状态切换', 'Scoped #cell Slot & States') }}</text>
+		<text class="db-tbl-sub">{{ dt('仅标记 customCell: true 的「状态 / 操作」列走插槽，其余列继续自动 flatten 拍平。', 'Only columns with customCell: true render via #cell; plain columns keep native flatten performance.') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-toggles">
+				<vp-button
+					size="mini"
+					:variant="slotLoading ? 'solid' : 'soft'"
+					@click="slotLoading = !slotLoading"
+				>{{ dt(slotLoading ? '关闭加载态' : '开启加载态', slotLoading ? 'Stop Loading' : 'Loading') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button
+					size="mini"
+					:variant="slotEmpty ? 'solid' : 'soft'"
+					@click="slotEmpty = !slotEmpty"
+				>{{ dt(slotEmpty ? '恢复数据' : '模拟空数据', slotEmpty ? 'Restore' : 'Empty') }}</vp-button>
+			</view>
+		</view>
+
+		<vp-table
+			:columns="approvalColumns"
+			:data="slotEmpty ? [] : approvalRows"
+			row-key="id"
+			size="small"
+			:loading="slotLoading"
+			border
+			@row-click="onApprovalRowClick"
+		>
+			<template #cell="{ row, column, value }">
+				<vp-tag
+					v-if="column.key == 'status' && value != null && value != ''"
+					size="small"
+					:type="row.statusType"
+				>{{ value }}</vp-tag>
+				<vp-button
+					v-else-if="column.key == 'action'"
+					size="mini"
+					variant="soft"
+					type="primary"
+					@click.stop="onApproveAction(row)"
+				>{{ dt('查看', 'View') }}</vp-button>
+			</template>
+		</vp-table>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '@/uni_modules/vapor-ui/utils'
+	import type {
+		TableCellClickPayload,
+		TableColumn,
+		TableRow,
+		TableRowClickPayload,
+		TableSize,
+		TableSortChangePayload,
+		TableSortOrder
+	} from '@/uni_modules/vapor-ui/components/vp-table/types'
+
+	// 1. 基础表格（含 0 值与空值演示：空值留空，0 正常显示）
+	const basicColumns = computed<TableColumn[]>(() => [
+		{ key: 'dept', title: dt('部门', 'Dept'), minWidth: 88 },
+		{ key: 'owner', title: dt('负责人', 'Owner'), width: 76, align: 'center' },
+		{ key: 'revenue', title: dt('营收(万)', 'Rev'), width: 84, align: 'right' },
+		{ key: 'rate', title: dt('达成率', 'Rate'), width: 78, align: 'right' }
+	])
+
+	const basicRows : TableRow[] = [
+		{ id: 'd1', dept: '政企研发部', owner: '林致远', revenue: 428.5, rate: '112%' },
+		{ id: 'd2', dept: '商业增长部', owner: '周清禾', revenue: 316.0, rate: '98%' },
+		{ id: 'd3', dept: '创新孵化组', owner: '陈明哲', revenue: 0, rate: null },
+		{ id: 'd4', dept: '国际业务部', owner: '苏婉清', revenue: 264.8, rate: '104%' }
+	]
+
+	const selectedRowKey = ref<string | number | null>('d1')
+	const lastClickInfo = ref<string>('')
+
+	function onBasicRowClick(payload : TableRowClickPayload) : void {
+		lastClickInfo.value = dt(
+			`选中第 ${payload.rowIndex + 1} 行：${payload.row.dept}`,
+			`Selected row #${payload.rowIndex + 1}: ${payload.row.dept}`
+		)
+	}
+
+	function onBasicCellClick(payload : TableCellClickPayload) : void {
+		const valText = payload.value == null ? dt('（空）', '(empty)') : String(payload.value)
+		lastClickInfo.value = dt(
+			`命中单元格：[${payload.rowIndex + 1} 行 · ${payload.column.title}] = ${valText}`,
+			`Hit cell: [Row ${payload.rowIndex + 1} · ${payload.column.title}] = ${valText}`
+		)
+	}
+
+	// 2. 密度、斑马纹与边框切换
+	const demoSize = ref<TableSize>('medium')
+	const demoStripe = ref<boolean>(true)
+	const demoBorder = ref<boolean>(true)
+	const sizeOptions = computed(() => [
+		{ label: dt('紧凑', 'Small'), value: 'small' },
+		{ label: dt('默认', 'Medium'), value: 'medium' },
+		{ label: dt('宽松', 'Large'), value: 'large' }
+	])
+
+	// 3. 排序与汇总
+	const sortTableRef = ref<any>(null)
+	const sortBy = ref<string>('amount')
+	const sortOrder = ref<TableSortOrder>('desc')
+
+	const sortColumns = computed<TableColumn[]>(() => [
+		{ key: 'name', title: dt('商品', 'Item'), minWidth: 96 },
+		{ key: 'price', title: dt('单价', 'Price'), width: 76, align: 'right', sortable: true, summable: false },
+		{ key: 'qty', title: dt('销量', 'Qty'), width: 74, align: 'right', sortable: true },
+		{ key: 'amount', title: dt('销售额', 'Total'), width: 92, align: 'right', sortable: true }
+	])
+
+	const salesRows : TableRow[] = [
+		{ id: 's1', name: '云主机 4C8G', price: 320, qty: 42, amount: 13440 },
+		{ id: 's2', name: '对象存储包', price: 98, qty: 135, amount: 13230 },
+		{ id: 's3', name: '安全网关', price: 680, qty: 24, amount: 16320 },
+		{ id: 's4', name: '边缘加速包', price: 150, qty: 68, amount: 10200 }
+	]
+
+	const sortHintText = computed<string>(() => {
+		if (sortBy.value == '' || sortOrder.value == '') {
+			return dt('当前：默认顺序（点击表头排序）', 'Order: default (tap header to sort)')
+		}
+		const dirLabel = sortOrder.value == 'asc' ? dt('升序', 'ASC') : dt('降序', 'DESC')
+		return dt(`排序：${sortBy.value} · ${dirLabel}`, `Sort: ${sortBy.value} · ${dirLabel}`)
+	})
+
+	function onSortChange(payload : TableSortChangePayload) : void {
+		if (payload.order != '') {
+			toast.show(dt(
+				`按「${payload.column ? payload.column.title : payload.key}」${payload.order == 'asc' ? '升序' : '降序'}`,
+				`Sorted by ${payload.key} (${payload.order})`
+			))
+		}
+	}
+
+	function onClearSort() : void {
+		if (sortTableRef.value != null && typeof sortTableRef.value.clearSort == 'function') {
+			sortTableRef.value.clearSort()
+		}
+	}
+
+	// 4 & 5. 左侧冻结列 + 横向滚动 + 吸顶长表
+	const fixedTableRef = ref<any>(null)
+	const stickyTableRef = ref<any>(null)
+
+	const wideColumns = computed<TableColumn[]>(() => [
+		{ key: 'product', title: dt('产品名称', 'Product'), width: 108, fixed: 'left' },
+		{ key: 'category', title: dt('类目', 'Category'), width: 84, align: 'center', summable: false },
+		{ key: 'price', title: dt('单价(元)', 'Price'), width: 96, align: 'right', sortable: true, summable: false },
+		{ key: 'stock', title: dt('库存', 'Stock'), width: 76, align: 'right', sortable: true },
+		{ key: 'sold', title: dt('月销', 'Sold'), width: 76, align: 'right', sortable: true },
+		{ key: 'margin', title: dt('毛利率', 'Margin'), width: 80, align: 'right', summable: false },
+		{ key: 'manager', title: dt('负责人', 'Lead'), width: 82, align: 'center', summable: false }
+	])
+
+	const wideRows : TableRow[] = [
+		{ id: 'w1', product: '蒸汽引擎 Pro', category: '基础框架', price: 1299, stock: 180, sold: 326, margin: '64%', manager: '林致远' },
+		{ id: 'w2', product: '跨端组件套件', category: 'UI 资产', price: 599, stock: 420, sold: 518, margin: '72%', manager: '周清禾' },
+		{ id: 'w3', product: '端云监控台', category: '可观测性', price: 899, stock: 96, sold: 214, margin: '58%', manager: '陈明哲' },
+		{ id: 'w4', product: '政企安全包', category: '安全合规', price: 2499, stock: 54, sold: 88, margin: '69%', manager: '苏婉清' }
+	]
+
+	const longRows : TableRow[] = [
+		...wideRows,
+		{ id: 'w5', product: '离线构建镜像', category: '工程效率', price: 499, stock: 210, sold: 145, margin: '61%', manager: '赵行舟' },
+		{ id: 'w6', product: '自动化巡检仪', category: '质量保障', price: 1599, stock: 68, sold: 112, margin: '66%', manager: '林致远' },
+		{ id: 'w7', product: '离线地图包', category: '地理信息', price: 799, stock: 132, sold: 190, margin: '55%', manager: '周清禾' },
+		{ id: 'w8', product: '签章加密卡', category: '安全合规', price: 1899, stock: 42, sold: 76, margin: '71%', manager: '苏婉清' },
+		{ id: 'w9', product: '多端推送网关', category: '消息触达', price: 399, stock: 315, sold: 402, margin: '68%', manager: '陈明哲' },
+		{ id: 'w10', product: '热更新分发器', category: '工程效率', price: 999, stock: 110, sold: 229, margin: '63%', manager: '赵行舟' }
+	]
+
+	function onScrollStickyTop() : void {
+		if (stickyTableRef.value != null && typeof stickyTableRef.value.scrollToTop == 'function') {
+			stickyTableRef.value.scrollToTop()
+		}
+	}
+
+	// 6. 按列自定义 #cell 插槽 + 加载 / 空态
+	const slotLoading = ref<boolean>(false)
+	const slotEmpty = ref<boolean>(false)
+
+	const approvalColumns = computed<TableColumn[]>(() => [
+		{ key: 'code', title: dt('单号', 'No.'), width: 76 },
+		{ key: 'applicant', title: dt('申请人', 'Applicant'), minWidth: 64, align: 'center' },
+		{
+			key: 'amount',
+			title: dt('金额', 'Amount'),
+			width: 68,
+			align: 'right',
+			formatter: (_r, _c, val) => (val != null ? `¥${val}` : '')
+		},
+		{ key: 'status', title: dt('状态', 'Status'), width: 74, align: 'center', customCell: true },
+		{ key: 'action', title: dt('操作', 'Action'), width: 64, align: 'center', customCell: true }
+	])
+
+	const approvalRows : TableRow[] = [
+		{ id: 'a1', code: 'AP-1024', applicant: '林致远', amount: 3680, status: '已通过', statusType: 'success' },
+		{ id: 'a2', code: 'AP-1025', applicant: '周清禾', amount: 1250, status: '审批中', statusType: 'warning' },
+		{ id: 'a3', code: 'AP-1026', applicant: '陈明哲', amount: 9200, status: '已驳回', statusType: 'danger' },
+		{ id: 'a4', code: 'AP-1027', applicant: '苏婉清', amount: 540, status: '', statusType: 'info' }
+	]
+
+	function onApprovalRowClick(payload : TableRowClickPayload) : void {
+		toast.show(dt(`点击单据 ${payload.row.code}`, `Row ${payload.row.code}`))
+	}
+
+	function onApproveAction(row : TableRow) : void {
+		toast.success(dt(`查看单据 ${row.code}（${row.applicant}）`, `Inspect ${row.code}`))
+	}
+</script>
+
+<style lang="scss">
+	.demo-table {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 32px;
+	}
+
+	.db-tbl-title {
+		margin-top: 18px;
+		margin-bottom: 6px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #1e293b;
+	}
+
+	.db-tbl-sub {
+		margin-bottom: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	.db-tbl-toolbar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.db-tbl-seg-wrap {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-tbl-toggles {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-tbl-gap {
+		width: 8px;
+	}
+
+	.db-tbl-hint {
+		flex: 1;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-tbl-feedback {
+		margin-top: 8px;
+		padding-left: 10px;
+		padding-right: 10px;
+		padding-top: 6px;
+		padding-bottom: 6px;
+		border-radius: 6px;
+		background-color: #eff6ff;
+		font-size: 12px;
+		line-height: 18px;
+		color: #1d4ed8;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-tbl-title {
+			color: #f1f5f9;
+		}
+
+		.db-tbl-sub,
+		.db-tbl-hint {
+			color: #94a3b8;
+		}
+
+		.db-tbl-feedback {
+			background-color: #1d2b40;
+			color: #93c5fd;
+		}
+	}
+</style>

@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.33.1'
+export const DEMO_VERSION = '1.34.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -568,6 +568,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/page-list/page-list',
 		keywords: 'list pagination infinite scroll'
+	},
+	{
+		key: 'table',
+		codeName: 'vp-table',
+		zhName: '数据表格',
+		enName: 'Table',
+		zhDesc: '拍平式列配置与 flatten 渲染、表头吸顶、左列冻结、排序与汇总行',
+		enDesc: 'Flattened data table with sticky header, fixed left column, sorting & summary',
+		icon: 'table',
+		group: 'display',
+		url: '/pages/component/table/table',
+		keywords: 'table grid sheet report column sort fixed sticky summary flatten'
 	},
 	{
 		key: 'empty',

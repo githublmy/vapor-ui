@@ -140,6 +140,11 @@ export const zhHans : LocaleMessages = {
 	dropdownMenu: {
 		empty: '暂无选项'
 	},
+	table: {
+		empty: '暂无数据',
+		loading: '加载中...',
+		summary: '合计'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

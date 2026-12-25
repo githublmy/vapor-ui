@@ -1,0 +1,1642 @@
+<template>
+	<view
+		ref="rootRef"
+		:id="rootDomId"
+		<!-- #ifdef MP-WEIXIN -->
+		class="vp-table custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		class="vp-table"
+		<!-- #endif -->
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		role="table"
+		<!-- #endif -->
+	>
+		<!-- ==================== 模式 A：无 maxHeight（随页面自然纵滚；左固定 + 右同画布横滚，零 JS 滚动同步） ==================== -->
+		<view v-if="!hasMaxHeight" class="vp-table__split">
+			<!-- 左侧冻结区（仅当存在 fixed 列且同时存在右侧滚动列时渲染） -->
+			<view
+				v-if="layout.hasFixedLeft"
+				class="vp-table__fixed-left"
+				:class="fixedLeftClass"
+				:style="fixedLeftStyle"
+			>
+				<!-- 左固定表头 -->
+				<view
+					v-if="props.showHeader"
+					class="vp-table__header"
+					:style="headerRowStyle"
+					<!-- #ifdef WEB -->
+					role="row"
+					<!-- #endif -->
+				>
+					<view
+						v-if="layout.indexInFixed"
+						flatten
+						class="vp-table__th vp-table__th--center"
+						:class="thBorderClass"
+						:style="indexColStyle"
+						<!-- #ifdef WEB -->
+						role="columnheader"
+						<!-- #endif -->
+					>
+						<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
+					</view>
+
+					<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+						<view
+							v-if="col.sortable === true || useCustomHeader(col)"
+							class="vp-table__th"
+							:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
+							:style="getColStyle(col)"
+							:hover-class="col.sortable === true ? thHoverClass : ''"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							:aria-sort="getAriaSort(col)"
+							:tabindex="col.sortable === true ? 0 : -1"
+							@keydown.enter.prevent="onHeaderClick(col)"
+							@keydown.space.prevent="onHeaderClick(col)"
+							<!-- #endif -->
+							@click="onHeaderClick(col)"
+						>
+							<slot
+								v-if="useCustomHeader(col)"
+								name="header"
+								:column="col"
+								:colIndex="col.colIndex"
+							></slot>
+							<template v-else>
+								<text
+									class="vp-table__th-text"
+									:class="getThTextClass(col)"
+									:max-lines="1"
+								>{{ col.title }}</text>
+								<view v-if="col.sortable === true" class="vp-table__sort">
+									<view class="vp-table__sort-up">
+										<vp-icon
+											name="caret-up"
+											:size="10"
+											:type="isSortActive(col.key, 'asc') ? 'primary' : 'info'"
+										/>
+									</view>
+									<view class="vp-table__sort-down">
+										<vp-icon
+											name="caret-down"
+											:size="10"
+											:type="isSortActive(col.key, 'desc') ? 'primary' : 'info'"
+										/>
+									</view>
+								</view>
+							</template>
+						</view>
+						<view
+							v-else
+							flatten
+							class="vp-table__th"
+							:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
+							:style="getColStyle(col)"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text
+								flatten
+								class="vp-table__th-text"
+								:class="getThTextClass(col)"
+								:max-lines="1"
+							>{{ col.title }}</text>
+						</view>
+					</template>
+				</view>
+
+				<!-- 左固定表体 -->
+				<view v-if="displayRows.length > 0" class="vp-table__body">
+					<view
+						v-for="(row, rowIdx) in displayRows"
+						:key="rowKeyList[rowIdx]"
+						<!-- #ifdef MP -->
+						:id="rowDomId('fa', rowIdx)"
+						<!-- #endif -->
+						class="vp-table__row"
+						:class="getRowClass(rowIdx)"
+						:style="fixedBodyRowStyle"
+						:hover-class="rowHoverClass"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="row"
+						<!-- #endif -->
+						@click="onRowClick($event, row, rowIdx, 'fixed', 'fa')"
+					>
+						<view
+							v-if="layout.indexInFixed"
+							flatten
+							class="vp-table__cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="indexColStyle"
+						>
+							<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
+						</view>
+
+						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+							<!-- 始终保持父 view + 子 text 成对相邻 flatten 拍平（避免鸿蒙空单元格孤立单节点拍平退化）；空文本渲染空串不占位 -->
+							<view
+								v-if="!useCustomCell(col)"
+								flatten
+								class="vp-table__cell"
+								:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+								:style="getColStyle(col)"
+							>
+								<text
+									flatten
+									class="vp-table__cell-text"
+									:class="getCellTextClass(col)"
+									:max-lines="col.resolvedEllipsis ? 1 : -1"
+								>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+							</view>
+							<view
+								v-else
+								class="vp-table__cell"
+								:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+								:style="getColStyle(col)"
+								@click="onCustomCellClick(row, col, rowIdx)"
+							>
+								<slot
+									name="cell"
+									:row="row"
+									:column="col"
+									:value="getCellRawValue(row, col)"
+									:rowIndex="rowIdx"
+									:colIndex="col.colIndex"
+								></slot>
+							</view>
+						</template>
+					</view>
+				</view>
+
+				<!-- 左固定汇总行（父子兄弟成对全量 flatten 拍平） -->
+				<view
+					v-if="props.showSummary && displayRows.length > 0"
+					class="vp-table__summary"
+					:style="fixedBodyRowStyle"
+					<!-- #ifdef WEB -->
+					role="row"
+					<!-- #endif -->
+				>
+					<view
+						v-if="layout.indexInFixed"
+						flatten
+						class="vp-table__sum-cell vp-table__sum-cell--index vp-table__cell--center"
+						:class="cellBorderClass"
+						:style="indexColStyle"
+					>
+						<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
+					</view>
+					<view
+						v-for="(col, fIdx) in layout.fixedColumns"
+						:key="col.key"
+						flatten
+						class="vp-table__sum-cell"
+						:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+						:style="getColStyle(col)"
+					>
+						<text
+							flatten
+							class="vp-table__sum-text"
+							:class="getCellTextClass(col)"
+							:max-lines="1"
+						>{{ getSummaryCellText(col.key) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 主区 / 右侧横向滚动区（无固定列时承载全部列） -->
+			<scroll-view
+				class="vp-table__hscroll"
+				direction="horizontal"
+				:scroll-left="scrollLeftTarget"
+				:show-scrollbar="props.showScrollbar"
+				@scroll="onMainScrollX"
+			>
+				<view class="vp-table__canvas" :style="scrollCanvasStyle">
+					<!-- 主表头 -->
+					<view
+						v-if="props.showHeader"
+						class="vp-table__header"
+						:style="headerRowStyle"
+						<!-- #ifdef WEB -->
+						role="row"
+						<!-- #endif -->
+					>
+						<view
+							v-if="props.showIndex && !layout.indexInFixed"
+							flatten
+							class="vp-table__th vp-table__th--center"
+							:class="thBorderClass"
+							:style="indexColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
+						</view>
+
+						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+							<view
+								v-if="col.sortable === true || useCustomHeader(col)"
+								class="vp-table__th"
+								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
+								:style="getColStyle(col)"
+								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								:aria-sort="getAriaSort(col)"
+								:tabindex="col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(col)"
+								@keydown.space.prevent="onHeaderClick(col)"
+								<!-- #endif -->
+								@click="onHeaderClick(col)"
+							>
+								<slot
+									v-if="useCustomHeader(col)"
+									name="header"
+									:column="col"
+									:colIndex="col.colIndex"
+								></slot>
+								<template v-else>
+									<text
+										class="vp-table__th-text"
+										:class="getThTextClass(col)"
+										:max-lines="1"
+									>{{ col.title }}</text>
+									<view v-if="col.sortable === true" class="vp-table__sort">
+										<view class="vp-table__sort-up">
+											<vp-icon
+												name="caret-up"
+												:size="10"
+												:type="isSortActive(col.key, 'asc') ? 'primary' : 'info'"
+											/>
+										</view>
+										<view class="vp-table__sort-down">
+											<vp-icon
+												name="caret-down"
+												:size="10"
+												:type="isSortActive(col.key, 'desc') ? 'primary' : 'info'"
+											/>
+										</view>
+									</view>
+								</template>
+							</view>
+							<view
+								v-else
+								flatten
+								class="vp-table__th"
+								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
+								:style="getColStyle(col)"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								<!-- #endif -->
+							>
+								<text
+									flatten
+									class="vp-table__th-text"
+									:class="getThTextClass(col)"
+									:max-lines="1"
+								>{{ col.title }}</text>
+							</view>
+						</template>
+					</view>
+
+					<!-- 主表体 -->
+					<view v-if="displayRows.length > 0" class="vp-table__body">
+						<view
+							v-for="(row, rowIdx) in displayRows"
+							:key="rowKeyList[rowIdx]"
+							<!-- #ifdef MP -->
+							:id="rowDomId('sa', rowIdx)"
+							<!-- #endif -->
+							class="vp-table__row"
+							:class="getRowClass(rowIdx)"
+							:style="scrollBodyRowStyle"
+							:hover-class="rowHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="row"
+							<!-- #endif -->
+							@click="onRowClick($event, row, rowIdx, 'scroll', 'sa')"
+						>
+							<view
+								v-if="props.showIndex && !layout.indexInFixed"
+								flatten
+								class="vp-table__cell vp-table__cell--center"
+								:class="cellBorderClass"
+								:style="indexColStyle"
+							>
+								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
+							</view>
+
+							<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+								<view
+									v-if="!useCustomCell(col)"
+									flatten
+									class="vp-table__cell"
+									:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<text
+										flatten
+										class="vp-table__cell-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__cell"
+									:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+									:style="getColStyle(col)"
+									@click="onCustomCellClick(row, col, rowIdx)"
+								>
+									<slot
+										name="cell"
+										:row="row"
+										:column="col"
+										:value="getCellRawValue(row, col)"
+										:rowIndex="rowIdx"
+										:colIndex="col.colIndex"
+									></slot>
+								</view>
+							</template>
+						</view>
+					</view>
+
+					<!-- 主汇总行（父子兄弟成对全量 flatten 拍平） -->
+					<view
+						v-if="props.showSummary && displayRows.length > 0"
+						class="vp-table__summary"
+						:style="scrollBodyRowStyle"
+						<!-- #ifdef WEB -->
+						role="row"
+						<!-- #endif -->
+					>
+						<view
+							v-if="props.showIndex && !layout.indexInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__sum-cell--index vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="indexColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
+						</view>
+						<view
+							v-for="(col, sIdx) in layout.scrollColumns"
+							:key="col.key"
+							flatten
+							class="vp-table__sum-cell"
+							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+							:style="getColStyle(col)"
+						>
+							<text
+								flatten
+								class="vp-table__sum-text"
+								:class="getCellTextClass(col)"
+								:max-lines="1"
+							>{{ getSummaryCellText(col.key) }}</text>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- ==================== 模式 B：开启 maxHeight（表头吸顶 + 表体纵向滚动 + 可选左列冻结） ==================== -->
+		<view v-else class="vp-table__sticky-wrap">
+			<!-- 1. 固定吸顶表头栏 -->
+			<view
+				v-if="props.showHeader"
+				class="vp-table__sticky-bar"
+				<!-- #ifdef WEB -->
+				role="row"
+				<!-- #endif -->
+			>
+				<!-- 左固定表头 -->
+				<view
+					v-if="layout.hasFixedLeft"
+					class="vp-table__fixed-left"
+					:class="fixedLeftClass"
+					:style="fixedLeftStyle"
+				>
+					<view class="vp-table__header" :style="headerRowStyle">
+						<view
+							v-if="layout.indexInFixed"
+							flatten
+							class="vp-table__th vp-table__th--center"
+							:class="thBorderClass"
+							:style="indexColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
+						</view>
+						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+							<view
+								v-if="col.sortable === true || useCustomHeader(col)"
+								class="vp-table__th"
+								:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
+								:style="getColStyle(col)"
+								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								:aria-sort="getAriaSort(col)"
+								:tabindex="col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(col)"
+								@keydown.space.prevent="onHeaderClick(col)"
+								<!-- #endif -->
+								@click="onHeaderClick(col)"
+							>
+								<slot
+									v-if="useCustomHeader(col)"
+									name="header"
+									:column="col"
+									:colIndex="col.colIndex"
+								></slot>
+								<template v-else>
+									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+									<view v-if="col.sortable === true" class="vp-table__sort">
+										<view class="vp-table__sort-up">
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.key, 'asc') ? 'primary' : 'info'" />
+										</view>
+										<view class="vp-table__sort-down">
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.key, 'desc') ? 'primary' : 'info'" />
+										</view>
+									</view>
+								</template>
+							</view>
+							<view
+								v-else
+								flatten
+								class="vp-table__th"
+								:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
+								:style="getColStyle(col)"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								<!-- #endif -->
+							>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+							</view>
+						</template>
+					</view>
+				</view>
+
+				<!-- 右裁剪跟随表头（细粒度响应式平移同步表体横滚，仅更新轨道样式不触发表体重算） -->
+				<view class="vp-table__clip-viewport">
+					<view class="vp-table__header" :style="stickyTrackHeaderStyle">
+						<view
+							v-if="props.showIndex && !layout.indexInFixed"
+							flatten
+							class="vp-table__th vp-table__th--center"
+							:class="thBorderClass"
+							:style="indexColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
+						</view>
+						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+							<view
+								v-if="col.sortable === true || useCustomHeader(col)"
+								class="vp-table__th"
+								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
+								:style="getColStyle(col)"
+								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								:aria-sort="getAriaSort(col)"
+								:tabindex="col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(col)"
+								@keydown.space.prevent="onHeaderClick(col)"
+								<!-- #endif -->
+								@click="onHeaderClick(col)"
+							>
+								<slot
+									v-if="useCustomHeader(col)"
+									name="header"
+									:column="col"
+									:colIndex="col.colIndex"
+								></slot>
+								<template v-else>
+									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+									<view v-if="col.sortable === true" class="vp-table__sort">
+										<view class="vp-table__sort-up">
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.key, 'asc') ? 'primary' : 'info'" />
+										</view>
+										<view class="vp-table__sort-down">
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.key, 'desc') ? 'primary' : 'info'" />
+										</view>
+									</view>
+								</template>
+							</view>
+							<view
+								v-else
+								flatten
+								class="vp-table__th"
+								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
+								:style="getColStyle(col)"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								<!-- #endif -->
+							>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+							</view>
+						</template>
+					</view>
+				</view>
+			</view>
+
+			<!-- 2. 纵向滚动表体（左固定表体与右横向滚动表体同处一个纵滚容器，天生 100% 纵滚对齐） -->
+			<scroll-view
+				v-if="displayRows.length > 0"
+				class="vp-table__vscroll"
+				direction="vertical"
+				:scroll-top="scrollTopTarget"
+				:show-scrollbar="props.showScrollbar"
+				:style="bodyScrollStyle"
+			>
+				<view class="vp-table__split">
+					<!-- 左固定表体 -->
+					<view
+						v-if="layout.hasFixedLeft"
+						class="vp-table__fixed-left"
+						:class="fixedLeftClass"
+						:style="fixedLeftStyle"
+					>
+						<view
+							v-for="(row, rowIdx) in displayRows"
+							:key="rowKeyList[rowIdx]"
+							<!-- #ifdef MP -->
+							:id="rowDomId('fb', rowIdx)"
+							<!-- #endif -->
+							class="vp-table__row"
+							:class="getRowClass(rowIdx)"
+							:style="fixedBodyRowStyle"
+							:hover-class="rowHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="row"
+							<!-- #endif -->
+							@click="onRowClick($event, row, rowIdx, 'fixed', 'fb')"
+						>
+							<view
+								v-if="layout.indexInFixed"
+								flatten
+								class="vp-table__cell vp-table__cell--center"
+								:class="cellBorderClass"
+								:style="indexColStyle"
+							>
+								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
+							</view>
+							<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+								<view
+									v-if="!useCustomCell(col)"
+									flatten
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<text
+										flatten
+										class="vp-table__cell-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+									:style="getColStyle(col)"
+									@click="onCustomCellClick(row, col, rowIdx)"
+								>
+									<slot
+										name="cell"
+										:row="row"
+										:column="col"
+										:value="getCellRawValue(row, col)"
+										:rowIndex="rowIdx"
+										:colIndex="col.colIndex"
+									></slot>
+								</view>
+							</template>
+						</view>
+					</view>
+
+					<!-- 右横向滚动表体 -->
+					<scroll-view
+						class="vp-table__hscroll"
+						direction="horizontal"
+						:scroll-left="scrollLeftTarget"
+						:show-scrollbar="props.showScrollbar"
+						@scroll="onMainScrollX"
+					>
+						<view class="vp-table__canvas" :style="scrollCanvasStyle">
+							<view
+								v-for="(row, rowIdx) in displayRows"
+								:key="rowKeyList[rowIdx]"
+								<!-- #ifdef MP -->
+								:id="rowDomId('sb', rowIdx)"
+								<!-- #endif -->
+								class="vp-table__row"
+								:class="getRowClass(rowIdx)"
+								:style="scrollBodyRowStyle"
+								:hover-class="rowHoverClass"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="row"
+								<!-- #endif -->
+								@click="onRowClick($event, row, rowIdx, 'scroll', 'sb')"
+							>
+								<view
+									v-if="props.showIndex && !layout.indexInFixed"
+									flatten
+									class="vp-table__cell vp-table__cell--center"
+									:class="cellBorderClass"
+									:style="indexColStyle"
+								>
+									<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
+								</view>
+								<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+									<view
+										v-if="!useCustomCell(col)"
+										flatten
+										class="vp-table__cell"
+										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+										:style="getColStyle(col)"
+									>
+										<text
+											flatten
+											class="vp-table__cell-text"
+											:class="getCellTextClass(col)"
+											:max-lines="col.resolvedEllipsis ? 1 : -1"
+										>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+									</view>
+									<view
+										v-else
+										class="vp-table__cell"
+										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+										:style="getColStyle(col)"
+										@click="onCustomCellClick(row, col, rowIdx)"
+									>
+										<slot
+											name="cell"
+											:row="row"
+											:column="col"
+											:value="getCellRawValue(row, col)"
+											:rowIndex="rowIdx"
+											:colIndex="col.colIndex"
+										></slot>
+									</view>
+								</template>
+							</view>
+						</view>
+					</scroll-view>
+				</view>
+			</scroll-view>
+
+			<!-- 3. 吸底汇总栏（父子兄弟成对全量 flatten 拍平） -->
+			<view
+				v-if="props.showSummary && displayRows.length > 0"
+				class="vp-table__sticky-foot"
+				<!-- #ifdef WEB -->
+				role="row"
+				<!-- #endif -->
+			>
+				<view
+					v-if="layout.hasFixedLeft"
+					class="vp-table__fixed-left"
+					:class="fixedLeftClass"
+					:style="fixedLeftStyle"
+				>
+					<view class="vp-table__summary" :style="fixedBodyRowStyle">
+						<view
+							v-if="layout.indexInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__sum-cell--index vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="indexColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
+						</view>
+						<view
+							v-for="(col, fIdx) in layout.fixedColumns"
+							:key="col.key"
+							flatten
+							class="vp-table__sum-cell"
+							:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+							:style="getColStyle(col)"
+						>
+							<text
+								flatten
+								class="vp-table__sum-text"
+								:class="getCellTextClass(col)"
+								:max-lines="1"
+							>{{ getSummaryCellText(col.key) }}</text>
+						</view>
+					</view>
+				</view>
+
+				<view class="vp-table__clip-viewport">
+					<view class="vp-table__summary" :style="stickyTrackSummaryStyle">
+						<view
+							v-if="props.showIndex && !layout.indexInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__sum-cell--index vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="indexColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
+						</view>
+						<view
+							v-for="(col, sIdx) in layout.scrollColumns"
+							:key="col.key"
+							flatten
+							class="vp-table__sum-cell"
+							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+							:style="getColStyle(col)"
+						>
+							<text
+								flatten
+								class="vp-table__sum-text"
+								:class="getCellTextClass(col)"
+								:max-lines="1"
+							>{{ getSummaryCellText(col.key) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 空状态：固定居中于外层可视区域，不随横向宽画布偏出屏幕 -->
+		<view v-if="displayRows.length == 0 && !props.loading" class="vp-table__empty">
+			<slot name="empty">
+				<text class="vp-table__empty-text">{{ resolvedEmptyText }}</text>
+			</slot>
+		</view>
+
+		<!-- 无数据时的占位加载区 -->
+		<view v-if="displayRows.length == 0 && props.loading" class="vp-table__loading-box">
+			<slot name="loading">
+				<vp-loading size="small" :show="true" :text="resolvedLoadingText" />
+			</slot>
+		</view>
+
+		<!-- 已有数据时的叠加半透明加载蒙层 -->
+		<view v-if="displayRows.length > 0 && props.loading" class="vp-table__loading-mask">
+			<slot name="loading">
+				<vp-loading size="small" :show="true" :text="resolvedLoadingText" />
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-table 轻量数据表格
+	 * @description 面向 uni-app x 蒸汽模式的双层拍平数据表格：
+	 * 1. API 拍平：单组件通过扁平 columns / data 驱动，无需嵌套 <vp-table-column> 子组件，#cell 支持按列自定义；
+	 * 2. 渲染拍平：纯展示数据格、表头格与汇总格父子兄弟成对 flatten 拍平，行容器单事件委托 + 坐标反算 cell-click；
+	 * 3. 性能优化：预计算 formattedMatrix 与 rowKeyList，App/Web 端横滚同步直写节点 transform 跳过表体重渲染。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses, normalizeSize, roundPx } from '../../utils/style'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		computeTableColumnLayout,
+		computeTableSummaryMap,
+		formatTableCellValue,
+		getNextSortState,
+		getRowFieldValue,
+		resolveClickedColumnByOffsetX,
+		resolveCustomSlotUsage,
+		resolveTableHeaderHeight,
+		resolveTableRowHeight,
+		resolveTableRowKey,
+		resolveTableSize,
+		resolveTableSortOrder,
+		sortTableRows
+	} from './table-logic'
+	import type {
+		ResolvedTableColumn,
+		TableCellClickPayload,
+		TableColumn,
+		TableColumnLayout,
+		TableRow,
+		TableRowClickPayload,
+		TableRowKeyProp,
+		TableSize,
+		TableSortChangePayload,
+		TableSortOrder,
+		TableSummaryMethod
+	} from './types'
+
+	let tableInstanceSeed = 0
+
+	type Props = {
+		/**
+		 * @description 扁平列配置数组（无需嵌套子组件）
+		 * @default []
+		 */
+		columns? : TableColumn[]
+		/**
+		 * @description 表格行数据数组
+		 * @default []
+		 */
+		data? : TableRow[]
+		/**
+		 * @description 行唯一键字段名或提取函数；未传自动取 row.id / row.key / 行索引
+		 * @default ""
+		 */
+		rowKey? : TableRowKeyProp
+		/**
+		 * @description 表格密度档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : TableSize
+		/**
+		 * @description 是否启用斑马纹交替行底色
+		 * @default false
+		 */
+		stripe? : boolean
+		/**
+		 * @description 是否显示完整纵横网格线与外边框
+		 * @default false
+		 */
+		border? : boolean
+		/**
+		 * @description 外框是否启用圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 是否显示表头
+		 * @default true
+		 */
+		showHeader? : boolean
+		/**
+		 * @description 是否显示序号列（存在左固定列时自动冻结在最左）
+		 * @default false
+		 */
+		showIndex? : boolean
+		/**
+		 * @description 序号列表头标题
+		 * @default "#"
+		 */
+		indexTitle? : string
+		/**
+		 * @description 序号列宽度（px）
+		 * @default 48
+		 */
+		indexWidth? : number
+		/**
+		 * @description 表体最大高度（传值后自动启用表头吸顶与表体纵向滚动）
+		 * @default ""
+		 */
+		maxHeight? : number | string
+		/**
+		 * @description 显式行高（px，0 表示按 size 自动计算）
+		 * @default 0
+		 */
+		rowHeight? : number
+		/**
+		 * @description 显式表头高度（px，0 表示按 size 自动计算）
+		 * @default 0
+		 */
+		headerHeight? : number
+		/**
+		 * @description 点击行是否高亮当前选中行
+		 * @default false
+		 */
+		highlightCurrentRow? : boolean
+		/**
+		 * @description 当前高亮行唯一键（配合 v-model:currentRowKey 使用）
+		 * @default null
+		 */
+		currentRowKey? : string | number | null
+		/**
+		 * @description 是否启用行按压态反馈
+		 * @default true
+		 */
+		clickable? : boolean
+		/**
+		 * @description 当前排序列 key（支持 v-model:sortBy）
+		 * @default ""
+		 */
+		sortBy? : string
+		/**
+		 * @description 当前排序方向：asc / desc / ''（支持 v-model:sortOrder）
+		 * @default ""
+		 */
+		sortOrder? : TableSortOrder
+		/**
+		 * @description 是否远程排序（开启后仅更新排序图标并派发 sort-change，不在本地重排 data）
+		 * @default false
+		 */
+		remoteSort? : boolean
+		/**
+		 * @description 是否显示底部汇总行
+		 * @default false
+		 */
+		showSummary? : boolean
+		/**
+		 * @description 汇总行首列标题，留空时读取当前语言包 table.summary
+		 * @default ""
+		 */
+		summaryText? : string
+		/**
+		 * @description 自定义汇总行计算函数（未传时自动对每列有限数值求和）
+		 * @default null
+		 */
+		summaryMethod? : TableSummaryMethod | null
+		/**
+		 * @description 是否显示加载态
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 加载文案，留空时读取当前语言包 table.loading
+		 * @default ""
+		 */
+		loadingText? : string
+		/**
+		 * @description 空态提示文案，留空时读取当前语言包 table.empty
+		 * @default ""
+		 */
+		emptyText? : string
+		/**
+		 * @description 滚动容器是否显示滚动条
+		 * @default false
+		 */
+		showScrollbar? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		columns: () => [],
+		data: () => [],
+		rowKey: '',
+		size: 'medium',
+		stripe: false,
+		border: false,
+		round: true,
+		showHeader: true,
+		showIndex: false,
+		indexTitle: '#',
+		indexWidth: 48,
+		maxHeight: '',
+		rowHeight: 0,
+		headerHeight: 0,
+		highlightCurrentRow: false,
+		currentRowKey: null,
+		clickable: true,
+		sortBy: '',
+		sortOrder: '',
+		remoteSort: false,
+		showSummary: false,
+		summaryText: '',
+		summaryMethod: null,
+		loading: false,
+		loadingText: '',
+		emptyText: '',
+		showScrollbar: false,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'row-click': [payload: TableRowClickPayload]
+		'cell-click': [payload: TableCellClickPayload]
+		'sort-change': [payload: TableSortChangePayload]
+		'update:sortBy': [key: string]
+		'update:sortOrder': [order: TableSortOrder]
+		'update:currentRowKey': [key: string | number | null]
+	}>()
+
+	defineOptions({
+		name: 'VpTable',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 拍平单元格自定义插槽（推荐在列配置中标记 customCell: true 按列按需启用） */
+		cell(scope : { row : TableRow; column : TableColumn; value : any; rowIndex : number; colIndex : number }) : void
+		/** 拍平表头自定义插槽（可在列配置中标记 customHeader: true 按列启用） */
+		header(scope : { column : TableColumn; colIndex : number }) : void
+		/** 自定义空态内容 */
+		empty() : void
+		/** 自定义加载态内容 */
+		loading() : void
+	}>()
+
+	const { t } = useLocale()
+	const isDarkMode = useDarkMode()
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const proxy = instance != null ? instance.proxy : null
+
+	const uid = ++tableInstanceSeed
+	const rootDomId = `vp-table-${uid}`
+	const rootRef = ref<any>(null)
+
+	let mountMeasureTimer : ReturnType<typeof setTimeout> | null = null
+	let isUnmounted = false
+
+	function readWindowWidth() : number {
+		try {
+			if (typeof uni != 'undefined' && typeof uni.getWindowInfo == 'function') {
+				const info = uni.getWindowInfo()
+				if (info != null && typeof info.windowWidth == 'number' && info.windowWidth > 0) {
+					return roundPx(info.windowWidth)
+				}
+			}
+		} catch {}
+		return 375
+	}
+
+	const windowWidth = ref<number>(readWindowWidth())
+	const containerWidth = ref<number>(Math.max(240, roundPx(windowWidth.value - 32)))
+	const scrollLeft = ref<number>(0)
+	const scrollLeftTarget = ref<number>(0)
+	const scrollTopTarget = ref<number>(0)
+	const scrolledRight = ref<boolean>(false)
+
+	// 内部排序态（同步兼容受控 props.sortBy / props.sortOrder 与非受控点击排序）
+	const innerSortBy = ref<string>(props.sortBy)
+	const innerSortOrder = ref<TableSortOrder>(resolveTableSortOrder(props.sortOrder))
+	const innerCurrentRowKey = ref<string | number | null>(props.currentRowKey)
+
+	watch(() => props.sortBy, (val : string) => {
+		innerSortBy.value = val
+	})
+	watch(() => props.sortOrder, (val : TableSortOrder) => {
+		innerSortOrder.value = resolveTableSortOrder(val)
+	})
+	watch(() => props.currentRowKey, (val : string | number | null) => {
+		innerCurrentRowKey.value = val
+	})
+
+	const resolvedSize = computed<TableSize>(() => resolveTableSize(props.size))
+	const resolvedRowHeight = computed<number>(() => resolveTableRowHeight(resolvedSize.value, props.rowHeight))
+	const resolvedHeaderHeight = computed<number>(() => resolveTableHeaderHeight(resolvedSize.value, props.headerHeight))
+
+	const normalizedMaxHeight = computed<string>(() => normalizeSize(props.maxHeight))
+	const hasMaxHeight = computed<boolean>(() => normalizedMaxHeight.value != '')
+
+	const layout = computed<TableColumnLayout>(() => {
+		const innerW = Math.max(120, roundPx(containerWidth.value - (props.border ? 2 : 0)))
+		return computeTableColumnLayout({
+			columns: props.columns,
+			containerWidth: innerW,
+			windowWidth: windowWidth.value,
+			showIndex: props.showIndex,
+			indexWidth: props.indexWidth
+		})
+	})
+
+	const customCellMap = computed<Record<string, boolean>>(() => {
+		return resolveCustomSlotUsage(layout.value.allColumns, slots['cell'] != null, 'customCell')
+	})
+
+	const customHeaderMap = computed<Record<string, boolean>>(() => {
+		return resolveCustomSlotUsage(layout.value.allColumns, slots['header'] != null, 'customHeader')
+	})
+
+	function useCustomCell(col : ResolvedTableColumn) : boolean {
+		return customCellMap.value[col.key] === true
+	}
+
+	function useCustomHeader(col : ResolvedTableColumn) : boolean {
+		return customHeaderMap.value[col.key] === true
+	}
+
+	const activeSortColumn = computed<ResolvedTableColumn | null>(() => {
+		if (innerSortBy.value == '') return null
+		const cols = layout.value.allColumns
+		for (let i = 0; i < cols.length; i++) {
+			if (cols[i].key == innerSortBy.value) return cols[i]
+		}
+		return null
+	})
+
+	const displayRows = computed<TableRow[]>(() => {
+		const raw = Array.isArray(props.data) ? props.data : []
+		if (props.remoteSort || innerSortBy.value == '' || innerSortOrder.value == '') {
+			return raw
+		}
+		return sortTableRows(raw, innerSortBy.value, innerSortOrder.value, activeSortColumn.value)
+	})
+
+	// 预计算行唯一键，避免模板多处重复调用
+	const rowKeyList = computed<(string | number)[]>(() => {
+		const rows = displayRows.value
+		const keys : (string | number)[] = []
+		for (let i = 0; i < rows.length; i++) {
+			keys.push(resolveTableRowKey(rows[i], i, props.rowKey))
+		}
+		return keys
+	})
+
+	// 预计算全部非自定义列单元格文本矩阵（每格仅算 1 次，且不受滚动或点击高亮重渲染影响）
+	const formattedMatrix = computed<string[][]>(() => {
+		const rows = displayRows.value
+		const cols = layout.value.allColumns
+		const customMap = customCellMap.value
+		const matrix : string[][] = []
+		for (let r = 0; r < rows.length; r++) {
+			const row = rows[r]
+			const rowTexts : string[] = []
+			for (let c = 0; c < cols.length; c++) {
+				const col = cols[c]
+				rowTexts.push(customMap[col.key] === true ? '' : formatTableCellValue(row, col, r))
+			}
+			matrix.push(rowTexts)
+		}
+		return matrix
+	})
+
+	function getCachedCellText(rowIdx : number, colIdx : number) : string {
+		const rowTexts = formattedMatrix.value[rowIdx]
+		if (rowTexts == null || colIdx < 0 || colIdx >= rowTexts.length) {
+			return ''
+		}
+		return rowTexts[colIdx]
+	}
+
+	const resolvedEmptyText = computed<string>(() => {
+		return props.emptyText != '' ? props.emptyText : t('table.empty')
+	})
+
+	const resolvedLoadingText = computed<string>(() => {
+		return props.loadingText != '' ? props.loadingText : t('table.loading')
+	})
+
+	const resolvedSummaryText = computed<string>(() => {
+		return props.summaryText != '' ? props.summaryText : t('table.summary')
+	})
+
+	const summaryMap = computed<Record<string, string>>(() => {
+		if (!props.showSummary || displayRows.value.length == 0) {
+			return {}
+		}
+		return computeTableSummaryMap({
+			columns: layout.value.allColumns,
+			rows: displayRows.value,
+			showIndex: props.showIndex,
+			summaryLabel: resolvedSummaryText.value,
+			summaryMethod: props.summaryMethod
+		})
+	})
+
+	function getSummaryCellText(key : string) : string {
+		return summaryMap.value[key] ?? ''
+	}
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [`vp-table--${resolvedSize.value}`]
+		if (props.border) classes.push('vp-table--bordered')
+		if (props.round) classes.push('vp-table--round')
+		// #ifdef MP-WEIXIN
+		return classes.join(' ')
+		// #endif
+		// #ifndef MP-WEIXIN
+		return joinClasses(classes, props.customClass)
+		// #endif
+	})
+
+	// App 蒸汽模式深色主题按压类必须顶层独立声明，避免动态 hover-class 闪浅色
+	const rowHoverClass = computed<string>(() => {
+		if (!props.clickable) return ''
+		return isDarkMode.value ? 'vp-table__row--pressing-dark' : 'vp-table__row--pressing'
+	})
+
+	const thHoverClass = computed<string>(() => {
+		return isDarkMode.value ? 'vp-table__th--pressing-dark' : 'vp-table__th--pressing'
+	})
+
+	const fixedLeftClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.border || layout.value.canScrollX) {
+			classes.push('vp-table__fixed-left--divided')
+		}
+		if (scrolledRight.value) {
+			classes.push('vp-table__fixed-left--shadow')
+		}
+		return classes.join(' ')
+	})
+
+	const fixedLeftStyle = computed<string>(() => {
+		return `width:${layout.value.fixedTotalWidth}px;`
+	})
+
+	const scrollCanvasStyle = computed<string>(() => {
+		return `width:${layout.value.scrollTotalWidth}px;`
+	})
+
+	const headerRowStyle = computed<string>(() => {
+		return `height:${resolvedHeaderHeight.value}px;`
+	})
+
+	const stickyTrackHeaderStyle = computed<string>(() => {
+		const x = roundPx(scrollLeft.value)
+		return `width:${layout.value.scrollTotalWidth}px;height:${resolvedHeaderHeight.value}px;transform:translateX(-${x}px);`
+	})
+
+	const stickyTrackSummaryStyle = computed<string>(() => {
+		const x = roundPx(scrollLeft.value)
+		return `width:${layout.value.scrollTotalWidth}px;height:${resolvedRowHeight.value}px;transform:translateX(-${x}px);`
+	})
+
+	const fixedBodyRowStyle = computed<string>(() => {
+		return `height:${resolvedRowHeight.value}px;`
+	})
+
+	const scrollBodyRowStyle = computed<string>(() => {
+		// 有左侧冻结列时统一精确行高确保左右严格齐平；无冻结列时允许折行列通过 min-height 自然撑开
+		if (layout.value.hasFixedLeft) {
+			return `height:${resolvedRowHeight.value}px;`
+		}
+		return `min-height:${resolvedRowHeight.value}px;`
+	})
+
+	const maxHeightPx = computed<number>(() => {
+		const raw = props.maxHeight
+		if (typeof raw == 'number' && isFinite(raw) && raw > 0) {
+			return roundPx(raw)
+		}
+		if (typeof raw == 'string') {
+			const trimmed = raw.trim()
+			const pxMatch = /^([0-9]+(?:\.[0-9]+)?)(?:px)?$/i.exec(trimmed)
+			if (pxMatch != null) {
+				const n = parseFloat(pxMatch[1])
+				if (isFinite(n) && n > 0) return roundPx(n)
+			}
+			const rpxMatch = /^([0-9]+(?:\.[0-9]+)?)(?:rpx|upx)$/i.exec(trimmed)
+			if (rpxMatch != null) {
+				const n = parseFloat(rpxMatch[1])
+				if (isFinite(n) && n > 0) return roundPx((n * windowWidth.value) / 750)
+			}
+		}
+		return 0
+	})
+
+	const bodyScrollStyle = computed<string>(() => {
+		if (maxHeightPx.value > 0) {
+			const estimated = roundPx(displayRows.value.length * resolvedRowHeight.value)
+			const allSingleLine = layout.value.allColumns.every((c) => c.resolvedEllipsis)
+			const h = (allSingleLine && estimated > 0 && estimated < maxHeightPx.value)
+				? estimated
+				: maxHeightPx.value
+			return `height:${h}px;max-height:${maxHeightPx.value}px;`
+		}
+		return `height:${normalizedMaxHeight.value};max-height:${normalizedMaxHeight.value};`
+	})
+
+	const indexColStyle = computed<string>(() => {
+		return `width:${layout.value.indexColWidth}px;`
+	})
+
+	const thBorderClass = computed<string>(() => {
+		const classes : string[] = [`vp-table__th--${resolvedSize.value}`]
+		if (props.border) classes.push('vp-table__th--border')
+		return classes.join(' ')
+	})
+
+	const cellBorderClass = computed<string>(() => {
+		const classes : string[] = [`vp-table__cell--${resolvedSize.value}`]
+		if (props.border) classes.push('vp-table__cell--border')
+		return classes.join(' ')
+	})
+
+	const thTextSizeClass = computed<string>(() => `vp-table__th-text--${resolvedSize.value}`)
+	const cellTextSizeClass = computed<string>(() => `vp-table__cell-text--${resolvedSize.value}`)
+
+	function getColStyle(col : ResolvedTableColumn) : string {
+		return `width:${col.computedWidth}px;`
+	}
+
+	function getThClass(col : ResolvedTableColumn, isLast : boolean) : string {
+		const classes : string[] = [
+			`vp-table__th--${resolvedSize.value}`,
+			`vp-table__th--${col.resolvedHeaderAlign}`
+		]
+		if (props.border && !isLast) {
+			classes.push('vp-table__th--border')
+		}
+		if (col.sortable === true) {
+			classes.push('vp-table__th--sortable')
+		}
+		return classes.join(' ')
+	}
+
+	function getThTextClass(col : ResolvedTableColumn) : string {
+		const classes : string[] = [
+			`vp-table__th-text--${resolvedSize.value}`,
+			`vp-table__text--${col.resolvedHeaderAlign}`
+		]
+		if (innerSortBy.value == col.key && innerSortOrder.value != '') {
+			classes.push('vp-table__th-text--active')
+		}
+		return classes.join(' ')
+	}
+
+	function getAriaSort(col : ResolvedTableColumn) : string {
+		if (col.sortable !== true) return 'none'
+		if (innerSortBy.value == col.key && innerSortOrder.value == 'asc') return 'ascending'
+		if (innerSortBy.value == col.key && innerSortOrder.value == 'desc') return 'descending'
+		return 'none'
+	}
+
+	function getCellClass(col : ResolvedTableColumn, isLast : boolean) : string {
+		const classes : string[] = [
+			`vp-table__cell--${resolvedSize.value}`,
+			`vp-table__cell--${col.resolvedAlign}`
+		]
+		if (props.border && !isLast) {
+			classes.push('vp-table__cell--border')
+		}
+		return classes.join(' ')
+	}
+
+	function getCellTextClass(col : ResolvedTableColumn) : string {
+		const classes : string[] = [
+			`vp-table__cell-text--${resolvedSize.value}`,
+			`vp-table__text--${col.resolvedAlign}`
+		]
+		if (col.resolvedEllipsis) {
+			classes.push('vp-table__text--ellipsis')
+		}
+		if (col.cellClass != null && col.cellClass != '') {
+			classes.push(col.cellClass)
+		}
+		return classes.join(' ')
+	}
+
+	function getRowClass(rowIndex : number) : string {
+		const classes : string[] = []
+		if (rowIndex == 0) {
+			classes.push('vp-table__row--first')
+		}
+		if (props.clickable) {
+			classes.push('vp-table__row--clickable')
+		}
+		if (props.stripe && rowIndex % 2 == 1) {
+			classes.push('vp-table__row--stripe')
+		}
+		if (props.highlightCurrentRow && innerCurrentRowKey.value != null && rowKeyList.value[rowIndex] === innerCurrentRowKey.value) {
+			classes.push('vp-table__row--current')
+		}
+		return classes.join(' ')
+	}
+
+	function getCellRawValue(row : TableRow, col : ResolvedTableColumn) : any {
+		return getRowFieldValue(row, col.key)
+	}
+
+	function isSortActive(key : string, order : 'asc' | 'desc') : boolean {
+		return innerSortBy.value == key && innerSortOrder.value == order
+	}
+
+	function rowDomId(prefix : string, rowIdx : number) : string {
+		return `vp-tbl-${uid}-${prefix}-${rowIdx}`
+	}
+
+	function onHeaderClick(col : ResolvedTableColumn) : void {
+		if (col.sortable !== true) {
+			return
+		}
+		const next = getNextSortState(innerSortBy.value, innerSortOrder.value, col.key)
+		applySortState(next.key, next.order, col)
+	}
+
+	function applySortState(key : string, order : TableSortOrder, col : TableColumn | null) : void {
+		innerSortBy.value = key
+		innerSortOrder.value = order
+		emit('update:sortBy', key)
+		emit('update:sortOrder', order)
+		emit('sort-change', {
+			key,
+			order,
+			column: order == '' ? null : col
+		})
+	}
+
+	// 防止自定义单元格与父行事件重复派发两次 cell-click
+	let customCellHandled = false
+
+	function onCustomCellClick(row : TableRow, col : ResolvedTableColumn, rowIndex : number) : void {
+		customCellHandled = true
+		emit('cell-click', {
+			row,
+			column: col,
+			value: getRowFieldValue(row, col.key),
+			rowIndex,
+			colIndex: col.colIndex
+		})
+		Promise.resolve().then(() => {
+			customCellHandled = false
+		})
+	}
+
+	function resolvePointerClientX(e : any) : number {
+		if (e == null) return NaN
+		if (typeof e.clientX == 'number' && isFinite(e.clientX)) return e.clientX
+		if (e.detail != null && typeof e.detail.x == 'number' && isFinite(e.detail.x)) return e.detail.x
+		if (e.touches != null && e.touches.length > 0 && typeof e.touches[0].clientX == 'number') return e.touches[0].clientX
+		if (e.changedTouches != null && e.changedTouches.length > 0 && typeof e.changedTouches[0].clientX == 'number') return e.changedTouches[0].clientX
+		return NaN
+	}
+
+	/**
+	 * 行容器单事件委托：
+	 * - 立即更新高亮行并派发 row-click；
+	 * - 当点击落在 flatten 拍平单元格上时，按行容器测量矩形与列偏移表反算命中列并派发 cell-click。
+	 */
+	async function onRowClick(
+		e : any,
+		row : TableRow,
+		rowIndex : number,
+		zone : 'fixed' | 'scroll',
+		domPrefix : string
+	) : Promise<void> {
+		const rKey = rowKeyList.value[rowIndex]
+		if (props.highlightCurrentRow) {
+			innerCurrentRowKey.value = rKey
+			emit('update:currentRowKey', rKey)
+		}
+		emit('row-click', {
+			row,
+			rowIndex,
+			rowKey: rKey
+		})
+
+		if (customCellHandled) {
+			customCellHandled = false
+			return
+		}
+
+		const clientX = resolvePointerClientX(e)
+		if (!isFinite(clientX)) {
+			return
+		}
+		const target = e != null ? e.currentTarget : null
+		const rect = await measureElementRect(target, rowDomId(domPrefix, rowIndex), proxy)
+		if (isUnmounted || rect == null || rect.width <= 0) {
+			return
+		}
+		const offsetX = clientX - rect.left
+		const zoneCols = zone == 'fixed' ? layout.value.fixedColumns : layout.value.scrollColumns
+		const hitCol = resolveClickedColumnByOffsetX(zoneCols, offsetX)
+		if (hitCol != null) {
+			emit('cell-click', {
+				row,
+				column: hitCol,
+				value: getRowFieldValue(row, hitCol.key),
+				rowIndex,
+				colIndex: hitCol.colIndex
+			})
+		}
+	}
+
+	function resetScrollXState() : void {
+		scrollLeft.value = 0
+		scrolledRight.value = false
+	}
+
+	function onMainScrollX(e : any) : void {
+		const nextLeft = e != null && e.detail != null && typeof e.detail.scrollLeft == 'number'
+			? Math.max(0, roundPx(e.detail.scrollLeft))
+			: 0
+		if (hasMaxHeight.value && scrollLeft.value != nextLeft) {
+			scrollLeft.value = nextLeft
+		}
+		const isScrolled = nextLeft > 2
+		if (scrolledRight.value != isScrolled) {
+			scrolledRight.value = isScrolled
+		}
+	}
+
+	// 数据清空或切换模式 / 列结构变化时及时复位吸顶表头横向偏移，防止恢复数据后错位
+	watch(() => displayRows.value.length == 0, (empty : boolean) => {
+		if (empty) {
+			resetScrollXState()
+		}
+	})
+
+	watch(
+		() => [hasMaxHeight.value, layout.value.hasFixedLeft, layout.value.canScrollX] as [boolean, boolean, boolean],
+		([sticky, _fixed, canScroll]) => {
+			if (!sticky || !canScroll) {
+				resetScrollXState()
+			}
+		}
+	)
+
+	async function refreshLayout() : Promise<void> {
+		if (isUnmounted) return
+		windowWidth.value = readWindowWidth()
+		const rect = await measureElementRect(rootRef, rootDomId, proxy)
+		if (!isUnmounted && rect != null && rect.width > 0) {
+			containerWidth.value = roundPx(rect.width)
+		}
+	}
+
+	function clearSort() : void {
+		applySortState('', '', null)
+	}
+
+	function sort(key : string, order : TableSortOrder) : void {
+		const normalizedOrder = resolveTableSortOrder(order)
+		const targetCol = layout.value.allColumns.find((c) => c.key == key) ?? null
+		if (normalizedOrder == '' || targetCol == null) {
+			clearSort()
+			return
+		}
+		applySortState(key, normalizedOrder, targetCol)
+	}
+
+	function setCurrentRow(rowKey : string | number | null) : void {
+		innerCurrentRowKey.value = rowKey
+		emit('update:currentRowKey', rowKey)
+	}
+
+	function scrollToTop() : void {
+		scrollTopTarget.value = scrollTopTarget.value == 0 ? 0.1 : 0
+		nextTick(() => {
+			if (!isUnmounted) {
+				scrollTopTarget.value = 0
+			}
+		})
+	}
+
+	function scrollToLeft() : void {
+		resetScrollXState()
+		scrollLeftTarget.value = scrollLeftTarget.value == 0 ? 0.1 : 0
+		nextTick(() => {
+			if (!isUnmounted) {
+				scrollLeftTarget.value = 0
+			}
+		})
+	}
+
+	onMounted(() => {
+		refreshLayout()
+		mountMeasureTimer = setTimeout(() => {
+			mountMeasureTimer = null
+			refreshLayout()
+		}, 80)
+	})
+
+	onUnmounted(() => {
+		isUnmounted = true
+		if (mountMeasureTimer != null) {
+			clearTimeout(mountMeasureTimer)
+			mountMeasureTimer = null
+		}
+	})
+
+	useWindowResize(() => {
+		refreshLayout()
+	})
+
+	defineExpose({
+		clearSort,
+		sort,
+		setCurrentRow,
+		scrollToTop,
+		scrollToLeft,
+		refreshLayout
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

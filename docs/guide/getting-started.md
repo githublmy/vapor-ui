@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 71 个）
+## 组件清单（共 72 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -64,6 +64,7 @@
 | [vp-divider](/components/divider) | 分割线，水平与垂直方向、实/虚/点线、0.5px 细线、两端渐隐与左中右文字插槽 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
+| [vp-table](/components/table) | 数据表格，拍平列配置 / flatten 渲染 / 表头吸顶 / 左列冻结 / 排序 / 汇总行 |
 | [vp-tabs](/components/tabs) | 标签栏，等宽与横向滚动模式、下划线指示器、徽标与红点 |
 | [vp-toast](/components/toast) | 轻提示，配合 `toast.show()` 使用，支持类型图标与位置 |
 | [vp-notify](/components/notify) | 消息通知，顶/底部滑入语义横幅与浮卡，支持 `notify` 命令式调用、状态栏避让与自定义插槽 |

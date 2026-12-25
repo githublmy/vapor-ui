@@ -50,6 +50,7 @@ const COMPONENTS = [
 	{ name: 'vp-collapse-item', title: '折叠面板项', category: '数据展示', summary: '单个折叠面板项，支持图标、副标题、右侧值、插槽定制与脱离容器独立使用' },
 	{ name: 'vp-tree', title: '树形视图', category: '数据展示', summary: '树形数据、展开收起与勾选' },
 	{ name: 'vp-page-list', title: '分页列表', category: '数据展示', summary: '下拉刷新、上滑加载、失败重试、空态与回到顶部' },
+	{ name: 'vp-table', title: '数据表格', category: '数据展示', summary: '拍平式列配置与 flatten 拍平渲染表格，支持表头吸顶、左侧冻结列、横向滚动、点击排序、汇总行与按列自定义 #cell 插槽' },
 	{ name: 'vp-empty', title: '空状态', category: '数据展示', summary: '五种预设场景（无数据、搜索无果、网络异常、加载失败、无权限）与操作按钮' },
 	{ name: 'vp-skeleton', title: '骨架屏', category: '数据展示', summary: '首屏加载占位容器，支持段落/列表/卡片/头像预设、repeat 多组重复、pulse 呼吸脉冲与 shimmer 扫光动画及自定义模板插槽' },
 	{ name: 'vp-skeleton-item', title: '骨架原子块', category: '数据展示', summary: '自由拼装骨架屏的占位单元，支持 text / title / rect / circle / avatar / image / button 七种形态' },

@@ -148,6 +148,11 @@ export type LocaleMessages = {
 	dropdownMenu : {
 		empty : string
 	}
+	table : {
+		empty : string
+		loading : string
+		summary : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

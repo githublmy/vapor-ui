@@ -1,3 +1,5 @@
+## 1.34.0 (2026-12-26)
+- 新增 `vp-table` 数据表格组件：采用拍平式扁平列配置（`columns` / `data`）与蒸汽模式 `flatten` 视图拍平渲染（纯展示数据格、表头格与汇总格父子兄弟成组拍平，行容器坐标反算 `cell-click`，按列标记 `customCell: true` 隔离 `#cell` 自定义插槽）；支持自适应列宽、左侧冻结列（`fixed: 'left'`）、`maxHeight` 表头吸顶与双向滚动、表头点击三态排序（本地/远程/自定义比较器）、底部自动/自定义汇总行（`showSummary` / `summaryMethod`）、自动序号列、斑马纹、全网格边框、三档密度、当前行高亮、加载态与空态，并新增 `table` 中英文语言包词条与 `--vp-table-*`（含 `-dark`）主题变量。
 ## 1.33.1 (2026-12-26)
 - 增强 `vp-toast` 轻提示组件与 `toast` 命令式 API：新增 `type="loading"` 加载态及 `toast.loading()` / `showLoadingToast()` 快捷方法，支持 `circular` 圆环旋转与 `dots` 三点脉冲两种加载指示器（`loadingType`）、无文案纯图标正方形 HUD 卡片、无参调用自动取当前语言包 `common.loading`、默认常驻不自动关闭（`duration: 0`）及连续调用平滑更新文案不中断动画。
 - `vp-toast` 新增 `forbidClick` 防穿透遮罩与 `overlay` 半透明暗色蒙层能力：开启后渲染全屏拦截层并同步锁定 Web 端页面滚动，阻止提交与加载期间误触底层交互；淡出或切页清理时立即解除点击拦截与滚动锁，同时扩展 `toast.success` / `error` / `warning` / `info` 第二参数兼容传入附加配置对象，并开放 `--vp-toast-loading-color`、`--vp-toast-loading-track-color`、`--vp-toast-overlay-bg`（含 `-dark`）主题变量。

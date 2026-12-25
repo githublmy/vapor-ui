@@ -189,6 +189,10 @@
 
 `--vp-code-input-bg`、`-filled-bg`、`-border-color`、`-active-color`、`-error-color`、`-color`、`-cursor-color`、`-disabled-bg`、`-disabled-border`、`-disabled-color`，以及对应 `-dark` 版本。
 
+## 数据表格
+
+`--vp-table-bg`、`-radius`、`-header-bg`、`-header-color`、`-sort-active-color`、`-text-color`、`-index-color`、`-stripe-bg`、`-current-bg`、`-hover-bg`、`-border-color`、`-row-border-color`、`-fixed-divider`、`-summary-bg`、`-summary-color`、`-empty-color`、`-loading-bg`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

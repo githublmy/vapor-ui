@@ -272,6 +272,12 @@
 			}
 		},
 		{
+			"path": "pages/component/table/table",
+			"style": {
+				"navigationBarTitleText": "vp-table"
+			}
+		},
+		{
 			"path": "pages/component/overlay/overlay",
 			"style": {
 				"navigationBarTitleText": "vp-overlay"

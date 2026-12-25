@@ -133,6 +133,7 @@ export default defineConfig({
             { text: 'Divider 分割线', link: '/components/divider' },
             { text: 'Tree 树形视图', link: '/components/tree' },
             { text: 'PageList 分页列表', link: '/components/page-list' },
+            { text: 'Table 数据表格', link: '/components/table' },
             { text: 'Empty 空状态', link: '/components/empty' },
             { text: 'Skeleton 骨架屏', link: '/components/skeleton' }
           ]

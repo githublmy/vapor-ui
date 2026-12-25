@@ -252,6 +252,12 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-number-keyboard__key-text--action') return '.vp-number-keyboard__key--muted';
 	if (sel.startsWith('.vp-number-keyboard__key-text')) return '.vp-number-keyboard__key';
 
+	// vp-table：表头文案位于 __header，汇总文案位于 __summary，空态位于 __empty，其余正文位于 __row
+	if (sel.startsWith('.vp-table__th-text')) return '.vp-table__header';
+	if (sel.startsWith('.vp-table__sum-text')) return '.vp-table__summary';
+	if (sel === '.vp-table__empty-text') return '.vp-table__empty';
+	if (sel.startsWith('.vp-table__cell-text')) return '.vp-table__row';
+
 	return undefined;
 }
 

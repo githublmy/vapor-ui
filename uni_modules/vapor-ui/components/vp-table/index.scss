@@ -1,0 +1,521 @@
+/**
+ * vp-table 轻量数据表格样式
+ *
+ * 严格遵循 uni-app x 蒸汽模式与 flatten 拍平样式约束：
+ *   - 仅使用独立 BEM class 选择器，显式声明 display: flex + flex-direction；
+ *   - 文字样式统一写在 <text> 节点上；
+ *   - 拍平节点（.vp-table__th / .vp-table__cell / .vp-table__sum-cell 及其内部 <text>）
+ *     不使用 z-index、pointer-events、box-shadow、background-image、transition 与 hover-class；
+ *   - 所有前景色与背景色对比度均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-table {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--vp-table-bg, #{$vp-bg});
+	overflow: hidden;
+}
+
+.vp-table--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-table-border-color, #{$vp-border});
+}
+
+.vp-table--round {
+	border-radius: var(--vp-table-radius, #{$vp-radius-xs});
+}
+
+/* ==================== 布局骨架 ==================== */
+
+.vp-table__split {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	width: 100%;
+}
+
+.vp-table__sticky-wrap {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-table__sticky-bar,
+.vp-table__sticky-foot {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	width: 100%;
+}
+
+.vp-table__clip-viewport {
+	flex: 1;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-table__fixed-left {
+	position: relative;
+	z-index: 2;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-table-bg, #{$vp-bg});
+}
+
+.vp-table__fixed-left--divided {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-table-border-color, #{$vp-border-lighter});
+}
+
+.vp-table__fixed-left--shadow {
+	box-shadow: 4px 0 10px rgba(15, 23, 42, 0.08);
+	border-right-color: var(--vp-table-fixed-divider, #{$vp-border});
+}
+
+.vp-table__hscroll {
+	flex: 1;
+	width: 100%;
+}
+
+.vp-table__vscroll {
+	width: 100%;
+}
+
+.vp-table__canvas {
+	display: flex;
+	flex-direction: column;
+}
+
+/* ==================== 表头 ==================== */
+
+.vp-table__header {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	background-color: var(--vp-table-header-bg, #{$vp-fill-light});
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-table-border-color, #{$vp-border});
+}
+
+.vp-table__th {
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 12px;
+	padding-right: 12px;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.vp-table__th--small {
+	padding-left: 8px;
+	padding-right: 8px;
+}
+
+.vp-table__th--large {
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+.vp-table__th--left {
+	justify-content: flex-start;
+}
+
+.vp-table__th--center {
+	justify-content: center;
+}
+
+.vp-table__th--right {
+	justify-content: flex-end;
+}
+
+.vp-table__th--border {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-table-border-color, #{$vp-border-lighter});
+}
+
+.vp-table__th--pressing {
+	background-color: var(--vp-table-hover-bg, #{$vp-fill});
+}
+
+.vp-table__th-text {
+	flex-shrink: 1;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 18px;
+	color: var(--vp-table-header-color, #{$vp-text-primary});
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-table__th-text--small {
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.vp-table__th-text--large {
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.vp-table__th-text--active {
+	color: var(--vp-table-sort-active-color, #{$vp-color-primary});
+}
+
+.vp-table__sort {
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	margin-left: 4px;
+	height: 16px;
+}
+
+.vp-table__sort-up {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 8px;
+	margin-bottom: -1px;
+}
+
+.vp-table__sort-down {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 8px;
+	margin-top: -1px;
+}
+
+/* ==================== 表体与行 ==================== */
+
+.vp-table__body {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-table__row {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	background-color: var(--vp-table-bg, #{$vp-bg});
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-table-row-border-color, #{$vp-border-lighter});
+}
+
+.vp-table__row--first {
+	border-top-width: 0;
+}
+
+.vp-table__row--stripe {
+	background-color: var(--vp-table-stripe-bg, #{$vp-fill-light});
+}
+
+.vp-table__row--current {
+	background-color: var(--vp-table-current-bg, #{$vp-color-primary-light});
+}
+
+.vp-table__row--pressing {
+	background-color: var(--vp-table-hover-bg, #{$vp-fill});
+}
+
+.vp-table__cell {
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 12px;
+	padding-right: 12px;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.vp-table__cell--small {
+	padding-left: 8px;
+	padding-right: 8px;
+	padding-top: 6px;
+	padding-bottom: 6px;
+}
+
+.vp-table__cell--large {
+	padding-left: 14px;
+	padding-right: 14px;
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+
+.vp-table__cell--left {
+	justify-content: flex-start;
+}
+
+.vp-table__cell--center {
+	justify-content: center;
+}
+
+.vp-table__cell--right {
+	justify-content: flex-end;
+}
+
+.vp-table__cell--border {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-table-border-color, #{$vp-border-lighter});
+}
+
+.vp-table__cell-text {
+	flex-shrink: 1;
+	font-size: 13px;
+	line-height: 19px;
+	color: var(--vp-table-text-color, #{$vp-text-primary});
+}
+
+.vp-table__cell-text--small {
+	font-size: 12px;
+	line-height: 17px;
+}
+
+.vp-table__cell-text--large {
+	font-size: 14px;
+	line-height: 21px;
+}
+
+.vp-table__cell-text--index {
+	color: var(--vp-table-index-color, #{$vp-text-secondary});
+	font-weight: 500;
+}
+
+.vp-table__text--left {
+	text-align: left;
+}
+
+.vp-table__text--center {
+	text-align: center;
+}
+
+.vp-table__text--right {
+	text-align: right;
+}
+
+.vp-table__text--ellipsis {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ==================== 底部汇总行 ==================== */
+
+.vp-table__summary {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	background-color: var(--vp-table-summary-bg, #{$vp-fill-light});
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-table-border-color, #{$vp-border});
+}
+
+.vp-table__sum-cell {
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.vp-table__sum-cell.vp-table__cell--medium {
+	padding-left: 12px;
+	padding-right: 12px;
+}
+
+.vp-table__sum-cell.vp-table__cell--small {
+	padding-left: 8px;
+	padding-right: 8px;
+}
+
+.vp-table__sum-cell.vp-table__cell--large {
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+/* 序号列较窄，汇总标签（如「合计」/ Total）采用紧凑内边距避免被截断 */
+.vp-table__sum-cell--index.vp-table__sum-cell--index {
+	padding-left: 4px;
+	padding-right: 4px;
+}
+
+.vp-table__sum-text {
+	flex-shrink: 1;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 19px;
+	color: var(--vp-table-summary-color, #{$vp-text-primary});
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ==================== 空态与加载态 ==================== */
+
+.vp-table__empty,
+.vp-table__loading-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding-top: 32px;
+	padding-bottom: 32px;
+	padding-left: 16px;
+	padding-right: 16px;
+	background-color: var(--vp-table-bg, #{$vp-bg});
+}
+
+.vp-table__empty-text {
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-table-empty-color, #{$vp-text-secondary});
+}
+
+.vp-table__loading-mask {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--vp-table-loading-bg, rgba(255, 255, 255, 0.72));
+}
+
+/* ==================== 深色模式 ==================== */
+
+@media (prefers-color-scheme: dark) {
+	.vp-table {
+		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-table--bordered {
+		border-color: var(--vp-table-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__fixed-left {
+		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-table__fixed-left--divided {
+		border-right-color: var(--vp-table-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__fixed-left--shadow {
+		box-shadow: 4px 0 12px rgba(0, 0, 0, 0.45);
+		border-right-color: var(--vp-table-fixed-divider-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__header {
+		background-color: var(--vp-table-header-bg-dark, #{$vp-fill-2-dark});
+		border-bottom-color: var(--vp-table-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__th--border {
+		border-right-color: var(--vp-table-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__th--pressing {
+		background-color: var(--vp-table-hover-bg-dark, #{$vp-fill-3-dark});
+	}
+
+	.vp-table__th-text {
+		color: var(--vp-table-header-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-table__th-text--active {
+		color: var(--vp-table-sort-active-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-table__row {
+		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
+		border-top-color: var(--vp-table-row-border-color-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-table__row--stripe {
+		background-color: var(--vp-table-stripe-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-table__row--current {
+		background-color: var(--vp-table-current-bg-dark, #{$vp-color-primary-soft-dark});
+	}
+
+	.vp-table__row--pressing {
+		background-color: var(--vp-table-hover-bg-dark, #{$vp-fill-3-dark});
+	}
+
+	.vp-table__cell--border {
+		border-right-color: var(--vp-table-border-color-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-table__cell-text {
+		color: var(--vp-table-text-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-table__cell-text--index {
+		color: var(--vp-table-index-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-table__summary {
+		background-color: var(--vp-table-summary-bg-dark, #{$vp-fill-2-dark});
+		border-top-color: var(--vp-table-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-table__sum-text {
+		color: var(--vp-table-summary-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-table__empty,
+	.vp-table__loading-box {
+		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-table__empty-text {
+		color: var(--vp-table-empty-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-table__loading-mask {
+		background-color: var(--vp-table-loading-bg-dark, rgba(15, 18, 22, 0.72));
+	}
+}
+
+/* App 蒸汽模式动态 hover-class 不命中 @media，拆为顶层深色按压类由 useDarkMode() 切换 */
+.vp-table__th--pressing-dark {
+	background-color: var(--vp-table-hover-bg-dark, #{$vp-fill-3-dark});
+}
+
+.vp-table__row--pressing-dark {
+	background-color: var(--vp-table-hover-bg-dark, #{$vp-fill-3-dark});
+}
+
+/* #ifdef WEB */
+.vp-table__th--sortable,
+.vp-table__row--clickable {
+	cursor: pointer;
+}
+/* #endif */

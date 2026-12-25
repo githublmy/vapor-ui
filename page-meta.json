@@ -256,6 +256,11 @@
 			"description": "五种预设与操作按钮"
 		},
 		{
+			"path": "pages/component/table/table",
+			"name": "vp-table 数据表格",
+			"description": "拍平列配置与 flatten 拍平渲染、首列冻结、表头吸顶、排序与汇总行"
+		},
+		{
 			"path": "pages/component/search/search",
 			"name": "vp-search 搜索框",
 			"description": "胶囊/方形、清除与操作按钮"
