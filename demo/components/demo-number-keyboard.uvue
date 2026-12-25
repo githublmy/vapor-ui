@@ -1,0 +1,284 @@
+<template>
+	<view class="demo-number-keyboard">
+		<text class="db-nk-title">{{ dt('联动 vp-code-input（安全支付密码，不弹系统键盘）', 'Paired with vp-code-input (PIN Mask)') }}</text>
+		<view class="db-nk-card">
+			<view class="db-nk-code-wrap">
+				<vp-code-input
+					v-model="pinCode"
+					:length="6"
+					:box-width="42"
+					:box-height="46"
+					:gap="6"
+					mask
+					custom-keyboard
+					:focused="activeBoard == 'pin'"
+					@click="openBoard('pin')"
+					@finish="onPinFinish"
+				/>
+			</view>
+			<view class="db-nk-foot">
+				<text class="db-nk-hint">{{ dt('点击密码格弹出安全数字键盘（随机乱序防窥）', 'Tap cells to open randomized security keyboard') }}</text>
+				<vp-button size="mini" variant="soft" @click="clearPin">{{ dt('清空', 'Clear') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="db-nk-title">{{ dt('支付金额键盘（custom 主题 + 两位小数限制）', 'Payment Amount (Custom Theme & 2 Decimals)') }}</text>
+		<view class="db-nk-card" @click="openBoard('amount')">
+			<view class="db-nk-amount-row">
+				<text class="db-nk-currency">¥</text>
+				<text v-if="amountVal != ''" class="db-nk-amount-val">{{ amountVal }}</text>
+				<text v-else class="db-nk-amount-ph">{{ dt('点击输入付款金额', 'Tap to enter amount') }}</text>
+			</view>
+			<text class="db-nk-hint">{{ dt('内置双扩展键 00 / . 与最多 2 位小数约束', 'Supports 00 / . extra keys with 2-decimal limit') }}</text>
+		</view>
+
+		<text class="db-nk-title">{{ dt('经典 3 列键盘与身份证模式', 'Classic 3-Column & ID Card Mode') }}</text>
+		<view class="db-nk-card">
+			<view class="db-nk-btn-row">
+				<vp-button size="small" type="primary" @click="openBoard('basic')">{{ dt('经典数字键盘', 'Default Keyboard') }}</vp-button>
+				<vp-button size="small" variant="plain" @click="openBoard('idcard')">{{ dt('身份证键盘 (X)', 'ID Card (X)') }}</vp-button>
+			</view>
+			<view v-if="basicVal != ''" class="db-nk-val-row">
+				<text class="db-nk-val-lbl">{{ dt('当前输入：', 'Input: ') }}</text>
+				<text class="db-nk-val-text">{{ basicVal }}</text>
+			</view>
+			<view v-if="idcardVal != ''" class="db-nk-val-row">
+				<text class="db-nk-val-lbl">{{ dt('身份证号：', 'ID No: ') }}</text>
+				<text class="db-nk-val-text">{{ idcardVal }}</text>
+			</view>
+		</view>
+
+		<!-- 1. 联动密码格：随机乱序安全键盘 -->
+		<vp-number-keyboard
+			v-model="pinCode"
+			:show="activeBoard == 'pin'"
+			:maxlength="6"
+			random-key-order
+			show-security
+			:title="dt('vapor-ui 安全键盘', 'vapor-ui Secure Keyboard')"
+			@update:show="onShowChange('pin', $event)"
+		/>
+
+		<!-- 2. 支付金额：4 列 custom 主题 + ['00', '.'] + 两位小数 -->
+		<vp-number-keyboard
+			v-model="amountVal"
+			:show="activeBoard == 'amount'"
+			theme="custom"
+			mode="digit"
+			:extra-key="['00', '.']"
+			:decimal-limit="2"
+			:maxlength="10"
+			:confirm-disabled="amountVal == '' || amountVal == '0' || amountVal == '0.'"
+			:close-button-text="dt('确认', 'Pay')"
+			show-security
+			:title="dt('金额输入', 'Amount Input')"
+			@update:show="onShowChange('amount', $event)"
+			@confirm="onAmountConfirm"
+		/>
+
+		<!-- 3. 经典 3 列纯数字键盘 -->
+		<vp-number-keyboard
+			v-model="basicVal"
+			:show="activeBoard == 'basic'"
+			:title="dt('纯数字键盘', 'Number Keyboard')"
+			@update:show="onShowChange('basic', $event)"
+			@confirm="onBasicConfirm"
+		/>
+
+		<!-- 4. 身份证键盘（含 X，18 位上限） -->
+		<vp-number-keyboard
+			v-model="idcardVal"
+			:show="activeBoard == 'idcard'"
+			mode="idcard"
+			:maxlength="18"
+			:title="dt('身份证号输入', 'ID Card Keyboard')"
+			@update:show="onShowChange('idcard', $event)"
+			@confirm="onIdcardConfirm"
+		/>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+
+	type BoardKey = '' | 'pin' | 'amount' | 'basic' | 'idcard'
+
+	const activeBoard = ref<BoardKey>('')
+	const pinCode = ref<string>('')
+	const amountVal = ref<string>('')
+	const basicVal = ref<string>('')
+	const idcardVal = ref<string>('')
+
+	function openBoard(key : BoardKey) : void {
+		activeBoard.value = key
+	}
+
+	function onShowChange(key : BoardKey, visible : boolean) : void {
+		if (!visible && activeBoard.value == key) {
+			activeBoard.value = ''
+		}
+	}
+
+	function clearPin() : void {
+		pinCode.value = ''
+	}
+
+	function onPinFinish(val : string) : void {
+		activeBoard.value = ''
+		toast.success(dt('密码已输满 6 位：', '6-digit PIN completed: ') + val)
+	}
+
+	function onAmountConfirm(val : string) : void {
+		toast.success(`${dt('确认金额：', 'Confirmed: ')}¥${val}`)
+	}
+
+	function onBasicConfirm(val : string) : void {
+		if (val != '') {
+			toast.show(dt('输入完成：', 'Done: ') + val)
+		}
+	}
+
+	function onIdcardConfirm(val : string) : void {
+		if (val != '') {
+			toast.show(dt('身份证号：', 'ID: ') + val)
+		}
+	}
+</script>
+
+<style lang="scss">
+	.demo-number-keyboard {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 260px;
+	}
+
+	.db-nk-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-nk-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-nk-code-wrap {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-nk-foot {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-nk-hint {
+		flex: 1;
+		margin-right: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-nk-amount-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 4px;
+		padding-bottom: 8px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e2e8f0;
+		margin-bottom: 8px;
+	}
+
+	.db-nk-currency {
+		font-size: 22px;
+		font-weight: 700;
+		color: #111827;
+		margin-right: 6px;
+	}
+
+	.db-nk-amount-val {
+		font-size: 28px;
+		line-height: 34px;
+		font-weight: 700;
+		color: #2563eb;
+	}
+
+	.db-nk-amount-ph {
+		font-size: 15px;
+		line-height: 34px;
+		color: #7c8798;
+	}
+
+	.db-nk-btn-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-nk-val-row {
+		margin-top: 10px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-nk-val-lbl {
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-nk-val-text {
+		font-size: 13px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-nk-title,
+		.db-nk-currency,
+		.db-nk-val-text {
+			color: #f1f5f9;
+		}
+
+		.db-nk-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-nk-amount-row {
+			border-bottom-color: #2b323b;
+		}
+
+		.db-nk-amount-val {
+			color: #5b9bff;
+		}
+
+		.db-nk-hint,
+		.db-nk-val-lbl,
+		.db-nk-amount-ph {
+			color: #94a3b8;
+		}
+	}
+</style>

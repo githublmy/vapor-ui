@@ -1,0 +1,174 @@
+/**
+ * vp-notify 顶部/底部消息通知样式
+ * 蒸汽模式硬约束：显式 flex-direction、独立类选择器、文本样式写在 <text> 上。
+ * 起始态声明在 transition-property 之前，节点常驻并由 --hidden 切 display: none，
+ * 与 vp-overlay / vp-popup 保持一致的五端稳态入/退场过渡策略。
+ */
+@import '../../theme.scss';
+
+.vp-notify {
+	position: fixed;
+	left: 0;
+	right: 0;
+	z-index: $vp-z-notify;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.vp-notify--card {
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	padding-top: 4px;
+	padding-bottom: 12px;
+	overflow: visible;
+}
+
+.vp-notify--leaving {
+	pointer-events: none;
+}
+
+/* 必须置于 .vp-notify 之后以同特异性覆盖 display: flex，避免 App 端反复挂载 fixed 节点跳过入场首帧 */
+.vp-notify--hidden {
+	display: none;
+	pointer-events: none;
+}
+
+/* 起始状态声明在 transition-property 之前，对齐 App / HarmonyOS 首帧过渡规范 */
+.vp-notify__bar--top {
+	transform: translateY(-100%);
+}
+
+.vp-notify__bar--bottom {
+	transform: translateY(100%);
+}
+
+.vp-notify__bar--top-card {
+	transform: translateY(-36px);
+}
+
+.vp-notify__bar--bottom-card {
+	transform: translateY(36px);
+}
+
+.vp-notify__bar {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+	opacity: 0;
+	transition-property: transform, opacity;
+	transition-duration: 260ms;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-notify__bar--card {
+	border-radius: $vp-radius-lg;
+	box-shadow: var(--vp-notify-shadow, #{$vp-shadow-md});
+}
+
+.vp-notify__inner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+	box-sizing: border-box;
+}
+
+.vp-notify__inner--closeable {
+	justify-content: space-between;
+}
+
+.vp-notify__main {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	min-width: 0;
+}
+
+.vp-notify__main--left {
+	justify-content: flex-start;
+}
+
+.vp-notify__icon {
+	margin-right: 6px;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-notify__text {
+	flex-shrink: 1;
+	font-size: map-get($vp-size-font, base);
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-notify-text-color, #ffffff);
+	text-align: center;
+}
+
+.vp-notify__text--left {
+	text-align: left;
+}
+
+.vp-notify__close {
+	margin-left: $vp-space-2;
+	width: 24px;
+	height: 24px;
+	border-radius: $vp-radius-full;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-notify__close--pressing {
+	background-color: rgba(0, 0, 0, 0.14);
+}
+
+/* 四档语义实心底色 */
+$vp-notify-types: (
+	primary: ($vp-color-primary, $vp-color-primary-dark),
+	success: ($vp-color-success, $vp-color-success-dark),
+	warning: ($vp-color-warning, $vp-color-warning-dark),
+	danger: ($vp-color-danger, $vp-color-danger-dark)
+);
+
+@each $type, $cfg in $vp-notify-types {
+	.vp-notify__bar--#{$type} {
+		background-color: var(--vp-notify-#{$type}-bg, #{nth($cfg, 1)});
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-notify__bar--card {
+		box-shadow: var(--vp-notify-shadow-dark, #{$vp-shadow-md-dark});
+	}
+
+	@each $type, $cfg in $vp-notify-types {
+		.vp-notify__bar--#{$type} {
+			background-color: var(--vp-notify-#{$type}-bg-dark, #{nth($cfg, 2)});
+		}
+	}
+
+	.vp-notify__text {
+		color: var(--vp-notify-text-color-dark, #{$vp-bg-dark});
+	}
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-notify__bar {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

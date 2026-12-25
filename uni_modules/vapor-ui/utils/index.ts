@@ -37,6 +37,8 @@ export { createPersistedState } from './persist'
 export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin, PersistPluginContext } from './persist'
 export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION, TOAST_DEFAULT_ICON_SIZE } from './toast'
 export type { ToastType, ToastPosition, ToastOptions } from './toast'
+export { notify, showNotify, hideNotify, NOTIFY_DEFAULT_DURATION } from './notify'
+export type { NotifyType, NotifyPosition, NotifyOptions } from './notify'
 export { modal, showModal, confirmModal, alertModal, closeModal, MODAL_HOST_CLAIM_DELAY } from './modal'
 export type {
 	ModalAction,

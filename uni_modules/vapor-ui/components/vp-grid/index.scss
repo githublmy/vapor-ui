@@ -1,0 +1,35 @@
+/**
+ * vp-grid 宫格容器样式
+ * 蒸汽模式硬约束：显式 flex-direction: row + flex-wrap: wrap，仅使用独立类选择器。
+ */
+@import '../../theme.scss';
+
+.vp-grid {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: stretch;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* 无 gutter 且开启 border 时，由外容器绘制统一外边框，避免单元格重叠边线 */
+.vp-grid--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-grid-border-color, #{$vp-border-lighter});
+	background-color: var(--vp-grid-bg, #{$vp-bg});
+	overflow: hidden;
+}
+
+.vp-grid--rounded {
+	border-radius: var(--vp-grid-radius, #{$vp-radius-lg});
+	overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-grid--bordered {
+		border-color: var(--vp-grid-border-color-dark, #{$vp-border-dark});
+		background-color: var(--vp-grid-bg-dark, #{$vp-fill-dark});
+	}
+}

@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="notify">
+		<demo-notify></demo-notify>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoNotify from '../../../demo/components/demo-notify.uvue'
+</script>

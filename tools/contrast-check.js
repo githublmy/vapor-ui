@@ -54,6 +54,10 @@ function isBrandFillRule(rule) {
 		/\.vp-badge__bubble--/.test(rule.sel) ||
 		/\.vp-count-down__block--/.test(rule.sel) ||
 		/\.vp-toast__body--/.test(rule.sel) ||
+		/\.vp-notify__bar--/.test(rule.sel) ||
+		rule.sel === '.vp-number-keyboard__key--confirm' ||
+		rule.sel === '.vp-grid-item__badge' ||
+		rule.sel === '.vp-segmented__badge' ||
 		rule.sel === '.vp-tabs__badge' ||
 		rule.sel === '.vp-fab__badge' ||
 		rule.sel === '.vp-step__node--process' ||
@@ -229,6 +233,24 @@ function explicitHostSelector(sel) {
 	// vp-code-input：格内字符位于方框 .vp-code-input__cell--box 上，禁用文字位于禁用格上
 	if (sel === '.vp-code-input__text--disabled') return '.vp-code-input__cell--disabled';
 	if (sel === '.vp-code-input__text') return '.vp-code-input__cell--box';
+
+	// vp-grid-item：徽标文字位于 .vp-grid-item__badge，其余文案位于 .vp-grid-item__content
+	if (sel === '.vp-grid-item__badge-text') return '.vp-grid-item__badge';
+	if (sel.startsWith('.vp-grid-item__')) return '.vp-grid-item__content';
+
+	// vp-segmented：激活文案位于 .vp-segmented__thumb，徽标位于 .vp-segmented__badge，常态位于 .vp-segmented 轨道上
+	if (sel === '.vp-segmented__badge-text') return '.vp-segmented__badge';
+	if (sel === '.vp-segmented__label--active') return '.vp-segmented__thumb';
+	if (sel.startsWith('.vp-segmented__')) return '.vp-segmented';
+
+	// vp-notify：文字位于四档语义实心背景 .vp-notify__bar--primary 上
+	if (sel === '.vp-notify__text' || sel === '.vp-notify__text--left') return '.vp-notify__bar--primary';
+
+	// vp-number-keyboard：顶栏文字位于 __header，确认键白字/加载图标位于 __key--confirm，其余键帽文字位于 __key
+	if (sel === '.vp-number-keyboard__title' || sel === '.vp-number-keyboard__close-text') return '.vp-number-keyboard__header';
+	if (sel === '.vp-number-keyboard__key-text--confirm' || sel === '.vp-number-keyboard__loading') return '.vp-number-keyboard__key--confirm';
+	if (sel === '.vp-number-keyboard__key-text--action') return '.vp-number-keyboard__key--muted';
+	if (sel.startsWith('.vp-number-keyboard__key-text')) return '.vp-number-keyboard__key';
 
 	return undefined;
 }

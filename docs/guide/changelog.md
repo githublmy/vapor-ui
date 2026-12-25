@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.33.0 (2026-12-26)
+
+- **新增 `vp-grid` / `vp-grid-item` 宫格组件**：
+  - 支持 1–8 列均分网格、无重叠细网格边线与 `gutter` 独立间距卡片双形态、`square` 正方形格子、`direction` 横向/纵向与 `reverse` 顺序反转。
+  - 宫格项支持 `iconBg` 图标圆角底色（兼容三参数线性渐变）、右上角数字徽标与小红点、禁用态、自动路由跳转（`url` / `linkType`）及 `#default` / `#icon` / `#text` 三个自定义插槽。
+- **新增 `vp-segmented` 分段控制器组件**：
+  - 支持字符串/数字简写与完整对象数组选项，内置平滑滑动指示块，提供通栏等宽（`block`）与内容自适应双形态、三档尺寸、胶囊圆角（`round`）、图标/徽标/红点与单项/整体禁用。
+  - 支持同步/异步 `beforeChange` 切换拦截、自定义滑块与激活配色，并自动联动 `vp-form-item` 表单校验。
+- **新增 `vp-number-keyboard` 安全数字键盘组件**：
+  - 提供经典 3 列（`default`）与带右侧大删除/完成键的 4 列支付风（`custom`）双主题，内置纯数字（`number`）、金额小数（`digit`）与身份证（`idcard`）三种模式，支持最多 2 个自定义扩展键（如 `['00', '.']`）、`maxlength` 与 `decimalLimit` 小数位约束。
+  - 支持每次弹起随机打乱 0–9 键位（`randomKeyOrder`）、长按连续退格、安全标题栏（`showSecurity`）、按键轻震动、底部安全区适配与 `shuffle()` / `close()` 方法；同步为 `vp-code-input` 新增 `customKeyboard` 与 `focused` 属性，实现不唤起系统软键盘的无缝密码输入联动。
+- **新增 `vp-notify` 消息通知组件与 `notify` 命令式 API**：
+  - 支持命令式宿主（不传 `v-model`，从 `@/uni_modules/vapor-ui/utils` 导入 `notify.primary` / `success` / `warning` / `danger` / `show` / `hide`）与声明式（`v-model` + `#default` 插槽）双模式，多页切换自动隔离并清理通知。
+  - 内置四档语义配色、顶部/底部滑入、通栏横幅与圆角浮卡（`card`）双形态、自定义背景渐变与图标、自动避让状态栏/安全区以及常驻可关闭按钮（`closeable`）。
+
 ## 1.32.0 (2026-12-25)
 
 - **新增 `vp-sticky` 粘性吸顶组件**：

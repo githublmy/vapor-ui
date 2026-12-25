@@ -1,0 +1,249 @@
+/**
+ * vp-grid-item 宫格项样式
+ * 蒸汽模式硬约束：显式声明 flex-direction、仅独立类选择器、文本样式写在 <text> 上。
+ */
+@import '../../theme.scss';
+
+.vp-grid-item {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	flex-grow: 0;
+	flex-shrink: 0;
+}
+
+.vp-grid-item__content {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	padding-top: 10px;
+	padding-bottom: 14px;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
+	box-sizing: border-box;
+	background-color: var(--vp-grid-item-bg, #{$vp-bg});
+	transition-property: background-color;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-grid-item__content--center {
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-grid-item__content--left {
+	align-items: flex-start;
+	justify-content: center;
+}
+
+.vp-grid-item__content--horizontal {
+	flex-direction: row;
+	align-items: center;
+	padding-top: 14px;
+	padding-bottom: 14px;
+}
+
+.vp-grid-item__content--horizontal-center {
+	justify-content: center;
+}
+
+.vp-grid-item__content--horizontal-left {
+	justify-content: flex-start;
+}
+
+.vp-grid-item__content--reverse {
+	flex-direction: column-reverse;
+}
+
+.vp-grid-item__content--horizontal-reverse {
+	flex-direction: row-reverse;
+}
+
+.vp-grid-item__content--square {
+	flex: none;
+	width: 100%;
+	padding-top: $vp-space-2;
+	padding-bottom: $vp-space-2;
+}
+
+/* 无 gutter 时的细网格分隔线（仅在非末列/非末行绘制，零重叠） */
+.vp-grid-item__content--border-right {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-grid-border-color, #{$vp-border-lighter});
+}
+
+.vp-grid-item__content--border-bottom {
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-grid-border-color, #{$vp-border-lighter});
+}
+
+/* 有 gutter 时的独立卡片形态 */
+.vp-grid-item__content--card {
+	border-radius: var(--vp-grid-card-radius, #{$vp-radius-md});
+}
+
+.vp-grid-item__content--card-bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-grid-border-color, #{$vp-border-lighter});
+}
+
+.vp-grid-item__content--pressing {
+	background-color: var(--vp-grid-item-active-bg, #{$vp-fill-light});
+}
+
+.vp-grid-item__content--disabled {
+	opacity: 0.48;
+}
+
+/* 图标区与徽标锚点：内建正坐标留白安全区，防止 App/小程序默认 overflow:hidden 裁切角标 */
+.vp-grid-item__icon-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 8px;
+	padding-left: 14px;
+	padding-right: 14px;
+	overflow: visible;
+	box-sizing: border-box;
+}
+
+.vp-grid-item__icon-wrap--horizontal {
+	padding-top: 4px;
+	padding-left: 0;
+	padding-right: 6px;
+}
+
+.vp-grid-item__icon-wrap--tile {
+	padding-top: 6px;
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+.vp-grid-item__icon-box {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: $vp-radius-lg;
+}
+
+/* 文本区 */
+.vp-grid-item__text {
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
+	color: var(--vp-grid-item-text-color, #{$vp-text-primary});
+	text-align: center;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vp-grid-item__text--left {
+	text-align: left;
+}
+
+.vp-grid-item__text--mt {
+	margin-top: $vp-space-2;
+}
+
+.vp-grid-item__text--mb {
+	margin-bottom: $vp-space-2;
+}
+
+.vp-grid-item__text--ml {
+	margin-left: $vp-space-2;
+}
+
+.vp-grid-item__text--mr {
+	margin-right: $vp-space-2;
+}
+
+.vp-grid-item__text--disabled {
+	color: var(--vp-grid-item-disabled-color, #{$vp-text-muted});
+}
+
+/* 右上角数字徽标与小红点（全正坐标落于 icon-wrap 内部，三端零裁剪） */
+.vp-grid-item__badge {
+	position: absolute;
+	top: 0;
+	right: 0;
+	min-width: 16px;
+	height: 16px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-grid-badge-bg, #{$vp-color-danger});
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+}
+
+.vp-grid-item__badge-text {
+	font-size: 10px;
+	line-height: 14px;
+	font-weight: 600;
+	color: var(--vp-grid-badge-text-color, #ffffff);
+}
+
+.vp-grid-item__dot {
+	position: absolute;
+	top: 4px;
+	right: 10px;
+	width: 8px;
+	height: 8px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-grid-badge-bg, #{$vp-color-danger});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-grid-item__content {
+		background-color: var(--vp-grid-item-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-grid-item__content--border-right {
+		border-right-color: var(--vp-grid-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-grid-item__content--border-bottom {
+		border-bottom-color: var(--vp-grid-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-grid-item__content--card-bordered {
+		border-color: var(--vp-grid-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-grid-item__content--pressing {
+		background-color: var(--vp-grid-item-active-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-grid-item__text {
+		color: var(--vp-grid-item-text-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-grid-item__text--disabled {
+		color: var(--vp-grid-item-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-grid-item__badge {
+		background-color: var(--vp-grid-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-grid-item__badge-text {
+		color: var(--vp-grid-badge-text-color-dark, #{$vp-bg-dark});
+	}
+
+	.vp-grid-item__dot {
+		background-color: var(--vp-grid-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+}

@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="number-keyboard">
+		<demo-number-keyboard></demo-number-keyboard>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoNumberKeyboard from '../../../demo/components/demo-number-keyboard.uvue'
+</script>

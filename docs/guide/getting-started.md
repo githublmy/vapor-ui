@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 66 个）
+## 组件清单（共 71 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -49,6 +49,8 @@
 | [vp-steps / vp-step](/components/steps) | 步骤条，横向向导、纵向快递物流时间轴、审批多状态流转、`reverse` 倒序与 `items` 数据驱动 |
 | [vp-card](/components/card) | 卡片，标题 / 副标题 / 边框 / 阴影 / 点击态，三个插槽 |
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
+| [vp-grid / vp-grid-item](/components/grid) | 宫格，1–8 列均分网格、金刚区图标底块、间距卡片、正方形格子、角标与路由跳转 |
+| [vp-segmented](/components/segmented) | 分段控制器，平滑滑动指示块、等宽与紧凑双形态、图标徽标、单项禁用与异步切换拦截 |
 | [vp-safe-area](/components/safe-area) | 安全区域，刘海屏 / 手势条四边占位与内容包裹、状态栏、最小兜底、额外留白与固定底栏占位 |
 | [vp-navbar](/components/navbar) | 导航栏，自定义顶部导航栏、状态栏占位、小程序胶囊避让、双键胶囊、毛玻璃与沉浸式滚动渐显 |
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |
@@ -64,6 +66,7 @@
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
 | [vp-tabs](/components/tabs) | 标签栏，等宽与横向滚动模式、下划线指示器、徽标与红点 |
 | [vp-toast](/components/toast) | 轻提示，配合 `toast.show()` 使用，支持类型图标与位置 |
+| [vp-notify](/components/notify) | 消息通知，顶/底部滑入语义横幅与浮卡，支持 `notify` 命令式调用、状态栏避让与自定义插槽 |
 | [vp-modal](/components/modal) | 模态框，居中对话框，支持页头 / 内容 / 页脚插槽 |
 | [vp-overlay](/components/overlay) | 遮罩层，全屏遮罩、透明度、自定义背景色、毛玻璃模糊与嵌入内容 |
 | [vp-popup](/components/popup) | 弹出层，上下左右居中五向弹层与抽屉、圆角与安全区适配 |
@@ -76,7 +79,8 @@
 | [vp-skeleton / vp-skeleton-item](/components/skeleton) | 骨架屏与原子骨架块，段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及 `#template` 自定义拼装 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
-| [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及表单校验联动 |
+| [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及自定义键盘联动 |
+| [vp-number-keyboard](/components/number-keyboard) | 安全数字键盘，3 列经典与 4 列右侧确认双主题、打开随机乱序、小数位控制与验证码联动 |
 | [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |
 | [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 4 外观 × 4 尺寸 |
 | [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |

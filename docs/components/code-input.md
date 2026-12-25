@@ -62,6 +62,8 @@ pageClass: has-phone-preview
 | `adjustPosition` | `boolean` | `true` | 键盘弹起时是否自动上推页面 |
 | `holdKeyboard` | `boolean` | `false` | 聚焦时点击页面是否保持键盘不收起 |
 | `textContentType` | `string` | `'oneTimeCode'` | 系统输入语义，默认支持短信一次性验证码自动填充 |
+| `customKeyboard` | `boolean` | `false` | 由外部虚拟键盘（如 `vp-number-keyboard`）接管输入，不渲染原生输入框也不拉起系统键盘 |
+| `focused` | `boolean \| null` | `null` | 外部受控聚焦态（配合 `customKeyboard` 展示高亮边框与闪烁光标） |
 | `customClass` | `string` | `''` | 根节点样式类 |
 | `customCellClass` | `string` | `''` | 单个格子样式类 |
 
@@ -74,6 +76,7 @@ pageClass: has-phone-preview
 | `finish` | `value: string` | 填满 `length` 位时触发（同一满值不重复触发） |
 | `focus` | `event` | 获得焦点时触发 |
 | `blur` | `event` | 失去焦点时触发 |
+| `click` | — | 点击组件容器时触发（`customKeyboard` 模式用于弹出自定义键盘） |
 
 ### Methods
 

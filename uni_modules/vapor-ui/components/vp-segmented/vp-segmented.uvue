@@ -1,0 +1,484 @@
+<template>
+	<view class="vp-segmented" :class="rootClass">
+		<view ref="trackRef" :id="trackDomId" class="vp-segmented__track">
+			<view
+				v-if="thumbGeo.visible"
+				class="vp-segmented__thumb"
+				:class="thumbClass"
+				:style="thumbStyle"
+			></view>
+
+			<view class="vp-segmented__list">
+				<view
+					v-for="(option, index) in normalizedOptions"
+					:key="'seg-' + index + '-' + String(option.value)"
+					:ref="(el) => setItemRef(index, el)"
+					:id="itemDomId(index)"
+					class="vp-segmented__item"
+					:class="itemClass(option)"
+					<!-- #ifdef WEB -->
+					role="radio"
+					:tabindex="isOptionDisabled(option) ? -1 : 0"
+					:aria-checked="index == activeIndex"
+					:aria-disabled="isOptionDisabled(option)"
+					<!-- #endif -->
+					@click="onSelect(option, index)"
+				>
+					<slot
+						name="item"
+						:option="option"
+						:index="index"
+						:active="index == activeIndex"
+						:disabled="isOptionDisabled(option)"
+					>
+						<view v-if="option.icon != ''" class="vp-segmented__icon">
+							<vp-icon
+								:name="option.icon"
+								:size="iconSizePx"
+								:color="index == activeIndex ? safeActiveColor : ''"
+								:type="index == activeIndex && safeActiveColor == '' ? 'default' : 'info'"
+							/>
+						</view>
+						<text
+							class="vp-segmented__label"
+							:class="labelClass(option, index)"
+							:style="labelStyle(index)"
+							:max-lines="1"
+						>{{ option.label }}</text>
+						<view v-if="badgeText(option) != ''" class="vp-segmented__badge">
+							<text class="vp-segmented__badge-text">{{ badgeText(option) }}</text>
+						</view>
+						<view v-else-if="showDot(option)" class="vp-segmented__dot"></view>
+					</slot>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-segmented 分段控制器
+	 * @description 移动端高频多态视图切换器，支持通栏等宽与紧凑自适应双形态、平滑滑动指示块、
+	 * 图标/徽标/红点、三档尺寸、胶囊圆角、单项禁用、同步/异步 beforeChange 拦截及表单校验联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { VAPOR_FORM_FIELD_KEY } from '../../utils/form'
+	import type { FormFieldContext } from '../../utils/form'
+	import { createId } from '../../utils/id'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import {
+		formatBadgeText,
+		joinClasses,
+		shouldShowBadgeDot
+	} from '../../utils/style'
+	import {
+		computeSegmentedThumbGeometry,
+		findSegmentedActiveIndex,
+		normalizeSegmentedOptions,
+		resolveSegmentedSize,
+		runSegmentedBeforeChange
+	} from './segmented-logic'
+	import type {
+		NormalizedSegmentedOption,
+		SegmentedBeforeChange,
+		SegmentedOptionInput,
+		SegmentedSize
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前选中值，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string | number
+		/**
+		 * @description 分段选项列表，支持 string / number 简写或完整对象
+		 * @default []
+		 */
+		options? : SegmentedOptionInput[]
+		/**
+		 * @description 尺寸档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : SegmentedSize
+		/**
+		 * @description 是否通栏等宽分布；设为 false 时按选项内容宽度自适应
+		 * @default true
+		 */
+		block? : boolean
+		/**
+		 * @description 是否启用胶囊圆角样式
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否整体禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 切换前拦截钩子，返回 false 或 Promise<false> 时阻止切换
+		 * @default null
+		 */
+		beforeChange? : SegmentedBeforeChange | null
+		/**
+		 * @description 自定义选中项文字与图标颜色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 自定义选中滑块背景色
+		 * @default ""
+		 */
+		activeBg? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		options: () : SegmentedOptionInput[] => [],
+		size: 'medium',
+		block: true,
+		round: false,
+		disabled: false,
+		beforeChange: null,
+		activeColor: '',
+		activeBg: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : string | number]
+		change : [value : string | number, option : NormalizedSegmentedOption, index : number]
+	}>()
+
+	defineOptions({
+		name: 'VpSegmented',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义选项内容 */
+		item(props : {
+			option : NormalizedSegmentedOption
+			index : number
+			active : boolean
+			disabled : boolean
+		}) : void
+	}>()
+
+	const instance = getCurrentInstance()
+	const formItem = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const idPrefix = createId('vp-seg-')
+	const trackDomId = `${idPrefix}-track`
+	const trackRef = ref<any>(null)
+	const itemRefs = new Map<number, any>()
+
+	const measuredPositions = ref<Array<{ left : number; width : number }>>([])
+	const thumbAnimated = ref<boolean>(false)
+
+	let measureSeq = 0
+	let changeSeq = 0
+	let pendingChange = false
+	let unmounted = false
+	let measureTimer : ReturnType<typeof setTimeout> | null = null
+	let animEnableTimer : ReturnType<typeof setTimeout> | null = null
+
+	const resolvedSize = computed<SegmentedSize>(() => resolveSegmentedSize(props.size))
+	const normalizedOptions = computed<NormalizedSegmentedOption[]>(() => normalizeSegmentedOptions(props.options))
+	const activeIndex = computed<number>(() => findSegmentedActiveIndex(normalizedOptions.value, props.modelValue))
+	const safeActiveColor = computed<string>(() => (typeof props.activeColor == 'string' ? props.activeColor.trim() : ''))
+	const safeActiveBg = computed<string>(() => (typeof props.activeBg == 'string' ? props.activeBg.trim() : ''))
+
+	const iconSizePx = computed<number>(() => {
+		if (resolvedSize.value == 'small') return 13
+		if (resolvedSize.value == 'large') return 15
+		return 14
+	})
+
+	function itemDomId(index : number) : string {
+		return `${idPrefix}-item-${index}`
+	}
+
+	function setItemRef(index : number, el : any) : void {
+		if (el != null) {
+			itemRefs.set(index, el)
+		} else {
+			itemRefs.delete(index)
+		}
+	}
+
+	function isOptionDisabled(option : NormalizedSegmentedOption) : boolean {
+		return props.disabled || option.disabled
+	}
+
+	function badgeText(option : NormalizedSegmentedOption) : string {
+		return formatBadgeText(option.badge, 99, false)
+	}
+
+	function showDot(option : NormalizedSegmentedOption) : boolean {
+		return shouldShowBadgeDot(option.badge, option.dot, 99)
+	}
+
+	const thumbGeo = computed(() =>
+		computeSegmentedThumbGeometry({
+			activeIndex: activeIndex.value,
+			count: normalizedOptions.value.length,
+			block: props.block,
+			measuredPositions: measuredPositions.value
+		})
+	)
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = [props.block ? 'vp-segmented--block' : 'vp-segmented--inline']
+		if (props.round) {
+			list.push('vp-segmented--round')
+		}
+		if (props.disabled) {
+			list.push('vp-segmented--disabled')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const thumbClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.round) {
+			list.push('vp-segmented__thumb--round')
+		}
+		if (thumbAnimated.value) {
+			list.push('vp-segmented__thumb--animated')
+		}
+		return list.join(' ')
+	})
+
+	const thumbStyle = computed<string>(() => {
+		const geo = thumbGeo.value
+		if (!geo.visible) {
+			return ''
+		}
+		const parts : string[] = [
+			`width:${geo.width}px;`,
+			`transform:translateX(${geo.left}px);`
+		]
+		if (safeActiveBg.value != '') {
+			parts.push(`background-color:${safeActiveBg.value};`)
+		}
+		return parts.join('')
+	})
+
+	function itemClass(option : NormalizedSegmentedOption) : string {
+		const list : string[] = [`vp-segmented__item--${resolvedSize.value}`]
+		if (props.block) {
+			list.push('vp-segmented__item--block')
+		}
+		if (option.disabled && !props.disabled) {
+			list.push('vp-segmented__item--disabled')
+		}
+		return list.join(' ')
+	}
+
+	function labelClass(option : NormalizedSegmentedOption, index : number) : string {
+		const list : string[] = [`vp-segmented__label--${resolvedSize.value}`]
+		if (isOptionDisabled(option)) {
+			list.push('vp-segmented__label--disabled')
+		} else if (index == activeIndex.value) {
+			list.push('vp-segmented__label--active')
+		}
+		return list.join(' ')
+	}
+
+	function labelStyle(index : number) : string {
+		if (index == activeIndex.value && safeActiveColor.value != '' && !props.disabled) {
+			return `color:${safeActiveColor.value};`
+		}
+		return ''
+	}
+
+	function clearTimers() : void {
+		if (measureTimer != null) {
+			clearTimeout(measureTimer)
+			measureTimer = null
+		}
+		if (animEnableTimer != null) {
+			clearTimeout(animEnableTimer)
+			animEnableTimer = null
+		}
+	}
+
+	async function measureAllItems() : Promise<void> {
+		const count = normalizedOptions.value.length
+		if (unmounted || count == 0) {
+			measuredPositions.value = []
+			return
+		}
+		const seq = ++measureSeq
+		const proxy = instance != null ? instance.proxy : null
+
+		let trackRect : { left : number; width : number } | null = null
+		// #ifdef WEB
+		const syncTrack = readElementRectSync(trackRef)
+		if (syncTrack != null && syncTrack.width > 0) {
+			trackRect = { left: syncTrack.left, width: syncTrack.width }
+		}
+		// #endif
+		if (trackRect == null) {
+			const asyncTrack = await measureElementRect(trackRef, trackDomId, proxy)
+			if (unmounted || seq != measureSeq) return
+			if (asyncTrack != null && asyncTrack.width > 0) {
+				trackRect = { left: asyncTrack.left, width: asyncTrack.width }
+			}
+		}
+		if (trackRect == null) {
+			return
+		}
+
+		const positions : Array<{ left : number; width : number }> = []
+		const pending : Array<Promise<{ left : number; width : number } | null>> = []
+		for (let i = 0; i < count; i++) {
+			const elRef = { value: itemRefs.get(i) ?? null }
+			// #ifdef WEB
+			const syncItem = readElementRectSync(elRef)
+			if (syncItem != null && syncItem.width > 0) {
+				pending.push(Promise.resolve({ left: syncItem.left, width: syncItem.width }))
+				continue
+			}
+			// #endif
+			pending.push(
+				measureElementRect(elRef, itemDomId(i), proxy).then((r) =>
+					r != null && r.width > 0 ? { left: r.left, width: r.width } : null
+				)
+			)
+		}
+
+		const rects = await Promise.all(pending)
+		if (unmounted || seq != measureSeq) {
+			return
+		}
+
+		for (let i = 0; i < rects.length; i++) {
+			const r = rects[i]
+			if (r == null) {
+				return
+			}
+			positions.push({
+				left: Math.max(0, r.left - trackRect.left),
+				width: r.width
+			})
+		}
+
+		if (positions.length == count) {
+			measuredPositions.value = positions
+			if (!thumbAnimated.value) {
+				if (animEnableTimer != null) clearTimeout(animEnableTimer)
+				animEnableTimer = setTimeout(() => {
+					animEnableTimer = null
+					if (!unmounted) {
+						thumbAnimated.value = true
+					}
+				}, 32)
+			}
+		}
+	}
+
+	function scheduleMeasure(delay : number = 30) : void {
+		if (measureTimer != null) {
+			clearTimeout(measureTimer)
+		}
+		measureTimer = setTimeout(() => {
+			measureTimer = null
+			if (!unmounted) {
+				measureAllItems()
+			}
+		}, delay)
+	}
+
+	const layoutSignature = computed<string>(() => {
+		const parts : string[] = [resolvedSize.value, props.block ? '1' : '0']
+		const list = normalizedOptions.value
+		for (let i = 0; i < list.length; i++) {
+			parts.push(`${list[i].label}|${list[i].icon}|${String(list[i].badge)}|${list[i].dot ? '1' : '0'}`)
+		}
+		return parts.join('::')
+	})
+
+	watch(layoutSignature, () => {
+		measuredPositions.value = []
+		scheduleMeasure(30)
+	})
+
+	useWindowResize(() => {
+		if (!unmounted) {
+			scheduleMeasure(80)
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		scheduleMeasure(30)
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		measureSeq++
+		changeSeq++
+		clearTimers()
+		itemRefs.clear()
+	})
+
+	function commitChange(option : NormalizedSegmentedOption, index : number) : void {
+		emit('update:modelValue', option.value)
+		emit('change', option.value, option, index)
+		if (formItem != null) {
+			formItem.onFieldChange(option.value)
+		}
+	}
+
+	function onSelect(option : NormalizedSegmentedOption, index : number) : void {
+		if (isOptionDisabled(option) || pendingChange) {
+			return
+		}
+		if (index == activeIndex.value) {
+			return
+		}
+		const seq = ++changeSeq
+		const res = runSegmentedBeforeChange(props.beforeChange, option.value, option)
+		if (!res.pending) {
+			if (res.allowed) {
+				commitChange(option, index)
+			}
+			return
+		}
+		pendingChange = true
+		res.promise.then((allowed) => {
+			pendingChange = false
+			if (unmounted || seq != changeSeq || !allowed) {
+				return
+			}
+			commitChange(option, index)
+		})
+	}
+
+	defineExpose({
+		measure: measureAllItems
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

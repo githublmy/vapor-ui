@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="segmented">
+		<demo-segmented></demo-segmented>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSegmented from '../../../demo/components/demo-segmented.uvue'
+</script>

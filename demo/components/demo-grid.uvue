@@ -1,0 +1,174 @@
+<template>
+	<view class="demo-grid">
+		<text class="db-gr-title">{{ dt('基础四列宫格与徽标提醒', 'Basic 4-Column Grid & Badges') }}</text>
+		<vp-grid :column-num="4" :radius="12">
+			<vp-grid-item icon="shopping" :text="dt('商城', 'Shop')" :badge="6" @click="onItemClick" />
+			<vp-grid-item icon="wallet" :text="dt('钱包', 'Wallet')" dot @click="onItemClick" />
+			<vp-grid-item icon="gift" :text="dt('礼券', 'Coupons')" :badge="120" @click="onItemClick" />
+			<vp-grid-item icon="star" :text="dt('收藏', 'Favorites')" @click="onItemClick" />
+			<vp-grid-item icon="scan" :text="dt('扫一扫', 'Scan')" @click="onItemClick" />
+			<vp-grid-item icon="qrcode" :text="dt('收付款', 'Pay Code')" @click="onItemClick" />
+			<vp-grid-item icon="message" :text="dt('消息', 'Messages')" :badge="3" @click="onItemClick" />
+			<vp-grid-item icon="setting" :text="dt('已禁用', 'Disabled')" disabled />
+		</vp-grid>
+
+		<text class="db-gr-title">{{ dt('金刚区彩色底块与间距卡片（gutter）', 'Colored Icon Tiles & Card Gutter') }}</text>
+		<vp-grid :column-num="4" :gutter="10" :radius="12" :icon-size="20">
+			<vp-grid-item
+				icon="home"
+				icon-color="#ffffff"
+				icon-bg="linear-gradient(to bottom, #3b82f6, #2563eb)"
+				:text="dt('首页', 'Home')"
+				@click="onItemClick"
+			/>
+			<vp-grid-item
+				icon="fire"
+				icon-color="#ffffff"
+				icon-bg="linear-gradient(to bottom, #f97316, #ea580c)"
+				:text="dt('热门', 'Trending')"
+				badge="Hot"
+				@click="onItemClick"
+			/>
+			<vp-grid-item
+				icon="crown"
+				icon-color="#ffffff"
+				icon-bg="linear-gradient(to bottom, #eab308, #ca8a04)"
+				:text="dt('会员', 'VIP')"
+				@click="onItemClick"
+			/>
+			<vp-grid-item
+				icon="trophy"
+				icon-color="#ffffff"
+				icon-bg="linear-gradient(to bottom, #10b981, #059669)"
+				:text="dt('榜单', 'Ranking')"
+				@click="onItemClick"
+			/>
+		</vp-grid>
+
+		<text class="db-gr-title">{{ dt('正方形格子（3 列 square）', 'Square Cells (3 Columns)') }}</text>
+		<vp-grid :column-num="3" :gutter="10" :radius="12" square>
+			<vp-grid-item icon="camera" :text="dt('拍照', 'Camera')" @click="onItemClick" />
+			<vp-grid-item icon="calendar" :text="dt('日程', 'Schedule')" dot @click="onItemClick" />
+			<vp-grid-item icon="team" :text="dt('通讯录', 'Contacts')" @click="onItemClick" />
+			<vp-grid-item icon="bank" :text="dt('账单', 'Billing')" @click="onItemClick" />
+			<vp-grid-item icon="car" :text="dt('出行', 'Travel')" @click="onItemClick" />
+			<vp-grid-item icon="mail" :text="dt('邮件', 'Mail')" :badge="12" @click="onItemClick" />
+		</vp-grid>
+
+		<text class="db-gr-title">{{ dt('横向排布与自定义插槽', 'Horizontal Layout & Custom Slot') }}</text>
+		<vp-grid :column-num="2" :gutter="10" :radius="12" direction="horizontal" :center="false" :icon-size="20">
+			<vp-grid-item icon="thunderbolt" icon-color="#2563eb" :text="dt('极速审批', 'Fast Approval')" @click="onItemClick" />
+			<vp-grid-item icon="bulb" icon-color="#b45309" :text="dt('智能助手', 'AI Assistant')" @click="onItemClick" />
+		</vp-grid>
+
+		<view class="db-gr-gap"></view>
+
+		<vp-grid :column-num="3" :radius="12">
+			<vp-grid-item @click="onCustomClick(dt('待办事项', 'Tasks'))">
+				<view class="db-gr-metric">
+					<text class="db-gr-metric-val">18</text>
+					<text class="db-gr-metric-lbl">{{ dt('待办事项', 'Tasks') }}</text>
+				</view>
+			</vp-grid-item>
+			<vp-grid-item @click="onCustomClick(dt('本月完成', 'Completed'))">
+				<view class="db-gr-metric">
+					<text class="db-gr-metric-val db-gr-metric-val--success">96%</text>
+					<text class="db-gr-metric-lbl">{{ dt('本月完成', 'Completed') }}</text>
+				</view>
+			</vp-grid-item>
+			<vp-grid-item @click="onCustomClick(dt('未读通知', 'Unread'))">
+				<view class="db-gr-metric">
+					<text class="db-gr-metric-val db-gr-metric-val--warning">5</text>
+					<text class="db-gr-metric-lbl">{{ dt('未读通知', 'Unread') }}</text>
+				</view>
+			</vp-grid-item>
+		</vp-grid>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type { GridItemClickPayload } from '../../uni_modules/vapor-ui/components/vp-grid/types'
+
+	function onItemClick(payload : GridItemClickPayload) : void {
+		toast.show(`${dt('点击了第', 'Tapped #')} ${payload.index + 1} ${dt('项：', ': ')}${payload.text}`)
+	}
+
+	function onCustomClick(label : string) : void {
+		toast.show(dt('查看指标：', 'Inspect metric: ') + label)
+	}
+</script>
+
+<style lang="scss">
+	.demo-grid {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-gr-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-gr-gap {
+		height: 12px;
+	}
+
+	.db-gr-metric {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-gr-metric-val {
+		font-size: 20px;
+		line-height: 26px;
+		font-weight: 700;
+		color: #2563eb;
+	}
+
+	.db-gr-metric-val--success {
+		color: #107a45;
+	}
+
+	.db-gr-metric-val--warning {
+		color: #b45309;
+	}
+
+	.db-gr-metric-lbl {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-gr-title {
+			color: #f1f5f9;
+		}
+
+		.db-gr-metric-val {
+			color: #5b9bff;
+		}
+
+		.db-gr-metric-val--success {
+			color: #4ade80;
+		}
+
+		.db-gr-metric-val--warning {
+			color: #fbbf24;
+		}
+
+		.db-gr-metric-lbl {
+			color: #94a3b8;
+		}
+	}
+</style>

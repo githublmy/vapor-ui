@@ -1,0 +1,187 @@
+<template>
+	<view class="demo-segmented">
+		<text class="db-sg-title">{{ dt('基础通栏分段（支持简写数组）', 'Basic Block Segmented') }}</text>
+		<view class="db-sg-card">
+			<vp-segmented v-model="period" :options="periodOptions" />
+			<text class="db-sg-desc">{{ dt('当前统计周期：', 'Active Period: ') }}{{ period }}</text>
+		</view>
+
+		<text class="db-sg-title">{{ dt('三档尺寸与胶囊圆角（round）', 'Sizes & Pill Shape') }}</text>
+		<view class="db-sg-card">
+			<vp-segmented v-model="sizeVal" :options="sizeOptions" size="small" />
+			<view class="db-sg-gap"></view>
+			<vp-segmented v-model="sizeVal" :options="sizeOptions" size="medium" />
+			<view class="db-sg-gap"></view>
+			<vp-segmented v-model="sizeVal" :options="sizeOptions" size="large" round />
+		</view>
+
+		<text class="db-sg-title">{{ dt('图标、徽标与自适应宽度（block=false）', 'Icons, Badges & Inline Width') }}</text>
+		<view class="db-sg-card">
+			<vp-segmented v-model="viewMode" :options="viewOptions" :block="false" round />
+			<view class="db-sg-gap"></view>
+			<vp-segmented v-model="msgTab" :options="msgOptions" />
+		</view>
+
+		<text class="db-sg-title">{{ dt('单项禁用与整体禁用', 'Item Disabled & Full Disabled') }}</text>
+		<view class="db-sg-card">
+			<vp-segmented v-model="planVal" :options="planOptions" />
+			<view class="db-sg-gap"></view>
+			<vp-segmented v-model="planVal" :options="planOptions" disabled />
+		</view>
+
+		<text class="db-sg-title">{{ dt('异步切换拦截（beforeChange）与自定义配色', 'Async Guard & Custom Theme') }}</text>
+		<view class="db-sg-card">
+			<view class="db-sg-switch-row">
+				<text class="db-sg-switch-label">{{ dt('允许切换模式', 'Allow Switch') }}</text>
+				<vp-switch v-model="allowSwitch" size="small" />
+			</view>
+			<view class="db-sg-gap"></view>
+			<vp-segmented
+				v-model="guardVal"
+				:options="guardOptions"
+				:before-change="onBeforeChange"
+				active-color="#ffffff"
+				active-bg="#2563eb"
+				round
+			/>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		NormalizedSegmentedOption,
+		SegmentedOption
+	} from '../../uni_modules/vapor-ui/components/vp-segmented/types'
+
+	const period = ref<string>('week')
+	const sizeVal = ref<string>('list')
+	const viewMode = ref<string>('card')
+	const msgTab = ref<string>('all')
+	const planVal = ref<string>('pro')
+	const guardVal = ref<string>('draft')
+	const allowSwitch = ref<boolean>(true)
+
+	const periodOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('按日', 'Daily'), value: 'day' },
+		{ label: dt('按周', 'Weekly'), value: 'week' },
+		{ label: dt('按月', 'Monthly'), value: 'month' },
+		{ label: dt('按年', 'Yearly'), value: 'year' }
+	])
+
+	const sizeOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('列表', 'List'), value: 'list' },
+		{ label: dt('看板', 'Board'), value: 'board' },
+		{ label: dt('日历', 'Calendar'), value: 'calendar' }
+	])
+
+	const viewOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('卡片', 'Cards'), value: 'card', icon: 'appstore' },
+		{ label: dt('明细', 'Table'), value: 'table', icon: 'unorderedlist' }
+	])
+
+	const msgOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('全部', 'All'), value: 'all' },
+		{ label: dt('未读', 'Unread'), value: 'unread', badge: 5 },
+		{ label: dt('@我', 'Mentions'), value: 'mention', dot: true }
+	])
+
+	const planOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('基础版', 'Starter'), value: 'starter' },
+		{ label: dt('专业版', 'Pro'), value: 'pro' },
+		{ label: dt('旗舰版', 'Enterprise'), value: 'enterprise', disabled: true }
+	])
+
+	const guardOptions = computed<SegmentedOption[]>(() => [
+		{ label: dt('草稿', 'Draft'), value: 'draft' },
+		{ label: dt('审核中', 'Review'), value: 'review' },
+		{ label: dt('已发布', 'Published'), value: 'published' }
+	])
+
+	function onBeforeChange(_val : string | number, option : NormalizedSegmentedOption) : Promise<boolean> {
+		return new Promise((resolve) => {
+			setTimeout(() => {
+				if (!allowSwitch.value) {
+					toast.warning(dt('当前已拦截切换', 'Switch blocked'))
+					resolve(false)
+					return
+				}
+				toast.success(dt('已切换至：', 'Switched to: ') + option.label)
+				resolve(true)
+			}, 260)
+		})
+	}
+</script>
+
+<style lang="scss">
+	.demo-segmented {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-sg-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sg-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-sg-gap {
+		height: 12px;
+	}
+
+	.db-sg-desc {
+		margin-top: 10px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-sg-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-sg-switch-label {
+		font-size: 13px;
+		color: #374151;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-sg-title {
+			color: #f1f5f9;
+		}
+
+		.db-sg-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-sg-desc {
+			color: #94a3b8;
+		}
+
+		.db-sg-switch-label {
+			color: #cbd5e1;
+		}
+	}
+</style>

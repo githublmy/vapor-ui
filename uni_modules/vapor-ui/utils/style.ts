@@ -267,6 +267,7 @@ export function parseLengthToPx(
  *   - dropdown (9400): 下拉浮层（高于 popup 与 modal，支持弹窗内嵌下拉）
  *   - loading (9500): 全屏加载遮罩
  *   - toast (9600): 全局轻提示
+ *   - notify (9650): 全局顶部消息通知
  */
 export const VP_Z_INDEX = {
 	sticky: 850,
@@ -277,7 +278,8 @@ export const VP_Z_INDEX = {
 	modal: 9300,
 	dropdown: 9400,
 	loading: 9500,
-	toast: 9600
+	toast: 9600,
+	notify: 9650
 }
 
 /** 归一化整数层叠顺序 z-index，非法值回退默认值 */

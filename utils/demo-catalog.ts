@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.32.0'
+export const DEMO_VERSION = '1.33.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -138,6 +138,31 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'tabbar segment navigation'
 	},
 	{
+		key: 'segmented',
+		codeName: 'vp-segmented',
+		zhName: '分段控制器',
+		enName: 'Segmented',
+		zhDesc: '平滑滑块分段切换、等宽与自适应双形态、图标徽标与异步拦截',
+		enDesc: 'Sliding segmented control with block/inline modes, icons, badges & async guard',
+		icon: 'sliders',
+		group: 'basic',
+		url: '/pages/component/segmented/segmented',
+		keywords: 'segmented switch tab toggle pill bar'
+	},
+	{
+		key: 'grid',
+		codeName: 'vp-grid / vp-grid-item',
+		zhName: '宫格',
+		enName: 'Grid',
+		zhDesc: '多列均分网格、金刚区彩色底块、卡片间距、正方形与角标跳转',
+		enDesc: 'Multi-column grid with icon tiles, card gutter, square cells & badges',
+		icon: 'appstore',
+		group: 'basic',
+		url: '/pages/component/grid/grid',
+		keywords: 'grid menu shortcut tile square icon badge',
+		componentCount: 2
+	},
+	{
 		key: 'layout',
 		codeName: 'vp-row / vp-col',
 		zhName: '栅格布局',
@@ -211,6 +236,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'feedback',
 		url: '/pages/component/toast/toast',
 		keywords: 'message tip alert feedback'
+	},
+	{
+		key: 'notify',
+		codeName: 'vp-notify',
+		zhName: '消息通知',
+		enName: 'Notify',
+		zhDesc: '顶/底部滑入语义通知横幅、命令式调用、浮动卡片与安全区适配',
+		enDesc: 'Top/bottom sliding notifications with imperative API, floating card & safe area',
+		icon: 'bell',
+		group: 'feedback',
+		url: '/pages/component/notify/notify',
+		keywords: 'notify banner alert message top bottom toast'
 	},
 	{
 		key: 'modal',
@@ -595,6 +632,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/code-input/code-input',
 		keywords: 'code otp sms pin password verify input'
+	},
+	{
+		key: 'number-keyboard',
+		codeName: 'vp-number-keyboard',
+		zhName: '安全数字键盘',
+		enName: 'NumberKeyboard',
+		zhDesc: '经典 3 列与支付 4 列虚拟键盘、随机防窥乱序、小数限制及验证码联动',
+		enDesc: 'Virtual numeric keypad with randomized security order, decimal limit & PIN pairing',
+		icon: 'calculator',
+		group: 'form',
+		url: '/pages/component/number-keyboard/number-keyboard',
+		keywords: 'keyboard number keypad pin pay digit idcard security'
 	},
 	{
 		key: 'number-box',

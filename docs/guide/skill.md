@@ -2,19 +2,19 @@
 
 给 AI 编码助手用的 vapor-ui 技能包。安装后，AI 在写 uni-app x 页面时会先读 `SKILL.md`，再按需查阅组件 API、蒸汽模式约束、主题变量和工具方法，避免编造组件、属性或写出 App 端不生效的样式。
 
-<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 35 KB）</a>
+<a class="skill-download" href="../skills/vapor-ui.zip" download>下载 vapor-ui Skill（zip，约 55 KB）</a>
 
 包内结构：
 
 ```text
 vapor-ui/
-├── SKILL.md                  # 入口：何时使用、工作流、硬性约定、常见错误
+├── SKILL.md               # 入口：何时使用、工作流、硬性约定、组件速查
 └── references/
-    ├── components.md         # 51 个组件的属性 / 事件 / 插槽 / 方法
-    ├── constraints.md        # 蒸汽模式选择器、继承、布局、点击态等限制
-    ├── theming.md            # 主题色板与各组件 CSS 变量
-    ├── utils.md              # toast / createDate / solarToLunar / debounce / throttle / createId / createPersistedState
-    └── request.md            # request：调用方式、配置、拦截器、中断、业务封装
+    ├── components.md      # 71 个组件的属性 / 事件 / 插槽 / 方法
+    ├── constraints.md     # 蒸汽模式选择器、继承、布局、点击态等限制
+    ├── theming.md         # 主题色板与各组件 CSS 变量
+    ├── utils.md           # toast / notify / locale / 日期农历 / 防抖节流 / ID / 持久化
+    └── request.md         # request：调用方式、配置、拦截器、中断、业务封装
 ```
 
 > 包内只包含组件库自身的用法，不含更新日志、演示页说明或项目构建脚本。
@@ -117,5 +117,5 @@ Claude Code 使用同一套 `SKILL.md` 目录规范：
 | `references/components.md` | 需要组件属性、事件、插槽、方法时 |
 | `references/constraints.md` | 写样式、布局、点击态，或排查 App 端不生效时 |
 | `references/theming.md` | 改主题色、深色模式、CSS 变量时 |
-| `references/utils.md` | 使用日期、防抖、节流、随机 ID 或 Pinia 持久化时 |
+| `references/utils.md` | 使用 `toast` / `notify`、国际化（`locale`）、日期农历、防抖、节流、随机 ID 或 Pinia 持久化时 |
 | `references/request.md` | 发请求、写请求 / 响应拦截器、中断请求、多实例与 baseURL 切换，或封装业务 request 时 |

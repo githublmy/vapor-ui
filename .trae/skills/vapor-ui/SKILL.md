@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/sticky/form/form-item/input/code-input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/safe-area/navbar/tabbar/sticky/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -57,6 +57,8 @@ license: MIT
 | `vp-steps` / `vp-step` | 步骤条：横向向导 / 纵向快递物流与审批进程，`dot` 圆点 / `reverse` 倒序 / `timePosition`（bottom/right/left）/ `lineStyle`（solid/dashed）/ 多状态与 `items` 数据驱动 |
 | `vp-card` | 卡片：标题 / 副标题 / 页头 / 页尾 |
 | `vp-row` / `vp-col` | 布局：12 分栏，span / offset / gutter / justify / align，列点击不冒泡 |
+| `vp-grid` / `vp-grid-item` | 宫格：1–8 列均分网格、无重叠边线与间距卡片、正方形格子、金刚区图标底块（`iconBg`）、数字徽标/红点与路由跳转 |
+| `vp-segmented` | 分段控制器：平滑滑块分段切换、等宽与自适应（`block`）双形态、三档尺寸、胶囊圆角、图标/徽标与异步 `beforeChange` 拦截 |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` / `disabled` |
 | `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、小程序胶囊避让、返回 + 首页双键胶囊、自动返回与 `beforeBack` 拦截、渐变 / 毛玻璃 / 沉浸滚动渐显及 `#left` / `#title` / `#right` / `#bottom` 插槽 |
 | `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛（`floating`）、底部安全区占位、双态图标/图片、角标红点、中间凸起发布大按钮（`midButton`）、毛玻璃、胶囊/圆点指示器与异步 `beforeChange` 拦截 |
@@ -70,7 +72,8 @@ license: MIT
 | `vp-divider` | 分割线：水平与垂直方向，实/虚/点线，0.5px 细线，两端渐隐（`fade`），左/中/右文案与图标插槽 |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
-| `vp-code-input` | 验证码输入：box / underline / filled 外观、连体支付密码掩码、字符过滤大写、闪烁光标与 `finish` 完成事件 |
+| `vp-code-input` | 验证码输入：box / underline / filled 外观、连体支付密码掩码、字符过滤大写、闪烁光标、`customKeyboard` / `focused` 联动与 `finish` 事件 |
+| `vp-number-keyboard` | 安全数字键盘：3 列经典与 4 列支付双主题、金额小数/身份证模式、随机防窥乱序、长按连续退格与 `vp-code-input` 联动 |
 | `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
 | `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出，支持右侧选框（`placement="right"`）、纯对勾形态（`type="check-only"`）与组级 `themeColor` |
@@ -80,6 +83,7 @@ license: MIT
 | `vp-rate` | 评分：整数与半星（`allowHalf`）、滑动连续评分、点击清零、自定义图标或字符、按分值变色与文案、只读小数及表单校验联动 |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
+| `vp-notify` | 消息通知：支持 `notify.primary/success/warning/danger/show/hide` 命令式与 `v-model` 声明式双模式、顶/底部滑入、浮卡与安全区避让 |
 | `vp-modal` | 模态框：支持 `v-model` 声明式与 `modal.confirm()` / `modal.alert()` 命令式调用、确定按钮语义色、异步 `beforeClose` 关闭拦截与插槽 |
 | `vp-overlay` | 遮罩层：`v-model` 控制显隐，支持透明度、自定义背景色、毛玻璃模糊（`blur`）、过渡时长、内容居中与背景滚动锁 |
 | `vp-popup` | 弹出层：`v-model` 控制显隐，支持 `bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉、圆角、关闭按钮与安全区 |

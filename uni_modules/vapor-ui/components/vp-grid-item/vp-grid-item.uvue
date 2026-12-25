@@ -1,0 +1,362 @@
+<template>
+	<view class="vp-grid-item" :class="rootClass" :style="outerStyle">
+		<view
+			class="vp-grid-item__content"
+			:class="contentClass"
+			:style="contentStyle"
+			:hover-class="hoverClassName"
+			:hover-stay-time="70"
+			<!-- #ifdef WEB -->
+			:role="isInteractive ? 'button' : undefined"
+			:tabindex="isInteractive ? 0 : undefined"
+			:aria-disabled="props.disabled"
+			<!-- #endif -->
+			@click="onClick"
+		>
+			<slot>
+				<view v-if="hasIconArea" class="vp-grid-item__icon-wrap" :class="iconWrapClass">
+					<slot name="icon">
+						<view v-if="safeIconBg != ''" class="vp-grid-item__icon-box" :style="iconBoxStyle">
+							<vp-icon
+								:name="props.icon"
+								:size="effectiveIconSize"
+								:color="safeIconColor"
+								:type="safeIconColor == '' ? 'primary' : 'default'"
+							/>
+						</view>
+						<vp-icon
+							v-else
+							:name="props.icon"
+							:size="effectiveIconSize"
+							:color="safeIconColor"
+							:type="safeIconColor == '' ? 'default' : 'default'"
+						/>
+					</slot>
+					<view v-if="badgeDisplay != ''" class="vp-grid-item__badge">
+						<text class="vp-grid-item__badge-text">{{ badgeDisplay }}</text>
+					</view>
+					<view v-else-if="showDot" class="vp-grid-item__dot"></view>
+				</view>
+
+				<slot name="text">
+					<text
+						v-if="props.text != ''"
+						class="vp-grid-item__text"
+						:class="textClass"
+						:max-lines="1"
+					>{{ props.text }}</text>
+				</slot>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-grid-item 宫格项
+	 * @description 宫格容器的子项，支持图标、彩色图标底块、文字、数字/红点角标、路由跳转与三处自定义插槽
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import {
+		buildBackgroundStyle,
+		formatBadgeText,
+		joinClasses,
+		shouldShowBadgeDot
+	} from '../../utils/style'
+	import {
+		computeGridCellBorderFlags,
+		computeGridItemBoxStyle,
+		computeGridItemPosition,
+		resolveGridLinkType
+	} from '../vp-grid/grid-logic'
+	import { VAPOR_GRID_KEY } from '../vp-grid/types'
+	import type {
+		GridContext,
+		GridItemClickPayload,
+		GridItemPosition,
+		GridLinkType
+	} from '../vp-grid/types'
+
+	type Props = {
+		/**
+		 * @description 文字内容，留空不渲染
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 内置图标名称（来自 vp-icon）
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 图标颜色，留空跟随默认色
+		 * @default ""
+		 */
+		iconColor? : string
+		/**
+		 * @description 图标尺寸，留空继承 vp-grid 的 iconSize
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 图标圆角底色（支持色值或 3 参数线性渐变，适合金刚区视觉风格）
+		 * @default ""
+		 */
+		iconBg? : string
+		/**
+		 * @description 图标右上角徽标内容（数字超 badgeMax 显示 max+；0 与空值默认不渲染）
+		 * @default ""
+		 */
+		badge? : string | number
+		/**
+		 * @description 数字徽标上限，传 0 不限
+		 * @default 99
+		 */
+		badgeMax? : number
+		/**
+		 * @description 是否在图标右上角展示小红点（与 badge 共存时优先显示 badge）
+		 * @default false
+		 */
+		dot? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 点击后跳转的页面路径
+		 * @default ""
+		 */
+		url? : string
+		/**
+		 * @description 路由跳转方式：navigateTo / redirectTo / switchTab / reLaunch
+		 * @default "navigateTo"
+		 */
+		linkType? : GridLinkType
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		icon: '',
+		iconColor: '',
+		iconSize: '',
+		iconBg: '',
+		badge: '',
+		badgeMax: 99,
+		dot: false,
+		disabled: false,
+		url: '',
+		linkType: 'navigateTo',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		click : [payload : GridItemClickPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpGridItem',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 完全自定义宫格内容 */
+		default() : void
+		/** 自定义图标区 */
+		icon() : void
+		/** 自定义文字区 */
+		text() : void
+	}>()
+
+	const slots = useSlots()
+	const grid = inject<GridContext | null>(VAPOR_GRID_KEY, null)
+
+	const uid = grid != null ? grid.createUid() : 0
+	if (grid != null) {
+		grid.registerItem(uid)
+	}
+
+	onUnmounted(() => {
+		if (grid != null) {
+			grid.unregisterItem(uid)
+		}
+	})
+
+	const position = computed<GridItemPosition>(() => {
+		if (grid != null) {
+			return grid.getItemPosition(uid)
+		}
+		return computeGridItemPosition(0, 1, 1)
+	})
+
+	const gutterPx = computed<number>(() => (grid != null ? grid.getGutterPx() : 0))
+	const hasBorder = computed<boolean>(() => (grid != null ? grid.getBorder() : true))
+	const isCenter = computed<boolean>(() => (grid != null ? grid.getCenter() : true))
+	const isSquare = computed<boolean>(() => (grid != null ? grid.getSquare() : false))
+	const squareHeightPx = computed<number>(() => (grid != null ? grid.getSquareHeightPx() : 0))
+	const isClickable = computed<boolean>(() => (grid != null ? grid.getClickable() : true))
+	const direction = computed(() => (grid != null ? grid.getDirection() : 'vertical'))
+	const isReverse = computed<boolean>(() => (grid != null ? grid.getReverse() : false))
+	const parentBgColor = computed<string>(() => (grid != null ? grid.getBgColor() : ''))
+	const parentRadius = computed<string>(() => (grid != null ? grid.getRadius() : ''))
+
+	const effectiveIconSize = computed<number | string>(() => {
+		if (props.iconSize !== '' && props.iconSize != null) {
+			return props.iconSize
+		}
+		return grid != null ? grid.getIconSize() : 24
+	})
+
+	const safeIconColor = computed<string>(() => (typeof props.iconColor == 'string' ? props.iconColor.trim() : ''))
+	const safeIconBg = computed<string>(() => (typeof props.iconBg == 'string' ? props.iconBg.trim() : ''))
+	const hasIconArea = computed<boolean>(() => slots['icon'] != null || props.icon != '')
+	const badgeDisplay = computed<string>(() => formatBadgeText(props.badge, props.badgeMax, false))
+	const showDot = computed<boolean>(() => shouldShowBadgeDot(props.badge, props.dot, props.badgeMax))
+	const isInteractive = computed<boolean>(() => !props.disabled && (isClickable.value || props.url != ''))
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const outerStyle = computed<string>(() => {
+		return computeGridItemBoxStyle(position.value, gutterPx.value)
+	})
+
+	const contentClass = computed<string>(() => {
+		const list : string[] = []
+		const horizontal = direction.value == 'horizontal'
+
+		if (horizontal) {
+			list.push('vp-grid-item__content--horizontal')
+			list.push(isCenter.value ? 'vp-grid-item__content--horizontal-center' : 'vp-grid-item__content--horizontal-left')
+			if (isReverse.value) {
+				list.push('vp-grid-item__content--horizontal-reverse')
+			}
+		} else {
+			list.push(isCenter.value ? 'vp-grid-item__content--center' : 'vp-grid-item__content--left')
+			if (isReverse.value) {
+				list.push('vp-grid-item__content--reverse')
+			}
+		}
+
+		if (isSquare.value) {
+			list.push('vp-grid-item__content--square')
+		}
+
+		if (gutterPx.value > 0) {
+			list.push('vp-grid-item__content--card')
+			if (hasBorder.value) {
+				list.push('vp-grid-item__content--card-bordered')
+			}
+		} else {
+			const flags = computeGridCellBorderFlags(position.value, hasBorder.value, gutterPx.value)
+			if (flags.showRight) {
+				list.push('vp-grid-item__content--border-right')
+			}
+			if (flags.showBottom) {
+				list.push('vp-grid-item__content--border-bottom')
+			}
+		}
+
+		if (props.disabled) {
+			list.push('vp-grid-item__content--disabled')
+		}
+		return list.join(' ')
+	})
+
+	const contentStyle = computed<string>(() => {
+		const parts : string[] = []
+		if (isSquare.value && squareHeightPx.value > 0) {
+			parts.push(`height:${squareHeightPx.value}px;`)
+		}
+		if (parentBgColor.value != '') {
+			parts.push(`background-color:${parentBgColor.value};`)
+		}
+		if (gutterPx.value > 0 && parentRadius.value != '') {
+			parts.push(`border-radius:${parentRadius.value};`)
+		}
+		return parts.join('')
+	})
+
+	const iconWrapClass = computed<string>(() => {
+		const list : string[] = []
+		if (direction.value == 'horizontal') {
+			list.push('vp-grid-item__icon-wrap--horizontal')
+		} else if (safeIconBg.value != '') {
+			list.push('vp-grid-item__icon-wrap--tile')
+		}
+		return list.join(' ')
+	})
+
+	const iconBoxStyle = computed<string>(() => {
+		return buildBackgroundStyle(safeIconBg.value)
+	})
+
+	const textClass = computed<string>(() => {
+		const list : string[] = []
+		if (!isCenter.value) {
+			list.push('vp-grid-item__text--left')
+		}
+		if (hasIconArea.value) {
+			if (direction.value == 'horizontal') {
+				list.push(isReverse.value ? 'vp-grid-item__text--mr' : 'vp-grid-item__text--ml')
+			} else {
+				list.push(isReverse.value ? 'vp-grid-item__text--mb' : 'vp-grid-item__text--mt')
+			}
+		}
+		if (props.disabled) {
+			list.push('vp-grid-item__text--disabled')
+		}
+		return list.join(' ')
+	})
+
+	const hoverClassName = computed<string>(() => {
+		if (!isInteractive.value) {
+			return 'none'
+		}
+		return 'vp-grid-item__content--pressing'
+	})
+
+	function onClick() : void {
+		if (props.disabled) {
+			return
+		}
+		const targetUrl = typeof props.url == 'string' ? props.url.trim() : ''
+		emit('click', {
+			index: position.value.index,
+			text: props.text,
+			url: targetUrl
+		})
+		if (targetUrl != '') {
+			const method = resolveGridLinkType(props.linkType)
+			try {
+				if (method == 'redirectTo') {
+					uni.redirectTo({ url: targetUrl })
+				} else if (method == 'switchTab') {
+					uni.switchTab({ url: targetUrl })
+				} else if (method == 'reLaunch') {
+					uni.reLaunch({ url: targetUrl })
+				} else {
+					uni.navigateTo({ url: targetUrl })
+				}
+			} catch {}
+		}
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

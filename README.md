@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 66 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 71 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -34,7 +34,8 @@
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |
-| `vp-code-input` | 验证码输入：`v-model` / `length` / `mode`（box / underline / filled）/ `gap="0"` 连体 / `mask` 密码掩码 / 字符过滤与自动大写 / `finish` 事件 |
+| `vp-code-input` | 验证码输入：`v-model` / `length` / `mode`（box / underline / filled）/ `gap="0"` 连体 / `mask` 密码掩码 / 字符过滤与自动大写 / `customKeyboard` 联动 / `finish` 事件 |
+| `vp-number-keyboard` | 安全数字键盘：经典 3 列与支付 4 列双主题、金额小数/身份证模式、随机防窥乱序、长按连续退格与 `vp-code-input` 无缝联动 |
 | `vp-number-box` | 数字输入框：`v-model` / `min` / `max` / `step` / `precision` / `size`，带加减按钮 |
 | `vp-textarea` | 文本域：`v-model` / `maxlength` / `showCount` / `autoHeight` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
@@ -44,6 +45,7 @@
 | `vp-rate` | 评分：整数与半星（`allowHalf`）、触摸/鼠标滑动连续评分、再次点击清零、自定义图标/字符、分级配色文案与只读小数 |
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
+| `vp-notify` | 消息通知：顶/底部滑入语义横幅与浮卡，支持 `notify` 命令式调用、状态栏避让、常驻可关闭与自定义插槽 |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
 | `vp-overlay` | 遮罩层：`v-model` 控制显隐，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入居中/自由排布内容 |
 | `vp-popup` | 弹出层：`bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉，圆角、遮罩、关闭按钮与安全区适配 |
@@ -61,6 +63,8 @@
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
 | `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
+| `vp-segmented` | 分段控制器：平滑滑动指示块、通栏等宽与紧凑自适应双形态、三档尺寸、胶囊圆角、图标徽标与异步切换拦截 |
+| `vp-grid` + `vp-grid-item` | 宫格：1–8 列均分网格、无重叠边线与间距卡片双形态、正方形格子、金刚区图标底块、角标提醒与路由跳转 |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` |
 | `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、微信小程序胶囊避让、返回 + 首页双键胶囊、毛玻璃、沉浸式滚动渐显与扩展插槽 |
@@ -85,6 +89,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 | `createPersistedState()` | Pinia 状态持久化插件：`pinia.use(createPersistedState())` 注册，store 中通过 `persist` 选项声明 |
 | `request` / `createRequest()` / `download()` / `upload()` | axios 风格网络请求与文件传输：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、进度回调与 `abort()` 中断 |
 | `toast` | 全局轻提示：`toast.show('已保存')` 或 `toast.show({ message, type, position, duration, icon, iconSize })`，需在页面放置 `<vp-toast />` |
+| `notify` | 全局消息通知：`notify.primary/success/warning/danger/show/hide`，需在页面放置 `<vp-notify />` |
 | `locale` | 内置轻量国际化：`setLocale` / `addLocale` / `followSystemLocale` / `useLocale`，默认内置简中、英文按需导入并支持自定义语种扩展 |
 | `utils/upload.ts` | 供 `vp-upload` 与业务层复用的文件项构造、回显归一化、扩展名解析与响应 URL 提取 |
 
@@ -124,7 +129,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 66 个组件
+    ├── components/          # 71 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

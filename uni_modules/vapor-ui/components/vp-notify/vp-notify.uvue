@@ -1,0 +1,618 @@
+<template>
+	<view
+		class="vp-notify"
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<view
+			class="vp-notify__bar"
+			:class="barClass"
+			:style="barStyle"
+			<!-- #ifdef WEB -->
+			role="alert"
+			aria-live="polite"
+			<!-- #endif -->
+			@click="onBarClick"
+		>
+			<view v-if="safeTopPad > 0" :style="`height:${safeTopPad}px;`"></view>
+
+			<view class="vp-notify__inner" :class="effectiveCloseable ? 'vp-notify__inner--closeable' : ''">
+				<slot :message="effectiveMessage" :type="effectiveType">
+					<view class="vp-notify__main" :class="effectiveCloseable ? 'vp-notify__main--left' : ''">
+						<view v-if="resolvedIcon != ''" class="vp-notify__icon">
+							<vp-icon
+								:name="resolvedIcon"
+								:size="16"
+								:color="effectiveColor"
+								:on-bg="effectiveColor == ''"
+							/>
+						</view>
+						<text
+							v-if="effectiveMessage != ''"
+							class="vp-notify__text"
+							:class="effectiveCloseable ? 'vp-notify__text--left' : ''"
+							:style="textStyle"
+						>{{ effectiveMessage }}</text>
+					</view>
+				</slot>
+
+				<view
+					v-if="effectiveCloseable"
+					class="vp-notify__close"
+					hover-class="vp-notify__close--pressing"
+					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					:aria-label="t('notify.close')"
+					<!-- #endif -->
+					@click.stop="onCloseClick"
+				>
+					<vp-icon
+						name="close"
+						:size="14"
+						:color="effectiveColor"
+						:on-bg="effectiveColor == ''"
+					/>
+				</view>
+			</view>
+
+			<view v-if="safeBottomPad > 0" :style="`height:${safeBottomPad}px;`"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-notify 消息通知
+	 * @description 顶部 / 底部滑入式语义通知横幅，支持声明式（v-model + 插槽）与命令式宿主（不传 v-model，配合 utils/notify.ts 调用）双模式；
+	 * 内置 primary / success / warning / danger 四档语义配色、通栏/浮卡双形态、自动避让状态栏与安全区及可关闭按钮
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
+	import { useLocale } from '../../locale'
+	import {
+		activeNotifyHostId,
+		activateNotifyHost,
+		deactivateNotifyHost,
+		hideNotify,
+		notifyOwnerHostId,
+		notifySessionId,
+		notifyState,
+		notifyVisible,
+		registerNotifyHost,
+		unregisterNotifyHost
+	} from '../../utils/notify'
+	import { useWindowResize } from '../../utils/rect'
+	import { buildBackgroundStyle, joinClasses, VP_Z_INDEX } from '../../utils/style'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		NOTIFY_DEFAULT_DURATION,
+		NOTIFY_TRANSITION_DURATION,
+		computeNotifyPlacement,
+		resolveNotifyDuration,
+		resolveNotifyIconName,
+		resolveNotifyPosition,
+		resolveNotifyType,
+		resolveNotifyZIndex
+	} from './notify-logic'
+	import type { NotifyPosition, NotifyType } from './types'
+
+	type Props = {
+		/**
+		 * @description 是否展示；传 null（默认）时自动注册为页面命令式宿主，配合 utils/notify.ts 使用
+		 * @default null
+		 */
+		modelValue? : boolean | null
+		/**
+		 * @description 通知文案（声明式模式有效）
+		 * @default ""
+		 */
+		message? : string
+		/**
+		 * @description 语义类型：primary / success / warning / danger
+		 * @default "primary"
+		 */
+		type? : NotifyType
+		/**
+		 * @description 声明式模式下自动关闭时长（ms），<=0 表示不自动关闭
+		 * @default 3000
+		 */
+		duration? : number
+		/**
+		 * @description 弹出位置：top / bottom
+		 * @default "top"
+		 */
+		position? : NotifyPosition
+		/**
+		 * @description 额外顶/底偏移距离（数字按 px，支持带单位字符串）
+		 * @default 0
+		 */
+		offset? : number | string
+		/**
+		 * @description 顶部弹出时是否自动适配状态栏/刘海安全区（自定义导航栏全屏页开启）
+		 * @default false
+		 */
+		safeAreaInsetTop? : boolean
+		/**
+		 * @description 底部弹出时是否自动适配底部手势条安全区
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 左侧图标名称，留空按 type 自动匹配，传 'none' 隐藏图标
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 是否展示右侧关闭按钮
+		 * @default false
+		 */
+		closeable? : boolean
+		/**
+		 * @description 自定义文字与图标颜色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 自定义背景色或线性渐变
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 是否以圆角浮动卡片风格展示
+		 * @default false
+		 */
+		card? : boolean
+		/**
+		 * @description 层级，默认 9650
+		 * @default 9650
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		message: '',
+		type: 'primary',
+		duration: NOTIFY_DEFAULT_DURATION,
+		position: 'top',
+		offset: 0,
+		safeAreaInsetTop: false,
+		safeAreaInsetBottom: true,
+		icon: '',
+		closeable: false,
+		color: '',
+		background: '',
+		card: false,
+		zIndex: VP_Z_INDEX.notify,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : boolean]
+		click : []
+		close : []
+		opened : []
+		closed : []
+	}>()
+
+	defineOptions({
+		name: 'VpNotify',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义通知主体内容 */
+		default(props : { message : string; type : NotifyType }) : void
+	}>()
+
+	const instance = getCurrentInstance()
+	const { t } = useLocale()
+
+	const isHostMode = computed<boolean>(() => props.modelValue === null)
+	let hostId = 0
+	if (props.modelValue === null) {
+		hostId = registerNotifyHost()
+	}
+
+	watch(isHostMode, (host) => {
+		if (host && hostId == 0) {
+			hostId = registerNotifyHost()
+		} else if (!host && hostId != 0) {
+			unregisterNotifyHost(hostId)
+			hostId = 0
+		}
+	})
+
+	onPageShow(() => {
+		if (hostId != 0) {
+			activateNotifyHost(hostId)
+		}
+	})
+
+	onPageHide(() => {
+		if (hostId != 0) {
+			deactivateNotifyHost(hostId)
+		}
+	})
+
+	const effectiveVisible = computed<boolean>(() => {
+		if (isHostMode.value) {
+			return (
+				notifyVisible.value &&
+				activeNotifyHostId.value == hostId &&
+				notifyOwnerHostId.value == hostId
+			)
+		}
+		return props.modelValue === true
+	})
+
+	const effectiveMessage = computed<string>(() => (isHostMode.value ? notifyState.value.message : props.message))
+	const effectiveType = computed<NotifyType>(() =>
+		resolveNotifyType(isHostMode.value ? notifyState.value.type : props.type)
+	)
+	const effectivePosition = computed<NotifyPosition>(() =>
+		resolveNotifyPosition(isHostMode.value ? notifyState.value.position : props.position)
+	)
+	const effectiveOffset = computed<number | string>(() =>
+		isHostMode.value ? notifyState.value.offset : props.offset
+	)
+	const effectiveSafeTop = computed<boolean>(() =>
+		isHostMode.value ? notifyState.value.safeAreaInsetTop : props.safeAreaInsetTop
+	)
+	const effectiveSafeBottom = computed<boolean>(() =>
+		isHostMode.value ? notifyState.value.safeAreaInsetBottom : props.safeAreaInsetBottom
+	)
+	const effectiveIcon = computed<string>(() => (isHostMode.value ? notifyState.value.icon : props.icon))
+	const effectiveCloseable = computed<boolean>(() =>
+		isHostMode.value ? notifyState.value.closeable : props.closeable
+	)
+	const effectiveColor = computed<string>(() => {
+		const raw = isHostMode.value ? notifyState.value.color : props.color
+		return typeof raw == 'string' ? raw.trim() : ''
+	})
+	const effectiveBackground = computed<string>(() => {
+		const raw = isHostMode.value ? notifyState.value.background : props.background
+		return typeof raw == 'string' ? raw.trim() : ''
+	})
+	const effectiveCard = computed<boolean>(() => (isHostMode.value ? notifyState.value.card : props.card))
+	const effectiveZIndex = computed<number>(() =>
+		resolveNotifyZIndex(isHostMode.value ? notifyState.value.zIndex : props.zIndex)
+	)
+
+	const resolvedIcon = computed<string>(() =>
+		resolveNotifyIconName(effectiveType.value, effectiveIcon.value, iconGlyphs)
+	)
+
+	// 视口与安全区信息
+	const viewport = ref(readViewportInfo(instance != null ? instance.proxy : null, true))
+	function refreshViewport() : void {
+		viewport.value = readViewportInfo(instance != null ? instance.proxy : null, true)
+	}
+	useWindowResize(() => {
+		refreshViewport()
+	})
+
+	const placement = computed(() =>
+		computeNotifyPlacement({
+			position: effectivePosition.value,
+			card: effectiveCard.value,
+			offset: effectiveOffset.value,
+			safeAreaInsetTop: effectiveSafeTop.value,
+			safeAreaInsetBottom: effectiveSafeBottom.value,
+			windowTop: viewport.value.windowTop,
+			windowBottom: viewport.value.windowBottom,
+			safeTop: viewport.value.safeAreaInsets.top || viewport.value.statusBarHeight,
+			safeBottom: viewport.value.safeAreaInsets.bottom,
+			screenWidth: viewport.value.width
+		})
+	)
+
+	const safeTopPad = computed<number>(() =>
+		effectivePosition.value == 'top' ? placement.value.innerSafePadPx : 0
+	)
+	const safeBottomPad = computed<number>(() =>
+		effectivePosition.value == 'bottom' ? placement.value.innerSafePadPx : 0
+	)
+
+	// 与 vp-overlay / vp-popup 同源的跨端稳态过渡策略：
+	// 节点常驻，隐藏时切 display: none；展开时先落位起始帧（translateY(-100%) / opacity: 0），
+	// 经 nextTick + 36ms（小程序直走定时规避 nextTickMP 挂起）再切 active=true 播放丝滑滑入动效。
+	const ENTER_DELAY = 36
+	const LEAVE_BUFFER = 30
+
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+	let animSeq = 0
+	let enterTimer : ReturnType<typeof setTimeout> | null = null
+	let openedTimer : ReturnType<typeof setTimeout> | null = null
+	let leaveTimer : ReturnType<typeof setTimeout> | null = null
+	let autoCloseTimer : ReturnType<typeof setTimeout> | null = null
+	let unmounted = false
+
+	function clearTransitionTimers() : void {
+		if (enterTimer != null) {
+			clearTimeout(enterTimer)
+			enterTimer = null
+		}
+		if (openedTimer != null) {
+			clearTimeout(openedTimer)
+			openedTimer = null
+		}
+		if (leaveTimer != null) {
+			clearTimeout(leaveTimer)
+			leaveTimer = null
+		}
+	}
+
+	function clearAutoCloseTimer() : void {
+		if (autoCloseTimer != null) {
+			clearTimeout(autoCloseTimer)
+			autoCloseTimer = null
+		}
+	}
+
+	function scheduleDeclarativeAutoClose() : void {
+		clearAutoCloseTimer()
+		if (isHostMode.value || !effectiveVisible.value) {
+			return
+		}
+		const duration = resolveNotifyDuration(props.duration, NOTIFY_DEFAULT_DURATION)
+		if (duration > 0) {
+			autoCloseTimer = setTimeout(() => {
+				autoCloseTimer = null
+				if (!unmounted && !isHostMode.value && props.modelValue === true) {
+					emit('update:modelValue', false)
+					emit('close')
+				}
+			}, duration)
+		}
+	}
+
+	function openAnimated() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		refreshViewport()
+
+		const fireOpened = () : void => {
+			openedTimer = setTimeout(() => {
+				openedTimer = null
+				if (unmounted || seq != animSeq || !effectiveVisible.value) {
+					return
+				}
+				emit('opened')
+				if (isHostMode.value && notifyState.value.onOpened != null) {
+					try {
+						notifyState.value.onOpened()
+					} catch {}
+				}
+			}, NOTIFY_TRANSITION_DURATION)
+		}
+
+		if (rendered.value) {
+			leaving.value = false
+			active.value = true
+			fireOpened()
+			scheduleDeclarativeAutoClose()
+			return
+		}
+
+		leaving.value = false
+		active.value = false
+		rendered.value = true
+
+		const scheduleEnter = () : void => {
+			if (unmounted || seq != animSeq) {
+				return
+			}
+			enterTimer = setTimeout(() => {
+				enterTimer = null
+				if (unmounted || seq != animSeq || !effectiveVisible.value) {
+					return
+				}
+				active.value = true
+				fireOpened()
+			}, ENTER_DELAY)
+		}
+
+		// #ifdef MP
+		scheduleEnter()
+		// #endif
+		// #ifndef MP
+		nextTick(scheduleEnter)
+		// #endif
+
+		scheduleDeclarativeAutoClose()
+	}
+
+	function closeAnimated() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		clearAutoCloseTimer()
+		if (!rendered.value) {
+			active.value = false
+			leaving.value = false
+			return
+		}
+		const onClosedCb = isHostMode.value ? notifyState.value.onClosed : null
+		leaving.value = true
+		active.value = false
+		leaveTimer = setTimeout(() => {
+			leaveTimer = null
+			if (unmounted || seq != animSeq || effectiveVisible.value) {
+				return
+			}
+			rendered.value = false
+			leaving.value = false
+			emit('closed')
+			if (onClosedCb != null) {
+				try {
+					onClosedCb()
+				} catch {}
+			}
+		}, NOTIFY_TRANSITION_DURATION + LEAVE_BUFFER)
+	}
+
+	watch(
+		effectiveVisible,
+		(visible) => {
+			if (visible) {
+				openAnimated()
+			} else {
+				closeAnimated()
+			}
+		},
+		{ immediate: true }
+	)
+
+	watch(notifySessionId, () => {
+		if (isHostMode.value && effectiveVisible.value) {
+			refreshViewport()
+			if (!rendered.value) {
+				openAnimated()
+			} else {
+				leaving.value = false
+				active.value = true
+			}
+		}
+	})
+
+	watch(
+		() => props.duration,
+		() => {
+			if (!isHostMode.value && effectiveVisible.value) {
+				scheduleDeclarativeAutoClose()
+			}
+		}
+	)
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (effectiveCard.value) {
+			list.push('vp-notify--card')
+		}
+		const merged = joinClasses(list, props.customClass)
+		const statusList : string[] = merged != '' ? [merged] : []
+		if (!rendered.value) {
+			statusList.push('vp-notify--hidden')
+		} else if (leaving.value || !active.value) {
+			statusList.push('vp-notify--leaving')
+		}
+		return statusList.join(' ')
+	})
+
+	const rootStyle = computed<string>(() => {
+		const parts : string[] = [`z-index:${effectiveZIndex.value};`]
+		if (effectivePosition.value == 'bottom') {
+			parts.push(`bottom:${placement.value.anchorOffsetPx}px;top:auto;`)
+		} else {
+			parts.push(`top:${placement.value.anchorOffsetPx}px;bottom:auto;`)
+		}
+		return parts.join('')
+	})
+
+	const barClass = computed<string>(() => {
+		const list : string[] = [`vp-notify__bar--${effectiveType.value}`]
+		if (effectiveCard.value) {
+			list.push('vp-notify__bar--card')
+			list.push(
+				effectivePosition.value == 'bottom'
+					? 'vp-notify__bar--bottom-card'
+					: 'vp-notify__bar--top-card'
+			)
+		} else {
+			list.push(
+				effectivePosition.value == 'bottom'
+					? 'vp-notify__bar--bottom'
+					: 'vp-notify__bar--top'
+			)
+		}
+		return list.join(' ')
+	})
+
+	const barStyle = computed<string>(() => {
+		const parts : string[] = []
+		if (active.value) {
+			parts.push('opacity:1;transform:translateY(0);')
+		} else if (effectiveCard.value) {
+			parts.push(
+				effectivePosition.value == 'bottom'
+					? 'opacity:0;transform:translateY(36px);'
+					: 'opacity:0;transform:translateY(-36px);'
+			)
+		} else {
+			parts.push(
+				effectivePosition.value == 'bottom'
+					? 'opacity:0;transform:translateY(100%);'
+					: 'opacity:0;transform:translateY(-100%);'
+			)
+		}
+		const bg = buildBackgroundStyle(effectiveBackground.value)
+		if (bg != '') {
+			parts.push(bg)
+		}
+		return parts.join('')
+	})
+
+	const textStyle = computed<string>(() => {
+		return effectiveColor.value != '' ? `color:${effectiveColor.value};` : ''
+	})
+
+	function onBarClick() : void {
+		emit('click')
+		if (isHostMode.value && notifyState.value.onClick != null) {
+			try {
+				notifyState.value.onClick()
+			} catch {}
+		}
+	}
+
+	function onCloseClick() : void {
+		if (isHostMode.value) {
+			hideNotify()
+			return
+		}
+		clearAutoCloseTimer()
+		emit('update:modelValue', false)
+		emit('close')
+	}
+
+	function close() : void {
+		onCloseClick()
+	}
+
+	onUnmounted(() => {
+		unmounted = true
+		clearTransitionTimers()
+		clearAutoCloseTimer()
+		if (hostId != 0) {
+			unregisterNotifyHost(hostId)
+			hostId = 0
+		}
+	})
+
+	defineExpose({
+		close
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

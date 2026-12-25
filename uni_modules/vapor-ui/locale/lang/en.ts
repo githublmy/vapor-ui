@@ -85,6 +85,14 @@ export const en : LocaleMessages = {
 	noticeBar: {
 		close: 'Close notice'
 	},
+	notify: {
+		close: 'Close notification'
+	},
+	numberKeyboard: {
+		confirm: 'Done',
+		delete: 'Delete',
+		close: 'Hide keyboard'
+	},
 	rate: {
 		ariaLabel: 'Rating'
 	},

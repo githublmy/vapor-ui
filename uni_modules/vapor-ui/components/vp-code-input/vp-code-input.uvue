@@ -29,8 +29,9 @@
 			</view>
 		</view>
 
-		<!-- 隐形原生输入框：左移藏光标同时完整覆盖点击区域，直接拉起系统软键盘 -->
+		<!-- 隐形原生输入框：左移藏光标同时完整覆盖点击区域，直接拉起系统软键盘；customKeyboard 模式下不渲染以避免弹出系统键盘 -->
 		<input
+			v-if="!props.customKeyboard"
 			ref="inputRef"
 			class="vp-code-input__native"
 			:class="isInactive ? 'vp-code-input__native--inactive' : ''"
@@ -214,6 +215,16 @@
 		 */
 		textContentType? : string
 		/**
+		 * @description 是否由外部自定义虚拟键盘（如 vp-number-keyboard）接管输入，开启后不渲染原生输入框也不拉起系统软键盘
+		 * @default false
+		 */
+		customKeyboard? : boolean
+		/**
+		 * @description 外部受控聚焦态（搭配 customKeyboard 使用，传 true 时展示高亮边框与闪烁光标；传 null 时由原生输入框自动维护）
+		 * @default null
+		 */
+		focused? : boolean | null
+		/**
 		 * @description 根节点附加样式类
 		 * @default ""
 		 */
@@ -249,6 +260,8 @@
 		adjustPosition: true,
 		holdKeyboard: false,
 		textContentType: 'oneTimeCode',
+		customKeyboard: false,
+		focused: null,
 		customClass: '',
 		customCellClass: ''
 	})
@@ -259,6 +272,7 @@
 		finish : [value : string]
 		focus : [event : any]
 		blur : [event : any]
+		click : []
 	}>()
 
 	defineOptions({
@@ -287,6 +301,16 @@
 	let isComposing = false
 	let lastFinishedValue = ''
 
+	const effectiveFocused = computed<boolean>(() => {
+		if (props.disabled || props.readonly) {
+			return false
+		}
+		if (props.focused !== null) {
+			return props.focused === true
+		}
+		return isFocused.value
+	})
+
 	watch(
 		() => [props.modelValue, safeLength.value, resolvedType.value, props.uppercase],
 		() => {
@@ -296,11 +320,18 @@
 				resolvedType.value,
 				props.uppercase
 			)
-			if (clean != innerValue.value) {
+			const changed = clean != innerValue.value
+			if (changed) {
 				innerValue.value = clean
+				if (props.customKeyboard && formItem != null) {
+					formItem.onFieldChange(clean)
+				}
 			}
 			if (clean.length < safeLength.value) {
 				lastFinishedValue = ''
+			} else if (props.customKeyboard && changed && clean.length == safeLength.value && clean != lastFinishedValue) {
+				lastFinishedValue = clean
+				emit('finish', clean)
 			}
 		}
 	)
@@ -316,7 +347,7 @@
 		buildCodeCells({
 			value: innerValue.value,
 			length: safeLength.value,
-			focused: isFocused.value,
+			focused: effectiveFocused.value,
 			disabled: props.disabled,
 			readonly: props.readonly,
 			mask: props.mask,
@@ -472,6 +503,10 @@
 
 	function onContainerClick() : void {
 		if (isInactive.value) {
+			return
+		}
+		emit('click')
+		if (props.customKeyboard) {
 			return
 		}
 		if (!isFocused.value) {

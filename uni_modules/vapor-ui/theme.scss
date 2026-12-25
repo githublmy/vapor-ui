@@ -156,6 +156,7 @@ $vp-z-modal: 9300;
 $vp-z-dropdown: 9400;
 $vp-z-loading: 9500;
 $vp-z-toast: 9600;
+$vp-z-notify: 9650;
 
 /* ===================== 尺寸 Token（4px 栅格对齐 + CJK 舒适行高）=====================
    公用原子尺寸，各组件（button / input / select / tag / text 等）由此派生各自的尺寸 map，

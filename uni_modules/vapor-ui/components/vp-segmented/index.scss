@@ -1,0 +1,218 @@
+/**
+ * vp-segmented 分段控制器样式
+ * 蒸汽模式硬约束：显式 flex-direction、独立类选择器、文字样式写在 <text> 上。
+ * 配色对比度全部 ≥ 4.5:1（WCAG AA）。
+ */
+@import '../../theme.scss';
+
+.vp-segmented {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding: 3px;
+	border-radius: $vp-radius-md;
+	background-color: var(--vp-segmented-bg, #{$vp-fill});
+	box-sizing: border-box;
+}
+
+.vp-segmented--block {
+	width: 100%;
+}
+
+.vp-segmented--inline {
+	align-self: flex-start;
+}
+
+.vp-segmented--round {
+	border-radius: $vp-radius-full;
+}
+
+.vp-segmented--disabled {
+	opacity: 0.56;
+}
+
+.vp-segmented__track {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex: 1;
+	min-width: 0;
+}
+
+/* 滑动选中底块 */
+.vp-segmented__thumb {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-segmented-thumb-bg, #{$vp-bg});
+	box-shadow: var(--vp-segmented-thumb-shadow, #{$vp-shadow-xs});
+}
+
+.vp-segmented__thumb--round {
+	border-radius: $vp-radius-full;
+}
+
+.vp-segmented__thumb--animated {
+	transition-property: transform, width;
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-segmented__list {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex: 1;
+	min-width: 0;
+}
+
+/* 单个分段选项 */
+.vp-segmented__item {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+.vp-segmented__item--block {
+	flex: 1;
+}
+
+.vp-segmented__item--small {
+	height: 28px;
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+.vp-segmented__item--medium {
+	height: 34px;
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+.vp-segmented__item--large {
+	height: 40px;
+	padding-left: 16px;
+	padding-right: 16px;
+}
+
+.vp-segmented__item--disabled {
+	opacity: 0.45;
+}
+
+.vp-segmented__icon {
+	margin-right: 4px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-segmented__label {
+	color: var(--vp-segmented-text-color, #{$vp-text-secondary});
+	font-weight: 500;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vp-segmented__label--small {
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.vp-segmented__label--medium {
+	font-size: 13px;
+	line-height: 19px;
+}
+
+.vp-segmented__label--large {
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.vp-segmented__label--active {
+	color: var(--vp-segmented-active-color, #{$vp-text-primary});
+	font-weight: 600;
+}
+
+.vp-segmented__label--disabled {
+	color: var(--vp-segmented-disabled-color, #{$vp-text-muted});
+}
+
+/* 选项内联徽标与红点 */
+.vp-segmented__badge {
+	margin-left: 4px;
+	min-width: 16px;
+	height: 16px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-segmented-badge-bg, #{$vp-color-danger});
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-segmented__badge-text {
+	font-size: 10px;
+	line-height: 14px;
+	font-weight: 600;
+	color: var(--vp-segmented-badge-text-color, #ffffff);
+}
+
+.vp-segmented__dot {
+	margin-left: 4px;
+	width: 6px;
+	height: 6px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-segmented-badge-bg, #{$vp-color-danger});
+	flex-shrink: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-segmented {
+		background-color: var(--vp-segmented-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-segmented__thumb {
+		background-color: var(--vp-segmented-thumb-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: var(--vp-segmented-thumb-shadow-dark, #{$vp-shadow-xs-dark});
+	}
+
+	.vp-segmented__label {
+		color: var(--vp-segmented-text-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-segmented__label--active {
+		color: var(--vp-segmented-active-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-segmented__label--disabled {
+		color: var(--vp-segmented-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-segmented__badge {
+		background-color: var(--vp-segmented-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-segmented__badge-text {
+		color: var(--vp-segmented-badge-text-color-dark, #{$vp-bg-dark});
+	}
+
+	.vp-segmented__dot {
+		background-color: var(--vp-segmented-badge-bg-dark, #{$vp-color-danger-dark});
+	}
+}

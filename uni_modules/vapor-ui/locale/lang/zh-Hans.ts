@@ -80,6 +80,14 @@ export const zhHans : LocaleMessages = {
 	noticeBar: {
 		close: '关闭通告'
 	},
+	notify: {
+		close: '关闭通知'
+	},
+	numberKeyboard: {
+		confirm: '完成',
+		delete: '删除',
+		close: '收起键盘'
+	},
 	rate: {
 		ariaLabel: '评分'
 	},

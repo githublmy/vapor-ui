@@ -1260,9 +1260,9 @@ async function requestPage(page : number, size : number) {
 | `type` / `uppercase` | `number \| text \| alphanumeric` / boolean | `'number'` / `false` | 字符过滤类型与自动大写 |
 | `mask` / `maskChar` | boolean / string | `false` / `''` | 掩码开关与自定义掩码符（空串默认实心圆点） |
 | `size` / `boxWidth` / `boxHeight` / `fontSize` / `gap` / `radius` | — | `'medium'` / `8` | 尺寸与间距（`gap="0"` 连体） |
-| `bold` / `cursor` / `autoFocus` / `disabled` / `readonly` / `error` / `activeColor` | — | `true` / `true` / `false`... | 加粗、光标、自动聚焦、禁/只读、错误态与激活色 |
+| `bold` / `cursor` / `autoFocus` / `disabled` / `readonly` / `error` / `activeColor` / `customKeyboard` / `focused` | — | `true` / `true` / `false`... | 加粗、光标、自动聚焦、禁/只读、错误态、激活色、外部虚拟键盘接管与受控聚焦态 |
 
-事件：`change(value)`、`finish(value)`、`focus(event)`、`blur(event)`。方法：`focus()`、`blur()`、`clear()`。
+事件：`change(value)`、`finish(value)`、`focus(event)`、`blur(event)`、`click()`。方法：`focus()`、`blur()`、`clear()`。
 
 ## vp-sticky
 
@@ -1318,3 +1318,57 @@ async function requestPage(page : number, size : number) {
 | `labelKey` / `valueKey` / `childrenKey` / `disabledKey` / `leafKey` / `descKey` | string | `'label'` / `'value'` / `'children'` / `'disabled'` / `'isLeaf'` / `'desc'` | 自定义字段映射 |
 
 事件：`change({ value, tabIndex, selectedOptions, values, labels })`、`finish({ value, values, selectedOptions, labels })`、`close()`。插槽：`header({ title })`、`option({ option, selected, index })`、`empty`。方法：`reset()`。
+
+## vp-grid / vp-grid-item
+
+均分宫格容器与子项：支持 1–8 列配置、无重叠网格线与 `gutter` 独立间距卡片双形态、`square` 正方形格子、金刚区彩色图标底块、徽标红点与自动路由跳转。
+
+`vp-grid` 属性：`columnNum`（`4`，1–8）、`iconSize`（`24`）、`gutter`（`0`）、`border`（`true`）、`center`（`true`）、`square`（`false`）、`clickable`（`true`）、`direction`（`'vertical' | 'horizontal'`）、`reverse`（`false`）、`bgColor`、`radius`、`customClass`；方法：`measure()`。
+
+`vp-grid-item` 属性：`text`、`icon`、`iconColor`、`iconSize`、`iconBg`（支持三参数渐变）、`badge`、`badgeMax`（`99`）、`dot`、`disabled`、`url`、`linkType`（`'navigateTo' | 'redirectTo' | 'switchTab' | 'reLaunch'`）、`customClass`。事件：`click({ index, text, url })`。插槽：`default`、`icon`、`text`。
+
+## vp-segmented
+
+分段控制器：内置平滑滑动指示块，支持字符串简写与对象数组选项、通栏等宽与自适应双形态、图标徽标及同步/异步拦截，联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number` | `''` | 当前选中值（严格相等匹配） |
+| `options` | `Array<string \| number \| SegmentedOption>` | `[]` | 选项（`{ label?, value, icon?, disabled?, badge?, dot? }`） |
+| `size` / `block` / `round` / `disabled` | — | `'medium'` / `true` / `false` / `false` | 尺寸（`small`/`medium`/`large`）、等宽/自适应、胶囊圆角、整组禁用 |
+| `beforeChange` | `(value, option) => boolean \| Promise<boolean>` | `null` | 切换前同步/异步拦截钩子 |
+| `activeColor` / `activeBg` | string | `''` | 自定义激活文字色与滑块底色 |
+
+事件：`change(value, option, index)`。插槽：`item({ option, index, active, disabled })`。方法：`measure()`。
+
+## vp-number-keyboard
+
+安全数字键盘：支持 3 列经典（`default`）与 4 列右侧大确认键（`custom`）双主题、随机防窥乱序、小数位限制与 `vp-code-input` 无缝联动。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model:show` / `v-model` | boolean / string | `false` / `''` | 显隐与绑定输入值 |
+| `theme` / `mode` | `'default' \| 'custom'` / `'number' \| 'digit' \| 'idcard'` | `'default'` / `'number'` | 双主题与预设模式 |
+| `extraKey` | `string \| string[] \| null` | `null` | 自定义扩展键（最多 2 项，如 `['00', '.']`） |
+| `title` / `showSecurity` / `showHeader` | string / boolean / `boolean \| null` | `''` / `false` / `null` | 安全标题栏与显隐 |
+| `closeButtonText` / `showCloseButton` / `showDeleteKey` / `deleteButtonText` | — | 语言包 / `true` / `true` / `''` | 完成与删除键配置（长按退格连删） |
+| `randomKeyOrder` / `maxlength` / `decimalLimit` | boolean / number / number | `false` / `0` / `-1` | 打开随机洗牌、最大长度与小数位数上限 |
+| `mask` / `maskClosable` / `closeOnConfirm` / `vibrate` / `safeAreaInsetBottom` / `zIndex` | — | `false` / `true` / `true` / `false` / `true` / `9250` | 遮罩、确认收起、震动、底部安全区与层级 |
+| `confirmColor` / `confirmDisabled` / `confirmLoading` | string / boolean / boolean | `''` / `false` / `false` | `custom` 主题确认大按钮状态与底色 |
+
+事件：`input(key)`、`delete()`、`confirm(value)`、`close()`、`show()`、`hide()`。插槽：`title`、`extra-left`。方法：`close()`、`shuffle()`。
+
+## vp-notify
+
+顶/底部滑入式语义通知横幅：支持命令式宿主（不传 `v-model`，配合 `utils/notify.ts` 的 `notify` API）与声明式（`v-model` + 插槽）双模式。
+
+| 属性 / Options | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `boolean \| null` | `null` | `null` 为页面命令式宿主，`boolean` 为声明式受控 |
+| `message` / `type` | string / `'primary' \| 'success' \| 'warning' \| 'danger'` | `''` / `'primary'` | 文案与四档语义配色 |
+| `duration` / `position` / `offset` | number / `'top' \| 'bottom'` / `number \| string` | `3000` / `'top'` / `0` | 自动关闭时长（<=0 常驻）、位置与额外偏移 |
+| `safeAreaInsetTop` / `safeAreaInsetBottom` | boolean | `false` / `true` | 状态栏（自定义导航栏页开启）与底部手势条安全区适配 |
+| `icon` / `closeable` / `card` | string / boolean / boolean | `''` / `false` / `false` | 图标（`'none'` 隐藏）、关闭按钮、圆角浮卡形态 |
+| `color` / `background` / `zIndex` | string / string / number | `''` / `''` / `9650` | 自定义文字色、背景色/渐变与层级 |
+
+命令式 API：`notify.primary(msg)` / `notify.success(msg)` / `notify.warning(msg)` / `notify.danger(msg)` / `notify.show(opts)` / `notify.hide()`。事件：`click`、`close`、`opened`、`closed`。插槽：`default({ message, type })`。方法：`close()`。

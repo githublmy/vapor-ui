@@ -1,4 +1,9 @@
-## 1.32.0 (2026-12-25)
+## 1.33.0 (2026-12-26)
+- 新增 `vp-grid` / `vp-grid-item` 宫格组件：支持 1–8 列均分网格、无重叠网格线与 `gutter` 间距卡片双形态、`square` 正方形格子、`direction` 横向/纵向与 `reverse` 倒置排列；宫格项支持 `iconBg` 彩色图标底块（含三参数渐变）、数字徽标与小红点、禁用态、路由跳转（`url` / `linkType`）及 `#default` / `#icon` / `#text` 自定义插槽。
+- 新增 `vp-segmented` 分段控制器组件：支持字符串/数字简写与对象数组选项、平滑滑动指示块、通栏等宽与紧凑自适应（`block`）双形态、三档尺寸、胶囊圆角（`round`）、图标/徽标/红点、单项与整体禁用、同步/异步 `beforeChange` 切换拦截与自定义配色，并联动 `vp-form-item` 表单校验。
+- 新增 `vp-number-keyboard` 安全数字键盘组件并增强 `vp-code-input`：提供 3 列经典（`default`）与 4 列右侧大动作栏（`custom`）双主题、纯数字/小数金额/身份证模式、自定义扩展键（最多 2 项）、`maxlength` 与 `decimalLimit` 小数位约束、每次打开随机防窥乱序（`randomKeyOrder`）、长按连续退格、安全标题栏、按键震动与底部安全区适配；`vp-code-input` 同步新增 `customKeyboard`、`focused` 与 `click` 事件，支持全程由安全数字键盘接管而不拉起系统键盘。
+- 新增 `vp-notify` 消息通知组件与 `notify` 命令式 API：支持命令式宿主（`<vp-notify />` + `notify.primary/success/warning/danger/show/hide`）与声明式（`v-model` + `#default` 插槽）双模式、多页隔离清理、顶部/底部滑入、通栏横幅与圆角浮卡（`card`）形态、四档语义配色、自定义背景渐变与图标、状态栏/安全区自动避让及可关闭常驻提醒，并新增 `notify` / `numberKeyboard` 中英文语言包词条与 `$vp-z-notify`（9650）层级令牌。
+## 1.32.0 (2026-12-26)
 - 新增 `vp-sticky` 粘性吸顶组件：跨端支持顶部吸顶（`position="top"`）与底部吸底（`position="bottom"`），自动保持原文档流等高占位避免内容跳动；支持自定义偏移量（`offsetTop` / `offsetBottom`）、指定限位容器边缘平滑推出（`containerSelector` / `containerHeight`）、外部局部 `scroll-view` 的 `scrollTop` 驱动、Web 端原生导航栏自动避让（`includeNavBar`）、吸顶轻阴影（`shadow`）、固定态作用域插槽及 `refresh()` / `isFixed()` 实例方法。
 - 新增 `vp-popover` 气泡弹出框组件：锚定触发元素的轻量浮层，集操作菜单（`actions`，含图标、角标、红点、分隔线、自定义颜色与禁用项）、文字提示 Tooltip（`content`）与 `#content` / `#action` 自定义插槽于一体；支持 12 方位自动定位、剩余空间不足自动翻转（`autoFlip`）、屏幕安全边距夹紧与始终对准锚点中心的动态箭头，提供 `light` / `dark` 双主题、受控与非受控模式、可选背景遮罩及 `open()` / `close()` / `toggle()` / `updatePosition()` 实例方法。
 - 新增 `vp-dropdown-menu` / `vp-dropdown-item` 下拉筛选菜单组件：支持等宽多维筛选条、单选选项列表（含图标、副说明与禁用态）、`#default` 自定义筛选面板插槽、`lockTitle` 锁定标题、向下/向上双方向展开（`direction`）、同步/异步 `beforeToggle` 拦截、自定义激活色、同页菜单互斥及与 `vp-sticky` 组合吸顶筛选。

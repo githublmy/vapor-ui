@@ -384,6 +384,30 @@
 			"style": {
 				"navigationBarTitleText": "vp-cascader"
 			}
+		},
+		{
+			"path": "pages/component/grid/grid",
+			"style": {
+				"navigationBarTitleText": "vp-grid"
+			}
+		},
+		{
+			"path": "pages/component/segmented/segmented",
+			"style": {
+				"navigationBarTitleText": "vp-segmented"
+			}
+		},
+		{
+			"path": "pages/component/number-keyboard/number-keyboard",
+			"style": {
+				"navigationBarTitleText": "vp-number-keyboard"
+			}
+		},
+		{
+			"path": "pages/component/notify/notify",
+			"style": {
+				"navigationBarTitleText": "vp-notify"
+			}
 		}
 	],
 	// 小程序 AI 开发模式：SKILL 必须放在独立分包里

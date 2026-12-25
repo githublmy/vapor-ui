@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="grid">
+		<demo-grid></demo-grid>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoGrid from '../../../demo/components/demo-grid.uvue'
+</script>

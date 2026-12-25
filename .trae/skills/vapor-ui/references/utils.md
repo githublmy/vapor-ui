@@ -166,6 +166,21 @@ hideToast()
 - 同一时刻只保留一条，重复调用会覆盖并重新计时。
 - 导入路径统一用 `@/uni_modules/vapor-ui/utils`，避免出现多份模块实例导致单例分裂。
 
+## notify 全局消息通知
+
+```ts
+import { notify, showNotify, hideNotify } from '@/uni_modules/vapor-ui/utils'
+
+notify.primary('收到一条新消息')
+notify.success('保存成功')
+notify.warning({ message: '当前网络不稳定', closeable: true, duration: 0 })
+notify.danger('提交失败，请重试')
+showNotify({ message: '浮动卡片通知', card: true, position: 'bottom' })
+hideNotify()
+```
+
+页面末尾放置不绑定 `v-model` 的 `<vp-notify />` 即可作为命令式宿主；多页自动隔离并在页面切换时清理当前通知。
+
 ## locale 国际化
 
 零依赖内置函数式国际化，默认内置简体中文（`zh-Hans`），英文包（`@/uni_modules/vapor-ui/locale/lang/en`）与自定义语种按需导入，支持 Tree-Shaking。

@@ -1,0 +1,209 @@
+<template>
+	<view class="demo-notify">
+		<text class="db-nt-title">{{ dt('命令式四档语义通知（notify API）', 'Imperative Semantic Types') }}</text>
+		<view class="db-nt-card">
+			<view class="db-nt-grid">
+				<vp-button size="small" type="primary" @click="showPrimary">{{ dt('主要通知', 'Primary') }}</vp-button>
+				<vp-button size="small" type="success" @click="showSuccess">{{ dt('成功通知', 'Success') }}</vp-button>
+				<vp-button size="small" type="warning" @click="showWarning">{{ dt('警告通知', 'Warning') }}</vp-button>
+				<vp-button size="small" type="danger" @click="showDanger">{{ dt('危险通知', 'Danger') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="db-nt-title">{{ dt('浮动卡片、底部弹出与常驻可关闭', 'Card Style, Bottom & Closable') }}</text>
+		<view class="db-nt-card">
+			<view class="db-nt-list">
+				<vp-button size="small" variant="soft" type="primary" block @click="showCardNotify">{{ dt('顶部浮动圆角卡片（card）', 'Top Floating Card') }}</vp-button>
+				<view class="db-nt-gap"></view>
+				<vp-button size="small" variant="soft" type="success" block @click="showBottomNotify">{{ dt('底部滑入卡片通知（bottom）', 'Bottom Slide Card') }}</vp-button>
+				<view class="db-nt-gap"></view>
+				<vp-button size="small" variant="plain" block @click="showStickyClosable">{{ dt('常驻通知 + 关闭按钮（duration=0）', 'Persistent & Closable') }}</vp-button>
+				<view class="db-nt-gap"></view>
+				<vp-button size="small" variant="dashed" block @click="closeImperative">{{ dt('主动关闭当前通知', 'Hide Active Notify') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="db-nt-title">{{ dt('自定义渐变背景与声明式插槽', 'Custom Gradient & Declarative Slot') }}</text>
+		<view class="db-nt-card">
+			<view class="db-nt-list">
+				<vp-button size="small" type="primary" block @click="showGradientNotify">{{ dt('线性渐变 + 自定义图标', 'Gradient + Custom Icon') }}</vp-button>
+				<view class="db-nt-gap"></view>
+				<vp-button size="small" variant="plain" type="primary" block @click="declarativeShow = true">{{ dt('声明式 v-model + 自定义内容插槽', 'Declarative v-model + Slot') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 命令式宿主（不传 v-model） -->
+		<vp-notify />
+
+		<!-- 声明式自定义插槽示例 -->
+		<vp-notify
+			v-model="declarativeShow"
+			type="primary"
+			card
+			closeable
+			:duration="4000"
+		>
+			<view class="db-nt-slot">
+				<vp-icon name="bell" :size="16" on-bg />
+				<view class="db-nt-slot-body">
+					<text class="db-nt-slot-title">{{ dt('新版本 v1.33.0 已就绪', 'v1.33.0 Ready') }}</text>
+					<text class="db-nt-slot-sub">{{ dt('新增宫格、分段器、安全数字键盘与消息通知', 'Added Grid, Segmented, NumberKeyboard & Notify') }}</text>
+				</view>
+			</view>
+		</vp-notify>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { notify } from '../../uni_modules/vapor-ui/utils'
+
+	const declarativeShow = ref<boolean>(false)
+
+	function showPrimary() : void {
+		notify.primary(dt('您有一条新的系统通知消息', 'You have a new system message'))
+	}
+
+	function showSuccess() : void {
+		notify.success(dt('配置已保存并即时生效', 'Settings saved successfully'))
+	}
+
+	function showWarning() : void {
+		notify.warning(dt('当前处于弱网环境，部分图片将延迟加载', 'Weak network detected'))
+	}
+
+	function showDanger() : void {
+		notify.danger(dt('提交失败，请检查网络连接后重试', 'Submit failed, please retry'))
+	}
+
+	function showCardNotify() : void {
+		notify.show({
+			type: 'primary',
+			card: true,
+			closeable: true,
+			message: dt('浮动圆角卡片通知，轻盈圆角与柔和阴影', 'Floating card notify with soft shadow')
+		})
+	}
+
+	function showBottomNotify() : void {
+		notify.show({
+			type: 'success',
+			position: 'bottom',
+			card: true,
+			message: dt('已成功同步最新离线数据', 'Offline data synced from bottom')
+		})
+	}
+
+	function showStickyClosable() : void {
+		notify.show({
+			type: 'warning',
+			duration: 0,
+			closeable: true,
+			message: dt('常驻提醒：点击右侧关闭图标或下方按钮收起', 'Persistent alert: tap close icon to dismiss')
+		})
+	}
+
+	function closeImperative() : void {
+		notify.hide()
+	}
+
+	function showGradientNotify() : void {
+		notify.show({
+			message: dt('VIP 会员专属加速通道已开启', 'VIP priority channel enabled'),
+			icon: 'thunderbolt',
+			color: '#ffffff',
+			background: 'linear-gradient(to right, #2563eb, #7c3aed)',
+			card: true,
+			closeable: true
+		})
+	}
+</script>
+
+<style lang="scss">
+	.demo-notify {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-nt-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-nt-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-nt-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+	}
+
+	.db-nt-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-nt-gap {
+		height: 10px;
+	}
+
+	.db-nt-slot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+	}
+
+	.db-nt-slot-body {
+		display: flex;
+		flex-direction: column;
+		margin-left: 8px;
+		flex: 1;
+	}
+
+	.db-nt-slot-title {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.db-nt-slot-sub {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #ffffff;
+		opacity: 0.9;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-nt-title {
+			color: #f1f5f9;
+		}
+
+		.db-nt-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-nt-slot-title,
+		.db-nt-slot-sub {
+			color: #0f1216;
+		}
+	}
+</style>

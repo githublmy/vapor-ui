@@ -1,0 +1,712 @@
+<template>
+	<view
+		class="vp-number-keyboard"
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<view
+			v-if="props.mask"
+			class="vp-number-keyboard__mask"
+			:style="maskStyle"
+			@click="onMaskClick"
+		></view>
+
+		<view
+			class="vp-number-keyboard__sheet"
+			:style="sheetStyle"
+			@click.stop
+		>
+			<!-- 顶栏：标题 / 安全提示 / 收起完成按钮 -->
+			<view v-if="shouldShowHeader" class="vp-number-keyboard__header">
+				<view class="vp-number-keyboard__header-side">
+					<slot name="extra-left"></slot>
+				</view>
+
+				<view class="vp-number-keyboard__title-wrap">
+					<slot name="title">
+						<view v-if="props.showSecurity" class="vp-number-keyboard__security-icon">
+							<vp-icon name="safetycertificate" :size="14" type="success" />
+						</view>
+						<text v-if="props.title != ''" class="vp-number-keyboard__title" :max-lines="1">{{ props.title }}</text>
+					</slot>
+				</view>
+
+				<view class="vp-number-keyboard__header-side vp-number-keyboard__header-side--right">
+					<view
+						v-if="showHeaderCloseBtn"
+						class="vp-number-keyboard__close-btn"
+						hover-class="vp-number-keyboard__close-btn--pressing"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="button"
+						tabindex="0"
+						:aria-label="resolvedHeaderCloseText"
+						<!-- #endif -->
+						@click="onHeaderCloseClick"
+					>
+						<text class="vp-number-keyboard__close-text">{{ resolvedHeaderCloseText }}</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 主键区 -->
+			<view class="vp-number-keyboard__body">
+				<view class="vp-number-keyboard__grid">
+					<view
+						v-for="(row, rowIdx) in keyRows"
+						:key="'nk-r-' + rowIdx"
+						class="vp-number-keyboard__row"
+						:class="rowIdx > 0 ? 'vp-number-keyboard__row--mt' : ''"
+					>
+						<view
+							v-for="(keyItem, colIdx) in row"
+							:key="'nk-k-' + rowIdx + '-' + colIdx + '-' + keyItem.type"
+							class="vp-number-keyboard__cell"
+							:class="cellSpanClass(keyItem.span)"
+						>
+							<view
+								v-if="keyItem.type == 'empty'"
+								class="vp-number-keyboard__key vp-number-keyboard__key--empty"
+							></view>
+
+							<view
+								v-else-if="keyItem.type == 'delete'"
+								class="vp-number-keyboard__key vp-number-keyboard__key--muted"
+								hover-class="vp-number-keyboard__key--muted-pressing"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								:aria-label="resolvedDeleteAriaLabel"
+								<!-- #endif -->
+								@touchstart="onDeleteTouchStart"
+								@touchend="onDeleteTouchEnd"
+								@touchcancel="onDeleteTouchEnd"
+								@click="onDeleteClick"
+							>
+								<text v-if="props.deleteButtonText != ''" class="vp-number-keyboard__key-text--action">{{ props.deleteButtonText }}</text>
+								<vp-icon v-else name="rollback" :size="20" type="default" />
+							</view>
+
+							<view
+								v-else-if="keyItem.type == 'hide'"
+								class="vp-number-keyboard__key vp-number-keyboard__key--muted"
+								hover-class="vp-number-keyboard__key--muted-pressing"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								:aria-label="t('numberKeyboard.close')"
+								<!-- #endif -->
+								@click="onHideClick"
+							>
+								<vp-icon name="down" :size="18" type="default" />
+							</view>
+
+							<view
+								v-else
+								class="vp-number-keyboard__key"
+								:class="keyItem.type == 'extra' ? 'vp-number-keyboard__key--muted' : ''"
+								:hover-class="keyItem.type == 'extra' ? 'vp-number-keyboard__key--muted-pressing' : 'vp-number-keyboard__key--pressing'"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								:aria-label="keyItem.text"
+								<!-- #endif -->
+								@click="onKeyPress(keyItem.value)"
+							>
+								<text
+									class="vp-number-keyboard__key-text"
+									:class="keyItem.type == 'extra' ? 'vp-number-keyboard__key-text--extra' : ''"
+								>{{ keyItem.text }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+
+				<!-- custom 主题右侧动作列：退格 + 品牌确认大按钮 -->
+				<view v-if="resolvedTheme == 'custom'" class="vp-number-keyboard__sidebar">
+					<view class="vp-number-keyboard__side-slot">
+						<view
+							v-if="props.showDeleteKey"
+							class="vp-number-keyboard__key vp-number-keyboard__key--tall vp-number-keyboard__key--muted"
+							hover-class="vp-number-keyboard__key--muted-pressing"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							:aria-label="resolvedDeleteAriaLabel"
+							<!-- #endif -->
+							@touchstart="onDeleteTouchStart"
+							@touchend="onDeleteTouchEnd"
+							@touchcancel="onDeleteTouchEnd"
+							@click="onDeleteClick"
+						>
+							<text v-if="props.deleteButtonText != ''" class="vp-number-keyboard__key-text--action">{{ props.deleteButtonText }}</text>
+							<vp-icon v-else name="rollback" :size="22" type="default" />
+						</view>
+						<view v-else class="vp-number-keyboard__key vp-number-keyboard__key--tall vp-number-keyboard__key--empty"></view>
+					</view>
+
+					<view class="vp-number-keyboard__side-slot vp-number-keyboard__side-slot--mt">
+						<view
+							class="vp-number-keyboard__key vp-number-keyboard__key--tall vp-number-keyboard__key--confirm"
+							:class="confirmLocked ? 'vp-number-keyboard__key--disabled' : ''"
+							:style="confirmBtnStyle"
+							:hover-class="confirmLocked ? 'none' : 'vp-number-keyboard__key--confirm-pressing'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:tabindex="confirmLocked ? -1 : 0"
+							:aria-disabled="confirmLocked"
+							:aria-busy="props.confirmLoading"
+							<!-- #endif -->
+							@click="onConfirmClick"
+						>
+							<view v-if="props.confirmLoading" class="vp-number-keyboard__loading-wrap">
+								<loading class="vp-number-keyboard__loading"></loading>
+							</view>
+							<text class="vp-number-keyboard__key-text--confirm">{{ resolvedConfirmText }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="props.safeAreaInsetBottom" class="vp-number-keyboard__safe-bottom"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-number-keyboard 安全数字键盘
+	 * @description 移动端虚拟数字键盘，支持 3 列经典与 4 列右侧大确认键双主题、纯数字 / 金额小数 / 身份证预设、
+	 * 自定义扩展键、打开随机乱序防窥、长按连续退格、安全标题栏、按键震动与 vp-code-input 无缝联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { buildBackgroundStyle, joinClasses } from '../../utils/style'
+	import {
+		DEFAULT_KEYBOARD_Z_INDEX,
+		KEYBOARD_TRANSITION_DURATION,
+		applyKeyboardDelete,
+		applyKeyboardInput,
+		buildKeyboardRows,
+		generateKeyboardDigits,
+		resolveKeyboardDecimalLimit,
+		resolveKeyboardExtraKeys,
+		resolveKeyboardMaxlength,
+		resolveKeyboardMode,
+		resolveKeyboardTheme,
+		resolveKeyboardZIndex
+	} from './keyboard-logic'
+	import type {
+		NumberKeyboardKey,
+		NumberKeyboardMode,
+		NumberKeyboardTheme
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否展示键盘，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 当前输入的字符串值，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 键盘主题：default（3 列经典）/ custom（4 列带右侧大删除与完成键）
+		 * @default "default"
+		 */
+		theme? : NumberKeyboardTheme
+		/**
+		 * @description 输入预设模式：number（纯数字）/ digit（小数金额）/ idcard（身份证 X）
+		 * @default "number"
+		 */
+		mode? : NumberKeyboardMode
+		/**
+		 * @description 自定义扩展键（支持单个字符串或最多 2 项数组，如 '.' / 'X' / ['00', '.']）；不传时按 mode 自动推导
+		 * @default null
+		 */
+		extraKey? : string | string[] | null
+		/**
+		 * @description 顶栏标题文案（如“安全数字键盘”）
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 顶栏标题左侧是否展示安全盾牌图标
+		 * @default false
+		 */
+		showSecurity? : boolean
+		/**
+		 * @description 是否显示顶栏（不传时 default 主题自动显示，custom 主题在传入 title / showSecurity / 插槽时显示）
+		 * @default null
+		 */
+		showHeader? : boolean | null
+		/**
+		 * @description 顶栏关闭/完成按钮文案（custom 主题下同时作为右侧大确认键文案），留空跟随语言包
+		 * @default ""
+		 */
+		closeButtonText? : string
+		/**
+		 * @description 顶栏是否展示右侧关闭/完成按钮
+		 * @default true
+		 */
+		showCloseButton? : boolean
+		/**
+		 * @description 是否展示退格删除键
+		 * @default true
+		 */
+		showDeleteKey? : boolean
+		/**
+		 * @description 删除键文字，留空默认展示退格图标
+		 * @default ""
+		 */
+		deleteButtonText? : string
+		/**
+		 * @description 是否在每次弹出键盘时随机打乱 0~9 键位顺序（支付防窥）
+		 * @default false
+		 */
+		randomKeyOrder? : boolean
+		/**
+		 * @description 最大输入长度（0 表示不限制）
+		 * @default 0
+		 */
+		maxlength? : number
+		/**
+		 * @description 小数位数上限（-1 表示不限制，金额场景推荐传 2）
+		 * @default -1
+		 */
+		decimalLimit? : number
+		/**
+		 * @description 是否展示半透明背景遮罩
+		 * @default false
+		 */
+		mask? : boolean
+		/**
+		 * @description 开启遮罩时点击遮罩是否自动收起键盘
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 点击完成/确认键后是否自动收起键盘
+		 * @default true
+		 */
+		closeOnConfirm? : boolean
+		/**
+		 * @description 按键时是否触发轻震动反馈（支持端自动生效，不支持端静默忽略）
+		 * @default false
+		 */
+		vibrate? : boolean
+		/**
+		 * @description 是否自动适配底部安全区手势条
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description custom 主题右侧确认键自定义背景色
+		 * @default ""
+		 */
+		confirmColor? : string
+		/**
+		 * @description custom 主题右侧确认键是否禁用
+		 * @default false
+		 */
+		confirmDisabled? : boolean
+		/**
+		 * @description custom 主题右侧确认键是否加载中
+		 * @default false
+		 */
+		confirmLoading? : boolean
+		/**
+		 * @description 层级，默认 9250（高于 vp-popup 9200，方便在弹窗内调起）
+		 * @default 9250
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		show: false,
+		modelValue: '',
+		theme: 'default',
+		mode: 'number',
+		extraKey: null,
+		title: '',
+		showSecurity: false,
+		showHeader: null,
+		closeButtonText: '',
+		showCloseButton: true,
+		showDeleteKey: true,
+		deleteButtonText: '',
+		randomKeyOrder: false,
+		maxlength: 0,
+		decimalLimit: -1,
+		mask: false,
+		maskClosable: true,
+		closeOnConfirm: true,
+		vibrate: false,
+		safeAreaInsetBottom: true,
+		confirmColor: '',
+		confirmDisabled: false,
+		confirmLoading: false,
+		zIndex: DEFAULT_KEYBOARD_Z_INDEX,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:show' : [value : boolean]
+		'update:modelValue' : [value : string]
+		input : [key : string]
+		delete : []
+		confirm : [value : string]
+		close : []
+		show : []
+		hide : []
+	}>()
+
+	defineOptions({
+		name: 'VpNumberKeyboard',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义顶栏标题区 */
+		title() : void
+		/** 自定义顶栏左侧扩展区 */
+		'extra-left'() : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+
+	const resolvedTheme = computed<NumberKeyboardTheme>(() => resolveKeyboardTheme(props.theme))
+	const resolvedMode = computed<NumberKeyboardMode>(() => resolveKeyboardMode(props.mode))
+	const resolvedZIndex = computed<number>(() => resolveKeyboardZIndex(props.zIndex))
+	const resolvedMaxlength = computed<number>(() => resolveKeyboardMaxlength(props.maxlength))
+	const resolvedDecimalLimit = computed<number>(() => resolveKeyboardDecimalLimit(props.decimalLimit))
+	const extraKeys = computed<string[]>(() => resolveKeyboardExtraKeys(props.extraKey, resolvedMode.value))
+
+	const ENTER_DELAY = 36
+	const LEAVE_BUFFER = 30
+
+	const digitSequence = ref<string[]>(generateKeyboardDigits(props.randomKeyOrder))
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+
+	let animSeq = 0
+	let enterTimer : ReturnType<typeof setTimeout> | null = null
+	let leaveTimer : ReturnType<typeof setTimeout> | null = null
+	let longPressStartTimer : ReturnType<typeof setTimeout> | null = null
+	let longPressRepeatTimer : ReturnType<typeof setInterval> | null = null
+	let longPressTriggered = false
+	let unmounted = false
+
+	function clearTransitionTimers() : void {
+		if (enterTimer != null) {
+			clearTimeout(enterTimer)
+			enterTimer = null
+		}
+		if (leaveTimer != null) {
+			clearTimeout(leaveTimer)
+			leaveTimer = null
+		}
+	}
+
+	function stopLongPressDelete() : void {
+		if (longPressStartTimer != null) {
+			clearTimeout(longPressStartTimer)
+			longPressStartTimer = null
+		}
+		if (longPressRepeatTimer != null) {
+			clearInterval(longPressRepeatTimer)
+			longPressRepeatTimer = null
+		}
+	}
+
+	function openSheet() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		// 仅在真正弹出时按 randomKeyOrder 刷新数字排列，退场期间保持原位避免闪烁
+		digitSequence.value = generateKeyboardDigits(props.randomKeyOrder)
+		if (rendered.value) {
+			leaving.value = false
+			active.value = true
+			return
+		}
+		leaving.value = false
+		active.value = false
+		rendered.value = true
+
+		const scheduleEnter = () : void => {
+			if (unmounted || seq != animSeq) return
+			enterTimer = setTimeout(() => {
+				enterTimer = null
+				if (!unmounted && seq == animSeq && props.show) {
+					active.value = true
+					emit('show')
+				}
+			}, ENTER_DELAY)
+		}
+
+		// #ifdef MP
+		scheduleEnter()
+		// #endif
+		// #ifndef MP
+		nextTick(scheduleEnter)
+		// #endif
+	}
+
+	function closeSheet() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		stopLongPressDelete()
+		if (!rendered.value) {
+			active.value = false
+			leaving.value = false
+			return
+		}
+		leaving.value = true
+		active.value = false
+		leaveTimer = setTimeout(() => {
+			leaveTimer = null
+			if (!unmounted && seq == animSeq && !props.show) {
+				rendered.value = false
+				leaving.value = false
+				emit('hide')
+			}
+		}, KEYBOARD_TRANSITION_DURATION + LEAVE_BUFFER)
+	}
+
+	watch(
+		() => props.show,
+		(visible) => {
+			if (visible) {
+				openSheet()
+			} else {
+				closeSheet()
+			}
+		},
+		{ immediate: true }
+	)
+
+	watch(
+		() => props.randomKeyOrder,
+		(random) => {
+			if (props.show) {
+				digitSequence.value = generateKeyboardDigits(random)
+			}
+		}
+	)
+
+	const keyRows = computed<NumberKeyboardKey[][]>(() =>
+		buildKeyboardRows({
+			digits: digitSequence.value,
+			theme: resolvedTheme.value,
+			extraKeys: extraKeys.value,
+			showDeleteKey: props.showDeleteKey,
+			showHideKey: resolvedTheme.value == 'default'
+		})
+	)
+
+	const hasTitleContent = computed<boolean>(() => {
+		return slots['title'] != null || slots['extra-left'] != null || props.title != '' || props.showSecurity
+	})
+
+	const showHeaderCloseBtn = computed<boolean>(() => {
+		return props.showCloseButton && resolvedTheme.value == 'default'
+	})
+
+	const shouldShowHeader = computed<boolean>(() => {
+		if (props.showHeader !== null) {
+			return props.showHeader === true
+		}
+		if (resolvedTheme.value == 'custom') {
+			return hasTitleContent.value
+		}
+		return hasTitleContent.value || showHeaderCloseBtn.value
+	})
+
+	const resolvedConfirmText = computed<string>(() => {
+		const raw = typeof props.closeButtonText == 'string' ? props.closeButtonText.trim() : ''
+		return raw != '' ? raw : t('numberKeyboard.confirm')
+	})
+
+	const resolvedHeaderCloseText = computed<string>(() => resolvedConfirmText.value)
+	const resolvedDeleteAriaLabel = computed<string>(() => {
+		const raw = typeof props.deleteButtonText == 'string' ? props.deleteButtonText.trim() : ''
+		return raw != '' ? raw : t('numberKeyboard.delete')
+	})
+
+	const confirmLocked = computed<boolean>(() => props.confirmDisabled || props.confirmLoading)
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.mask) {
+			list.push('vp-number-keyboard--with-mask')
+		}
+		const merged = joinClasses(list, props.customClass)
+		const statusList : string[] = merged != '' ? [merged] : []
+		if (!rendered.value) {
+			statusList.push('vp-number-keyboard--hidden')
+		} else if (leaving.value || !active.value) {
+			statusList.push('vp-number-keyboard--leaving')
+		}
+		return statusList.join(' ')
+	})
+
+	const rootStyle = computed<string>(() => `z-index:${resolvedZIndex.value};`)
+	const maskStyle = computed<string>(() => `opacity:${active.value ? 1 : 0};`)
+	const sheetStyle = computed<string>(() =>
+		active.value ? 'transform:translateY(0);' : 'transform:translateY(100%);'
+	)
+
+	const confirmBtnStyle = computed<string>(() => buildBackgroundStyle(props.confirmColor))
+
+	function cellSpanClass(span : number) : string {
+		if (span == 2) return 'vp-number-keyboard__cell--span-2'
+		if (span == 3) return 'vp-number-keyboard__cell--span-3'
+		return ''
+	}
+
+	function triggerVibrate() : void {
+		if (!props.vibrate) {
+			return
+		}
+		try {
+			if (typeof uni != 'undefined' && typeof (uni as any).vibrateShort == 'function') {
+				;(uni as any).vibrateShort({ type: 'light' })
+			}
+		} catch {}
+	}
+
+	function performDelete() : void {
+		triggerVibrate()
+		const res = applyKeyboardDelete(props.modelValue)
+		if (res.changed) {
+			emit('update:modelValue', res.nextValue)
+		}
+		emit('delete')
+	}
+
+	function onKeyPress(key : string) : void {
+		triggerVibrate()
+		const res = applyKeyboardInput(props.modelValue, key, {
+			mode: resolvedMode.value,
+			maxlength: resolvedMaxlength.value,
+			decimalLimit: resolvedDecimalLimit.value
+		})
+		if (res.accepted) {
+			emit('update:modelValue', res.nextValue)
+			emit('input', key)
+		}
+	}
+
+	function onDeleteTouchStart() : void {
+		stopLongPressDelete()
+		longPressTriggered = false
+		longPressStartTimer = setTimeout(() => {
+			longPressStartTimer = null
+			if (unmounted || !props.show) return
+			longPressTriggered = true
+			performDelete()
+			longPressRepeatTimer = setInterval(() => {
+				if (unmounted || !props.show || props.modelValue.length == 0) {
+					stopLongPressDelete()
+					return
+				}
+				performDelete()
+			}, 85)
+		}, 450)
+	}
+
+	function onDeleteTouchEnd() : void {
+		stopLongPressDelete()
+	}
+
+	function onDeleteClick() : void {
+		if (longPressTriggered) {
+			longPressTriggered = false
+			return
+		}
+		performDelete()
+	}
+
+	function requestClose() : void {
+		stopLongPressDelete()
+		if (props.show) {
+			emit('update:show', false)
+		}
+		emit('close')
+	}
+
+	function onHideClick() : void {
+		triggerVibrate()
+		requestClose()
+	}
+
+	function onHeaderCloseClick() : void {
+		triggerVibrate()
+		emit('confirm', props.modelValue)
+		if (props.closeOnConfirm) {
+			requestClose()
+		}
+	}
+
+	function onConfirmClick() : void {
+		if (confirmLocked.value) {
+			return
+		}
+		triggerVibrate()
+		emit('confirm', props.modelValue)
+		if (props.closeOnConfirm) {
+			requestClose()
+		}
+	}
+
+	function onMaskClick() : void {
+		if (!props.maskClosable) {
+			return
+		}
+		requestClose()
+	}
+
+	function shuffle() : void {
+		digitSequence.value = generateKeyboardDigits(true)
+	}
+
+	onUnmounted(() => {
+		unmounted = true
+		clearTransitionTimers()
+		stopLongPressDelete()
+	})
+
+	defineExpose({
+		close: requestClose,
+		shuffle
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

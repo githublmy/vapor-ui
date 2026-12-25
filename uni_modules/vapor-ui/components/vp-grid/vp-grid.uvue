@@ -1,0 +1,332 @@
+<template>
+	<view
+		ref="gridRef"
+		:id="gridDomId"
+		class="vp-grid"
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-grid 宫格容器
+	 * @description 均分网格容器，配合 vp-grid-item 使用，适用于首页金刚区、功能入口与操作面板；
+	 * 支持 1~8 列配置、无重叠网格线 / 间距卡片双风格、正方形格子、横向/纵向排布与图标色块背景
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { createId } from '../../utils/id'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { joinClasses, normalizeLength } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		DEFAULT_GRID_COLUMNS,
+		computeGridItemPosition,
+		computeGridSquareHeightPx,
+		resolveGridColumns,
+		resolveGridDirection,
+		resolveGridGutterPx
+	} from './grid-logic'
+	import { VAPOR_GRID_KEY } from './types'
+	import type { GridContext, GridDirection, GridItemPosition } from './types'
+
+	type Props = {
+		/**
+		 * @description 列数（1 ~ 8）
+		 * @default 4
+		 */
+		columnNum? : number
+		/**
+		 * @description 子项默认图标尺寸（数字按 px，支持带单位字符串）
+		 * @default 24
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 格子间距（数字按 px，支持 rpx/px）；大于 0 时自动切换为独立卡片风格
+		 * @default 0
+		 */
+		gutter? : number | string
+		/**
+		 * @description 是否显示边框（无间距时为网格分隔线，有间距时为单格卡片细描边）
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 是否将格子内容居中显示
+		 * @default true
+		 */
+		center? : boolean
+		/**
+		 * @description 是否将格子固定为正方形
+		 * @default false
+		 */
+		square? : boolean
+		/**
+		 * @description 是否开启点击按压反馈
+		 * @default true
+		 */
+		clickable? : boolean
+		/**
+		 * @description 格子内图标与文字的排列方向：vertical / horizontal
+		 * @default "vertical"
+		 */
+		direction? : GridDirection
+		/**
+		 * @description 是否调换图标与文字的位置顺序
+		 * @default false
+		 */
+		reverse? : boolean
+		/**
+		 * @description 自定义格子背景色，留空跟随组件库浅/深色主题
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 圆角大小（无间距时作用于外层容器，有间距时作用于每个卡片）
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		columnNum: DEFAULT_GRID_COLUMNS,
+		iconSize: 24,
+		gutter: 0,
+		border: true,
+		center: true,
+		square: false,
+		clickable: true,
+		direction: 'vertical',
+		reverse: false,
+		bgColor: '',
+		radius: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpGrid',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 放置一组 vp-grid-item 子项 */
+		default() : void
+	}>()
+
+	const instance = getCurrentInstance()
+	const gridDomId = createId('vp-grid-')
+	const gridRef = ref<any>(null)
+
+	const registry = createChildRegistry<boolean>()
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+	let unmounted = false
+	let measureSeq = 0
+
+	const initialWinInfo = readWindowInfoSafe()
+	const windowWidth = ref<number>(
+		initialWinInfo != null && typeof initialWinInfo.windowWidth == 'number' && initialWinInfo.windowWidth > 0
+			? initialWinInfo.windowWidth
+			: 375
+	)
+	const containerWidth = ref<number>(0)
+
+	const safeColumnNum = computed<number>(() => resolveGridColumns(props.columnNum))
+	const resolvedDirection = computed<GridDirection>(() => resolveGridDirection(props.direction))
+	const gutterPx = computed<number>(() => resolveGridGutterPx(props.gutter, windowWidth.value))
+	const normalizedRadius = computed<string>(() => normalizeLength(props.radius, { allowZero: true, allowPercent: false }))
+	const safeBgColor = computed<string>(() => (typeof props.bgColor == 'string' ? props.bgColor.trim() : ''))
+
+	const squareHeightPx = computed<number>(() => {
+		if (!props.square) {
+			return 0
+		}
+		const measured = containerWidth.value > 0 ? containerWidth.value : Math.max(0, windowWidth.value - 32)
+		const borderDeduction = props.border && gutterPx.value == 0 ? 2 : 0
+		return computeGridSquareHeightPx(Math.max(0, measured - borderDeduction), safeColumnNum.value, gutterPx.value)
+	})
+
+	async function measureGridWidth() : Promise<void> {
+		if (!props.square || unmounted) {
+			return
+		}
+		const seq = ++measureSeq
+		let width = 0
+		// #ifdef WEB
+		const sync = readElementRectSync(gridRef)
+		if (sync != null && sync.width > 0) {
+			width = sync.width
+		}
+		// #endif
+		if (width <= 0) {
+			const proxy = instance != null ? instance.proxy : null
+			const rect = await measureElementRect(gridRef, gridDomId, proxy)
+			if (unmounted || seq != measureSeq) {
+				return
+			}
+			if (rect != null && rect.width > 0) {
+				width = rect.width
+			}
+		}
+		if (width > 0) {
+			containerWidth.value = width
+		}
+	}
+
+	function scheduleMeasure(retry : number = 0) : void {
+		if (!props.square || unmounted) {
+			return
+		}
+		setTimeout(() => {
+			if (!unmounted) {
+				measureGridWidth().then(() => {
+					if (!unmounted && containerWidth.value <= 0 && retry < 2) {
+						scheduleMeasure(retry + 1)
+					}
+				})
+			}
+		}, retry == 0 ? 30 : 120)
+	}
+
+	watch(
+		() => [props.square, safeColumnNum.value, gutterPx.value],
+		() => {
+			if (props.square) {
+				scheduleMeasure()
+			}
+		}
+	)
+
+	useWindowResize(() => {
+		const info = readWindowInfoSafe()
+		if (info != null && typeof info.windowWidth == 'number' && info.windowWidth > 0) {
+			windowWidth.value = info.windowWidth
+		}
+		if (props.square) {
+			scheduleMeasure()
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		if (props.square) {
+			scheduleMeasure()
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		measureSeq++
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.border && gutterPx.value == 0) {
+			list.push('vp-grid--bordered')
+		}
+		if (gutterPx.value == 0 && normalizedRadius.value != '') {
+			list.push('vp-grid--rounded')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		const parts : string[] = []
+		if (gutterPx.value == 0 && normalizedRadius.value != '') {
+			parts.push(`border-radius:${normalizedRadius.value};`)
+		}
+		if (gutterPx.value == 0 && safeBgColor.value != '') {
+			parts.push(`background-color:${safeBgColor.value};`)
+		}
+		return parts.join('')
+	})
+
+	const context : GridContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		registerItem(uid : number) : void {
+			registry.upsert(uid, true)
+			registryVersion.value++
+		},
+		unregisterItem(uid : number) : void {
+			registry.remove(uid)
+			registryVersion.value++
+		},
+		getItemPosition(uid : number) : GridItemPosition {
+			void registryVersion.value
+			const items = registry.list()
+			let idx = 0
+			for (let i = 0; i < items.length; i++) {
+				if (items[i].uid == uid) {
+					idx = i
+					break
+				}
+			}
+			return computeGridItemPosition(idx, items.length, safeColumnNum.value)
+		},
+		getColumnNum() : number {
+			return safeColumnNum.value
+		},
+		getIconSize() : number | string {
+			return props.iconSize
+		},
+		getGutterPx() : number {
+			return gutterPx.value
+		},
+		getBorder() : boolean {
+			return props.border
+		},
+		getCenter() : boolean {
+			return props.center
+		},
+		getSquare() : boolean {
+			return props.square
+		},
+		getSquareHeightPx() : number {
+			return squareHeightPx.value
+		},
+		getClickable() : boolean {
+			return props.clickable
+		},
+		getDirection() : GridDirection {
+			return resolvedDirection.value
+		},
+		getReverse() : boolean {
+			return props.reverse
+		},
+		getBgColor() : string {
+			return safeBgColor.value
+		},
+		getRadius() : string {
+			return normalizedRadius.value
+		}
+	}
+
+	provide(VAPOR_GRID_KEY, context)
+
+	defineExpose({
+		measure: measureGridWidth
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

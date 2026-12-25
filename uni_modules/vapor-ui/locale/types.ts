@@ -88,6 +88,14 @@ export type LocaleMessages = {
 	noticeBar : {
 		close : string
 	}
+	notify : {
+		close : string
+	}
+	numberKeyboard : {
+		confirm : string
+		delete : string
+		close : string
+	}
 	rate : {
 		ariaLabel : string
 	}
