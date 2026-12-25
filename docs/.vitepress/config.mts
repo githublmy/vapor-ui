@@ -1,4 +1,7 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 
 // GitHub Pages 项目站点挂在仓库子路径下（https://<user>.github.io/vapor-ui/）
 export default defineConfig({
@@ -6,6 +9,14 @@ export default defineConfig({
   description: '面向 uni-app x 蒸汽（Vapor）模式的组件库',
   base: '/vapor-ui/',
   lang: 'zh-CN',
+  vite: {
+    server: {
+      fs: {
+        // 允许文档组件直接引用仓库根目录下 uni_modules/vapor-ui 的图标映射与字体资源
+        allow: [repoRoot]
+      }
+    }
+  },
   head: [['link', { rel: 'icon', href: '/vapor-ui/favicon.svg', type: 'image/svg+xml' }]],
   themeConfig: {
     nav: [
