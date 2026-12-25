@@ -1,10 +1,39 @@
 <template>
+	<!-- 防穿透全屏遮罩：节点常驻，关闭态切 display: none，避免 App 端反复挂载/卸载 fixed 遮罩残留原生触摸层 -->
+	<view
+		class="vp-toast__mask"
+		:class="maskClass"
+		@click.stop="onMaskBlock"
+		@touchstart.stop="onMaskBlock"
+		@touchmove.stop.prevent="onMaskBlock"
+	></view>
+
 	<view class="vp-toast" :class="rootClass" v-if="visible">
-		<view class="vp-toast__body" :class="bodyClass">
-			<view class="vp-toast__icon" v-if="iconName != ''">
+		<view
+			class="vp-toast__body"
+			:class="bodyClass"
+			<!-- #ifdef WEB -->
+			role="status"
+			aria-live="polite"
+			:aria-busy="isLoading ? 'true' : 'false'"
+			<!-- #endif -->
+		>
+			<view class="vp-toast__loading" :class="loadingWrapClass" v-if="isLoading">
+				<view
+					v-if="loadingType == 'circular'"
+					class="vp-toast__spinner"
+					:style="spinnerStyle"
+				></view>
+				<view v-else class="vp-toast__dots">
+					<view class="vp-toast__dot vp-toast__dot--1" :style="dotStyle"></view>
+					<view class="vp-toast__dot vp-toast__dot--2" :style="dotStyle"></view>
+					<view class="vp-toast__dot vp-toast__dot--3" :style="dotStyle"></view>
+				</view>
+			</view>
+			<view class="vp-toast__icon" v-else-if="iconName != ''">
 				<vp-icon :name="iconName" :size="iconSize" :on-bg="isColoredType" />
 			</view>
-			<text class="vp-toast__text" :class="textClass">{{ message }}</text>
+			<text v-if="message != ''" class="vp-toast__text" :class="textClass">{{ message }}</text>
 		</view>
 	</view>
 </template>
@@ -13,6 +42,7 @@
 	/**
 	 * vp-toast 轻提示
 	 * @description 全局轻提示的渲染宿主，配合 utils/toast.ts 的 toast API 使用；
+	 * 支持语义图标、加载态（loading）与防穿透遮罩（forbidClick / overlay），
 	 * 在页面根节点末尾放置一次即可，多个页面可同时挂载并共享同一份状态
 	 * @uniPlatform {
 	 *   "app": {
@@ -33,14 +63,20 @@
 		toastPosition,
 		toastIcon,
 		toastIconSize,
+		toastLoadingType,
+		toastForbidClick,
+		toastOverlay,
 		activeToastHostId,
 		registerToastHost,
 		activateToastHost,
 		deactivateToastHost
 	} from '../../utils/toast'
+	import type { ToastLoadingType } from './toast-logic'
+	import { buildToastDotStyle, buildToastSpinnerStyle } from './toast-logic'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses } from '../../utils/style'
+	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
 
 	type Props = {
 		/**
@@ -62,33 +98,46 @@
 	// 仅当前活跃（可见）页面的宿主渲染，避免路由栈隐藏页重复创建原生节点及常驻提示跨页泄漏
 	const hostId = registerToastHost()
 
-	onPageShow(() => {
-		activateToastHost(hostId)
-	})
-
-	onPageHide(() => {
-		deactivateToastHost(hostId)
-	})
-
-	onUnmounted(() => {
-		deactivateToastHost(hostId)
-	})
-
 	// 模块级 ref 直接在模板里使用时依赖编译器解包行为，
 	// 这里统一包成组件内 computed，保证各平台表现一致；严格匹配当前活跃宿主，不渲染隐藏页
 	const visible = computed<boolean>(() : boolean => {
 		return toastVisible.value && activeToastHostId.value == hostId
 	})
-	const isColoredType = computed<boolean>(() : boolean => toastType.value != 'none')
+	const isLoading = computed<boolean>(() : boolean => toastType.value == 'loading')
+	const isColoredType = computed<boolean>(() : boolean => {
+		return toastType.value != 'none' && toastType.value != 'loading'
+	})
 	const message = computed<string>(() : string => toastMessage.value)
+	const loadingType = computed<ToastLoadingType>(() : ToastLoadingType => toastLoadingType.value)
+
+	/** 防穿透遮罩类：隐藏态切 display: none；淡出态立即释放点击拦截并同步淡出暗色蒙层 */
+	const maskClass = computed<string>(() : string => {
+		if (!visible.value || !toastForbidClick.value) {
+			return 'vp-toast__mask--hidden'
+		}
+		const classes : string[] = []
+		if (toastOverlay.value) {
+			classes.push('vp-toast__mask--overlay')
+		}
+		if (toastLeaving.value) {
+			classes.push('vp-toast__mask--leaving')
+		}
+		return classes.join(' ')
+	})
+
 	const rootClass = computed<string>(() : string => {
 		return joinClasses([`vp-toast--${toastPosition.value}`], props.customClass)
 	})
 
-	/** 语义类型挂对应主题色背景 class；none 保持默认深色半透明底 */
+	/** 语义类型挂对应主题色背景 class；none 与 loading 保持默认深色半透明底 */
 	const bodyClass = computed<string>(() : string => {
 		const classes : string[] = []
-		if (toastType.value != 'none') {
+		if (isLoading.value) {
+			classes.push('vp-toast__body--loading')
+			if (message.value == '') {
+				classes.push('vp-toast__body--loading-only')
+			}
+		} else if (isColoredType.value) {
 			classes.push(`vp-toast__body--${toastType.value}`)
 		}
 		if (toastLeaving.value) {
@@ -97,15 +146,33 @@
 		return classes.join(' ')
 	})
 
-	const textClass = computed<string>(() : string => {
-		return toastType.value == 'none' ? '' : `vp-toast__text--${toastType.value}`
+	const loadingWrapClass = computed<string>(() : string => {
+		return message.value != '' ? 'vp-toast__loading--with-text' : ''
 	})
 
-	/** 图标尺寸：规则同 vp-icon 的 size，数字按 px，带单位字符串原样透传 */
+	const textClass = computed<string>(() : string => {
+		if (isLoading.value) {
+			return 'vp-toast__text--loading'
+		}
+		return isColoredType.value ? `vp-toast__text--${toastType.value}` : ''
+	})
+
+	/** 图标 / 加载指示器尺寸：规则同 vp-icon 的 size，数字按 px，带单位字符串原样透传 */
 	const iconSize = computed<number | string>(() : number | string => toastIconSize.value)
+
+	const spinnerStyle = computed<string>(() : string => {
+		return isLoading.value ? buildToastSpinnerStyle(iconSize.value) : ''
+	})
+
+	const dotStyle = computed<string>(() : string => {
+		return isLoading.value ? buildToastDotStyle(iconSize.value) : ''
+	})
 
 	/** 图标名：自定义 icon 优先；名称不在图标映射表中则不显示图标；未传时按类型取默认图标 */
 	const iconName = computed<string>(() : string => {
+		if (isLoading.value) {
+			return ''
+		}
 		const custom = toastIcon.value != null ? toastIcon.value.trim() : ''
 		if (custom != '') {
 			return Object.prototype.hasOwnProperty.call(iconGlyphs, custom) ? custom : ''
@@ -122,6 +189,63 @@
 			default:
 				return ''
 		}
+	})
+
+	function onMaskBlock() : void {
+	}
+
+	// #ifdef WEB
+	let lockHeld : boolean = false
+	let pageHidden : boolean = false
+
+	const shouldLockScroll = computed<boolean>(() : boolean => {
+		return visible.value && toastForbidClick.value && !toastLeaving.value
+	})
+
+	function applyScrollLock() : void {
+		if (shouldLockScroll.value && !lockHeld && !pageHidden) {
+			lockHeld = true
+			lockPageScroll()
+		}
+	}
+
+	function releaseScrollLock() : void {
+		if (lockHeld) {
+			lockHeld = false
+			unlockPageScroll()
+		}
+	}
+
+	watch(shouldLockScroll, (lock : boolean) => {
+		if (lock) {
+			applyScrollLock()
+		} else {
+			releaseScrollLock()
+		}
+	}, { immediate: true })
+	// #endif
+
+	onPageShow(() => {
+		activateToastHost(hostId)
+		// #ifdef WEB
+		pageHidden = false
+		applyScrollLock()
+		// #endif
+	})
+
+	onPageHide(() => {
+		deactivateToastHost(hostId)
+		// #ifdef WEB
+		pageHidden = true
+		releaseScrollLock()
+		// #endif
+	})
+
+	onUnmounted(() => {
+		deactivateToastHost(hostId)
+		// #ifdef WEB
+		releaseScrollLock()
+		// #endif
 	})
 </script>
 

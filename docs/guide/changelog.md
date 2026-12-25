@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.33.1 (2026-12-26)
+
+- **增强 `vp-toast` 轻提示与 `toast` 命令式 API**：
+  - 新增 `type="loading"` 加载态与 `toast.loading()` / `showLoadingToast()` 快捷方法：提供 `circular` 圆环旋转与 `dots` 三点脉冲（`loadingType`）双加载样式、带文案与纯图标正方形 HUD 形态，无参调用自动使用国际化 `common.loading` 文案，默认常驻（`duration: 0`），支持连续调用无缝更新进度文案并以 `toast.success()` / `toast.hide()` 收尾。
+  - 新增 `forbidClick` 防穿透遮罩与 `overlay` 半透明暗色蒙层：在提交、支付等场景阻断底层点击穿透与页面滚动（`overlay: true` 自动启用点击拦截），调用 `toast.hide()` 进入淡出或页面切换时立即释放交互与滚动锁。
+  - 扩展 `toast.success` / `error` / `warning` / `info` 第二个参数，在保持位置字符串兼容的同时支持传入附加配置对象（如 `{ forbidClick: true, duration: 2000 }`），并新增 `--vp-toast-loading-color`、`--vp-toast-loading-track-color`、`--vp-toast-overlay-bg`（含 `-dark`）主题变量。
+
 ## 1.33.0 (2026-12-26)
 
 - **新增 `vp-grid` / `vp-grid-item` 宫格组件**：

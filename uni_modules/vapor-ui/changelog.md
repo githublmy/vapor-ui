@@ -1,3 +1,6 @@
+## 1.33.1 (2026-12-26)
+- 增强 `vp-toast` 轻提示组件与 `toast` 命令式 API：新增 `type="loading"` 加载态及 `toast.loading()` / `showLoadingToast()` 快捷方法，支持 `circular` 圆环旋转与 `dots` 三点脉冲两种加载指示器（`loadingType`）、无文案纯图标正方形 HUD 卡片、无参调用自动取当前语言包 `common.loading`、默认常驻不自动关闭（`duration: 0`）及连续调用平滑更新文案不中断动画。
+- `vp-toast` 新增 `forbidClick` 防穿透遮罩与 `overlay` 半透明暗色蒙层能力：开启后渲染全屏拦截层并同步锁定 Web 端页面滚动，阻止提交与加载期间误触底层交互；淡出或切页清理时立即解除点击拦截与滚动锁，同时扩展 `toast.success` / `error` / `warning` / `info` 第二参数兼容传入附加配置对象，并开放 `--vp-toast-loading-color`、`--vp-toast-loading-track-color`、`--vp-toast-overlay-bg`（含 `-dark`）主题变量。
 ## 1.33.0 (2026-12-26)
 - 新增 `vp-grid` / `vp-grid-item` 宫格组件：支持 1–8 列均分网格、无重叠网格线与 `gutter` 间距卡片双形态、`square` 正方形格子、`direction` 横向/纵向与 `reverse` 倒置排列；宫格项支持 `iconBg` 彩色图标底块（含三参数渐变）、数字徽标与小红点、禁用态、路由跳转（`url` / `linkType`）及 `#default` / `#icon` / `#text` 自定义插槽。
 - 新增 `vp-segmented` 分段控制器组件：支持字符串/数字简写与对象数组选项、平滑滑动指示块、通栏等宽与紧凑自适应（`block`）双形态、三档尺寸、胶囊圆角（`round`）、图标/徽标/红点、单项与整体禁用、同步/异步 `beforeChange` 切换拦截与自定义配色，并联动 `vp-form-item` 表单校验。

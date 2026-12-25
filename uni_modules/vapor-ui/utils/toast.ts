@@ -5,6 +5,8 @@
  *   import { toast } from '@/uni_modules/vapor-ui/utils'
  *   toast.show('保存成功')
  *   toast.success('提交成功', 'top')
+ *   toast.loading({ message: '提交中...', forbidClick: true })
+ *   toast.hide()
  *
  * 说明：
  *   - App.uvue 没有 template，无法在应用级挂载组件；
@@ -13,40 +15,37 @@
  */
 
 import { ref } from 'vue'
+import { translate } from '../locale'
+import {
+	TOAST_DEFAULT_DURATION,
+	TOAST_DEFAULT_ICON_SIZE,
+	TOAST_DEFAULT_LOADING_SIZE,
+	normalizeToastOptions
+} from '../components/vp-toast/toast-logic'
+import type {
+	ToastLoadingType,
+	ToastOptions,
+	ToastPosition,
+	ToastType
+} from '../components/vp-toast/toast-logic'
 
-/** 提示类型，决定左侧图标 */
-export type ToastType = 'none' | 'success' | 'error' | 'warning' | 'info'
-
-/** 展示位置 */
-export type ToastPosition = 'top' | 'center' | 'bottom'
-
-/** 提示参数 */
-export type ToastOptions = {
-	/** 提示文字 */
-	message : string
-	/** 提示类型，默认 none（只显示文字） */
-	type? : ToastType
-	/** 展示位置，默认 center */
-	position? : ToastPosition
-	/** 展示时长（毫秒），≤0 表示不自动关闭，默认 1500 */
-	duration? : number
-	/**
-	 * 自定义图标名称，取值为 vp-icon 的 name（图标映射表中的键名），优先级高于 type 的默认图标；
-	 * 名称不存在时不显示图标
-	 */
-	icon? : string
-	/** 图标尺寸，规则同 vp-icon 的 size：数字按 px，带单位的字符串原样透传，默认 16 */
-	iconSize? : number | string
+export {
+	TOAST_DEFAULT_DURATION,
+	TOAST_DEFAULT_ICON_SIZE,
+	TOAST_DEFAULT_LOADING_SIZE
+}
+export type {
+	ToastType,
+	ToastPosition,
+	ToastLoadingType,
+	ToastOptions
 }
 
-/** 默认展示时长（毫秒） */
-export const TOAST_DEFAULT_DURATION = 1500
+/** 快捷提示方法支持的附加选项 */
+export type ToastShorthandExtra = Omit<ToastOptions, 'message' | 'type'>
 
 /** 淡出动画时长，需与 vp-toast 的 index.scss 保持一致 */
 const LEAVE_DURATION = 150
-
-/** 默认图标尺寸（px）：字形墨迹约 0.88em，16px 与 14px 文字视觉等高 */
-export const TOAST_DEFAULT_ICON_SIZE = 16
 
 /** 以下状态由 vp-toast 组件消费，业务侧请通过 toast API 操作 */
 export const toastVisible = ref<boolean>(false)
@@ -56,6 +55,9 @@ export const toastType = ref<ToastType>('none')
 export const toastPosition = ref<ToastPosition>('center')
 export const toastIcon = ref<string>('')
 export const toastIconSize = ref<number | string>(TOAST_DEFAULT_ICON_SIZE)
+export const toastLoadingType = ref<ToastLoadingType>('circular')
+export const toastForbidClick = ref<boolean>(false)
+export const toastOverlay = ref<boolean>(false)
 /** 当前活跃（可见）的 vp-toast 宿主编号：避免路由栈中隐藏页冗余渲染 */
 export const activeToastHostId = ref<number>(0)
 
@@ -93,6 +95,8 @@ export function resetToastImmediate() : void {
 	clearTimers()
 	currentOwnerHostId = 0
 	toastLeaving.value = false
+	toastForbidClick.value = false
+	toastOverlay.value = false
 	toastVisible.value = false
 }
 
@@ -149,31 +153,28 @@ export function deactivateToastHost(id : number) : void {
 
 /** 显示提示：重复调用会立即覆盖上一条并重新计时 */
 export function showToast(options : ToastOptions | string) : void {
-	if (options == null) {
-		return
-	}
-	const opts : ToastOptions = typeof options == 'string' ? { message: options } : options
-	const message = opts.message != null ? String(opts.message) : ''
-	if (message == '') {
+	const normalized = normalizeToastOptions(options)
+	if (normalized == null) {
 		return
 	}
 	clearTimers()
-	toastMessage.value = message
-	toastType.value = opts.type ?? 'none'
-	toastPosition.value = opts.position ?? 'center'
-	toastIcon.value = opts.icon ?? ''
-	toastIconSize.value = opts.iconSize ?? TOAST_DEFAULT_ICON_SIZE
+	toastMessage.value = normalized.message
+	toastType.value = normalized.type
+	toastPosition.value = normalized.position
+	toastIcon.value = normalized.icon
+	toastIconSize.value = normalized.iconSize
+	toastLoadingType.value = normalized.loadingType
+	toastForbidClick.value = normalized.forbidClick
+	toastOverlay.value = normalized.overlay
 	toastLeaving.value = false
 	toastVisible.value = true
 
-	const rawDuration = opts.duration ?? TOAST_DEFAULT_DURATION
-	const duration = typeof rawDuration == 'number' && isFinite(rawDuration) ? rawDuration : TOAST_DEFAULT_DURATION
 	currentOwnerHostId = activeToastHostId.value
-	if (duration > 0) {
+	if (normalized.duration > 0) {
 		hideTimer = setTimeout(() => {
 			hideTimer = null
 			hideToast()
-		}, duration)
+		}, normalized.duration)
 	}
 	// 无活跃宿主时仅开放 160ms 挂载认领窗口（兼容同页 setup/onLoad 先于子组件注册），
 	// 超时仍无宿主则清空状态，防止在无 <vp-toast /> 页面调用后泄漏到后续页面弹出
@@ -198,24 +199,70 @@ export function hideToast() : void {
 		leaveTimer = null
 		// 只置隐藏，不回退 leaving：
 		// 回退会让 body 的动画类被移除、入场动画在卸载前重放，出现「消失后又弹一次」
+		toastForbidClick.value = false
+		toastOverlay.value = false
 		toastVisible.value = false
 	}, LEAVE_DURATION)
 }
 
-/** 提示 API：show / hide 以及常用类型快捷方法 */
+function showTypedToast(
+	type : Exclude<ToastType, 'none' | 'loading'>,
+	message : string,
+	positionOrOptions? : ToastPosition | ToastShorthandExtra
+) : void {
+	if (typeof positionOrOptions == 'string') {
+		showToast({ message, type, position: positionOrOptions })
+		return
+	}
+	if (positionOrOptions != null) {
+		showToast({ ...positionOrOptions, message, type })
+		return
+	}
+	showToast({ message, type })
+}
+
+/** 显示加载态轻提示：默认不自动关闭（duration=0），支持字符串、配置对象与无参默认加载文案 */
+export function showLoadingToast(
+	options? : string | Omit<ToastOptions, 'type'>,
+	extra? : ToastShorthandExtra
+) : void {
+	if (options === undefined) {
+		showToast({
+			...(extra ?? {}),
+			message: translate('common.loading'),
+			type: 'loading'
+		})
+		return
+	}
+	if (typeof options == 'string') {
+		showToast({
+			...(extra ?? {}),
+			message: options,
+			type: 'loading'
+		})
+		return
+	}
+	showToast({
+		...options,
+		type: 'loading'
+	})
+}
+
+/** 提示 API：show / hide / loading 以及常用类型快捷方法 */
 export const toast = {
 	show: showToast,
 	hide: hideToast,
-	success(message : string, position? : ToastPosition) : void {
-		showToast({ message, type: 'success', position })
+	loading: showLoadingToast,
+	success(message : string, positionOrOptions? : ToastPosition | ToastShorthandExtra) : void {
+		showTypedToast('success', message, positionOrOptions)
 	},
-	error(message : string, position? : ToastPosition) : void {
-		showToast({ message, type: 'error', position })
+	error(message : string, positionOrOptions? : ToastPosition | ToastShorthandExtra) : void {
+		showTypedToast('error', message, positionOrOptions)
 	},
-	warning(message : string, position? : ToastPosition) : void {
-		showToast({ message, type: 'warning', position })
+	warning(message : string, positionOrOptions? : ToastPosition | ToastShorthandExtra) : void {
+		showTypedToast('warning', message, positionOrOptions)
 	},
-	info(message : string, position? : ToastPosition) : void {
-		showToast({ message, type: 'info', position })
+	info(message : string, positionOrOptions? : ToastPosition | ToastShorthandExtra) : void {
+		showTypedToast('info', message, positionOrOptions)
 	}
 }

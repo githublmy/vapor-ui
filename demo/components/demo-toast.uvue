@@ -4,30 +4,69 @@
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
-				<vp-button size="small" @click="showDefault">默认提示</vp-button>
+				<vp-button size="small" @click="showDefault">{{ dt('默认提示', 'Default') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" type="success" @click="showSuccess">成功</vp-button>
+				<vp-button size="small" type="success" @click="showSuccess">{{ dt('成功', 'Success') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" type="danger" @click="showError">错误</vp-button>
+				<vp-button size="small" type="danger" @click="showError">{{ dt('错误', 'Error') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" type="warning" @click="showWarning">警告</vp-button>
+				<vp-button size="small" type="warning" @click="showWarning">{{ dt('警告', 'Warning') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" type="info" @click="showInfo">信息</vp-button>
+				<vp-button size="small" type="info" @click="showInfo">{{ dt('信息', 'Info') }}</vp-button>
 			</view>
+		</view>
+
+		<text class="db-toast-title">{{ dt('加载提示 loading', 'Loading Toast (loading)') }}</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" @click="showLoadingDefault">{{ dt('圆环加载', 'Circular') }}</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showLoadingDots">{{ dt('三点脉冲', 'Dots') }}</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="soft" @click="showLoadingIconOnly">{{ dt('纯图标', 'Icon Only') }}</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="plain" @click="showLoadingProgress">{{ dt('动态进度更新', 'Dynamic Progress') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="db-toast-title">{{ dt('防穿透遮罩 forbidClick / overlay', 'Block Click (forbidClick / overlay)') }}</text>
+
+		<view class="db-toast-row">
+			<view class="db-toast-item">
+				<vp-button size="small" type="primary" @click="showForbidClickLoading">{{ dt('透明防穿透', 'Forbid Click') }}</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" type="warning" @click="showOverlayLoading">{{ dt('暗色遮罩加载', 'Dark Overlay') }}</vp-button>
+			</view>
+			<view class="db-toast-item">
+				<vp-button size="small" variant="plain" @click="showForbidClickInfo">{{ dt('常规提示防穿透', 'Info + Forbid') }}</vp-button>
+			</view>
+		</view>
+
+		<view class="db-toast-guard-card">
+			<view class="db-toast-guard-info">
+				<text class="db-toast-guard-label">{{ dt('防穿透测试按钮（遮罩期间点击不会递增）', 'Tap counter (blocked while mask is active)') }}</text>
+				<text class="db-toast-guard-count">{{ dt(`已点击 ${tapCount} 次`, `Tapped ${tapCount} times`) }}</text>
+			</view>
+			<vp-button size="small" variant="soft" @click="onGuardTap">{{ dt('点我验证', 'Tap Me') }}</vp-button>
 		</view>
 
 		<text class="db-toast-title">{{ dt('自定义图标 icon', 'Custom Icon (icon)') }}</text>
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
-				<vp-button size="small" variant="soft" @click="showCustomIcon">自定义图标</vp-button>
+				<vp-button size="small" variant="soft" @click="showCustomIcon">{{ dt('自定义图标', 'Custom Icon') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" variant="soft" @click="showInvalidIcon">不存在的图标</vp-button>
+				<vp-button size="small" variant="soft" @click="showInvalidIcon">{{ dt('不存在的图标', 'Invalid Icon') }}</vp-button>
 			</view>
 		</view>
 
@@ -35,13 +74,13 @@
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
-				<vp-button size="small" variant="plain" @click="showTop">顶部</vp-button>
+				<vp-button size="small" variant="plain" @click="showTop">{{ dt('顶部', 'Top') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" variant="plain" @click="showCenter">居中</vp-button>
+				<vp-button size="small" variant="plain" @click="showCenter">{{ dt('居中', 'Center') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" variant="plain" @click="showBottom">底部</vp-button>
+				<vp-button size="small" variant="plain" @click="showBottom">{{ dt('底部', 'Bottom') }}</vp-button>
 			</view>
 		</view>
 
@@ -49,17 +88,17 @@
 
 		<view class="db-toast-row">
 			<view class="db-toast-item">
-				<vp-button size="small" variant="soft" @click="showLongText">长文本（3 秒）</vp-button>
+				<vp-button size="small" variant="soft" @click="showLongText">{{ dt('长文本（3 秒）', 'Long Text (3s)') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" variant="soft" @click="showPersistent">常驻不关闭</vp-button>
+				<vp-button size="small" variant="soft" @click="showPersistent">{{ dt('常驻不关闭', 'Persistent') }}</vp-button>
 			</view>
 			<view class="db-toast-item">
-				<vp-button size="small" variant="text" @click="hide">手动关闭</vp-button>
+				<vp-button size="small" variant="text" @click="hide">{{ dt('手动关闭', 'Manual Hide') }}</vp-button>
 			</view>
 		</view>
 
-		<text class="db-toast-info">toast.show() 支持字符串或配置对象；同一时刻只保留一条，重复调用会覆盖并重新计时。</text>
+		<text class="db-toast-info">{{ dt('toast.loading() 默认不自动关闭，支持动态覆盖文案或切换为成功/失败提示收尾；forbidClick 开启透明全屏拦截，overlay 同时显示半透明暗色遮罩。', 'toast.loading() stays open by default until hidden or replaced; forbidClick blocks background taps transparently, while overlay adds a dimmed backdrop.') }}</text>
 
 		<!-- 渲染宿主：组件固定的定位容器，放在页面根节点末尾即可 -->
 		<vp-toast />
@@ -70,70 +109,188 @@
 	import { dt } from '../../utils/demo-locale'
 	import { toast } from '@/uni_modules/vapor-ui/utils'
 
-	function showDefault() {
-		toast.show('这是一条默认提示')
+	const tapCount = ref<number>(0)
+	const demoTimers : ReturnType<typeof setTimeout>[] = []
+
+	function clearDemoTimers() : void {
+		while (demoTimers.length > 0) {
+			const timer = demoTimers.pop()
+			if (timer != null) {
+				clearTimeout(timer)
+			}
+		}
 	}
 
-	function showSuccess() {
-		toast.show({ message: '保存成功', type: 'success' })
+	function scheduleDemo(fn : () => void, delay : number) : void {
+		const timer = setTimeout(() => {
+			fn()
+		}, delay)
+		demoTimers.push(timer)
 	}
 
-	function showError() {
-		toast.show({ message: '网络异常，请稍后重试', type: 'error' })
+	function onGuardTap() : void {
+		tapCount.value++
 	}
 
-	function showWarning() {
-		toast.show({ message: '库存不足', type: 'warning' })
+	function showDefault() : void {
+		clearDemoTimers()
+		toast.show(dt('这是一条默认提示', 'Default toast message'))
 	}
 
-	function showInfo() {
-		toast.show({ message: '当前为只读模式', type: 'info' })
+	function showSuccess() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('保存成功', 'Saved successfully'), type: 'success' })
 	}
 
-	function showCustomIcon() {
-		toast.show({ message: '已加入收藏', icon: 'heart', iconSize: 24 })
+	function showError() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('网络异常，请稍后重试', 'Network error, try again'), type: 'error' })
 	}
 
-	function showInvalidIcon() {
+	function showWarning() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('库存不足', 'Insufficient stock'), type: 'warning' })
+	}
+
+	function showInfo() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('当前为只读模式', 'Read-only mode'), type: 'info' })
+	}
+
+	function showLoadingDefault() : void {
+		clearDemoTimers()
+		toast.loading()
+		scheduleDemo(() => {
+			toast.success(dt('加载完成', 'Loaded'))
+		}, 1800)
+	}
+
+	function showLoadingDots() : void {
+		clearDemoTimers()
+		toast.loading({
+			message: dt('同步数据中...', 'Syncing...'),
+			loadingType: 'dots',
+			duration: 2000
+		})
+	}
+
+	function showLoadingIconOnly() : void {
+		clearDemoTimers()
+		toast.loading({
+			message: '',
+			duration: 1800
+		})
+	}
+
+	function showLoadingProgress() : void {
+		clearDemoTimers()
+		toast.loading(dt('上传中 25%...', 'Uploading 25%...'), { forbidClick: true })
+		scheduleDemo(() => {
+			toast.loading(dt('上传中 68%...', 'Uploading 68%...'), { forbidClick: true })
+		}, 700)
+		scheduleDemo(() => {
+			toast.loading(dt('正在校验 100%...', 'Verifying 100%...'), { forbidClick: true })
+		}, 1400)
+		scheduleDemo(() => {
+			toast.success(dt('上传完成', 'Upload complete'))
+		}, 2100)
+	}
+
+	function showForbidClickLoading() : void {
+		clearDemoTimers()
+		toast.loading({
+			message: dt('提交中，背景不可点击', 'Submitting (blocked)...'),
+			forbidClick: true,
+			duration: 2400
+		})
+	}
+
+	function showOverlayLoading() : void {
+		clearDemoTimers()
+		toast.loading({
+			message: dt('正在安全支付...', 'Processing payment...'),
+			overlay: true,
+			duration: 2400
+		})
+	}
+
+	function showForbidClickInfo() : void {
+		clearDemoTimers()
+		toast.info(dt('处理中，请勿重复操作', 'Busy, please wait'), {
+			forbidClick: true,
+			duration: 2000
+		})
+	}
+
+	function showCustomIcon() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('已加入收藏', 'Added to favorites'), icon: 'heart', iconSize: 24 })
+	}
+
+	function showInvalidIcon() : void {
+		clearDemoTimers()
 		// 图标名不在 vp-icon 映射表中：只显示文字，不显示图标
-		toast.show({ message: '图标名不存在，只显示文字', icon: 'not-exist-icon' })
+		toast.show({ message: dt('图标名不存在，只显示文字', 'Unknown icon shows text only'), icon: 'not-exist-icon' })
 	}
 
-	function showTop() {
-		toast.show({ message: '顶部提示', position: 'top' })
+	function showTop() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('顶部提示', 'Top toast'), position: 'top' })
 	}
 
-	function showCenter() {
-		toast.show({ message: '居中提示', position: 'center' })
+	function showCenter() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('居中提示', 'Center toast'), position: 'center' })
 	}
 
-	function showBottom() {
-		toast.show({ message: '底部提示', position: 'bottom' })
+	function showBottom() : void {
+		clearDemoTimers()
+		toast.show({ message: dt('底部提示', 'Bottom toast'), position: 'bottom' })
 	}
 
-	function showLongText() {
+	function showLongText() : void {
+		clearDemoTimers()
 		toast.show({
-			message: '这是一条比较长的提示文案，用来验证多行文本在容器内的换行与居中表现',
+			message: dt(
+				'这是一条比较长的提示文案，用来验证多行文本在容器内的换行与居中表现',
+				'This is a relatively long toast message used to verify multi-line wrapping and alignment.'
+			),
 			duration: 3000,
 			position: 'top'
 		})
 	}
 
-	function showPersistent() {
+	function showPersistent() : void {
+		clearDemoTimers()
 		// 放在顶部，避免居中时遮住下面的「手动关闭」按钮
-		toast.show({ message: '常驻提示，点下方的「手动关闭」', type: 'info', duration: 0, position: 'top' })
+		toast.show({
+			message: dt('常驻提示，点下方的「手动关闭」', 'Persistent toast, tap Manual Hide below'),
+			type: 'info',
+			duration: 0,
+			position: 'top'
+		})
 	}
 
-	function hide() {
+	function hide() : void {
+		clearDemoTimers()
 		toast.hide()
 	}
+
+	onPageHide(() => {
+		clearDemoTimers()
+	})
+
+	onUnmounted(() => {
+		clearDemoTimers()
+	})
 </script>
 
 <style lang="scss">
 	/* 演示块根节点：自带内边距，既可独立成页也可嵌入 playground 右侧预览区 */
 	.demo-toast {
+		display: flex;
 		flex-direction: column;
-		padding: 0 16px 16px;
+		padding: 0 16px 24px;
 	}
 
 	.db-toast-title {
@@ -145,10 +302,11 @@
 	}
 
 	.db-toast-row {
+		display: flex;
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: center;
-		margin-bottom: 12px;
+		margin-bottom: 8px;
 	}
 
 	.db-toast-item {
@@ -156,7 +314,43 @@
 		margin-bottom: 8px;
 	}
 
+	.db-toast-guard-card {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px 14px;
+		margin-top: 4px;
+		margin-bottom: 8px;
+		border-radius: 10px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+	}
+
+	.db-toast-guard-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: 12px;
+	}
+
+	.db-toast-guard-label {
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	.db-toast-guard-count {
+		margin-top: 2px;
+		font-size: 14px;
+		font-weight: 600;
+		color: #1e293b;
+	}
+
 	.db-toast-info {
+		margin-top: 8px;
 		font-size: 12px;
 		line-height: 18px;
 		color: #909399;
@@ -164,6 +358,19 @@
 
 	@media (prefers-color-scheme: dark) {
 		.db-toast-title {
+			color: #f1f5f9;
+		}
+
+		.db-toast-guard-card {
+			background-color: #161b22;
+			border-color: #2c3440;
+		}
+
+		.db-toast-guard-label {
+			color: #94a3b8;
+		}
+
+		.db-toast-guard-count {
 			color: #f1f5f9;
 		}
 

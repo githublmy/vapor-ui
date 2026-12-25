@@ -1,16 +1,43 @@
 /**
  * vp-toast 样式
  * 说明：蒸汽模式仅支持 class 选择器，定位/配色/动画全部通过独立 class 组合。
- * 定位容器只占自身高度（固定 + 水平居中），避免整屏遮挡页面交互。
+ * 常规模式定位容器只占自身高度（固定 + 水平居中），避免整屏遮挡页面交互；
+ * 开启 forbidClick / overlay 时由独立的常驻 .vp-toast__mask 承担全屏拦截。
  * 配色取自 ../../theme.scss：浅色模式深底白字，深色模式浅底深字。
  */
 @import '../../theme.scss';
+
+/* 防穿透全屏遮罩层：默认近透明但保留原生触摸命中，overlay 模式下显示半透明暗色蒙层 */
+.vp-toast__mask {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: $vp-z-toast;
+	background-color: rgba(0, 0, 0, 0.001);
+	pointer-events: auto;
+}
+
+.vp-toast__mask--overlay {
+	background-color: var(--vp-toast-overlay-bg, rgba(0, 0, 0, 0.35));
+}
+
+.vp-toast__mask--leaving {
+	pointer-events: none;
+	animation: vp-toast-mask-out $vp-duration-fast $vp-ease forwards;
+}
+
+.vp-toast__mask--hidden {
+	display: none;
+	pointer-events: none;
+}
 
 .vp-toast {
 	position: fixed;
 	left: 0;
 	right: 0;
-	z-index: $vp-z-toast;
+	z-index: $vp-z-toast + 1;
 	pointer-events: none;
 	display: flex;
 	flex-direction: row;
@@ -49,6 +76,88 @@
 	--vp-icon-default-color-dark: #{$vp-text-primary-dark};
 }
 
+/* loading 态：竖向 HUD 卡片，支持带文案与纯指示器正方形两种紧凑形态 */
+.vp-toast__body--loading {
+	flex-direction: column;
+	justify-content: center;
+	min-width: 108px;
+	min-height: 108px;
+	padding-left: 20px;
+	padding-right: 20px;
+	padding-top: 18px;
+	padding-bottom: 18px;
+	border-radius: $vp-radius-lg;
+}
+
+.vp-toast__body--loading-only {
+	min-width: 88px;
+	min-height: 88px;
+	padding-left: 20px;
+	padding-right: 20px;
+	padding-top: 20px;
+	padding-bottom: 20px;
+}
+
+.vp-toast__loading {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-toast__loading--with-text {
+	margin-bottom: 10px;
+}
+
+.vp-toast__spinner {
+	width: 28px;
+	height: 28px;
+	border-radius: 14px;
+	border-width: 3px;
+	border-style: solid;
+	border-right-color: var(--vp-toast-loading-track-color, rgba(255, 255, 255, 0.25));
+	border-bottom-color: var(--vp-toast-loading-track-color, rgba(255, 255, 255, 0.25));
+	border-left-color: var(--vp-toast-loading-track-color, rgba(255, 255, 255, 0.25));
+	border-top-color: var(--vp-toast-loading-color, #ffffff);
+	animation-name: vp-toast-spin;
+	animation-duration: 0.8s;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+}
+
+.vp-toast__dots {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+}
+
+.vp-toast__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 4px;
+	margin-left: 3px;
+	margin-right: 3px;
+	background-color: var(--vp-toast-loading-color, #ffffff);
+	animation-name: vp-toast-pulse;
+	animation-duration: 1.2s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.vp-toast__dot--1 {
+	animation-delay: 0s;
+}
+
+.vp-toast__dot--2 {
+	animation-delay: 0.2s;
+}
+
+.vp-toast__dot--3 {
+	animation-delay: 0.4s;
+}
+
 .vp-toast__icon {
 	margin-right: 6px;
 	/* 图标字形在自身 text 内偏下，用下边距把它在行内上提，与 20px 行高文字视觉居中 */
@@ -69,6 +178,11 @@
 	color: var(--vp-toast-text-color, #ffffff);
 }
 
+.vp-toast__text--loading {
+	max-width: 200px;
+	text-align: center;
+}
+
 /* 淡出：由 toastLeaving 切换该 class 触发 */
 .vp-toast__body--leaving {
 	animation: vp-toast-out $vp-duration-fast $vp-ease forwards;
@@ -77,7 +191,7 @@
 /*
  * 语义类型：使用对应主题色作为背景（浅色模式品牌色，深色模式亮色档），
  * 文字与图标沿用 on-bg 前景色（浅色模式白、深色模式深底文字）。
- * none 不挂类型 class，保持上面的深色半透明默认背景。
+ * none 与 loading 不挂语义色 class，保持上面的深色半透明默认背景。
  */
 $vp-toast-type-colors: (
 	success: ($vp-color-success, $vp-color-success-dark),
@@ -92,14 +206,29 @@ $vp-toast-type-colors: (
 	}
 }
 
-/* 深色模式：深底换成浅底，文字/图标随 on-bg 规则反转 */
+/* 深色模式：深底换成浮层灰底，文字/图标随 on-bg 规则反转 */
 @media (prefers-color-scheme: dark) {
+	.vp-toast__mask--overlay {
+		background-color: var(--vp-toast-overlay-bg-dark, rgba(0, 0, 0, 0.55));
+	}
+
 	.vp-toast__body {
 		background-color: var(--vp-toast-bg-dark, #{$vp-fill-2-dark});
 	}
 
 	.vp-toast__text {
 		color: var(--vp-toast-text-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-toast__spinner {
+		border-right-color: var(--vp-toast-loading-track-color-dark, rgba(241, 245, 249, 0.22));
+		border-bottom-color: var(--vp-toast-loading-track-color-dark, rgba(241, 245, 249, 0.22));
+		border-left-color: var(--vp-toast-loading-track-color-dark, rgba(241, 245, 249, 0.22));
+		border-top-color: var(--vp-toast-loading-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-toast__dot {
+		background-color: var(--vp-toast-loading-color-dark, #{$vp-text-primary-dark});
 	}
 
 	/* 语义色背景在深色模式是亮色，文字需反转为深色 */
@@ -111,6 +240,30 @@ $vp-toast-type-colors: (
 		.vp-toast__text--#{$type} {
 			color: var(--vp-toast-text-on-color-dark, #{$vp-bg-dark});
 		}
+	}
+}
+
+@keyframes vp-toast-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes vp-toast-pulse {
+	0% {
+		opacity: 0.3;
+		transform: scale(0.8);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.1);
+	}
+	100% {
+		opacity: 0.3;
+		transform: scale(0.8);
 	}
 }
 
@@ -131,10 +284,30 @@ $vp-toast-type-colors: (
 	}
 }
 
+@keyframes vp-toast-mask-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
 /* #ifdef WEB */
 @media (prefers-reduced-motion: reduce) {
-	.vp-toast__body--leaving {
+	.vp-toast__body--leaving,
+	.vp-toast__mask--leaving {
 		animation-duration: 0ms;
+	}
+
+	.vp-toast__spinner {
+		animation-duration: 2.4s;
+	}
+
+	.vp-toast__dot {
+		animation-name: none;
+		opacity: 0.72;
 	}
 }
 /* #endif */

@@ -167,6 +167,7 @@ jobs:
           node tools/verify-segmented.mjs
           node tools/verify-number-keyboard.mjs
           node tools/verify-notify.mjs
+          node tools/verify-toast.mjs
           node tools/verify-locale.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js

@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.33.0'
+export const DEMO_VERSION = '1.33.1'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -230,12 +230,12 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-toast',
 		zhName: '轻提示',
 		enName: 'Toast',
-		zhDesc: '全局轻提示、类型图标与上中下展示位置',
-		enDesc: 'Lightweight feedback notices with semantic icons & positions',
+		zhDesc: '全局轻提示、类型图标、loading 加载态与 forbidClick 防穿透遮罩',
+		enDesc: 'Lightweight notices with icons, loading state & click-blocking mask',
 		icon: 'notification',
 		group: 'feedback',
 		url: '/pages/component/toast/toast',
-		keywords: 'message tip alert feedback'
+		keywords: 'message tip alert feedback loading forbidClick overlay mask'
 	},
 	{
 		key: 'notify',

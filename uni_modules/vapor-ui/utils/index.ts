@@ -35,8 +35,16 @@ export { createId } from './id'
 export type { IdCase } from './id'
 export { createPersistedState } from './persist'
 export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin, PersistPluginContext } from './persist'
-export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION, TOAST_DEFAULT_ICON_SIZE } from './toast'
-export type { ToastType, ToastPosition, ToastOptions } from './toast'
+export {
+	toast,
+	showToast,
+	showLoadingToast,
+	hideToast,
+	TOAST_DEFAULT_DURATION,
+	TOAST_DEFAULT_ICON_SIZE,
+	TOAST_DEFAULT_LOADING_SIZE
+} from './toast'
+export type { ToastType, ToastPosition, ToastLoadingType, ToastOptions, ToastShorthandExtra } from './toast'
 export { notify, showNotify, hideNotify, NOTIFY_DEFAULT_DURATION } from './notify'
 export type { NotifyType, NotifyPosition, NotifyOptions } from './notify'
 export { modal, showModal, confirmModal, alertModal, closeModal, MODAL_HOST_CLAIM_DELAY } from './modal'

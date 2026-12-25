@@ -135,7 +135,7 @@
 
 ## 轻提示
 
-`--vp-toast-bg` / `--vp-toast-text-color`（默认深色半透明底 + 白字）、`--vp-toast-text-on-color-dark`，以及类型背景 `--vp-toast-{success|error|warning|info}-bg` 与对应 `-dark` 版本。
+`--vp-toast-bg` / `--vp-toast-text-color`（默认与加载态深色半透明底 + 白字）、`--vp-toast-loading-color`、`--vp-toast-loading-track-color`、`--vp-toast-overlay-bg`、`--vp-toast-text-on-color-dark`，以及类型背景 `--vp-toast-{success|error|warning|info}-bg` 与对应 `-dark` 版本。
 
 ## 遮罩层
 

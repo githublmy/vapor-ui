@@ -837,15 +837,17 @@
 ```ts
 import { toast } from '@/uni_modules/vapor-ui/utils'
 
-toast.show('已保存')                                   // 默认：深色半透明底 + 白字，1500ms
-toast.show({ message: '保存成功', type: 'success' })   // 类型背景 + 类型图标
-toast.show({ message: '已收藏', icon: 'heart', iconSize: 24 })  // 自定义图标
-toast.hide()                                           // 手动关闭（150ms 淡出）
+toast.show('已保存')                                              // 默认：深色半透明底 + 白字，1500ms
+toast.show({ message: '保存成功', type: 'success' })              // 类型背景 + 类型图标
+toast.show({ message: '已收藏', icon: 'heart', iconSize: 24 })    // 自定义图标
+toast.loading({ message: '提交中...', forbidClick: true })         // 加载态（默认 duration=0）+ 透明防穿透遮罩
+toast.loading({ message: '支付中...', loadingType: 'dots', overlay: true })  // 三点脉冲 + 半透明暗色遮罩
+toast.hide()                                                      // 手动关闭（150ms 淡出，立即释放防穿透拦截）
 ```
 
-`ToastOptions`：`message`（必填）、`type`（`none` / `success` / `error` / `warning` / `info`）、`position`（`top` / `center` / `bottom`）、`duration`（默认 1500，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示图标）、`iconSize`（默认 16，规则同 `vp-icon` 的 `size`）。
+`ToastOptions`：`message`（`type="loading"` 时可省略或传 `''` 显示纯图标卡片，其余类型必填）、`type`（`none` / `success` / `error` / `warning` / `info` / `loading`）、`position`（`top` / `center` / `bottom`）、`duration`（普通默认 1500，`loading` 默认 0，`≤0` 不自动关闭）、`icon`（`vp-icon` 的 `name`，不存在则不显示，`loading` 态忽略）、`iconSize`（普通默认 16，`loading` 默认 28）、`loadingType`（`circular` / `dots`，仅 `loading` 态）、`forbidClick`（默认 `false`，透明全屏拦截点击与滚动）、`overlay`（默认 `false`，半透明暗色遮罩并自动启用防穿透）。
 
-样式变量：`--vp-toast-bg` / `--vp-toast-text-color` / `--vp-toast-{type}-bg` 及对应 `-dark` 深色版。
+样式变量：`--vp-toast-bg` / `--vp-toast-text-color` / `--vp-toast-loading-color` / `--vp-toast-loading-track-color` / `--vp-toast-overlay-bg` / `--vp-toast-{type}-bg` 及对应 `-dark` 深色版。
 
 ## vp-modal
 

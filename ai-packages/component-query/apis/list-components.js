@@ -6,7 +6,7 @@ const COMPONENTS = [
 	{ name: 'vp-button', title: '按钮', category: '基础组件', summary: '实心 / 朴素 / 虚线等变体与图标' },
 	{ name: 'vp-fab', title: '悬浮按钮', category: '基础组件', summary: '悬浮操作按钮，支持四角停靠与内联双形态、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与智能象限展开操作菜单' },
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
-	{ name: 'vp-toast', title: '轻提示', category: '反馈组件', summary: '全局提示、类型图标与展示位置' },
+	{ name: 'vp-toast', title: '轻提示', category: '反馈组件', summary: '全局提示、类型图标、loading 加载态与防穿透遮罩' },
 	{ name: 'vp-notify', title: '消息通知', category: '反馈组件', summary: '顶/底部滑入语义通知横幅与浮卡，支持 notify 命令式调用、状态栏安全区避让与自定义插槽' },
 	{ name: 'vp-modal', title: '模态框', category: '反馈组件', summary: '居中对话框，支持声明式与命令式调用、异步关闭拦截与自定义插槽' },
 	{ name: 'vp-overlay', title: '遮罩层', category: '反馈组件', summary: '全屏遮罩容器，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入内容' },

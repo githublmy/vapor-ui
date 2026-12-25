@@ -164,8 +164,8 @@ function explicitHostSelector(sel) {
 		return null;
 	}
 
-	// vp-toast：文字位于同修饰符的 .vp-toast__body（或默认 .vp-toast__body）
-	if (sel === '.vp-toast__text') return '.vp-toast__body';
+	// vp-toast：文字与加载图形位于同修饰符的 .vp-toast__body（或默认 .vp-toast__body）
+	if (sel === '.vp-toast__text' || sel === '.vp-toast__text--loading' || sel === '.vp-toast__spinner' || sel === '.vp-toast__dot') return '.vp-toast__body';
 	const toastMatch = sel.match(/^\.vp-toast__text--([a-z-]+)$/);
 	if (toastMatch) return `.vp-toast__body--${toastMatch[1]}`;
 

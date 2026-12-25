@@ -143,27 +143,33 @@ defineStore('user', () => {
 ## toast 全局轻提示
 
 ```ts
-import { toast, showToast, hideToast } from '@/uni_modules/vapor-ui/utils'
+import { toast, showToast, showLoadingToast, hideToast } from '@/uni_modules/vapor-ui/utils'
 
 toast.show('已保存')
 toast.show({ message: '库存不足', type: 'warning', position: 'top' })
+toast.loading({ message: '提交中...', forbidClick: true })
+toast.loading({ message: '同步中...', loadingType: 'dots', overlay: true })
 showToast({ message: '已加入收藏', icon: 'heart', iconSize: 24 })
 hideToast()
 ```
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `message` | `string` | — | 提示文字 |
-| `type` | `'none' \| 'success' \| 'error' \| 'warning' \| 'info'` | `'none'` | 决定图标与背景主题色；`none` 为深色半透明底 + 白字 |
+| `message` | `string` | `''` | 提示文字；`loading` 态可省略或留空（仅显示加载指示器） |
+| `type` | `'none' \| 'success' \| 'error' \| 'warning' \| 'info' \| 'loading'` | `'none'` | 决定图标、加载态或背景主题色；`none` / `loading` 为深色半透明底 + 白字 |
 | `position` | `'top' \| 'center' \| 'bottom'` | `'center'` | 距页面边缘 12% |
-| `duration` | `number` | `1500` | 毫秒，`≤0` 不自动关闭 |
-| `icon` | `string` | `''` | `vp-icon` 的 `name`，优先级高于 `type` 默认图标；名称不存在时不显示图标 |
-| `iconSize` | `number \| string` | `16` | 图标尺寸，规则同 `vp-icon` 的 `size` |
+| `duration` | `number` | `1500` / `0` | 毫秒，`≤0` 不自动关闭；`loading` 态未显式传值时默认 `0` |
+| `icon` | `string` | `''` | `vp-icon` 的 `name`，优先级高于普通 `type` 默认图标；名称不存在时不显示，`loading` 态忽略 |
+| `iconSize` | `number \| string` | `16` / `28` | 图标或加载指示器尺寸（普通默认 `16`，`loading` 默认 `28`） |
+| `loadingType` | `'circular' \| 'dots'` | `'circular'` | 加载指示器样式（仅 `loading` 态生效） |
+| `forbidClick` | `boolean` | `false` | 渲染透明全屏防穿透遮罩并锁定背景滚动 |
+| `overlay` | `boolean` | `false` | 渲染半透明暗色背景遮罩（自动启用防穿透） |
 
 要点：
 
 - 状态是模块级 `ref` 单例，任何 `.ts`（含请求封装）都能直接调用，不需要组件实例；但页面必须放置 `<vp-toast />` 才会渲染。
-- 同一时刻只保留一条，重复调用会覆盖并重新计时。
+- `toast.loading()` 无参时自动取当前语言包 `common.loading`；`toast.success/error/warning/info` 第二参数支持位置字符串或附加配置对象。
+- 同一时刻只保留一条，重复调用会覆盖并重新计时；从 `loading` 覆盖切换到普通提示时自动重置 `forbidClick` 与 `overlay`。
 - 导入路径统一用 `@/uni_modules/vapor-ui/utils`，避免出现多份模块实例导致单例分裂。
 
 ## notify 全局消息通知
