@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.29.0 (2026-12-25)
+
+- **新增 `vp-notice-bar` 通告栏组件**：
+  - 内置 `warning` / `primary` / `success` / `danger` / `info` 五档语义主题色（深浅色自适应），支持 `round` 圆角、`bordered` 柔和描边、自定义圆角 / 字体大小 / 背景色（含三参数 `linear-gradient`）及 `--vp-notice-bar-*` 主题变量。
+  - 支持横向双份无缝跑马灯（自动溢出判定、自定义 `speed` 速率与 `delay` 首轮延迟、原地暂停与无缝续播、App 端共享 VSync 帧时钟直写位移与 Web / 小程序端原生关键帧双轨驱动），以及 `wrapable` 多行折行与单行省略模式。
+  - 支持 `direction="vertical"` 多条公告纵向无缝轮播（自定义 `interval` / `duration` 与 `#item` 作用域插槽），点击与切换均回传当前真实条目索引。
+  - 提供 `mode="closeable"`（支持 `v-model:show` 与国际化关闭读屏文案 `noticeBar.close`）和 `mode="link"` 交互模式、`default` / `left-icon` / `right-icon` / `item` 四个插槽及 `reset()` / `pause()` / `play()` 实例方法。
+
 ## 1.28.0 (2026-12-25)
 
 - **新增 `vp-avatar` 头像组件**：

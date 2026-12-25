@@ -1,0 +1,1200 @@
+<template>
+	<view
+		v-if="isVisible"
+		class="vp-notice-bar"
+		:class="rootClass"
+		:style="rootStyle"
+		:hover-class="isRootInteractive ? 'vp-notice-bar--pressing' : ''"
+		:hover-stay-time="60"
+		<!-- #ifdef WEB -->
+		:role="resolvedType == 'danger' || resolvedType == 'warning' ? 'alert' : 'status'"
+		<!-- #endif -->
+		@click="onBarClick"
+	>
+		<!-- 左侧图标 / 自定义前缀插槽 -->
+		<view v-if="hasLeftArea" class="vp-notice-bar__left">
+			<slot name="left-icon" :type="resolvedType">
+				<vp-icon
+					v-if="cleanedLeftIcon != ''"
+					:name="cleanedLeftIcon"
+					:size="resolvedLeftIconSize"
+					:type="resolvedType"
+					:color="cleanedColor"
+				/>
+			</slot>
+		</view>
+
+		<!-- 纵向轮播内容区 -->
+		<view
+			v-if="resolvedDirection == 'vertical'"
+			class="vp-notice-bar__wrap vp-notice-bar__wrap--vertical"
+			:style="verticalWrapStyle"
+		>
+			<view class="vp-notice-bar__vertical-track" :style="verticalTrackStyle">
+				<view
+					v-for="(item, idx) in verticalRenderItems"
+					:key="idx"
+					class="vp-notice-bar__vertical-item"
+					:style="verticalItemStyle"
+				>
+					<slot name="item" :item="item" :index="verticalLogicalIndex(idx)">
+						<text
+							class="vp-notice-bar__text vp-notice-bar__text--ellipsis"
+							:class="textTypeAndCustomClass"
+							:style="verticalTextStyle"
+							:max-lines="1"
+						>{{ item }}</text>
+					</slot>
+				</view>
+			</view>
+		</view>
+
+		<!-- 横向内容区（App 走共享 VSync rAF 直写 transform，Web / 小程序走原生 @keyframes） -->
+		<view
+			v-else
+			ref="wrapRef"
+			:id="wrapDomId"
+			class="vp-notice-bar__wrap"
+		>
+			<view
+				ref="trackRef"
+				class="vp-notice-bar__content"
+				:class="horizontalContentClass"
+				:style="horizontalContentStyle"
+				@animationend="onMarqueeAnimationEnd"
+			>
+				<view
+					ref="contentRef"
+					:id="contentDomId"
+					class="vp-notice-bar__measure"
+					:class="isHorizontalMarqueeCandidate ? '' : 'vp-notice-bar__measure--fill'"
+				>
+					<slot :text="horizontalText" :direction="resolvedDirection">
+						<text
+							v-if="horizontalText != ''"
+							class="vp-notice-bar__text"
+							:class="horizontalTextClass"
+							:style="horizontalTextStyle"
+							:max-lines="horizontalMaxLines"
+						>{{ horizontalText }}</text>
+					</slot>
+				</view>
+
+				<!-- 文本跑马灯无缝衔接副本：两份等宽节点使 0 -> -cyclePx 无缝首尾相接 -->
+				<template v-if="showSeamlessClone">
+					<view class="vp-notice-bar__gap" :style="seamlessGapStyle"></view>
+					<text
+						class="vp-notice-bar__text vp-notice-bar__text--nowrap"
+						:class="textTypeAndCustomClass"
+						:style="horizontalTextStyle"
+						:max-lines="1"
+						<!-- #ifdef WEB -->
+						aria-hidden="true"
+						<!-- #endif -->
+					>{{ horizontalText }}</text>
+					<view class="vp-notice-bar__gap" :style="seamlessGapStyle"></view>
+				</template>
+			</view>
+		</view>
+
+		<!-- 右侧关闭按钮（独立阻断冒泡，避免误触发通告点击） -->
+		<view
+			v-if="isCloseableRight"
+			class="vp-notice-bar__right vp-notice-bar__right--interactive"
+			hover-class="vp-notice-bar__right--pressing"
+			:hover-stay-time="60"
+			<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			:aria-label="t('noticeBar.close')"
+			<!-- #endif -->
+			@click.stop="onCloseClick"
+		>
+			<slot name="right-icon" :type="resolvedType" :mode="resolvedMode">
+				<vp-icon
+					:name="resolvedRightIcon"
+					:size="resolvedRightIconSize"
+					:type="resolvedType"
+					:color="cleanedColor"
+				/>
+			</slot>
+		</view>
+
+		<!-- 右侧跳转箭头 / 自定义操作插槽 -->
+		<view
+			v-else-if="hasRightArea"
+			class="vp-notice-bar__right"
+			:class="resolvedMode == 'link' || resolvedRightIcon != '' ? 'vp-notice-bar__right--interactive' : ''"
+			:hover-class="resolvedMode == 'link' || resolvedRightIcon != '' ? 'vp-notice-bar__right--pressing' : ''"
+			:hover-stay-time="60"
+			@click="onRightClick"
+		>
+			<slot name="right-icon" :type="resolvedType" :mode="resolvedMode">
+				<vp-icon
+					v-if="resolvedRightIcon != ''"
+					:name="resolvedRightIcon"
+					:size="resolvedRightIconSize"
+					:type="resolvedType"
+					:color="cleanedColor"
+				/>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-notice-bar 通告栏
+	 * @description 用于循环播放系统通知、活动公告与风险预警的提示栏组件，支持五档语义主题色、
+	 * 横向双份无缝跑马灯（自适应溢出检测、可调速率与延迟、原地暂停恢复）、多行折行、
+	 * 多条纵向无缝轮播、可关闭与链接跳转模式及自定义前后插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { debounce } from '../../utils/function'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { joinClasses, normalizeLength, normalizeSize, roundPx } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import { useLocale } from '../../locale'
+	import { sharedMarqueeTicker } from './marquee-ticker'
+	import {
+		buildNoticeBarRootStyle,
+		buildNoticeBarTextStyle,
+		buildVerticalTrackItems,
+		computeMarqueeCycleDistance,
+		computeMarqueeDurationMs,
+		computeMarqueeSeamlessGap,
+		DEFAULT_MARQUEE_SEAMLESS_GAP,
+		DEFAULT_NOTICE_BAR_DELAY,
+		DEFAULT_NOTICE_BAR_DURATION,
+		DEFAULT_NOTICE_BAR_INTERVAL,
+		DEFAULT_NOTICE_BAR_SEPARATOR,
+		DEFAULT_NOTICE_BAR_SPEED,
+		isNoticeBarWrapableMode,
+		joinNoticeBarHorizontalText,
+		normalizeNoticeBarDelay,
+		normalizeNoticeBarDuration,
+		normalizeNoticeBarInterval,
+		normalizeNoticeBarItems,
+		normalizeNoticeBarSpeed,
+		resolveNoticeBarDirection,
+		resolveNoticeBarMode,
+		resolveNoticeBarRadius,
+		resolveNoticeBarScrollable,
+		resolveNoticeBarType,
+		resolveRightIconName,
+		resolveVerticalItemHeightPx,
+		shouldStartMarquee
+	} from './notice-bar-logic'
+	import type {
+		NoticeBarDirection,
+		NoticeBarInstance,
+		NoticeBarMode,
+		NoticeBarScrollable,
+		NoticeBarType
+	} from './types'
+
+	/** 显式类名字面量映射：避免 App 端静态样式分析误报「选择器存在定义但是未使用」 */
+	const NOTICE_BAR_ROOT_TYPE_CLASS : Record<NoticeBarType, string> = {
+		warning: 'vp-notice-bar--warning',
+		primary: 'vp-notice-bar--primary',
+		success: 'vp-notice-bar--success',
+		danger: 'vp-notice-bar--danger',
+		info: 'vp-notice-bar--info'
+	}
+
+	const NOTICE_BAR_TEXT_TYPE_CLASS : Record<NoticeBarType, string> = {
+		warning: 'vp-notice-bar__text--warning',
+		primary: 'vp-notice-bar__text--primary',
+		success: 'vp-notice-bar__text--success',
+		danger: 'vp-notice-bar__text--danger',
+		info: 'vp-notice-bar__text--info'
+	}
+
+	/** 关键帧动画重置恢复帧间隔（ms） */
+	const MARQUEE_RESTART_FRAME_MS = 32
+	/** 纵向末尾克隆项动画结束后的归零缓冲（ms） */
+	const VERTICAL_RESET_BUFFER_MS = 24
+
+	type Props = {
+		/**
+		 * @description 通告文本内容；支持单条字符串或字符串数组（横向模式自动拼接，纵向模式逐条轮播）
+		 * @default ""
+		 */
+		text? : string | string[]
+		/**
+		 * @description 语义配色主题：warning / primary / success / danger / info
+		 * @default "warning"
+		 */
+		type? : NoticeBarType
+		/**
+		 * @description 滚动方向：horizontal 横向 / vertical 纵向多条轮播
+		 * @default "horizontal"
+		 */
+		direction? : NoticeBarDirection
+		/**
+		 * @description 滚动策略：auto（横向溢出/纵向多条时自动滚动）、true 强制滚动、false 禁用滚动
+		 * @default "auto"
+		 */
+		scrollable? : NoticeBarScrollable
+		/**
+		 * @description 是否开启多行文本换行展示（仅横向且未强制 scrollable=true 时生效）
+		 * @default false
+		 */
+		wrapable? : boolean
+		/**
+		 * @description 是否暂停滚动或纵向轮播（恢复时从当前位置无缝继续）
+		 * @default false
+		 */
+		paused? : boolean
+		/**
+		 * @description 横向跑马灯滚动速率（px/s）
+		 * @default 60
+		 */
+		speed? : number
+		/**
+		 * @description 横向首轮滚动前的停留延迟（ms），传 0 立即滚动
+		 * @default 1000
+		 */
+		delay? : number
+		/**
+		 * @description 纵向轮播切换间隔（ms）
+		 * @default 3000
+		 */
+		interval? : number
+		/**
+		 * @description 纵向单次切换动画时长（ms）
+		 * @default 360
+		 */
+		duration? : number
+		/**
+		 * @description 横向模式下 text 为数组时的拼接分隔符
+		 * @default "   "
+		 */
+		separator? : string
+		/**
+		 * @description 左侧内置图标名称（取自 vp-icon），传空串隐藏左侧图标
+		 * @default "sound"
+		 */
+		leftIcon? : string
+		/**
+		 * @description 左侧图标尺寸，数字按 px 处理
+		 * @default 16
+		 */
+		leftIconSize? : number | string
+		/**
+		 * @description 右侧内置动作模式："" 无 / "closeable" 关闭按钮 / "link" 右侧箭头
+		 * @default ""
+		 */
+		mode? : NoticeBarMode
+		/**
+		 * @description 自定义右侧图标名称（优先级高于 mode 默认图标）
+		 * @default ""
+		 */
+		rightIcon? : string
+		/**
+		 * @description 右侧图标尺寸，数字按 px 处理
+		 * @default 16
+		 */
+		rightIconSize? : number | string
+		/**
+		 * @description 是否显示通告栏，支持 v-model:show 双向绑定
+		 * @default true
+		 */
+		show? : boolean
+		/**
+		 * @description 是否采用圆角卡片样式（8px 圆角）
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否显示 1px 柔和语义描边
+		 * @default false
+		 */
+		bordered? : boolean
+		/**
+		 * @description 自定义圆角（覆盖 round 默认圆角），支持数字（px）或带单位字符串
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 自定义文字与默认图标颜色（优先级高于 type）
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 自定义背景色或三参数线性渐变（优先级高于 type）
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 自定义文字字号，数字按 px 处理（默认 14px）
+		 * @default ""
+		 */
+		fontSize? : number | string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 文字节点样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		type: 'warning',
+		direction: 'horizontal',
+		scrollable: 'auto',
+		wrapable: false,
+		paused: false,
+		speed: DEFAULT_NOTICE_BAR_SPEED,
+		delay: DEFAULT_NOTICE_BAR_DELAY,
+		interval: DEFAULT_NOTICE_BAR_INTERVAL,
+		duration: DEFAULT_NOTICE_BAR_DURATION,
+		separator: DEFAULT_NOTICE_BAR_SEPARATOR,
+		leftIcon: 'sound',
+		leftIconSize: 16,
+		mode: '',
+		rightIcon: '',
+		rightIconSize: 16,
+		show: true,
+		round: false,
+		bordered: false,
+		radius: '',
+		color: '',
+		bgColor: '',
+		fontSize: '',
+		customClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击通告栏主体时触发，纵向轮播模式回传当前真实条目索引 */
+		click: [event: UniPointerEvent, index: number]
+		/** 点击关闭图标时触发 */
+		close: [event: UniPointerEvent]
+		/** 点击非关闭态右侧图标/操作区时触发 */
+		'right-click': [event: UniPointerEvent]
+		/** v-model:show 双向绑定更新 */
+		'update:show': [visible: boolean]
+		/** 纵向轮播切换到下一条公告时触发 */
+		change: [index: number, text: string]
+		/** 横向跑马灯每完成一轮并开始下一轮滚动时触发 */
+		replay: []
+	}>()
+
+	defineOptions({
+		name: 'VpNoticeBar',
+		externalClasses: ['custom-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/** 自定义横向通告内容区 */
+		default(props : { text : string; direction : NoticeBarDirection }) : void
+		/** 自定义左侧图标区域 */
+		'left-icon'(props : { type : NoticeBarType }) : void
+		/** 自定义右侧图标或操作区域 */
+		'right-icon'(props : { type : NoticeBarType; mode : NoticeBarMode }) : void
+		/** 自定义纵向轮播单条内容 */
+		item(props : { item : string; index : number }) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const { t } = useLocale()
+
+	const wrapRef = ref<UniElement | null>(null)
+	const trackRef = ref<UniElement | null>(null)
+	const contentRef = ref<UniElement | null>(null)
+	const wrapDomId = createId('vp-nb-wrap-')
+	const contentDomId = createId('vp-nb-content-')
+
+	const innerClosed = ref<boolean>(false)
+	const imperativePaused = ref<boolean>(false)
+
+	const isVisible = computed<boolean>(() => props.show && !innerClosed.value)
+	const isPaused = computed<boolean>(() => props.paused || imperativePaused.value)
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+
+	const resolvedType = computed<NoticeBarType>(() => resolveNoticeBarType(props.type))
+	const resolvedDirection = computed<NoticeBarDirection>(() => resolveNoticeBarDirection(props.direction))
+	const resolvedMode = computed<NoticeBarMode>(() => resolveNoticeBarMode(props.mode))
+	const resolvedScrollable = computed<NoticeBarScrollable>(() => resolveNoticeBarScrollable(props.scrollable))
+	const isWrapable = computed<boolean>(() => isNoticeBarWrapableMode(resolvedDirection.value, props.wrapable, resolvedScrollable.value))
+	const isHorizontalMarqueeCandidate = computed<boolean>(() => {
+		return resolvedDirection.value == 'horizontal' && !isWrapable.value && resolvedScrollable.value !== false
+	})
+
+	const safeSpeed = computed<number>(() => normalizeNoticeBarSpeed(props.speed))
+	const safeDelay = computed<number>(() => normalizeNoticeBarDelay(props.delay))
+	const safeInterval = computed<number>(() => normalizeNoticeBarInterval(props.interval))
+	const safeDuration = computed<number>(() => normalizeNoticeBarDuration(props.duration, safeInterval.value))
+
+	const cleanedLeftIcon = computed<string>(() => props.leftIcon != null ? String(props.leftIcon).trim() : '')
+	const resolvedRightIcon = computed<string>(() => resolveRightIconName(resolvedMode.value, props.rightIcon))
+	const cleanedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')
+	const cleanedBgColor = computed<string>(() => props.bgColor != null ? String(props.bgColor).trim() : '')
+	const fontSizeCss = computed<string>(() => normalizeLength(props.fontSize, { allowZero: false, allowPercent: false }))
+	const radiusCss = computed<string>(() => resolveNoticeBarRadius(props.radius))
+
+	const resolvedLeftIconSize = computed<string>(() => {
+		const size = normalizeSize(props.leftIconSize)
+		return size != '' ? size : '16px'
+	})
+
+	const resolvedRightIconSize = computed<string>(() => {
+		const size = normalizeSize(props.rightIconSize)
+		return size != '' ? size : '16px'
+	})
+
+	const hasLeftArea = computed<boolean>(() => slots['left-icon'] != null || cleanedLeftIcon.value != '')
+	const isCloseableRight = computed<boolean>(() => resolvedMode.value == 'closeable')
+	const hasRightArea = computed<boolean>(() => slots['right-icon'] != null || resolvedRightIcon.value != '')
+	const isRootInteractive = computed<boolean>(() => resolvedMode.value == 'link')
+
+	const horizontalText = computed<string>(() => joinNoticeBarHorizontalText(props.text, props.separator))
+	const verticalItems = computed<string[]>(() => normalizeNoticeBarItems(props.text))
+	const verticalCanScroll = computed<boolean>(() => {
+		return resolvedDirection.value == 'vertical' && resolvedScrollable.value !== false && verticalItems.value.length >= 2
+	})
+	const verticalRenderItems = computed<string[]>(() => buildVerticalTrackItems(verticalItems.value, verticalCanScroll.value))
+
+	const verticalItemHeightPx = computed<number>(() => {
+		return resolveVerticalItemHeightPx(props.fontSize, readWindowInfoSafe().windowWidth)
+	})
+
+	/* ==================== 横向跑马灯运行时状态 ==================== */
+	const marqueeRunning = ref<boolean>(false)
+	const marqueeSinglePass = ref<boolean>(false)
+	const marqueeFromPx = ref<number>(0)
+	const marqueeToPx = ref<number>(0)
+	const marqueeDurationMs = ref<number>(0)
+	const marqueeDelayMs = ref<number>(0)
+	const seamlessGapPx = ref<number>(DEFAULT_MARQUEE_SEAMLESS_GAP)
+
+	const showSeamlessClone = computed<boolean>(() => {
+		return marqueeRunning.value && !hasDefaultSlot.value && horizontalText.value != ''
+	})
+
+	const seamlessGapStyle = computed<string>(() => `width:${seamlessGapPx.value}px;`)
+
+	let measuredWrapWidth = 0
+	let measuredContentWidth = 0
+	let restartTimer : ReturnType<typeof setTimeout> | null = null
+	let measureTimer : ReturnType<typeof setTimeout> | null = null
+	let settleTimer : ReturnType<typeof setTimeout> | null = null
+	let replayTimer : ReturnType<typeof setTimeout> | null = null
+	let replayCycleMs = 0
+	let replayRemainMs = 0
+	let replayStartAt = 0
+	let measureToken = 0
+	let animToken = 0
+	let destroyed = false
+
+	/* App 端共享 VSync rAF 驱动状态（零 Vue 重渲染） */
+	let rafSubscribed = false
+	let rafSeamless = true
+	let rafCyclePx = 0
+	let rafOffsetPx = 0
+	let rafDelayRemainMs = 0
+
+	/* ==================== 纵向轮播运行时状态 ==================== */
+	const verticalTrackIndex = ref<number>(0)
+	const activeVerticalIndex = ref<number>(0)
+	const verticalTransitionMs = ref<number>(0)
+	let verticalStepTimer : ReturnType<typeof setTimeout> | null = null
+	let verticalResetTimer : ReturnType<typeof setTimeout> | null = null
+	let verticalToken = 0
+
+	/* ==================== 样式计算 ==================== */
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [NOTICE_BAR_ROOT_TYPE_CLASS[resolvedType.value]]
+		if (isWrapable.value) {
+			classes.push('vp-notice-bar--wrapable')
+		}
+		if (props.round) {
+			classes.push('vp-notice-bar--round')
+		}
+		if (props.bordered) {
+			classes.push('vp-notice-bar--bordered')
+		}
+		if (isRootInteractive.value) {
+			classes.push('vp-notice-bar--clickable')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => buildNoticeBarRootStyle({
+		bgColor: cleanedBgColor.value,
+		radiusCss: radiusCss.value
+	}))
+
+	const textTypeAndCustomClass = computed<string>(() => {
+		return joinClasses([NOTICE_BAR_TEXT_TYPE_CLASS[resolvedType.value]], props.customTextClass)
+	})
+
+	const horizontalContentClass = computed<string>(() => {
+		if (isWrapable.value) {
+			return 'vp-notice-bar__content--wrapable'
+		}
+		if (!isHorizontalMarqueeCandidate.value) {
+			return 'vp-notice-bar__content--ellipsis'
+		}
+		const classes : string[] = ['vp-notice-bar__content--marquee']
+		// #ifndef APP
+		if (marqueeRunning.value) {
+			classes.push('vp-notice-bar__content--running')
+			if (marqueeSinglePass.value) {
+				classes.push('vp-notice-bar__content--once')
+			}
+			if (isPaused.value) {
+				classes.push('vp-notice-bar__content--paused')
+			}
+		}
+		// #endif
+		return classes.join(' ')
+	})
+
+	const horizontalContentStyle = computed<string>(() => {
+		// #ifdef APP
+		return ''
+		// #endif
+		// #ifndef APP
+		if (!isHorizontalMarqueeCandidate.value || !marqueeRunning.value || marqueeDurationMs.value <= 0) {
+			return ''
+		}
+		return `--vp-nb-from:${marqueeFromPx.value}px;--vp-nb-to:${marqueeToPx.value}px;animation-duration:${marqueeDurationMs.value}ms;animation-delay:${marqueeDelayMs.value}ms;`
+		// #endif
+	})
+
+	const horizontalTextClass = computed<string>(() => {
+		const modeClass = isWrapable.value
+			? 'vp-notice-bar__text--wrapable'
+			: (isHorizontalMarqueeCandidate.value ? 'vp-notice-bar__text--nowrap' : 'vp-notice-bar__text--ellipsis')
+		return joinClasses([NOTICE_BAR_TEXT_TYPE_CLASS[resolvedType.value], modeClass], props.customTextClass)
+	})
+
+	const horizontalMaxLines = computed<number>(() => (isWrapable.value ? -1 : 1))
+
+	const horizontalTextStyle = computed<string>(() => buildNoticeBarTextStyle({
+		color: cleanedColor.value,
+		fontSizeCss: fontSizeCss.value
+	}))
+
+	const verticalWrapStyle = computed<string>(() => `height:${verticalItemHeightPx.value}px;`)
+	const verticalItemStyle = computed<string>(() => `height:${verticalItemHeightPx.value}px;`)
+
+	const verticalTrackStyle = computed<string>(() => {
+		const offsetY = -roundPx(verticalTrackIndex.value * verticalItemHeightPx.value)
+		return `transition-duration:${verticalTransitionMs.value}ms;transform:translateY(${offsetY}px);`
+	})
+
+	const verticalTextStyle = computed<string>(() => buildNoticeBarTextStyle({
+		color: cleanedColor.value,
+		fontSizeCss: fontSizeCss.value,
+		lineHeightPx: verticalItemHeightPx.value
+	}))
+
+	function verticalLogicalIndex(idx : number) : number {
+		const count = verticalItems.value.length
+		return count > 0 ? idx % count : 0
+	}
+
+	/* ==================== App 端共享 VSync 直写驱动 ==================== */
+	function writeTrackTransform(px : number) : void {
+		const el = trackRef.value
+		if (el != null && el.style != null) {
+			el.style.setProperty('transform', `translateX(${px.toFixed(2)}px)`)
+		}
+	}
+
+	function onRafTick(deltaMs : number) : void {
+		if (destroyed || !marqueeRunning.value || isPaused.value) {
+			return
+		}
+		if (rafDelayRemainMs > 0) {
+			rafDelayRemainMs -= deltaMs
+			return
+		}
+		const step = (safeSpeed.value * deltaMs) / 1000
+		rafOffsetPx -= step
+		if (rafSeamless) {
+			if (rafCyclePx > 0 && rafOffsetPx <= -rafCyclePx) {
+				rafOffsetPx += rafCyclePx
+				emit('replay')
+			}
+		} else {
+			if (rafOffsetPx <= -measuredContentWidth) {
+				rafOffsetPx = measuredWrapWidth
+				emit('replay')
+			}
+		}
+		writeTrackTransform(rafOffsetPx)
+	}
+
+	function subscribeRaf() : void {
+		if (!rafSubscribed) {
+			rafSubscribed = true
+			sharedMarqueeTicker.subscribe(onRafTick)
+		}
+	}
+
+	function unsubscribeRaf() : void {
+		if (rafSubscribed) {
+			rafSubscribed = false
+			sharedMarqueeTicker.unsubscribe(onRafTick)
+		}
+	}
+
+	/* ==================== 定时器清理工具 ==================== */
+	function clearReplayTimer() : void {
+		if (replayTimer != null) {
+			clearTimeout(replayTimer)
+			replayTimer = null
+		}
+	}
+
+	function clearMarqueeTimers() : void {
+		unsubscribeRaf()
+		clearReplayTimer()
+		if (restartTimer != null) {
+			clearTimeout(restartTimer)
+			restartTimer = null
+		}
+		if (measureTimer != null) {
+			clearTimeout(measureTimer)
+			measureTimer = null
+		}
+		if (settleTimer != null) {
+			clearTimeout(settleTimer)
+			settleTimer = null
+		}
+	}
+
+	function clearVerticalTimers() : void {
+		if (verticalStepTimer != null) {
+			clearTimeout(verticalStepTimer)
+			verticalStepTimer = null
+		}
+		if (verticalResetTimer != null) {
+			clearTimeout(verticalResetTimer)
+			verticalResetTimer = null
+		}
+	}
+
+	function stopMarquee() : void {
+		animToken++
+		clearMarqueeTimers()
+		marqueeRunning.value = false
+		marqueeSinglePass.value = false
+		marqueeDurationMs.value = 0
+		marqueeDelayMs.value = 0
+		marqueeFromPx.value = 0
+		marqueeToPx.value = 0
+		replayCycleMs = 0
+		replayRemainMs = 0
+		rafOffsetPx = 0
+		rafCyclePx = 0
+		rafDelayRemainMs = 0
+		// #ifdef APP
+		writeTrackTransform(0)
+		// #endif
+	}
+
+	/* ==================== replay 轮次事件轻量跟踪（非 App 端） ==================== */
+	function scheduleReplayTick(waitMs : number, token : number) : void {
+		clearReplayTimer()
+		if (destroyed || token != animToken || !marqueeRunning.value || replayCycleMs <= 0) {
+			return
+		}
+		replayRemainMs = waitMs
+		if (isPaused.value) {
+			return
+		}
+		replayStartAt = Date.now()
+		replayTimer = setTimeout(() => {
+			replayTimer = null
+			if (destroyed || token != animToken || !marqueeRunning.value || isPaused.value) {
+				return
+			}
+			emit('replay')
+			scheduleReplayTick(replayCycleMs, token)
+		}, waitMs)
+	}
+
+	function pauseReplayTracker() : void {
+		if (replayTimer != null) {
+			clearTimeout(replayTimer)
+			replayTimer = null
+			const elapsed = Date.now() - replayStartAt
+			replayRemainMs = Math.max(50, replayRemainMs - elapsed)
+		}
+	}
+
+	function resumeReplayTracker() : void {
+		if (!marqueeRunning.value || replayCycleMs <= 0 || isPaused.value) {
+			return
+		}
+		const waitMs = replayRemainMs > 0 ? replayRemainMs : replayCycleMs
+		scheduleReplayTick(waitMs, animToken)
+	}
+
+	/* ==================== 横向跑马灯启动与重启 ==================== */
+	function activateSlotLoopPass(token : number) : void {
+		if (destroyed || token != animToken || !isVisible.value || !isHorizontalMarqueeCandidate.value) {
+			return
+		}
+		const loopDist = computeMarqueeCycleDistance(measuredWrapWidth, measuredContentWidth, false)
+		const loopDuration = computeMarqueeDurationMs(loopDist, safeSpeed.value)
+		if (loopDuration <= 0) {
+			return
+		}
+		marqueeRunning.value = false
+		marqueeSinglePass.value = false
+		restartTimer = setTimeout(() => {
+			restartTimer = null
+			if (destroyed || token != animToken || !isVisible.value || !isHorizontalMarqueeCandidate.value) {
+				return
+			}
+			marqueeFromPx.value = roundPx(measuredWrapWidth)
+			marqueeToPx.value = -roundPx(measuredContentWidth)
+			marqueeDurationMs.value = loopDuration
+			marqueeDelayMs.value = 0
+			marqueeRunning.value = true
+			emit('replay')
+			replayCycleMs = loopDuration
+			scheduleReplayTick(loopDuration, token)
+		}, MARQUEE_RESTART_FRAME_MS)
+	}
+
+	function onMarqueeAnimationEnd() : void {
+		if (!marqueeSinglePass.value || !marqueeRunning.value) {
+			return
+		}
+		activateSlotLoopPass(animToken)
+	}
+
+	function startMarqueeAnimation(forceRestart : boolean) : void {
+		animToken++
+		clearReplayTimer()
+		unsubscribeRaf()
+		if (restartTimer != null) {
+			clearTimeout(restartTimer)
+			restartTimer = null
+		}
+		const token = animToken
+		const seamless = !hasDefaultSlot.value && horizontalText.value != ''
+
+		// #ifdef APP
+		if (seamless) {
+			seamlessGapPx.value = computeMarqueeSeamlessGap(measuredWrapWidth, measuredContentWidth)
+			rafCyclePx = computeMarqueeCycleDistance(measuredWrapWidth, measuredContentWidth, true)
+		} else {
+			rafCyclePx = 0
+		}
+		rafSeamless = seamless
+		rafOffsetPx = 0
+		rafDelayRemainMs = safeDelay.value
+		marqueeSinglePass.value = false
+		marqueeRunning.value = true
+		writeTrackTransform(0)
+		if (!isPaused.value) {
+			subscribeRaf()
+		}
+		return
+		// #endif
+
+		// #ifndef APP
+		const apply = () : void => {
+			if (destroyed || token != animToken || !isVisible.value || !isHorizontalMarqueeCandidate.value) {
+				return
+			}
+			if (seamless) {
+				const gap = computeMarqueeSeamlessGap(measuredWrapWidth, measuredContentWidth)
+				const cycleDist = computeMarqueeCycleDistance(measuredWrapWidth, measuredContentWidth, true)
+				const duration = computeMarqueeDurationMs(cycleDist, safeSpeed.value)
+				if (duration <= 0) {
+					return
+				}
+				seamlessGapPx.value = gap
+				marqueeSinglePass.value = false
+				marqueeFromPx.value = 0
+				marqueeToPx.value = -cycleDist
+				marqueeDurationMs.value = duration
+				marqueeDelayMs.value = safeDelay.value
+				marqueeRunning.value = true
+				replayCycleMs = duration
+				scheduleReplayTick(safeDelay.value + duration, token)
+			} else {
+				const firstDuration = computeMarqueeDurationMs(measuredContentWidth, safeSpeed.value)
+				if (firstDuration <= 0) {
+					return
+				}
+				marqueeSinglePass.value = true
+				marqueeFromPx.value = 0
+				marqueeToPx.value = -roundPx(measuredContentWidth)
+				marqueeDurationMs.value = firstDuration
+				marqueeDelayMs.value = safeDelay.value
+				marqueeRunning.value = true
+				replayCycleMs = 0
+				const firstTotalWait = safeDelay.value + firstDuration
+				if (!isPaused.value) {
+					replayStartAt = Date.now()
+					replayRemainMs = firstTotalWait
+					replayTimer = setTimeout(() => {
+						replayTimer = null
+						if (destroyed || token != animToken || !marqueeSinglePass.value || isPaused.value) {
+							return
+						}
+						activateSlotLoopPass(token)
+					}, firstTotalWait + 40)
+				}
+			}
+		}
+
+		if (forceRestart && marqueeRunning.value) {
+			marqueeRunning.value = false
+			restartTimer = setTimeout(() => {
+				restartTimer = null
+				apply()
+			}, MARQUEE_RESTART_FRAME_MS)
+		} else {
+			apply()
+		}
+		// #endif
+	}
+
+	async function measureAndStartMarquee(attempt : number, token : number, onlyIfChanged : boolean) : Promise<void> {
+		if (destroyed || token != measureToken || !isVisible.value || !isHorizontalMarqueeCandidate.value) {
+			return
+		}
+		const proxy = instance != null ? instance.proxy : null
+		const [wrapRect, contentRect] = await Promise.all([
+			measureElementRect(wrapRef, wrapDomId, proxy),
+			measureElementRect(contentRef, contentDomId, proxy)
+		])
+		if (destroyed || token != measureToken || !isVisible.value || !isHorizontalMarqueeCandidate.value) {
+			return
+		}
+
+		const nextWrapW = wrapRect != null ? wrapRect.width : 0
+		const nextContentW = contentRect != null ? contentRect.width : 0
+
+		if (nextWrapW <= 0.5 || nextContentW <= 0.5) {
+			if (attempt < 3) {
+				measureTimer = setTimeout(() => {
+					measureTimer = null
+					measureAndStartMarquee(attempt + 1, token, onlyIfChanged)
+				}, 60)
+			} else if (!onlyIfChanged) {
+				measuredWrapWidth = 0
+				measuredContentWidth = 0
+				stopMarquee()
+			}
+			return
+		}
+
+		if (
+			onlyIfChanged &&
+			Math.abs(nextWrapW - measuredWrapWidth) <= 1 &&
+			Math.abs(nextContentW - measuredContentWidth) <= 1
+		) {
+			return
+		}
+
+		measuredWrapWidth = nextWrapW
+		measuredContentWidth = nextContentW
+
+		if (shouldStartMarquee(resolvedScrollable.value, nextWrapW, nextContentW, props.wrapable)) {
+			startMarqueeAnimation(true)
+		} else {
+			stopMarquee()
+		}
+	}
+
+	function scheduleHorizontalMeasure(onlyIfChanged : boolean = false) : void {
+		measureToken++
+		if (measureTimer != null) {
+			clearTimeout(measureTimer)
+			measureTimer = null
+		}
+		if (!isVisible.value || !isHorizontalMarqueeCandidate.value) {
+			measuredWrapWidth = 0
+			measuredContentWidth = 0
+			stopMarquee()
+			return
+		}
+		if (!onlyIfChanged) {
+			stopMarquee()
+		}
+		const token = measureToken
+		nextTick(() => {
+			measureAndStartMarquee(0, token, onlyIfChanged)
+		})
+	}
+
+	/* ==================== 纵向轮播驱动 ==================== */
+	function stopVertical(resetIndex : boolean) : void {
+		verticalToken++
+		clearVerticalTimers()
+		if (resetIndex) {
+			verticalTransitionMs.value = 0
+			verticalTrackIndex.value = 0
+			activeVerticalIndex.value = 0
+		}
+	}
+
+	function scheduleNextVerticalStep(token : number, delayOverrideMs : number = -1) : void {
+		if (destroyed || token != verticalToken || !isVisible.value || !verticalCanScroll.value || isPaused.value) {
+			return
+		}
+		clearVerticalTimers()
+		const waitMs = delayOverrideMs >= 0 ? delayOverrideMs : safeInterval.value
+		verticalStepTimer = setTimeout(() => {
+			verticalStepTimer = null
+			if (destroyed || token != verticalToken || !isVisible.value || !verticalCanScroll.value || isPaused.value) {
+				return
+			}
+			const count = verticalItems.value.length
+			const nextTrack = verticalTrackIndex.value + 1
+			const nextLogical = nextTrack % count
+			const animMs = safeDuration.value
+
+			verticalTransitionMs.value = animMs
+			verticalTrackIndex.value = nextTrack
+			activeVerticalIndex.value = nextLogical
+			emit('change', nextLogical, verticalItems.value[nextLogical])
+
+			if (nextTrack >= count) {
+				const resetWait = animMs + VERTICAL_RESET_BUFFER_MS
+				verticalResetTimer = setTimeout(() => {
+					verticalResetTimer = null
+					if (destroyed || token != verticalToken) {
+						return
+					}
+					verticalTransitionMs.value = 0
+					verticalTrackIndex.value = 0
+					if (!isPaused.value) {
+						scheduleNextVerticalStep(token, Math.max(50, safeInterval.value - resetWait))
+					}
+				}, resetWait)
+			} else {
+				scheduleNextVerticalStep(token)
+			}
+		}, waitMs)
+	}
+
+	function restartVertical(resetIndex : boolean) : void {
+		stopVertical(resetIndex)
+		if (!isVisible.value || !verticalCanScroll.value || isPaused.value) {
+			return
+		}
+		if (verticalTrackIndex.value >= verticalItems.value.length) {
+			verticalTransitionMs.value = 0
+			verticalTrackIndex.value = 0
+			activeVerticalIndex.value = 0
+		}
+		scheduleNextVerticalStep(verticalToken)
+	}
+
+	/* ==================== 交互事件与暴露方法 ==================== */
+	function onBarClick(event : UniPointerEvent) : void {
+		const idx = resolvedDirection.value == 'vertical' ? activeVerticalIndex.value : 0
+		emit('click', event, idx)
+	}
+
+	function onCloseClick(event : UniPointerEvent) : void {
+		innerClosed.value = true
+		stopMarquee()
+		stopVertical(false)
+		emit('update:show', false)
+		emit('close', event)
+	}
+
+	function onRightClick(event : UniPointerEvent) : void {
+		emit('right-click', event)
+	}
+
+	function reset() : void {
+		imperativePaused.value = false
+		if (resolvedDirection.value == 'vertical') {
+			stopMarquee()
+			restartVertical(true)
+		} else {
+			stopVertical(true)
+			measuredWrapWidth = 0
+			measuredContentWidth = 0
+			scheduleHorizontalMeasure(false)
+		}
+	}
+
+	function pause() : void {
+		imperativePaused.value = true
+	}
+
+	function play() : void {
+		imperativePaused.value = false
+	}
+
+	defineExpose<NoticeBarInstance>({
+		reset,
+		pause,
+		play
+	})
+
+	/* ==================== 响应式联动与生命周期 ==================== */
+	watch(
+		() => props.show,
+		(next : boolean) => {
+			if (next) {
+				innerClosed.value = false
+			}
+		}
+	)
+
+	watch(isVisible, (visible : boolean) => {
+		if (!visible) {
+			stopMarquee()
+			stopVertical(false)
+			return
+		}
+		if (resolvedDirection.value == 'vertical') {
+			restartVertical(false)
+		} else {
+			scheduleHorizontalMeasure(false)
+		}
+	})
+
+	watch(isPaused, (paused : boolean) => {
+		if (!isVisible.value) {
+			return
+		}
+		if (resolvedDirection.value == 'vertical') {
+			if (paused) {
+				clearVerticalTimers()
+				if (verticalTrackIndex.value >= verticalItems.value.length) {
+					verticalTransitionMs.value = 0
+					verticalTrackIndex.value = 0
+					activeVerticalIndex.value = 0
+				}
+			} else {
+				restartVertical(false)
+			}
+			return
+		}
+		// #ifdef APP
+		if (paused) {
+			unsubscribeRaf()
+		} else if (marqueeRunning.value) {
+			subscribeRaf()
+		} else if (isHorizontalMarqueeCandidate.value) {
+			scheduleHorizontalMeasure(false)
+		}
+		return
+		// #endif
+		// #ifndef APP
+		if (paused) {
+			pauseReplayTracker()
+		} else if (marqueeRunning.value) {
+			if (marqueeSinglePass.value) {
+				const waitMs = replayRemainMs > 0 ? replayRemainMs : 100
+				const token = animToken
+				replayStartAt = Date.now()
+				replayTimer = setTimeout(() => {
+					replayTimer = null
+					if (!destroyed && token == animToken && marqueeSinglePass.value && !isPaused.value) {
+						activateSlotLoopPass(token)
+					}
+				}, waitMs + 40)
+			} else {
+				resumeReplayTracker()
+			}
+		} else if (isHorizontalMarqueeCandidate.value) {
+			scheduleHorizontalMeasure(false)
+		}
+		// #endif
+	})
+
+	watch(
+		() : string => {
+			return [
+				resolvedDirection.value,
+				String(resolvedScrollable.value),
+				String(props.wrapable),
+				horizontalText.value,
+				verticalItems.value.join('\u0000'),
+				String(safeSpeed.value),
+				String(safeDelay.value),
+				String(safeInterval.value),
+				String(safeDuration.value),
+				fontSizeCss.value,
+				joinClasses([], props.customTextClass)
+			].join('|')
+		},
+		() => {
+			if (!isVisible.value) {
+				return
+			}
+			if (resolvedDirection.value == 'vertical') {
+				stopMarquee()
+				restartVertical(true)
+			} else {
+				stopVertical(true)
+				measuredWrapWidth = 0
+				measuredContentWidth = 0
+				scheduleHorizontalMeasure(false)
+			}
+		}
+	)
+
+	const debouncedResize = debounce(() => {
+		if (isVisible.value && isHorizontalMarqueeCandidate.value) {
+			scheduleHorizontalMeasure(true)
+		}
+	}, 120)
+
+	useWindowResize(debouncedResize)
+
+	onMounted(() => {
+		if (!isVisible.value) {
+			return
+		}
+		if (resolvedDirection.value == 'vertical') {
+			restartVertical(true)
+		} else {
+			scheduleHorizontalMeasure(false)
+			settleTimer = setTimeout(() => {
+				settleTimer = null
+				if (!destroyed && isVisible.value && isHorizontalMarqueeCandidate.value) {
+					scheduleHorizontalMeasure(true)
+				}
+			}, 160)
+		}
+	})
+
+	onUnmounted(() => {
+		destroyed = true
+		measureToken++
+		debouncedResize.cancel()
+		stopMarquee()
+		stopVertical(false)
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 53 个）
+## 组件清单（共 54 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -67,6 +67,7 @@
 | [vp-popup](/components/popup) | 弹出层，上下左右居中五向弹层与抽屉、圆角与安全区适配 |
 | [vp-action-sheet](/components/action-sheet) | 动作面板，底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
 | [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |
+| [vp-notice-bar](/components/notice-bar) | 通告栏，五档语义配色、横向跑马灯、原地暂停恢复、多行折行、纵向多条轮播与关闭/链接模式 |
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |

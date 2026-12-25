@@ -12,6 +12,7 @@ const COMPONENTS = [
 	{ name: 'vp-popup', title: '弹出层', category: '反馈组件', summary: '上下左右居中五向弹层与抽屉容器，支持圆角、关闭按钮与安全区' },
 	{ name: 'vp-action-sheet', title: '动作面板', category: '反馈组件', summary: '底部操作菜单，支持语义色、图标、二级说明、禁用与加载态' },
 	{ name: 'vp-loading', title: '加载指示器', category: '反馈组件', summary: '圆环旋转与三点脉冲两种加载样式，支持垂直排列与全屏遮罩' },
+	{ name: 'vp-notice-bar', title: '通告栏', category: '反馈组件', summary: '五档语义配色提示条，支持横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式' },
 	{ name: 'vp-tabs', title: '标签页', category: '基础组件', summary: '等宽标签与下划线指示器，v-model 绑定选中项' },
 	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
 	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },

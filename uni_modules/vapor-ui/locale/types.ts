@@ -75,6 +75,9 @@ export type LocaleMessages = {
 		decrease : string
 		increase : string
 	}
+	noticeBar : {
+		close : string
+	}
 	popup : {
 		close : string
 	}

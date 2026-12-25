@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "53 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "54 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -244,6 +244,11 @@
 			"path": "pages/component/loading/loading",
 			"name": "vp-loading 加载指示器",
 			"description": "圆环、三点脉冲与全屏遮罩"
+		},
+		{
+			"path": "pages/component/notice-bar/notice-bar",
+			"name": "vp-notice-bar 通告栏",
+			"description": "横向跑马灯、多行折行、纵向轮播与语义提示"
 		},
 		{
 			"path": "pages/component/empty/empty",

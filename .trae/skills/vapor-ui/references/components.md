@@ -1016,6 +1016,32 @@ async function requestPage(page : number, size : number) {
 
 插槽：`default`（自定义提示文案）。
 
+## vp-notice-bar
+
+通告栏：五档语义配色提示条，支持横向自适应跑马灯（原地暂停/恢复）、多行折行、纵向多条无缝轮播与关闭/链接模式。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` | `string \| string[]` | `''` | 通告文本；横向数组自动按 `separator` 拼接，纵向数组逐条轮播 |
+| `type` | `warning \| primary \| success \| danger \| info` | `'warning'` | 语义主题配色 |
+| `direction` | `horizontal \| vertical` | `'horizontal'` | 滚动方向：横向跑马灯 / 纵向轮播 |
+| `scrollable` | `boolean \| 'auto'` | `'auto'` | `auto` 溢出/多条自动滚动，`true` 强制滚动，`false` 禁用滚动 |
+| `wrapable` / `paused` | boolean | `false` / `false` | 多行折行（横向非强制滚动）/ 暂停滚动并支持原地恢复 |
+| `speed` / `delay` | number | `60` / `1000` | 横向速率（px/s）/ 首轮延迟（ms） |
+| `interval` / `duration` | number | `3000` / `360` | 纵向轮播间隔（ms）/ 单次切换时长（ms） |
+| `separator` | string | `'   '` | 横向数组拼接分隔符 |
+| `leftIcon` / `leftIconSize` | string / number \| string | `'sound'` / `16` | 左侧图标（空串隐藏）与尺寸 |
+| `mode` | `'' \| closeable \| link` | `''` | 右侧模式：无 / 关闭按钮 / 链接箭头 |
+| `rightIcon` / `rightIconSize` | string / number \| string | `''` / `16` | 自定义右侧图标与尺寸 |
+| `show` (`v-model:show`) | boolean | `true` | 是否显示 |
+| `round` / `bordered` / `radius` | boolean / boolean / number \| string | `false` / `false` / `''` | 圆角卡片 / 1px 语义描边 / 自定义圆角 |
+| `color` / `bgColor` / `fontSize` | string / string / number \| string | `''` | 自定义文字与默认图标色 / 背景色（支持三参数渐变）/ 字号 |
+| `customClass` / `customTextClass` | string | `''` | 根节点 / 文字样式类 |
+
+事件：`click(event, index)`、`close(event)`、`right-click(event)`、`update:show(visible)`、`change(index, text)`、`replay()`。
+方法（ref `NoticeBarInstance`）：`reset()`、`pause()`、`play()`。
+插槽：`default`（`text/direction`）、`left-icon`（`type`）、`right-icon`（`type/mode`）、`item`（纵向单条 `item/index`）。
+
 ## vp-empty
 
 空状态：内置 5 种场景预设。

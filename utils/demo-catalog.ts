@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.28.0'
-export const DEMO_COMPONENT_TOTAL = 53
+export const DEMO_VERSION = '1.29.0'
+export const DEMO_COMPONENT_TOTAL = 54
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -185,7 +185,7 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'tabbar bottom nav dock navigation badge mid button floating fixed'
 	},
 
-	// ========= 反馈组件 (6) =========
+	// ========= 反馈组件 (7) =========
 	{
 		key: 'toast',
 		codeName: 'vp-toast',
@@ -257,6 +257,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'feedback',
 		url: '/pages/component/loading/loading',
 		keywords: 'spinner progress wait'
+	},
+	{
+		key: 'notice-bar',
+		codeName: 'vp-notice-bar',
+		zhName: '通告栏',
+		enName: 'NoticeBar',
+		zhDesc: '五档语义配色、横向跑马灯、多行折行、纵向轮播与可关闭/链接模式',
+		enDesc: 'Semantic notice bar with marquee, wrapable text, vertical ticker & close/link modes',
+		icon: 'sound',
+		group: 'feedback',
+		url: '/pages/component/notice-bar/notice-bar',
+		keywords: 'notice bar marquee ticker announcement alert banner scroll'
 	},
 
 	// ========= 数据展示 (15) =========

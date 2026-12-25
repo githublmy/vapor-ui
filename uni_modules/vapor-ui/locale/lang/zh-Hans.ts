@@ -67,6 +67,9 @@ export const zhHans : LocaleMessages = {
 		decrease: '减少',
 		increase: '增加'
 	},
+	noticeBar: {
+		close: '关闭通告'
+	},
 	popup: {
 		close: '关闭弹窗'
 	},

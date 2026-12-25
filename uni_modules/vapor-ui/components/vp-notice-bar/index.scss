@@ -1,0 +1,300 @@
+/**
+ * vp-notice-bar 通告栏组件样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无非 Web 伪类/伪元素、无嵌套 var()、显式声明 display: flex 与 flex-direction；
+ *   - 语义配色与 theme.scss 同源，浅/深色下 5 档语义的文字与底色对比度均满足 WCAG AA（≥ 4.5:1）；
+ *   - 横向跑马灯与纵向轮播均走合成层 transform 位移与像素级 transition，避免布局重排及跨端差异。
+ */
+@import '../../theme.scss';
+
+/* 浅色语义色板：(柔和浅底, 柔和描边, 高对比文字色) */
+$vp-notice-bar-colors: (
+	warning: ($vp-color-warning-light, $vp-color-warning-disabled, $vp-color-warning-text),
+	primary: ($vp-color-primary-light, $vp-color-primary-disabled, $vp-color-primary-text),
+	success: ($vp-color-success-light, $vp-color-success-disabled, $vp-color-success-text),
+	danger: ($vp-color-danger-light, $vp-color-danger-disabled, $vp-color-danger-text),
+	info: ($vp-color-info-light, $vp-color-info-disabled, $vp-color-info-text)
+);
+
+/* 深色语义色板：(亮色叠深底 18%, 亮色叠深底 45%, 亮色文字) */
+$vp-notice-bar-colors-dark: (
+	warning: (mix($vp-color-warning-dark, $vp-bg-dark, 18%), mix($vp-color-warning-dark, $vp-bg-dark, 45%), $vp-color-warning-dark),
+	primary: (mix($vp-color-primary-dark, $vp-bg-dark, 18%), mix($vp-color-primary-dark, $vp-bg-dark, 45%), $vp-color-primary-dark),
+	success: (mix($vp-color-success-dark, $vp-bg-dark, 18%), mix($vp-color-success-dark, $vp-bg-dark, 45%), $vp-color-success-dark),
+	danger: (mix($vp-color-danger-dark, $vp-bg-dark, 18%), mix($vp-color-danger-dark, $vp-bg-dark, 45%), $vp-color-danger-dark),
+	info: (mix($vp-color-info-dark, $vp-bg-dark, 18%), mix($vp-color-info-dark, $vp-bg-dark, 45%), $vp-color-info-dark)
+);
+
+.vp-notice-bar {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	width: 100%;
+	padding-top: 7px;
+	padding-bottom: 7px;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	background-color: var(--vp-notice-bar-warning-bg, #{$vp-color-warning-light});
+	border-width: 0px;
+	border-style: solid;
+	border-color: transparent;
+}
+
+.vp-notice-bar--wrapable {
+	align-items: flex-start;
+}
+
+.vp-notice-bar--round {
+	border-radius: $vp-radius-md;
+}
+
+.vp-notice-bar--bordered {
+	border-width: 1px;
+}
+
+.vp-notice-bar--pressing {
+	opacity: 0.82;
+}
+
+/* #ifdef WEB */
+.vp-notice-bar--clickable {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+/* #endif */
+
+/* 语义色：浅色模式 */
+@each $type, $cfg in $vp-notice-bar-colors {
+	$bg: nth($cfg, 1);
+	$border: nth($cfg, 2);
+	$fg: nth($cfg, 3);
+
+	.vp-notice-bar--#{$type} {
+		background-color: var(--vp-notice-bar-#{$type}-bg, #{$bg});
+		border-color: var(--vp-notice-bar-#{$type}-border, #{$border});
+	}
+
+	.vp-notice-bar__text--#{$type} {
+		color: var(--vp-notice-bar-#{$type}-text, #{$fg});
+	}
+}
+
+/* 左右图标容器：固定首行高度 20px，确保单行居中与多行首行顶齐 */
+.vp-notice-bar__left {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	min-height: 20px;
+	margin-right: $vp-space-2;
+}
+
+.vp-notice-bar__right {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	min-height: 20px;
+	margin-left: $vp-space-2;
+	padding-left: 2px;
+	padding-right: 2px;
+}
+
+.vp-notice-bar__right--pressing {
+	opacity: 0.6;
+}
+
+/* #ifdef WEB */
+.vp-notice-bar__right--interactive {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-notice-bar__right--interactive:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 2px;
+	border-radius: $vp-radius-xs;
+}
+/* #endif */
+
+/* ==================== 中间内容区 ==================== */
+
+.vp-notice-bar__wrap {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex: 1;
+	min-width: 0px;
+	overflow: hidden;
+	border-radius: 0.5px;
+}
+
+.vp-notice-bar__wrap--vertical {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.vp-notice-bar__content {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-notice-bar__content--marquee {
+	flex-shrink: 0;
+	align-self: flex-start;
+}
+
+/* #ifndef APP */
+.vp-notice-bar__content--running {
+	animation-name: vp-notice-bar-marquee;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+	animation-play-state: running;
+}
+
+.vp-notice-bar__content--once {
+	animation-iteration-count: 1;
+}
+
+.vp-notice-bar__content--paused {
+	animation-play-state: paused;
+}
+
+@keyframes vp-notice-bar-marquee {
+	0% {
+		transform: translateX(var(--vp-nb-from, 0px));
+	}
+	100% {
+		transform: translateX(var(--vp-nb-to, -50%));
+	}
+}
+/* #endif */
+
+.vp-notice-bar__measure {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.vp-notice-bar__measure--fill {
+	flex: 1;
+	min-width: 0px;
+	width: 100%;
+	overflow: hidden;
+}
+
+.vp-notice-bar__gap {
+	flex-shrink: 0;
+	height: 1px;
+}
+
+.vp-notice-bar__content--ellipsis {
+	flex: 1;
+	min-width: 0px;
+	width: 100%;
+	overflow: hidden;
+}
+
+.vp-notice-bar__content--wrapable {
+	flex: 1;
+	min-width: 0px;
+	width: 100%;
+}
+
+/* 文字本体（蒸汽模式样式不继承，字号/行高/颜色直接挂在 text 上） */
+.vp-notice-bar__text {
+	font-size: map-get($vp-size-font, base);
+	line-height: 20px;
+	color: var(--vp-notice-bar-warning-text, #{$vp-color-warning-text});
+}
+
+.vp-notice-bar__text--nowrap {
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+.vp-notice-bar__text--ellipsis {
+	flex: 1;
+	min-width: 0px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-notice-bar__text--wrapable {
+	flex: 1;
+	min-width: 0px;
+	white-space: normal;
+	word-break: break-all;
+}
+
+/* ==================== 纵向轮播轨道 ==================== */
+
+.vp-notice-bar__vertical-track {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	transition-property: transform;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-notice-bar__vertical-item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-notice-bar {
+		background-color: var(--vp-notice-bar-warning-bg-dark, #{mix($vp-color-warning-dark, $vp-bg-dark, 18%)});
+	}
+
+	.vp-notice-bar__text {
+		color: var(--vp-notice-bar-warning-text-dark, #{$vp-color-warning-dark});
+	}
+
+	/* #ifdef WEB */
+	.vp-notice-bar__right--interactive:focus-visible {
+		outline-color: $vp-color-primary-dark;
+	}
+	/* #endif */
+
+	@each $type, $cfg in $vp-notice-bar-colors-dark {
+		$bg: nth($cfg, 1);
+		$border: nth($cfg, 2);
+		$fg: nth($cfg, 3);
+
+		.vp-notice-bar--#{$type} {
+			background-color: var(--vp-notice-bar-#{$type}-bg-dark, #{$bg});
+			border-color: var(--vp-notice-bar-#{$type}-border-dark, #{$border});
+		}
+
+		.vp-notice-bar__text--#{$type} {
+			color: var(--vp-notice-bar-#{$type}-text-dark, #{$fg});
+		}
+	}
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-notice-bar__content--running {
+		animation-name: none;
+	}
+	.vp-notice-bar__vertical-track {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

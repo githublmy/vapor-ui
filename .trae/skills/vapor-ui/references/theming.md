@@ -141,6 +141,10 @@
 
 `--vp-overlay-bg`（默认 `rgba(0, 0, 0, 0.5)`）、`--vp-overlay-bg-dark`（默认 `rgba(0, 0, 0, 0.6)`）。
 
+## 通告栏
+
+`--vp-notice-bar-{warning|primary|success|danger|info}-{bg|border|text}`，以及对应 `-dark` 版本。
+
 ## 安全区域
 
 `--vp-safe-area-bg`（默认 `transparent`）、`--vp-safe-area-surface-bg`（默认 `#ffffff`），以及对应 `-dark` 版本（`--vp-safe-area-surface-bg-dark` 默认 `#161b22`）。

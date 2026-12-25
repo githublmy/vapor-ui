@@ -102,7 +102,8 @@ export default defineConfig({
             { text: 'Overlay 遮罩层', link: '/components/overlay' },
             { text: 'Popup 弹出层', link: '/components/popup' },
             { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
-            { text: 'Loading 加载指示器', link: '/components/loading' }
+            { text: 'Loading 加载指示器', link: '/components/loading' },
+            { text: 'NoticeBar 通告栏', link: '/components/notice-bar' }
           ]
         },
         {

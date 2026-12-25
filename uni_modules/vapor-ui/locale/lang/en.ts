@@ -72,6 +72,9 @@ export const en : LocaleMessages = {
 		decrease: 'Decrease',
 		increase: 'Increase'
 	},
+	noticeBar: {
+		close: 'Close notice'
+	},
 	popup: {
 		close: 'Close popup'
 	},

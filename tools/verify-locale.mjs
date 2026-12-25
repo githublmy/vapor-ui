@@ -122,6 +122,7 @@ await test('默认简体中文开箱即用与 BCP 47 归一化', () => {
 	assertEq(localeCore.t('input.hidePassword'), '隐藏密码')
 	assertEq(localeCore.t('numberBox.decrease'), '减少')
 	assertEq(localeCore.t('numberBox.increase'), '增加')
+	assertEq(localeCore.t('noticeBar.close'), '关闭通告')
 	assertEq(localeCore.t('popup.close'), '关闭弹窗')
 	assertEq(localeCore.t('search.clear'), '清除搜索')
 	assertEq(localeCore.t('upload.deleteFile'), '删除文件')

@@ -236,6 +236,17 @@
 | `--vp-overlay-bg` | 浅色模式默认遮罩背景色（默认 `rgba(0, 0, 0, 0.5)`） |
 | `--vp-overlay-bg-dark` | 深色模式默认遮罩背景色（默认 `rgba(0, 0, 0, 0.6)`） |
 
+## 通告栏变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-notice-bar-{type}-bg` | 语义背景色 |
+| `--vp-notice-bar-{type}-border` | 语义描边色（`bordered` 开启时生效） |
+| `--vp-notice-bar-{type}-text` | 语义文字颜色 |
+| `--vp-notice-bar-{type}-*-dark` | 上述变量的深色模式取值 |
+
+`{type}` 取值为 `warning` / `primary` / `success` / `danger` / `info`。
+
 ## 日历选择器变量
 
 | 变量 | 说明 |

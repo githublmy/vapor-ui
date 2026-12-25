@@ -1,0 +1,347 @@
+<template>
+	<view class="demo-notice-bar">
+		<text class="db-nb-title">{{ dt('基础用法（自适应跑马灯）', 'Basic Usage (Auto Marquee)') }}</text>
+		<view class="db-nb-stack">
+			<view class="db-nb-item">
+				<vp-notice-bar
+					:text="dt('欢迎使用 vapor-ui 蒸汽模式组件库，vp-notice-bar 支持横向跑马灯、多行折行、多条纵向无缝轮播与原地暂停恢复。', 'Welcome to vapor-ui! vp-notice-bar supports auto marquee, wrapable multi-line, vertical ticker and pause/resume.')"
+					round
+				/>
+			</view>
+			<view class="db-nb-item db-nb-item--last">
+				<vp-notice-bar
+					:text="dt('短文案未超宽时保持静止展示', 'Short notice stays still when not overflowing')"
+					round
+				/>
+			</view>
+		</view>
+
+		<text class="db-nb-title">{{ dt('五档语义配色与描边', 'Semantic Types & Bordered') }}</text>
+		<view class="db-nb-stack">
+			<view class="db-nb-item">
+				<vp-notice-bar type="warning" round bordered :text="dt('warning：系统将于今晚 23:00 进行例行维护，预计耗时 15 分钟。', 'warning: Scheduled maintenance tonight at 23:00 (approx. 15 min).')" />
+			</view>
+			<view class="db-nb-item">
+				<vp-notice-bar type="primary" left-icon="info-circle" round bordered :text="dt('primary：新版本已发布，支持跨端深浅色无缝切换。', 'primary: New version released with full light/dark theme support.')" />
+			</view>
+			<view class="db-nb-item">
+				<vp-notice-bar type="success" left-icon="check-circle" round bordered :text="dt('success：服务集群运行状态良好，当前响应延迟 18ms。', 'success: All services operational, average latency 18ms.')" />
+			</view>
+			<view class="db-nb-item">
+				<vp-notice-bar type="danger" left-icon="warning-circle" round bordered :text="dt('danger：检测到异常登录尝试，请及时核对账号安全设置。', 'danger: Unusual sign-in attempt detected. Please review security settings.')" />
+			</view>
+			<view class="db-nb-item db-nb-item--last">
+				<vp-notice-bar type="info" left-icon="bell" round bordered :text="dt('info：周报提交截止时间为每周五 18:00。', 'info: Weekly reports are due every Friday at 18:00.')" />
+			</view>
+		</view>
+
+		<text class="db-nb-title">{{ dt('交互模式：可关闭与链接跳转', 'Modes: Closeable & Link') }}</text>
+		<view class="db-nb-stack">
+			<view v-if="closeableVisible" class="db-nb-item">
+				<vp-notice-bar
+					v-model:show="closeableVisible"
+					mode="closeable"
+					type="primary"
+					round
+					:text="dt('点击右侧关闭图标可隐藏此通告栏，支持 v-model:show 控制。', 'Tap the close button on the right to dismiss this notice bar.')"
+					@close="onNoticeClose"
+				/>
+			</view>
+			<view v-else class="db-nb-item db-nb-restore-row">
+				<vp-button size="small" variant="soft" @click="closeableVisible = true">
+					{{ dt('重新显示可关闭通告', 'Restore Closeable Notice') }}
+				</vp-button>
+			</view>
+			<view class="db-nb-item db-nb-item--last">
+				<vp-notice-bar
+					mode="link"
+					type="warning"
+					round
+					:text="dt('点击查看新版组件库升级指南与跨端适配要点', 'Tap to view the upgrade guide and cross-platform tips')"
+					@click="onLinkClick"
+				/>
+			</view>
+		</view>
+
+		<text class="db-nb-title">{{ dt('多行折行与单行省略', 'Wrapable & Ellipsis') }}</text>
+		<view class="db-nb-stack">
+			<view class="db-nb-item">
+				<vp-notice-bar
+					wrapable
+					round
+					:text="dt('开启 wrapable 后不再横向滚动，自动按多行折行完整呈现长段公告，同时左侧图标与首行文字保持居中对齐。', 'When wrapable is enabled, long text wraps cleanly into multiple lines while keeping the left icon aligned with the first line.')"
+				/>
+			</view>
+			<view class="db-nb-item db-nb-item--last">
+				<vp-notice-bar
+					:scrollable="false"
+					round
+					type="info"
+					:text="dt('关闭滚动（scrollable=false）时超出宽度自动单行省略显示，适合空间紧凑的静态提示条。', 'With scrollable=false, overflowing text truncates with an ellipsis for compact static banners.')"
+				/>
+			</view>
+		</view>
+
+		<text class="db-nb-title">{{ dt('速率、原地暂停与重置控制', 'Speed, Pause & Reset Controls') }}</text>
+		<view class="db-nb-card">
+			<view class="db-nb-item">
+				<vp-notice-bar
+					ref="ctrlBarRef"
+					:paused="isPaused"
+					:speed="85"
+					:delay="300"
+					:scrollable="true"
+					round
+					type="primary"
+					:text="dt('高速跑马灯（85px/s）支持随时原地暂停、从当前位置继续滚动，或一键重置归位。', 'High-speed marquee (85px/s) supports in-place pause, seamless resume, and instant reset.')"
+					@replay="onReplay"
+				/>
+			</view>
+			<view class="db-nb-actions">
+				<view class="db-nb-btn-wrap">
+					<vp-button size="small" :type="isPaused ? 'success' : 'primary'" @click="togglePause">
+						{{ isPaused ? dt('继续滚动', 'Resume') : dt('原地暂停', 'Pause') }}
+					</vp-button>
+				</view>
+				<view class="db-nb-btn-wrap">
+					<vp-button size="small" variant="soft" @click="resetMarquee">
+						{{ dt('重置位置', 'Reset') }}
+					</vp-button>
+				</view>
+				<text class="db-nb-stat">{{ dt('已完成轮次：', 'Replays: ') }}{{ replayCount }}</text>
+			</view>
+		</view>
+
+		<text class="db-nb-title">{{ dt('纵向多条无缝轮播', 'Vertical Multi-item Ticker') }}</text>
+		<view class="db-nb-stack">
+			<view class="db-nb-item">
+				<vp-notice-bar
+					direction="vertical"
+					mode="link"
+					type="primary"
+					round
+					:interval="2600"
+					:text="verticalNotices"
+					@click="onVerticalClick"
+					@change="onVerticalChange"
+				/>
+			</view>
+			<view class="db-nb-item db-nb-item--last">
+				<vp-notice-bar
+					direction="vertical"
+					type="warning"
+					round
+					bordered
+					left-icon=""
+					:interval="3000"
+					:text="hotNotices"
+					@click="onHotClick"
+				>
+					<template #left-icon>
+						<vp-tag type="danger" size="mini" :plain="false" round>{{ dt('热点', 'HOT') }}</vp-tag>
+					</template>
+					<template #item="{ item, index }">
+						<text class="db-nb-hot-text" :max-lines="1">{{ index + 1 }}. {{ item }}</text>
+					</template>
+				</vp-notice-bar>
+			</view>
+			<text v-if="verticalStatus != ''" class="db-nb-hint">{{ verticalStatus }}</text>
+		</view>
+
+		<text class="db-nb-title">{{ dt('自定义配色、渐变与前后插槽', 'Custom Color, Gradient & Slots') }}</text>
+		<view class="db-nb-stack">
+			<vp-notice-bar
+				bg-color="linear-gradient(to right, #1d4ed8, #2563eb)"
+				color="#ffffff"
+				radius="999px"
+				left-icon="bell-fill"
+				:text="dt('渐变胶囊通告栏：三参数 linear-gradient 跨端兼容 Web / 小程序 / App', 'Gradient pill notice bar using 3-arg linear-gradient across platforms')"
+			>
+				<template #right-icon>
+					<text class="db-nb-slot-action" @click.stop="onSlotAction">{{ dt('详情', 'More') }}</text>
+				</template>
+			</vp-notice-bar>
+		</view>
+
+		<vp-toast ref="toastRef" />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import type { NoticeBarInstance } from '../../uni_modules/vapor-ui/components/vp-notice-bar/types'
+
+	const toastRef = ref<any>(null)
+	const ctrlBarRef = ref<NoticeBarInstance | null>(null)
+	const closeableVisible = ref<boolean>(true)
+	const isPaused = ref<boolean>(false)
+	const replayCount = ref<number>(0)
+	const verticalStatus = ref<string>('')
+
+	const verticalNotices = computed<string[]>(() => [
+		dt('vapor-ui 新增 vp-notice-bar 通告栏组件，支持横纵双方向滚动', 'New vp-notice-bar component with horizontal & vertical scrolling'),
+		dt('全面适配 uni-app x 蒸汽模式 Web、微信小程序与 App 三端', 'Fully built for uni-app x Vapor mode across Web, MP & App'),
+		dt('五档语义色板在浅色与深色模式下均满足 WCAG AA 对比度标准', 'All 5 semantic themes pass WCAG AA contrast in light & dark modes')
+	])
+
+	const hotNotices = computed<string[]>(() => [
+		dt('双十一狂欢开启：全场满 299 减 50，限时叠加店铺券', 'Flash Sale: Save 50 on orders over 299 with stackable coupons'),
+		dt('新用户首单立享包邮，签收后自动赠送 7 天会员体验', 'Free shipping on first order plus 7-day VIP trial'),
+		dt('夜间 22:00 限时秒杀场次已开放预约提醒', 'Nightly 22:00 flash deal reminders are now open')
+	])
+
+	function showTip(message : string) : void {
+		if (toastRef.value != null && typeof toastRef.value.show == 'function') {
+			toastRef.value.show({ message, duration: 1600 })
+		}
+	}
+
+	function onNoticeClose() : void {
+		showTip(dt('已关闭通告栏', 'Notice bar closed'))
+	}
+
+	function onLinkClick() : void {
+		showTip(dt('点击了链接通告栏', 'Link notice clicked'))
+	}
+
+	function togglePause() : void {
+		isPaused.value = !isPaused.value
+	}
+
+	function resetMarquee() : void {
+		isPaused.value = false
+		if (ctrlBarRef.value != null) {
+			ctrlBarRef.value.reset()
+		}
+	}
+
+	function onReplay() : void {
+		replayCount.value++
+	}
+
+	function onVerticalClick(_event : UniPointerEvent, index : number) : void {
+		const list = verticalNotices.value
+		const title = list[index] != null ? list[index] : ''
+		showTip(dt(`点击第 ${index + 1} 条：`, `Clicked #${index + 1}: `) + title)
+	}
+
+	function onVerticalChange(index : number, _text : string) : void {
+		verticalStatus.value = dt(`当前纵向播报：第 ${index + 1} / ${verticalNotices.value.length} 条`, `Vertical ticker: item ${index + 1} / ${verticalNotices.value.length}`)
+	}
+
+	function onHotClick(_event : UniPointerEvent, index : number) : void {
+		showTip(dt(`已选中热点 #${index + 1}`, `Selected hot item #${index + 1}`))
+	}
+
+	function onSlotAction() : void {
+		showTip(dt('点击了自定义右侧插槽按钮', 'Custom right slot clicked'))
+	}
+</script>
+
+<style lang="scss">
+	.demo-notice-bar {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 32px;
+	}
+
+	.db-nb-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-nb-stack {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-nb-item {
+		margin-bottom: 10px;
+	}
+
+	.db-nb-item--last {
+		margin-bottom: 0px;
+	}
+
+	.db-nb-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		border-radius: 12px;
+		background-color: #ffffff;
+	}
+
+	.db-nb-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.db-nb-btn-wrap {
+		margin-right: 10px;
+	}
+
+	.db-nb-restore-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-nb-stat {
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-nb-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-nb-hot-text {
+		flex: 1;
+		min-width: 0px;
+		font-size: 14px;
+		line-height: 20px;
+		color: #a54806;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.db-nb-slot-action {
+		padding-left: 8px;
+		padding-right: 8px;
+		padding-top: 2px;
+		padding-bottom: 2px;
+		border-radius: 999px;
+		background-color: rgba(255, 255, 255, 0.22);
+		font-size: 12px;
+		line-height: 18px;
+		color: #ffffff;
+		white-space: nowrap;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-nb-title {
+			color: #f1f5f9;
+		}
+
+		.db-nb-card {
+			background-color: #161b22;
+		}
+
+		.db-nb-stat,
+		.db-nb-hint {
+			color: #94a3b8;
+		}
+
+		.db-nb-hot-text {
+			color: #fbbf24;
+		}
+	}
+</style>

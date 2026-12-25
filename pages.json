@@ -296,6 +296,12 @@
 			}
 		},
 		{
+			"path": "pages/component/notice-bar/notice-bar",
+			"style": {
+				"navigationBarTitleText": "vp-notice-bar"
+			}
+		},
+		{
 			"path": "pages/component/empty/empty",
 			"style": {
 				"navigationBarTitleText": "vp-empty"
