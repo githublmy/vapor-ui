@@ -121,6 +121,8 @@ export default defineConfig({
             { text: 'DragCell 拖拽单元格', link: '/components/drag-cell' },
             { text: 'Collapse 折叠面板', link: '/components/collapse' },
             { text: 'Image 图片', link: '/components/image' },
+            { text: 'Avatar 头像', link: '/components/avatar' },
+            { text: 'Divider 分割线', link: '/components/divider' },
             { text: 'Tree 树形视图', link: '/components/tree' },
             { text: 'PageList 分页列表', link: '/components/page-list' },
             { text: 'Empty 空状态', link: '/components/empty' }

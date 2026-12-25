@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 51 个）
+## 组件清单（共 53 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -56,6 +56,8 @@
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-collapse / vp-collapse-item](/components/collapse) | 折叠面板与面板项，多开 / 手风琴 / 三种外观 / 异步 `beforeToggle` / 懒渲染 / 嵌套与独立使用 |
 | [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
+| [vp-avatar](/components/avatar) | 头像，图片 / 文字缩写 / 图标自动降级、圆与方形、语义色与随机色、大图预览与角标插槽 |
+| [vp-divider](/components/divider) | 分割线，水平与垂直方向、实/虚/点线、0.5px 细线、两端渐隐与左中右文字插槽 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
 | [vp-tabs](/components/tabs) | 标签栏，等宽与横向滚动模式、下划线指示器、徽标与红点 |

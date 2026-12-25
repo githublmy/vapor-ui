@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/empty/tabs/circle-progress/line-progress/upload/image/avatar/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -64,6 +64,8 @@ license: MIT
 | `vp-drag-cell` | 拖拽单元格：流式标签 / 单列列表 / 多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加插槽与底部删除栏 |
 | `vp-collapse` / `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套、独立使用与 `toggleAll` |
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
+| `vp-avatar` | 头像：图片 / 文字缩写（`initials`）/ 图标自动降级，圆形/方形，4 档尺寸与自定义像素，语义实心/朴素与确定性随机色，`bordered` / `preview` 及 `#badge` 角标插槽 |
+| `vp-divider` | 分割线：水平与垂直方向，实/虚/点线，0.5px 细线，两端渐隐（`fade`），左/中/右文案与图标插槽 |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
 | `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |

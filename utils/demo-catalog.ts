@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.27.12'
-export const DEMO_COMPONENT_TOTAL = 51
+export const DEMO_VERSION = '1.28.0'
+export const DEMO_COMPONENT_TOTAL = 53
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -414,7 +414,31 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'image',
 		group: 'display',
 		url: '/pages/component/image/image',
-		keywords: 'picture photo avatar'
+		keywords: 'picture photo'
+	},
+	{
+		key: 'avatar',
+		codeName: 'vp-avatar',
+		zhName: '头像',
+		enName: 'Avatar',
+		zhDesc: '图片 / 文字缩写 / 图标降级、圆与方形、随机色、预览与角标插槽',
+		enDesc: 'Image, text initials & icon fallback with shapes, deterministic hues, preview & badge slot',
+		icon: 'user',
+		group: 'display',
+		url: '/pages/component/avatar/avatar',
+		keywords: 'avatar user profile portrait photo initials badge'
+	},
+	{
+		key: 'divider',
+		codeName: 'vp-divider',
+		zhName: '分割线',
+		enName: 'Divider',
+		zhDesc: '水平与垂直分割、实/虚/点线、0.5px 细线、两端渐隐与文字插槽',
+		enDesc: 'Horizontal & vertical separator with hairline, dashed/dotted, fade edges & text slot',
+		icon: 'minus',
+		group: 'display',
+		url: '/pages/component/divider/divider',
+		keywords: 'divider separator line hr hairline dashed vertical'
 	},
 	{
 		key: 'tree',

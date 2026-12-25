@@ -1,0 +1,126 @@
+<template>
+	<view class="demo-divider">
+		<text class="db-divider-title">{{ dt('基础分割线', 'Basic Divider') }}</text>
+		<view class="db-divider-card">
+			<text class="db-divider-desc">{{ dt('默认 0.5px 细线', 'Default 0.5px hairline') }}</text>
+			<vp-divider />
+			<text class="db-divider-desc">{{ dt('关闭 hairline（1px 实线）', 'Non-hairline (1px solid)') }}</text>
+			<vp-divider :hairline="false" />
+			<text class="db-divider-desc">{{ dt('两端渐隐 fade', 'Fade Edges (fade)') }}</text>
+			<vp-divider fade />
+		</view>
+
+		<text class="db-divider-title">{{ dt('展示文字与位置 contentPosition', 'Text & Position') }}</text>
+		<view class="db-divider-card">
+			<vp-divider :text="dt('居中文字', 'Center Text')" />
+			<vp-divider :text="dt('左侧对齐', 'Left Aligned')" content-position="left" />
+			<vp-divider :text="dt('右侧对齐', 'Right Aligned')" content-position="right" />
+			<vp-divider :text="dt('贴左无左线', 'Flush Left')" content-position="left" :side-width="0" />
+			<vp-divider :text="dt('已经到底了', 'No more data')" fade />
+		</view>
+
+		<text class="db-divider-title">{{ dt('虚线与点线 dashed / lineStyle', 'Dashed & Dotted') }}</text>
+		<view class="db-divider-card">
+			<vp-divider dashed :text="dt('虚线分割', 'Dashed')" />
+			<vp-divider line-style="dotted" :text="dt('点线分割', 'Dotted')" />
+		</view>
+
+		<text class="db-divider-title">{{ dt('带图标与自定义插槽', 'Icon & Default Slot') }}</text>
+		<view class="db-divider-card">
+			<vp-divider icon="star-fill" :text="dt('精选推荐', 'Featured')" />
+			<vp-divider>
+				<vp-tag type="primary" size="mini" round>{{ dt('自定义标签', 'Custom Tag') }}</vp-tag>
+			</vp-divider>
+		</view>
+
+		<text class="db-divider-title">{{ dt('自定义颜色与粗细', 'Custom Color & Thickness') }}</text>
+		<view class="db-divider-card">
+			<vp-divider
+				:text="dt('品牌蓝 2px', 'Primary 2px')"
+				line-color="#2563eb"
+				text-color="#2563eb"
+				:thickness="2"
+			/>
+			<vp-divider
+				:text="dt('渐变分割线', 'Gradient Line')"
+				line-color="linear-gradient(to right, #2563eb, #107a45)"
+				:thickness="2"
+			/>
+		</view>
+
+		<text class="db-divider-title">{{ dt('垂直分割线 direction="vertical"', 'Vertical Divider') }}</text>
+		<view class="db-divider-card">
+			<view class="db-divider-inline">
+				<text class="db-divider-link">{{ dt('登录', 'Sign In') }}</text>
+				<vp-divider direction="vertical" />
+				<text class="db-divider-link">{{ dt('注册账号', 'Sign Up') }}</text>
+				<vp-divider direction="vertical" dashed :height="14" />
+				<text class="db-divider-link">{{ dt('忘记密码', 'Forgot Password') }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+</script>
+
+<style lang="scss">
+	.demo-divider {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-divider-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-divider-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 16px;
+		border-radius: 12px;
+		background-color: #ffffff;
+	}
+
+	.db-divider-desc {
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-divider-inline {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+
+	.db-divider-link {
+		font-size: 14px;
+		color: #2563eb;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-divider-title {
+			color: #f1f5f9;
+		}
+
+		.db-divider-card {
+			background-color: #161b22;
+		}
+
+		.db-divider-desc {
+			color: #94a3b8;
+		}
+
+		.db-divider-link {
+			color: #5b9bff;
+		}
+	}
+</style>

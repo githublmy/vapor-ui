@@ -1,0 +1,229 @@
+<template>
+	<view class="demo-avatar">
+		<text class="db-avatar-title">{{ dt('尺寸与形状 size / shape', 'Size & Shape (size / shape)') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item">
+				<vp-avatar size="mini" src="/static/logo.png" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar size="small" src="/static/logo.png" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar size="medium" src="/static/logo.png" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar size="large" src="/static/logo.png" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar :size="48" shape="square" src="/static/logo.png" />
+			</view>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('图片、文字与图标降级', 'Image, Text & Icon Fallback') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item">
+				<vp-avatar src="/static/logo.png" preview hover />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar text="林" type="primary" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar text="张小明" initials type="success" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar text="Alice Chen" initials type="info" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar icon="user" />
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar src="/static/not-exist.png" text="兜底" type="warning" />
+			</view>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('语义配色与朴素风格 type / plain', 'Semantic Type & Plain') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item"><vp-avatar text="P" type="primary" /></view>
+			<view class="db-avatar-item"><vp-avatar text="S" type="success" /></view>
+			<view class="db-avatar-item"><vp-avatar text="W" type="warning" /></view>
+			<view class="db-avatar-item"><vp-avatar text="D" type="danger" /></view>
+			<view class="db-avatar-item"><vp-avatar text="I" type="info" /></view>
+		</view>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item"><vp-avatar text="P" type="primary" plain /></view>
+			<view class="db-avatar-item"><vp-avatar text="S" type="success" plain /></view>
+			<view class="db-avatar-item"><vp-avatar text="W" type="warning" plain /></view>
+			<view class="db-avatar-item"><vp-avatar text="D" type="danger" plain /></view>
+			<view class="db-avatar-item"><vp-avatar text="I" type="info" plain /></view>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('确定性随机色 randomBgColor', 'Deterministic Color (randomBgColor)') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item" v-for="name in randomUsers" :key="name">
+				<vp-avatar :text="name" initials random-bg-color />
+			</view>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('角标插槽与头像叠放 badge / bordered', 'Badge Slot & Stacked Group') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item">
+				<vp-avatar src="/static/logo.png" size="large">
+					<template #badge>
+						<view class="db-avatar-online"></view>
+					</template>
+				</vp-avatar>
+			</view>
+			<view class="db-avatar-item">
+				<vp-avatar text="VIP" type="primary" size="large" shape="square">
+					<template #badge>
+						<view class="db-avatar-crown">
+							<vp-icon name="crown-fill" :size="10" color="#ffffff" />
+						</view>
+					</template>
+				</vp-avatar>
+			</view>
+			<view class="db-avatar-stack">
+				<view class="db-avatar-stack-first">
+					<vp-avatar text="陈" type="primary" bordered />
+				</view>
+				<view class="db-avatar-stack-item">
+					<vp-avatar text="林" type="success" bordered />
+				</view>
+				<view class="db-avatar-stack-item">
+					<vp-avatar text="周" type="warning" bordered />
+				</view>
+				<view class="db-avatar-stack-item">
+					<vp-avatar text="+5" bordered />
+				</view>
+			</view>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('自定义渐变与点击事件', 'Custom Gradient & Click') }}</text>
+		<view class="db-avatar-row">
+			<view class="db-avatar-item">
+				<vp-avatar
+					icon="robot-fill"
+					size="large"
+					bg-color="linear-gradient(to right, #2563eb, #7c3aed)"
+					color="#ffffff"
+					hover
+					@click="onAvatarClick"
+				/>
+			</view>
+			<text class="db-avatar-tip">{{ clickTip }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+
+	const randomUsers = ['陈晓明', '林思雨', '周杰伦', 'Alice Chen', 'Bob Wu']
+	const clickCount = ref<number>(0)
+	const clickTip = computed<string>(() => {
+		return clickCount.value == 0
+			? dt('点击左侧头像触发事件', 'Tap the avatar on the left')
+			: dt(`已点击 ${clickCount.value} 次`, `Clicked ${clickCount.value} time(s)`)
+	})
+
+	function onAvatarClick() : void {
+		clickCount.value += 1
+	}
+</script>
+
+<style lang="scss">
+	.demo-avatar {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-avatar-title {
+		margin-top: 16px;
+		margin-bottom: 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-avatar-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 8px;
+	}
+
+	.db-avatar-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 12px;
+		margin-bottom: 8px;
+	}
+
+	.db-avatar-online {
+		width: 12px;
+		height: 12px;
+		border-radius: 999px;
+		background-color: #107a45;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #ffffff;
+		box-sizing: border-box;
+	}
+
+	.db-avatar-crown {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 18px;
+		height: 18px;
+		border-radius: 999px;
+		background-color: #b45309;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #ffffff;
+		box-sizing: border-box;
+	}
+
+	.db-avatar-stack {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 8px;
+	}
+
+	.db-avatar-stack-first {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.db-avatar-stack-item {
+		display: flex;
+		flex-direction: row;
+		margin-left: -10px;
+	}
+
+	.db-avatar-tip {
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-avatar-title {
+			color: #f1f5f9;
+		}
+
+		.db-avatar-online,
+		.db-avatar-crown {
+			border-color: #0f1216;
+		}
+
+		.db-avatar-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

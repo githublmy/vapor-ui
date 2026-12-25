@@ -1,0 +1,177 @@
+/**
+ * vp-divider 分割线组件样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、显式声明 display: flex 与 flex-direction；
+ *   - 细线（hairline）仅在实线模式下使用 scaleY(0.5) / scaleX(0.5)，虚线与点线保持 1px 清晰边框；
+ *   - 两端渐隐（fade）采用蒸汽模式支持的三参数 linear-gradient(<direction>, transparent, <color>)；
+ *   - 文字色取自 $vp-text-secondary / $vp-text-secondary-dark，在浅深色页底与卡片上均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-divider {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+}
+
+.vp-divider--horizontal {
+	width: 100%;
+	margin-top: $vp-space-4;
+	margin-bottom: $vp-space-4;
+}
+
+.vp-divider--vertical {
+	justify-content: center;
+	align-self: center;
+	flex-shrink: 0;
+	height: 12px;
+	margin-left: $vp-space-2;
+	margin-right: $vp-space-2;
+}
+
+/* ==================== 水平线条 ==================== */
+
+.vp-divider__line {
+	height: 1px;
+	background-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+.vp-divider__line--flex {
+	flex: 1;
+	min-width: 0px;
+}
+
+.vp-divider__line--fixed {
+	flex-grow: 0;
+	flex-shrink: 0;
+}
+
+.vp-divider__line--hairline {
+	transform: scaleY(0.5);
+}
+
+.vp-divider__line--dashed {
+	height: 0px;
+	background-color: transparent;
+	border-top-width: 1px;
+	border-top-style: dashed;
+	border-top-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+.vp-divider__line--dotted {
+	height: 0px;
+	background-color: transparent;
+	border-top-width: 1px;
+	border-top-style: dotted;
+	border-top-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+.vp-divider__line--fade-left {
+	background-color: transparent;
+	background-image: linear-gradient(to right, transparent, #{$vp-divider});
+}
+
+.vp-divider__line--fade-right {
+	background-color: transparent;
+	background-image: linear-gradient(to left, transparent, #{$vp-divider});
+}
+
+/* ==================== 水平内容区 ==================== */
+
+.vp-divider__content {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+}
+
+.vp-divider__content--flush-left {
+	padding-left: 0px;
+}
+
+.vp-divider__content--flush-right {
+	padding-right: 0px;
+}
+
+.vp-divider__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: $vp-space-1;
+}
+
+.vp-divider__text {
+	font-size: map-get($vp-size-font, small);
+	line-height: map-get($vp-size-line-height, small);
+	color: var(--vp-divider-text-color, #{$vp-text-secondary});
+	white-space: nowrap;
+}
+
+/* ==================== 垂直线条 ==================== */
+
+.vp-divider__vline {
+	width: 1px;
+	height: 100%;
+	background-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+.vp-divider__vline--hairline {
+	transform: scaleX(0.5);
+}
+
+.vp-divider__vline--dashed {
+	width: 0px;
+	background-color: transparent;
+	border-left-width: 1px;
+	border-left-style: dashed;
+	border-left-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+.vp-divider__vline--dotted {
+	width: 0px;
+	background-color: transparent;
+	border-left-width: 1px;
+	border-left-style: dotted;
+	border-left-color: var(--vp-divider-line-color, #{$vp-divider});
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-divider__line,
+	.vp-divider__vline {
+		background-color: var(--vp-divider-line-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-divider__line--dashed,
+	.vp-divider__line--dotted {
+		background-color: transparent;
+		border-top-color: var(--vp-divider-line-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-divider__vline--dashed,
+	.vp-divider__vline--dotted {
+		background-color: transparent;
+		border-left-color: var(--vp-divider-line-color-dark, #{$vp-divider-dark});
+	}
+
+	.vp-divider__line--fade-left {
+		background-color: transparent;
+		background-image: linear-gradient(to right, transparent, #{$vp-divider-dark});
+	}
+
+	.vp-divider__line--fade-right {
+		background-color: transparent;
+		background-image: linear-gradient(to left, transparent, #{$vp-divider-dark});
+	}
+
+	.vp-divider__text {
+		color: var(--vp-divider-text-color-dark, #{$vp-text-secondary-dark});
+	}
+}

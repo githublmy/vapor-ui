@@ -1,0 +1,450 @@
+<template>
+	<view
+		class="vp-avatar"
+		:class="rootClass"
+		:style="rootStyle"
+		:hover-class="props.hover ? 'vp-avatar--pressing' : ''"
+		:hover-stay-time="60"
+		<!-- #ifdef WEB -->
+		:role="props.hover || props.preview ? 'button' : 'img'"
+		:tabindex="props.hover || props.preview ? 0 : undefined"
+		:aria-label="resolvedAriaLabel"
+		<!-- #endif -->
+		@click="onClick"
+	>
+		<!-- 内部裁剪层：负责图片/背景/圆角裁剪，与外层分离使右下角 badge 插槽不被 overflow: hidden 裁切 -->
+		<view class="vp-avatar__inner" :class="innerClass" :style="innerStyle">
+			<slot v-if="contentMode == 'slot'" :size="props.size" :shape="resolvedShape" :failed="loadFailed"></slot>
+
+			<image
+				v-else-if="contentMode == 'image'"
+				class="vp-avatar__img"
+				:src="imgSrc"
+				:mode="props.mode"
+				<!-- #ifdef MP-WEIXIN || MP-ALIPAY || APP-IOS -->
+				:lazy-load="props.lazyLoad"
+				<!-- #endif -->
+				<!-- #ifdef APP-ANDROID -->
+				:fade-show="props.fadeShow"
+				<!-- #endif -->
+				@load="onLoad"
+				@error="onError"
+			/>
+
+			<slot v-else-if="contentMode == 'error-slot'" name="error"></slot>
+
+			<text
+				v-else-if="contentMode == 'text'"
+				class="vp-avatar__text"
+				:class="textClass"
+				:style="textStyle"
+				:max-lines="1"
+			>{{ displayText }}</text>
+
+			<vp-icon
+				v-else-if="contentMode == 'icon'"
+				:name="cleanedIcon"
+				:size="resolvedIconSize"
+				:type="iconSemanticType"
+				:color="cleanedColor"
+				:on-bg="isSolidSemantic && cleanedColor == ''"
+			/>
+		</view>
+
+		<!-- 可选角标/在线状态插槽（挂载于裁剪层外侧，自由叠放于右下角） -->
+		<view v-if="hasBadgeSlot" class="vp-avatar__badge" :class="props.customBadgeClass">
+			<slot name="badge"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-avatar 头像
+	 * @description 用户或实体头像组件，支持图片、文字（可选姓名缩写）、图标与插槽四种展示形态及自动降级，
+	 * 提供圆形 / 圆角方形、4 档预设尺寸与自定义像素尺寸、语义实心/朴素配色、确定性随机底色、外框描边、
+	 * 点击大图预览与右下角状态角标插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		adjustAvatarTextFontSize,
+		buildAvatarBoxStyle,
+		cleanAvatarText,
+		computeCustomSquareRadius,
+		formatAvatarText,
+		resolveAvatarContentMode,
+		resolveAvatarRadiusCss,
+		resolveAvatarShape,
+		resolveAvatarSizeMetrics,
+		resolveEffectiveAvatarType
+	} from './avatar-logic'
+	import type {
+		AvatarContentMode,
+		AvatarImageMode,
+		AvatarShape,
+		AvatarSize,
+		AvatarType
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 头像图片地址，留空或加载失败时自动降级展示 error 插槽 / text / icon
+		 * @default ""
+		 */
+		src? : string
+		/**
+		 * @description 图片裁剪、缩放模式，与原生 image 一致
+		 * @default "aspectFill"
+		 */
+		mode? : AvatarImageMode
+		/**
+		 * @description 文字头像内容（无图片或图片加载失败时展示）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 是否按姓名习惯自动提取 1~2 位缩写（英文多词取首字母大写、中文超 2 字取后 2 字）
+		 * @default false
+		 */
+		initials? : boolean
+		/**
+		 * @description 兜底或图标头像名称（取自 vp-icon），传空串不展示默认图标
+		 * @default "user"
+		 */
+		icon? : string
+		/**
+		 * @description 图标尺寸，未传时随头像 size 自动缩放
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 尺寸：预设 mini(24) / small(32) / medium(40) / large(56)，或自定义数字（px）/ 带单位字符串
+		 * @default "medium"
+		 */
+		size? : AvatarSize
+		/**
+		 * @description 头像形状：circle 圆形 / square 圆角方形
+		 * @default "circle"
+		 */
+		shape? : AvatarShape
+		/**
+		 * @description 自定义圆角（覆盖 shape 默认圆角），支持数字（px）或带单位字符串
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 语义配色：default 中性灰，或 primary / success / warning / danger / info
+		 * @default "default"
+		 */
+		type? : AvatarType
+		/**
+		 * @description 语义配色是否为浅底彩字朴素风格（仅非 default 时生效；false 为实心填充风格）
+		 * @default false
+		 */
+		plain? : boolean
+		/**
+		 * @description 是否根据 text / src 确定性分配语义底色（仅 type="default" 时生效）
+		 * @default false
+		 */
+		randomBgColor? : boolean
+		/**
+		 * @description 自定义背景色或渐变（优先级高于 type）
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 自定义文字与图标前景色（优先级高于 type）
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 是否显示 2px 外框描边（适合头像叠放或彩色底背景分离）
+		 * @default false
+		 */
+		bordered? : boolean
+		/**
+		 * @description 是否开启按压态反馈
+		 * @default false
+		 */
+		hover? : boolean
+		/**
+		 * @description 图片加载成功时，点击是否自动调用 uni.previewImage 预览大图
+		 * @default false
+		 */
+		preview? : boolean
+		/**
+		 * @description 图片懒加载（仅微信小程序、支付宝小程序、iOS 支持）
+		 * @default true
+		 */
+		lazyLoad? : boolean
+		/**
+		 * @description Android 端图片淡入显示动画
+		 * @default false
+		 */
+		fadeShow? : boolean
+		/**
+		 * @description 无障碍替代描述（Web 端 aria-label）
+		 * @default ""
+		 */
+		alt? : string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 文字头像样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+		/**
+		 * @description 右下角角标容器样式类
+		 * @default ""
+		 */
+		customBadgeClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		src: '',
+		mode: 'aspectFill',
+		text: '',
+		initials: false,
+		icon: 'user',
+		iconSize: '',
+		size: 'medium',
+		shape: 'circle',
+		radius: '',
+		type: 'default',
+		plain: false,
+		randomBgColor: false,
+		bgColor: '',
+		color: '',
+		bordered: false,
+		hover: false,
+		preview: false,
+		lazyLoad: true,
+		fadeShow: false,
+		alt: '',
+		customClass: '',
+		customTextClass: '',
+		customBadgeClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击头像时触发 */
+		click: [event: UniPointerEvent]
+		/** 图片加载成功时触发 */
+		load: [event: ImageLoadEvent]
+		/** 图片加载失败时触发 */
+		error: [event: ImageErrorEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpAvatar',
+		externalClasses: ['custom-class', 'custom-text-class', 'custom-badge-class']
+	})
+
+	defineSlots<{
+		/** 自定义头像主体内容（最高优先级） */
+		default(props : { size : AvatarSize; shape : AvatarShape; failed : boolean }) : void
+		/** 图片加载失败时的自定义占位内容 */
+		error() : void
+		/** 右下角状态点或角标插槽 */
+		badge() : void
+	}>()
+
+	const slots = useSlots()
+
+	const imgSrc = ref<string>(cleanAvatarText(props.src))
+	const loadFailed = ref<boolean>(false)
+	const imageLoaded = ref<boolean>(false)
+
+	watch(
+		() => props.src,
+		(nextVal : string) => {
+			const cleaned = cleanAvatarText(nextVal)
+			if (cleaned == imgSrc.value && !loadFailed.value) {
+				return
+			}
+			imgSrc.value = cleaned
+			loadFailed.value = false
+			imageLoaded.value = false
+		}
+	)
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasErrorSlot = computed<boolean>(() => slots['error'] != null)
+	const hasBadgeSlot = computed<boolean>(() => slots['badge'] != null)
+
+	const resolvedShape = computed<AvatarShape>(() => resolveAvatarShape(props.shape))
+	const displayText = computed<string>(() => formatAvatarText(props.text, props.initials))
+	const cleanedIcon = computed<string>(() => cleanAvatarText(props.icon))
+	const cleanedBgColor = computed<string>(() => cleanAvatarText(props.bgColor))
+	const cleanedColor = computed<string>(() => cleanAvatarText(props.color))
+
+	const effectiveType = computed<AvatarType>(() => {
+		const seed = displayText.value != '' ? displayText.value : imgSrc.value
+		return resolveEffectiveAvatarType(props.type, props.randomBgColor, seed)
+	})
+
+	const isSemantic = computed<boolean>(() => effectiveType.value != 'default')
+	const isSolidSemantic = computed<boolean>(() => isSemantic.value && !props.plain)
+
+	const sizeMetrics = computed(() => {
+		const win = readWindowInfoSafe()
+		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+		return resolveAvatarSizeMetrics(props.size, sw)
+	})
+
+	const customRadiusCss = computed<string>(() => {
+		const explicit = resolveAvatarRadiusCss(props.radius)
+		if (explicit != '') {
+			return explicit
+		}
+		// 自定义尺寸 + 方形头像时按直径比例推导圆角，避免沿用 medium 固定圆角比例失调
+		if (sizeMetrics.value.preset == null && resolvedShape.value == 'square') {
+			return computeCustomSquareRadius(sizeMetrics.value.approxPx)
+		}
+		return ''
+	})
+
+	const contentMode = computed<AvatarContentMode>(() => {
+		return resolveAvatarContentMode({
+			hasDefaultSlot: hasDefaultSlot.value,
+			hasErrorSlot: hasErrorSlot.value,
+			src: imgSrc.value,
+			loadFailed: loadFailed.value,
+			displayText: displayText.value,
+			icon: cleanedIcon.value
+		})
+	})
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = [`vp-avatar--${resolvedShape.value}`]
+		if (sizeMetrics.value.preset != null) {
+			classes.push(`vp-avatar--${sizeMetrics.value.preset}`)
+		}
+		if (props.bordered) {
+			classes.push('vp-avatar--bordered')
+		}
+		if (props.hover || props.preview) {
+			classes.push('vp-avatar--interactive')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const innerClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-avatar__inner--${resolvedShape.value}`,
+			`vp-avatar__inner--${effectiveType.value}`
+		]
+		if (sizeMetrics.value.preset != null) {
+			classes.push(`vp-avatar__inner--${sizeMetrics.value.preset}`)
+		}
+		if (isSemantic.value) {
+			classes.push(props.plain ? 'vp-avatar__inner--plain' : 'vp-avatar__inner--solid')
+		}
+		return classes.join(' ')
+	})
+
+	const rootStyle = computed<string>(() => {
+		return buildAvatarBoxStyle({
+			sizeCss: sizeMetrics.value.sizeCss,
+			radiusCss: customRadiusCss.value,
+			bgColor: '',
+			applyBg: false
+		})
+	})
+
+	const innerStyle = computed<string>(() => {
+		return buildAvatarBoxStyle({
+			sizeCss: '',
+			radiusCss: customRadiusCss.value,
+			bgColor: cleanedBgColor.value,
+			applyBg: cleanedBgColor.value != ''
+		})
+	})
+
+	const textClass = computed<string>(() => {
+		const classes : string[] = [`vp-avatar__text--${effectiveType.value}`]
+		if (isSemantic.value) {
+			classes.push(props.plain ? 'vp-avatar__text--plain' : 'vp-avatar__text--solid')
+		}
+		return joinClasses(classes, props.customTextClass)
+	})
+
+	const textStyle = computed<string>(() => {
+		const fontSize = adjustAvatarTextFontSize(sizeMetrics.value.fontSizePx, displayText.value)
+		let style = `font-size:${fontSize}px;line-height:${fontSize + 2}px;`
+		if (cleanedColor.value != '') {
+			style += `color:${cleanedColor.value};`
+		}
+		return style
+	})
+
+	const resolvedIconSize = computed<number | string>(() => {
+		const normalized = normalizeSize(props.iconSize)
+		return normalized != '' ? normalized : sizeMetrics.value.iconSizePx
+	})
+
+	const iconSemanticType = computed<'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'>(() => {
+		if (cleanedColor.value != '' || !isSemantic.value) {
+			return 'default'
+		}
+		return effectiveType.value as 'primary' | 'success' | 'warning' | 'danger' | 'info'
+	})
+
+	const resolvedAriaLabel = computed<string>(() => {
+		const alt = cleanAvatarText(props.alt)
+		if (alt != '') {
+			return alt
+		}
+		return displayText.value
+	})
+
+	function onLoad(event : ImageLoadEvent) : void {
+		if (imgSrc.value == '') {
+			return
+		}
+		imageLoaded.value = true
+		loadFailed.value = false
+		emit('load', event)
+	}
+
+	function onError(event : ImageErrorEvent) : void {
+		if (imgSrc.value == '') {
+			return
+		}
+		imageLoaded.value = false
+		loadFailed.value = true
+		emit('error', event)
+	}
+
+	function onClick(event : UniPointerEvent) : void {
+		if (props.preview && contentMode.value == 'image' && imgSrc.value != '' && !loadFailed.value) {
+			try {
+				uni.previewImage({
+					urls: [imgSrc.value],
+					current: imgSrc.value
+				})
+			} catch {}
+		}
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

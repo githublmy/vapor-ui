@@ -253,6 +253,25 @@
 | `--vp-calendar-confirm-bg` / `-confirm-color` | 底部确认按钮背景色与文字色 |
 | `--vp-calendar-*-dark` | 上述变量的深色模式取值 |
 
+## 头像变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-avatar-bg` / `--vp-avatar-text-color` | 默认中性底色与文字色 |
+| `--vp-avatar-border-color` | `bordered` 外框描边颜色 |
+| `--vp-avatar-{type}-bg` / `--vp-avatar-{type}-fg` | 语义实心底色与前景色 |
+| `--vp-avatar-{type}-plain-bg` / `--vp-avatar-{type}-plain-fg` | 语义朴素浅底与前景色 |
+| `--vp-avatar-*-dark` | 上述变量的深色模式取值 |
+
+`{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
+
+## 分割线变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-divider-line-color` / `--vp-divider-line-color-dark` | 分割线线条颜色 |
+| `--vp-divider-text-color` / `--vp-divider-text-color-dark` | 分割线文字颜色 |
+
 ## 安全区域变量
 
 | 变量 | 用途 |

@@ -1,3 +1,6 @@
+## 1.28.0 (2026-12-25)
+- 新增 `vp-avatar` 头像组件：支持图片、文字（可选 `initials` 按中英文姓名习惯自动提取 1~2 位缩写并自适应字号）、图标与自定义插槽四种形态及自动降级；提供 `circle` / `square` 形状与自定义 `radius`、`mini` / `small` / `medium` / `large` 四档预设与自定义尺寸、中性灰与 5 档语义实心/朴素（`plain`）色板、`randomBgColor` 确定性随机底色、`bgColor` 渐变背景、`bordered` 叠放外框、`hover` 按压反馈、`preview` 大图预览、`#error` / `#badge` 插槽及 `--vp-avatar-*`（含 `-dark`）深浅色主题变量。
+- 新增 `vp-divider` 分割线组件：支持 `horizontal`（水平）与 `vertical`（行内垂直）双方向、`solid` / `dashed` / `dotted` 线型、`hairline` 0.5px 细线、`fade` 水平两端渐隐效果、自定义粗细与三参数渐变配色、水平左/中/右文案位置（`contentPosition` / `sideWidth`）、图标与默认插槽、外边距清零及 `--vp-divider-*`（含 `-dark`）深浅色主题变量。
 ## 1.27.12 (2026-12-25)
 - `vp-toast` 新增 `customClass` 属性与 `externalClasses: ['custom-class']` 外部样式类通道，与组件库其余组件保持一致的样式定制方式。
 - 完善无障碍读屏文案国际化支持：`vp-input`（清除输入 / 显示或隐藏密码）、`vp-number-box`（减少 / 增加）、`vp-popup`（关闭弹窗）、`vp-search`（清除搜索）与 `vp-upload`（删除文件）的 `aria-label` 接入内置 `locale` 语言包（`zh-Hans` / `en`），切换语种时同步更新。

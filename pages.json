@@ -248,6 +248,18 @@
 			}
 		},
 		{
+			"path": "pages/component/avatar/avatar",
+			"style": {
+				"navigationBarTitleText": "vp-avatar"
+			}
+		},
+		{
+			"path": "pages/component/divider/divider",
+			"style": {
+				"navigationBarTitleText": "vp-divider"
+			}
+		},
+		{
 			"path": "pages/component/modal/modal",
 			"style": {
 				"navigationBarTitleText": "vp-modal"

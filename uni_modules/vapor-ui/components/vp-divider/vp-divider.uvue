@@ -1,0 +1,397 @@
+<template>
+	<view
+		class="vp-divider"
+		:class="rootClass"
+		:style="rootStyle"
+		<!-- #ifdef WEB -->
+		role="separator"
+		:aria-orientation="resolvedDirection"
+		<!-- #endif -->
+		@click="onClick"
+	>
+		<!-- 垂直分割线 -->
+		<view
+			v-if="resolvedDirection == 'vertical'"
+			class="vp-divider__vline"
+			:class="verticalLineClass"
+			:style="verticalLineStyle"
+		></view>
+
+		<!-- 水平分割线：含文字/图标/自定义插槽 -->
+		<template v-else-if="hasContent">
+			<view
+				v-if="showLeftLine"
+				class="vp-divider__line vp-divider__line--left"
+				:class="leftLineClass"
+				:style="leftLineStyle"
+			></view>
+
+			<view class="vp-divider__content" :class="contentWrapClass">
+				<slot :direction="resolvedDirection" :content-position="resolvedContentPosition">
+					<view v-if="cleanedIcon != ''" class="vp-divider__icon">
+						<vp-icon :name="cleanedIcon" :size="resolvedIconSize" type="info" :color="cleanedTextColor" />
+					</view>
+					<text
+						v-if="cleanedText != ''"
+						class="vp-divider__text"
+						:class="textClass"
+						:style="textStyle"
+						:max-lines="1"
+					>{{ cleanedText }}</text>
+				</slot>
+			</view>
+
+			<view
+				v-if="showRightLine"
+				class="vp-divider__line vp-divider__line--right"
+				:class="rightLineClass"
+				:style="rightLineStyle"
+			></view>
+		</template>
+
+		<!-- 水平纯线条 + 两端渐隐（由左右两段三参数渐变衔接） -->
+		<template v-else-if="useFade">
+			<view class="vp-divider__line vp-divider__line--flex" :class="leftLineClass" :style="leftLineStyle"></view>
+			<view class="vp-divider__line vp-divider__line--flex" :class="rightLineClass" :style="rightLineStyle"></view>
+		</template>
+
+		<!-- 水平纯线条 -->
+		<view
+			v-else
+			class="vp-divider__line vp-divider__line--flex"
+			:class="singleLineClass"
+			:style="singleLineStyle"
+		></view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-divider 分割线
+	 * @description 用于分隔内容区块或行内操作项的轻量分割线组件，支持水平与垂直两种方向、
+	 * 实线/虚线/点线、0.5px 细线与自定义粗细、两端渐隐渐变、左/中/右文案与图标插槽，以及深浅色自适应。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses, normalizeLength } from '../../utils/style'
+	import {
+		buildDividerLineStyle,
+		buildDividerRootStyle,
+		buildDividerTextStyle,
+		resolveDividerContentPosition,
+		resolveDividerDirection,
+		resolveDividerLineStyle,
+		resolveDividerMargin,
+		resolveDividerSideWidth,
+		resolveDividerThickness,
+		resolveDividerVerticalHeight,
+		shouldUseDividerHairline
+	} from './divider-logic'
+	import type {
+		DividerContentPosition,
+		DividerDirection,
+		DividerLineStyle
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 分割线文字内容（仅 horizontal 方向生效；未传默认插槽时展示）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 文字左侧可选内置图标名称（取自 vp-icon，仅 horizontal 方向生效）
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 分割线方向：horizontal 水平 / vertical 垂直行内分隔
+		 * @default "horizontal"
+		 */
+		direction? : DividerDirection
+		/**
+		 * @description 水平分割线文案对齐位置：left / center / right
+		 * @default "center"
+		 */
+		contentPosition? : DividerContentPosition
+		/**
+		 * @description contentPosition 为 left / right 时短边线条宽度，传 0 可隐藏短边贴边对齐
+		 * @default "32px"
+		 */
+		sideWidth? : number | string
+		/**
+		 * @description 是否虚线（等价于 lineStyle="dashed" 的便捷开关）
+		 * @default false
+		 */
+		dashed? : boolean
+		/**
+		 * @description 线条样式：solid 实线 / dashed 虚线 / dotted 点线
+		 * @default "solid"
+		 */
+		lineStyle? : DividerLineStyle
+		/**
+		 * @description 是否启用 0.5px 细线（仅实线且未设置自定义 thickness 时生效）
+		 * @default true
+		 */
+		hairline? : boolean
+		/**
+		 * @description 是否启用两端渐隐效果（仅水平实线模式生效）
+		 * @default false
+		 */
+		fade? : boolean
+		/**
+		 * @description 线条粗细，数字按 px 处理，未传时由 hairline 控制默认粗细
+		 * @default ""
+		 */
+		thickness? : number | string
+		/**
+		 * @description 线条颜色，支持纯色或三参数 linear-gradient（虚线/点线仅支持纯色）
+		 * @default ""
+		 */
+		lineColor? : string
+		/**
+		 * @description 文字颜色（留空使用主题次级文字色）
+		 * @default ""
+		 */
+		textColor? : string
+		/**
+		 * @description 文字字号，数字按 px 处理（留空默认 12px）
+		 * @default ""
+		 */
+		textSize? : number | string
+		/**
+		 * @description 外边距：水平模式控制上下边距（默认 16px），垂直模式控制左右边距（默认 8px），传 0 可清零
+		 * @default ""
+		 */
+		margin? : number | string
+		/**
+		 * @description 垂直分割线高度，仅 direction="vertical" 时生效（默认 12px）
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 线条节点样式类
+		 * @default ""
+		 */
+		customLineClass? : string.ClassString
+		/**
+		 * @description 文字节点样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		text: '',
+		icon: '',
+		direction: 'horizontal',
+		contentPosition: 'center',
+		sideWidth: '32px',
+		dashed: false,
+		lineStyle: 'solid',
+		hairline: true,
+		fade: false,
+		thickness: '',
+		lineColor: '',
+		textColor: '',
+		textSize: '',
+		margin: '',
+		height: '',
+		customClass: '',
+		customLineClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击分割线时触发 */
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpDivider',
+		externalClasses: ['custom-class', 'custom-line-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/** 自定义水平分割线中间内容 */
+		default(props : { direction : DividerDirection; contentPosition : DividerContentPosition }) : void
+	}>()
+
+	const slots = useSlots()
+
+	const resolvedDirection = computed<DividerDirection>(() => resolveDividerDirection(props.direction))
+	const resolvedContentPosition = computed<DividerContentPosition>(() => resolveDividerContentPosition(props.contentPosition))
+	const resolvedLineStyle = computed<DividerLineStyle>(() => resolveDividerLineStyle(props.lineStyle, props.dashed))
+	const thicknessCss = computed<string>(() => resolveDividerThickness(props.thickness))
+	const marginCss = computed<string>(() => resolveDividerMargin(props.margin))
+	const verticalHeightCss = computed<string>(() => resolveDividerVerticalHeight(props.height))
+	const sideWidthInfo = computed(() => resolveDividerSideWidth(props.sideWidth))
+
+	const cleanedText = computed<string>(() => props.text != null ? String(props.text).trim() : '')
+	const cleanedIcon = computed<string>(() => props.icon != null ? String(props.icon).trim() : '')
+	const cleanedLineColor = computed<string>(() => props.lineColor != null ? String(props.lineColor).trim() : '')
+	const cleanedTextColor = computed<string>(() => props.textColor != null ? String(props.textColor).trim() : '')
+	const textSizeCss = computed<string>(() => normalizeLength(props.textSize, { allowZero: false, allowPercent: false }))
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasContent = computed<boolean>(() => {
+		return resolvedDirection.value == 'horizontal' && (hasDefaultSlot.value || cleanedText.value != '' || cleanedIcon.value != '')
+	})
+
+	const useHairline = computed<boolean>(() => {
+		return shouldUseDividerHairline(props.hairline, resolvedLineStyle.value, thicknessCss.value)
+	})
+
+	const useFade = computed<boolean>(() => {
+		return resolvedDirection.value == 'horizontal' && props.fade && resolvedLineStyle.value == 'solid'
+	})
+
+	const showLeftLine = computed<boolean>(() => {
+		if (resolvedContentPosition.value == 'left' && sideWidthInfo.value.hidden) {
+			return false
+		}
+		return true
+	})
+
+	const showRightLine = computed<boolean>(() => {
+		if (resolvedContentPosition.value == 'right' && sideWidthInfo.value.hidden) {
+			return false
+		}
+		return true
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([`vp-divider--${resolvedDirection.value}`], props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		return buildDividerRootStyle({
+			direction: resolvedDirection.value,
+			marginCss: marginCss.value,
+			verticalHeightCss: verticalHeightCss.value
+		})
+	})
+
+	const contentWrapClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!showLeftLine.value) {
+			classes.push('vp-divider__content--flush-left')
+		}
+		if (!showRightLine.value) {
+			classes.push('vp-divider__content--flush-right')
+		}
+		return classes.join(' ')
+	})
+
+	function baseLineClasses(side : 'single' | 'left' | 'right') : string {
+		const classes : string[] = [`vp-divider__line--${resolvedLineStyle.value}`]
+		if (useHairline.value) {
+			classes.push('vp-divider__line--hairline')
+		}
+		if (useFade.value) {
+			classes.push(side == 'right' ? 'vp-divider__line--fade-right' : 'vp-divider__line--fade-left')
+		}
+		if (side == 'left') {
+			classes.push(resolvedContentPosition.value == 'left' ? 'vp-divider__line--fixed' : 'vp-divider__line--flex')
+		} else if (side == 'right') {
+			classes.push(resolvedContentPosition.value == 'right' ? 'vp-divider__line--fixed' : 'vp-divider__line--flex')
+		}
+		return joinClasses(classes, props.customLineClass)
+	}
+
+	const singleLineClass = computed<string>(() => baseLineClasses('single'))
+	const leftLineClass = computed<string>(() => baseLineClasses('left'))
+	const rightLineClass = computed<string>(() => baseLineClasses('right'))
+
+	const singleLineStyle = computed<string>(() => {
+		return buildDividerLineStyle({
+			direction: 'horizontal',
+			side: 'single',
+			lineStyle: resolvedLineStyle.value,
+			thicknessCss: thicknessCss.value,
+			lineColor: cleanedLineColor.value,
+			fade: false,
+			fixedWidthCss: ''
+		})
+	})
+
+	const leftLineStyle = computed<string>(() => {
+		const isFixed = hasContent.value && resolvedContentPosition.value == 'left'
+		return buildDividerLineStyle({
+			direction: 'horizontal',
+			side: 'left',
+			lineStyle: resolvedLineStyle.value,
+			thicknessCss: thicknessCss.value,
+			lineColor: cleanedLineColor.value,
+			fade: useFade.value,
+			fixedWidthCss: isFixed ? sideWidthInfo.value.widthCss : ''
+		})
+	})
+
+	const rightLineStyle = computed<string>(() => {
+		const isFixed = hasContent.value && resolvedContentPosition.value == 'right'
+		return buildDividerLineStyle({
+			direction: 'horizontal',
+			side: 'right',
+			lineStyle: resolvedLineStyle.value,
+			thicknessCss: thicknessCss.value,
+			lineColor: cleanedLineColor.value,
+			fade: useFade.value,
+			fixedWidthCss: isFixed ? sideWidthInfo.value.widthCss : ''
+		})
+	})
+
+	const verticalLineClass = computed<string>(() => {
+		const classes : string[] = [`vp-divider__vline--${resolvedLineStyle.value}`]
+		if (useHairline.value) {
+			classes.push('vp-divider__vline--hairline')
+		}
+		return joinClasses(classes, props.customLineClass)
+	})
+
+	const verticalLineStyle = computed<string>(() => {
+		return buildDividerLineStyle({
+			direction: 'vertical',
+			side: 'single',
+			lineStyle: resolvedLineStyle.value,
+			thicknessCss: thicknessCss.value,
+			lineColor: cleanedLineColor.value,
+			fade: false,
+			fixedWidthCss: ''
+		})
+	})
+
+	const textClass = computed<string>(() => {
+		return joinClasses([], props.customTextClass)
+	})
+
+	const textStyle = computed<string>(() => {
+		return buildDividerTextStyle(cleanedTextColor.value, textSizeCss.value)
+	})
+
+	const resolvedIconSize = computed<number | string>(() => {
+		return textSizeCss.value != '' ? textSizeCss.value : 13
+	})
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

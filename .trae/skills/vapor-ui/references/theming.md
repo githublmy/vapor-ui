@@ -95,6 +95,14 @@
 
 `--vp-image-bg`、`-loading-text`、`-error-text`，以及 `-dark` 版本。
 
+## 头像
+
+`--vp-avatar-bg`、`-text-color`、`-border-color`、`--vp-avatar-{primary|success|warning|danger|info}-{bg|fg|plain-bg|plain-fg}`，以及 `-dark` 版本。
+
+## 分割线
+
+`--vp-divider-line-color`、`-text-color`，以及 `-dark` 版本。
+
 ## 输入框
 
 `--vp-input-bg`、`-bg-filled`、`-border-color`、`-border-underline`、`-color`、`-label-color`、`-prefix-color`、`-suffix-color`、`-placeholder-color`、`-clear-hover-bg`，以及 `-dark` 版本。

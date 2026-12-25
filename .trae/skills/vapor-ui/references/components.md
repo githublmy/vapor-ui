@@ -687,6 +687,46 @@
 
 > `widthFix` / `heightFix` 只设置一维尺寸，另一维由原图比例决定。
 
+## vp-avatar
+
+头像：支持图片、文字（可选姓名缩写）、图标与插槽四种展示形态及自动降级，外层 `overflow: visible` 支持右下角 `#badge` 角标插槽。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `src` | string | `''` | 图片地址，空值或加载失败时自动降级展示 `#error` / `text` / `icon` |
+| `mode` | ImageMode | `aspectFill` | 图片裁剪模式 |
+| `text` | string | `''` | 文字头像内容 |
+| `initials` | boolean | `false` | 按中英文姓名习惯自动提取 1~2 位缩写 |
+| `icon` / `iconSize` | string / number \| string | `'user'` / `''` | 兜底图标名称（传 `''` 隐藏）与自定义尺寸 |
+| `size` | `mini \| small \| medium \| large` \| number \| string | `medium` | 直径（24 / 32 / 40 / 56px 或自定义尺寸） |
+| `shape` / `radius` | `circle \| square` / number \| string | `circle` / `''` | 形状与自定义圆角 |
+| `type` / `plain` | `default \| primary \| success \| warning \| danger \| info` / boolean | `default` / `false` | 语义配色与朴素浅底风格 |
+| `randomBgColor` | boolean | `false` | `type="default"` 时按文本/地址确定性分配语义色 |
+| `bgColor` / `color` | string | `''` | 自定义背景（支持三参数渐变）与前景色 |
+| `bordered` / `hover` / `preview` | boolean | `false` | 2px 外框描边 / 按压反馈 / 点击图片大图预览 |
+| `customClass` / `customTextClass` / `customBadgeClass` | string | `''` | 根节点 / 文字 / 角标样式类 |
+
+事件：`click(event)`、`load(event)`、`error(event)`。
+插槽：`default({ size, shape, failed })`、`error`、`badge`。
+
+## vp-divider
+
+分割线：支持水平与垂直方向、实线/虚线/点线、0.5px 细线、两端渐隐渐变、左中右文字与图标插槽。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `text` / `icon` | string | `''` | 水平分割线文案与左侧图标名 |
+| `direction` | `horizontal \| vertical` | `horizontal` | 方向 |
+| `contentPosition` / `sideWidth` | `left \| center \| right` / number \| string | `center` / `'32px'` | 水平文案位置与偏置短边宽度（`0` 贴边隐藏短边） |
+| `dashed` / `lineStyle` | boolean / `solid \| dashed \| dotted` | `false` / `solid` | 虚线简写与线型 |
+| `hairline` / `fade` | boolean | `true` / `false` | 0.5px 实线细线 / 水平实线两端渐隐 |
+| `thickness` / `lineColor` | number \| string / string | `''` | 线粗与线条颜色（实线支持三参数 `linear-gradient`） |
+| `textColor` / `textSize` | string / number \| string | `''` | 文字颜色与字号 |
+| `margin` / `height` | number \| string | `''` | 外边距（支持 `0` 清零）/ 垂直分割线高度（默认 12px） |
+| `customClass` / `customLineClass` / `customTextClass` | string | `''` | 根节点 / 线条 / 文字样式类 |
+
+事件：`click(event)`。插槽：`default({ direction, contentPosition })`。
+
 ## vp-tree
 
 树形视图：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表。

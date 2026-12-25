@@ -68,6 +68,8 @@ function isNonContainerBg(sel) {
 		sel.includes('__mask') ||
 		sel.includes('__dot') ||
 		sel.includes('__status-line') ||
+		sel.includes('__line') ||
+		sel.includes('__vline') ||
 		sel.includes('__icon-box') ||
 		sel.includes('__refresh-error') ||
 		sel.includes('__badge') ||
@@ -116,6 +118,9 @@ function explicitHostSelector(sel) {
 
 	// vp-empty：标题与描述直接位于页面底色上，而非 .vp-empty__icon-box 内
 	if (sel === '.vp-empty__title' || sel === '.vp-empty__desc') return null;
+
+	// vp-divider：文案位于左右线条之间，直接透出页面底色
+	if (sel === '.vp-divider__text') return null;
 
 	// vp-line-progress：右侧百分比文字直接位于页面底色上，而非进度条填充 __fill 内
 	if (sel === '.vp-line-progress__text') return null;

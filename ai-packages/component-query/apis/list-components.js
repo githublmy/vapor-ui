@@ -19,6 +19,8 @@ const COMPONENTS = [
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
+	{ name: 'vp-avatar', title: '头像', category: '数据展示', summary: '支持图片、文字与姓名缩写、图标自动降级、圆形/方形、语义色与随机色、大图预览与右下角角标插槽' },
+	{ name: 'vp-divider', title: '分割线', category: '数据展示', summary: '支持水平与垂直方向、实线/虚线/点线、0.5px 细线、两端渐隐渐变、左中右文字与图标插槽' },
 	{ name: 'vp-circle-progress', title: '环形进度', category: '数据展示', summary: '环形百分比与中心自定义内容' },
 	{ name: 'vp-line-progress', title: '线性进度', category: '数据展示', summary: '条形填充与右侧百分比' },
 	{ name: 'vp-steps', title: '步骤条', category: '数据展示', summary: '流程与时间轴容器，支持横向向导、纵向快递轨迹与审批流、圆点模式、倒序排列、实/虚线连接与 items 数据驱动' },

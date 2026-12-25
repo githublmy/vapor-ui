@@ -1,0 +1,221 @@
+/**
+ * vp-avatar 头像组件样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无非 Web 伪类/伪元素、无嵌套 var()、显式声明 display: flex 与 flex-direction；
+ *   - 外层 .vp-avatar 保持 overflow: visible 以承载右下角 badge 插槽，内部 .vp-avatar__inner 承担圆角裁剪；
+ *   - 语义色板与 theme.scss 同源，浅/深色文字对比度均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+/* 预设尺寸：(直径, 方形圆角) */
+$vp-avatar-sizes: (
+	mini: (24px, $vp-radius-xs),
+	small: (32px, $vp-radius-sm),
+	medium: (40px, $vp-radius-md),
+	large: (56px, $vp-radius-lg)
+);
+
+/* 语义配色（浅色模式）：(实心底色, 实心文字色, 朴素浅底色, 朴素文字色) */
+$vp-avatar-colors: (
+	primary: ($vp-color-primary, #ffffff, $vp-color-primary-light, $vp-color-primary-text),
+	success: ($vp-color-success, #ffffff, $vp-color-success-light, $vp-color-success-text),
+	warning: ($vp-color-warning, #ffffff, $vp-color-warning-light, $vp-color-warning-text),
+	danger: ($vp-color-danger, #ffffff, $vp-color-danger-light, $vp-color-danger-text),
+	info: ($vp-color-info, #ffffff, $vp-color-info-light, $vp-color-info-text)
+);
+
+/* 语义配色（深色模式）：实心采用亮色底 + 深底文字；朴素采用亮色叠深底 + 亮色文字 */
+$vp-avatar-colors-dark: (
+	primary: ($vp-color-primary-dark, $vp-bg-dark, mix($vp-color-primary-dark, $vp-bg-dark, 18%), $vp-color-primary-dark),
+	success: ($vp-color-success-dark, $vp-bg-dark, mix($vp-color-success-dark, $vp-bg-dark, 18%), $vp-color-success-dark),
+	warning: ($vp-color-warning-dark, $vp-bg-dark, mix($vp-color-warning-dark, $vp-bg-dark, 18%), $vp-color-warning-dark),
+	danger: ($vp-color-danger-dark, $vp-bg-dark, mix($vp-color-danger-dark, $vp-bg-dark, 18%), $vp-color-danger-dark),
+	info: ($vp-color-info-dark, $vp-bg-dark, mix($vp-color-info-dark, $vp-bg-dark, 18%), $vp-color-info-dark)
+);
+
+.vp-avatar {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	border-radius: $vp-radius-full;
+	overflow: visible;
+}
+
+.vp-avatar--circle {
+	border-radius: $vp-radius-full;
+}
+
+.vp-avatar--square {
+	border-radius: $vp-radius-md;
+}
+
+.vp-avatar--bordered {
+	border-width: 2px;
+	border-style: solid;
+	border-color: var(--vp-avatar-border-color, #{$vp-bg});
+}
+
+.vp-avatar--pressing {
+	opacity: 0.78;
+}
+
+/* #ifdef WEB */
+.vp-avatar--interactive {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-avatar--interactive:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 2px;
+}
+/* #endif */
+
+.vp-avatar__inner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: $vp-radius-full;
+	overflow: hidden;
+	background-color: var(--vp-avatar-bg, #{$vp-fill});
+}
+
+.vp-avatar__inner--circle {
+	border-radius: $vp-radius-full;
+}
+
+.vp-avatar__inner--square {
+	border-radius: $vp-radius-md;
+}
+
+/* 尺寸档位 */
+@each $size, $cfg in $vp-avatar-sizes {
+	$d: nth($cfg, 1);
+	$r: nth($cfg, 2);
+
+	.vp-avatar--#{$size} {
+		width: $d;
+		height: $d;
+	}
+
+	.vp-avatar--square.vp-avatar--#{$size} {
+		border-radius: $r;
+	}
+
+	.vp-avatar__inner--square.vp-avatar__inner--#{$size} {
+		border-radius: $r;
+	}
+}
+
+.vp-avatar__img {
+	width: 100%;
+	height: 100%;
+}
+
+.vp-avatar__text {
+	font-weight: 600;
+	text-align: center;
+	white-space: nowrap;
+	color: var(--vp-avatar-text-color, #{$vp-text-regular});
+}
+
+.vp-avatar__inner--default {
+	background-color: var(--vp-avatar-bg, #{$vp-fill});
+}
+
+.vp-avatar__text--default {
+	color: var(--vp-avatar-text-color, #{$vp-text-regular});
+}
+
+/* 语义色（实心与朴素） */
+@each $type, $cfg in $vp-avatar-colors {
+	$solid-bg: nth($cfg, 1);
+	$solid-fg: nth($cfg, 2);
+	$plain-bg: nth($cfg, 3);
+	$plain-fg: nth($cfg, 4);
+
+	.vp-avatar__inner--solid.vp-avatar__inner--#{$type} {
+		background-color: var(--vp-avatar-#{$type}-bg, #{$solid-bg});
+	}
+
+	.vp-avatar__text--solid.vp-avatar__text--#{$type} {
+		color: var(--vp-avatar-#{$type}-fg, #{$solid-fg});
+	}
+
+	.vp-avatar__inner--plain.vp-avatar__inner--#{$type} {
+		background-color: var(--vp-avatar-#{$type}-plain-bg, #{$plain-bg});
+	}
+
+	.vp-avatar__text--plain.vp-avatar__text--#{$type} {
+		color: var(--vp-avatar-#{$type}-plain-fg, #{$plain-fg});
+	}
+}
+
+/* 右下角角标容器 */
+.vp-avatar__badge {
+	position: absolute;
+	right: -2px;
+	bottom: -2px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	z-index: 2;
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-avatar--bordered {
+		border-color: var(--vp-avatar-border-color-dark, #{$vp-fill-dark});
+	}
+
+	/* #ifdef WEB */
+	.vp-avatar--interactive:focus-visible {
+		outline-color: $vp-color-primary-dark;
+	}
+	/* #endif */
+
+	.vp-avatar__inner,
+	.vp-avatar__inner--default {
+		background-color: var(--vp-avatar-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-avatar__text,
+	.vp-avatar__text--default {
+		color: var(--vp-avatar-text-color-dark, #{$vp-text-regular-dark});
+	}
+
+	@each $type, $cfg in $vp-avatar-colors-dark {
+		$solid-bg: nth($cfg, 1);
+		$solid-fg: nth($cfg, 2);
+		$plain-bg: nth($cfg, 3);
+		$plain-fg: nth($cfg, 4);
+
+		.vp-avatar__inner--solid.vp-avatar__inner--#{$type} {
+			background-color: var(--vp-avatar-#{$type}-bg-dark, #{$solid-bg});
+		}
+
+		.vp-avatar__text--solid.vp-avatar__text--#{$type} {
+			color: var(--vp-avatar-#{$type}-fg-dark, #{$solid-fg});
+		}
+
+		.vp-avatar__inner--plain.vp-avatar__inner--#{$type} {
+			background-color: var(--vp-avatar-#{$type}-plain-bg-dark, #{$plain-bg});
+		}
+
+		.vp-avatar__text--plain.vp-avatar__text--#{$type} {
+			color: var(--vp-avatar-#{$type}-plain-fg-dark, #{$plain-fg});
+		}
+	}
+}
