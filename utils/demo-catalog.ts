@@ -43,7 +43,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.31.0'
+export const DEMO_VERSION = '1.31.1'
 export const DEMO_COMPONENT_TOTAL = 61
 export const DEMO_ICON_TOTAL = 601
 
@@ -203,8 +203,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-modal',
 		zhName: '模态框',
 		enName: 'Modal',
-		zhDesc: '标题、内容、确定取消与页头/页脚插槽',
-		enDesc: 'Centered dialog with actions & custom header/footer slots',
+		zhDesc: '声明式与命令式调用、异步关闭拦截与插槽',
+		enDesc: 'Declarative & imperative dialogs with async beforeClose & slots',
 		icon: 'message',
 		group: 'feedback',
 		url: '/pages/component/modal/modal',

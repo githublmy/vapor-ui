@@ -1,6 +1,6 @@
 ﻿<template>
 	<vp-overlay
-		:model-value="props.modelValue"
+		:model-value="effectiveVisible"
 		:z-index="resolvedZIndex"
 		:duration="180"
 		:mask-closable="false"
@@ -12,31 +12,70 @@
 		<!-- #endif -->
 		custom-mask-class="vp-modal__mask"
 		@open="onOverlayOpen"
+		@opened="onOverlayOpened"
+		@close="onOverlayClose"
+		@closed="onOverlayClosed"
 		@click="onMaskClick"
 		@active-change="onOverlayActiveChange"
 	>
-		<view class="vp-modal__panel" :style="panelStyle">
+		<view
+			class="vp-modal__panel"
+			:style="panelStyle"
+			<!-- #ifdef WEB -->
+			role="dialog"
+			aria-modal="true"
+			<!-- #endif -->
+		>
 			<view class="vp-modal__header" v-if="hasHeader">
-				<slot name="header" :title="props.title">
-					<text class="vp-modal__title">{{ props.title }}</text>
+				<slot name="header" :title="effectiveTitle">
+					<text class="vp-modal__title">{{ effectiveTitle }}</text>
 				</slot>
 			</view>
 
 			<view class="vp-modal__body" :class="bodyClass" v-if="hasBody">
-				<slot :title="props.title" :content="props.content">
-					<text class="vp-modal__content">{{ props.content }}</text>
+				<slot :title="effectiveTitle" :content="effectiveContent">
+					<text class="vp-modal__content">{{ effectiveContent }}</text>
 				</slot>
 			</view>
 
 			<view class="vp-modal__footer">
-				<slot name="footer" :title="props.title">
-					<view class="vp-modal__button vp-modal__button--cancel" v-if="props.showCancel"
-						hover-class="vp-modal__button--pressing" :hover-stay-time="60" @click="onCancel">
+				<slot name="footer" :title="effectiveTitle" :loading="isActionLocked">
+					<view
+						class="vp-modal__button vp-modal__button--cancel"
+						:class="cancelButtonClass"
+						v-if="effectiveShowCancel"
+						:hover-class="isActionLocked ? 'none' : 'vp-modal__button--pressing'"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="button"
+						:tabindex="isActionLocked ? -1 : 0"
+						:aria-disabled="isActionLocked"
+						:aria-busy="isCancelLoading"
+						<!-- #endif -->
+						@click="onCancel"
+					>
+						<view v-if="isCancelLoading" class="vp-modal__loading-wrap">
+							<loading class="vp-modal__loading vp-modal__loading--cancel"></loading>
+						</view>
 						<text class="vp-modal__button-text vp-modal__button-text--cancel">{{ resolvedCancelText }}</text>
 					</view>
-					<view class="vp-modal__button vp-modal__button--confirm" hover-class="vp-modal__button--pressing"
-						:hover-stay-time="60" @click="onConfirm">
-						<text class="vp-modal__button-text vp-modal__button-text--confirm">{{ resolvedConfirmText }}</text>
+					<view
+						class="vp-modal__button vp-modal__button--confirm"
+						:class="confirmButtonClass"
+						:hover-class="isActionLocked ? 'none' : 'vp-modal__button--pressing'"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="button"
+						:tabindex="isActionLocked ? -1 : 0"
+						:aria-disabled="isActionLocked"
+						:aria-busy="isConfirmLoading"
+						<!-- #endif -->
+						@click="onConfirm"
+					>
+						<view v-if="isConfirmLoading" class="vp-modal__loading-wrap">
+							<loading class="vp-modal__loading" :class="confirmLoadingClass"></loading>
+						</view>
+						<text class="vp-modal__button-text" :class="confirmTextClass">{{ resolvedConfirmText }}</text>
 					</view>
 				</slot>
 			</view>
@@ -47,7 +86,7 @@
 <script setup lang="ts">
 	/**
 	 * vp-modal 模态框
-	 * @description 居中模态对话框，基于 vp-overlay 遮罩层构建，内置标题、内容与确定/取消按钮，支持页头、内容、页脚插槽
+	 * @description 居中模态对话框，基于 vp-overlay 遮罩层构建，支持声明式（v-model + 插槽）与命令式宿主（不传 v-model，配合 utils/modal.ts 的 modal API 调用）双模式；内置确定按钮语义色、确认加载态及同步/异步 beforeClose 关闭拦截
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -64,13 +103,51 @@
 	import { useWindowResize } from '../../utils/rect'
 	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
+	import {
+		activeModalHostId,
+		activateModalHost,
+		closeModal,
+		deactivateModalHost,
+		modalOwnerHostId,
+		modalSessionId,
+		modalState,
+		modalVisible,
+		registerModalHost,
+		settleImperativeModal,
+		unregisterModalHost
+	} from '../../utils/modal'
+	import {
+		resolveModalConfirmType,
+		resolveModalMaxHeight,
+		runModalBeforeClose
+	} from './modal-logic'
+	import type {
+		ModalAction,
+		ModalBeforeClose,
+		ModalConfirmType
+	} from './types'
+
+	/** 显式类名字面量映射，避免 App 端静态样式分析误报未用选择器 */
+	const CONFIRM_TEXT_CLASS : Record<ModalConfirmType, string> = {
+		primary: 'vp-modal__button-text--confirm',
+		danger: 'vp-modal__button-text--confirm vp-modal__button-text--danger',
+		warning: 'vp-modal__button-text--confirm vp-modal__button-text--warning',
+		success: 'vp-modal__button-text--confirm vp-modal__button-text--success'
+	}
+
+	const CONFIRM_LOADING_CLASS : Record<ModalConfirmType, string> = {
+		primary: 'vp-modal__loading--primary',
+		danger: 'vp-modal__loading--danger',
+		warning: 'vp-modal__loading--warning',
+		success: 'vp-modal__loading--success'
+	}
 
 	type Props = {
 		/**
-		 * @description 是否显示，配合 v-model 使用
-		 * @default false
+		 * @description 是否显示，配合 v-model 使用；不传（null）时自动作为命令式 modal.confirm / modal.alert 的页面渲染宿主
+		 * @default null
 		 */
-		modelValue? : boolean
+		modelValue? : boolean | null
 		/**
 		 * @description 标题（未提供 header 插槽时生效）
 		 * @default ""
@@ -97,6 +174,21 @@
 		 */
 		confirmText? : string | null
 		/**
+		 * @description 确定按钮语义配色（primary / danger / warning / success）
+		 * @default "primary"
+		 */
+		confirmType? : ModalConfirmType
+		/**
+		 * @description 确定按钮是否处于外部受控加载态（加载期间展示指示器并锁定按钮与遮罩点击）
+		 * @default false
+		 */
+		confirmLoading? : boolean
+		/**
+		 * @description 关闭前拦截钩子，接收动作来源（confirm / cancel / mask）；返回 false 或 Promise<false>（或 reject）时阻止关闭，异步等待期间按钮自动展示加载态
+		 * @default null
+		 */
+		beforeClose? : ModalBeforeClose | null
+		/**
 		 * @description 点击遮罩是否关闭（取消类操作）
 		 * @default false
 		 */
@@ -115,37 +207,40 @@
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
-		modelValue: false,
+		modelValue: null,
 		title: '',
 		content: '',
 		showCancel: true,
 		cancelText: null,
 		confirmText: null,
+		confirmType: 'primary',
+		confirmLoading: false,
+		beforeClose: null,
 		maskClosable: false,
 		zIndex: 9300,
 		customClass: ''
 	})
 
 	const emit = defineEmits<{
-		/** 点击确定后触发（此时已关闭弹窗） */
+		/** 点击确定并通过关闭拦截后触发（此时已关闭弹窗） */
 		confirm: []
-		/** 点击取消或遮罩关闭后触发（此时已关闭弹窗） */
+		/** 点击取消或遮罩并通过关闭拦截后触发（此时已关闭弹窗） */
 		cancel: []
 		/** 显隐变化，供 v-model 使用 */
 		'update:modelValue': [value: boolean]
+		/** 开始打开时触发 */
+		open: []
+		/** 入场过渡结束时触发 */
+		opened: []
+		/** 开始关闭时触发 */
+		close: []
+		/** 退场过渡结束时触发 */
+		closed: []
 	}>()
 
 	defineOptions({
 		name: 'VpModal',
 		externalClasses: ['custom-class']
-	})
-
-	const { t } = useLocale()
-	const resolvedCancelText = computed<string>(() => {
-		return props.cancelText != null && props.cancelText != '' ? props.cancelText : t('modal.cancel')
-	})
-	const resolvedConfirmText = computed<string>(() => {
-		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('modal.confirm')
 	})
 
 	defineSlots<{
@@ -179,101 +274,327 @@
 			 * @description 标题
 			 */
 			title : string
+			/**
+			 * @description 当前是否处于加载锁定态
+			 */
+			loading : boolean
 		}) : void
 	}>()
 
+	const { t } = useLocale()
 	const slots = useSlots()
 
+	/** 未传 modelValue 时自动注册为当前页面的命令式渲染宿主 */
+	const isHostMode = computed<boolean>(() => props.modelValue === null)
+	let hostId : number = 0
+	if (props.modelValue === null) {
+		hostId = registerModalHost()
+	}
+
+	watch(isHostMode, (host) => {
+		if (host && hostId == 0) {
+			hostId = registerModalHost()
+		} else if (!host && hostId != 0) {
+			unregisterModalHost(hostId)
+			hostId = 0
+		}
+	})
+
+	onPageShow(() => {
+		if (hostId != 0) {
+			activateModalHost(hostId)
+		}
+	})
+
+	onPageHide(() => {
+		if (hostId != 0) {
+			deactivateModalHost(hostId)
+		}
+	})
+
+	const effectiveVisible = computed<boolean>(() => {
+		if (isHostMode.value) {
+			return (
+				modalVisible.value &&
+				activeModalHostId.value == hostId &&
+				modalOwnerHostId.value == hostId
+			)
+		}
+		return props.modelValue === true
+	})
+
+	const effectiveTitle = computed<string>(() => {
+		return isHostMode.value ? modalState.value.title : props.title
+	})
+
+	const effectiveContent = computed<string>(() => {
+		return isHostMode.value ? modalState.value.content : props.content
+	})
+
+	const effectiveShowCancel = computed<boolean>(() => {
+		return isHostMode.value ? modalState.value.showCancel : props.showCancel
+	})
+
+	const resolvedCancelText = computed<string>(() => {
+		const raw = isHostMode.value ? modalState.value.cancelText : props.cancelText
+		return raw != null && raw != '' ? raw : t('modal.cancel')
+	})
+
+	const resolvedConfirmText = computed<string>(() => {
+		const raw = isHostMode.value ? modalState.value.confirmText : props.confirmText
+		return raw != null && raw != '' ? raw : t('modal.confirm')
+	})
+
+	const effectiveConfirmType = computed<ModalConfirmType>(() => {
+		return resolveModalConfirmType(
+			isHostMode.value ? modalState.value.confirmType : props.confirmType
+		)
+	})
+
+	const effectiveMaskClosable = computed<boolean>(() => {
+		return isHostMode.value ? modalState.value.maskClosable : props.maskClosable
+	})
+
+	const effectiveBeforeClose = computed<ModalBeforeClose | null>(() => {
+		return isHostMode.value ? modalState.value.beforeClose : props.beforeClose
+	})
+
 	const hasHeader = computed<boolean>(() => {
-		return slots['header'] != null || props.title != ''
+		return (!isHostMode.value && slots['header'] != null) || effectiveTitle.value != ''
 	})
 
 	const hasBody = computed<boolean>(() => {
-		return slots['default'] != null || props.content != ''
+		return (!isHostMode.value && slots['default'] != null) || effectiveContent.value != ''
 	})
 
 	const bodyClass = computed<string>(() => {
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
-	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, VP_Z_INDEX.modal, 'floor'))
+	const resolvedZIndex = computed<number>(() => {
+		const raw = isHostMode.value ? modalState.value.zIndex : props.zIndex
+		return resolveZIndex(raw, VP_Z_INDEX.modal, 'floor')
+	})
 
 	const overlayRootClass = computed<string>(() => {
 		return joinClasses(['vp-modal'], props.customClass)
 	})
 
 	/**
-	 * 关闭中的防重入标记
+	 * 关闭防重入与异步拦截状态
 	 *
-	 * 不能只靠 props.modelValue 判重：emit 只改父级 ref，props 要等下一次渲染才更新，
-	 * 同一帧内连点两次「确定」会派发两次 confirm（本项目 logout 就会 reLaunch 两次）。
-	 * 打开时在 onOverlayOpen 里复位。
+	 * - closing：防止同一帧内连点两次按钮派发两次事件；
+	 * - pendingAction：记录正在异步执行 beforeClose 的触发源，驱动按钮加载态与全局交互锁定；
+	 * - actionSeq：每次交互、会话切换、外部关闭或卸载时递增，避免过期异步回调误关后续弹窗。
 	 */
+	let alive : boolean = true
 	let closing : boolean = false
+	let actionSeq : number = 0
+	const pendingAction = ref<ModalAction | null>(null)
+
+	const isConfirmLoading = computed<boolean>(() => {
+		return pendingAction.value == 'confirm' || (!isHostMode.value && props.confirmLoading)
+	})
+
+	const isCancelLoading = computed<boolean>(() => {
+		return pendingAction.value == 'cancel'
+	})
+
+	const isActionLocked = computed<boolean>(() => {
+		return pendingAction.value != null || (!isHostMode.value && props.confirmLoading)
+	})
+
+	const cancelButtonClass = computed<string>(() => {
+		if (!isActionLocked.value) {
+			return ''
+		}
+		return isCancelLoading.value ? 'vp-modal__button--loading' : 'vp-modal__button--disabled'
+	})
+
+	const confirmButtonClass = computed<string>(() => {
+		if (!isActionLocked.value) {
+			return ''
+		}
+		return isConfirmLoading.value ? 'vp-modal__button--loading' : 'vp-modal__button--disabled'
+	})
+
+	const confirmTextClass = computed<string>(() => {
+		return CONFIRM_TEXT_CLASS[effectiveConfirmType.value]
+	})
+
+	const confirmLoadingClass = computed<string>(() => {
+		return CONFIRM_LOADING_CLASS[effectiveConfirmType.value]
+	})
+
+	function resetInteractionState() : void {
+		closing = false
+		actionSeq++
+		pendingAction.value = null
+	}
+
+	// 显隐切换或命令式切换新会话时复位交互锁定与过期回调令牌
+	watch(effectiveVisible, () => {
+		resetInteractionState()
+	})
+
+	watch(modalSessionId, () => {
+		if (isHostMode.value) {
+			resetInteractionState()
+		}
+	})
 
 	/** 与 vp-overlay 激活态同步，驱动面板 scale(0.92 -> 1) 缩放动效 */
 	const panelActive = ref<boolean>(false)
 
 	function onOverlayOpen() : void {
 		closing = false
+		emit('open')
+	}
+
+	function onOverlayOpened() : void {
+		emit('opened')
+	}
+
+	function onOverlayClose() : void {
+		emit('close')
+	}
+
+	function onOverlayClosed() : void {
+		emit('closed')
 	}
 
 	function onOverlayActiveChange(active : boolean) : void {
 		panelActive.value = active
 	}
 
-	/** 关闭弹窗：先回写 v-model，再派发业务事件；同一帧内只允许关一次 */
-	function close(confirmed : boolean) : void {
-		if (!props.modelValue || closing) {
+	function commitClose(action : ModalAction, sessionSnapshot : number) : void {
+		if (isHostMode.value) {
+			settleImperativeModal(sessionSnapshot, action)
 			return
 		}
-		closing = true
 		emit('update:modelValue', false)
-		if (confirmed) {
+		if (action == 'confirm') {
 			emit('confirm')
 		} else {
 			emit('cancel')
 		}
-		// 只挡同一帧的重复点击，下一拍就放开：不依赖父组件一定接受这次关闭
-		nextTick(() => {
-			closing = false
+	}
+
+	/** 响应关闭交互：存在 beforeClose 时先同步/异步拦截，放行后再提交关闭 */
+	function handleAction(action : ModalAction) : void {
+		if (!effectiveVisible.value || closing || isActionLocked.value) {
+			return
+		}
+		const sessionSnapshot = modalSessionId.value
+		const currentSeq = ++actionSeq
+
+		const run = runModalBeforeClose(effectiveBeforeClose.value, action, {
+			onPendingStart: () => {
+				if (alive && currentSeq == actionSeq) {
+					pendingAction.value = action
+				}
+			},
+			onPendingEnd: () => {
+				if (alive && currentSeq == actionSeq) {
+					pendingAction.value = null
+				}
+			},
+			isStale: () => {
+				if (!alive || currentSeq != actionSeq) {
+					return true
+				}
+				if (isHostMode.value && sessionSnapshot != modalSessionId.value) {
+					return true
+				}
+				return !effectiveVisible.value
+			}
+		})
+
+		if (!run.pending) {
+			if (!run.allowed) {
+				return
+			}
+			closing = true
+			commitClose(action, sessionSnapshot)
+			Promise.resolve().then(() => {
+				closing = false
+			})
+			return
+		}
+
+		run.promise.then((allowed) => {
+			if (!alive || currentSeq != actionSeq) {
+				return
+			}
+			if (isHostMode.value && sessionSnapshot != modalSessionId.value) {
+				return
+			}
+			if (!effectiveVisible.value || !allowed) {
+				return
+			}
+			closing = true
+			commitClose(action, sessionSnapshot)
+			Promise.resolve().then(() => {
+				closing = false
+			})
 		})
 	}
 
 	function onMaskClick() : void {
-		if (!props.maskClosable) {
+		if (!effectiveMaskClosable.value) {
 			return
 		}
-		close(false)
+		handleAction('mask')
 	}
 
 	function onCancel() : void {
-		close(false)
+		handleAction('cancel')
 	}
 
 	function onConfirm() : void {
-		close(true)
+		handleAction('confirm')
 	}
 
-	/** 窗口最大面板高度（px）：App 端 max-height 不支持百分比，按视口高度 82% 计算 */
-	function resolveModalMaxHeight() : number {
-		const info = readWindowInfoSafe()
-		if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
-			return Math.max(200, Math.round(info.windowHeight * 0.82))
+	/** 程序强制关闭当前实例（跳过 beforeClose） */
+	function close() : void {
+		resetInteractionState()
+		if (isHostMode.value) {
+			closeModal()
+			return
 		}
-		return 560
+		if (props.modelValue === true) {
+			emit('update:modelValue', false)
+		}
 	}
 
-	const panelMaxHeightPx = ref<number>(resolveModalMaxHeight())
+	function readMaxHeight() : number {
+		const info = readWindowInfoSafe()
+		return resolveModalMaxHeight(info != null ? info.windowHeight : null)
+	}
+
+	const panelMaxHeightPx = ref<number>(readMaxHeight())
 
 	useWindowResize(() => {
-		panelMaxHeightPx.value = resolveModalMaxHeight()
+		panelMaxHeightPx.value = readMaxHeight()
 	})
 
 	/** 面板缩放与最大高度：opacity 过渡由底层 vp-overlay 内容容器统一驱动，此处仅控制 scale 避免双重透明度叠加 */
 	const panelStyle = computed<string>(() : string => {
 		const motion = panelActive.value ? 'transform:scale(1);' : 'transform:scale(0.92);'
 		return `${motion}max-height:${panelMaxHeightPx.value}px;`
+	})
+
+	onUnmounted(() => {
+		alive = false
+		resetInteractionState()
+		if (hostId != 0) {
+			unregisterModalHost(hostId)
+			hostId = 0
+		}
+	})
+
+	defineExpose({
+		close
 	})
 </script>
 

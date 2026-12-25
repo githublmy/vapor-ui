@@ -7,7 +7,7 @@ const COMPONENTS = [
 	{ name: 'vp-fab', title: '悬浮按钮', category: '基础组件', summary: '悬浮操作按钮，支持四角停靠与内联双形态、扩展胶囊文案、角标红点、自由拖拽磁吸贴边与智能象限展开操作菜单' },
 	{ name: 'vp-icon', title: '图标', category: '基础组件', summary: '字体图标字形、尺寸与配色' },
 	{ name: 'vp-toast', title: '轻提示', category: '反馈组件', summary: '全局提示、类型图标与展示位置' },
-	{ name: 'vp-modal', title: '模态框', category: '反馈组件', summary: '居中弹窗（对话框），支持页头、内容与页脚插槽' },
+	{ name: 'vp-modal', title: '模态框', category: '反馈组件', summary: '居中对话框，支持声明式与命令式调用、异步关闭拦截与自定义插槽' },
 	{ name: 'vp-overlay', title: '遮罩层', category: '反馈组件', summary: '全屏遮罩容器，支持透明度、自定义背景色、毛玻璃模糊、过渡时长与嵌入内容' },
 	{ name: 'vp-popup', title: '弹出层', category: '反馈组件', summary: '上下左右居中五向弹层与抽屉容器，支持圆角、关闭按钮与安全区' },
 	{ name: 'vp-action-sheet', title: '动作面板', category: '反馈组件', summary: '底部操作菜单，支持语义色、图标、二级说明、禁用与加载态' },

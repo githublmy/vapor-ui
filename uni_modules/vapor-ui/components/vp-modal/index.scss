@@ -1,7 +1,7 @@
 /**
  * vp-modal 样式
  * 说明：全屏遮罩定位、显隐常驻、touchmove 拦截与背景滚动锁均复用 vp-overlay，
- * 本文件仅负责模态框遮罩主题变量覆写与对话框面板样式；配色统一来自 ../../theme.scss。
+ * 本文件仅负责模态框遮罩主题变量覆写、对话框面板与按钮（含语义色与异步加载态）样式；配色统一来自 ../../theme.scss。
  */
 @import '../../theme.scss';
 
@@ -93,6 +93,10 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	/* #endif */
 }
 
 /* 取消按钮右侧分隔线；取消按钮不渲染时该线随节点消失 */
@@ -107,6 +111,54 @@
 	background-color: var(--vp-modal-button-active-bg, #{$vp-fill-light});
 }
 
+/* 异步拦截等待期间：正在加载的按钮保持清晰可见，另一侧按钮柔和置灰防误触 */
+.vp-modal__button--loading {
+	opacity: 0.78;
+	/* #ifdef WEB */
+	cursor: wait;
+	/* #endif */
+}
+
+.vp-modal__button--disabled {
+	opacity: 0.45;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-modal__loading-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-right: 6px;
+}
+
+/* 内置 loading 组件不支持通过 CSS 变量设置颜色，使用固定色值匹配对应按钮文字色 */
+.vp-modal__loading {
+	width: 14px;
+	height: 14px;
+}
+
+.vp-modal__loading--cancel {
+	border-color: #{$vp-text-regular};
+}
+
+.vp-modal__loading--primary {
+	border-color: #{$vp-color-primary-text};
+}
+
+.vp-modal__loading--danger {
+	border-color: #{$vp-color-danger-text};
+}
+
+.vp-modal__loading--warning {
+	border-color: #{$vp-color-warning-text};
+}
+
+.vp-modal__loading--success {
+	border-color: #{$vp-color-success-text};
+}
+
 .vp-modal__button-text {
 	font-size: map-get($vp-size-font, medium);
 	line-height: map-get($vp-size-line-height, medium);
@@ -118,6 +170,18 @@
 
 .vp-modal__button-text--confirm {
 	color: var(--vp-modal-confirm-color, #{$vp-color-primary-text});
+}
+
+.vp-modal__button-text--danger {
+	color: var(--vp-modal-confirm-danger-color, #{$vp-color-danger-text});
+}
+
+.vp-modal__button-text--warning {
+	color: var(--vp-modal-confirm-warning-color, #{$vp-color-warning-text});
+}
+
+.vp-modal__button-text--success {
+	color: var(--vp-modal-confirm-success-color, #{$vp-color-success-text});
 }
 
 /* 深色模式：面板用比页面底色更亮一档的填充色，保证层次 */
@@ -151,12 +215,44 @@
 		background-color: var(--vp-modal-button-active-bg-dark, #{$vp-fill-dark});
 	}
 
+	.vp-modal__loading--cancel {
+		border-color: #{$vp-text-regular-dark};
+	}
+
+	.vp-modal__loading--primary {
+		border-color: #{$vp-color-primary-dark};
+	}
+
+	.vp-modal__loading--danger {
+		border-color: #{$vp-color-danger-dark};
+	}
+
+	.vp-modal__loading--warning {
+		border-color: #{$vp-color-warning-dark};
+	}
+
+	.vp-modal__loading--success {
+		border-color: #{$vp-color-success-dark};
+	}
+
 	.vp-modal__button-text--cancel {
 		color: var(--vp-modal-cancel-color-dark, #{$vp-text-regular-dark});
 	}
 
 	.vp-modal__button-text--confirm {
 		color: var(--vp-modal-confirm-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-modal__button-text--danger {
+		color: var(--vp-modal-confirm-danger-color-dark, #{$vp-color-danger-dark});
+	}
+
+	.vp-modal__button-text--warning {
+		color: var(--vp-modal-confirm-warning-color-dark, #{$vp-color-warning-dark});
+	}
+
+	.vp-modal__button-text--success {
+		color: var(--vp-modal-confirm-success-color-dark, #{$vp-color-success-dark});
 	}
 }
 

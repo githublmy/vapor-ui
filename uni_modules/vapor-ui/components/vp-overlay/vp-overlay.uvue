@@ -240,7 +240,7 @@
 		}
 		closing = true
 		emit('update:modelValue', false)
-		nextTick(() => {
+		Promise.resolve().then(() => {
 			closing = false
 		})
 	}
@@ -368,7 +368,7 @@
 			leaving.value = false
 			setActive(false)
 			rendered.value = true
-			nextTick(() => {
+			const scheduleEnter = () : void => {
 				if (seq != animSeq) return
 				enterTimer = setTimeout(() => {
 					enterTimer = 0
@@ -380,7 +380,15 @@
 						emit('opened')
 					}, dur)
 				}, ENTER_DELAY)
-			})
+			}
+			// #ifdef MP
+			// 小程序端全局 nextTick 会等待全局 pendingMPInstances 全部 setData 回调，
+			// reLaunch / 页面切换若残留未回调销毁实例会导致 nextTick 永久挂起，直接定时触发入场过渡
+			scheduleEnter()
+			// #endif
+			// #ifndef MP
+			nextTick(scheduleEnter)
+			// #endif
 		} else {
 			if (oldVisible === true) {
 				emit('close')

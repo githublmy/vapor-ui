@@ -145,6 +145,7 @@ jobs:
           node tools/verify-calendar.mjs
           node tools/verify-select.mjs
           node tools/verify-overlay.mjs
+          node tools/verify-modal.mjs
           node tools/verify-slider.mjs
           node tools/verify-collapse.mjs
           node tools/verify-safe-area.mjs

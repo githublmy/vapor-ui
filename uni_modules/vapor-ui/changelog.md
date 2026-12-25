@@ -1,3 +1,6 @@
+## 1.31.1 (2026-12-25)
+- 增强 `vp-modal` 模态框：新增命令式调用 API（`modal.confirm` / `modal.alert` / `modal.show` / `modal.close`，页面末尾放置不绑定 `v-model` 的 `<vp-modal />` 即可作为渲染宿主，支持多页归属隔离、页面卸载自动清理与无宿主时降级 `uni.showModal`，Promise 始终 resolve 为 `{ confirm, cancel, action }` 并支持连续 `await` 弹窗）；新增同步 / 异步 `beforeClose` 关闭拦截（返回 `false` 或 reject 阻止关闭，异步等待期间自动展示按钮加载指示器并锁定按钮与遮罩点击）、`confirmLoading` 受控加载态、`confirmType`（`primary` / `danger` / `warning` / `success`）确定按钮语义配色及 `--vp-modal-confirm-{danger,warning,success}-color`（含 `-dark`）主题变量，同时透传 `open` / `opened` / `close` / `closed` 生命周期事件并暴露 `close()` 实例方法。
+- 修复 `vp-overlay` 在微信小程序端经历 `reLaunch` 或页面切换后，因全局 `nextTick` 等待已销毁实例 `setData` 回调挂起而导致遮罩及基于遮罩层的弹窗（`vp-modal` / `vp-popup` 等）偶发停留在透明态无法显现的问题。
 ## 1.31.0 (2026-12-25)
 - 新增 `vp-skeleton` / `vp-skeleton-item` 骨架屏组件：支持 `paragraph` / `list` / `card` / `avatar-text` 四种内置预设布局与 `repeat` 多组重复、`loading` 切换真实内容淡入、`pulse` 呼吸脉冲与 `shimmer` 扫光动画、`round` 胶囊圆角、自定义底色及 `#template` 自由拼装原子块（`text` / `title` / `rect` / `circle` / `avatar` / `image` / `button`），并开放 `--vp-skeleton-*` 深浅色主题变量。
 - 新增 `vp-swipe-action` / `vp-swipe-action-group` 滑动单元格组件：支持左右操作按钮数组与 `#left` / `#right` 自定义插槽双模式、横纵方向锁定防滚动冲突、橡皮筋阻尼、轻扫速度与阈值吸附、展开态点击内容自动收起、异步 `beforeClose` 拦截、`open` / `close` / `getStatus` / `measure` 实例方法、手风琴互斥组与 `closeAll()` 及 `--vp-swipe-action-*` 深浅色主题变量。

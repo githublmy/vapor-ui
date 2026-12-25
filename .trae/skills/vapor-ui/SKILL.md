@@ -79,7 +79,7 @@ license: MIT
 | `vp-rate` | 评分：整数与半星（`allowHalf`）、滑动连续评分、点击清零、自定义图标或字符、按分值变色与文案、只读小数及表单校验联动 |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
-| `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
+| `vp-modal` | 模态框：支持 `v-model` 声明式与 `modal.confirm()` / `modal.alert()` 命令式调用、确定按钮语义色、异步 `beforeClose` 关闭拦截与插槽 |
 | `vp-overlay` | 遮罩层：`v-model` 控制显隐，支持透明度、自定义背景色、毛玻璃模糊（`blur`）、过渡时长、内容居中与背景滚动锁 |
 | `vp-popup` | 弹出层：`v-model` 控制显隐，支持 `bottom` / `top` / `left` / `right` / `center` 五向弹层与抽屉、圆角、关闭按钮与安全区 |
 | `vp-action-sheet` | 动作面板：底部操作菜单，支持标题/说明、语义色、图标、禁用与加载态及内容插槽 |

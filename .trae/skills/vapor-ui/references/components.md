@@ -849,27 +849,50 @@ toast.hide()                                           // 手动关闭（150ms �
 
 ## vp-modal
 
-模态框：居中对话框，`v-model` 控制显隐，内置确定 / 取消按钮，支持页头、内容、页脚插槽。
+模态框：居中对话框，支持声明式（`v-model` + 插槽）与命令式（不传 `v-model` 放置 `<vp-modal />` 宿主，配合 `modal.confirm` / `modal.alert` 调用）双模式，内置确定按钮语义色与同步 / 异步 `beforeClose` 关闭拦截。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `v-model` | boolean | `false` | 是否显示 |
+| `v-model` | `boolean \| null` | `null` | 是否显示；传布尔值为声明式受控，不传自动作为命令式宿主 |
 | `title` | string | `''` | 标题；`header` 插槽优先 |
 | `content` | string | `''` | 内容文字；默认插槽优先 |
 | `showCancel` | boolean | `true` | 是否显示取消按钮 |
-| `cancelText` | string | `'取消'` | 取消按钮文字 |
-| `confirmText` | string | `'确定'` | 确定按钮文字 |
+| `cancelText` | string \| null | `null` | 取消按钮文字，未传跟随语言包 |
+| `confirmText` | string \| null | `null` | 确定按钮文字，未传跟随语言包 |
+| `confirmType` | `primary \| danger \| warning \| success` | `primary` | 确定按钮语义配色 |
+| `confirmLoading` | boolean | `false` | 外部受控的确定按钮加载态 |
+| `beforeClose` | `(action: 'confirm' \| 'cancel' \| 'mask') => boolean \| void \| Promise<boolean \| void>` | `null` | 关闭前拦截钩子，返回 `false` / reject 阻止关闭，异步期间自动展示按钮加载态并锁定交互 |
 | `maskClosable` | boolean | `false` | 点击遮罩关闭（按取消处理） |
+| `zIndex` | number | `9300` | 弹窗层级 |
 | `customClass` | string | `''` | 根节点样式类 |
 
-事件：`confirm`、`cancel`，两者都会先把 `v-model` 回写为 `false`，事件里不必再手动关闭。节点常驻，隐藏态以 `display: none` 脱离文档流，入场/退场 180ms 过渡，支持连续切换不丢失动画。
-插槽：`default`（作用域 `title/content`）、`header`（`title`）、`footer`（`title`，替代默认按钮；需要异步按钮时用 `vp-button` 的 `loading` 自行控制，完成后置 `v-model` 为 `false`）。
+事件：`confirm`、`cancel`、`update:modelValue`、`open`、`opened`、`close`、`closed`。方法（ref `ModalInstance`）：`close()`。
+插槽：`default`（作用域 `title/content`）、`header`（`title`）、`footer`（`title/loading`，替代默认按钮）。
 
-```html
-<vp-modal v-model="visible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除" @confirm="remove" />
+命令式调用（页面末尾放一次 `<vp-modal />`）：
+
+```ts
+import { modal } from '@/uni_modules/vapor-ui/utils'
+
+const res = await modal.confirm({
+	title: '删除确认',
+	content: '删除后不可恢复，确定继续吗？',
+	confirmText: '删除',
+	confirmType: 'danger',
+	beforeClose: async (action) => {
+		if (action !== 'confirm') return true
+		return await submitDelete()
+	}
+})
+if (res.confirm) { /* ... */ }
+
+await modal.alert('操作已完成')
+modal.close()
 ```
 
-主题变量：`--vp-modal-mask` / `--vp-modal-bg` / `--vp-modal-title-color` / `--vp-modal-text-color` / `--vp-modal-divider-color` / `--vp-modal-cancel-color` / `--vp-modal-confirm-color` / `--vp-modal-button-active-bg` 及对应 `-dark`。
+`modal.show` / `modal.confirm` / `modal.alert` 始终 resolve 为 `{ confirm: boolean, cancel: boolean, action: 'confirm' | 'cancel' | 'mask' | 'close' }`，取消不抛错。
+
+主题变量：`--vp-modal-width` / `--vp-modal-mask` / `--vp-modal-bg` / `--vp-modal-title-color` / `--vp-modal-text-color` / `--vp-modal-divider-color` / `--vp-modal-cancel-color` / `--vp-modal-confirm-color` / `--vp-modal-confirm-{danger,warning,success}-color` / `--vp-modal-button-active-bg` 及对应 `-dark`。
 
 ## vp-upload
 

@@ -15,9 +15,62 @@
 		<vp-modal v-model="alertVisible" title="提示" content="这是一条只有确定按钮的提示。" :show-cancel="false"
 			@confirm="onAlertConfirm"></vp-modal>
 
-		<!-- 双按钮：等价 confirm；mask-closable 开启后点遮罩按取消关闭 -->
-		<vp-modal v-model="confirmVisible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除" mask-closable
-			@confirm="onConfirmDelete" @cancel="onCancelDelete"></vp-modal>
+		<!-- 双按钮：等价 confirm；confirm-type="danger" 突出危险操作，mask-closable 开启后点遮罩按取消关闭 -->
+		<vp-modal v-model="confirmVisible" title="删除确认" content="删除后不可恢复，确定继续吗？" confirm-text="删除"
+			confirm-type="danger" mask-closable @confirm="onConfirmDelete" @cancel="onCancelDelete"></vp-modal>
+
+		<text class="db-modal-title">{{ dt('命令式调用（modal API）', 'Imperative Call (modal API)') }}</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" variant="soft" @click="runImperativeAlert">modal.alert</vp-button>
+			</view>
+			<view class="db-modal-item">
+				<vp-button size="small" type="danger" variant="soft" @click="runImperativeConfirm">modal.confirm</vp-button>
+			</view>
+			<view class="db-modal-item">
+				<vp-button size="small" variant="plain" @click="runImperativeChain">连续 await 弹窗</vp-button>
+			</view>
+			<view class="db-modal-item">
+				<vp-button size="small" type="warning" variant="soft" @click="runImperativeAsync">命令式异步拦截</vp-button>
+			</view>
+		</view>
+
+		<text class="db-modal-tip">页面末尾放一次无 v-model 的 vp-modal 组件即可作为命令式宿主；Promise 始终 resolve 为 { confirm, cancel, action }，取消不抛错。</text>
+
+		<text class="db-modal-title">{{ dt('异步关闭拦截（beforeClose）', 'Async Before Close') }}</text>
+
+		<view class="db-modal-row">
+			<view class="db-modal-item">
+				<vp-button size="small" type="danger" @click="openAsyncDelete">异步提交关闭</vp-button>
+			</view>
+			<view class="db-modal-item">
+				<vp-button size="small" type="warning" variant="plain" @click="openAsyncGuard">首次拦截 · 二次放行</vp-button>
+			</view>
+		</view>
+
+		<vp-modal
+			v-model="asyncDeleteVisible"
+			title="注销账号"
+			content="点击确定将模拟 900ms 异步请求，期间自动展示加载态并锁定取消与遮罩；点击取消立即关闭。"
+			confirm-text="确认注销"
+			confirm-type="danger"
+			mask-closable
+			:before-close="onAsyncDeleteBeforeClose"
+			@confirm="onAsyncDeleteConfirm"
+			@cancel="onAsyncDeleteCancel"
+		></vp-modal>
+
+		<vp-modal
+			v-model="asyncGuardVisible"
+			title="二次校验"
+			content="首次点击「提交」会模拟校验失败（返回 false 阻止关闭），再次点击才会放行关闭。"
+			confirm-text="提交"
+			confirm-type="warning"
+			:before-close="onAsyncGuardBeforeClose"
+			@confirm="onAsyncGuardConfirm"
+			@cancel="onAsyncGuardCancel"
+		></vp-modal>
 
 		<text class="db-modal-title">{{ dt('自定义内容（默认插槽）', 'Custom Body (Default Slot)') }}</text>
 
@@ -56,7 +109,7 @@
 			</template>
 		</vp-modal>
 
-		<text class="db-modal-title">{{ dt('连续弹窗（确认后再弹一个）', 'Chained Modals') }}</text>
+		<text class="db-modal-title">{{ dt('连续弹窗（声明式）', 'Chained Modals (Declarative)') }}</text>
 
 		<view class="db-modal-row">
 			<view class="db-modal-item">
@@ -69,7 +122,7 @@
 			@confirm="onFirstConfirm"></vp-modal>
 
 		<vp-modal v-model="secondVisible" title="再次确认" content="这是最后一步，确认删除「示例项目」吗？" confirm-text="确认删除"
-			@confirm="onSecondConfirm" @cancel="onSecondCancel"></vp-modal>
+			confirm-type="danger" @confirm="onSecondConfirm" @cancel="onSecondCancel"></vp-modal>
 
 		<text class="db-modal-title">{{ dt('长内容（内部滚动）', 'Scrollable Long Content') }}</text>
 
@@ -99,17 +152,26 @@
 		</vp-cell-group>
 
 		<vp-modal v-model="listVisible" title="删除确认" :content="'确定删除「' + current + '」吗？'" confirm-text="删除"
-			mask-closable @confirm="onListConfirm" @cancel="onListCancel"></vp-modal>
+			confirm-type="danger" mask-closable @confirm="onListConfirm" @cancel="onListCancel"></vp-modal>
 
-		<text class="db-modal-info">最近操作：{{ result }}</text>
+		<text v-if="result != ''" class="db-modal-info">最近操作：{{ result }}</text>
 		<text class="db-modal-info">默认点击遮罩不关闭；传 mask-closable 后点击遮罩按取消处理（删除确认示例已开启）。</text>
+
+		<!-- 命令式渲染宿主（不绑定 v-model）与轻提示宿主 -->
+		<vp-modal />
+		<vp-toast />
 	</view>
 </template>
 
 <script setup lang="ts">
 	import { dt } from '../../utils/demo-locale'
+	import { modal, toast } from '@/uni_modules/vapor-ui/utils'
+	import type { ModalAction } from '@/uni_modules/vapor-ui/utils'
+
 	const alertVisible = ref<boolean>(false)
 	const confirmVisible = ref<boolean>(false)
+	const asyncDeleteVisible = ref<boolean>(false)
+	const asyncGuardVisible = ref<boolean>(false)
 	const customVisible = ref<boolean>(false)
 	const footerVisible = ref<boolean>(false)
 	const longVisible = ref<boolean>(false)
@@ -117,10 +179,29 @@
 	const secondVisible = ref<boolean>(false)
 	const submitting = ref<boolean>(false)
 	const channels = ref<string[]>(['sms'])
-	const result = ref<string>('暂无')
+	const result = ref<string>('')
 	const records = ref<string[]>(['示例记录一', '示例记录二', '示例记录三', '示例记录四', '示例记录五', '示例记录六', '示例记录七', '示例记录八'])
 	const listVisible = ref<boolean>(false)
 	const current = ref<string>('')
+
+	let guardAttempt : number = 0
+	let imperativeAttempt : number = 0
+	let subscribeTimer : number = 0
+	let chainTimer : number = 0
+	const pendingTimers : number[] = []
+
+	function wait(ms : number) : Promise<void> {
+		return new Promise<void>((resolve) => {
+			const timer = setTimeout(() => {
+				const idx = pendingTimers.indexOf(timer)
+				if (idx >= 0) {
+					pendingTimers.splice(idx, 1)
+				}
+				resolve()
+			}, ms)
+			pendingTimers.push(timer)
+		})
+	}
 
 	function openAlert() {
 		alertVisible.value = true
@@ -142,13 +223,132 @@
 		result.value = '删除确认 · 已取消'
 	}
 
+	// -------- 命令式调用示例 --------
+	async function runImperativeAlert() {
+		const res = await modal.alert({
+			title: '命令式提示',
+			content: '无需声明 visible 状态，直接 await modal.alert(...) 即可弹出。',
+			confirmText: '知道了'
+		})
+		result.value = `modal.alert · ${res.action}`
+	}
+
+	async function runImperativeConfirm() {
+		const res = await modal.confirm({
+			title: '退出登录',
+			content: '退出后需重新验证身份，确定继续吗？',
+			confirmText: '退出',
+			confirmType: 'danger',
+			maskClosable: true
+		})
+		result.value = res.confirm ? 'modal.confirm · 已确认退出' : `modal.confirm · 已取消 (${res.action})`
+	}
+
+	async function runImperativeChain() {
+		const first = await modal.confirm({
+			title: '第一步：清空缓存',
+			content: '将清理本地图片与离线缓存，是否继续？',
+			confirmText: '继续'
+		})
+		if (!first.confirm) {
+			result.value = '命令式连续弹窗 · 第一步取消'
+			return
+		}
+		const second = await modal.confirm({
+			title: '第二步：最终确认',
+			content: '预计释放 128 MB 空间，确认立即清空吗？',
+			confirmText: '立即清空',
+			confirmType: 'danger'
+		})
+		if (second.confirm) {
+			toast.success('缓存已清空')
+			result.value = '命令式连续弹窗 · 已清空'
+		} else {
+			result.value = '命令式连续弹窗 · 第二步取消'
+		}
+	}
+
+	async function runImperativeAsync() {
+		imperativeAttempt = 0
+		const res = await modal.confirm({
+			title: '提交审核',
+			content: '首次点击「立即提交」将模拟网络繁忙阻止关闭，再次点击模拟提交成功。',
+			confirmText: '立即提交',
+			beforeClose: (action : ModalAction) => {
+				if (action != 'confirm') {
+					return true
+				}
+				return wait(700).then(() => {
+					imperativeAttempt++
+					if (imperativeAttempt == 1) {
+						toast.error('网络繁忙，请重试')
+						return false
+					}
+					return true
+				})
+			}
+		})
+		if (res.confirm) {
+			toast.success('审核已提交')
+			result.value = '命令式异步拦截 · 提交成功'
+		} else {
+			result.value = `命令式异步拦截 · 已取消 (${res.action})`
+		}
+	}
+
+	// -------- 声明式异步关闭拦截示例 --------
+	function openAsyncDelete() {
+		asyncDeleteVisible.value = true
+	}
+
+	function onAsyncDeleteBeforeClose(action : ModalAction) : boolean | Promise<boolean> {
+		// 点击取消或遮罩同步返回 true，不触发按钮加载态
+		if (action != 'confirm') {
+			return true
+		}
+		return wait(900).then(() => true)
+	}
+
+	function onAsyncDeleteConfirm() {
+		toast.success('账号注销申请已提交')
+		result.value = '异步拦截 · 已注销'
+	}
+
+	function onAsyncDeleteCancel() {
+		result.value = '异步拦截 · 已取消'
+	}
+
+	function openAsyncGuard() {
+		guardAttempt = 0
+		asyncGuardVisible.value = true
+	}
+
+	function onAsyncGuardBeforeClose(action : ModalAction) : boolean | Promise<boolean> {
+		if (action != 'confirm') {
+			return true
+		}
+		return wait(600).then(() => {
+			guardAttempt++
+			if (guardAttempt == 1) {
+				toast.warning('校验未通过，请再次点击提交')
+				return false
+			}
+			return true
+		})
+	}
+
+	function onAsyncGuardConfirm() {
+		toast.success('校验通过并已关闭')
+		result.value = '二次校验 · 提交通过'
+	}
+
+	function onAsyncGuardCancel() {
+		result.value = '二次校验 · 已取消'
+	}
+
 	function onCustomConfirm() {
 		result.value = '通知方式 · ' + channels.value.join('、')
 	}
-
-	// 页脚插槽里用 vp-button 的 loading 自己控制异步态，完成后手动关闭弹窗
-	let subscribeTimer : number = 0
-	let chainTimer : number = 0
 
 	function onSubscribe() {
 		submitting.value = true
@@ -170,9 +370,15 @@
 			clearTimeout(chainTimer)
 			chainTimer = 0
 		}
+		while (pendingTimers.length > 0) {
+			const timer = pendingTimers.pop()
+			if (timer != null) {
+				clearTimeout(timer)
+			}
+		}
 	})
 
-	function openDelete(title: string) {
+	function openDelete(title : string) {
 		current.value = title
 		listVisible.value = true
 	}

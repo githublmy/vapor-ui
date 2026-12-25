@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.31.1 (2026-12-25)
+
+- **增强 `vp-modal` 模态框**：
+  - 新增命令式调用 API（从 `@/uni_modules/vapor-ui/utils` 导入 `modal`，提供 `modal.confirm` / `modal.alert` / `modal.show` / `modal.close`）：在页面根节点末尾放置不绑定 `v-model` 的 `<vp-modal />` 即可作为渲染宿主，与同页声明式 `<vp-modal v-model="..." />` 互不干扰；Promise 始终 resolve 为 `{ confirm, cancel, action }`，支持无缝连续 `await` 确认、多页隔离与卸载清理，并在页面未挂载宿主时自动降级至 `uni.showModal`。
+  - 新增 `beforeClose` 同步 / 异步关闭拦截钩子：接收 `action`（`'confirm' | 'cancel' | 'mask'`），返回 `false` 或 Promise reject 时阻止关闭并保持弹窗打开；异步等待期间触发按钮自动展示加载指示器，同时锁定按钮与遮罩点击以防重入，同步放行零闪烁。
+  - 新增 `confirmLoading` 外部受控加载态与 `confirmType`（`primary` / `danger` / `warning` / `success`）确定按钮语义配色，开放 `--vp-modal-confirm-{danger,warning,success}-color`（含 `-dark`）主题变量，透传 `open` / `opened` / `close` / `closed` 事件并暴露 `close()` 实例方法。
+- **修复 `vp-overlay` 微信小程序端入场过渡挂起问题**：
+  - 规避小程序端 `reLaunch` 或页面切换后全局 `nextTick` 偶发挂起导致遮罩层与上层弹窗（`vp-modal` / `vp-popup` 等）停留在 `opacity: 0` 的问题。
+
 ## 1.31.0 (2026-12-25)
 
 - **新增 `vp-skeleton` / `vp-skeleton-item` 骨架屏组件**：

@@ -218,7 +218,7 @@
 		{
 			"path": "pages/component/modal/modal",
 			"name": "vp-modal 模态框",
-			"description": "确认取消、遮罩关闭与插槽"
+			"description": "声明式与命令式弹窗、异步关闭拦截与插槽"
 		},
 		{
 			"path": "pages/component/page-list/page-list",

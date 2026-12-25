@@ -37,6 +37,16 @@ export { createPersistedState } from './persist'
 export type { PersistOptions, PersistConfig, GlobalPersistOptions, PersistPlugin, PersistPluginContext } from './persist'
 export { toast, showToast, hideToast, TOAST_DEFAULT_DURATION, TOAST_DEFAULT_ICON_SIZE } from './toast'
 export type { ToastType, ToastPosition, ToastOptions } from './toast'
+export { modal, showModal, confirmModal, alertModal, closeModal, MODAL_HOST_CLAIM_DELAY } from './modal'
+export type {
+	ModalAction,
+	ModalResultAction,
+	ModalConfirmType,
+	ModalBeforeClose,
+	ModalResult,
+	ModalOptions,
+	ModalInstance
+} from './modal'
 
 // 国际化模块（也可直接从 '@/uni_modules/vapor-ui/locale' 导入）
 export {
