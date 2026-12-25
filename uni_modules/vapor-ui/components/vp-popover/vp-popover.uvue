@@ -1,0 +1,782 @@
+<template>
+	<view class="vp-popover" :class="rootClass">
+		<!-- 触发锚点容器 -->
+		<view
+			ref="anchorRef"
+			:id="anchorDomId"
+			class="vp-popover__anchor"
+			:class="anchorClass"
+			@click="onAnchorClick"
+		>
+			<slot></slot>
+		</view>
+
+		<!-- 浮层：Web 端 teleport 至 body 避免被带 transform / overflow 的祖先裁剪；App / 小程序直接 fixed -->
+		<!-- #ifdef WEB -->
+		<teleport to="body">
+		<!-- #endif -->
+			<view
+				class="vp-popover__mask"
+				:class="maskClass"
+				:style="maskStyle"
+				@click.stop="onMaskClick"
+				@touchmove.stop.prevent="onMaskTouchMove"
+			></view>
+
+			<!-- 外层透明定位壳（6px 内边距承载正坐标小三角，避免原生平台裁剪负坐标箭头） -->
+			<view
+				class="vp-popover__popper"
+				:class="popperClass"
+				:style="popperStyle"
+				@click.stop
+			>
+				<template v-if="layerMounted">
+					<!-- 气泡卡片主体：精确测量此节点宽高 -->
+					<view
+						ref="cardRef"
+						:id="cardDomId"
+						class="vp-popover__card"
+						:class="cardClass"
+						:style="cardStyle"
+					>
+						<!-- 1. 自定义浮层内容插槽 -->
+						<view v-if="hasContentSlot" class="vp-popover__custom">
+							<slot name="content" :close="close"></slot>
+						</view>
+
+						<!-- 2. 操作菜单模式 -->
+						<view v-else-if="normalizedActions.length > 0" class="vp-popover__actions">
+							<template v-for="(action, idx) in normalizedActions" :key="idx">
+								<view
+									v-if="action.divided && idx > 0"
+									class="vp-popover__divider"
+									:class="dividerClass"
+								></view>
+								<view
+									class="vp-popover__action"
+									:class="actionRowClass(action)"
+									:hover-class="actionHoverClass(action)"
+									:hover-stay-time="60"
+									@click.stop="onSelectAction(action, idx)"
+								>
+									<slot name="action" :action="action.raw" :index="idx">
+										<view v-if="action.icon != ''" class="vp-popover__action-icon">
+											<vp-icon
+												:name="action.icon"
+												:size="16"
+												type="default"
+												:color="actionIconColor(action)"
+											/>
+										</view>
+										<text
+											class="vp-popover__action-text"
+											:class="actionTextClass"
+											:style="actionTextStyle(action)"
+											:max-lines="1"
+										>{{ action.text }}</text>
+										<view v-if="action.badgeText != ''" class="vp-popover__badge">
+											<text class="vp-popover__badge-text">{{ action.badgeText }}</text>
+										</view>
+										<view v-else-if="action.showDot" class="vp-popover__dot"></view>
+									</slot>
+								</view>
+							</template>
+						</view>
+
+						<!-- 3. 文字提示（Tooltip）模式 -->
+						<view v-else-if="safeContent != ''" class="vp-popover__text-wrap">
+							<text class="vp-popover__text" :class="tooltipTextClass">{{ safeContent }}</text>
+						</view>
+					</view>
+
+					<!-- 指向锚点中心的小三角箭头（置于卡片之后以无缝覆盖卡片边缘线） -->
+					<view
+						v-if="props.showArrow && hasGeometry && geometry != null"
+						class="vp-popover__arrow"
+						:class="arrowClass"
+						:style="arrowStyle"
+					></view>
+				</template>
+			</view>
+		<!-- #ifdef WEB -->
+		</teleport>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-popover 气泡弹出框 / 文字提示
+	 * @description 锚定触发元素的轻量浮层组件，集操作菜单（actions）、文字提示（content）与自定义气泡插槽于一体；
+	 * 支持 12 方位自动计算、空间不足自动翻转、视口安全边距夹紧与始终对准锚点中心的动态箭头
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		DEFAULT_POPOVER_ARROW_SIZE,
+		DEFAULT_POPOVER_OFFSET,
+		DEFAULT_POPOVER_Z_INDEX,
+		computePopoverGeometry,
+		isActivePopover,
+		normalizePopoverActions,
+		registerActivePopover,
+		resolvePopoverMaxWidthCss,
+		resolvePopoverOffset,
+		resolvePopoverPlacement,
+		resolvePopoverTheme,
+		resolvePopoverTrigger,
+		resolvePopoverZIndex,
+		unregisterActivePopover
+	} from './popover-logic'
+	import type {
+		PopoverAction,
+		PopoverGeometry,
+		PopoverInstance,
+		PopoverNormalizedAction,
+		PopoverPlacement,
+		PopoverRect,
+		PopoverSize,
+		PopoverTheme,
+		PopoverTrigger,
+		PopoverViewport
+	} from './types'
+
+	/** 外层透明定位壳留边（px），用于让旋转小三角完全处于容器正坐标内不被裁剪 */
+	const SHELL_PADDING = 6
+
+	type Props = {
+		/**
+		 * @description 受控显隐状态（配合 v-model 使用）；不传或传 null 时走非受控点击切换模式
+		 * @default null
+		 */
+		modelValue? : boolean | null
+		/**
+		 * @description 气泡文字提示内容（Tooltip 模式）
+		 * @default ""
+		 */
+		content? : string
+		/**
+		 * @description 操作菜单项列表（菜单模式），传入后优先展示列表
+		 * @default []
+		 */
+		actions? : PopoverAction[]
+		/**
+		 * @description 弹出方位，支持 12 个方位（top / bottom / left / right 及 -start / -end 后缀）
+		 * @default "bottom"
+		 */
+		placement? : PopoverPlacement
+		/**
+		 * @description 视觉主题：light（跟随系统浅/深色）/ dark（恒为高对比深色气泡，适合 Tooltip）
+		 * @default "light"
+		 */
+		theme? : PopoverTheme
+		/**
+		 * @description 触发方式：click（点击触发元素自动切换）/ manual（仅通过 v-model 或 ref 方法控制）
+		 * @default "click"
+		 */
+		trigger? : PopoverTrigger
+		/**
+		 * @description 是否显示指向锚点的小三角箭头
+		 * @default true
+		 */
+		showArrow? : boolean
+		/**
+		 * @description 首选方向空间不足且对侧更充裕时是否自动翻转方位
+		 * @default true
+		 */
+		autoFlip? : boolean
+		/**
+		 * @description 气泡与触发锚点之间的间距（px）
+		 * @default 10
+		 */
+		offset? : number
+		/**
+		 * @description 气泡最大宽度（数字按 px，支持 px / rpx），防止长提示文本撑满全屏
+		 * @default 240
+		 */
+		maxWidth? : number | string
+		/**
+		 * @description 是否显示半透明背景遮罩（false 时仍启用透明外部点击拦截层）
+		 * @default false
+		 */
+		overlay? : boolean
+		/**
+		 * @description 点击气泡外部遮罩时是否自动关闭
+		 * @default true
+		 */
+		closeOnClickOutside? : boolean
+		/**
+		 * @description 点击操作菜单项后是否自动关闭气泡
+		 * @default true
+		 */
+		closeOnClickAction? : boolean
+		/**
+		 * @description 是否禁用弹出交互
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 触发容器是否铺满父级整行宽度
+		 * @default false
+		 */
+		block? : boolean
+		/**
+		 * @description 浮层基础层级，默认 9400（高于 vp-popup 与 vp-modal）
+		 * @default 9400
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 气泡卡片外部样式类
+		 * @default ""
+		 */
+		customPanelClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		content: '',
+		actions: () : PopoverAction[] => [],
+		placement: 'bottom',
+		theme: 'light',
+		trigger: 'click',
+		showArrow: true,
+		autoFlip: true,
+		offset: DEFAULT_POPOVER_OFFSET,
+		maxWidth: 240,
+		overlay: false,
+		closeOnClickOutside: true,
+		closeOnClickAction: true,
+		disabled: false,
+		block: false,
+		zIndex: DEFAULT_POPOVER_Z_INDEX,
+		customClass: '',
+		customPanelClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 受控显隐同步 */
+		'update:modelValue': [value: boolean]
+		/** 气泡展开完成时触发 */
+		open: []
+		/** 气泡关闭时触发 */
+		close: []
+		/** 点击操作菜单项时触发 */
+		select: [action: PopoverAction, index: number]
+	}>()
+
+	defineOptions({
+		name: 'VpPopover',
+		externalClasses: ['custom-class', 'custom-panel-class']
+	})
+
+	defineSlots<{
+		/** 触发元素插槽 */
+		default() : void
+		/** 自定义气泡内容插槽 */
+		content(props : { close : () => void }) : void
+		/** 自定义单个操作项渲染 */
+		action(props : { action : PopoverAction; index : number }) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+
+	const anchorDomId = createId('vp-popover-anchor-')
+	const cardDomId = createId('vp-popover-card-')
+	const anchorRef = ref<any>(null)
+	const cardRef = ref<any>(null)
+
+	const innerVisible = ref<boolean>(props.modelValue === true)
+	const layerMounted = ref<boolean>(false)
+	/**
+	 * 浮层渲染阶段（彻底消除先在左上角出现再瞬移至锚点的问题）：
+	 *   - hidden：未挂载
+	 *   - measuring：在视口外 top:-9999px 处透明测量气泡实际宽高
+	 *   - located：以 opacity:0 精准落位至目标坐标并等待原生布局提交一帧
+	 *   - visible：坐标就绪后在锚点旁原地微缩放渐显
+	 */
+	const layerStage = ref<'hidden' | 'measuring' | 'located' | 'visible'>('hidden')
+	const geometry = ref<PopoverGeometry | null>(null)
+
+	let measureSeq = 0
+	let measureTimer : any = 0
+	let revealTimer : any = 0
+	let activeLayerId = 0
+	let unmounted = false
+
+	const hasGeometry = computed<boolean>(() => {
+		return (layerStage.value == 'located' || layerStage.value == 'visible') && geometry.value != null
+	})
+
+	const isControlled = computed<boolean>(() => props.modelValue !== null)
+	const isOpen = computed<boolean>(() => (isControlled.value ? props.modelValue === true : innerVisible.value))
+
+	const resolvedTheme = computed<PopoverTheme>(() => resolvePopoverTheme(props.theme))
+	const resolvedPlacement = computed<PopoverPlacement>(() => resolvePopoverPlacement(props.placement))
+	const resolvedTrigger = computed<PopoverTrigger>(() => resolvePopoverTrigger(props.trigger))
+	const resolvedOffset = computed<number>(() => resolvePopoverOffset(props.offset))
+	const resolvedZIndex = computed<number>(() => resolvePopoverZIndex(props.zIndex))
+	const maxWidthCss = computed<string>(() => resolvePopoverMaxWidthCss(props.maxWidth))
+
+	const hasContentSlot = computed<boolean>(() => slots['content'] != null)
+	const normalizedActions = computed<PopoverNormalizedAction[]>(() => normalizePopoverActions(props.actions))
+	const safeContent = computed<string>(() => (typeof props.content == 'string' ? props.content.trim() : ''))
+
+	const hasRenderableBody = computed<boolean>(() => {
+		return hasContentSlot.value || normalizedActions.value.length > 0 || safeContent.value != ''
+	})
+
+	// ==================== 样式计算 ====================
+
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.block) {
+			classes.push('vp-popover--block')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const anchorClass = computed<string>(() => {
+		return props.block ? 'vp-popover__anchor--block' : ''
+	})
+
+	const maskClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!layerMounted.value) {
+			classes.push('vp-popover__fixed--hidden')
+		} else if (props.overlay) {
+			classes.push('vp-popover__mask--overlay')
+		}
+		return classes.join(' ')
+	})
+
+	const maskStyle = computed<Record<string, any>>(() => {
+		const z = geometry.value != null ? geometry.value.maskZIndex : resolvedZIndex.value
+		return { zIndex: z }
+	})
+
+	const popperClass = computed<string>(() => {
+		if (!layerMounted.value || layerStage.value == 'hidden') {
+			return 'vp-popover__fixed--hidden'
+		}
+		if (layerStage.value == 'visible') {
+			return 'vp-popover__popper--visible'
+		}
+		if (layerStage.value == 'located') {
+			return 'vp-popover__popper--located'
+		}
+		return 'vp-popover__popper--measuring'
+	})
+
+	const popperStyle = computed<Record<string, any>>(() => {
+		if (!layerMounted.value || layerStage.value == 'hidden') {
+			return {}
+		}
+		if (hasGeometry.value && geometry.value != null) {
+			return {
+				left: `${geometry.value.left - SHELL_PADDING}px`,
+				top: `${geometry.value.top - SHELL_PADDING}px`,
+				zIndex: geometry.value.zIndex,
+				transformOrigin: geometry.value.origin
+			}
+		}
+		// 测量阶段置于视口上方不可见区域（保留 left:0 确保 maxWidth 正常折行测量），绝不在屏幕左上角闪现
+		return {
+			left: '0px',
+			top: '-9999px',
+			zIndex: resolvedZIndex.value + 1
+		}
+	})
+
+	const cardClass = computed<string>(() => {
+		return joinClasses([`vp-popover__card--${resolvedTheme.value}`], props.customPanelClass)
+	})
+
+	const cardStyle = computed<Record<string, string>>(() => {
+		return maxWidthCss.value != '' ? { maxWidth: maxWidthCss.value } : {}
+	})
+
+	const arrowClass = computed<string>(() => {
+		const side = geometry.value != null ? geometry.value.side : 'bottom'
+		return `vp-popover__arrow--${resolvedTheme.value} vp-popover__arrow--${side}`
+	})
+
+	const arrowStyle = computed<Record<string, string>>(() => {
+		if (geometry.value == null) {
+			return {}
+		}
+		const style : Record<string, string> = {}
+		if (geometry.value.arrowLeft != null) {
+			style.left = `${geometry.value.arrowLeft + SHELL_PADDING}px`
+		}
+		if (geometry.value.arrowTop != null) {
+			style.top = `${geometry.value.arrowTop + SHELL_PADDING}px`
+		}
+		return style
+	})
+
+	const dividerClass = computed<string>(() => `vp-popover__divider--${resolvedTheme.value}`)
+	const tooltipTextClass = computed<string>(() => `vp-popover__text--${resolvedTheme.value}`)
+	const actionTextClass = computed<string>(() => `vp-popover__action-text--${resolvedTheme.value}`)
+
+	function actionRowClass(action : PopoverNormalizedAction) : string {
+		return action.disabled ? 'vp-popover__action--disabled' : ''
+	}
+
+	function actionHoverClass(action : PopoverNormalizedAction) : string {
+		if (action.disabled) return ''
+		return `vp-popover__action--pressing-${resolvedTheme.value}`
+	}
+
+	function actionIconColor(action : PopoverNormalizedAction) : string {
+		if (action.color != '') {
+			return action.color
+		}
+		return resolvedTheme.value == 'dark' ? '#ffffff' : ''
+	}
+
+	function actionTextStyle(action : PopoverNormalizedAction) : Record<string, string> {
+		return action.color != '' ? { color: action.color } : {}
+	}
+
+	// ==================== 几何测量与坐标计算 ====================
+
+	function getViewport() : PopoverViewport {
+		const info = readViewportInfo(instance != null ? instance.proxy : null, true)
+		return {
+			width: info.width,
+			height: info.height,
+			safeTop: info.windowTop,
+			safeBottom: info.windowBottom
+		}
+	}
+
+	async function measureBothRects() : Promise<{ anchor : PopoverRect | null; popper : PopoverSize | null }> {
+		// #ifdef WEB
+		const syncAnchor = readElementRectSync(anchorRef)
+		const syncCard = readElementRectSync(cardRef)
+		if (syncAnchor != null && syncCard != null) {
+			return {
+				anchor: {
+					left: syncAnchor.left,
+					top: syncAnchor.top,
+					width: syncAnchor.width,
+					height: syncAnchor.height
+				},
+				popper: {
+					width: syncCard.width,
+					height: syncCard.height
+				}
+			}
+		}
+		// #endif
+
+		const proxy = instance != null ? instance.proxy : null
+		const [aRect, cRect] = await Promise.all([
+			measureElementRect(anchorRef, anchorDomId, proxy),
+			measureElementRect(cardRef, cardDomId, proxy)
+		])
+		return {
+			anchor: aRect != null ? { left: aRect.left, top: aRect.top, width: aRect.width, height: aRect.height } : null,
+			popper: cRect != null ? { width: cRect.width, height: cRect.height } : null
+		}
+	}
+
+	function clearMeasureTimer() : void {
+		if (measureTimer != 0) {
+			clearTimeout(measureTimer)
+			measureTimer = 0
+		}
+		if (revealTimer != 0) {
+			clearTimeout(revealTimer)
+			revealTimer = 0
+		}
+	}
+
+	async function updatePosition() : Promise<void> {
+		if (unmounted || !layerMounted.value) {
+			return
+		}
+		const seq = ++measureSeq
+		const { anchor, popper } = await measureBothRects()
+		if (unmounted || !layerMounted.value || seq != measureSeq) {
+			return
+		}
+		const geo = computePopoverGeometry(anchor, popper, getViewport(), {
+			placement: resolvedPlacement.value,
+			offset: resolvedOffset.value,
+			arrowSize: DEFAULT_POPOVER_ARROW_SIZE,
+			autoFlip: props.autoFlip,
+			zIndex: resolvedZIndex.value
+		})
+		if (geo == null) {
+			close()
+			return
+		}
+		geometry.value = geo
+		if (layerStage.value == 'visible') {
+			return
+		}
+		// 先以 opacity:0 落位到精确目标坐标，待布局提交一帧后再原地渐显弹出
+		layerStage.value = 'located'
+		if (revealTimer != 0) {
+			clearTimeout(revealTimer)
+			revealTimer = 0
+		}
+		// #ifdef WEB
+		if (typeof requestAnimationFrame == 'function') {
+			requestAnimationFrame(() => {
+				if (!unmounted && layerMounted.value && seq == measureSeq && layerStage.value == 'located') {
+					layerStage.value = 'visible'
+				}
+			})
+			return
+		}
+		// #endif
+		revealTimer = setTimeout(() => {
+			revealTimer = 0
+			if (!unmounted && layerMounted.value && seq == measureSeq && layerStage.value == 'located') {
+				layerStage.value = 'visible'
+			}
+		}, 32)
+	}
+
+	function scheduleMeasureAndShow() : void {
+		clearMeasureTimer()
+		// #ifdef WEB
+		nextTick(() => {
+			if (!unmounted && layerMounted.value) {
+				updatePosition()
+			}
+		})
+		// #endif
+		// #ifndef WEB
+		measureTimer = setTimeout(() => {
+			measureTimer = 0
+			if (!unmounted && layerMounted.value) {
+				updatePosition()
+			}
+		}, 24)
+		// #endif
+	}
+
+	// ==================== 开关与外部监听 ====================
+
+	// #ifdef WEB
+	const onWebScroll = () : void => {
+		if (layerMounted.value && layerStage.value == 'visible') {
+			updatePosition()
+		}
+	}
+	const onWebKeydown = (e : KeyboardEvent) : void => {
+		if (e.key == 'Escape' && layerMounted.value && isActivePopover(activeLayerId)) {
+			e.preventDefault()
+			close()
+		}
+	}
+	// #endif
+
+	function bindListeners() : void {
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebScroll, true)
+			window.addEventListener('keydown', onWebKeydown, true)
+		}
+		// #endif
+	}
+
+	function unbindListeners() : void {
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebScroll, true)
+			window.removeEventListener('keydown', onWebKeydown, true)
+		}
+		// #endif
+	}
+
+	function enterOpenState() : void {
+		if (layerMounted.value || !hasRenderableBody.value) {
+			return
+		}
+		activeLayerId = registerActivePopover(() => {
+			close()
+		})
+		layerStage.value = 'measuring'
+		geometry.value = null
+		layerMounted.value = true
+		bindListeners()
+		scheduleMeasureAndShow()
+		emit('open')
+	}
+
+	function enterCloseState() : void {
+		if (!layerMounted.value && activeLayerId == 0) {
+			return
+		}
+		clearMeasureTimer()
+		measureSeq++
+		layerMounted.value = false
+		layerStage.value = 'hidden'
+		geometry.value = null
+		unbindListeners()
+		if (activeLayerId != 0) {
+			unregisterActivePopover(activeLayerId)
+			activeLayerId = 0
+		}
+		emit('close')
+	}
+
+	function setOpen(next : boolean) : void {
+		if (next && (props.disabled || !hasRenderableBody.value)) {
+			return
+		}
+		if (isOpen.value == next) {
+			if (next && !layerMounted.value) {
+				enterOpenState()
+			} else if (!next && layerMounted.value) {
+				enterCloseState()
+			}
+			return
+		}
+		if (!isControlled.value) {
+			innerVisible.value = next
+		}
+		emit('update:modelValue', next)
+		if (next) {
+			enterOpenState()
+		} else {
+			enterCloseState()
+		}
+	}
+
+	function open() : void {
+		setOpen(true)
+	}
+
+	function close() : void {
+		setOpen(false)
+	}
+
+	function toggle() : void {
+		setOpen(!isOpen.value)
+	}
+
+	function onAnchorClick() : void {
+		if (props.disabled || resolvedTrigger.value != 'click') {
+			return
+		}
+		toggle()
+	}
+
+	function onMaskClick() : void {
+		if (props.closeOnClickOutside) {
+			close()
+		}
+	}
+
+	function onMaskTouchMove() : void {
+		// 拦截遮罩手势滑动穿透底层页面
+	}
+
+	function onSelectAction(action : PopoverNormalizedAction, index : number) : void {
+		if (action.disabled) {
+			return
+		}
+		emit('select', action.raw, index)
+		if (props.closeOnClickAction) {
+			close()
+		}
+	}
+
+	watch(
+		() => props.modelValue,
+		(val : boolean | null) => {
+			if (val === true) {
+				innerVisible.value = true
+				enterOpenState()
+			} else if (val === false) {
+				innerVisible.value = false
+				enterCloseState()
+			}
+		}
+	)
+
+	watch(
+		[() => props.placement, () => props.offset, () => props.content, () => props.actions],
+		() => {
+			if (layerMounted.value) {
+				scheduleMeasureAndShow()
+			}
+		},
+		{ deep: true }
+	)
+
+	watch(
+		() => props.disabled,
+		(disabled : boolean) => {
+			if (disabled && isOpen.value) {
+				close()
+			}
+		}
+	)
+
+	onPageScroll(() => {
+		// #ifndef WEB
+		if (layerMounted.value) {
+			close()
+		}
+		// #endif
+	})
+
+	useWindowResize(() => {
+		if (layerMounted.value) {
+			updatePosition()
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		if (props.modelValue === true) {
+			enterOpenState()
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearMeasureTimer()
+		unbindListeners()
+		if (activeLayerId != 0) {
+			unregisterActivePopover(activeLayerId)
+			activeLayerId = 0
+		}
+	})
+
+	defineExpose<PopoverInstance>({
+		open,
+		close,
+		toggle,
+		updatePosition
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

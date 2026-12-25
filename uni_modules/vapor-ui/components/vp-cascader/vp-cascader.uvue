@@ -1,0 +1,814 @@
+<template>
+	<!-- 内嵌模式：直接渲染级联选择器主体 -->
+	<view v-if="props.inline" class="vp-cascader vp-cascader--inline" :class="rootClass">
+		<view v-if="props.showHeader" class="vp-cascader__header">
+			<slot name="header" :title="resolvedTitle">
+				<text class="vp-cascader__title" :max-lines="1">{{ resolvedTitle }}</text>
+				<view class="vp-cascader__header-actions">
+					<view
+						v-if="props.checkStrictly"
+						class="vp-cascader__confirm"
+						:class="confirmBtnClass"
+						:hover-class="canConfirmStrictly ? 'vp-cascader__confirm--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onConfirmStrictly"
+					>
+						<text class="vp-cascader__confirm-text" :style="activeTextStyle">{{ resolvedConfirmText }}</text>
+					</view>
+				</view>
+			</slot>
+		</view>
+
+		<!-- 多级面包屑导航 -->
+		<view class="vp-cascader__tabs-wrap">
+			<scroll-view
+				direction="horizontal"
+				:show-scrollbar="false"
+				class="vp-cascader__tabs"
+			>
+				<view class="vp-cascader__tabs-row">
+					<view
+						v-for="tab in tabs"
+						:key="tab.level"
+						class="vp-cascader__tab"
+						@click="onTabClick(tab.level)"
+					>
+						<text
+							class="vp-cascader__tab-text"
+							:class="tabTextClass(tab)"
+							:style="tabTextStyle(tab)"
+							:max-lines="1"
+						>{{ tab.title }}</text>
+						<view
+							v-if="activeTab == tab.level"
+							class="vp-cascader__tab-bar"
+							:style="activeBarStyle"
+						></view>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- 当前层级选项列表 -->
+		<view class="vp-cascader__body" :style="listHeightStyle">
+			<view v-if="currentTab != null && currentTab.loading" class="vp-cascader__state">
+				<vp-loading size="medium" />
+				<text class="vp-cascader__state-text">{{ t('cascader.loading') }}</text>
+			</view>
+
+			<view v-else-if="currentTab != null && currentTab.error" class="vp-cascader__state">
+				<text class="vp-cascader__state-text">{{ t('cascader.loadFailed') }}</text>
+				<view class="vp-cascader__retry-btn" @click="onRetryLazyLoad">
+					<text class="vp-cascader__retry-text" :style="activeTextStyle">{{ t('common.retry') }}</text>
+				</view>
+			</view>
+
+			<scroll-view
+				v-else-if="currentOptions.length > 0"
+				direction="vertical"
+				class="vp-cascader__list"
+				:style="listHeightStyle"
+			>
+				<view
+					v-for="(node, idx) in currentOptions"
+					:key="nodeKey(node)"
+					class="vp-cascader__option"
+					:class="optionRowClass(node)"
+					:hover-class="!node.disabled ? 'vp-cascader__option--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onSelectOption(node)"
+				>
+					<slot name="option" :option="node.raw" :selected="isNodeSelected(node)" :index="idx">
+						<view class="vp-cascader__option-main">
+							<text
+								class="vp-cascader__option-label"
+								:class="optionLabelClass(node)"
+								:style="optionLabelStyle(node)"
+							>{{ node.label }}</text>
+							<text v-if="node.desc != ''" class="vp-cascader__option-desc">{{ node.desc }}</text>
+						</view>
+						<view class="vp-cascader__option-right">
+							<vp-icon
+								v-if="isNodeSelected(node)"
+								name="check"
+								:size="16"
+								:type="selectedIconType"
+								:color="safeActiveColor"
+							/>
+							<vp-icon
+								v-else-if="!node.isLeaf"
+								name="right"
+								:size="13"
+								type="info"
+							/>
+						</view>
+					</slot>
+				</view>
+			</scroll-view>
+
+			<view v-else class="vp-cascader__state">
+				<slot name="empty">
+					<text class="vp-cascader__state-text">{{ t('cascader.empty') }}</text>
+				</slot>
+			</view>
+		</view>
+	</view>
+
+	<!-- 弹窗模式：复用 vp-popup 底部弹层 -->
+	<vp-popup
+		v-else
+		:model-value="props.show"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="resolvedZIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		<!-- #ifdef MP-WEIXIN -->
+		custom-class="custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		:custom-class="props.customClass"
+		<!-- #endif -->
+		@update:model-value="onPopupUpdate"
+		@closed="onPopupClosed"
+	>
+		<view class="vp-cascader">
+			<view v-if="props.showHeader" class="vp-cascader__header">
+				<slot name="header" :title="resolvedTitle">
+					<text class="vp-cascader__title" :max-lines="1">{{ resolvedTitle }}</text>
+					<view class="vp-cascader__header-actions">
+						<view
+							v-if="props.checkStrictly"
+							class="vp-cascader__confirm"
+							:class="confirmBtnClass"
+							:hover-class="canConfirmStrictly ? 'vp-cascader__confirm--pressing' : ''"
+							:hover-stay-time="60"
+							@click="onConfirmStrictly"
+						>
+							<text class="vp-cascader__confirm-text" :style="activeTextStyle">{{ resolvedConfirmText }}</text>
+						</view>
+						<view
+							v-if="props.closeable"
+							class="vp-cascader__close"
+							hover-class="vp-cascader__close--pressing"
+							:hover-stay-time="60"
+							@click="onCloseClick"
+						>
+							<vp-icon name="close" :size="18" type="info" />
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<!-- 多级面包屑导航 -->
+			<view class="vp-cascader__tabs-wrap">
+				<scroll-view
+					direction="horizontal"
+					:show-scrollbar="false"
+					class="vp-cascader__tabs"
+				>
+					<view class="vp-cascader__tabs-row">
+						<view
+							v-for="tab in tabs"
+							:key="tab.level"
+							class="vp-cascader__tab"
+							@click="onTabClick(tab.level)"
+						>
+							<text
+								class="vp-cascader__tab-text"
+								:class="tabTextClass(tab)"
+								:style="tabTextStyle(tab)"
+								:max-lines="1"
+							>{{ tab.title }}</text>
+							<view
+								v-if="activeTab == tab.level"
+								class="vp-cascader__tab-bar"
+								:style="activeBarStyle"
+							></view>
+						</view>
+					</view>
+				</scroll-view>
+			</view>
+
+			<!-- 当前层级选项列表 -->
+			<view class="vp-cascader__body" :style="listHeightStyle">
+				<view v-if="currentTab != null && currentTab.loading" class="vp-cascader__state">
+					<vp-loading size="medium" />
+					<text class="vp-cascader__state-text">{{ t('cascader.loading') }}</text>
+				</view>
+
+				<view v-else-if="currentTab != null && currentTab.error" class="vp-cascader__state">
+					<text class="vp-cascader__state-text">{{ t('cascader.loadFailed') }}</text>
+					<view class="vp-cascader__retry-btn" @click="onRetryLazyLoad">
+						<text class="vp-cascader__retry-text" :style="activeTextStyle">{{ t('common.retry') }}</text>
+					</view>
+				</view>
+
+				<scroll-view
+					v-else-if="currentOptions.length > 0"
+					direction="vertical"
+					class="vp-cascader__list"
+					:style="listHeightStyle"
+				>
+					<view
+						v-for="(node, idx) in currentOptions"
+						:key="nodeKey(node)"
+						class="vp-cascader__option"
+						:class="optionRowClass(node)"
+						:hover-class="!node.disabled ? 'vp-cascader__option--pressing' : ''"
+						:hover-stay-time="60"
+						@click="onSelectOption(node)"
+					>
+						<slot name="option" :option="node.raw" :selected="isNodeSelected(node)" :index="idx">
+							<view class="vp-cascader__option-main">
+								<text
+									class="vp-cascader__option-label"
+									:class="optionLabelClass(node)"
+									:style="optionLabelStyle(node)"
+								>{{ node.label }}</text>
+								<text v-if="node.desc != ''" class="vp-cascader__option-desc">{{ node.desc }}</text>
+							</view>
+							<view class="vp-cascader__option-right">
+								<vp-icon
+									v-if="isNodeSelected(node)"
+									name="check"
+									:size="16"
+									:type="selectedIconType"
+									:color="safeActiveColor"
+								/>
+								<vp-icon
+									v-else-if="!node.isLeaf"
+									name="right"
+									:size="13"
+									type="info"
+								/>
+							</view>
+						</slot>
+					</view>
+				</scroll-view>
+
+				<view v-else class="vp-cascader__state">
+					<slot name="empty">
+						<text class="vp-cascader__state-text">{{ t('cascader.empty') }}</text>
+					</slot>
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-cascader 级联选择器
+	 * @description 多层级树形数据的步进选择组件（省市区、分类、组织架构等）；
+	 * 支持底部弹窗与内嵌两种形态、自定义字段映射、单值或路径数组绑定、任意层级确认（checkStrictly）、
+	 * 异步子节点懒加载（lazy + load）与失败重试，并自动联动 vp-form-item 表单校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		DEFAULT_CASCADER_LIST_HEIGHT,
+		DEFAULT_CASCADER_Z_INDEX,
+		applyCascaderSelection,
+		buildCascaderPathKey,
+		buildCascaderTabs,
+		cascaderValueKey,
+		extractCascaderPayload,
+		findCascaderPathByValues,
+		formatCascaderModelValue,
+		normalizeCascaderTree,
+		resolveCascaderFieldKeys,
+		resolveCascaderListHeight,
+		resolveCascaderPathFromModel,
+		resolveCascaderZIndex
+	} from './cascader-logic'
+	import type {
+		CascaderChangeEvent,
+		CascaderFieldKeys,
+		CascaderFinishEvent,
+		CascaderInstance,
+		CascaderLazyLoader,
+		CascaderModelValue,
+		CascaderNormalizedNode,
+		CascaderOption,
+		CascaderTab,
+		CascaderValue
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值（配合 v-model）；emitPath=false 时为末级业务值，emitPath=true 时为完整路径值数组
+		 * @default null
+		 */
+		modelValue? : CascaderModelValue
+		/**
+		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 是否内嵌直接展示（不包裹 vp-popup 底部弹层）
+		 * @default false
+		 */
+		inline? : boolean
+		/**
+		 * @description 级联树形选项数据
+		 * @default []
+		 */
+		options? : CascaderOption[]
+		/**
+		 * @description 是否返回从根到叶的完整路径值数组（默认 false 仅绑定末级节点值）
+		 * @default false
+		 */
+		emitPath? : boolean
+		/**
+		 * @description 是否允许选择任意中间层级（开启后顶部展示「确定」按钮，不再强制选到叶子节点）
+		 * @default false
+		 */
+		checkStrictly? : boolean
+		/**
+		 * @description 是否开启异步懒加载子节点（需配合 load 加载函数）
+		 * @default false
+		 */
+		lazy? : boolean
+		/**
+		 * @description 懒加载子节点函数 (node, level) => Promise<CascaderOption[]>
+		 * @default null
+		 */
+		load? : CascaderLazyLoader | null
+		/**
+		 * @description 顶部标题文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		title? : string | null
+		/**
+		 * @description 未选层级 Tab 的占位文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		placeholder? : string | null
+		/**
+		 * @description checkStrictly 模式下确认按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		confirmText? : string | null
+		/**
+		 * @description 是否显示顶部标题栏
+		 * @default true
+		 */
+		showHeader? : boolean
+		/**
+		 * @description 弹窗模式下是否显示右上角关闭按钮
+		 * @default true
+		 */
+		closeable? : boolean
+		/**
+		 * @description 选完末级节点后在弹窗模式下是否自动关闭弹窗
+		 * @default true
+		 */
+		closeOnFinish? : boolean
+		/**
+		 * @description 选中态与指示条主题色，留空跟随组件库品牌色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 选项列表区高度（px）
+		 * @default 320
+		 */
+		listHeight? : number
+		/**
+		 * @description 弹窗顶部圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭弹窗
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 弹窗是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹窗层叠顺序，默认 9200
+		 * @default 9200
+		 */
+		zIndex? : number
+		/**
+		 * @description 节点显示名字段
+		 * @default "label"
+		 */
+		labelKey? : string
+		/**
+		 * @description 节点唯一值字段
+		 * @default "value"
+		 */
+		valueKey? : string
+		/**
+		 * @description 子节点数组字段
+		 * @default "children"
+		 */
+		childrenKey? : string
+		/**
+		 * @description 节点禁用字段
+		 * @default "disabled"
+		 */
+		disabledKey? : string
+		/**
+		 * @description 叶子节点标记字段（懒加载模式推荐提供）
+		 * @default "isLeaf"
+		 */
+		leafKey? : string
+		/**
+		 * @description 选项副说明字段
+		 * @default "desc"
+		 */
+		descKey? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		show: false,
+		inline: false,
+		options: () : CascaderOption[] => [],
+		emitPath: false,
+		checkStrictly: false,
+		lazy: false,
+		load: null,
+		title: null,
+		placeholder: null,
+		confirmText: null,
+		showHeader: true,
+		closeable: true,
+		closeOnFinish: true,
+		activeColor: '',
+		listHeight: DEFAULT_CASCADER_LIST_HEIGHT,
+		round: true,
+		maskClosable: true,
+		safeAreaInsetBottom: true,
+		zIndex: DEFAULT_CASCADER_Z_INDEX,
+		labelKey: 'label',
+		valueKey: 'value',
+		childrenKey: 'children',
+		disabledKey: 'disabled',
+		leafKey: 'isLeaf',
+		descKey: 'desc',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 双向绑定值更新 */
+		'update:modelValue': [value: CascaderModelValue]
+		/** 弹窗显隐双向绑定 */
+		'update:show': [value: boolean]
+		/** 任意一级节点被点击选中时触发 */
+		change: [payload: CascaderChangeEvent]
+		/** 选择完成（选中叶子节点，或 checkStrictly 点击确认）时触发 */
+		finish: [payload: CascaderFinishEvent]
+		/** 点击关闭按钮或遮罩关闭弹窗时触发 */
+		close: []
+	}>()
+
+	defineOptions({
+		name: 'VpCascader',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义标题栏 */
+		header(props : { title : string }) : void
+		/** 自定义选项行内容 */
+		option(props : { option : CascaderOption; selected : boolean; index : number }) : void
+		/** 自定义空态内容 */
+		empty() : void
+	}>()
+
+	const { t } = useLocale()
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	/** 懒加载结果缓存（避免直接修改外部传入的 props.options） */
+	const lazyCache = shallowRef<Map<string, CascaderOption[]>>(new Map())
+	const loadingPathKey = ref<string>('')
+	const errorPathKey = ref<string>('')
+	const selectedValues = ref<CascaderValue[]>([])
+	const activeTab = ref<number>(0)
+
+	let lazySeq = 0
+	let unmounted = false
+
+	const fieldKeys = computed<CascaderFieldKeys>(() => {
+		return resolveCascaderFieldKeys({
+			labelKey: props.labelKey,
+			valueKey: props.valueKey,
+			childrenKey: props.childrenKey,
+			disabledKey: props.disabledKey,
+			leafKey: props.leafKey,
+			descKey: props.descKey
+		})
+	})
+
+	const treeNodes = computed<CascaderNormalizedNode[]>(() => {
+		return normalizeCascaderTree(props.options, fieldKeys.value, props.lazy, lazyCache.value)
+	})
+
+	const selectedPath = computed<CascaderNormalizedNode[]>(() => {
+		return findCascaderPathByValues(treeNodes.value, selectedValues.value)
+	})
+
+	const resolvedTitle = computed<string>(() => (props.title != null ? props.title : t('cascader.title')))
+	const resolvedPlaceholder = computed<string>(() => (props.placeholder != null ? props.placeholder : t('cascader.placeholder')))
+	const resolvedConfirmText = computed<string>(() => (props.confirmText != null ? props.confirmText : t('cascader.confirm')))
+	const resolvedZIndex = computed<number>(() => resolveCascaderZIndex(props.zIndex))
+	const resolvedListHeight = computed<number>(() => resolveCascaderListHeight(props.listHeight))
+	const safeActiveColor = computed<string>(() => (typeof props.activeColor == 'string' ? props.activeColor.trim() : ''))
+
+	const tabs = computed<CascaderTab[]>(() => {
+		return buildCascaderTabs(treeNodes.value, selectedPath.value, resolvedPlaceholder.value, {
+			loadingKey: loadingPathKey.value,
+			errorKey: errorPathKey.value
+		})
+	})
+
+	const currentTab = computed<CascaderTab | null>(() => {
+		const list = tabs.value
+		if (list.length == 0) return null
+		const idx = Math.max(0, Math.min(activeTab.value, list.length - 1))
+		return list[idx]
+	})
+
+	const currentOptions = computed<CascaderNormalizedNode[]>(() => {
+		return currentTab.value != null ? currentTab.value.options : []
+	})
+
+	const canConfirmStrictly = computed<boolean>(() => selectedPath.value.length > 0)
+
+	// ==================== 样式计算 ====================
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const listHeightStyle = computed<Record<string, string>>(() => ({
+		height: `${resolvedListHeight.value}px`
+	}))
+
+	const confirmBtnClass = computed<string>(() => {
+		return canConfirmStrictly.value ? '' : 'vp-cascader__confirm--disabled'
+	})
+
+	const activeTextStyle = computed<Record<string, string>>(() => {
+		return safeActiveColor.value != '' ? { color: safeActiveColor.value } : {}
+	})
+
+	const activeBarStyle = computed<Record<string, string>>(() => {
+		return safeActiveColor.value != '' ? { backgroundColor: safeActiveColor.value } : {}
+	})
+
+	const selectedIconType = computed<'primary' | 'default'>(() => {
+		return safeActiveColor.value == '' ? 'primary' : 'default'
+	})
+
+	function tabTextClass(tab : CascaderTab) : string {
+		const classes : string[] = []
+		if (activeTab.value == tab.level) {
+			classes.push('vp-cascader__tab-text--active')
+		} else if (tab.isPlaceholder) {
+			classes.push('vp-cascader__tab-text--placeholder')
+		}
+		return classes.join(' ')
+	}
+
+	function tabTextStyle(tab : CascaderTab) : Record<string, string> {
+		if (activeTab.value == tab.level && safeActiveColor.value != '') {
+			return { color: safeActiveColor.value }
+		}
+		return {}
+	}
+
+	function nodeKey(node : CascaderNormalizedNode) : string {
+		return cascaderValueKey(node.value)
+	}
+
+	function isNodeSelected(node : CascaderNormalizedNode) : boolean {
+		const cur = currentTab.value
+		return cur != null && cur.selected != null && cur.selected.value === node.value
+	}
+
+	function optionRowClass(node : CascaderNormalizedNode) : string {
+		return node.disabled ? 'vp-cascader__option--disabled' : ''
+	}
+
+	function optionLabelClass(node : CascaderNormalizedNode) : string {
+		return isNodeSelected(node) ? 'vp-cascader__option-label--selected' : ''
+	}
+
+	function optionLabelStyle(node : CascaderNormalizedNode) : Record<string, string> {
+		if (isNodeSelected(node) && safeActiveColor.value != '') {
+			return { color: safeActiveColor.value }
+		}
+		return {}
+	}
+
+	// ==================== 状态同步与交互 ====================
+
+	function syncFromModelValue() : void {
+		const path = resolveCascaderPathFromModel(treeNodes.value, props.modelValue, props.emitPath)
+		selectedValues.value = path.map((n) => n.value)
+		const nextTabs = buildCascaderTabs(treeNodes.value, path, resolvedPlaceholder.value, {
+			loadingKey: loadingPathKey.value,
+			errorKey: errorPathKey.value
+		})
+		activeTab.value = Math.max(0, nextTabs.length - 1)
+	}
+
+	watch(
+		[() => props.modelValue, () => props.options],
+		() => {
+			syncFromModelValue()
+		},
+		{ immediate: true, deep: true }
+	)
+
+	watch(
+		() => props.show,
+		(visible : boolean) => {
+			if (visible) {
+				syncFromModelValue()
+			}
+		}
+	)
+
+	function emitFinish(path : CascaderNormalizedNode[], closePopup : boolean) : void {
+		const formatted = formatCascaderModelValue(path, props.emitPath)
+		const payload = extractCascaderPayload(path)
+		emit('update:modelValue', formatted)
+		if (formatted != null) {
+			emit('finish', {
+				value: formatted,
+				values: payload.values,
+				selectedOptions: payload.selectedOptions,
+				labels: payload.labels
+			})
+		}
+		if (formField != null) {
+			formField.onFieldChange()
+		}
+		if (closePopup && !props.inline && props.closeOnFinish) {
+			emit('update:show', false)
+		}
+	}
+
+	async function triggerLazyLoad(path : CascaderNormalizedNode[], level : number) : Promise<void> {
+		if (typeof props.load != 'function' || path.length == 0) {
+			return
+		}
+		const targetNode = path[path.length - 1]
+		const pathValues = path.map((n) => n.value)
+		const pathKey = buildCascaderPathKey(pathValues)
+
+		const seq = ++lazySeq
+		loadingPathKey.value = pathKey
+		errorPathKey.value = ''
+
+		try {
+			const children = await props.load(targetNode.raw, level)
+			if (unmounted || seq != lazySeq) {
+				return
+			}
+			const safeChildren = Array.isArray(children) ? children : []
+			const nextCache = new Map(lazyCache.value)
+			nextCache.set(pathKey, safeChildren)
+			lazyCache.value = nextCache
+			loadingPathKey.value = ''
+
+			if (safeChildren.length == 0) {
+				// 懒加载返回空数组表示该节点为叶子
+				activeTab.value = Math.max(0, path.length - 1)
+				if (!props.checkStrictly) {
+					const latestPath = findCascaderPathByValues(treeNodes.value, pathValues)
+					emitFinish(latestPath, true)
+				}
+			}
+		} catch {
+			if (unmounted || seq != lazySeq) {
+				return
+			}
+			loadingPathKey.value = ''
+			errorPathKey.value = pathKey
+		}
+	}
+
+	function onTabClick(level : number) : void {
+		if (level >= 0 && level < tabs.value.length) {
+			activeTab.value = level
+		}
+	}
+
+	function onSelectOption(node : CascaderNormalizedNode) : void {
+		if (node.disabled) {
+			return
+		}
+		const curLevel = currentTab.value != null ? currentTab.value.level : activeTab.value
+		const result = applyCascaderSelection(selectedPath.value, curLevel, node, props.lazy)
+		selectedValues.value = result.nextPath.map((n) => n.value)
+		errorPathKey.value = ''
+
+		const payload = extractCascaderPayload(result.nextPath)
+		emit('change', {
+			value: node.value,
+			tabIndex: curLevel,
+			selectedOptions: payload.selectedOptions,
+			values: payload.values,
+			labels: payload.labels
+		})
+
+		if (result.needLazyLoad) {
+			activeTab.value = result.nextTabIndex
+			triggerLazyLoad(result.nextPath, curLevel + 1)
+			return
+		}
+
+		if (result.finished) {
+			activeTab.value = curLevel
+			if (!props.checkStrictly) {
+				emitFinish(result.nextPath, true)
+			}
+			return
+		}
+
+		activeTab.value = result.nextTabIndex
+	}
+
+	function onRetryLazyLoad() : void {
+		const path = selectedPath.value
+		if (path.length > 0) {
+			triggerLazyLoad(path, path.length)
+		}
+	}
+
+	function onConfirmStrictly() : void {
+		if (!canConfirmStrictly.value) {
+			return
+		}
+		emitFinish(selectedPath.value, true)
+	}
+
+	function onCloseClick() : void {
+		emit('update:show', false)
+		emit('close')
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:show', val)
+		if (!val) {
+			emit('close')
+		}
+	}
+
+	function onPopupClosed() : void {
+		// 弹窗关闭后恢复与外部 modelValue 对齐，避免下次打开保留未提交的临时点击
+		if (!props.inline) {
+			syncFromModelValue()
+		}
+	}
+
+	function reset() : void {
+		lazySeq++
+		loadingPathKey.value = ''
+		errorPathKey.value = ''
+		selectedValues.value = []
+		activeTab.value = 0
+	}
+
+	onUnmounted(() => {
+		unmounted = true
+		lazySeq++
+	})
+
+	defineExpose<CascaderInstance>({
+		reset
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

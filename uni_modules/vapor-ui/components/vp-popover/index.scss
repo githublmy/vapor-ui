@@ -1,0 +1,305 @@
+@import '../../theme.scss';
+
+.vp-popover {
+	display: flex;
+	flex-direction: row;
+	align-self: flex-start;
+	position: relative;
+}
+
+.vp-popover--block {
+	align-self: stretch;
+	width: 100%;
+}
+
+.vp-popover__anchor {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-popover__anchor--block {
+	width: 100%;
+}
+
+.vp-popover__fixed--hidden {
+	display: none;
+}
+
+.vp-popover__mask {
+	position: fixed;
+	top: 0px;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	background-color: transparent;
+}
+
+.vp-popover__mask--overlay {
+	background-color: rgba(15, 23, 42, 0.45);
+}
+
+/* 外层透明定位壳：预留 6px 边距承载旋转 45° 小三角，避免原生平台 clipChildren 裁剪负坐标箭头 */
+.vp-popover__popper {
+	position: fixed;
+	display: flex;
+	flex-direction: column;
+	padding: 6px;
+	overflow: visible;
+}
+
+.vp-popover__popper--measuring {
+	opacity: 0;
+	transform: scale(1);
+	transition-duration: 0ms;
+}
+
+.vp-popover__popper--located {
+	opacity: 0;
+	transform: scale(0.92);
+	transition-duration: 0ms;
+}
+
+.vp-popover__popper--visible {
+	opacity: 1;
+	transform: scale(1);
+	transition-property: opacity, transform;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-popover__card {
+	display: flex;
+	flex-direction: column;
+	border-radius: $vp-radius-lg;
+	border-width: 1px;
+	border-style: solid;
+	overflow: hidden;
+}
+
+.vp-popover__card--light {
+	background-color: $vp-bg;
+	border-color: $vp-border;
+	box-shadow: $vp-shadow-md;
+}
+
+.vp-popover__card--dark {
+	background-color: $vp-tooltip-bg;
+	border-color: $vp-tooltip-bg;
+	box-shadow: $vp-shadow-md;
+}
+
+/* 旋转 45° 小三角箭头：位于外层定位壳正坐标内，仅显示朝外两侧边框并与卡片无缝融合 */
+.vp-popover__arrow {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	transform: rotate(45deg);
+	border-style: solid;
+	border-width: 0px;
+}
+
+.vp-popover__arrow--light {
+	background-color: $vp-bg;
+	border-color: $vp-border;
+}
+
+.vp-popover__arrow--dark {
+	background-color: $vp-tooltip-bg;
+	border-color: $vp-tooltip-bg;
+}
+
+.vp-popover__arrow--bottom {
+	top: 1px;
+	border-top-width: 1px;
+	border-left-width: 1px;
+}
+
+.vp-popover__arrow--top {
+	bottom: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+}
+
+.vp-popover__arrow--right {
+	left: 1px;
+	border-left-width: 1px;
+	border-bottom-width: 1px;
+}
+
+.vp-popover__arrow--left {
+	right: 1px;
+	border-top-width: 1px;
+	border-right-width: 1px;
+}
+
+/* 文本提示模式（Tooltip） */
+.vp-popover__text-wrap {
+	display: flex;
+	flex-direction: column;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	padding-left: 12px;
+	padding-right: 12px;
+}
+
+.vp-popover__text {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+}
+
+.vp-popover__text--light {
+	color: $vp-text-primary;
+}
+
+.vp-popover__text--dark {
+	color: #ffffff;
+}
+
+/* 操作菜单模式（Actions） */
+.vp-popover__actions {
+	display: flex;
+	flex-direction: column;
+	min-width: 132px;
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+.vp-popover__divider {
+	height: 1px;
+	margin-top: 4px;
+	margin-bottom: 4px;
+}
+
+.vp-popover__divider--light {
+	background-color: $vp-divider;
+}
+
+.vp-popover__divider--dark {
+	background-color: rgba(255, 255, 255, 0.14);
+}
+
+.vp-popover__action {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+.vp-popover__action--pressing-light {
+	background-color: $vp-fill-light;
+}
+
+.vp-popover__action--pressing-dark {
+	background-color: rgba(255, 255, 255, 0.08);
+}
+
+.vp-popover__action--disabled {
+	opacity: 0.45;
+}
+
+.vp-popover__action-icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 10px;
+}
+
+.vp-popover__action-text {
+	flex: 1;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+}
+
+.vp-popover__action-text--light {
+	color: $vp-text-primary;
+}
+
+.vp-popover__action-text--dark {
+	color: #ffffff;
+}
+
+.vp-popover__badge {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding-left: 5px;
+	padding-right: 5px;
+	margin-left: 10px;
+	border-radius: $vp-radius-full;
+	background-color: $vp-color-danger;
+}
+
+.vp-popover__badge-text {
+	font-size: 11px;
+	line-height: 14px;
+	font-weight: 600;
+	color: #ffffff;
+}
+
+.vp-popover__dot {
+	width: 7px;
+	height: 7px;
+	margin-left: 10px;
+	border-radius: $vp-radius-full;
+	background-color: $vp-color-danger;
+}
+
+/* 自定义插槽内容区 */
+.vp-popover__custom {
+	display: flex;
+	flex-direction: column;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-popover__mask--overlay {
+		background-color: rgba(0, 0, 0, 0.58);
+	}
+
+	.vp-popover__card--light {
+		background-color: $vp-fill-2-dark;
+		border-color: $vp-border-dark;
+		box-shadow: $vp-shadow-md-dark;
+	}
+
+	.vp-popover__card--dark {
+		background-color: $vp-fill-3-dark;
+		border-color: $vp-border-dark;
+		box-shadow: $vp-shadow-md-dark;
+	}
+
+	.vp-popover__arrow--light {
+		background-color: $vp-fill-2-dark;
+		border-color: $vp-border-dark;
+	}
+
+	.vp-popover__arrow--dark {
+		background-color: $vp-fill-3-dark;
+		border-color: $vp-border-dark;
+	}
+
+	.vp-popover__text--light {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-popover__divider--light {
+		background-color: $vp-divider-dark;
+	}
+
+	.vp-popover__action--pressing-light {
+		background-color: $vp-fill-3-dark;
+	}
+
+	.vp-popover__action-text--light {
+		color: $vp-text-primary-dark;
+	}
+}

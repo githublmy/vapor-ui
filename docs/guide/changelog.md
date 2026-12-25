@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.32.0 (2026-12-25)
+
+- **新增 `vp-sticky` 粘性吸顶组件**：
+  - 支持顶部吸顶与底部吸底（`position`），固定时自动维持文档流等高占位防止下方内容跳动；支持自定义偏移量（`offsetTop` / `offsetBottom`）、吸顶轻阴影（`shadow`）与自定义背景色。
+  - 支持 `containerSelector` / `containerHeight` 限位容器边缘平滑推出，既支持页面滚动自动触发，也可传入 `scrollTop` 适配嵌套 `<scroll-view>` 局部吸顶；默认插槽透传 `{ fixed }` 状态，暴露 `refresh()` 与 `isFixed()` 方法。
+- **新增 `vp-popover` 气泡弹出框组件**：
+  - 集成操作菜单（`actions`，支持图标、角标、红点、分隔线、自定义颜色与禁用项）、文字提示 Tooltip（`content`）与 `#content` / `#action` 自定义插槽三种形态。
+  - 支持 12 方位自动定位、空间不足自动翻转（`autoFlip`）、屏幕安全边距夹紧与始终指向锚点中心的动态箭头；提供 `light` / `dark` 主题、受控（`v-model`）与非受控模式、可选暗色遮罩与同页气泡互斥。
+- **新增 `vp-dropdown-menu` / `vp-dropdown-item` 下拉筛选菜单组件**：
+  - 支持多维筛选标题栏、内置单选列表（支持图标、副说明与禁用态）、`#default` 自定义筛选面板插槽与 `lockTitle` 锁定标题，支持向下 / 向上（`direction`）双方向展开与同页菜单互斥。
+  - 浮层紧贴菜单条边缘裁剪滑出，切换其余筛选维度无需先收起；支持自定义激活主题色、同步/异步 `beforeToggle` 拦截以及与 `vp-sticky` 组合吸顶。
+- **新增 `vp-cascader` 级联选择器组件**：
+  - 提供底部弹窗（`v-model:show`）与内嵌（`inline`）两种形态，支持多级横向面包屑导航回切重选与自定义字段映射（`labelKey` / `valueKey` / `childrenKey` / `disabledKey` / `leafKey` / `descKey`）。
+  - 支持末级单值与完整路径数组（`emitPath`）、任意中间层级提交（`checkStrictly`）、异步子节点懒加载（`lazy` + `load`）及失败重试，并自动联动 `vp-form-item` 表单校验。
+
 ## 1.31.1 (2026-12-25)
 
 - **增强 `vp-modal` 模态框**：

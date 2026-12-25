@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/form/form-item/input/code-input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/sticky/form/form-item/input/code-input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -60,6 +60,7 @@ license: MIT
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` / `disabled` |
 | `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、小程序胶囊避让、返回 + 首页双键胶囊、自动返回与 `beforeBack` 拦截、渐变 / 毛玻璃 / 沉浸滚动渐显及 `#left` / `#title` / `#right` / `#bottom` 插槽 |
 | `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛（`floating`）、底部安全区占位、双态图标/图片、角标红点、中间凸起发布大按钮（`midButton`）、毛玻璃、胶囊/圆点指示器与异步 `beforeChange` 拦截 |
+| `vp-sticky` | 粘性吸顶：跨端吸顶/吸底固定容器、`offsetTop` / `offsetBottom` 偏移、`containerSelector` / `containerHeight` 容器边缘推出、`scrollTop` 局部滚动驱动与 `shadow` |
 | `vp-cell` / `vp-cell-group` | 单元格与分组：标题 / 内容值 / 说明 / 箭头 / 组级边框联动 |
 | `vp-drag-cell` | 拖拽单元格：流式标签 / 单列列表 / 多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加插槽与底部删除栏 |
 | `vp-swipe-action` / `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
@@ -85,10 +86,13 @@ license: MIT
 | `vp-action-sheet` | 动作面板：底部操作菜单，支持标题/说明、语义色、图标、禁用与加载态及内容插槽 |
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持水平/垂直排列与全屏遮罩 |
 | `vp-notice-bar` | 通告栏：五档语义配色、横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式 |
+| `vp-popover` | 气泡弹出框：12 方位自动翻转气泡，集操作菜单（`actions`）、文字提示 Tooltip（`content`）与 `#content` 插槽于一体，支持 `light` / `dark` 主题 |
+| `vp-dropdown-menu` / `vp-dropdown-item` | 下拉筛选菜单：列表多维筛选条、单选选项列表、自定义筛选面板插槽、上下双方向展开、异步 `beforeToggle` 拦截与吸顶组合 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
 | `vp-skeleton` / `vp-skeleton-item` | 骨架屏：paragraph / list / card / avatar-text 预设、repeat 多组重复、pulse 脉冲与 shimmer 扫光动画、loading 切真实内容与 `#template` 自由拼装 |
 | `vp-search` | 搜索框：胶囊 / 方形搜索栏、清除按钮、只读跳转（`click-input`）、右侧操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单控件展开的浮层选择器，支持单选 / 多选折叠、本地与远程搜索分页重试、自动翻转并联动表单校验 |
+| `vp-cascader` | 级联选择器：多级步进树形选择、弹窗与内嵌双形态、末级值或完整路径数组（`emitPath`）、任意级确认（`checkStrictly`）与异步懒加载（`lazy` + `load`） |
 | `vp-picker` | 滚轮选择器：`v-model` 绑定值、`v-model:show` 控显隐，自动识别单列/多列/级联，支持 `inline` 内嵌 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与 `minuteStep` 步长 |
 | `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、左右滑切月、年月速选、浅色月份水印、农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |

@@ -1,0 +1,332 @@
+<template>
+	<view class="demo-sticky">
+		<view class="db-st-control">
+			<text class="db-st-control-label">{{ dt('吸顶开关与实时状态', 'Sticky Controls & State') }}</text>
+			<view class="db-st-control-row">
+				<text class="db-st-control-tip">{{ dt('禁用全部吸顶', 'Disable All') }}</text>
+				<vp-switch v-model="disabledAll" size="small" />
+			</view>
+			<view class="db-st-status-row">
+				<vp-tag :type="basicFixed ? 'primary' : 'info'" size="small" round>
+					{{ dt('基础', 'Basic') }}: {{ basicFixed ? dt('已吸顶', 'Fixed') : dt('常态', 'Normal') }}
+				</vp-tag>
+				<vp-tag :type="offsetFixed ? 'success' : 'info'" size="small" round custom-class="db-st-ml8">
+					{{ dt('偏移', 'Offset') }}: {{ offsetFixed ? dt('已吸顶', 'Fixed') : dt('常态', 'Normal') }}
+				</vp-tag>
+				<vp-tag :type="containerFixed ? 'warning' : 'info'" size="small" round custom-class="db-st-ml8">
+					{{ dt('容器', 'Box') }}: {{ containerFixed ? dt('已吸顶', 'Fixed') : dt('常态', 'Normal') }}
+				</vp-tag>
+			</view>
+		</view>
+
+		<!-- 1. 基础吸顶 -->
+		<text class="db-st-title">{{ dt('基础吸顶（滚动至顶部自动固定）', 'Basic Sticky') }}</text>
+		<vp-sticky :disabled="disabledAll" shadow @change="onBasicChange">
+			<template #default="{ fixed }">
+				<view class="db-st-bar db-st-bar--primary">
+					<vp-icon name="pushpin" :size="15" on-bg />
+					<text class="db-st-bar-text">
+						{{ fixed ? dt('基础吸顶条（当前已吸顶）', 'Basic Bar (Pinned)') : dt('向下滑动查看基础吸顶效果', 'Scroll down to pin this bar') }}
+					</text>
+				</view>
+			</template>
+		</vp-sticky>
+
+		<view class="db-st-spacer">
+			<text class="db-st-spacer-text">{{ dt('继续向下滚动体验偏移吸顶', 'Keep scrolling for offset sticky') }}</text>
+		</view>
+
+		<!-- 2. 吸顶偏移量 -->
+		<text class="db-st-title">{{ dt('吸顶距离 offsetTop="48"', 'Offset Top (48px)') }}</text>
+		<vp-sticky :offset-top="48" :disabled="disabledAll" shadow @change="onOffsetChange">
+			<template #default="{ fixed }">
+				<view class="db-st-bar db-st-bar--success">
+					<text class="db-st-bar-text">
+						{{ fixed ? dt('距顶部 48px 吸顶中', 'Pinned at 48px from top') : dt('吸顶偏移 48px 示例条', 'Sticky with 48px top offset') }}
+					</text>
+				</view>
+			</template>
+		</vp-sticky>
+
+		<view class="db-st-spacer">
+			<text class="db-st-spacer-text">{{ dt('下方为指定容器内限位吸顶区域', 'Container-scoped sticky below') }}</text>
+		</view>
+
+		<!-- 3. 指定容器内吸顶（滚出容器底部时平滑推出） -->
+		<text class="db-st-title">{{ dt('指定容器吸顶（滚出底部自动推出）', 'Container Scoped Sticky') }}</text>
+		<view id="demo-sticky-box" class="db-st-box">
+			<vp-sticky
+				:offset-top="96"
+				:z-index="840"
+				container-selector="#demo-sticky-box"
+				:disabled="disabledAll"
+				shadow
+				@change="onContainerChange"
+			>
+				<template #default="{ fixed }">
+					<view class="db-st-bar db-st-bar--warning">
+						<text class="db-st-bar-text">
+							{{ fixed ? dt('容器内吸顶中（滑出底部推出）', 'Pinned in box (pushes out)') : dt('容器顶部吸顶条（offsetTop=96）', 'Container Sticky Header') }}
+						</text>
+					</view>
+				</template>
+			</vp-sticky>
+			<view class="db-st-box-body">
+				<text class="db-st-box-desc">{{ dt('该吸顶条仅在本卡片区域内保持吸顶，滚动超过本卡片底部边缘时会被平滑向上推出。', 'Stays pinned only within this card and smoothly pushes out at the bottom edge.') }}</text>
+				<view v-for="n in 4" :key="n" class="db-st-box-row">
+					<text class="db-st-box-row-text">{{ dt('容器内容行', 'Container Row') }} #{{ n }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 底部长列表占位，确保小屏/大屏均可充分滚过全部吸顶区 -->
+		<text class="db-st-title">{{ dt('长内容占位区', 'Scrollable Content') }}</text>
+		<view class="db-st-feed">
+			<view v-for="idx in 14" :key="idx" class="db-st-feed-item">
+				<text class="db-st-feed-title">{{ dt('示例列表条目', 'Sample List Item') }} {{ idx }}</text>
+				<text class="db-st-feed-sub">{{ dt('向上或向下滑动验证吸顶定位与占位无跳动', 'Scroll up and down to verify smooth pinning without layout shift') }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+
+	const disabledAll = ref<boolean>(false)
+	const basicFixed = ref<boolean>(false)
+	const offsetFixed = ref<boolean>(false)
+	const containerFixed = ref<boolean>(false)
+
+	function onBasicChange(val : boolean) : void {
+		basicFixed.value = val
+	}
+
+	function onOffsetChange(val : boolean) : void {
+		offsetFixed.value = val
+	}
+
+	function onContainerChange(val : boolean) : void {
+		containerFixed.value = val
+	}
+</script>
+
+<style lang="scss">
+	.demo-sticky {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 48px;
+	}
+
+	.db-st-control {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-st-control-label {
+		font-size: 14px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-st-control-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 10px;
+	}
+
+	.db-st-control-tip {
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	.db-st-status-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 10px;
+	}
+
+	.db-st-ml8 {
+		margin-left: 8px;
+	}
+
+	.db-st-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-st-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 44px;
+		padding-left: 14px;
+		padding-right: 14px;
+		border-radius: 10px;
+	}
+
+	.db-st-bar--primary {
+		background-color: #2563eb;
+	}
+
+	.db-st-bar--success {
+		background-color: #107a45;
+	}
+
+	.db-st-bar--warning {
+		background-color: #b45309;
+	}
+
+	.db-st-bar-text {
+		margin-left: 8px;
+		font-size: 14px;
+		font-weight: 500;
+		color: #ffffff;
+	}
+
+	.db-st-spacer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 110px;
+		margin-top: 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #cbd5e1;
+		background-color: #f8fafc;
+	}
+
+	.db-st-spacer-text {
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	.db-st-box {
+		display: flex;
+		flex-direction: column;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e6b46e;
+		background-color: #fef5e7;
+		overflow: hidden;
+	}
+
+	.db-st-box-body {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+	}
+
+	.db-st-box-desc {
+		font-size: 13px;
+		line-height: 20px;
+		color: #92400e;
+		margin-bottom: 10px;
+	}
+
+	.db-st-box-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 44px;
+		padding-left: 12px;
+		padding-right: 12px;
+		margin-bottom: 8px;
+		border-radius: 8px;
+		background-color: #ffffff;
+	}
+
+	.db-st-box-row-text {
+		font-size: 13px;
+		color: #374151;
+	}
+
+	.db-st-feed {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-st-feed-item {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+		margin-bottom: 10px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-st-feed-title {
+		font-size: 14px;
+		font-weight: 500;
+		color: #111827;
+	}
+
+	.db-st-feed-sub {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-st-control,
+		.db-st-feed-item {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-st-control-label,
+		.db-st-title,
+		.db-st-feed-title {
+			color: #f1f5f9;
+		}
+
+		.db-st-control-tip,
+		.db-st-spacer-text,
+		.db-st-feed-sub {
+			color: #94a3b8;
+		}
+
+		.db-st-spacer {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-st-box {
+			border-color: #78350f;
+			background-color: #1c1917;
+		}
+
+		.db-st-box-desc {
+			color: #fbbf24;
+		}
+
+		.db-st-box-row {
+			background-color: #252d38;
+		}
+
+		.db-st-box-row-text {
+			color: #cbd5e1;
+		}
+	}
+</style>

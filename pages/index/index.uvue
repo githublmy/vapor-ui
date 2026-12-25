@@ -79,7 +79,7 @@
 				<view class="section-dot" :class="`section-dot--${group.key}`"></view>
 				<text class="section-title">{{ group.title }}</text>
 				<view class="section-count">
-					<text class="section-count-text">{{ group.items.length }}</text>
+					<text class="section-count-text">{{ group.count }}</text>
 				</view>
 				<text class="section-desc" :max-lines="1">{{ group.desc }}</text>
 			</view>
@@ -139,7 +139,8 @@
 		DEMO_GROUPS,
 		DEMO_ICON_TOTAL,
 		DEMO_TOOLS,
-		DEMO_VERSION
+		DEMO_VERSION,
+		getDemoItemComponentCount
 	} from '../../utils/demo-catalog'
 	import type { DemoComponentMeta, DemoGroupKey } from '../../utils/demo-catalog'
 	import {
@@ -165,6 +166,7 @@
 		key : DemoGroupKey
 		title : string
 		desc : string
+		count : number
 		items : DemoComponentMeta[]
 	}
 
@@ -186,8 +188,9 @@
 		for (let i = 0; i < DEMO_COMPONENTS.length; i++) {
 			const item = DEMO_COMPONENTS[i]
 			if (matchKeyword(item, q)) {
-				counts[item.group] = (counts[item.group] || 0) + 1
-				total += 1
+				const n = getDemoItemComponentCount(item)
+				counts[item.group] = (counts[item.group] || 0) + n
+				total += n
 			}
 		}
 
@@ -216,10 +219,12 @@
 				continue
 			}
 			const matched : DemoComponentMeta[] = []
+			let groupCount = 0
 			for (let j = 0; j < DEMO_COMPONENTS.length; j++) {
 				const item = DEMO_COMPONENTS[j]
 				if (item.group == group.key && matchKeyword(item, q)) {
 					matched.push(item)
+					groupCount += getDemoItemComponentCount(item)
 				}
 			}
 			if (matched.length > 0) {
@@ -227,6 +232,7 @@
 					key: group.key,
 					title: isDemoEnglish.value ? group.enTitle : group.zhTitle,
 					desc: isDemoEnglish.value ? group.enDesc : group.zhDesc,
+					count: groupCount,
 					items: matched
 				})
 			}

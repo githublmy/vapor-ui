@@ -2,7 +2,7 @@
  * 示例项目组件与工具双语目录（单一元数据来源）
  *
  * 首页目录、分组筛选、中英双语检索、组件详情页顶部 Header 与导航栏标题均由此派生，
- * 保证全站 47 个组件页与 7 个工具页的信息完全对齐。
+ * 保证全站组件页与工具页的信息及组件数量口径完全对齐。
  */
 
 export type DemoGroupKey = 'basic' | 'feedback' | 'display' | 'form'
@@ -28,6 +28,8 @@ export type DemoComponentMeta = {
 	group : DemoGroupKey
 	url : string
 	keywords : string
+	/** 该演示页包含的实际组件数量（含配套子组件如 vp-form-item / vp-col 等，未传默认 1） */
+	componentCount? : number
 }
 
 export type DemoToolMeta = {
@@ -43,8 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.31.1'
-export const DEMO_COMPONENT_TOTAL = 61
+export const DEMO_VERSION = '1.32.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -146,7 +147,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'layout',
 		group: 'basic',
 		url: '/pages/component/layout/layout',
-		keywords: 'grid row col flex column'
+		keywords: 'grid row col flex column',
+		componentCount: 2
 	},
 	{
 		key: 'safe-area',
@@ -183,6 +185,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/tabbar/tabbar',
 		keywords: 'tabbar bottom nav dock navigation badge mid button floating fixed'
+	},
+	{
+		key: 'sticky',
+		codeName: 'vp-sticky',
+		zhName: '粘性吸顶',
+		enName: 'Sticky',
+		zhDesc: '跨端吸顶 / 吸底固定容器、自定义偏移、容器边缘平滑推出与阴影回调',
+		enDesc: 'Cross-platform sticky container with offsets, container push-out & fixed state callback',
+		icon: 'pushpin',
+		group: 'basic',
+		url: '/pages/component/sticky/sticky',
+		keywords: 'sticky pin affix header fixed scroll offset container'
 	},
 
 	// ========= 反馈组件 (7) =========
@@ -269,6 +283,31 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'feedback',
 		url: '/pages/component/notice-bar/notice-bar',
 		keywords: 'notice bar marquee ticker announcement alert banner scroll'
+	},
+	{
+		key: 'popover',
+		codeName: 'vp-popover',
+		zhName: '气泡弹出框',
+		enName: 'Popover',
+		zhDesc: '12 方位自动翻转气泡，集操作菜单、文字提示 Tooltip 与自定义内容插槽于一体',
+		enDesc: '12-placement auto-flip popover for action menus, tooltips & custom cards',
+		icon: 'bulb',
+		group: 'feedback',
+		url: '/pages/component/popover/popover',
+		keywords: 'popover tooltip bubble menu tip placement arrow'
+	},
+	{
+		key: 'dropdown-menu',
+		codeName: 'vp-dropdown-menu',
+		zhName: '下拉筛选菜单',
+		enName: 'DropdownMenu',
+		zhDesc: '列表多维筛选条、单选选项与自定义筛选面板、上下双方向展开与吸顶组合',
+		enDesc: 'Multi-criteria filter bar with option list, custom panel slot & up/down directions',
+		icon: 'filter',
+		group: 'feedback',
+		url: '/pages/component/dropdown-menu/dropdown-menu',
+		keywords: 'dropdown menu item filter sort bar options sheet',
+		componentCount: 2
 	},
 
 	// ========= 数据展示 (18) =========
@@ -366,7 +405,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'branches',
 		group: 'display',
 		url: '/pages/component/steps/steps',
-		keywords: 'steps step timeline express logistics approval process workflow progress'
+		keywords: 'steps step timeline express logistics approval process workflow progress',
+		componentCount: 2
 	},
 	{
 		key: 'card',
@@ -390,7 +430,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'unorderedlist',
 		group: 'display',
 		url: '/pages/component/cell/cell',
-		keywords: 'list item row group'
+		keywords: 'list item row group',
+		componentCount: 2
 	},
 	{
 		key: 'drag-cell',
@@ -414,7 +455,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'swap',
 		group: 'display',
 		url: '/pages/component/swipe-action/swipe-action',
-		keywords: 'swipe action cell slide delete left right group accordion'
+		keywords: 'swipe action cell slide delete left right group accordion',
+		componentCount: 2
 	},
 	{
 		key: 'collapse',
@@ -426,7 +468,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'collapse',
 		group: 'display',
 		url: '/pages/component/collapse/collapse',
-		keywords: 'accordion panel fold expand faq'
+		keywords: 'accordion panel fold expand faq',
+		componentCount: 2
 	},
 	{
 		key: 'image',
@@ -450,7 +493,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'user',
 		group: 'display',
 		url: '/pages/component/avatar/avatar',
-		keywords: 'avatar group stack user profile portrait photo initials badge'
+		keywords: 'avatar group stack user profile portrait photo initials badge',
+		componentCount: 2
 	},
 	{
 		key: 'divider',
@@ -510,10 +554,11 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'align-left',
 		group: 'display',
 		url: '/pages/component/skeleton/skeleton',
-		keywords: 'skeleton placeholder loading shimmer pulse template'
+		keywords: 'skeleton placeholder loading shimmer pulse template',
+		componentCount: 2
 	},
 
-	// ========= 表单与选择 (14) =========
+	// ========= 表单与选择 (17) =========
 	{
 		key: 'form',
 		codeName: 'vp-form',
@@ -524,7 +569,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'edit-square',
 		group: 'form',
 		url: '/pages/component/form/form',
-		keywords: 'validate rules submit'
+		keywords: 'validate rules submit',
+		componentCount: 2
 	},
 	{
 		key: 'input',
@@ -584,7 +630,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'check-square',
 		group: 'form',
 		url: '/pages/component/checkbox/checkbox',
-		keywords: 'check multi group'
+		keywords: 'check multi group',
+		componentCount: 2
 	},
 	{
 		key: 'radio',
@@ -596,7 +643,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		icon: 'aim',
 		group: 'form',
 		url: '/pages/component/radio/radio',
-		keywords: 'option single choice'
+		keywords: 'option single choice',
+		componentCount: 2
 	},
 	{
 		key: 'switch',
@@ -657,6 +705,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/select/select',
 		keywords: 'dropdown combobox autocomplete'
+	},
+	{
+		key: 'cascader',
+		codeName: 'vp-cascader',
+		zhName: '级联选择器',
+		enName: 'Cascader',
+		zhDesc: '多级步进树形选择、弹窗与内嵌双形态、路径数组、任意级确认与异步懒加载',
+		enDesc: 'Multi-level stepped cascader with popup/inline modes, strict mode & async lazy load',
+		icon: 'cluster',
+		group: 'form',
+		url: '/pages/component/cascader/cascader',
+		keywords: 'cascader region area category tree level lazy'
 	},
 	{
 		key: 'picker',
@@ -794,6 +854,15 @@ export const DEMO_TOOLS : DemoToolMeta[] = [
 		url: '/pages/tool/locale'
 	}
 ]
+
+export function getDemoItemComponentCount(item : DemoComponentMeta) : number {
+	return item.componentCount != null && item.componentCount > 0 ? item.componentCount : 1
+}
+
+export const DEMO_COMPONENT_TOTAL : number = DEMO_COMPONENTS.reduce(
+	(sum : number, item : DemoComponentMeta) : number => sum + getDemoItemComponentCount(item),
+	0
+)
 
 const COMPONENT_BY_KEY : Record<string, DemoComponentMeta> = {}
 for (let i = 0; i < DEMO_COMPONENTS.length; i++) {

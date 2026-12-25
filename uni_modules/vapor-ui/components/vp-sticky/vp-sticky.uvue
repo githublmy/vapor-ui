@@ -1,0 +1,767 @@
+<template>
+	<view class="vp-sticky-host" :class="hostClass">
+		<view
+			ref="rootRef"
+			:id="rootDomId"
+			class="vp-sticky"
+			:style="rootStyle"
+		>
+			<view
+				ref="innerRef"
+				:id="innerDomId"
+				class="vp-sticky__inner"
+				:class="innerClass"
+				:style="innerStyle"
+			>
+				<slot :fixed="fixed"></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-sticky 粘性吸顶
+	 * @description 跨端粘性吸顶 / 吸底容器，统一在 App、Web、微信小程序端通过几何测距与固定定位驱动；
+	 * 支持自定义顶/底偏移量、所属容器边缘平滑推出（containerSelector / containerHeight）、吸顶轻阴影及固定态回调
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { createId } from '../../utils/id'
+	import { joinClasses, roundPx } from '../../utils/style'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		DEFAULT_STICKY_Z_INDEX,
+		buildStickyInnerStyle,
+		buildStickyPlaceholderStyle,
+		computeBottomStickyState,
+		computeTopStickyState,
+		resolveContainerBoundary,
+		resolveStickyContainerHeightPx,
+		resolveStickyOffsetPx,
+		resolveStickyPosition,
+		resolveStickyZIndex
+	} from './sticky-logic'
+	import type {
+		StickyInstance,
+		StickyPosition,
+		StickyScrollEvent
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 吸附位置：top（吸顶）/ bottom（吸底）
+		 * @default "top"
+		 */
+		position? : StickyPosition
+		/**
+		 * @description 吸顶时距离视口顶部的偏移量（数字按 px，支持 px / rpx）
+		 * @default 0
+		 */
+		offsetTop? : number | string
+		/**
+		 * @description 吸底时距离视口底部的偏移量（数字按 px，支持 px / rpx）
+		 * @default 0
+		 */
+		offsetBottom? : number | string
+		/**
+		 * @description 吸顶固定定位时的层级，默认 850（位于 vp-navbar 900 与弹层 9100+ 之下）
+		 * @default 850
+		 */
+		zIndex? : number
+		/**
+		 * @description 是否禁用吸顶/吸底效果
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 外部滚动距离（px）；普通页面滚动可省略，嵌套在局部 scroll-view 时传入其 scrollTop
+		 * @default null
+		 */
+		scrollTop? : number | null
+		/**
+		 * @description 限位容器高度（数字按 px，支持 px / rpx）；吸顶块处于容器顶部时滚动超界自动平滑推出
+		 * @default ""
+		 */
+		containerHeight? : number | string
+		/**
+		 * @description 限位容器选择器（如 "#section-a"）；自动测量该容器边界并在滑出时平滑推出吸顶块
+		 * @default ""
+		 */
+		containerSelector? : string
+		/**
+		 * @description Web 端是否自动叠加原生导航栏高度（windowTop），防止吸顶内容被默认导航栏遮挡；
+		 * 使用自定义导航栏（navigationStyle: "custom"）时可设为 false
+		 * @default true
+		 */
+		includeNavBar? : boolean
+		/**
+		 * @description 处于吸顶/吸底状态时是否显示底部轻阴影
+		 * @default false
+		 */
+		shadow? : boolean
+		/**
+		 * @description 自定义背景色或三参数 linear-gradient 渐变
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		position: 'top',
+		offsetTop: 0,
+		offsetBottom: 0,
+		zIndex: DEFAULT_STICKY_Z_INDEX,
+		disabled: false,
+		scrollTop: null,
+		containerHeight: '',
+		containerSelector: '',
+		includeNavBar: true,
+		shadow: false,
+		background: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 吸顶 / 吸底状态变化时触发 */
+		change: [fixed: boolean]
+		/** 滚动且吸顶计算更新时触发 */
+		scroll: [payload: StickyScrollEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpSticky',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 吸顶内容插槽，透传当前 fixed 状态 */
+		default(props : { fixed : boolean }) : void
+	}>()
+
+	const rootDomId = createId('vp-sticky-root-')
+	const innerDomId = createId('vp-sticky-inner-')
+
+	const rootRef = ref<any>(null)
+	const innerRef = ref<any>(null)
+	const instance = getCurrentInstance()
+
+	const fixed = ref<boolean>(false)
+	const translateY = ref<number>(0)
+	const measuredHeight = ref<number>(0)
+	const measuredWidth = ref<number>(0)
+	const measuredLeft = ref<number>(0)
+
+	const screenWidth = ref<number>(375)
+	const viewportHeight = ref<number>(667)
+	const windowTop = ref<number>(0)
+	const windowBottom = ref<number>(0)
+
+	/** 文档坐标系缓存基准（供 App / 小程序端零延迟同步计算） */
+	let anchorDocTop : number | null = null
+	let anchorDocBottom : number | null = null
+	let containerDocTop : number | null = null
+	let containerDocBottom : number | null = null
+	let lastScrollTop : number = 0
+	let lastCalibrateTime : number = 0
+	let measureSeq : number = 0
+	let initTimer : any = 0
+	let unmounted : boolean = false
+	let mpReceivedPageScroll : boolean = false
+	let mpRootObserver : any = null
+	let mpContainerObserver : any = null
+
+	const resolvedPosition = computed<StickyPosition>(() => resolveStickyPosition(props.position))
+	const resolvedZIndex = computed<number>(() => resolveStickyZIndex(props.zIndex))
+	const safeContainerSelector = computed<string>(() => {
+		return typeof props.containerSelector == 'string' ? props.containerSelector.trim() : ''
+	})
+	const containerHeightPx = computed<number>(() => {
+		return resolveStickyContainerHeightPx(props.containerHeight, screenWidth.value)
+	})
+
+	const rawOffsetTopPx = computed<number>(() => {
+		return resolveStickyOffsetPx(props.offsetTop, screenWidth.value)
+	})
+	const rawOffsetBottomPx = computed<number>(() => {
+		return resolveStickyOffsetPx(props.offsetBottom, screenWidth.value)
+	})
+
+	/** 实际 fixed top 坐标：Web 端自动叠加 windowTop 避让原生导航栏 */
+	const effectiveOffsetTopPx = computed<number>(() => {
+		// #ifdef WEB
+		const navInset = props.includeNavBar ? windowTop.value : 0
+		return roundPx(rawOffsetTopPx.value + navInset)
+		// #endif
+		// #ifndef WEB
+		return rawOffsetTopPx.value
+		// #endif
+	})
+
+	/** 实际 fixed bottom 坐标：Web 端自动叠加 windowBottom 避让底部 tabBar */
+	const effectiveOffsetBottomPx = computed<number>(() => {
+		// #ifdef WEB
+		return roundPx(rawOffsetBottomPx.value + windowBottom.value)
+		// #endif
+		// #ifndef WEB
+		return rawOffsetBottomPx.value
+		// #endif
+	})
+
+	const hostClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const rootStyle = computed<string>(() => {
+		return buildStickyPlaceholderStyle(
+			fixed.value,
+			measuredHeight.value,
+			false,
+			effectiveOffsetTopPx.value,
+			resolvedZIndex.value
+		)
+	})
+
+	const innerClass = computed<string>(() => {
+		return fixed.value && props.shadow ? 'vp-sticky__inner--shadow' : ''
+	})
+
+	const innerStyle = computed<string>(() => {
+		return buildStickyInnerStyle({
+			fixed: fixed.value,
+			useCssSticky: false,
+			position: resolvedPosition.value,
+			offsetTopPx: effectiveOffsetTopPx.value,
+			offsetBottomPx: effectiveOffsetBottomPx.value,
+			zIndex: resolvedZIndex.value,
+			leftPx: measuredLeft.value,
+			widthPx: measuredWidth.value,
+			translateY: translateY.value,
+			background: props.background
+		})
+	})
+
+	function syncViewport() : void {
+		const info = readViewportInfo(instance != null ? instance.proxy : null, true)
+		screenWidth.value = info.screenWidth > 0 ? info.screenWidth : info.width
+		viewportHeight.value = info.height
+		windowTop.value = info.windowTop
+		windowBottom.value = info.windowBottom
+	}
+
+	function applyFixedState(nextFixed : boolean, nextTranslateY : number, currentScroll : number, emitScroll : boolean) : void {
+		const changed = fixed.value != nextFixed
+		if (changed) {
+			fixed.value = nextFixed
+		}
+		if (translateY.value != nextTranslateY) {
+			translateY.value = nextTranslateY
+		}
+		if (changed) {
+			emit('change', nextFixed)
+		}
+		if (emitScroll) {
+			emit('scroll', {
+				scrollTop: roundPx(currentScroll),
+				isFixed: nextFixed
+			})
+		}
+	}
+
+	function evaluateFromRects(
+		rootTop : number,
+		rootBottom : number,
+		rootHeight : number,
+		containerRect : { top : number; bottom : number } | null,
+		currentScroll : number,
+		emitScroll : boolean
+	) : void {
+		if (props.disabled) {
+			applyFixedState(false, 0, currentScroll, emitScroll)
+			return
+		}
+		if (resolvedPosition.value == 'bottom') {
+			const cTop = resolveContainerBoundary(
+				containerRect != null ? containerRect.top : null,
+				rootBottom,
+				containerHeightPx.value,
+				'bottom'
+			)
+			const state = computeBottomStickyState({
+				rootBottom,
+				rootHeight,
+				offsetBottom: effectiveOffsetBottomPx.value,
+				viewportHeight: viewportHeight.value,
+				containerTop: cTop,
+				disabled: props.disabled
+			})
+			applyFixedState(state.fixed, state.translateY, currentScroll, emitScroll)
+			return
+		}
+		const cBottom = resolveContainerBoundary(
+			containerRect != null ? containerRect.bottom : null,
+			rootTop,
+			containerHeightPx.value,
+			'top'
+		)
+		const state = computeTopStickyState({
+			rootTop,
+			rootHeight,
+			offsetTop: effectiveOffsetTopPx.value,
+			containerBottom: cBottom,
+			disabled: props.disabled
+		})
+		applyFixedState(state.fixed, state.translateY, currentScroll, emitScroll)
+	}
+
+	/** 收集微信小程序/跨端可能承载 containerSelector 的祖先宿主（兼容写在自定义组件内或页面根内） */
+	function collectMpQueryScopes() : any[] {
+		const scopes : any[] = []
+		const seen = new Set<any>()
+		let cur : any = instance != null ? instance.parent : null
+		let depth = 0
+		while (cur != null && depth < 8) {
+			const p : any = cur.proxy
+			const host : any = p != null && p.$scope != null ? p.$scope : p
+			if (host != null && !seen.has(host)) {
+				seen.add(host)
+				scopes.push(host)
+			}
+			cur = cur.parent
+			depth++
+		}
+		if (typeof getCurrentPages == 'function') {
+			try {
+				const pages = getCurrentPages()
+				const curPage : any = pages != null && pages.length > 0 ? pages[pages.length - 1] : null
+				if (curPage != null && !seen.has(curPage)) {
+					seen.add(curPage)
+					scopes.push(curPage)
+				}
+			} catch {}
+		}
+		return scopes
+	}
+
+	/** 跨端查询页面或祖先组件内限位容器矩形 */
+	function measureContainerRect() : Promise<{ top : number; bottom : number } | null> {
+		const selector = safeContainerSelector.value
+		if (selector == '') {
+			return Promise.resolve(null)
+		}
+		// #ifdef WEB
+		try {
+			if (typeof document != 'undefined') {
+				const el = document.querySelector(selector)
+				if (el != null && typeof el.getBoundingClientRect == 'function') {
+					const r = el.getBoundingClientRect()
+					return Promise.resolve({ top: roundPx(r.top), bottom: roundPx(r.bottom) })
+				}
+			}
+		} catch {}
+		return Promise.resolve(null)
+		// #endif
+		// #ifndef WEB
+		return new Promise((resolve) => {
+			if (typeof uni == 'undefined' || typeof uni.createSelectorQuery != 'function') {
+				resolve(null)
+				return
+			}
+			const queryIn = (scope : any) : Promise<{ top : number; bottom : number } | null> => {
+				return new Promise((done) => {
+					try {
+						const q = scope != null ? uni.createSelectorQuery().in(scope) : uni.createSelectorQuery()
+						q.select(selector)
+							.boundingClientRect((raw : any) => {
+								const item = Array.isArray(raw) ? raw[0] : raw
+								if (item != null && typeof item.top == 'number' && typeof item.bottom == 'number') {
+									done({ top: roundPx(item.top), bottom: roundPx(item.bottom) })
+								} else {
+									done(null)
+								}
+							})
+							.exec()
+					} catch {
+						done(null)
+					}
+				})
+			}
+
+			// #ifdef MP
+			const scopes = collectMpQueryScopes()
+			const tryNext = (idx : number) : void => {
+				if (idx >= scopes.length) {
+					queryIn(null).then(resolve)
+					return
+				}
+				queryIn(scopes[idx]).then((res) => {
+					if (res != null) {
+						resolve(res)
+					} else {
+						tryNext(idx + 1)
+					}
+				})
+			}
+			tryNext(0)
+			// #endif
+			// #ifndef MP
+			queryIn(null).then(resolve)
+			// #endif
+		})
+		// #endif
+	}
+
+	/** Web 端纯同步读取当前节点位置，零延迟更新吸顶状态 */
+	function syncWebSticky(emitScroll : boolean = true) : boolean {
+		// #ifdef WEB
+		if (unmounted) {
+			return true
+		}
+		const rect = readElementRectSync(rootRef)
+		if (rect == null) {
+			return false
+		}
+		const innerRect = readElementRectSync(innerRef)
+		const height = innerRect != null && innerRect.height > 0 ? innerRect.height : rect.height
+		if (height > 0) {
+			measuredHeight.value = height
+		}
+		if (rect.width > 0) {
+			measuredWidth.value = rect.width
+		}
+		measuredLeft.value = rect.left
+
+		let cRect : { top : number; bottom : number } | null = null
+		const selector = safeContainerSelector.value
+		if (selector != '' && typeof document != 'undefined') {
+			try {
+				const el = document.querySelector(selector)
+				if (el != null) {
+					const r = el.getBoundingClientRect()
+					cRect = { top: roundPx(r.top), bottom: roundPx(r.bottom) }
+				}
+			} catch {}
+		}
+
+		const scrollVal = props.scrollTop != null
+			? props.scrollTop
+			: (typeof window != 'undefined' ? (window.scrollY || window.pageYOffset || 0) : lastScrollTop)
+		lastScrollTop = scrollVal
+		evaluateFromRects(rect.top, rect.top + height, height, cRect, scrollVal, emitScroll)
+		return true
+		// #endif
+		// #ifndef WEB
+		return false
+		// #endif
+	}
+
+	/** 跨端异步校准基准坐标与尺寸 */
+	async function calibrateGeometry(emitScroll : boolean = false) : Promise<void> {
+		if (unmounted) {
+			return
+		}
+		syncViewport()
+		if (syncWebSticky(emitScroll)) {
+			return
+		}
+		const seq = ++measureSeq
+		const proxy = instance != null ? instance.proxy : null
+		const [rootRect, innerRect, cRect] = await Promise.all([
+			measureElementRect(rootRef, rootDomId, proxy),
+			measureElementRect(innerRef, innerDomId, proxy),
+			measureContainerRect()
+		])
+		if (unmounted || seq != measureSeq || rootRect == null) {
+			return
+		}
+		const height = innerRect != null && innerRect.height > 0 ? innerRect.height : rootRect.height
+		if (height > 0) {
+			measuredHeight.value = height
+		}
+		if (rootRect.width > 0) {
+			measuredWidth.value = rootRect.width
+		}
+		measuredLeft.value = rootRect.left
+
+		const scrollVal = props.scrollTop != null ? props.scrollTop : lastScrollTop
+		anchorDocTop = roundPx(rootRect.top + scrollVal)
+		anchorDocBottom = roundPx(rootRect.top + height + scrollVal)
+		if (cRect != null) {
+			containerDocTop = roundPx(cRect.top + scrollVal)
+			containerDocBottom = roundPx(cRect.bottom + scrollVal)
+		} else {
+			containerDocTop = null
+			containerDocBottom = null
+		}
+		lastCalibrateTime = Date.now()
+		evaluateFromRects(rootRect.top, rootRect.top + height, height, cRect, scrollVal, emitScroll)
+	}
+
+	/** 响应滚动距离变化（App / 小程序优先走缓存同步计算零延迟，临界低频校准） */
+	function handleScrollChange(scrollVal : number) : void {
+		if (unmounted) {
+			return
+		}
+		const safeScroll = typeof scrollVal == 'number' && isFinite(scrollVal) ? scrollVal : 0
+		lastScrollTop = safeScroll
+
+		if (props.disabled) {
+			applyFixedState(false, 0, safeScroll, true)
+			return
+		}
+
+		if (syncWebSticky(true)) {
+			return
+		}
+
+		if (anchorDocTop != null && anchorDocBottom != null && measuredHeight.value > 0) {
+			const rootTop = roundPx(anchorDocTop - safeScroll)
+			const rootBottom = roundPx(anchorDocBottom - safeScroll)
+			const cRect =
+				containerDocTop != null && containerDocBottom != null
+					? {
+						top: roundPx(containerDocTop - safeScroll),
+						bottom: roundPx(containerDocBottom - safeScroll)
+					}
+					: null
+			const prevFixed = fixed.value
+			evaluateFromRects(rootTop, rootBottom, measuredHeight.value, cRect, safeScroll, true)
+			const now = Date.now()
+			if (prevFixed != fixed.value || now - lastCalibrateTime > 260) {
+				calibrateGeometry(false)
+			}
+			return
+		}
+
+		calibrateGeometry(true)
+	}
+
+	// ==================== 微信小程序无 onPageScroll 兜底观察器 ====================
+
+	function disconnectMpObservers() : void {
+		if (mpRootObserver != null) {
+			try { mpRootObserver.disconnect() } catch {}
+			mpRootObserver = null
+		}
+		if (mpContainerObserver != null) {
+			try { mpContainerObserver.disconnect() } catch {}
+			mpContainerObserver = null
+		}
+	}
+
+	function setupMpObservers() : void {
+		// #ifdef MP
+		disconnectMpObservers()
+		if (unmounted || props.disabled || props.scrollTop != null || mpReceivedPageScroll) {
+			return
+		}
+		try {
+			const proxy : any = instance != null ? instance.proxy : null
+			const nativeHost : any = proxy != null && proxy.$scope != null ? proxy.$scope : proxy
+			if (nativeHost == null) {
+				return
+			}
+			const thresholds = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98, 1]
+			const margins : Record<string, number> = resolvedPosition.value == 'bottom'
+				? { bottom: -Math.max(0, Math.round(effectiveOffsetBottomPx.value)) }
+				: { top: -Math.max(0, Math.round(effectiveOffsetTopPx.value)) }
+
+			const rootObs = typeof nativeHost.createIntersectionObserver == 'function'
+				? nativeHost.createIntersectionObserver({ thresholds })
+				: (typeof uni != 'undefined' && typeof uni.createIntersectionObserver == 'function'
+					? uni.createIntersectionObserver(nativeHost, { thresholds })
+					: null)
+			if (rootObs == null) {
+				return
+			}
+			rootObs.relativeToViewport(margins).observe('#' + rootDomId, (res : any) => {
+				if (unmounted || props.disabled || props.scrollTop != null || mpReceivedPageScroll || res == null) {
+					return
+				}
+				const rect = res.boundingClientRect
+				if (rect == null || typeof rect.top != 'number') {
+					return
+				}
+				const height = rect.height > 0 ? roundPx(rect.height) : measuredHeight.value
+				if (height > 0) measuredHeight.value = height
+				if (rect.width > 0) measuredWidth.value = roundPx(rect.width)
+				measuredLeft.value = roundPx(rect.left)
+
+				if (safeContainerSelector.value != '') {
+					measureContainerRect().then((cRect) => {
+						if (unmounted || props.disabled) return
+						evaluateFromRects(roundPx(rect.top), roundPx(rect.top + height), height, cRect, lastScrollTop, true)
+					})
+				} else {
+					evaluateFromRects(roundPx(rect.top), roundPx(rect.top + height), height, null, lastScrollTop, true)
+				}
+			})
+			mpRootObserver = rootObs
+
+			// 若配置了限位容器，遍历祖先自定义组件与页面实例建立容器出界观察器以平滑推出并释放吸顶
+			const selector = safeContainerSelector.value
+			if (selector != '') {
+				const scopes = collectMpQueryScopes()
+				const cThresholds = [0, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 0.95, 1]
+				const targetHost = scopes.length > 0 ? scopes[0] : null
+				if (targetHost != null) {
+					const cObs = typeof targetHost.createIntersectionObserver == 'function'
+						? targetHost.createIntersectionObserver({ thresholds: cThresholds })
+						: (typeof uni != 'undefined' && typeof uni.createIntersectionObserver == 'function'
+							? uni.createIntersectionObserver(targetHost, { thresholds: cThresholds })
+							: null)
+					if (cObs != null) {
+						cObs.relativeToViewport({ top: 0 }).observe(selector, (res : any) => {
+							if (unmounted || props.disabled || props.scrollTop != null || mpReceivedPageScroll || res == null) {
+								return
+							}
+							const cRaw = res.boundingClientRect
+							if (cRaw == null || typeof cRaw.bottom != 'number') {
+								return
+							}
+							const cRect = { top: roundPx(cRaw.top), bottom: roundPx(cRaw.bottom) }
+							measureElementRect(rootRef, rootDomId, proxy).then((r) => {
+								if (unmounted || props.disabled || r == null) return
+								const h = r.height > 0 ? r.height : measuredHeight.value
+								if (h > 0) measuredHeight.value = h
+								if (r.width > 0) measuredWidth.value = r.width
+								measuredLeft.value = r.left
+								evaluateFromRects(r.top, r.top + h, h, cRect, lastScrollTop, true)
+							})
+						})
+						mpContainerObserver = cObs
+					}
+				}
+			}
+		} catch {}
+		// #endif
+	}
+
+	// ==================== 滚动事件监听与响应式同步 ====================
+
+	// #ifdef WEB
+	const onWebScroll = () : void => {
+		if (unmounted || props.scrollTop != null) {
+			return
+		}
+		syncWebSticky(true)
+	}
+	// #endif
+
+	// 跨端页面生命周期监听（App / Web / 小程序组件内均支持，仅在未传外部 scrollTop 时自动接管）
+	onPageScroll((e : any) => {
+		if (unmounted || props.scrollTop != null) {
+			return
+		}
+		if (!mpReceivedPageScroll) {
+			mpReceivedPageScroll = true
+			disconnectMpObservers()
+		}
+		const st = e != null && typeof e.scrollTop == 'number' ? e.scrollTop : 0
+		handleScrollChange(st)
+	})
+
+	watch(
+		() => props.scrollTop,
+		(next : number | null) => {
+			if (next != null) {
+				disconnectMpObservers()
+				handleScrollChange(next)
+			} else {
+				setupMpObservers()
+			}
+		}
+	)
+
+	watch(
+		[
+			() => props.disabled,
+			() => props.position,
+			() => props.offsetTop,
+			() => props.offsetBottom,
+			() => props.containerHeight,
+			() => props.containerSelector,
+			() => props.includeNavBar
+		],
+		() => {
+			if (props.disabled) {
+				disconnectMpObservers()
+				applyFixedState(false, 0, lastScrollTop, false)
+				return
+			}
+			setupMpObservers()
+			calibrateGeometry(false)
+		}
+	)
+
+	useWindowResize(() => {
+		if (!unmounted) {
+			syncViewport()
+			setupMpObservers()
+			calibrateGeometry(false)
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		syncViewport()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebScroll, { passive: true, capture: true })
+		}
+		// #endif
+		setupMpObservers()
+		calibrateGeometry(false)
+		// 首帧布局稳定后二次校准，兼容异步渲染头部或图片撑高
+		initTimer = setTimeout(() => {
+			if (!unmounted) {
+				setupMpObservers()
+				calibrateGeometry(false)
+			}
+		}, 120)
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		if (initTimer != 0) {
+			clearTimeout(initTimer)
+			initTimer = 0
+		}
+		disconnectMpObservers()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebScroll, true)
+		}
+		// #endif
+	})
+
+	async function refresh() : Promise<void> {
+		setupMpObservers()
+		await calibrateGeometry(false)
+	}
+
+	function isFixed() : boolean {
+		return fixed.value
+	}
+
+	defineExpose<StickyInstance>({
+		refresh,
+		isFixed
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

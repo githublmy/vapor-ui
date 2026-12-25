@@ -208,6 +208,21 @@ function explicitHostSelector(sel) {
 	const swipeBtnTextMatch = sel.match(/^\.vp-swipe-action__btn-text--([a-z-]+)$/);
 	if (swipeBtnTextMatch) return `.vp-swipe-action__btn--${swipeBtnTextMatch[1]}`;
 
+	// vp-popover：气泡文案与菜单项按 light / dark 分别位于 .vp-popover__card--light / --dark 上，角标位于 .vp-popover__badge
+	if (sel === '.vp-popover__badge-text') return '.vp-popover__badge';
+	if (sel === '.vp-popover__text--dark' || sel === '.vp-popover__action-text--dark') return '.vp-popover__card--dark';
+	if (sel.startsWith('.vp-popover__')) return '.vp-popover__card--light';
+
+	// vp-dropdown-menu：标题文字位于 .vp-dropdown-menu__bar
+	if (sel.startsWith('.vp-dropdown-menu__')) return '.vp-dropdown-menu__bar';
+
+	// vp-dropdown-item：所有选项与空态文案位于 .vp-dropdown-item__panel
+	if (sel.startsWith('.vp-dropdown-item__')) return '.vp-dropdown-item__panel';
+
+	// vp-cascader：重试按钮文案位于 .vp-cascader__retry-btn，其余文案位于 .vp-cascader
+	if (sel === '.vp-cascader__retry-text') return '.vp-cascader__retry-btn';
+	if (sel.startsWith('.vp-cascader__')) return '.vp-cascader';
+
 	// vp-rate：字符与辅助文案直接透出页面底色
 	if (sel.startsWith('.vp-rate__')) return null;
 

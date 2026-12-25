@@ -1263,3 +1263,58 @@ async function requestPage(page : number, size : number) {
 | `bold` / `cursor` / `autoFocus` / `disabled` / `readonly` / `error` / `activeColor` | — | `true` / `true` / `false`... | 加粗、光标、自动聚焦、禁/只读、错误态与激活色 |
 
 事件：`change(value)`、`finish(value)`、`focus(event)`、`blur(event)`。方法：`focus()`、`blur()`、`clear()`。
+
+## vp-sticky
+
+跨端粘性吸顶 / 吸底容器，固定时自动维持文档流等高占位不跳动，支持偏移量、限位容器平滑推出与局部 `scroll-view` 滚动驱动。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `position` | `'top' \| 'bottom'` | `'top'` | 吸附位置 |
+| `offsetTop` / `offsetBottom` | `number \| string` | `0` | 吸顶/吸底偏移量（数字按 px，支持 rpx） |
+| `zIndex` / `disabled` | number / boolean | `850` / `false` | 层级与禁用开关 |
+| `scrollTop` | `number \| null` | `null` | 外部滚动距离（普通页面滚动可省略，嵌套 `scroll-view` 时传入） |
+| `containerSelector` / `containerHeight` | `string` / `number \| string` | `''` | 限位容器选择器或高度（滚出容器边缘平滑推出） |
+| `includeNavBar` / `shadow` / `background` | boolean / boolean / string | `true` / `false` / `''` | Web 端自动叠加原生导航栏高度 / 吸顶轻阴影 / 背景色 |
+
+事件：`change(fixed: boolean)`、`scroll({ scrollTop, isFixed })`。插槽：`default({ fixed })`。方法：`refresh()`、`isFixed()`。
+
+## vp-popover
+
+锚定触发元素的轻量气泡弹出框与文字提示（Tooltip），支持 12 方位自动定位与空间不足自动翻转。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `boolean \| null` | `null` | 受控显隐（不传为非受控点击切换） |
+| `content` / `actions` | string / `PopoverAction[]` | `''` / `[]` | Tooltip 文案 / 操作菜单项（`text/value/icon/color/disabled/badge/dot/divided`） |
+| `placement` | 12 方位枚举 | `'bottom'` | `top` / `bottom` / `left` / `right` 及 `-start` / `-end` 后缀 |
+| `theme` / `trigger` | `'light' \| 'dark'` / `'click' \| 'manual'` | `'light'` / `'click'` | 浅/深气泡主题与触发方式 |
+| `showArrow` / `autoFlip` / `offset` / `maxWidth` | — | `true` / `true` / `10` / `240` | 箭头、自动翻转、间距与最大宽度 |
+| `overlay` / `closeOnClickOutside` / `closeOnClickAction` / `disabled` / `block` / `zIndex` | — | `false` / `true` / `true` / `false` / `false` / `9400` | 遮罩、外点关闭、选项关闭、禁用、块级、层级 |
+
+事件：`update:modelValue(boolean)`、`open()`、`close()`、`select(action, index)`。插槽：`default`（触发元素）、`content({ close })`、`action({ action, index })`。方法：`open()`、`close()`、`toggle()`、`updatePosition()`。
+
+## vp-dropdown-menu / vp-dropdown-item
+
+列表多维下拉筛选菜单容器与子项，支持内置单选列表、自定义筛选面板插槽、上下双方向展开与 `vp-sticky` 吸顶组合。
+
+`vp-dropdown-menu` 属性：`direction`（`'down' | 'up'`）、`activeColor`、`overlay`（`true`）、`closeOnClickOverlay`（`true`）、`duration`（`200`）、`border`（`true`）、`shadow`（`false`）、`round`（`true`）、`maxHeight`（`360`）、`zIndex`（`9150`）；方法：`close()`。
+
+`vp-dropdown-item` 属性：`v-model`（`string | number | null`）、`title`、`lockTitle`、`options`（`{ label?, text?, value, desc?, icon?, disabled? }[]`）、`disabled`、`beforeToggle`（`(nextOpen) => boolean | Promise`）、`titleClass`、`customPanelClass`。事件：`change(value, option)`、`open` / `opened` / `close` / `closed`。插槽：`default({ close })`。方法：`toggle(show?)`、`close()`。
+
+## vp-cascader
+
+多级步进树形级联选择器，提供底部弹窗（`v-model:show`）与内嵌（`inline`）两种形态，联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `CascaderValue \| CascaderValue[] \| null` | `null` | 选中值（`emitPath=false` 为末级值，`emitPath=true` 为路径数组） |
+| `v-model:show` / `inline` | boolean | `false` | 弹窗显隐与内嵌模式 |
+| `options` | `CascaderOption[]` | `[]` | 树形选项数据 |
+| `emitPath` / `checkStrictly` | boolean | `false` | 完整路径数组绑定 / 允许任意中间层级确认 |
+| `lazy` / `load` | boolean / `(node, level) => Promise` | `false` / `null` | 异步子节点懒加载 |
+| `title` / `placeholder` / `confirmText` / `activeColor` | string | — | 标题、未选占位、确认文案、激活色 |
+| `showHeader` / `closeable` / `closeOnFinish` / `listHeight` | — | `true` / `true` / `true` / `320` | 标题栏、关闭按钮、选完自动关闭、列表高 |
+| `labelKey` / `valueKey` / `childrenKey` / `disabledKey` / `leafKey` / `descKey` | string | `'label'` / `'value'` / `'children'` / `'disabled'` / `'isLeaf'` / `'desc'` | 自定义字段映射 |
+
+事件：`change({ value, tabIndex, selectedOptions, values, labels })`、`finish({ value, values, selectedOptions, labels })`、`close()`。插槽：`header({ title })`、`option({ option, selected, index })`、`empty`。方法：`reset()`。

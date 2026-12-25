@@ -1,0 +1,215 @@
+@import '../../theme.scss';
+
+.vp-dropdown-item__host {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-dropdown-item__guard {
+	position: fixed;
+	left: 0px;
+	right: 0px;
+	background-color: transparent;
+}
+
+.vp-dropdown-item__stage {
+	position: fixed;
+	left: 0px;
+	right: 0px;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.vp-dropdown-item__stage--up {
+	justify-content: flex-end;
+}
+
+.vp-dropdown-item__overlay {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	background-color: transparent;
+	opacity: 0;
+	transition-property: opacity;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-dropdown-item__overlay--visible {
+	background-color: rgba(15, 23, 42, 0.48);
+}
+
+.vp-dropdown-item__overlay--active {
+	opacity: 1;
+}
+
+.vp-dropdown-item__panel {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: $vp-bg;
+	box-shadow: $vp-shadow-md;
+	overflow: hidden;
+	transition-property: transform, opacity;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-dropdown-item__panel--round-down {
+	border-bottom-left-radius: $vp-radius-lg;
+	border-bottom-right-radius: $vp-radius-lg;
+}
+
+.vp-dropdown-item__panel--round-up {
+	border-top-left-radius: $vp-radius-lg;
+	border-top-right-radius: $vp-radius-lg;
+	box-shadow: $vp-shadow-md-up;
+}
+
+.vp-dropdown-item__panel--hidden-down {
+	transform: translateY(-100%);
+	opacity: 0;
+}
+
+.vp-dropdown-item__panel--hidden-up {
+	transform: translateY(100%);
+	opacity: 0;
+}
+
+.vp-dropdown-item__panel--active {
+	transform: translateY(0px);
+	opacity: 1;
+}
+
+.vp-dropdown-item__scroll {
+	width: 100%;
+}
+
+.vp-dropdown-item__option {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-top: 12px;
+	padding-bottom: 12px;
+	padding-left: 16px;
+	padding-right: 16px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: $vp-border-lighter;
+}
+
+.vp-dropdown-item__option--last {
+	border-bottom-width: 0px;
+}
+
+.vp-dropdown-item__option--pressing {
+	background-color: $vp-fill-light;
+}
+
+.vp-dropdown-item__option--disabled {
+	opacity: 0.45;
+}
+
+.vp-dropdown-item__option-icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 10px;
+}
+
+.vp-dropdown-item__option-main {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-dropdown-item__option-label {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 400;
+	color: $vp-text-primary;
+}
+
+.vp-dropdown-item__option-label--active {
+	color: $vp-color-primary-text;
+	font-weight: 600;
+}
+
+.vp-dropdown-item__option-desc {
+	margin-top: 2px;
+	font-size: 12px;
+	line-height: 18px;
+	color: $vp-text-secondary;
+}
+
+.vp-dropdown-item__option-check {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	margin-left: 8px;
+}
+
+.vp-dropdown-item__empty {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 24px;
+	padding-bottom: 24px;
+}
+
+.vp-dropdown-item__empty-text {
+	font-size: 13px;
+	line-height: 20px;
+	color: $vp-text-secondary;
+}
+
+.vp-dropdown-item__custom {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-dropdown-item__overlay--visible {
+		background-color: rgba(0, 0, 0, 0.62);
+	}
+
+	.vp-dropdown-item__panel {
+		background-color: $vp-fill-dark;
+		box-shadow: $vp-shadow-md-dark;
+	}
+
+	.vp-dropdown-item__panel--round-up {
+		box-shadow: $vp-shadow-md-up-dark;
+	}
+
+	.vp-dropdown-item__option {
+		border-bottom-color: $vp-border-dark;
+	}
+
+	.vp-dropdown-item__option--pressing {
+		background-color: $vp-fill-2-dark;
+	}
+
+	.vp-dropdown-item__option-label {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-dropdown-item__option-label--active {
+		color: $vp-color-primary-dark;
+	}
+
+	.vp-dropdown-item__option-desc {
+		color: $vp-text-secondary-dark;
+	}
+
+	.vp-dropdown-item__empty-text {
+		color: $vp-text-secondary-dark;
+	}
+}

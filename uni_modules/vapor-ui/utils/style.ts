@@ -269,6 +269,7 @@ export function parseLengthToPx(
  *   - toast (9600): 全局轻提示
  */
 export const VP_Z_INDEX = {
+	sticky: 850,
 	chrome: 900,
 	floating: 920,
 	overlay: 9100,

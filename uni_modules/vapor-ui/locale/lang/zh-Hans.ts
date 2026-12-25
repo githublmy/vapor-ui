@@ -121,6 +121,17 @@ export const zhHans : LocaleMessages = {
 		pullUpLoadMore: '上拉加载更多',
 		noMore: '没有更多了'
 	},
+	cascader: {
+		title: '请选择',
+		placeholder: '请选择',
+		empty: '暂无数据',
+		loading: '加载中…',
+		loadFailed: '加载失败，点击重试',
+		confirm: '确定'
+	},
+	dropdownMenu: {
+		empty: '暂无选项'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

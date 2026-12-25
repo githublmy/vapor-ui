@@ -91,7 +91,8 @@ export default defineConfig({
             { text: 'Layout 布局', link: '/components/layout' },
             { text: 'SafeArea 安全区域', link: '/components/safe-area' },
             { text: 'Navbar 导航栏', link: '/components/navbar' },
-            { text: 'Tabbar 底部标签栏', link: '/components/tabbar' }
+            { text: 'Tabbar 底部标签栏', link: '/components/tabbar' },
+            { text: 'Sticky 粘性吸顶', link: '/components/sticky' }
           ]
         },
         {
@@ -103,7 +104,9 @@ export default defineConfig({
             { text: 'Popup 弹出层', link: '/components/popup' },
             { text: 'ActionSheet 动作面板', link: '/components/action-sheet' },
             { text: 'Loading 加载指示器', link: '/components/loading' },
-            { text: 'NoticeBar 通告栏', link: '/components/notice-bar' }
+            { text: 'NoticeBar 通告栏', link: '/components/notice-bar' },
+            { text: 'Popover 气泡弹出框', link: '/components/popover' },
+            { text: 'DropdownMenu 下拉筛选菜单', link: '/components/dropdown-menu' }
           ]
         },
         {
@@ -146,6 +149,7 @@ export default defineConfig({
             { text: 'Rate 评分', link: '/components/rate' },
             { text: 'Search 搜索框', link: '/components/search' },
             { text: 'Select 下拉选择', link: '/components/select' },
+            { text: 'Cascader 级联选择器', link: '/components/cascader' },
             { text: 'Picker 滚轮选择器', link: '/components/picker' },
             { text: 'DatetimePicker 日期时间选择', link: '/components/datetime-picker' },
             { text: 'Calendar 日历选择器', link: '/components/calendar' },

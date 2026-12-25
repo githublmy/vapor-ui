@@ -1,0 +1,308 @@
+<template>
+	<view class="demo-cascader">
+		<text class="db-ca-title">{{ dt('弹窗选择（省市区三级联选）', 'Popup Mode (Region)') }}</text>
+		<vp-cell-group>
+			<vp-cell
+				:title="dt('所在地区', 'Region')"
+				:value="basicLabel"
+				is-link
+				hover
+				@click="showBasic = true"
+			/>
+			<vp-cell
+				:title="dt('路径数组', 'Path Array')"
+				label="emitPath"
+				:value="pathLabel"
+				is-link
+				hover
+				@click="showPath = true"
+			/>
+			<vp-cell
+				:title="dt('任意层级', 'Any Level')"
+				label="checkStrictly"
+				:value="strictLabel"
+				is-link
+				hover
+				@click="showStrict = true"
+			/>
+			<vp-cell
+				:title="dt('异步懒加载', 'Lazy Load')"
+				label="lazy + load"
+				:value="lazyLabel"
+				is-link
+				hover
+				@click="showLazy = true"
+			/>
+		</vp-cell-group>
+
+		<!-- 1. 基础弹窗（默认绑定末级值） -->
+		<vp-cascader
+			v-model="basicVal"
+			v-model:show="showBasic"
+			:title="dt('选择所在地区', 'Select Region')"
+			:options="regionOptions"
+			@finish="onBasicFinish"
+		/>
+
+		<!-- 2. 返回完整路径数组 + 自定义激活色 -->
+		<vp-cascader
+			v-model="pathVal"
+			v-model:show="showPath"
+			emit-path
+			active-color="#107a45"
+			:title="dt('选择所在地区（路径数组）', 'Select Region Path')"
+			:options="regionOptions"
+			@finish="onPathFinish"
+		/>
+
+		<!-- 3. 任意层级可选（checkStrictly） -->
+		<vp-cascader
+			v-model="strictVal"
+			v-model:show="showStrict"
+			emit-path
+			check-strictly
+			:title="dt('选择部门 / 团队（任意级可确定）', 'Select Department')"
+			:options="deptOptions"
+			@finish="onStrictFinish"
+		/>
+
+		<!-- 4. 异步懒加载 -->
+		<vp-cascader
+			v-model="lazyVal"
+			v-model:show="showLazy"
+			emit-path
+			lazy
+			:load="loadLazyChildren"
+			:title="dt('动态懒加载分类', 'Async Lazy Categories')"
+			:options="lazyRootOptions"
+			@finish="onLazyFinish"
+		/>
+
+		<!-- 5. 内嵌模式 -->
+		<text class="db-ca-title">{{ dt('内嵌展示 inline', 'Inline Mode') }}</text>
+		<vp-cascader
+			v-model="inlineVal"
+			inline
+			:list-height="220"
+			:title="dt('快速选择组织架构', 'Quick Org Picker')"
+			:options="deptOptions"
+			@finish="onInlineFinish"
+		/>
+		<text v-if="inlineSummary != ''" class="db-ca-result">{{ dt('内嵌当前结果：', 'Inline Result: ') }}{{ inlineSummary }}</text>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		CascaderFinishEvent,
+		CascaderOption,
+		CascaderValue
+	} from '../../uni_modules/vapor-ui/components/vp-cascader/types'
+
+	const showBasic = ref<boolean>(false)
+	const showPath = ref<boolean>(false)
+	const showStrict = ref<boolean>(false)
+	const showLazy = ref<boolean>(false)
+
+	const basicVal = ref<CascaderValue | null>('330106')
+	const basicLabel = ref<string>('浙江省 / 杭州市 / 西湖区')
+
+	const pathVal = ref<CascaderValue[]>(['310000', '310100', '310115'])
+	const pathLabel = ref<string>('上海市 / 上海市 / 浦东新区')
+
+	const strictVal = ref<CascaderValue[]>([])
+	const strictLabel = ref<string>('')
+
+	const lazyVal = ref<CascaderValue[]>([])
+	const lazyLabel = ref<string>('')
+
+	const inlineVal = ref<CascaderValue | null>('fe-app')
+	const inlineSummary = ref<string>('研发中心 / 前端组 / 移动跨端')
+
+	const regionOptions = computed<CascaderOption[]>(() => [
+		{
+			label: dt('浙江省', 'Zhejiang'),
+			value: '330000',
+			children: [
+				{
+					label: dt('杭州市', 'Hangzhou'),
+					value: '330100',
+					children: [
+						{ label: dt('西湖区', 'Xihu'), value: '330106', desc: dt('主城核心区', 'Core district') },
+						{ label: dt('余杭区', 'Yuhang'), value: '330110', desc: dt('未来科技城', 'Future Sci-Tech City') },
+						{ label: dt('滨江区', 'Binjiang'), value: '330108' }
+					]
+				},
+				{
+					label: dt('宁波市', 'Ningbo'),
+					value: '330200',
+					children: [
+						{ label: dt('鄞州区', 'Yinzhou'), value: '330212' },
+						{ label: dt('海曙区', 'Haishu'), value: '330203' }
+					]
+				}
+			]
+		},
+		{
+			label: dt('上海市', 'Shanghai'),
+			value: '310000',
+			children: [
+				{
+					label: dt('上海市', 'Shanghai'),
+					value: '310100',
+					children: [
+						{ label: dt('浦东新区', 'Pudong'), value: '310115' },
+						{ label: dt('徐汇区', 'Xuhui'), value: '310104' },
+						{ label: dt('静安区（暂不可选）', 'Jingan (Disabled)'), value: '310106', disabled: true }
+					]
+				}
+			]
+		},
+		{
+			label: dt('广东省', 'Guangdong'),
+			value: '440000',
+			children: [
+				{
+					label: dt('深圳市', 'Shenzhen'),
+					value: '440300',
+					children: [
+						{ label: dt('南山区', 'Nanshan'), value: '440305' },
+						{ label: dt('福田区', 'Futian'), value: '440304' }
+					]
+				}
+			]
+		}
+	])
+
+	const deptOptions = computed<CascaderOption[]>(() => [
+		{
+			label: dt('研发中心', 'R&D Center'),
+			value: 'rd',
+			children: [
+				{
+					label: dt('前端组', 'Frontend'),
+					value: 'fe',
+					children: [
+						{ label: dt('移动跨端', 'Cross-Platform'), value: 'fe-app' },
+						{ label: dt('组件架构', 'UI Architecture'), value: 'fe-ui' }
+					]
+				},
+				{
+					label: dt('后端组', 'Backend'),
+					value: 'be',
+					children: [
+						{ label: dt('基础服务', 'Core Services'), value: 'be-core' },
+						{ label: dt('数据平台', 'Data Platform'), value: 'be-data' }
+					]
+				}
+			]
+		},
+		{
+			label: dt('设计中心', 'Design Center'),
+			value: 'design',
+			children: [
+				{ label: dt('视觉设计', 'Visual Design'), value: 'design-ui' },
+				{ label: dt('交互体验', 'UX Design'), value: 'design-ux' }
+			]
+		}
+	])
+
+	const lazyRootOptions = computed<CascaderOption[]>(() => [
+		{ label: dt('华东大区', 'East China'), value: 'east', isLeaf: false },
+		{ label: dt('华南大区（首次加载模拟失败）', 'South China (Fail Once)'), value: 'south', isLeaf: false }
+	])
+
+	let southFailOnce = true
+
+	function loadLazyChildren(node : CascaderOption, level : number) : Promise<CascaderOption[]> {
+		return new Promise((resolve, reject) => {
+			setTimeout(() => {
+				if (node.value == 'south' && southFailOnce) {
+					southFailOnce = false
+					reject(new Error('network'))
+					return
+				}
+				if (level == 1) {
+					if (node.value == 'east') {
+						resolve([
+							{ label: dt('杭州仓', 'Hangzhou Hub'), value: 'hz-hub', isLeaf: false },
+							{ label: dt('南京仓', 'Nanjing Hub'), value: 'nj-hub', isLeaf: false }
+						])
+					} else {
+						resolve([
+							{ label: dt('深圳仓', 'Shenzhen Hub'), value: 'sz-hub', isLeaf: false },
+							{ label: dt('广州仓', 'Guangzhou Hub'), value: 'gz-hub', isLeaf: false }
+						])
+					}
+					return
+				}
+				resolve([
+					{ label: `${node.label} A${dt('区', ' Zone')}`, value: `${node.value}-a`, isLeaf: true },
+					{ label: `${node.label} B${dt('区', ' Zone')}`, value: `${node.value}-b`, isLeaf: true }
+				])
+			}, 450)
+		})
+	}
+
+	function onBasicFinish(e : CascaderFinishEvent) : void {
+		basicLabel.value = e.labels.join(' / ')
+		toast.success(basicLabel.value)
+	}
+
+	function onPathFinish(e : CascaderFinishEvent) : void {
+		pathLabel.value = e.labels.join(' / ')
+		toast.show(`[${e.values.join(', ')}]`)
+	}
+
+	function onStrictFinish(e : CascaderFinishEvent) : void {
+		strictLabel.value = e.labels.join(' / ')
+		toast.success(strictLabel.value)
+	}
+
+	function onLazyFinish(e : CascaderFinishEvent) : void {
+		lazyLabel.value = e.labels.join(' / ')
+		toast.success(lazyLabel.value)
+	}
+
+	function onInlineFinish(e : CascaderFinishEvent) : void {
+		inlineSummary.value = e.labels.join(' / ')
+	}
+</script>
+
+<style lang="scss">
+	.demo-cascader {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-ca-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-ca-result {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-ca-title {
+			color: #f1f5f9;
+		}
+
+		.db-ca-result {
+			color: #94a3b8;
+		}
+	}
+</style>

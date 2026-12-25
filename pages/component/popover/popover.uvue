@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="popover">
+		<demo-popover></demo-popover>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoPopover from '../../../demo/components/demo-popover.uvue'
+</script>

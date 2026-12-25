@@ -159,6 +159,10 @@ jobs:
           node tools/verify-swipe-action.mjs
           node tools/verify-rate.mjs
           node tools/verify-code-input.mjs
+          node tools/verify-sticky.mjs
+          node tools/verify-popover.mjs
+          node tools/verify-dropdown-menu.mjs
+          node tools/verify-cascader.mjs
           node tools/verify-locale.mjs
           node tools/verify-utils.mjs
           node tools/contrast-check.js

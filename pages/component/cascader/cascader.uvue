@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="cascader">
+		<demo-cascader></demo-cascader>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoCascader from '../../../demo/components/demo-cascader.uvue'
+</script>

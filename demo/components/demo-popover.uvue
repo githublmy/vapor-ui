@@ -1,0 +1,207 @@
+<template>
+	<view class="demo-popover">
+		<text class="db-po-title">{{ dt('操作菜单模式 actions（浅色 / 深色）', 'Action Menu (Light & Dark)') }}</text>
+		<view class="db-po-card">
+			<view class="db-po-row">
+				<vp-popover :actions="menuActions" placement="bottom-start" @select="onSelectAction">
+					<vp-button type="primary" size="small" icon="menu">{{ dt('浅色菜单', 'Light Menu') }}</vp-button>
+				</vp-popover>
+				<vp-popover :actions="menuActions" theme="dark" placement="bottom-end" overlay @select="onSelectAction">
+					<vp-button type="info" variant="plain" size="small" icon="ellipsis">{{ dt('深色 + 遮罩', 'Dark + Overlay') }}</vp-button>
+				</vp-popover>
+			</view>
+			<text v-if="lastAction != ''" class="db-po-result">{{ dt('最近选择：', 'Selected: ') }}{{ lastAction }}</text>
+		</view>
+
+		<text class="db-po-title">{{ dt('文字提示 Tooltip（自动边缘夹紧与箭头对齐）', 'Tooltip & Edge Clamping') }}</text>
+		<view class="db-po-card">
+			<view class="db-po-row">
+				<vp-popover
+					theme="dark"
+					placement="top"
+					:content="dt('靠左触发时气泡自动向右夹紧，小三角依然精准指向按钮中心。', 'Clamps safely inside the left edge while arrow stays centered.')"
+				>
+					<vp-button size="small" variant="soft" icon="info-circle">{{ dt('左缘提示', 'Left Edge') }}</vp-button>
+				</vp-popover>
+				<vp-popover
+					theme="dark"
+					placement="top"
+					:content="dt('实付金额已自动扣除满减优惠与积分抵扣，不含运费。', 'Net paid excludes shipping and applies discounts.')"
+				>
+					<vp-button size="small" variant="soft" icon="question-circle">{{ dt('指标说明', 'Info Tip') }}</vp-button>
+				</vp-popover>
+				<vp-popover
+					theme="dark"
+					placement="top"
+					:content="dt('靠右触发时气泡自动向左夹紧，不会溢出屏幕右边界。', 'Clamps cleanly inside the right screen edge.')"
+				>
+					<vp-button size="small" variant="soft" icon="bulb">{{ dt('右缘提示', 'Right Edge') }}</vp-button>
+				</vp-popover>
+			</view>
+		</view>
+
+		<text class="db-po-title">{{ dt('多方位弹出 placement（支持空间不足自动翻转）', 'Placements & Auto Flip') }}</text>
+		<view class="db-po-card">
+			<view class="db-po-row db-po-mb10">
+				<vp-popover placement="top" :content="dt('上方居中弹出（top）', 'Top Center')">
+					<vp-button size="small" variant="plain">top</vp-button>
+				</vp-popover>
+				<vp-popover placement="bottom" :content="dt('下方居中弹出（bottom）', 'Bottom Center')">
+					<vp-button size="small" variant="plain">bottom</vp-button>
+				</vp-popover>
+				<vp-popover placement="left" :content="dt('左侧弹出（left）', 'Left Side')">
+					<vp-button size="small" variant="plain">left</vp-button>
+				</vp-popover>
+				<vp-popover placement="right" :content="dt('右侧弹出（right）', 'Right Side')">
+					<vp-button size="small" variant="plain">right</vp-button>
+				</vp-popover>
+			</view>
+			<view class="db-po-row">
+				<vp-popover placement="bottom-start" :content="dt('左下对齐（bottom-start）', 'Bottom Start')">
+					<vp-button size="small" variant="plain">bottom-start</vp-button>
+				</vp-popover>
+				<vp-popover placement="top-end" :content="dt('右上对齐（top-end）', 'Top End')">
+					<vp-button size="small" variant="plain">top-end</vp-button>
+				</vp-popover>
+			</view>
+		</view>
+
+		<text class="db-po-title">{{ dt('自定义内容插槽 #content 与受控模式', 'Custom Slot & Controlled') }}</text>
+		<view class="db-po-card">
+			<view class="db-po-row">
+				<vp-popover placement="bottom-start" :max-width="260">
+					<vp-button size="small" type="success" variant="soft">{{ dt('自定义气泡卡', 'Custom Card') }}</vp-button>
+					<template #content="{ close }">
+						<view class="db-po-custom">
+							<text class="db-po-custom-title">{{ dt('快捷操作面板', 'Quick Panel') }}</text>
+							<text class="db-po-custom-desc">{{ dt('通过 #content 插槽可嵌入图文说明、快捷开关或操作按钮。', 'Embed rich content or quick actions inside #content slot.') }}</text>
+							<view class="db-po-custom-foot">
+								<vp-button size="mini" type="primary" @click="close">{{ dt('知道了', 'Got it') }}</vp-button>
+							</view>
+						</view>
+					</template>
+				</vp-popover>
+
+				<vp-popover v-model="controlledOpen" placement="bottom-end" theme="dark" :content="dt('当前为 v-model 受控气泡，点击外部或按钮均可关闭。', 'Controlled via v-model.')">
+					<vp-button size="small" variant="plain">
+						{{ controlledOpen ? dt('已打开（受控）', 'Open (Controlled)') : dt('受控开关', 'Controlled') }}
+					</vp-button>
+				</vp-popover>
+			</view>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type { PopoverAction } from '../../uni_modules/vapor-ui/components/vp-popover/types'
+
+	const lastAction = ref<string>('')
+	const controlledOpen = ref<boolean>(false)
+
+	const menuActions = computed<PopoverAction[]>(() => [
+		{ text: dt('扫一扫', 'Scan'), value: 'scan', icon: 'scan', badge: 3 },
+		{ text: dt('编辑内容', 'Edit'), value: 'edit', icon: 'edit', dot: true },
+		{ text: dt('偏好设置', 'Settings'), value: 'setting', icon: 'setting' },
+		{ text: dt('已禁用项', 'Disabled'), value: 'disabled', icon: 'info-circle', disabled: true },
+		{ text: dt('删除记录', 'Delete'), value: 'delete', icon: 'delete', color: '#d0271f', divided: true }
+	])
+
+	function onSelectAction(action : PopoverAction) : void {
+		lastAction.value = action.text
+		toast.show(dt('点击了：', 'Clicked: ') + action.text)
+	}
+</script>
+
+<style lang="scss">
+	.demo-popover {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-po-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-po-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-po-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+	}
+
+	.db-po-mb10 {
+		margin-bottom: 10px;
+	}
+
+	.db-po-result {
+		margin-top: 10px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-po-custom {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		width: 220px;
+	}
+
+	.db-po-custom-title {
+		font-size: 14px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-po-custom-desc {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-po-custom-foot {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: 10px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-po-title,
+		.db-po-custom-title {
+			color: #f1f5f9;
+		}
+
+		.db-po-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-po-result,
+		.db-po-custom-desc {
+			color: #94a3b8;
+		}
+	}
+</style>

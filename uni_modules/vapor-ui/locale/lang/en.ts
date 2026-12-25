@@ -126,6 +126,17 @@ export const en : LocaleMessages = {
 		pullUpLoadMore: 'Pull up to load more',
 		noMore: 'No more data'
 	},
+	cascader: {
+		title: 'Please select',
+		placeholder: 'Please select',
+		empty: 'No data',
+		loading: 'Loading...',
+		loadFailed: 'Failed to load, tap to retry',
+		confirm: 'Confirm'
+	},
+	dropdownMenu: {
+		empty: 'No options'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

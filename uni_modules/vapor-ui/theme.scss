@@ -146,6 +146,7 @@ $vp-duration-base: 180ms;
 $vp-duration-enter: 220ms;
 
 /* ===================== 层叠顺序 Token（与 utils/style.ts VP_Z_INDEX 同步）===================== */
+$vp-z-sticky: 850;
 $vp-z-chrome: 900;
 $vp-z-floating: 920;
 $vp-z-drag-proxy: 930;

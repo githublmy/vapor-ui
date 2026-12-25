@@ -1,0 +1,535 @@
+<template>
+	<view class="vp-dropdown-item__host">
+		<!-- #ifdef WEB -->
+		<teleport to="body">
+		<!-- #endif -->
+			<template v-if="rendered && geometry != null">
+				<!-- 菜单条反侧透明点击区：点菜单上方/下方空白区域收起且不遮暗菜单条本身 -->
+				<view
+					class="vp-dropdown-item__guard"
+					:style="guardStyle"
+					@click.stop="onOverlayClick"
+					@touchmove.stop.prevent="onPreventMove"
+				></view>
+
+				<!-- 下拉主舞台裁剪区：紧贴菜单条边缘，保证抽屉滑出时不遮挡菜单条 -->
+				<view
+					class="vp-dropdown-item__stage"
+					:class="stageClass"
+					:style="stageStyle"
+				>
+					<!-- 遮罩背景 -->
+					<view
+						class="vp-dropdown-item__overlay"
+						:class="overlayClass"
+						:style="overlayStyle"
+						@click.stop="onOverlayClick"
+						@touchmove.stop.prevent="onPreventMove"
+					></view>
+
+					<!-- 滑出内容面板 -->
+					<view
+						class="vp-dropdown-item__panel"
+						:class="panelClass"
+						:style="panelStyle"
+						@click.stop
+					>
+						<!-- 自定义筛选面板插槽 -->
+						<view v-if="hasDefaultSlot" class="vp-dropdown-item__custom">
+							<slot :close="close"></slot>
+						</view>
+
+						<!-- 内置单选选项列表 -->
+						<scroll-view
+							v-else-if="normalizedOptions.length > 0"
+							direction="vertical"
+							class="vp-dropdown-item__scroll"
+							:style="scrollStyle"
+						>
+							<view
+								v-for="(opt, idx) in normalizedOptions"
+								:key="optKey(opt)"
+								class="vp-dropdown-item__option"
+								:class="optionClass(opt, idx)"
+								:hover-class="!opt.disabled ? 'vp-dropdown-item__option--pressing' : ''"
+								:hover-stay-time="60"
+								@click.stop="onSelectOption(opt)"
+							>
+								<view v-if="opt.icon != ''" class="vp-dropdown-item__option-icon">
+									<vp-icon
+										:name="opt.icon"
+										:size="16"
+										:type="optionIconType(opt)"
+										:color="optionIconColor(opt)"
+									/>
+								</view>
+								<view class="vp-dropdown-item__option-main">
+									<text
+										class="vp-dropdown-item__option-label"
+										:class="optionLabelClass(opt)"
+										:style="optionLabelStyle(opt)"
+									>{{ opt.label }}</text>
+									<text
+										v-if="opt.desc != ''"
+										class="vp-dropdown-item__option-desc"
+									>{{ opt.desc }}</text>
+								</view>
+								<view class="vp-dropdown-item__option-check">
+									<vp-icon
+										v-if="isOptionSelected(opt)"
+										name="check"
+										:size="16"
+										:type="optionIconType(opt)"
+										:color="optionIconColor(opt)"
+									/>
+								</view>
+							</view>
+						</scroll-view>
+
+						<!-- 空态 -->
+						<view v-else class="vp-dropdown-item__empty">
+							<text class="vp-dropdown-item__empty-text">{{ t('dropdownMenu.empty') }}</text>
+						</view>
+					</view>
+				</view>
+			</template>
+		<!-- #ifdef WEB -->
+		</teleport>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-dropdown-item 下拉筛选菜单子项
+	 * @description 需配合 vp-dropdown-menu 使用，支持单选选项列表与自定义筛选内容插槽，
+	 * 支持禁用、锁定标题及同步/异步 beforeToggle 拦截
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
+	import {
+		dropdownValueKey,
+		normalizeDropdownOptions,
+		resolveDropdownDisplayTitle
+	} from '../vp-dropdown-menu/dropdown-logic'
+	import { VAPOR_DROPDOWN_MENU_KEY } from '../vp-dropdown-menu/types'
+	import type {
+		DropdownBeforeToggle,
+		DropdownItemInstance,
+		DropdownLayerGeometry,
+		DropdownMenuContext,
+		DropdownNormalizedOption,
+		DropdownOption,
+		DropdownValue
+	} from '../vp-dropdown-menu/types'
+
+	type Props = {
+		/**
+		 * @description 当前选中项业务值，配合 v-model 使用
+		 * @default null
+		 */
+		modelValue? : DropdownValue | null
+		/**
+		 * @description 菜单标题（未匹配 options 或开启 lockTitle 时展示）
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 是否锁定标题文案，不随选中选项的 label 自动替换
+		 * @default false
+		 */
+		lockTitle? : boolean
+		/**
+		 * @description 选项列表（不传默认插槽时渲染为内置单选列表）
+		 * @default []
+		 */
+		options? : DropdownOption[]
+		/**
+		 * @description 是否禁用当前筛选菜单项
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 展开/收起前同步或异步拦截钩子，返回 false 时取消操作
+		 * @default null
+		 */
+		beforeToggle? : DropdownBeforeToggle | null
+		/**
+		 * @description 菜单标题项自定义样式类
+		 * @default ""
+		 */
+		titleClass? : string.ClassString
+		/**
+		 * @description 下拉面板容器自定义样式类
+		 * @default ""
+		 */
+		customPanelClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		title: '',
+		lockTitle: false,
+		options: () : DropdownOption[] => [],
+		disabled: false,
+		beforeToggle: null,
+		titleClass: '',
+		customPanelClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 双向绑定选中值 */
+		'update:modelValue': [value: DropdownValue]
+		/** 选中值变化时触发 */
+		change: [value: DropdownValue, option: DropdownOption]
+		/** 开始展开时触发 */
+		open: []
+		/** 展开过渡结束时触发 */
+		opened: []
+		/** 开始收起时触发 */
+		close: []
+		/** 收起过渡结束时触发 */
+		closed: []
+	}>()
+
+	defineOptions({
+		name: 'VpDropdownItem',
+		externalClasses: ['title-class', 'custom-panel-class']
+	})
+
+	defineSlots<{
+		/** 自定义筛选面板内容，透传 close() 方法 */
+		default(props : { close : () => void }) : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+	const menu = inject<DropdownMenuContext | null>(VAPOR_DROPDOWN_MENU_KEY, null)
+
+	const uid = menu != null ? menu.createUid() : 0
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	let enterTimer : any = 0
+	let leaveTimer : any = 0
+	let openedTimer : any = 0
+	let toggling = false
+	let unmounted = false
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const normalizedOptions = computed<DropdownNormalizedOption[]>(() => normalizeDropdownOptions(props.options))
+
+	const displayTitle = computed<string>(() => {
+		return resolveDropdownDisplayTitle(props.title, normalizedOptions.value, props.modelValue, props.lockTitle)
+	})
+
+	const isMenuActive = computed<boolean>(() => {
+		return menu != null ? menu.isItemActive(uid) : false
+	})
+
+	const geometry = computed<DropdownLayerGeometry | null>(() => {
+		return menu != null ? menu.getGeometry() : null
+	})
+
+	const activeColor = computed<string>(() => (menu != null ? menu.getActiveColor() : ''))
+	const showOverlay = computed<boolean>(() => (menu != null ? menu.getOverlay() : true))
+	const closeOnClickOverlay = computed<boolean>(() => (menu != null ? menu.getCloseOnClickOverlay() : true))
+	const duration = computed<number>(() => (menu != null ? menu.getDuration() : 200))
+	const round = computed<boolean>(() => (menu != null ? menu.getRound() : true))
+
+	function clearTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+		if (openedTimer != 0) {
+			clearTimeout(openedTimer)
+			openedTimer = 0
+		}
+	}
+
+	function closeImmediate() : void {
+		clearTimers()
+		const wasRendered = rendered.value
+		active.value = false
+		rendered.value = false
+		if (wasRendered) {
+			emit('close')
+			emit('closed')
+		}
+	}
+
+	function startOpenTransition() : void {
+		clearTimers()
+		rendered.value = true
+		active.value = false
+		emit('open')
+		// 统一微延时触发动画，绕开微信小程序 nextTickMP 死锁风险
+		enterTimer = setTimeout(() => {
+			enterTimer = 0
+			if (unmounted || !isMenuActive.value) return
+			active.value = true
+			openedTimer = setTimeout(() => {
+				openedTimer = 0
+				if (!unmounted && active.value) {
+					emit('opened')
+				}
+			}, duration.value)
+		}, 16)
+	}
+
+	function startCloseTransition() : void {
+		clearTimers()
+		if (!rendered.value) {
+			return
+		}
+		active.value = false
+		emit('close')
+		const wait = duration.value
+		if (wait <= 0) {
+			rendered.value = false
+			emit('closed')
+			return
+		}
+		leaveTimer = setTimeout(() => {
+			leaveTimer = 0
+			if (!unmounted && !isMenuActive.value) {
+				rendered.value = false
+				emit('closed')
+			}
+		}, wait)
+	}
+
+	watch(isMenuActive, (open : boolean, prev : boolean) => {
+		if (open == prev) return
+		if (open) {
+			startOpenTransition()
+		} else {
+			startCloseTransition()
+		}
+	})
+
+	async function toggle(show? : boolean) : Promise<void> {
+		if (menu == null || props.disabled || toggling) {
+			return
+		}
+		const target = show !== undefined ? show : !isMenuActive.value
+		if (target == isMenuActive.value) {
+			return
+		}
+		if (typeof props.beforeToggle == 'function') {
+			toggling = true
+			try {
+				const raw = props.beforeToggle(target)
+				const resolved = raw instanceof Promise ? await raw : raw
+				if (unmounted || resolved === false) {
+					return
+				}
+			} catch {
+				return
+			} finally {
+				toggling = false
+			}
+		}
+		await menu.requestToggle(uid, target)
+	}
+
+	function close() : void {
+		if (menu != null && isMenuActive.value) {
+			menu.requestToggle(uid, false)
+		}
+	}
+
+	function syncRegistration() : void {
+		if (menu == null || uid == 0) return
+		menu.registerItem({
+			uid,
+			title: props.title,
+			displayTitle: displayTitle.value,
+			disabled: props.disabled,
+			titleClass: typeof props.titleClass == 'string' ? props.titleClass : '',
+			active: isMenuActive.value,
+			toggle,
+			closeImmediate
+		})
+	}
+
+	watch(
+		[displayTitle, () => props.title, () => props.disabled, () => props.titleClass, isMenuActive],
+		() => {
+			syncRegistration()
+		},
+		{ immediate: true }
+	)
+
+	onUnmounted(() => {
+		unmounted = true
+		clearTimers()
+		if (menu != null && uid != 0) {
+			menu.unregisterItem(uid)
+		}
+	})
+
+	// ==================== 样式计算 ====================
+
+	const guardStyle = computed<Record<string, any>>(() => {
+		const geo = geometry.value
+		if (geo == null) return {}
+		const style : Record<string, any> = { zIndex: geo.zIndex }
+		if (geo.guardTop != null) style.top = `${geo.guardTop}px`
+		if (geo.guardBottom != null) style.bottom = `${geo.guardBottom}px`
+		if (geo.guardHeight != null) style.height = `${geo.guardHeight}px`
+		return style
+	})
+
+	const stageClass = computed<string>(() => {
+		return geometry.value != null && geometry.value.direction == 'up' ? 'vp-dropdown-item__stage--up' : ''
+	})
+
+	const stageStyle = computed<Record<string, any>>(() => {
+		const geo = geometry.value
+		if (geo == null) return {}
+		const style : Record<string, any> = { zIndex: geo.zIndex }
+		if (geo.stageTop != null) style.top = `${geo.stageTop}px`
+		if (geo.stageBottom != null) style.bottom = `${geo.stageBottom}px`
+		return style
+	})
+
+	const overlayClass = computed<string>(() => {
+		const classes : string[] = []
+		if (showOverlay.value) {
+			classes.push('vp-dropdown-item__overlay--visible')
+		}
+		if (active.value) {
+			classes.push('vp-dropdown-item__overlay--active')
+		}
+		return classes.join(' ')
+	})
+
+	const overlayStyle = computed<Record<string, string>>(() => ({
+		transitionDuration: `${duration.value}ms`
+	}))
+
+	const panelClass = computed<string>(() => {
+		const dir = geometry.value != null ? geometry.value.direction : 'down'
+		const classes : string[] = []
+		if (round.value) {
+			classes.push(`vp-dropdown-item__panel--round-${dir}`)
+		}
+		if (active.value) {
+			classes.push('vp-dropdown-item__panel--active')
+		} else {
+			classes.push(`vp-dropdown-item__panel--hidden-${dir}`)
+		}
+		return joinClasses(classes, props.customPanelClass)
+	})
+
+	const panelStyle = computed<Record<string, string>>(() => {
+		const maxH = geometry.value != null ? geometry.value.maxPanelHeight : 360
+		return {
+			maxHeight: `${maxH}px`,
+			transitionDuration: `${duration.value}ms`
+		}
+	})
+
+	const scrollStyle = computed<Record<string, string>>(() => {
+		const maxH = geometry.value != null ? geometry.value.maxPanelHeight : 360
+		let estimated = 4
+		const opts = normalizedOptions.value
+		for (let i = 0; i < opts.length; i++) {
+			estimated += opts[i].desc != '' ? 66 : 46
+		}
+		return {
+			height: `${Math.min(maxH, Math.max(46, estimated))}px`
+		}
+	})
+
+	function optKey(opt : DropdownNormalizedOption) : string {
+		return dropdownValueKey(opt.value)
+	}
+
+	function isOptionSelected(opt : DropdownNormalizedOption) : boolean {
+		return props.modelValue === opt.value
+	}
+
+	function optionClass(opt : DropdownNormalizedOption, index : number) : string {
+		const classes : string[] = []
+		if (index == normalizedOptions.value.length - 1) {
+			classes.push('vp-dropdown-item__option--last')
+		}
+		if (opt.disabled) {
+			classes.push('vp-dropdown-item__option--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function optionLabelClass(opt : DropdownNormalizedOption) : string {
+		return isOptionSelected(opt) ? 'vp-dropdown-item__option-label--active' : ''
+	}
+
+	function optionLabelStyle(opt : DropdownNormalizedOption) : Record<string, string> {
+		if (isOptionSelected(opt) && activeColor.value != '') {
+			return { color: activeColor.value }
+		}
+		return {}
+	}
+
+	function optionIconType(opt : DropdownNormalizedOption) : 'primary' | 'info' {
+		if (isOptionSelected(opt) && activeColor.value == '') {
+			return 'primary'
+		}
+		return 'info'
+	}
+
+	function optionIconColor(opt : DropdownNormalizedOption) : string {
+		if (isOptionSelected(opt) && activeColor.value != '') {
+			return activeColor.value
+		}
+		return ''
+	}
+
+	function onSelectOption(opt : DropdownNormalizedOption) : void {
+		if (opt.disabled) {
+			return
+		}
+		const changed = props.modelValue !== opt.value
+		emit('update:modelValue', opt.value)
+		if (changed) {
+			emit('change', opt.value, opt.raw)
+		}
+		close()
+	}
+
+	function onOverlayClick() : void {
+		if (closeOnClickOverlay.value) {
+			close()
+		}
+	}
+
+	function onPreventMove() : void {
+		// 阻止遮罩滑动穿透底层页面
+	}
+
+	defineExpose<DropdownItemInstance>({
+		toggle,
+		close
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

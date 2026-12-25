@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 61 个）
+## 组件清单（共 66 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -52,6 +52,7 @@
 | [vp-safe-area](/components/safe-area) | 安全区域，刘海屏 / 手势条四边占位与内容包裹、状态栏、最小兜底、额外留白与固定底栏占位 |
 | [vp-navbar](/components/navbar) | 导航栏，自定义顶部导航栏、状态栏占位、小程序胶囊避让、双键胶囊、毛玻璃与沉浸式滚动渐显 |
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |
+| [vp-sticky](/components/sticky) | 粘性吸顶，跨端吸顶/吸底固定容器、自定义偏移量、指定容器边缘平滑推出与阴影回调 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-swipe-action / vp-swipe-action-group](/components/swipe-action) | 滑动单元格与互斥组，左滑/右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
@@ -69,6 +70,8 @@
 | [vp-action-sheet](/components/action-sheet) | 动作面板，底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
 | [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |
 | [vp-notice-bar](/components/notice-bar) | 通告栏，五档语义配色、横向跑马灯、原地暂停恢复、多行折行、纵向多条轮播与关闭/链接模式 |
+| [vp-popover](/components/popover) | 气泡弹出框，12 方位自动翻转、操作菜单、文字提示 Tooltip 与自定义内容插槽 |
+| [vp-dropdown-menu / vp-dropdown-item](/components/dropdown-menu) | 下拉筛选菜单，多维筛选条、单选选项与自定义筛选面板、上下双方向展开与吸顶组合 |
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
 | [vp-skeleton / vp-skeleton-item](/components/skeleton) | 骨架屏与原子骨架块，段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及 `#template` 自定义拼装 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
@@ -83,6 +86,7 @@
 | [vp-rate](/components/rate) | 评分，整数与半星选择、触摸/鼠标滑动评分、点击清零、分级颜色与文案、只读精确小数及表单校验联动 |
 | [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
+| [vp-cascader](/components/cascader) | 级联选择器，多级步进树形选择、弹窗与内嵌双形态、路径数组、任意级确认与异步懒加载 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
 | [vp-calendar](/components/calendar) | 日历选择器，单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、农历与节气节日、日期标注，支持弹窗与内嵌 |

@@ -129,6 +129,17 @@ export type LocaleMessages = {
 		pullUpLoadMore : string
 		noMore : string
 	}
+	cascader : {
+		title : string
+		placeholder : string
+		empty : string
+		loading : string
+		loadFailed : string
+		confirm : string
+	}
+	dropdownMenu : {
+		empty : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

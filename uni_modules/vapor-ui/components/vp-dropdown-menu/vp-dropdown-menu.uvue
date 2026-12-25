@@ -1,0 +1,473 @@
+<template>
+	<view class="vp-dropdown-menu" :class="rootClass">
+		<!-- 菜单标题栏：由已注册的 vp-dropdown-item 驱动等宽排列 -->
+		<view
+			ref="barRef"
+			:id="barDomId"
+			class="vp-dropdown-menu__bar"
+			:class="barClass"
+		>
+			<view
+				v-for="item in registeredItems"
+				:key="item.uid"
+				class="vp-dropdown-menu__item"
+				:class="itemClass(item)"
+				:hover-class="!item.disabled ? 'vp-dropdown-menu__item--pressing' : ''"
+				:hover-stay-time="60"
+				@click="onTitleClick(item)"
+			>
+				<text
+					class="vp-dropdown-menu__title"
+					:class="titleTextClass(item)"
+					:style="titleTextStyle(item)"
+					:max-lines="1"
+				>{{ item.displayTitle }}</text>
+				<view
+					class="vp-dropdown-menu__arrow"
+					:class="arrowClass(item)"
+				>
+					<vp-icon
+						name="caret-down"
+						:size="11"
+						:type="arrowIconType(item)"
+						:color="arrowIconColor(item)"
+					/>
+				</view>
+			</view>
+		</view>
+
+		<!-- 子项宿主插槽：承载 vp-dropdown-item（浮层通过 fixed / teleport 渲染，不占高度） -->
+		<view class="vp-dropdown-menu__items-host">
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-dropdown-menu 下拉筛选菜单容器
+	 * @description 移动端多维列表筛选条容器，配合 vp-dropdown-item 使用；支持单选列表与自定义筛选面板插槽、
+	 * 向下/向上双方向展开、遮罩点击收起、同页菜单互斥及与 vp-sticky 吸顶组合使用
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { joinClasses } from '../../utils/style'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		DEFAULT_DROPDOWN_DURATION,
+		DEFAULT_DROPDOWN_MAX_HEIGHT,
+		DEFAULT_DROPDOWN_Z_INDEX,
+		computeDropdownGeometry,
+		registerActiveDropdownMenu,
+		resolveDropdownDirection,
+		resolveDropdownDuration,
+		resolveDropdownMaxHeight,
+		resolveDropdownZIndex,
+		unregisterActiveDropdownMenu
+	} from './dropdown-logic'
+	import { VAPOR_DROPDOWN_MENU_KEY } from './types'
+	import type {
+		DropdownDirection,
+		DropdownItemRegistration,
+		DropdownLayerGeometry,
+		DropdownMenuContext,
+		DropdownMenuInstance,
+		DropdownRect,
+		DropdownViewport
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 菜单展开方向：down（向下）/ up（向上）
+		 * @default "down"
+		 */
+		direction? : DropdownDirection
+		/**
+		 * @description 标题与选中项激活主题色，留空跟随组件库品牌色（自动适配浅/深色）
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 是否显示半透明背景遮罩
+		 * @default true
+		 */
+		overlay? : boolean
+		/**
+		 * @description 点击遮罩或菜单外部区域时是否自动关闭
+		 * @default true
+		 */
+		closeOnClickOverlay? : boolean
+		/**
+		 * @description 展开/收起过渡时长（ms）
+		 * @default 200
+		 */
+		duration? : number
+		/**
+		 * @description 菜单条是否显示底部 1px 分隔线
+		 * @default true
+		 */
+		border? : boolean
+		/**
+		 * @description 菜单条是否显示轻投影
+		 * @default false
+		 */
+		shadow? : boolean
+		/**
+		 * @description 下拉面板外边缘是否启用圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 下拉内容最大高度（px）
+		 * @default 360
+		 */
+		maxHeight? : number
+		/**
+		 * @description 浮层基础层级，默认 9150
+		 * @default 9150
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		direction: 'down',
+		activeColor: '',
+		overlay: true,
+		closeOnClickOverlay: true,
+		duration: DEFAULT_DROPDOWN_DURATION,
+		border: true,
+		shadow: false,
+		round: true,
+		maxHeight: DEFAULT_DROPDOWN_MAX_HEIGHT,
+		zIndex: DEFAULT_DROPDOWN_Z_INDEX,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpDropdownMenu',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 放置一组 vp-dropdown-item 子项 */
+		default() : void
+	}>()
+
+	const instance = getCurrentInstance()
+	const barDomId = createId('vp-dropdown-bar-')
+	const barRef = ref<any>(null)
+
+	const registry = createChildRegistry<DropdownItemRegistration>()
+	const registryVersion = ref<number>(0)
+	const activeUid = ref<number>(0)
+	const geometry = ref<DropdownLayerGeometry | null>(null)
+
+	let nextUid = 1
+	let activeMenuId = 0
+	let measureSeq = 0
+	let unmounted = false
+
+	const resolvedDirection = computed<DropdownDirection>(() => resolveDropdownDirection(props.direction))
+	const resolvedDuration = computed<number>(() => resolveDropdownDuration(props.duration))
+	const resolvedMaxHeight = computed<number>(() => resolveDropdownMaxHeight(props.maxHeight))
+	const resolvedZIndex = computed<number>(() => resolveDropdownZIndex(props.zIndex))
+	const safeActiveColor = computed<string>(() => (typeof props.activeColor == 'string' ? props.activeColor.trim() : ''))
+
+	const registeredItems = computed<DropdownItemRegistration[]>(() => {
+		void registryVersion.value
+		return registry.list().map((entry) => entry.data)
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const barClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.border) {
+			classes.push('vp-dropdown-menu__bar--border')
+		}
+		if (props.shadow) {
+			classes.push('vp-dropdown-menu__bar--shadow')
+		}
+		return classes.join(' ')
+	})
+
+	function itemClass(item : DropdownItemRegistration) : string {
+		const classes : string[] = []
+		if (item.disabled) {
+			classes.push('vp-dropdown-menu__item--disabled')
+		}
+		return joinClasses(classes, item.titleClass)
+	}
+
+	function titleTextClass(item : DropdownItemRegistration) : string {
+		return activeUid.value == item.uid ? 'vp-dropdown-menu__title--active' : ''
+	}
+
+	function titleTextStyle(item : DropdownItemRegistration) : Record<string, string> {
+		if (activeUid.value == item.uid && safeActiveColor.value != '') {
+			return { color: safeActiveColor.value }
+		}
+		return {}
+	}
+
+	function arrowClass(item : DropdownItemRegistration) : string {
+		const isOpen = activeUid.value == item.uid
+		const shouldPointUp = resolvedDirection.value == 'up' ? !isOpen : isOpen
+		return shouldPointUp ? 'vp-dropdown-menu__arrow--up' : ''
+	}
+
+	function arrowIconType(item : DropdownItemRegistration) : 'primary' | 'info' {
+		if (activeUid.value == item.uid && safeActiveColor.value == '') {
+			return 'primary'
+		}
+		return 'info'
+	}
+
+	function arrowIconColor(item : DropdownItemRegistration) : string {
+		if (activeUid.value == item.uid && safeActiveColor.value != '') {
+			return safeActiveColor.value
+		}
+		return ''
+	}
+
+	function getViewport() : DropdownViewport {
+		const info = readViewportInfo(instance != null ? instance.proxy : null, true)
+		return {
+			width: info.width,
+			height: info.height,
+			safeTop: info.windowTop,
+			safeBottom: info.windowBottom
+		}
+	}
+
+	async function measureBarGeometry() : Promise<DropdownLayerGeometry | null> {
+		const seq = ++measureSeq
+		let rect : DropdownRect | null = null
+
+		// #ifdef WEB
+		const sync = readElementRectSync(barRef)
+		if (sync != null) {
+			rect = sync
+		}
+		// #endif
+
+		if (rect == null) {
+			const proxy = instance != null ? instance.proxy : null
+			rect = await measureElementRect(barRef, barDomId, proxy)
+		}
+
+		if (unmounted || seq != measureSeq || rect == null) {
+			return null
+		}
+		return computeDropdownGeometry(rect, getViewport(), {
+			direction: resolvedDirection.value,
+			maxHeight: resolvedMaxHeight.value,
+			zIndex: resolvedZIndex.value
+		})
+	}
+
+	function closeAll(immediate : boolean = false) : void {
+		const current = activeUid.value
+		activeUid.value = 0
+		if (immediate && current != 0) {
+			const items = registry.list()
+			for (let i = 0; i < items.length; i++) {
+				if (items[i].uid == current) {
+					items[i].data.closeImmediate()
+					break
+				}
+			}
+		}
+		if (activeMenuId != 0) {
+			unregisterActiveDropdownMenu(activeMenuId)
+			activeMenuId = 0
+		}
+	}
+
+	async function requestToggle(uid : number, forceOpen? : boolean) : Promise<void> {
+		const isCurrentlyActive = activeUid.value == uid
+		const shouldOpen = forceOpen !== undefined ? forceOpen : !isCurrentlyActive
+
+		if (!shouldOpen) {
+			if (isCurrentlyActive) {
+				closeAll(false)
+			}
+			return
+		}
+
+		// 若从同菜单另一项切换，立即收起旧项实现无缝切换
+		const prevUid = activeUid.value
+		if (prevUid != 0 && prevUid != uid) {
+			const items = registry.list()
+			for (let i = 0; i < items.length; i++) {
+				if (items[i].uid == prevUid) {
+					items[i].data.closeImmediate()
+					break
+				}
+			}
+		}
+
+		const geo = await measureBarGeometry()
+		if (unmounted || geo == null) {
+			closeAll(true)
+			return
+		}
+
+		if (activeMenuId == 0) {
+			activeMenuId = registerActiveDropdownMenu(() => {
+				closeAll(false)
+			})
+		}
+		geometry.value = geo
+		activeUid.value = uid
+	}
+
+	function onTitleClick(item : DropdownItemRegistration) : void {
+		if (item.disabled) {
+			return
+		}
+		item.toggle()
+	}
+
+	// Web 端滚动或窗口变化时同步重测位置
+	// #ifdef WEB
+	const onWebScrollOrResize = () : void => {
+		if (activeUid.value != 0) {
+			measureBarGeometry().then((geo) => {
+				if (unmounted || activeUid.value == 0) return
+				if (geo == null) {
+					closeAll(true)
+				} else {
+					geometry.value = geo
+				}
+			})
+		}
+	}
+	// #endif
+
+	onPageScroll(() => {
+		// #ifndef WEB
+		if (activeUid.value != 0) {
+			measureBarGeometry().then((geo) => {
+				if (unmounted || activeUid.value == 0) return
+				if (geo == null) {
+					closeAll(true)
+				} else {
+					geometry.value = geo
+				}
+			})
+		}
+		// #endif
+	})
+
+	useWindowResize(() => {
+		if (activeUid.value != 0) {
+			measureBarGeometry().then((geo) => {
+				if (unmounted || activeUid.value == 0) return
+				if (geo == null) {
+					closeAll(true)
+				} else {
+					geometry.value = geo
+				}
+			})
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebScrollOrResize, true)
+			window.addEventListener('resize', onWebScrollOrResize)
+		}
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		closeAll(true)
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebScrollOrResize, true)
+			window.removeEventListener('resize', onWebScrollOrResize)
+		}
+		// #endif
+	})
+
+	const context : DropdownMenuContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		registerItem(payload : DropdownItemRegistration) : void {
+			registry.upsert(payload.uid, payload)
+			registryVersion.value++
+		},
+		unregisterItem(uid : number) : void {
+			if (activeUid.value == uid) {
+				closeAll(true)
+			}
+			registry.remove(uid)
+			registryVersion.value++
+		},
+		isItemActive(uid : number) : boolean {
+			return activeUid.value == uid
+		},
+		requestToggle,
+		closeAll,
+		getGeometry() : DropdownLayerGeometry | null {
+			return geometry.value
+		},
+		getDirection() : DropdownDirection {
+			return resolvedDirection.value
+		},
+		getActiveColor() : string {
+			return safeActiveColor.value
+		},
+		getOverlay() : boolean {
+			return props.overlay
+		},
+		getCloseOnClickOverlay() : boolean {
+			return props.closeOnClickOverlay
+		},
+		getDuration() : number {
+			return resolvedDuration.value
+		},
+		getRound() : boolean {
+			return props.round
+		},
+		getMaxHeight() : number {
+			return resolvedMaxHeight.value
+		}
+	}
+
+	provide(VAPOR_DROPDOWN_MENU_KEY, context)
+
+	function close() : void {
+		closeAll(false)
+	}
+
+	defineExpose<DropdownMenuInstance>({
+		close
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 61 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 66 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -50,10 +50,13 @@
 | `vp-action-sheet` | 动作面板：底部操作菜单，支持语义色、图标、二级说明、禁用与加载态 |
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持垂直布局与全屏遮罩 |
 | `vp-notice-bar` | 通告栏：五档语义配色、横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式 |
+| `vp-popover` | 气泡弹出框：12 方位自动翻转气泡，集操作菜单、文字提示 Tooltip 与自定义内容插槽于一体 |
+| `vp-dropdown-menu` + `vp-dropdown-item` | 下拉筛选菜单：列表多维筛选条、单选选项列表、自定义筛选面板、上下双方向展开与吸顶组合 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
 | `vp-skeleton` + `vp-skeleton-item` | 骨架屏：段落 / 列表 / 卡片 / 头像预设、多组重复、呼吸脉冲与扫光动画及 `#template` 原子块自由拼装 |
 | `vp-search` | 搜索框：胶囊 / 方形样式、清除按钮、只读跳转、操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
+| `vp-cascader` | 级联选择器：多级步进树形选择、弹窗与内嵌双形态、末级值或路径数组、任意级确认与异步懒加载 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
 | `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
@@ -62,6 +65,7 @@
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` |
 | `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、微信小程序胶囊避让、返回 + 首页双键胶囊、毛玻璃、沉浸式滚动渐显与扩展插槽 |
 | `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛、底部安全区占位、双态图标与图片、角标红点、中间凸起大按钮、毛玻璃与异步切换拦截 |
+| `vp-sticky` | 粘性吸顶：跨端吸顶/吸底、自定义偏移量、指定容器边缘平滑推出与固定态回调 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 
 完整 API、主题变量与样式约定见在线文档 [`docs/`](docs/guide/getting-started.md) 及插件说明 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
@@ -120,7 +124,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 61 个组件
+    ├── components/          # 66 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token
