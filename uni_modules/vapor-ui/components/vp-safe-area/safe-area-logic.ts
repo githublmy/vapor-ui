@@ -5,7 +5,7 @@
  * 与内联样式拼装，便于跨端一致复用与 Node 端脱离宿主直接回归测试。
  */
 
-import { normalizeLength, resolveZIndex } from '../../utils/style'
+import { normalizeLength, resolveZIndex, VP_Z_INDEX } from '../../utils/style'
 import {
 	areSameSafeAreaInsets,
 	cloneSafeAreaInsets,
@@ -22,8 +22,8 @@ import type {
 
 export { areSameSafeAreaInsets, cloneSafeAreaInsets, normalizeSafeAreaInsets }
 
-/** 默认 fixed 层级：低于 Web uni-tabbar (998) 与 vp-overlay (9995)，避免误盖弹层 */
-export const DEFAULT_SAFE_AREA_Z_INDEX = 900
+/** 默认 fixed 层级：对齐统一常驻导航阶梯，低于 Web uni-tabbar (998) 与 vp-overlay (9100)，避免误盖弹层 */
+export const DEFAULT_SAFE_AREA_Z_INDEX = VP_Z_INDEX.chrome
 
 const VALID_EDGES : SafeAreaEdge[] = ['top', 'right', 'bottom', 'left']
 

@@ -47,7 +47,7 @@
 							<!-- #ifdef WEB -->
 							role="button"
 							tabindex="0"
-							aria-label="关闭弹窗"
+							:aria-label="t('popup.close')"
 							<!-- #endif -->
 							@click="onCloseClick"
 						>
@@ -67,7 +67,7 @@
 					<!-- #ifdef WEB -->
 					role="button"
 					tabindex="0"
-					aria-label="关闭弹窗"
+					:aria-label="t('popup.close')"
 					<!-- #endif -->
 					@click="onCloseClick"
 				>
@@ -106,7 +106,8 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
 	import { resolveOverlayZIndex } from '../vp-overlay/overlay-logic'
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize, VP_Z_INDEX } from '../../utils/style'
+	import { useLocale } from '../../locale'
 
 	type PopupPosition = 'bottom' | 'top' | 'left' | 'right' | 'center'
 
@@ -242,6 +243,7 @@
 	}>()
 
 	const slots = useSlots()
+	const { t } = useLocale()
 
 	const hasHeaderBar = computed<boolean>(() => {
 		return slots['header'] != null || props.title != ''
@@ -264,7 +266,7 @@
 	})
 
 	const resolvedZIndex = computed<number>(() => {
-		return resolveOverlayZIndex(props.zIndex, 9200)
+		return resolveOverlayZIndex(props.zIndex, VP_Z_INDEX.popup)
 	})
 
 	const normalizedWidth = computed<string>(() => {

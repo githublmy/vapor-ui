@@ -1,3 +1,7 @@
+## 1.27.12 (2026-12-25)
+- `vp-toast` 新增 `customClass` 属性与 `externalClasses: ['custom-class']` 外部样式类通道，与组件库其余组件保持一致的样式定制方式。
+- 完善无障碍读屏文案国际化支持：`vp-input`（清除输入 / 显示或隐藏密码）、`vp-number-box`（减少 / 增加）、`vp-popup`（关闭弹窗）、`vp-search`（清除搜索）与 `vp-upload`（删除文件）的 `aria-label` 接入内置 `locale` 语言包（`zh-Hans` / `en`），切换语种时同步更新。
+- 优化组件库内部结构与层叠顺序令牌：清理插件包内未被引用的冗余历史文件以精简包体，并将 `vp-fab`、`vp-safe-area`、`vp-navbar`、`vp-tabbar`、`vp-drag-cell`、`vp-select`、`vp-modal`、`vp-popup`、`vp-loading` 的默认 `z-index` 统一收敛至 `$vp-z-*` / `VP_Z_INDEX`。
 ## 1.27.11 (2026-12-24)
 - 优化 `vp-input` 与 `vp-search` 的图标：清除图标由叉号 `close` 改为圆形 `close-circle-fill`；前后缀图标、`vp-input` 密码显隐图标与 `vp-search` 左侧图标整体调大一档（`vp-input` 前后缀与密码眼睛 15 / 17 / 19 / 22，`vp-search` 左侧图标 16 / 18 / 20），圆形清除图标按视觉体量比同档图标小 2px，使清除、眼睛、前后缀图标看起来大小一致。
 ## 1.27.10 (2026-12-24)

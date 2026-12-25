@@ -132,7 +132,11 @@ jobs:
       - name: Run quality checks
         run: |
           node tools/verify-request.mjs
+          node tools/verify-form.mjs
           node tools/verify-form-group.mjs
+          node tools/verify-tree.mjs
+          node tools/verify-upload.mjs
+          node tools/verify-circle-progress.mjs
           node tools/verify-picker.mjs
           node tools/verify-calendar.mjs
           node tools/verify-select.mjs

@@ -68,11 +68,22 @@
 
 	import { createId } from '../../utils/id'
 	import { useWindowResize } from '../../utils/rect'
-	import { clampNumber, normalizeLength, parseLengthToPx, roundPx } from '../../utils/style'
 	import { useDarkMode } from '../../utils/theme-state'
 	import { readWindowInfoSafe } from '../../utils/viewport'
-
-	type CircleLineCap = 'round' | 'butt'
+	import {
+		computeCircleArcGeometry,
+		computeFallbackRingAngles,
+		interpolateCirclePercent,
+		normalizeCircleDiameter,
+		normalizeCirclePercentage,
+		normalizeCircleStrokeCss,
+		resolveCircleColors,
+		resolveCircleDuration,
+		resolveCircleLineCap,
+		resolveCircleMetrics,
+		resolveFallbackStrokeCss,
+		type CircleLineCap
+	} from './circle-progress-logic'
 
 	type Props = {
 		/**
@@ -157,12 +168,6 @@
 		}) : void
 	}>()
 
-	/** 与 theme.scss 保持同源的浅/深色默认令牌 */
-	const DEFAULT_COLOR_LIGHT = '#2563eb'
-	const DEFAULT_TRACK_LIGHT = '#dce2ec'
-	const DEFAULT_COLOR_DARK = '#5b9bff'
-	const DEFAULT_TRACK_DARK = '#2b323b'
-
 	const rootId = createId('vp-cp-root-')
 	const canvasId = createId('vp-cp-canvas-')
 
@@ -170,7 +175,7 @@
 	const isDark = useDarkMode()
 
 	/** 进度值收敛到 0-100，NaN / Infinity / 负数按 0 处理 */
-	const percentageValue = computed<number>(() => clampNumber(props.percentage, 0, 100, 0))
+	const percentageValue = computed<number>(() => normalizeCirclePercentage(props.percentage))
 
 	/** 当前动画帧渲染的进度百分比（用于连续过渡与默认文字同步） */
 	const animatedPercent = ref<number>(percentageValue.value)
@@ -185,17 +190,11 @@
 	/** 按 showText 契约控制中心内容显隐（默认 true，有插槽且未关闭时显示插槽） */
 	const showContent = computed<boolean>(() => props.showText)
 
-	const resolvedLineCap = computed<CircleLineCap>(() => {
-		return props.lineCap == 'butt' ? 'butt' : 'round'
-	})
+	const resolvedLineCap = computed<CircleLineCap>(() => resolveCircleLineCap(props.lineCap))
 
-	const diameter = computed<string>(() => {
-		return normalizeLength(props.size, { allowZero: false, allowPercent: false }) || '120px'
-	})
+	const diameter = computed<string>(() => normalizeCircleDiameter(props.size))
 
-	const strokeCss = computed<string>(() => {
-		return normalizeLength(props.strokeWidth, { allowZero: false, allowPercent: false }) || '6px'
-	})
+	const strokeCss = computed<string>(() => normalizeCircleStrokeCss(props.strokeWidth))
 
 	const normalizedColor = computed<string>(() => props.color != null ? String(props.color).trim() : '')
 	const normalizedTrackColor = computed<string>(() => props.trackColor != null ? String(props.trackColor).trim() : '')
@@ -213,12 +212,7 @@
 	const fallbackStroke = computed<string>(() => {
 		const win = readWindowInfoSafe()
 		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
-		const dPx = parseLengthToPx(diameter.value, sw)
-		const sPx = parseLengthToPx(strokeCss.value, sw)
-		if (dPx != null && sPx != null && sPx > dPx / 2) {
-			return `${roundPx(dPx / 2)}px`
-		}
-		return strokeCss.value
+		return resolveFallbackStrokeCss(diameter.value, strokeCss.value, sw)
 	})
 
 	const fallbackTrackStyle = computed<string>(() => {
@@ -230,23 +224,21 @@
 	})
 
 	const fallbackRightRingStyle = computed<string>(() => {
-		const p = clampNumber(animatedPercent.value, 0, 100, 0)
-		const deg = -135 + 3.6 * (p > 50 ? 50 : p)
+		const { rightDeg } = computeFallbackRingAngles(animatedPercent.value)
 		let color = ''
 		if (normalizedColor.value != '') {
 			color = `border-top-color:${normalizedColor.value};border-right-color:${normalizedColor.value};`
 		}
-		return `border-width:${fallbackStroke.value};${color}transform: rotate(${deg}deg);`
+		return `border-width:${fallbackStroke.value};${color}transform: rotate(${rightDeg}deg);`
 	})
 
 	const fallbackLeftRingStyle = computed<string>(() => {
-		const p = clampNumber(animatedPercent.value, 0, 100, 0)
-		const deg = -135 + 3.6 * (p > 50 ? p - 50 : 0)
+		const { leftDeg } = computeFallbackRingAngles(animatedPercent.value)
 		let color = ''
 		if (normalizedColor.value != '') {
 			color = `border-bottom-color:${normalizedColor.value};border-left-color:${normalizedColor.value};`
 		}
-		return `border-width:${fallbackStroke.value};${color}transform: rotate(${deg}deg);`
+		return `border-width:${fallbackStroke.value};${color}transform: rotate(${leftDeg}deg);`
 	})
 
 	// ==================== Canvas 2D 运行时状态与动画调度 ====================
@@ -301,16 +293,11 @@
 	function resolveMetrics() : { logicalSize : number; strokePx : number; fromLayout : boolean } {
 		const win = readWindowInfoSafe()
 		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
-		const parsedDiameter = parseLengthToPx(diameter.value, sw)
-		const fallbackSize = parsedDiameter != null && parsedDiameter > 0 ? parsedDiameter : 120
-
-		let logicalSize = fallbackSize
-		let fromLayout = false
+		let layoutSize = 0
 
 		// #ifdef MP-ALIPAY
 		if (alipayLayoutSize > 0) {
-			logicalSize = alipayLayoutSize
-			fromLayout = true
+			layoutSize = alipayLayoutSize
 		}
 		// #endif
 		// #ifndef MP-ALIPAY
@@ -318,19 +305,13 @@
 			try {
 				const ow = canvasEl.offsetWidth
 				if (typeof ow == 'number' && isFinite(ow) && ow > 0) {
-					logicalSize = ow
-					fromLayout = true
+					layoutSize = ow
 				}
 			} catch {}
 		}
 		// #endif
 
-		const parsedStroke = parseLengthToPx(strokeCss.value, sw)
-		const rawStroke = parsedStroke != null && parsedStroke > 0 ? parsedStroke : 6
-		// 限制线宽不超过半径，避免过粗导致圆环中心完全闭合畸变
-		const strokePx = Math.min(rawStroke, roundPx(logicalSize / 2))
-
-		return { logicalSize, strokePx, fromLayout }
+		return resolveCircleMetrics(diameter.value, strokeCss.value, sw, layoutSize)
 	}
 
 	function readWebCssVar(name : string) : string {
@@ -352,36 +333,31 @@
 
 	function resolveColors() : { activeColor : string; trackColor : string } {
 		const dark = isDark.value
-		let activeColor = normalizedColor.value
-		if (activeColor == '') {
-			const cssColor = readWebCssVar(dark ? '--vp-circle-progress-color-dark' : '--vp-circle-progress-color')
-			activeColor = cssColor != '' ? cssColor : (dark ? DEFAULT_COLOR_DARK : DEFAULT_COLOR_LIGHT)
-		}
-
-		let trackColor = normalizedTrackColor.value
-		if (trackColor == '') {
-			const cssTrack = readWebCssVar(dark ? '--vp-circle-progress-track-dark' : '--vp-circle-progress-track')
-			trackColor = cssTrack != '' ? cssTrack : (dark ? DEFAULT_TRACK_DARK : DEFAULT_TRACK_LIGHT)
-		}
-
-		return { activeColor, trackColor }
+		return resolveCircleColors({
+			color: normalizedColor.value,
+			trackColor: normalizedTrackColor.value,
+			cssColor: normalizedColor.value == ''
+				? readWebCssVar(dark ? '--vp-circle-progress-color-dark' : '--vp-circle-progress-color')
+				: '',
+			cssTrackColor: normalizedTrackColor.value == ''
+				? readWebCssVar(dark ? '--vp-circle-progress-track-dark' : '--vp-circle-progress-track')
+				: '',
+			isDark: dark
+		})
 	}
 
 	function resolveAnimDuration() : number {
-		const raw = typeof props.duration == 'number' && isFinite(props.duration) ? props.duration : 300
-		if (raw <= 0) {
-			return 0
-		}
+		let reducedMotion = false
 		// #ifdef WEB
 		try {
 			if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
 				if (window.matchMedia('(prefers-reduced-motion: reduce)').matches === true) {
-					return 0
+					reducedMotion = true
 				}
 			}
 		} catch {}
 		// #endif
-		return raw
+		return resolveCircleDuration(props.duration, reducedMotion)
 	}
 
 	function syncCanvasBuffer(logicalSize : number) : void {
@@ -432,10 +408,7 @@
 		syncCanvasBuffer(logicalSize)
 		renderingCtx.clearRect(0, 0, logicalSize, logicalSize)
 
-		const cx = logicalSize / 2
-		const cy = logicalSize / 2
-		// 内收 0.5px 预留抗锯齿边缘，避免上下左右极点被画布边缘裁平
-		const radius = Math.max(0.5, (logicalSize - strokePx) / 2 - 0.5)
+		const geom = computeCircleArcGeometry(logicalSize, strokePx, percent, resolvedLineCap.value)
 		const { activeColor, trackColor } = resolveColors()
 
 		// 1. 底轨整圆
@@ -443,19 +416,16 @@
 		renderingCtx.lineWidth = strokePx
 		renderingCtx.strokeStyle = trackColor
 		renderingCtx.lineCap = 'butt'
-		renderingCtx.arc(cx, cy, radius, 0, Math.PI * 2, false)
+		renderingCtx.arc(geom.cx, geom.cy, geom.radius, 0, Math.PI * 2, false)
 		renderingCtx.stroke()
 
 		// 2. 进度弧（从 12 点钟方向顺时针一笔绘制，彻底消除 CSS 边框接缝）
-		const safePercent = clampNumber(percent, 0, 100, 0)
-		if (safePercent > 0) {
-			const startAngle = -Math.PI / 2
-			const endAngle = startAngle + (Math.PI * 2 * safePercent) / 100
+		if (geom.percent > 0) {
 			renderingCtx.beginPath()
 			renderingCtx.lineWidth = strokePx
 			renderingCtx.strokeStyle = activeColor
-			renderingCtx.lineCap = safePercent >= 100 ? 'butt' : resolvedLineCap.value
-			renderingCtx.arc(cx, cy, radius, startAngle, endAngle, false)
+			renderingCtx.lineCap = geom.lineCap
+			renderingCtx.arc(geom.cx, geom.cy, geom.radius, geom.startAngle, geom.endAngle, false)
 			renderingCtx.stroke()
 		}
 	}
@@ -509,13 +479,10 @@
 		const startTime = Date.now()
 		const step = () : void => {
 			const elapsed = Date.now() - startTime
-			const rawT = Math.min(1, Math.max(0, elapsed / dur))
-			// easeOutCubic：起步干脆、收尾柔和，任意幅度与跨 50% 均连续扫过
-			const eased = 1 - Math.pow(1 - rawT, 3)
-			const next = rawT >= 1 ? target : start + diff * eased
+			const next = interpolateCirclePercent(start, target, elapsed, dur)
 			animatedPercent.value = next
 			drawProgress(next)
-			if (rawT < 1) {
+			if (elapsed < dur) {
 				scheduleFrame(step)
 			}
 		}

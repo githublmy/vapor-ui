@@ -355,7 +355,7 @@ $vp-fab-sizes: (
 	position: fixed;
 	display: flex;
 	flex-direction: column;
-	z-index: 920;
+	z-index: $vp-z-floating;
 	/* 四周预留 12px 透明内边距，将子项按钮/标签的 box-shadow 完整包在菜单布局矩形内部，
 	   避免 Android 在 opacity 过渡期启用离屏层时裁切外溢阴影导致动画结束后阴影延迟闪出。 */
 	padding-top: 12px;

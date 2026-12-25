@@ -5,7 +5,7 @@
  * 样式字符串拼装等纯计算逻辑与组件视图解耦，便于单元测试与跨端一致性维护。
  */
 
-import { clampInt, clampNumber } from '../../utils/style'
+import { clampInt, clampNumber, VP_Z_INDEX } from '../../utils/style'
 import type {
 	DragCellContainerLayout,
 	DragCellGridAxis,
@@ -29,7 +29,7 @@ export const DEFAULT_TRANSITION_DURATION = 200
 export const DEFAULT_DELETE_BAR_HEIGHT = 56
 
 /** 底部删除栏与悬浮代理层默认层级基数 */
-export const DEFAULT_DRAG_CELL_Z_INDEX = 920
+export const DEFAULT_DRAG_CELL_Z_INDEX = VP_Z_INDEX.floating
 
 /**
  * 归一化网格列数

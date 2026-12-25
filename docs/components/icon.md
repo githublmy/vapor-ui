@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Icon 图标
 
-图标，内置 599 个 iconfont 字形，支持尺寸、6 档语义色、自定义颜色，以及压在品牌色块上的前景色。
+图标，内置 599 个 iconfont 字形（含标准别名共 601 个图标名称），支持尺寸、6 档语义色、自定义颜色，以及压在品牌色块上的前景色。
 
 ## 平台支持
 
@@ -61,7 +61,7 @@ pageClass: has-phone-preview
 
 ## 图标来源
 
-图标集来自 iconfont.cn 项目「vapor-ui」，共 599 个字形，字体族名 `vapor`。完整清单见 `components/vp-icon/icons.ts`，名称取自 iconfont 的 `font_class`。
+图标集来自 iconfont.cn 项目「vapor-ui」，共 599 个字形（含标准别名共 601 个名称），字体族名 `vapor`。完整清单见 `components/vp-icon/icons.ts`，名称取自 iconfont 的 `font_class`。
 
 > **实现说明**：蒸汽模式（App 平台）不支持伪元素，字体图标必须 unicode 直显，因此组件不沿用 iconfont 默认的 Font Class 写法，而是由 `icons.ts` 维护「名称 → 码点」映射后直接渲染进 `text` 节点。
 >

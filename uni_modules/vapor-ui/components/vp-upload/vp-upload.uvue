@@ -32,7 +32,7 @@
 						<!-- #ifdef WEB -->
 						role="button"
 						tabindex="0"
-						aria-label="删除文件"
+						:aria-label="t('upload.deleteFile')"
 						<!-- #endif -->
 						@click="onDelete(item)"
 					>
@@ -75,7 +75,7 @@
 					<!-- #ifdef WEB -->
 					role="button"
 					tabindex="0"
-					aria-label="删除文件"
+					:aria-label="t('upload.deleteFile')"
 					<!-- #endif -->
 					@click="onDelete(item)"
 				>

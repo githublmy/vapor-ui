@@ -58,6 +58,18 @@ export const zhHans : LocaleMessages = {
 		deleteIdle: '拖到此处删除',
 		deleteActive: '松手删除'
 	},
+	input: {
+		clear: '清除输入',
+		showPassword: '显示密码',
+		hidePassword: '隐藏密码'
+	},
+	numberBox: {
+		decrease: '减少',
+		increase: '增加'
+	},
+	popup: {
+		close: '关闭弹窗'
+	},
 	image: {
 		loading: '加载中...',
 		error: '加载失败'
@@ -78,7 +90,8 @@ export const zhHans : LocaleMessages = {
 	},
 	search: {
 		placeholder: '请输入搜索关键词',
-		action: '搜索'
+		action: '搜索',
+		clear: '清除搜索'
 	},
 	select: {
 		placeholder: '请选择',
@@ -104,6 +117,7 @@ export const zhHans : LocaleMessages = {
 		failed: '上传失败',
 		ready: '待上传',
 		reupload: '重新上传',
+		deleteFile: '删除文件',
 		chooseFailed: '选择失败',
 		readFileFailed: '无法读取所选文件：{message}',
 		initFailed: '上传初始化失败'

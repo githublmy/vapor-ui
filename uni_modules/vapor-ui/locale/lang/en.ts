@@ -63,6 +63,18 @@ export const en : LocaleMessages = {
 		deleteIdle: 'Drag here to delete',
 		deleteActive: 'Release to delete'
 	},
+	input: {
+		clear: 'Clear input',
+		showPassword: 'Show password',
+		hidePassword: 'Hide password'
+	},
+	numberBox: {
+		decrease: 'Decrease',
+		increase: 'Increase'
+	},
+	popup: {
+		close: 'Close popup'
+	},
 	image: {
 		loading: 'Loading...',
 		error: 'Failed to load'
@@ -83,7 +95,8 @@ export const en : LocaleMessages = {
 	},
 	search: {
 		placeholder: 'Enter search keywords',
-		action: 'Search'
+		action: 'Search',
+		clear: 'Clear search'
 	},
 	select: {
 		placeholder: 'Please select',
@@ -109,6 +122,7 @@ export const en : LocaleMessages = {
 		failed: 'Upload failed',
 		ready: 'Pending',
 		reupload: 'Re-upload',
+		deleteFile: 'Delete file',
 		chooseFailed: 'Selection failed',
 		readFileFailed: 'Unable to read selected file: {message}',
 		initFailed: 'Upload initialization failed'

@@ -60,7 +60,7 @@
 	 */
 
 	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
-	import { joinClasses, resolveZIndex } from '../../utils/style'
+	import { joinClasses, resolveZIndex, VP_Z_INDEX } from '../../utils/style'
 	import { useWindowResize } from '../../utils/rect'
 	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
@@ -196,7 +196,7 @@
 		return hasHeader.value ? '' : 'vp-modal__body--solo'
 	})
 
-	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, 9300, 'floor'))
+	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, VP_Z_INDEX.modal, 'floor'))
 
 	const overlayRootClass = computed<string>(() => {
 		return joinClasses(['vp-modal'], props.customClass)

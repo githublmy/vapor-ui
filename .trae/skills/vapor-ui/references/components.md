@@ -60,7 +60,7 @@
 
 ## vp-icon
 
-图标：599 个内置字形，6 档配色。
+图标：599 个内置字形（含标准别名共 601 个名称），6 档配色。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -760,7 +760,7 @@
 
 ### vp-toast 轻提示
 
-没有 props，全部由 `utils/toast.ts` 的模块级 `ref` 驱动；页面根节点放置一次即可渲染：
+状态由 `utils/toast.ts` 的模块级 `ref` 驱动，支持 `customClass` 根节点样式类（`externalClasses: ['custom-class']`）；页面根节点放置一次即可渲染：
 
 ```html
 <template>

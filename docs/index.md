@@ -4,7 +4,7 @@ layout: home
 hero:
   name: vapor-ui
   text: uni-app x 蒸汽模式组件库
-  tagline: 为 uni-app x 蒸汽（Vapor）模式打造，51 个开箱即用的组件，内置 599 个图标，支持深色模式与多语言国际化。
+  tagline: 为 uni-app x 蒸汽（Vapor）模式打造，51 个开箱即用的组件，内置 599 个图标字形（601 个名称），支持深色模式与多语言国际化。
   actions:
     - theme: brand
       text: 快速开始
@@ -24,7 +24,7 @@ features:
   - title: 深色模式
     details: 内置 prefers-color-scheme 深色样式，组件内即用；导航栏等宿主层配置见指南。
   - title: 图标内置
-    details: vp-icon 内置 599 个 iconfont 字形，6 档语义色，支持压在品牌色块上的前景色。
+    details: vp-icon 内置 599 个 iconfont 字形（含标准别名共 601 个名称），6 档语义色，支持压在品牌色块上的前景色。
   - title: 虚拟列表树形
     details: vp-tree 基于 list-view 虚拟列表，大数据量只渲染可见行，支持多选半选与搜索定位。
   - title: easycom 免注册

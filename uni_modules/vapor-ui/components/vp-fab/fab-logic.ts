@@ -15,7 +15,8 @@ import {
 	parseLengthToPx,
 	resolveEnum,
 	resolveZIndex,
-	roundPx
+	roundPx,
+	VP_Z_INDEX
 } from '../../utils/style'
 import type {
 	FabAction,
@@ -36,7 +37,7 @@ import type {
 
 export { roundPx }
 
-export const DEFAULT_FAB_Z_INDEX = 920
+export const DEFAULT_FAB_Z_INDEX = VP_Z_INDEX.floating
 export const DEFAULT_FAB_OFFSET_X = 16
 export const DEFAULT_FAB_OFFSET_Y = 24
 export const DEFAULT_FAB_GAP = 16

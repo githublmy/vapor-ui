@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-toast" :class="positionClass" v-if="visible">
+	<view class="vp-toast" :class="rootClass" v-if="visible">
 		<view class="vp-toast__body" :class="bodyClass">
 			<view class="vp-toast__icon" v-if="iconName != ''">
 				<vp-icon :name="iconName" :size="iconSize" :on-bg="isColoredType" />
@@ -40,9 +40,23 @@
 	} from '../../utils/toast'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { iconGlyphs } from '../vp-icon/icons'
+	import { joinClasses } from '../../utils/style'
+
+	type Props = {
+		/**
+		 * @description 轻提示根节点样式类，走 externalClasses 的 custom-class 通道
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		customClass: ''
+	})
 
 	defineOptions({
-		name: 'VpToast'
+		name: 'VpToast',
+		externalClasses: ['custom-class']
 	})
 
 	// 仅当前活跃（可见）页面的宿主渲染，避免路由栈隐藏页重复创建原生节点及常驻提示跨页泄漏
@@ -67,7 +81,9 @@
 	})
 	const isColoredType = computed<boolean>(() : boolean => toastType.value != 'none')
 	const message = computed<string>(() : string => toastMessage.value)
-	const positionClass = computed<string>(() : string => `vp-toast--${toastPosition.value}`)
+	const rootClass = computed<string>(() : string => {
+		return joinClasses([`vp-toast--${toastPosition.value}`], props.customClass)
+	})
 
 	/** 语义类型挂对应主题色背景 class；none 保持默认深色半透明底 */
 	const bodyClass = computed<string>(() : string => {

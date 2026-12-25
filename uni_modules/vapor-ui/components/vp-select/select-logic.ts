@@ -4,6 +4,7 @@
  * 与组件视图解耦，便于独立单测（见 tools/verify-select.mjs）。
  */
 
+import { VP_Z_INDEX } from '../../utils/style'
 import type {
 	SelectAnchorRect,
 	SelectFieldKeys,
@@ -404,7 +405,7 @@ export function computeSelectGeometry(
 
 	const baseZ = typeof options.zIndex == 'number' && Number.isFinite(options.zIndex) && options.zIndex > 0
 		? Math.floor(options.zIndex)
-		: 9400
+		: VP_Z_INDEX.dropdown
 
 	const panel : SelectLayerGeometry['panel'] = above
 		? {

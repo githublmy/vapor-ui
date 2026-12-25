@@ -68,7 +68,7 @@
 
 	import VpOverlay from '../vp-overlay/vp-overlay.uvue'
 	import { resolveOverlayZIndex } from '../vp-overlay/overlay-logic'
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeSize, VP_Z_INDEX } from '../../utils/style'
 
 	type LoadingMode = 'circular' | 'dots'
 	type LoadingType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
@@ -180,7 +180,7 @@
 	})
 
 	const resolvedZIndex = computed<number>(() => {
-		return resolveOverlayZIndex(props.zIndex, 9500)
+		return resolveOverlayZIndex(props.zIndex, VP_Z_INDEX.loading)
 	})
 
 	const overlayRootClass = computed<string>(() => {

@@ -66,6 +66,18 @@ export type LocaleMessages = {
 		deleteIdle : string
 		deleteActive : string
 	}
+	input : {
+		clear : string
+		showPassword : string
+		hidePassword : string
+	}
+	numberBox : {
+		decrease : string
+		increase : string
+	}
+	popup : {
+		close : string
+	}
 	image : {
 		loading : string
 		error : string
@@ -87,6 +99,7 @@ export type LocaleMessages = {
 	search : {
 		placeholder : string
 		action : string
+		clear : string
 	}
 	select : {
 		placeholder : string
@@ -112,6 +125,7 @@ export type LocaleMessages = {
 		failed : string
 		ready : string
 		reupload : string
+		deleteFile : string
 		chooseFailed : string
 		readFileFailed : string
 		initFailed : string

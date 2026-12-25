@@ -10,7 +10,8 @@ import {
 	parseLengthToPx,
 	resolveBlur,
 	resolveEnum,
-	resolveZIndex
+	resolveZIndex,
+	VP_Z_INDEX
 } from '../../utils/style'
 import type {
 	NavbarCapsuleRect,
@@ -24,8 +25,8 @@ export { isGradientBackground }
 /** 默认导航主体高度（px） */
 export const DEFAULT_NAVBAR_HEIGHT = 44
 
-/** 默认固定定位层级（低于 Web tabBar 998 与 vp-overlay 9995，与 vp-safe-area 对齐） */
-export const DEFAULT_NAVBAR_Z_INDEX = 900
+/** 默认固定定位层级（低于 Web tabBar 998 与 vp-overlay 9100，与 vp-safe-area 对齐） */
+export const DEFAULT_NAVBAR_Z_INDEX = VP_Z_INDEX.chrome
 
 /** 默认沉浸滚动阈值（px） */
 export const DEFAULT_NAVBAR_SCROLL_THRESHOLD = 120

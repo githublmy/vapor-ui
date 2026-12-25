@@ -76,7 +76,7 @@
 			<!-- #ifdef WEB -->
 			role="button"
 			tabindex="0"
-			aria-label="清除输入"
+			:aria-label="t('input.clear')"
 			<!-- #endif -->
 			@click="onClear"
 		>
@@ -90,7 +90,7 @@
 			<!-- #ifdef WEB -->
 			role="button"
 			tabindex="0"
-			:aria-label="showPassword ? '隐藏密码' : '显示密码'"
+			:aria-label="showPassword ? t('input.hidePassword') : t('input.showPassword')"
 			<!-- #endif -->
 			@click="onTogglePassword"
 		>
@@ -126,6 +126,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses, normalizeSize, resolveSizeToken } from '../../utils/style'
 	import { buildInputBorderStyle, useTextInput } from '../../utils/text-input'
+	import { useLocale } from '../../locale'
 
 	/** 输入类型 */
 	type VpInputType = 'text' | 'number' | 'digit' | 'idcard' | 'tel' | 'email' | 'url' | 'search' | 'nickname' | 'none' | 'safe-password'
@@ -484,6 +485,8 @@
 			'selection-class'
 		]
 	})
+
+	const { t } = useLocale()
 
 	defineSlots<{
 		/**

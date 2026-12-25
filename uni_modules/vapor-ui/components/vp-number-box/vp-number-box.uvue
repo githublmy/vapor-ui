@@ -6,7 +6,7 @@
 		<!-- #ifdef WEB -->
 			role="button"
 			tabindex="0"
-			aria-label="减少"
+			:aria-label="t('numberBox.decrease')"
 			@mousedown.prevent
 		<!-- #endif -->
 			@click="onMinus"
@@ -36,7 +36,7 @@
 		<!-- #ifdef WEB -->
 			role="button"
 			tabindex="0"
-			aria-label="增加"
+			:aria-label="t('numberBox.increase')"
 			@mousedown.prevent
 		<!-- #endif -->
 			@click="onPlus"
@@ -65,6 +65,7 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import { useLocale } from '../../locale'
 
 	type NumberBoxSize = 'mini' | 'small' | 'medium' | 'large'
 
@@ -174,6 +175,8 @@
 		name: 'VpNumberBox',
 		externalClasses: ['custom-class', 'custom-btn-class', 'custom-input-class', 'custom-icon-class']
 	})
+
+	const { t } = useLocale()
 
 	/** 所属表单项：放在 vp-form-item 内时自动接上失焦校验 */
 	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)

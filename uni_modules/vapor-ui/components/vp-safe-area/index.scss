@@ -78,7 +78,7 @@
 
 .vp-safe-area--fixed {
 	position: fixed;
-	z-index: 900;
+	z-index: $vp-z-chrome;
 }
 
 .vp-safe-area--fixed-top {

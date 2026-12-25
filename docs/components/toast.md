@@ -76,6 +76,12 @@ toast.show({ message: '正在上传，请稍候', duration: 0 })
 toast.hide()
 ```
 
+## 属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `customClass` | `string` | `''` | 轻提示根节点样式类，走 `externalClasses` 的 `custom-class` 通道 |
+
 ## 方法
 
 | 方法 | 参数 | 说明 |

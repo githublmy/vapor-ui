@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.27.12 (2026-12-25)
+
+- **完善 `vp-toast` 外部样式类支持**：新增 `customClass` 属性与 `externalClasses: ['custom-class']` 通道，支持宿主页面直接为轻提示根节点附加样式类。
+- **补齐无障碍读屏文案国际化**：`vp-input`（清除输入 / 显示或隐藏密码）、`vp-number-box`（减少 / 增加）、`vp-popup`（关闭弹窗）、`vp-search`（清除搜索）与 `vp-upload`（删除文件）的 `aria-label` 接入 `locale` 语言包（`zh-Hans` / `en`），随语言切换自动更新。
+- **精简插件包结构并统一层叠顺序令牌**：清理插件包内未被引用的冗余文件，并将各悬浮、导航与弹层组件的默认 `z-index` 统一收敛至 `$vp-z-*` 与 `VP_Z_INDEX`。
+
 ## 1.27.11 (2026-12-24)
 
 - **优化 `vp-input` / `vp-search` 图标**：

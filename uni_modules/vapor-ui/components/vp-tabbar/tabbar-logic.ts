@@ -9,7 +9,8 @@ import {
 	parseLengthToPx,
 	resolveBlur,
 	resolveEnum,
-	resolveZIndex
+	resolveZIndex,
+	VP_Z_INDEX
 } from '../../utils/style'
 import type {
 	TabbarIndicator,
@@ -20,7 +21,7 @@ import type {
 } from './types'
 
 export const DEFAULT_TABBAR_HEIGHT = 50
-export const DEFAULT_TABBAR_Z_INDEX = 900
+export const DEFAULT_TABBAR_Z_INDEX = VP_Z_INDEX.chrome
 export const DEFAULT_TABBAR_ICON_SIZE = 22
 export const DEFAULT_TABBAR_BADGE_MAX = 99
 export const DEFAULT_TABBAR_MID_SIZE = 46
