@@ -275,7 +275,11 @@
 	})
 
 	const rootClass = computed<string>(() => {
-		return joinClasses([`vp-divider--${resolvedDirection.value}`], props.customClass)
+		const classes : string[] = []
+		if (resolvedDirection.value == 'vertical') {
+			classes.push('vp-divider--vertical')
+		}
+		return joinClasses(classes, props.customClass)
 	})
 
 	const rootStyle = computed<string>(() => {
@@ -298,7 +302,12 @@
 	})
 
 	function baseLineClasses(side : 'single' | 'left' | 'right') : string {
-		const classes : string[] = [`vp-divider__line--${resolvedLineStyle.value}`]
+		const classes : string[] = []
+		if (resolvedLineStyle.value == 'dashed') {
+			classes.push('vp-divider__line--dashed')
+		} else if (resolvedLineStyle.value == 'dotted') {
+			classes.push('vp-divider__line--dotted')
+		}
 		if (useHairline.value) {
 			classes.push('vp-divider__line--hairline')
 		}
@@ -356,7 +365,12 @@
 	})
 
 	const verticalLineClass = computed<string>(() => {
-		const classes : string[] = [`vp-divider__vline--${resolvedLineStyle.value}`]
+		const classes : string[] = []
+		if (resolvedLineStyle.value == 'dashed') {
+			classes.push('vp-divider__vline--dashed')
+		} else if (resolvedLineStyle.value == 'dotted') {
+			classes.push('vp-divider__vline--dotted')
+		}
 		if (useHairline.value) {
 			classes.push('vp-divider__vline--hairline')
 		}

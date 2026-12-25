@@ -93,10 +93,44 @@
 	import type {
 		AvatarContentMode,
 		AvatarImageMode,
+		AvatarPresetSize,
 		AvatarShape,
 		AvatarSize,
 		AvatarType
 	} from './types'
+
+	/** 显式类名字面量映射：避免 App 端静态样式分析误报「选择器存在定义但是未使用」 */
+	const AVATAR_ROOT_SIZE_CLASS : Record<AvatarPresetSize, string> = {
+		mini: 'vp-avatar--mini',
+		small: 'vp-avatar--small',
+		medium: 'vp-avatar--medium',
+		large: 'vp-avatar--large'
+	}
+
+	const AVATAR_INNER_SIZE_CLASS : Record<AvatarPresetSize, string> = {
+		mini: 'vp-avatar__inner--mini',
+		small: 'vp-avatar__inner--small',
+		medium: 'vp-avatar__inner--medium',
+		large: 'vp-avatar__inner--large'
+	}
+
+	const AVATAR_INNER_TYPE_CLASS : Record<AvatarType, string> = {
+		default: 'vp-avatar__inner--default',
+		primary: 'vp-avatar__inner--primary',
+		success: 'vp-avatar__inner--success',
+		warning: 'vp-avatar__inner--warning',
+		danger: 'vp-avatar__inner--danger',
+		info: 'vp-avatar__inner--info'
+	}
+
+	const AVATAR_TEXT_TYPE_CLASS : Record<AvatarType, string> = {
+		default: 'vp-avatar__text--default',
+		primary: 'vp-avatar__text--primary',
+		success: 'vp-avatar__text--success',
+		warning: 'vp-avatar__text--warning',
+		danger: 'vp-avatar__text--danger',
+		info: 'vp-avatar__text--info'
+	}
 
 	type Props = {
 		/**
@@ -332,9 +366,11 @@
 	})
 
 	const rootClass = computed<string>(() => {
-		const classes : string[] = [`vp-avatar--${resolvedShape.value}`]
+		const classes : string[] = [
+			resolvedShape.value == 'square' ? 'vp-avatar--square' : 'vp-avatar--circle'
+		]
 		if (sizeMetrics.value.preset != null) {
-			classes.push(`vp-avatar--${sizeMetrics.value.preset}`)
+			classes.push(AVATAR_ROOT_SIZE_CLASS[sizeMetrics.value.preset])
 		}
 		if (props.bordered) {
 			classes.push('vp-avatar--bordered')
@@ -347,11 +383,11 @@
 
 	const innerClass = computed<string>(() => {
 		const classes : string[] = [
-			`vp-avatar__inner--${resolvedShape.value}`,
-			`vp-avatar__inner--${effectiveType.value}`
+			resolvedShape.value == 'square' ? 'vp-avatar__inner--square' : 'vp-avatar__inner--circle',
+			AVATAR_INNER_TYPE_CLASS[effectiveType.value]
 		]
 		if (sizeMetrics.value.preset != null) {
-			classes.push(`vp-avatar__inner--${sizeMetrics.value.preset}`)
+			classes.push(AVATAR_INNER_SIZE_CLASS[sizeMetrics.value.preset])
 		}
 		if (isSemantic.value) {
 			classes.push(props.plain ? 'vp-avatar__inner--plain' : 'vp-avatar__inner--solid')
@@ -378,7 +414,7 @@
 	})
 
 	const textClass = computed<string>(() => {
-		const classes : string[] = [`vp-avatar__text--${effectiveType.value}`]
+		const classes : string[] = [AVATAR_TEXT_TYPE_CLASS[effectiveType.value]]
 		if (isSemantic.value) {
 			classes.push(props.plain ? 'vp-avatar__text--plain' : 'vp-avatar__text--solid')
 		}
