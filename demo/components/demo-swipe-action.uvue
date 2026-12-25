@@ -1,0 +1,375 @@
+<template>
+	<view class="demo-swipe-action">
+		<text class="db-sa-title">{{ dt('基础左滑与双侧滑动', 'Basic & Dual-Side Swipe') }}</text>
+		<view class="db-sa-card">
+			<vp-swipe-action
+				name="basic"
+				:left-actions="leftActions"
+				:right-actions="rightActions"
+				@action-click="onActionClick"
+				@click="onRowClick('basic')"
+			>
+				<vp-cell
+					:title="dt('左右滑动查看操作按钮', 'Swipe left or right')"
+					:label="dt('右滑标记已读，左滑置顶或删除', 'Right for read, left for pin / delete')"
+					:border="false"
+					is-link
+				/>
+			</vp-swipe-action>
+		</view>
+
+		<text class="db-sa-title">{{ dt('手风琴互斥组 vp-swipe-action-group', 'Accordion Group (vp-swipe-action-group)') }}</text>
+		<view class="db-sa-ctrl">
+			<vp-button size="small" variant="soft" @click="closeGroup">{{ dt('全部收起', 'Close All') }}</vp-button>
+		</view>
+		<view class="db-sa-card">
+			<vp-swipe-action-group ref="groupRef">
+				<view
+					v-for="(item, idx) in messages"
+					:key="item.id"
+					class="db-sa-row-wrap"
+					:class="idx < messages.length - 1 ? 'db-sa-row-wrap--border' : ''"
+				>
+					<vp-swipe-action
+						:name="item.id"
+						:right-actions="itemActions(item)"
+						@action-click="onGroupAction"
+					>
+						<view class="db-sa-msg">
+							<vp-avatar :text="item.sender" size="small" random-bg-color />
+							<view class="db-sa-msg-body">
+								<view class="db-sa-msg-top">
+									<text class="db-sa-msg-name">{{ item.sender }}</text>
+									<text class="db-sa-msg-time">{{ item.time }}</text>
+								</view>
+								<text class="db-sa-msg-preview" :max-lines="1">{{ item.preview }}</text>
+							</view>
+						</view>
+					</vp-swipe-action>
+				</view>
+			</vp-swipe-action-group>
+		</view>
+
+		<text class="db-sa-title">{{ dt('异步拦截 beforeClose', 'Async Guard (beforeClose)') }}</text>
+		<view class="db-sa-card">
+			<vp-swipe-action
+				ref="asyncRef"
+				name="async"
+				:right-actions="asyncActions"
+				:before-close="onBeforeClose"
+				@action-click="onActionClick"
+			>
+				<vp-cell
+					:title="dt('左滑删除将触发二次确认', 'Confirm before closing')"
+					:label="dt('模拟异步校验 500ms 后允许收起', 'Simulates 500ms async guard')"
+					:border="false"
+				/>
+			</vp-swipe-action>
+		</view>
+		<view class="db-sa-ctrl db-sa-mt8">
+			<vp-button size="small" variant="plain" @click="openAsync">{{ dt('程序化展开右侧', 'Open Right') }}</vp-button>
+		</view>
+
+		<text class="db-sa-title">{{ dt('自定义右侧插槽 #right', 'Custom Slot (#right)') }}</text>
+		<view class="db-sa-card">
+			<vp-swipe-action name="slot">
+				<vp-cell
+					:title="dt('自定义圆角胶囊操作区', 'Custom pill actions')"
+					:label="dt('通过 #right 插槽完全定制按钮形态', 'Fully customized via #right slot')"
+					:border="false"
+				/>
+				<template #right>
+					<view class="db-sa-slot-bar">
+						<view class="db-sa-slot-pill db-sa-slot-pill--edit" @click="onCustomSlotTap('edit')">
+							<vp-icon name="edit" :size="16" color="#ffffff" />
+						</view>
+						<view class="db-sa-slot-pill db-sa-slot-pill--del" @click="onCustomSlotTap('delete')">
+							<vp-icon name="delete" :size="16" color="#ffffff" />
+						</view>
+					</view>
+				</template>
+			</vp-swipe-action>
+		</view>
+
+		<text v-if="logText != ''" class="db-sa-tip">{{ logText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		SwipeActionBeforeClosePayload,
+		SwipeActionClickEvent,
+		SwipeActionGroupInstance,
+		SwipeActionInstance,
+		SwipeActionOption
+	} from '../../uni_modules/vapor-ui/components/vp-swipe-action/types'
+
+	type DemoMsg = {
+		id : string
+		sender : string
+		time : string
+		preview : string
+		pinned : boolean
+	}
+
+	const groupRef = ref<SwipeActionGroupInstance | null>(null)
+	const asyncRef = ref<SwipeActionInstance | null>(null)
+	const logText = ref<string>('')
+	const deletingAsync = ref<boolean>(false)
+
+	const messages = ref<DemoMsg[]>([
+		{ id: 'm1', sender: '林', time: '09:42', preview: '新版本组件库已同步到蒸汽模式 5.38。', pinned: false },
+		{ id: 'm2', sender: '周', time: '昨天', preview: '请确认一下滑动单元格的手势方向锁。', pinned: true },
+		{ id: 'm3', sender: '陈', time: '周一', preview: 'WCAG AA 对比度检查全部通过。', pinned: false }
+	])
+
+	const leftActions = computed<SwipeActionOption[]>(() => [
+		{ key: 'read', text: dt('已读', 'Read'), type: 'success', icon: 'check' }
+	])
+
+	const rightActions = computed<SwipeActionOption[]>(() => [
+		{ key: 'pin', text: dt('置顶', 'Pin'), type: 'primary', icon: 'pushpin' },
+		{ key: 'delete', text: dt('删除', 'Delete'), type: 'danger', icon: 'delete' }
+	])
+
+	const asyncActions = computed<SwipeActionOption[]>(() => [
+		{
+			key: 'del',
+			text: deletingAsync.value ? dt('处理中', 'Wait') : dt('删除', 'Delete'),
+			type: 'danger',
+			loading: deletingAsync.value,
+			width: 82
+		}
+	])
+
+	function itemActions(item : DemoMsg) : SwipeActionOption[] {
+		return [
+			{
+				key: 'pin',
+				text: item.pinned ? dt('取消置顶', 'Unpin') : dt('置顶', 'Pin'),
+				type: 'warning',
+				width: item.pinned ? 86 : 72
+			},
+			{
+				key: 'delete',
+				text: dt('删除', 'Delete'),
+				type: 'danger'
+			}
+		]
+	}
+
+	function onActionClick(payload : SwipeActionClickEvent) : void {
+		logText.value = dt(
+			`触发操作：${payload.action.text}（${payload.position} / ${payload.name}）`,
+			`Action: ${payload.action.text} (${payload.position} / ${payload.name})`
+		)
+	}
+
+	function onRowClick(name : string) : void {
+		logText.value = dt(`点击了内容行：${name}`, `Tapped content row: ${name}`)
+	}
+
+	function onGroupAction(payload : SwipeActionClickEvent) : void {
+		const target = messages.value.find((m) => m.id == payload.name)
+		if (target == null) return
+		if (payload.action.key == 'pin') {
+			target.pinned = !target.pinned
+			logText.value = dt(
+				`${target.sender}：${target.pinned ? '已置顶' : '已取消置顶'}`,
+				`${target.sender}: ${target.pinned ? 'Pinned' : 'Unpinned'}`
+			)
+		} else if (payload.action.key == 'delete') {
+			messages.value = messages.value.filter((m) => m.id != payload.name)
+			logText.value = dt(`已移除消息：${target.sender}`, `Removed message: ${target.sender}`)
+		}
+	}
+
+	function onBeforeClose(payload : SwipeActionBeforeClosePayload) : Promise<boolean> {
+		if (payload.position != 'right') {
+			return Promise.resolve(true)
+		}
+		deletingAsync.value = true
+		return new Promise<boolean>((resolve) => {
+			setTimeout(() => {
+				deletingAsync.value = false
+				logText.value = dt('异步校验完成，已自动收起', 'Async guard resolved and closed')
+				resolve(true)
+			}, 500)
+		})
+	}
+
+	function closeGroup() : void {
+		groupRef.value?.closeAll()
+	}
+
+	function openAsync() : void {
+		asyncRef.value?.open('right')
+	}
+
+	function onCustomSlotTap(kind : string) : void {
+		logText.value = dt(`点击自定义插槽按钮：${kind}`, `Tapped custom slot action: ${kind}`)
+	}
+</script>
+
+<style lang="scss">
+	.demo-swipe-action {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-sa-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sa-ctrl {
+		display: flex;
+		flex-direction: row;
+		margin-bottom: 10px;
+	}
+
+	.db-sa-mt8 {
+		margin-top: 8px;
+	}
+
+	.db-sa-card {
+		display: flex;
+		flex-direction: column;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.db-sa-row-wrap {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-sa-row-wrap--border {
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e2e8f0;
+	}
+
+	.db-sa-msg {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 12px 14px;
+	}
+
+	.db-sa-msg-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+		margin-left: 12px;
+	}
+
+	.db-sa-msg-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-sa-msg-name {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sa-msg-time {
+		font-size: 12px;
+		line-height: 16px;
+		color: #7c8798;
+	}
+
+	.db-sa-msg-preview {
+		margin-top: 2px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #5f6b7c;
+		text-overflow: ellipsis;
+	}
+
+	.db-sa-slot-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 10px;
+		padding-right: 10px;
+		background-color: #f1f5f9;
+	}
+
+	.db-sa-slot-pill {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 999px;
+		margin-right: 8px;
+	}
+
+	.db-sa-slot-pill--edit {
+		background-color: #2563eb;
+	}
+
+	.db-sa-slot-pill--del {
+		background-color: #d0271f;
+		margin-right: 0px;
+	}
+
+	.db-sa-tip {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-sa-title {
+			color: #f1f5f9;
+		}
+
+		.db-sa-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-sa-row-wrap--border {
+			border-bottom-color: #2b323b;
+		}
+
+		.db-sa-msg-name {
+			color: #f1f5f9;
+		}
+
+		.db-sa-msg-time {
+			color: #7a8699;
+		}
+
+		.db-sa-msg-preview {
+			color: #94a3b8;
+		}
+
+		.db-sa-slot-bar {
+			background-color: #1c2229;
+		}
+
+		.db-sa-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

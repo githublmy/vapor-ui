@@ -173,6 +173,22 @@
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-range-bg` / `-color`（区间中间色带）、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
 
+## 骨架屏
+
+`--vp-skeleton-bg`、`--vp-skeleton-radius`、`--vp-skeleton-rect-radius`、`--vp-skeleton-card-bg`、`--vp-skeleton-card-border`，以及对应 `-dark` 版本。
+
+## 滑动单元格
+
+`--vp-swipe-action-bg`、`--vp-swipe-action-{primary|success|warning|danger|info}-{bg|color}`，以及对应 `-dark` 版本。
+
+## 评分
+
+`--vp-rate-active-color`、`--vp-rate-void-color`、`--vp-rate-disabled-color`、`--vp-rate-text-color`，以及对应 `-dark` 版本。
+
+## 验证码输入
+
+`--vp-code-input-bg`、`-filled-bg`、`-border-color`、`-active-color`、`-error-color`、`-color`、`-cursor-color`、`-disabled-bg`、`-disabled-border`、`-disabled-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

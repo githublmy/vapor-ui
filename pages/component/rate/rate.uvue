@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="rate">
+		<demo-rate></demo-rate>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoRate from '../../../demo/components/demo-rate.uvue'
+</script>

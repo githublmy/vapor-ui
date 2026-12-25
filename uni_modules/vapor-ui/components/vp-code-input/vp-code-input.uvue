@@ -1,0 +1,570 @@
+<template>
+	<view class="vp-code-input" :class="rootClass" @click="onContainerClick">
+		<!-- 视觉分格展示层 -->
+		<view class="vp-code-input__cells">
+			<view
+				v-for="cell in cells"
+				:key="'ci-' + cell.index"
+				class="vp-code-input__cell"
+				:class="cellClass(cell)"
+				:style="cellStyle(cell)"
+			>
+				<view
+					v-if="cell.showDot"
+					class="vp-code-input__dot"
+					:class="dotClass"
+				></view>
+				<text
+					v-else-if="cell.displayChar != ''"
+					class="vp-code-input__text"
+					:class="textClass"
+					:style="textStyle"
+				>{{ cell.displayChar }}</text>
+				<view
+					v-else-if="cell.showCursor"
+					class="vp-code-input__cursor"
+					:class="cursorClass"
+					:style="cursorStyle"
+				></view>
+			</view>
+		</view>
+
+		<!-- 隐形原生输入框：左移藏光标同时完整覆盖点击区域，直接拉起系统软键盘 -->
+		<input
+			ref="inputRef"
+			class="vp-code-input__native"
+			:class="isInactive ? 'vp-code-input__native--inactive' : ''"
+			:value="innerValue"
+			:type="nativeType"
+			:maxlength="safeLength"
+			:focus="innerFocus"
+			:auto-focus="props.autoFocus && !isInactive"
+			:disabled="isInactive"
+			:adjust-position="props.adjustPosition"
+			:hold-keyboard="props.holdKeyboard"
+			:text-content-type="props.textContentType"
+			<!-- #ifdef WEB -->
+			:inputmode="resolvedType == 'number' ? 'numeric' : 'text'"
+			:autocomplete="props.textContentType == 'oneTimeCode' ? 'one-time-code' : 'off'"
+			:aria-label="t('codeInput.ariaLabel')"
+			@compositionstart="onCompositionStart"
+			@compositionend="onCompositionEnd"
+			<!-- #endif -->
+			@input="onInput"
+			@focus="onFocus"
+			@blur="onBlur"
+		/>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-code-input 验证码 / 密码格输入框
+	 * @description 分格验证码与支付密码输入框，支持 box / underline / filled 三种外观、连体模式（gap=0）、
+	 * 2~12 位可配长度、数字/字母数字/任意字符过滤与自动大写、圆点或自定义掩码、闪烁光标、
+	 * 错误态反馈、短信验证码自动填充及 vp-form-item 表单校验联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, inject, nextTick, ref, watch } from 'vue'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY } from '../../utils/form'
+	import type { FormFieldContext } from '../../utils/form'
+	import { joinClasses, normalizeLength } from '../../utils/style'
+	import {
+		buildCodeCellSizeStyle,
+		buildCodeCells,
+		resolveCodeGapPx,
+		resolveCodeInputLength,
+		resolveCodeInputMode,
+		resolveCodeInputSize,
+		resolveCodeInputType,
+		resolveNativeInputType,
+		sanitizeCodeValue
+	} from './code-input-logic'
+	import type {
+		CodeInputCell,
+		CodeInputMode,
+		CodeInputSize,
+		CodeInputType
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值（v-model）
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 格子数量（2 ~ 12）
+		 * @default 6
+		 */
+		length? : number
+		/**
+		 * @description 外观模式：box（独立方框）/ underline（底线）/ filled（浅灰底块）
+		 * @default "box"
+		 */
+		mode? : CodeInputMode
+		/**
+		 * @description 允许输入的字符类型：number / text / alphanumeric
+		 * @default "number"
+		 */
+		type? : CodeInputType
+		/**
+		 * @description 是否自动转为大写字母（如邀请码/兑换码）
+		 * @default false
+		 */
+		uppercase? : boolean
+		/**
+		 * @description 是否开启掩码模式（支付密码场景）
+		 * @default false
+		 */
+		mask? : boolean
+		/**
+		 * @description 自定义掩码字符（如 '*'），留空时默认渲染实心圆点
+		 * @default ""
+		 */
+		maskChar? : string
+		/**
+		 * @description 尺寸档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : CodeInputSize
+		/**
+		 * @description 自定义单格宽度
+		 * @default ""
+		 */
+		boxWidth? : number | string
+		/**
+		 * @description 自定义单格高度
+		 * @default ""
+		 */
+		boxHeight? : number | string
+		/**
+		 * @description 自定义格内字符字号
+		 * @default ""
+		 */
+		fontSize? : number | string
+		/**
+		 * @description 格子间距（传 0 时 box 模式自动连体并去重中间边线）
+		 * @default 8
+		 */
+		gap? : number | string
+		/**
+		 * @description 自定义圆角
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 格内文字是否加粗
+		 * @default true
+		 */
+		bold? : boolean
+		/**
+		 * @description 聚焦格是否显示闪烁光标
+		 * @default true
+		 */
+		cursor? : boolean
+		/**
+		 * @description 是否自动获取焦点
+		 * @default false
+		 */
+		autoFocus? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否展示错误态边框高亮
+		 * @default false
+		 */
+		error? : boolean
+		/**
+		 * @description 自定义聚焦态边框与光标颜色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 软键盘弹起时是否自动上推页面
+		 * @default true
+		 */
+		adjustPosition? : boolean
+		/**
+		 * @description 聚焦时点击页面是否保持键盘不收起
+		 * @default false
+		 */
+		holdKeyboard? : boolean
+		/**
+		 * @description 系统输入语义提示，默认 oneTimeCode 支持短信验证码自动填充
+		 * @default "oneTimeCode"
+		 */
+		textContentType? : string
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 单格附加样式类
+		 * @default ""
+		 */
+		customCellClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		length: 6,
+		mode: 'box',
+		type: 'number',
+		uppercase: false,
+		mask: false,
+		maskChar: '',
+		size: 'medium',
+		boxWidth: '',
+		boxHeight: '',
+		fontSize: '',
+		gap: 8,
+		radius: '',
+		bold: true,
+		cursor: true,
+		autoFocus: false,
+		disabled: false,
+		readonly: false,
+		error: false,
+		activeColor: '',
+		adjustPosition: true,
+		holdKeyboard: false,
+		textContentType: 'oneTimeCode',
+		customClass: '',
+		customCellClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : string]
+		change : [value : string]
+		finish : [value : string]
+		focus : [event : any]
+		blur : [event : any]
+	}>()
+
+	defineOptions({
+		name: 'VpCodeInput',
+		externalClasses: ['custom-class', 'custom-cell-class']
+	})
+
+	const { t } = useLocale()
+	const formItem = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const inputRef = ref<any>(null)
+	const resolvedMode = computed<CodeInputMode>(() => resolveCodeInputMode(props.mode))
+	const resolvedType = computed<CodeInputType>(() => resolveCodeInputType(props.type))
+	const resolvedSize = computed<CodeInputSize>(() => resolveCodeInputSize(props.size))
+	const safeLength = computed<number>(() => resolveCodeInputLength(props.length, 6))
+	const nativeType = computed<string>(() => resolveNativeInputType(resolvedType.value))
+	const gapPx = computed<number>(() => resolveCodeGapPx(props.gap))
+	const isJoined = computed<boolean>(() => resolvedMode.value == 'box' && gapPx.value == 0)
+	const isInactive = computed<boolean>(() => props.disabled || props.readonly)
+
+	const innerValue = ref<string>(
+		sanitizeCodeValue(props.modelValue, safeLength.value, resolvedType.value, props.uppercase)
+	)
+	const isFocused = ref<boolean>(false)
+	const innerFocus = ref<boolean>(props.autoFocus && !isInactive.value)
+	let isComposing = false
+	let lastFinishedValue = ''
+
+	watch(
+		() => [props.modelValue, safeLength.value, resolvedType.value, props.uppercase],
+		() => {
+			const clean = sanitizeCodeValue(
+				props.modelValue,
+				safeLength.value,
+				resolvedType.value,
+				props.uppercase
+			)
+			if (clean != innerValue.value) {
+				innerValue.value = clean
+			}
+			if (clean.length < safeLength.value) {
+				lastFinishedValue = ''
+			}
+		}
+	)
+
+	watch(isInactive, (inactive) => {
+		if (inactive) {
+			innerFocus.value = false
+			isFocused.value = false
+		}
+	})
+
+	const cells = computed<CodeInputCell[]>(() =>
+		buildCodeCells({
+			value: innerValue.value,
+			length: safeLength.value,
+			focused: isFocused.value,
+			disabled: props.disabled,
+			readonly: props.readonly,
+			mask: props.mask,
+			maskChar: props.maskChar,
+			cursor: props.cursor
+		})
+	)
+
+	function syncNativeInputDom(val : string) : void {
+		// #ifdef WEB
+		try {
+			const el : any = inputRef.value
+			const dom : any = el != null && el.$el != null ? el.$el : el
+			if (dom != null) {
+				const realInput = dom.tagName == 'INPUT' ? dom : (typeof dom.querySelector == 'function' ? dom.querySelector('input') : null)
+				if (realInput != null && realInput.value != val) {
+					realInput.value = val
+				}
+			}
+		} catch {}
+		// #endif
+	}
+
+	function applyRawInput(raw : string) : void {
+		const clean = sanitizeCodeValue(raw, safeLength.value, resolvedType.value, props.uppercase)
+		const prev = innerValue.value
+
+		// 若输入包含非法字符被过滤，先切一次临时同步确保 App/小程序原生 input 也回正
+		if (clean != raw) {
+			innerValue.value = raw
+			nextTick(() => {
+				innerValue.value = clean
+				syncNativeInputDom(clean)
+			})
+		} else {
+			innerValue.value = clean
+		}
+
+		if (clean != prev) {
+			emit('update:modelValue', clean)
+			emit('change', clean)
+			if (formItem != null) {
+				formItem.onFieldChange(clean)
+			}
+		}
+
+		if (clean.length == safeLength.value) {
+			if (clean != lastFinishedValue) {
+				lastFinishedValue = clean
+				emit('finish', clean)
+			}
+		} else {
+			lastFinishedValue = ''
+		}
+	}
+
+	function onCompositionStart() : void {
+		isComposing = true
+	}
+
+	function onCompositionEnd(event : any) : void {
+		isComposing = false
+		const raw = event != null && event.target != null ? String(event.target.value ?? '') : innerValue.value
+		applyRawInput(raw)
+	}
+
+	function onInput(event : any) : void {
+		if (isInactive.value || isComposing) {
+			return
+		}
+		const raw =
+			event != null && event.detail != null && event.detail.value != null
+				? String(event.detail.value)
+				: (event != null && event.target != null && event.target.value != null
+					? String(event.target.value)
+					: '')
+		applyRawInput(raw)
+	}
+
+	function onFocus(event : any) : void {
+		if (isInactive.value) {
+			innerFocus.value = false
+			isFocused.value = false
+			return
+		}
+		isFocused.value = true
+		innerFocus.value = true
+		emit('focus', event)
+	}
+
+	function onBlur(event : any) : void {
+		isComposing = false
+		isFocused.value = false
+		innerFocus.value = false
+		emit('blur', event)
+		if (formItem != null) {
+			formItem.onFieldBlur(innerValue.value)
+		}
+	}
+
+	function focus() : void {
+		if (isInactive.value) {
+			return
+		}
+		innerFocus.value = false
+		nextTick(() => {
+			innerFocus.value = true
+			// #ifdef WEB
+			try {
+				const el : any = inputRef.value
+				const dom : any = el != null && el.$el != null ? el.$el : el
+				const realInput = dom != null && dom.tagName == 'INPUT'
+					? dom
+					: (dom != null && typeof dom.querySelector == 'function' ? dom.querySelector('input') : null)
+				if (realInput != null && typeof realInput.focus == 'function') {
+					realInput.focus()
+				}
+			} catch {}
+			// #endif
+		})
+	}
+
+	function blur() : void {
+		innerFocus.value = false
+		isFocused.value = false
+		// #ifdef WEB
+		try {
+			const el : any = inputRef.value
+			const dom : any = el != null && el.$el != null ? el.$el : el
+			const realInput = dom != null && dom.tagName == 'INPUT'
+				? dom
+				: (dom != null && typeof dom.querySelector == 'function' ? dom.querySelector('input') : null)
+			if (realInput != null && typeof realInput.blur == 'function') {
+				realInput.blur()
+			}
+		} catch {}
+		// #endif
+	}
+
+	function clear() : void {
+		lastFinishedValue = ''
+		const changed = innerValue.value != ''
+		innerValue.value = ''
+		syncNativeInputDom('')
+		if (changed) {
+			emit('update:modelValue', '')
+			emit('change', '')
+			if (formItem != null) {
+				formItem.onFieldChange('')
+			}
+		}
+	}
+
+	function onContainerClick() : void {
+		if (isInactive.value) {
+			return
+		}
+		if (!isFocused.value) {
+			focus()
+		}
+	}
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	function cellClass(cell : CodeInputCell) : string {
+		const list : string[] = [
+			`vp-code-input__cell--${resolvedMode.value}`,
+			`vp-code-input__cell--${resolvedSize.value}`
+		]
+		if (isJoined.value) {
+			if (cell.isFirst) {
+				list.push('vp-code-input__cell--joined-first')
+			} else if (cell.isLast) {
+				list.push('vp-code-input__cell--joined-last')
+			} else {
+				list.push('vp-code-input__cell--joined-middle')
+			}
+		}
+		if (props.disabled) {
+			list.push('vp-code-input__cell--disabled')
+		} else if (props.error) {
+			list.push('vp-code-input__cell--error')
+		} else if (cell.active) {
+			list.push('vp-code-input__cell--active')
+		}
+		return joinClasses(list, props.customCellClass)
+	}
+
+	function cellStyle(cell : CodeInputCell) : string {
+		const parts : string[] = []
+		const base = buildCodeCellSizeStyle({
+			boxWidth: props.boxWidth,
+			boxHeight: props.boxHeight,
+			radius: resolvedMode.value == 'underline' ? '' : props.radius,
+			gapPx: gapPx.value,
+			isFirst: cell.isFirst,
+			isLast: cell.isLast,
+			joined: isJoined.value
+		})
+		if (base != '') {
+			parts.push(base)
+		}
+		const ac = props.activeColor.trim()
+		if (ac != '' && cell.active && !props.disabled && !props.error) {
+			if (resolvedMode.value == 'underline') {
+				parts.push(`border-bottom-color:${ac};`)
+			} else {
+				parts.push(`border-color:${ac};`)
+			}
+		}
+		return parts.join('')
+	}
+
+	const textClass = computed<string>(() => {
+		const list : string[] = [`vp-code-input__text--${resolvedSize.value}`]
+		if (props.bold) list.push('vp-code-input__text--bold')
+		if (props.disabled) list.push('vp-code-input__text--disabled')
+		return list.join(' ')
+	})
+
+	const textStyle = computed<string>(() => {
+		const fs = normalizeLength(props.fontSize, { allowPercent: false })
+		return fs != '' ? `font-size:${fs};` : ''
+	})
+
+	const dotClass = computed<string>(() => {
+		const list : string[] = [`vp-code-input__dot--${resolvedSize.value}`]
+		if (props.disabled) list.push('vp-code-input__dot--disabled')
+		return list.join(' ')
+	})
+
+	const cursorClass = computed<string>(() => `vp-code-input__cursor--${resolvedSize.value}`)
+
+	const cursorStyle = computed<string>(() => {
+		const ac = props.activeColor.trim()
+		if (ac != '' && !props.error) {
+			return `background-color:${ac};`
+		}
+		return ''
+	})
+
+	defineExpose({
+		focus,
+		blur,
+		clear
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

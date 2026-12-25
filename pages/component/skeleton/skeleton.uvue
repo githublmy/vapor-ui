@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="skeleton">
+		<demo-skeleton></demo-skeleton>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSkeleton from '../../../demo/components/demo-skeleton.uvue'
+</script>

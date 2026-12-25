@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 55 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 61 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -26,6 +26,7 @@
 | `vp-cell` | 单元格：`title` / `value` / `label` / `isLink` / `hover` |
 | `vp-cell-group` | 单元格组：为多个单元格提供分组标题与边框 |
 | `vp-drag-cell` | 拖拽单元格：流式标签、单列列表与多列宫格拖拽排序，支持长按/手柄双模式、尾部固定追加插槽与屏幕底部删除栏 |
+| `vp-swipe-action` + `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
 | `vp-collapse` + `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套与独立使用 |
 | `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
 | `vp-avatar` + `vp-avatar-group` | 头像与头像组：图片 / 文字缩写 / 图标自动降级、`size` / `shape` / `type` / `plain` / `randomBgColor` / `bordered` / `preview`、`#badge` 角标插槽及负间距叠放截断 `+N` 头像组 |
@@ -33,12 +34,14 @@
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |
+| `vp-code-input` | 验证码输入：`v-model` / `length` / `mode`（box / underline / filled）/ `gap="0"` 连体 / `mask` 密码掩码 / 字符过滤与自动大写 / `finish` 事件 |
 | `vp-number-box` | 数字输入框：`v-model` / `min` / `max` / `step` / `precision` / `size`，带加减按钮 |
 | `vp-textarea` | 文本域：`v-model` / `maxlength` / `showCount` / `autoHeight` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
 | `vp-radio` + `vp-radio-group` | 单选框：组 `v-model` 绑定被选项的单值；支持 `type="button"` 连体按钮形态与组级禁用 |
 | `vp-switch` | 开关：`v-model` 绑定 boolean；轨道内文案、4 档尺寸与轨道 / 滑块配色定制 |
 | `vp-slider` | 滑块：单值 / 区间双滑块（`range`）、水平 / 垂直（`vertical`）、小数步长、间断点（`showStops`）、可点击刻度标注（`marks`）与气泡提示 |
+| `vp-rate` | 评分：整数与半星（`allowHalf`）、触摸/鼠标滑动连续评分、再次点击清零、自定义图标/字符、分级配色文案与只读小数 |
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
@@ -48,6 +51,7 @@
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持垂直布局与全屏遮罩 |
 | `vp-notice-bar` | 通告栏：五档语义配色、横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
+| `vp-skeleton` + `vp-skeleton-item` | 骨架屏：段落 / 列表 / 卡片 / 头像预设、多组重复、呼吸脉冲与扫光动画及 `#template` 原子块自由拼装 |
 | `vp-search` | 搜索框：胶囊 / 方形样式、清除按钮、只读跳转、操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
@@ -116,7 +120,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 55 个组件
+    ├── components/          # 61 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

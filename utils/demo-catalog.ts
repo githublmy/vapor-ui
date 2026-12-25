@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.30.0'
-export const DEMO_COMPONENT_TOTAL = 55
+export const DEMO_VERSION = '1.31.0'
+export const DEMO_COMPONENT_TOTAL = 61
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -405,6 +405,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'drag sort reorder grid tag handle delete append cell'
 	},
 	{
+		key: 'swipe-action',
+		codeName: 'vp-swipe-action',
+		zhName: '滑动单元格',
+		enName: 'SwipeAction',
+		zhDesc: '左滑/右滑操作按钮与插槽、方向锁定、异步拦截与手风琴互斥组',
+		enDesc: 'Swipeable cell actions with directional lock, async guard & accordion group',
+		icon: 'swap',
+		group: 'display',
+		url: '/pages/component/swipe-action/swipe-action',
+		keywords: 'swipe action cell slide delete left right group accordion'
+	},
+	{
 		key: 'collapse',
 		codeName: 'vp-collapse',
 		zhName: '折叠面板',
@@ -488,6 +500,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		url: '/pages/component/empty/empty',
 		keywords: 'placeholder blank state'
 	},
+	{
+		key: 'skeleton',
+		codeName: 'vp-skeleton',
+		zhName: '骨架屏',
+		enName: 'Skeleton',
+		zhDesc: '段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及原子块自定义拼装',
+		enDesc: 'Paragraph, list & card skeleton presets with pulse/shimmer & custom item slots',
+		icon: 'align-left',
+		group: 'display',
+		url: '/pages/component/skeleton/skeleton',
+		keywords: 'skeleton placeholder loading shimmer pulse template'
+	},
 
 	// ========= 表单与选择 (14) =========
 	{
@@ -513,6 +537,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/input/input',
 		keywords: 'textfield password text'
+	},
+	{
+		key: 'code-input',
+		codeName: 'vp-code-input',
+		zhName: '验证码输入',
+		enName: 'CodeInput',
+		zhDesc: '分格短信验证码与支付密码输入，支持方框/底线/浅底、连体模式、掩码与光标闪烁',
+		enDesc: 'Segmented OTP & PIN input with box/underline/filled modes, mask & blinking cursor',
+		icon: 'key',
+		group: 'form',
+		url: '/pages/component/code-input/code-input',
+		keywords: 'code otp sms pin password verify input'
 	},
 	{
 		key: 'number-box',
@@ -585,6 +621,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/slider/slider',
 		keywords: 'range drag progress track thumb volume'
+	},
+	{
+		key: 'rate',
+		codeName: 'vp-rate',
+		zhName: '评分',
+		enName: 'Rate',
+		zhDesc: '整数与半星评分、滑动连续选择、再次点击清零、分级配色文案与只读精确小数',
+		enDesc: 'Star rating with half-star, swipe selection, clearable, graded colors & readonly decimals',
+		icon: 'star',
+		group: 'form',
+		url: '/pages/component/rate/rate',
+		keywords: 'rate star score half rating review'
 	},
 	{
 		key: 'search',

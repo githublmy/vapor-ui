@@ -1,0 +1,767 @@
+<template>
+	<view class="vp-swipe-action" :class="rootClass">
+		<!-- 左侧操作区 -->
+		<view
+			v-if="hasLeftArea"
+			ref="leftRef"
+			<!-- #ifdef MP -->
+			:id="leftDomId"
+			<!-- #endif -->
+			class="vp-swipe-action__actions vp-swipe-action__actions--left"
+			:class="leftAreaClass"
+			:style="leftAreaStyle"
+		>
+			<slot v-if="hasLeftSlot" name="left"></slot>
+			<template v-else>
+				<view
+					v-for="(action, idx) in props.leftActions"
+					:key="actionKey(action, idx, 'l')"
+					class="vp-swipe-action__btn"
+					:class="btnClass(action)"
+					:style="btnStyle(action)"
+					:hover-class="action.disabled || action.loading ? 'none' : 'vp-swipe-action__btn--pressing'"
+					:hover-stay-time="80"
+					<!-- #ifdef WEB -->
+					role="button"
+					:tabindex="action.disabled ? -1 : 0"
+					:aria-disabled="action.disabled === true"
+					<!-- #endif -->
+					@click.stop="onActionClick('left', idx, action)"
+				>
+					<loading
+						v-if="action.loading"
+						class="vp-swipe-action__btn-loading"
+						:style="btnLoadingStyle(action)"
+					></loading>
+					<view v-else-if="action.icon != null && action.icon != ''" class="vp-swipe-action__btn-icon">
+						<vp-icon
+							:name="action.icon"
+							:size="action.iconSize != null && action.iconSize != '' ? action.iconSize : 18"
+							:color="action.color != null && action.color != '' ? action.color : ''"
+							:on-bg="action.color == null || action.color == ''"
+						/>
+					</view>
+					<text
+						class="vp-swipe-action__btn-text"
+						:class="btnTextClass(action)"
+						:style="btnTextStyle(action)"
+					>{{ action.text }}</text>
+				</view>
+			</template>
+		</view>
+
+		<!-- 右侧操作区 -->
+		<view
+			v-if="hasRightArea"
+			ref="rightRef"
+			<!-- #ifdef MP -->
+			:id="rightDomId"
+			<!-- #endif -->
+			class="vp-swipe-action__actions vp-swipe-action__actions--right"
+			:class="rightAreaClass"
+			:style="rightAreaStyle"
+		>
+			<slot v-if="hasRightSlot" name="right"></slot>
+			<template v-else>
+				<view
+					v-for="(action, idx) in props.rightActions"
+					:key="actionKey(action, idx, 'r')"
+					class="vp-swipe-action__btn"
+					:class="btnClass(action)"
+					:style="btnStyle(action)"
+					:hover-class="action.disabled || action.loading ? 'none' : 'vp-swipe-action__btn--pressing'"
+					:hover-stay-time="80"
+					<!-- #ifdef WEB -->
+					role="button"
+					:tabindex="action.disabled ? -1 : 0"
+					:aria-disabled="action.disabled === true"
+					<!-- #endif -->
+					@click.stop="onActionClick('right', idx, action)"
+				>
+					<loading
+						v-if="action.loading"
+						class="vp-swipe-action__btn-loading"
+						:style="btnLoadingStyle(action)"
+					></loading>
+					<view v-else-if="action.icon != null && action.icon != ''" class="vp-swipe-action__btn-icon">
+						<vp-icon
+							:name="action.icon"
+							:size="action.iconSize != null && action.iconSize != '' ? action.iconSize : 18"
+							:color="action.color != null && action.color != '' ? action.color : ''"
+							:on-bg="action.color == null || action.color == ''"
+						/>
+					</view>
+					<text
+						class="vp-swipe-action__btn-text"
+						:class="btnTextClass(action)"
+						:style="btnTextStyle(action)"
+					>{{ action.text }}</text>
+				</view>
+			</template>
+		</view>
+
+		<!-- 主体滑动内容区 -->
+		<view
+			class="vp-swipe-action__content"
+			:class="contentClass"
+			:style="contentStyle"
+			@touchstart="onTouchStart"
+			@touchmove="onTouchMove"
+			@touchend="onTouchEnd"
+			@touchcancel="onTouchCancel"
+			<!-- #ifdef WEB -->
+			@mousedown="onMouseDown"
+			<!-- #endif -->
+			@click="onContentClick"
+		>
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-swipe-action 滑动单元格
+	 * @description 支持左滑/右滑露出操作按钮或自定义插槽，内置横纵方向锁定防滚动冲突、
+	 * 橡皮筋阻尼、轻扫速度与阈值吸附、异步 beforeClose 拦截及 vp-swipe-action-group 手风琴互斥
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import {
+		computed,
+		getCurrentInstance,
+		inject,
+		nextTick,
+		onMounted,
+		onUnmounted,
+		ref,
+		useSlots,
+		watch
+	} from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import {
+		buildBackgroundStyle,
+		joinClasses,
+		normalizeLength
+	} from '../../utils/style'
+	import {
+		createTouchMouseGuard,
+		findTouchById,
+		readPointerPoint,
+		useWebMouseDrag
+	} from '../../utils/pointer-drag'
+	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import {
+		applySwipeRubberBand,
+		detectSwipeLockAxis,
+		estimateActionsWidth,
+		nextSwipeActionUid,
+		resolveSideRevealOffset,
+		resolveSwipeActionType,
+		resolveSwipeThreshold,
+		settleSwipeStatus,
+		targetOffsetForStatus
+	} from './swipe-action-logic'
+	import type { SwipeLockAxis } from './swipe-action-logic'
+	import { VAPOR_SWIPE_ACTION_GROUP_KEY } from './types'
+	import type {
+		SwipeActionBeforeClose,
+		SwipeActionBeforeClosePayload,
+		SwipeActionClickEvent,
+		SwipeActionCloseEvent,
+		SwipeActionClosePosition,
+		SwipeActionGroupContext,
+		SwipeActionOpenEvent,
+		SwipeActionOption,
+		SwipeActionSide,
+		SwipeActionStatus
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 单元格标识，将在 open / close / action-click / beforeClose 回调中回传
+		 * @default ""
+		 */
+		name? : string | number
+		/**
+		 * @description 左侧操作按钮配置（未传入 #left 插槽时生效）
+		 * @default []
+		 */
+		leftActions? : SwipeActionOption[]
+		/**
+		 * @description 右侧操作按钮配置（未传入 #right 插槽时生效）
+		 * @default []
+		 */
+		rightActions? : SwipeActionOption[]
+		/**
+		 * @description 是否禁用滑动
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 吸附展开的位移阈值比例（0.1 ~ 0.9）
+		 * @default 0.35
+		 */
+		threshold? : number
+		/**
+		 * @description 点击操作按钮后是否自动收起
+		 * @default true
+		 */
+		autoClose? : boolean
+		/**
+		 * @description 展开态点击主体内容区时是否自动收起并拦截 click 事件
+		 * @default true
+		 */
+		closeOnClickContent? : boolean
+		/**
+		 * @description 收起前拦截钩子，返回 false 或 Promise<false> 可阻止关闭
+		 * @default null
+		 */
+		beforeClose? : SwipeActionBeforeClose | null
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 主体内容区附加样式类
+		 * @default ""
+		 */
+		customContentClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		name: '',
+		leftActions: () => [],
+		rightActions: () => [],
+		disabled: false,
+		threshold: 0.35,
+		autoClose: true,
+		closeOnClickContent: true,
+		beforeClose: null,
+		customClass: '',
+		customContentClass: ''
+	})
+
+	const emit = defineEmits<{
+		open : [payload : SwipeActionOpenEvent]
+		close : [payload : SwipeActionCloseEvent]
+		'action-click' : [payload : SwipeActionClickEvent]
+		click : [event : UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpSwipeAction',
+		externalClasses: ['custom-class', 'custom-content-class']
+	})
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const uid = nextSwipeActionUid()
+	const leftDomId = `vp-swipe-left-${uid}`
+	const rightDomId = `vp-swipe-right-${uid}`
+
+	const leftRef = ref<any>(null)
+	const rightRef = ref<any>(null)
+
+	const groupCtx = inject<SwipeActionGroupContext | null>(VAPOR_SWIPE_ACTION_GROUP_KEY, null)
+
+	const hasLeftSlot = computed<boolean>(() => slots['left'] != null)
+	const hasRightSlot = computed<boolean>(() => slots['right'] != null)
+	const hasLeftArea = computed<boolean>(() => hasLeftSlot.value || props.leftActions.length > 0)
+	const hasRightArea = computed<boolean>(() => hasRightSlot.value || props.rightActions.length > 0)
+
+	const isDisabled = computed<boolean>(() => {
+		if (props.disabled) {
+			return true
+		}
+		return groupCtx != null && groupCtx.isDisabled()
+	})
+
+	const leftWidth = ref<number>(estimateActionsWidth(props.leftActions))
+	const rightWidth = ref<number>(estimateActionsWidth(props.rightActions))
+	const offset = ref<number>(0)
+	const status = ref<SwipeActionStatus>('close')
+	const dragging = ref<boolean>(false)
+	const closingBusy = ref<boolean>(false)
+	let alive = true
+
+	// 手势追踪态
+	let activeTouchId : number | null = null
+	let isMouseDragging = false
+	let lockAxis : SwipeLockAxis = 'none'
+	let startX = 0
+	let startY = 0
+	let startOffset = 0
+	let startStatus : SwipeActionStatus = 'close'
+	let lastX = 0
+	let lastTime = 0
+	let velocity = 0
+	let movedHorizontally = false
+	let suppressClickUntil = 0
+
+	const touchMouseGuard = createTouchMouseGuard(500)
+
+	async function measure() : Promise<{ leftWidth : number; rightWidth : number }> {
+		const proxy = instance != null ? instance.proxy : null
+		let nextLeft = hasLeftArea.value ? estimateActionsWidth(props.leftActions) : 0
+		let nextRight = hasRightArea.value ? estimateActionsWidth(props.rightActions) : 0
+
+		if (hasLeftArea.value) {
+			const rect = await measureElementRect(leftRef, leftDomId, proxy)
+			if (rect != null && rect.width > 0) {
+				nextLeft = rect.width
+			}
+		}
+		if (hasRightArea.value) {
+			const rect = await measureElementRect(rightRef, rightDomId, proxy)
+			if (rect != null && rect.width > 0) {
+				nextRight = rect.width
+			}
+		}
+
+		if (!alive) {
+			return { leftWidth: nextLeft, rightWidth: nextRight }
+		}
+		leftWidth.value = nextLeft
+		rightWidth.value = nextRight
+
+		// 已处于展开态且非拖拽时同步校准位移
+		if (!dragging.value && status.value != 'close') {
+			offset.value = targetOffsetForStatus(status.value, leftWidth.value, rightWidth.value)
+		}
+		return { leftWidth: nextLeft, rightWidth: nextRight }
+	}
+
+	function settleTo(nextStatus : SwipeActionStatus, closeReason : SwipeActionClosePosition = 'outside', notifyEvents : boolean = true) : void {
+		const prev = status.value
+		dragging.value = false
+		status.value = nextStatus
+		offset.value = targetOffsetForStatus(nextStatus, leftWidth.value, rightWidth.value)
+
+		if (!notifyEvents) {
+			return
+		}
+		if (nextStatus != 'close' && prev != nextStatus) {
+			if (groupCtx != null) {
+				groupCtx.notifyWillOpen(uid)
+			}
+			emit('open', { position: nextStatus, name: props.name })
+		} else if (nextStatus == 'close' && prev != 'close') {
+			emit('close', { position: closeReason, name: props.name })
+		}
+	}
+
+	async function runClose(
+		position : SwipeActionClosePosition,
+		extra? : { index? : number; action? : SwipeActionOption }
+	) : Promise<void> {
+		if (status.value == 'close' && offset.value == 0) {
+			return
+		}
+		if (typeof props.beforeClose == 'function') {
+			if (closingBusy.value) {
+				return
+			}
+			closingBusy.value = true
+			const payload : SwipeActionBeforeClosePayload = {
+				position,
+				name: props.name,
+				index: extra != null ? extra.index : undefined,
+				action: extra != null ? extra.action : undefined
+			}
+			try {
+				const res = await props.beforeClose(payload)
+				if (!alive) {
+					return
+				}
+				if (res === false) {
+					// 阻止关闭时保持当前展开位置
+					offset.value = targetOffsetForStatus(status.value, leftWidth.value, rightWidth.value)
+					return
+				}
+			} catch {
+				return
+			} finally {
+				if (alive) {
+					closingBusy.value = false
+				}
+			}
+		}
+		settleTo('close', position, true)
+	}
+
+	function open(side : SwipeActionSide) : void {
+		if (isDisabled.value) {
+			return
+		}
+		const targetSide : SwipeActionSide = side == 'left' ? 'left' : 'right'
+		if (targetSide == 'left' && !hasLeftArea.value) {
+			return
+		}
+		if (targetSide == 'right' && !hasRightArea.value) {
+			return
+		}
+		const targetW = targetSide == 'left' ? leftWidth.value : rightWidth.value
+		if (targetW <= 0) {
+			measure().then(() => {
+				if (!alive) return
+				const measuredW = targetSide == 'left' ? leftWidth.value : rightWidth.value
+				if (measuredW > 0) {
+					settleTo(targetSide, 'outside', true)
+				}
+			})
+			return
+		}
+		settleTo(targetSide, 'outside', true)
+	}
+
+	function close() : void {
+		if (status.value == 'close' && offset.value == 0) {
+			return
+		}
+		settleTo('close', 'outside', true)
+	}
+
+	function getStatus() : SwipeActionStatus {
+		return status.value
+	}
+
+	function beginGesture(clientX : number, clientY : number) : void {
+		if (groupCtx != null) {
+			groupCtx.notifyWillOpen(uid)
+		}
+		startX = clientX
+		startY = clientY
+		startOffset = offset.value
+		startStatus = status.value
+		lastX = clientX
+		lastTime = Date.now()
+		velocity = 0
+		lockAxis = 'none'
+		movedHorizontally = false
+
+		// 触控开始前确保已测量插槽宽度
+		if ((hasLeftSlot.value && leftWidth.value <= 0) || (hasRightSlot.value && rightWidth.value <= 0)) {
+			measure()
+		}
+	}
+
+	function updateGesture(clientX : number, clientY : number, event : any) : void {
+		const dx = clientX - startX
+		const dy = clientY - startY
+
+		if (lockAxis == 'none') {
+			lockAxis = detectSwipeLockAxis(dx, dy)
+			if (lockAxis == 'horizontal') {
+				dragging.value = true
+				movedHorizontally = true
+			}
+		}
+
+		if (lockAxis != 'horizontal') {
+			return
+		}
+
+		if (event != null && typeof event.preventDefault == 'function') {
+			event.preventDefault()
+		}
+		if (event != null && typeof event.stopPropagation == 'function') {
+			event.stopPropagation()
+		}
+
+		const now = Date.now()
+		const dt = now - lastTime
+		if (dt > 0) {
+			velocity = (clientX - lastX) / dt
+			lastX = clientX
+			lastTime = now
+		}
+
+		const next = applySwipeRubberBand(startOffset + dx, leftWidth.value, rightWidth.value)
+		offset.value = next
+	}
+
+	function finishGesture() : void {
+		const wasHorizontal = lockAxis == 'horizontal' || movedHorizontally
+		lockAxis = 'none'
+		activeTouchId = null
+		isMouseDragging = false
+
+		if (!wasHorizontal) {
+			dragging.value = false
+			return
+		}
+
+		suppressClickUntil = Date.now() + 260
+		const nextStatus = settleSwipeStatus({
+			offset: offset.value,
+			startStatus,
+			leftWidth: leftWidth.value,
+			rightWidth: rightWidth.value,
+			threshold: resolveSwipeThreshold(props.threshold),
+			velocity
+		})
+		settleTo(nextStatus, 'outside', true)
+	}
+
+	function onTouchStart(event : any) : void {
+		touchMouseGuard.markTouch()
+		if (isDisabled.value || (!hasLeftArea.value && !hasRightArea.value)) {
+			return
+		}
+		const changed = event != null ? event.changedTouches : null
+		const touches = event != null ? event.touches : null
+		const touch = findTouchById(changed, null) || findTouchById(touches, null)
+		const pt = readPointerPoint(touch)
+		if (pt == null) {
+			return
+		}
+		activeTouchId = touch != null && typeof touch.identifier == 'number' ? touch.identifier : null
+		beginGesture(pt.clientX, pt.clientY)
+	}
+
+	function onTouchMove(event : any) : void {
+		if (isDisabled.value || (lockAxis == 'vertical')) {
+			return
+		}
+		const changed = event != null ? event.changedTouches : null
+		const touches = event != null ? event.touches : null
+		const touch = findTouchById(changed, activeTouchId) || findTouchById(touches, activeTouchId) || findTouchById(touches, null)
+		const pt = readPointerPoint(touch)
+		if (pt == null) {
+			return
+		}
+		updateGesture(pt.clientX, pt.clientY, event)
+	}
+
+	function onTouchEnd() : void {
+		finishGesture()
+	}
+
+	function onTouchCancel() : void {
+		finishGesture()
+	}
+
+	// Web 端鼠标拖拽支持
+	const webMouseDrag = useWebMouseDrag(
+		(event : any) => {
+			if (!isMouseDragging) {
+				return
+			}
+			const pt = readPointerPoint(event)
+			if (pt != null) {
+				updateGesture(pt.clientX, pt.clientY, event)
+			}
+		},
+		() => {
+			if (!isMouseDragging) {
+				return
+			}
+			webMouseDrag.unbind()
+			finishGesture()
+		}
+	)
+
+	function onMouseDown(event : any) : void {
+		if (touchMouseGuard.shouldIgnoreMouse()) {
+			return
+		}
+		if (isDisabled.value || (!hasLeftArea.value && !hasRightArea.value)) {
+			return
+		}
+		if (event != null && typeof event.button == 'number' && event.button != 0) {
+			return
+		}
+		const pt = readPointerPoint(event)
+		if (pt == null) {
+			return
+		}
+		isMouseDragging = true
+		beginGesture(pt.clientX, pt.clientY)
+		webMouseDrag.bind()
+	}
+
+	function onContentClick(event : UniPointerEvent) : void {
+		// 刚结束水平拖拽，阻止残留合成 click
+		if (Date.now() < suppressClickUntil) {
+			return
+		}
+		if (status.value != 'close') {
+			if (props.closeOnClickContent) {
+				runClose('cell')
+			}
+			return
+		}
+		emit('click', event)
+	}
+
+	function onActionClick(side : SwipeActionSide, index : number, action : SwipeActionOption) : void {
+		if (action.disabled === true || action.loading === true) {
+			return
+		}
+		emit('action-click', {
+			position: side,
+			index,
+			action,
+			name: props.name
+		})
+		if (props.autoClose) {
+			runClose(side, { index, action })
+		}
+	}
+
+	function actionKey(action : SwipeActionOption, index : number, prefix : string) : string {
+		if (action.key != null && action.key !== '') {
+			return `${prefix}-${action.key}`
+		}
+		return `${prefix}-${index}`
+	}
+
+	function btnClass(action : SwipeActionOption) : string {
+		const type = resolveSwipeActionType(action.type)
+		const list : string[] = [`vp-swipe-action__btn--${type}`]
+		if (action.disabled === true) {
+			list.push('vp-swipe-action__btn--disabled')
+		}
+		return joinClasses(list, action.customClass || '')
+	}
+
+	function btnStyle(action : SwipeActionOption) : string {
+		const parts : string[] = []
+		const w = normalizeLength(action.width, { allowPercent: false })
+		if (w != '') {
+			parts.push(`width:${w};`)
+		}
+		const bg = buildBackgroundStyle(action.bgColor)
+		if (bg != '') {
+			parts.push(bg)
+		}
+		return parts.join('')
+	}
+
+	function btnTextClass(action : SwipeActionOption) : string {
+		const type = resolveSwipeActionType(action.type)
+		return `vp-swipe-action__btn-text--${type}`
+	}
+
+	function btnTextStyle(action : SwipeActionOption) : string {
+		const color = typeof action.color == 'string' ? action.color.trim() : ''
+		return color != '' ? `color:${color};` : ''
+	}
+
+	function btnLoadingStyle(action : SwipeActionOption) : string {
+		const color = typeof action.color == 'string' ? action.color.trim() : ''
+		return color != '' ? `color:${color};` : ''
+	}
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const contentClass = computed<string>(() => {
+		const list : string[] = []
+		if (!dragging.value) {
+			list.push('vp-swipe-action__content--animated')
+		}
+		return joinClasses(list, props.customContentClass)
+	})
+
+	const contentStyle = computed<string>(() => {
+		return `transform:translateX(${offset.value}px);`
+	})
+
+	const leftAreaClass = computed<string>(() => {
+		const list : string[] = []
+		if (offset.value <= 0.5) {
+			list.push('vp-swipe-action__actions--hidden')
+		}
+		if (!dragging.value) {
+			list.push('vp-swipe-action__actions--animated')
+		}
+		return list.join(' ')
+	})
+
+	const leftAreaStyle = computed<string>(() => {
+		const reveal = resolveSideRevealOffset('left', offset.value, leftWidth.value)
+		return `transform:translateX(${reveal}px);`
+	})
+
+	const rightAreaClass = computed<string>(() => {
+		const list : string[] = []
+		if (offset.value >= -0.5) {
+			list.push('vp-swipe-action__actions--hidden')
+		}
+		if (!dragging.value) {
+			list.push('vp-swipe-action__actions--animated')
+		}
+		return list.join(' ')
+	})
+
+	const rightAreaStyle = computed<string>(() => {
+		const reveal = resolveSideRevealOffset('right', offset.value, rightWidth.value)
+		return `transform:translateX(${reveal}px);`
+	})
+
+	watch(
+		() => [props.leftActions, props.rightActions],
+		() => {
+			leftWidth.value = estimateActionsWidth(props.leftActions)
+			rightWidth.value = estimateActionsWidth(props.rightActions)
+			nextTick(() => {
+				measure()
+			})
+		},
+		{ deep: true }
+	)
+
+	watch(isDisabled, (disabled) => {
+		if (disabled && status.value != 'close') {
+			settleTo('close', 'outside', false)
+		}
+	})
+
+	useWindowResize(() => {
+		measure()
+	})
+
+	onMounted(() => {
+		if (groupCtx != null) {
+			groupCtx.register(uid, {
+				close: () => {
+					if (status.value != 'close' || offset.value != 0) {
+						settleTo('close', 'outside', true)
+					}
+				}
+			})
+		}
+		nextTick(() => {
+			measure()
+		})
+	})
+
+	onUnmounted(() => {
+		alive = false
+		webMouseDrag.unbind()
+		if (groupCtx != null) {
+			groupCtx.unregister(uid)
+		}
+	})
+
+	defineExpose({
+		open,
+		close,
+		getStatus,
+		measure
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

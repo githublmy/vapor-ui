@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "55 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "61 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -279,6 +279,26 @@
 			"path": "pages/component/calendar/calendar",
 			"name": "vp-calendar 日历选择器",
 			"description": "单选/区间/多选、弹窗/内嵌、快捷选择与农历标注"
+		},
+		{
+			"path": "pages/component/skeleton/skeleton",
+			"name": "vp-skeleton 骨架屏 / vp-skeleton-item",
+			"description": "段落/列表/卡片预设、呼吸脉冲与扫光动画、自定义原子块拼装"
+		},
+		{
+			"path": "pages/component/swipe-action/swipe-action",
+			"name": "vp-swipe-action 滑动单元格 / vp-swipe-action-group",
+			"description": "左滑/右滑操作按钮与插槽、方向锁定、异步拦截与手风琴互斥组"
+		},
+		{
+			"path": "pages/component/rate/rate",
+			"name": "vp-rate 评分",
+			"description": "整数/半星、滑动评分、点击清零、分级颜色文案与只读小数"
+		},
+		{
+			"path": "pages/component/code-input/code-input",
+			"name": "vp-code-input 验证码输入",
+			"description": "方框/底线/浅底、连体模式、支付密码掩码、字符过滤与自动完成"
 		}
 	]
 }

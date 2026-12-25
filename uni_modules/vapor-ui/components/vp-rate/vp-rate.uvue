@@ -1,0 +1,621 @@
+<template>
+	<view class="vp-rate" :class="rootClass">
+		<view
+			ref="listRef"
+			<!-- #ifdef MP -->
+			:id="listDomId"
+			<!-- #endif -->
+			class="vp-rate__list"
+			<!-- #ifdef WEB -->
+			role="slider"
+			:tabindex="isInteractive ? 0 : -1"
+			:aria-valuemin="0"
+			:aria-valuemax="safeCount"
+			:aria-valuenow="displayValue"
+			:aria-readonly="props.readonly"
+			:aria-disabled="props.disabled"
+			:aria-label="t('rate.ariaLabel')"
+			@keydown="onKeyDown"
+			@mousedown="onMouseDown"
+			<!-- #endif -->
+			@touchstart="onTouchStart"
+			@touchmove="onTouchMove"
+			@touchend="onTouchEnd"
+			@touchcancel="onTouchCancel"
+		>
+			<view
+				v-for="star in stars"
+				:key="'rate-' + star.index"
+				class="vp-rate__item"
+				:class="itemClass"
+				:style="starItemStyle(star.index)"
+				@click="onStarClick(star.index, $event)"
+			>
+				<!-- 底层未激活星 -->
+				<view class="vp-rate__void">
+					<text
+						v-if="hasCharacter"
+						class="vp-rate__char vp-rate__char--muted"
+						:style="voidCharStyle"
+					>{{ props.character }}</text>
+					<vp-icon
+						v-else
+						:name="props.voidIcon"
+						:size="sizePx"
+						:color="effectiveVoidIconColor"
+					/>
+				</view>
+
+				<!-- 上层激活星（按百分比精确裁剪，支持满星 / 半星 / 只读任意小数） -->
+				<view
+					v-if="star.fillPercent > 0"
+					class="vp-rate__active-wrap"
+					:style="'width:' + star.fillPercent + '%;'"
+				>
+					<view class="vp-rate__active" :style="activeBoxStyle">
+						<text
+							v-if="hasCharacter"
+							class="vp-rate__char"
+							:class="props.disabled ? 'vp-rate__char--disabled' : 'vp-rate__char--active'"
+							:style="activeCharStyle"
+						>{{ props.character }}</text>
+						<vp-icon
+							v-else
+							:name="props.icon"
+							:size="sizePx"
+							:color="effectiveActiveIconColor"
+						/>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 右侧文案 / 分数区 -->
+		<slot v-if="hasTextSlot" name="text" :value="displayValue" :text="displayText"></slot>
+		<text
+			v-else-if="displayText != ''"
+			class="vp-rate__text"
+			:class="textClass"
+		>{{ displayText }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-rate 评分
+	 * @description 支持整数与半星（allowHalf）评分、触摸与鼠标横向滑动连续评分（touchable）、
+	 * 再次点击清零（clearable）、只读精确小数展示、自定义图标或字符、按分值分级变色与文案及 vp-form-item 表单联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import {
+		computed,
+		getCurrentInstance,
+		inject,
+		onUnmounted,
+		ref,
+		useSlots
+	} from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY } from '../../utils/form'
+	import type { FormFieldContext } from '../../utils/form'
+	import {
+		createTouchMouseGuard,
+		findTouchById,
+		readPointerPoint,
+		useWebMouseDrag
+	} from '../../utils/pointer-drag'
+	import { measureElementRect } from '../../utils/rect'
+	import type { ElementRect } from '../../utils/rect'
+	import { joinClasses } from '../../utils/style'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		buildRateStars,
+		computeRateFromOffset,
+		nextRateUid,
+		normalizeRateValue,
+		resolveRateActiveColor,
+		resolveRateClickValue,
+		resolveRateCount,
+		resolveRateDisplayText,
+		resolveRateGutterPx,
+		resolveRateSizePx
+	} from './rate-logic'
+	import type { RateColors, RateSize, RateStarItem } from './types'
+
+	type Props = {
+		/**
+		 * @description 当前分值（v-model）
+		 * @default 0
+		 */
+		modelValue? : number
+		/**
+		 * @description 图标总数（1 ~ 20）
+		 * @default 5
+		 */
+		count? : number
+		/**
+		 * @description 是否允许半星选择（0.5 步进）
+		 * @default false
+		 */
+		allowHalf? : boolean
+		/**
+		 * @description 是否允许再次点击当前分值清零
+		 * @default false
+		 */
+		clearable? : boolean
+		/**
+		 * @description 是否为只读状态（支持展示任意小数分值，如 3.7）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否支持触摸或鼠标横向滑动连续评分
+		 * @default true
+		 */
+		touchable? : boolean
+		/**
+		 * @description 图标尺寸：mini / small / medium / large 或数字/带单位字符串
+		 * @default "medium"
+		 */
+		size? : RateSize
+		/**
+		 * @description 图标之间的水平间距
+		 * @default 6
+		 */
+		gutter? : number | string
+		/**
+		 * @description 激活态图标名（取自 vp-icon）
+		 * @default "star-fill"
+		 */
+		icon? : string
+		/**
+		 * @description 未激活态图标名（取自 vp-icon）
+		 * @default "star"
+		 */
+		voidIcon? : string
+		/**
+		 * @description 自定义单字符或 emoji，传入非空时替代图标渲染
+		 * @default ""
+		 */
+		character? : string
+		/**
+		 * @description 激活态自定义颜色（留空使用主题琥珀金）
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 未激活态自定义颜色
+		 * @default ""
+		 */
+		voidColor? : string
+		/**
+		 * @description 禁用态激活部分颜色
+		 * @default ""
+		 */
+		disabledColor? : string
+		/**
+		 * @description 按分值动态映射激活颜色（数组或阈值对象）
+		 * @default null
+		 */
+		colors? : RateColors | null
+		/**
+		 * @description 是否在右侧显示当前分值
+		 * @default false
+		 */
+		showScore? : boolean
+		/**
+		 * @description 分数展示模板，{value} 会替换为当前分值
+		 * @default "{value}"
+		 */
+		scoreTemplate? : string
+		/**
+		 * @description 按星级对应的辅助评价文案数组
+		 * @default []
+		 */
+		texts? : string[]
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 右侧文案/分值附加样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: 0,
+		count: 5,
+		allowHalf: false,
+		clearable: false,
+		readonly: false,
+		disabled: false,
+		touchable: true,
+		size: 'medium',
+		gutter: 6,
+		icon: 'star-fill',
+		voidIcon: 'star',
+		character: '',
+		color: '',
+		voidColor: '',
+		disabledColor: '',
+		colors: null,
+		showScore: false,
+		scoreTemplate: '{value}',
+		texts: () => [],
+		customClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : number]
+		change : [value : number]
+	}>()
+
+	defineOptions({
+		name: 'VpRate',
+		externalClasses: ['custom-class', 'custom-text-class']
+	})
+
+	const { t } = useLocale()
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const isDark = useDarkMode()
+	const formItem = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const uid = nextRateUid()
+	const listDomId = `vp-rate-list-${uid}`
+	const listRef = ref<any>(null)
+
+	const hasTextSlot = computed<boolean>(() => slots['text'] != null)
+	const hasCharacter = computed<boolean>(() => props.character != '')
+	const safeCount = computed<number>(() => resolveRateCount(props.count, 5))
+	const sizePx = computed<number>(() => resolveRateSizePx(props.size))
+	const gutterPx = computed<number>(() => resolveRateGutterPx(props.gutter))
+	const isInteractive = computed<boolean>(() => !props.disabled && !props.readonly)
+
+	const displayValue = computed<number>(() =>
+		normalizeRateValue(
+			props.modelValue,
+			safeCount.value,
+			props.allowHalf,
+			props.readonly || props.disabled
+		)
+	)
+
+	const stars = computed<RateStarItem[]>(() =>
+		buildRateStars(displayValue.value, safeCount.value)
+	)
+
+	const displayText = computed<string>(() =>
+		resolveRateDisplayText({
+			value: displayValue.value,
+			texts: props.texts,
+			showScore: props.showScore,
+			scoreTemplate: props.scoreTemplate
+		})
+	)
+
+	const resolvedCustomActiveColor = computed<string>(() =>
+		resolveRateActiveColor(displayValue.value, safeCount.value, props.colors, props.color)
+	)
+
+	const effectiveActiveIconColor = computed<string>(() => {
+		if (props.disabled) {
+			const dc = props.disabledColor.trim()
+			if (dc != '') return dc
+			return isDark.value ? '#7a8699' : '#8893a4'
+		}
+		if (resolvedCustomActiveColor.value != '') {
+			return resolvedCustomActiveColor.value
+		}
+		return isDark.value ? '#fbbf24' : '#b45309'
+	})
+
+	const effectiveVoidIconColor = computed<string>(() => {
+		const vc = props.voidColor.trim()
+		if (vc != '') {
+			return vc
+		}
+		return isDark.value ? '#2b323b' : '#dce2ec'
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const itemClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.readonly) list.push('vp-rate__item--readonly')
+		if (props.disabled) list.push('vp-rate__item--disabled')
+		return list.join(' ')
+	})
+
+	const textClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.disabled) list.push('vp-rate__text--disabled')
+		return joinClasses(list, props.customTextClass)
+	})
+
+	function starItemStyle(index : number) : string {
+		const marginRight = index < safeCount.value && gutterPx.value > 0 ? `margin-right:${gutterPx.value}px;` : ''
+		return `width:${sizePx.value}px;height:${sizePx.value}px;${marginRight}`
+	}
+
+	const activeBoxStyle = computed<string>(() => {
+		return `width:${sizePx.value}px;height:${sizePx.value}px;`
+	})
+
+	const voidCharStyle = computed<string>(() => {
+		const parts : string[] = [`font-size:${sizePx.value}px;`, `line-height:${sizePx.value}px;`]
+		const vc = props.voidColor.trim()
+		if (vc != '') {
+			parts.push(`color:${vc};`)
+		}
+		return parts.join('')
+	})
+
+	const activeCharStyle = computed<string>(() => {
+		const parts : string[] = [`font-size:${sizePx.value}px;`, `line-height:${sizePx.value}px;`]
+		if (props.disabled) {
+			const dc = props.disabledColor.trim()
+			if (dc != '') {
+				parts.push(`color:${dc};`)
+			}
+		} else if (resolvedCustomActiveColor.value != '') {
+			parts.push(`color:${resolvedCustomActiveColor.value};`)
+		}
+		return parts.join('')
+	})
+
+	// 手势追踪状态
+	let cachedRect : ElementRect | null = null
+	let activeTouchId : number | null = null
+	let isSliding = false
+	let isMouseDown = false
+	let touchStartX = 0
+	let touchStartY = 0
+	let suppressClickUntil = 0
+	let alive = true
+
+	const touchMouseGuard = createTouchMouseGuard(500)
+
+	function commitValue(nextValue : number, isBlur : boolean = false) : void {
+		const normalized = normalizeRateValue(nextValue, safeCount.value, props.allowHalf, false)
+		if (normalized != displayValue.value) {
+			emit('update:modelValue', normalized)
+			emit('change', normalized)
+			if (formItem != null) {
+				formItem.onFieldChange(normalized)
+			}
+		}
+		if (isBlur && formItem != null) {
+			formItem.onFieldBlur(normalized)
+		}
+	}
+
+	async function ensureListRect() : Promise<ElementRect | null> {
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(listRef, listDomId, proxy)
+		if (alive && rect != null) {
+			cachedRect = rect
+		}
+		return rect
+	}
+
+	function applyClientX(clientX : number, isBlur : boolean = false) : void {
+		if (cachedRect == null) {
+			return
+		}
+		const relX = clientX - cachedRect.left
+		const next = computeRateFromOffset({
+			relX,
+			count: safeCount.value,
+			sizePx: sizePx.value,
+			gutterPx: gutterPx.value,
+			allowHalf: props.allowHalf,
+			clearable: props.clearable
+		})
+		commitValue(next, isBlur)
+	}
+
+	function onStarClick(starIndex : number, event : any) : void {
+		if (!isInteractive.value) {
+			return
+		}
+		if (Date.now() < suppressClickUntil) {
+			return
+		}
+
+		// 半星模式下结合点击位置判断左半/右半星
+		if (props.allowHalf) {
+			const pt = readPointerPoint(
+				event != null && event.detail != null && typeof event.detail.x == 'number'
+					? { clientX: event.detail.x, clientY: event.detail.y }
+					: event
+			)
+			if (pt != null) {
+				const applyWithRect = (rect : ElementRect | null) : void => {
+					if (!alive) return
+					let target = starIndex
+					if (rect != null) {
+						const starLeft = rect.left + (starIndex - 1) * (sizePx.value + gutterPx.value)
+						target = pt.clientX - starLeft <= sizePx.value * 0.5 ? starIndex - 0.5 : starIndex
+					}
+					const next = resolveRateClickValue(displayValue.value, target, props.clearable)
+					commitValue(next, true)
+				}
+				if (cachedRect != null) {
+					applyWithRect(cachedRect)
+				} else {
+					ensureListRect().then(applyWithRect)
+				}
+				return
+			}
+		}
+
+		const next = resolveRateClickValue(displayValue.value, starIndex, props.clearable)
+		commitValue(next, true)
+	}
+
+	function onTouchStart(event : any) : void {
+		touchMouseGuard.markTouch()
+		if (!isInteractive.value || !props.touchable) {
+			return
+		}
+		const changed = event != null ? event.changedTouches : null
+		const touches = event != null ? event.touches : null
+		const touch = findTouchById(changed, null) || findTouchById(touches, null)
+		const pt = readPointerPoint(touch)
+		if (pt == null) {
+			return
+		}
+		activeTouchId = touch != null && typeof touch.identifier == 'number' ? touch.identifier : null
+		touchStartX = pt.clientX
+		touchStartY = pt.clientY
+		isSliding = false
+		ensureListRect()
+	}
+
+	function onTouchMove(event : any) : void {
+		if (!isInteractive.value || !props.touchable) {
+			return
+		}
+		const changed = event != null ? event.changedTouches : null
+		const touches = event != null ? event.touches : null
+		const touch = findTouchById(changed, activeTouchId) || findTouchById(touches, activeTouchId) || findTouchById(touches, null)
+		const pt = readPointerPoint(touch)
+		if (pt == null) {
+			return
+		}
+		const dx = Math.abs(pt.clientX - touchStartX)
+		const dy = Math.abs(pt.clientY - touchStartY)
+		if (!isSliding) {
+			if (dx < 4 && dy < 4) {
+				return
+			}
+			if (dy > dx) {
+				return
+			}
+			isSliding = true
+		}
+		if (event != null && typeof event.preventDefault == 'function') {
+			event.preventDefault()
+		}
+		if (cachedRect != null) {
+			applyClientX(pt.clientX, false)
+		} else {
+			ensureListRect().then(() => {
+				if (alive && isSliding) {
+					applyClientX(pt.clientX, false)
+				}
+			})
+		}
+	}
+
+	function onTouchEnd() : void {
+		activeTouchId = null
+		if (isSliding) {
+			isSliding = false
+			suppressClickUntil = Date.now() + 260
+			if (formItem != null) {
+				formItem.onFieldBlur(displayValue.value)
+			}
+		}
+	}
+
+	function onTouchCancel() : void {
+		activeTouchId = null
+		isSliding = false
+	}
+
+	// Web 端鼠标滑动评分
+	const webMouseDrag = useWebMouseDrag(
+		(event : any) => {
+			if (!isMouseDown) return
+			const pt = readPointerPoint(event)
+			if (pt == null) return
+			if (!isSliding && Math.abs(pt.clientX - touchStartX) >= 4) {
+				isSliding = true
+			}
+			if (isSliding) {
+				applyClientX(pt.clientX, false)
+			}
+		},
+		() => {
+			if (!isMouseDown) return
+			isMouseDown = false
+			webMouseDrag.unbind()
+			if (isSliding) {
+				isSliding = false
+				suppressClickUntil = Date.now() + 260
+				if (formItem != null) {
+					formItem.onFieldBlur(displayValue.value)
+				}
+			}
+		}
+	)
+
+	function onMouseDown(event : any) : void {
+		if (touchMouseGuard.shouldIgnoreMouse()) {
+			return
+		}
+		if (!isInteractive.value || !props.touchable) {
+			return
+		}
+		if (event != null && typeof event.button == 'number' && event.button != 0) {
+			return
+		}
+		const pt = readPointerPoint(event)
+		if (pt == null) {
+			return
+		}
+		isMouseDown = true
+		isSliding = false
+		touchStartX = pt.clientX
+		touchStartY = pt.clientY
+		ensureListRect()
+		webMouseDrag.bind()
+	}
+
+	// Web 端键盘无障碍方向键支持
+	function onKeyDown(event : any) : void {
+		if (!isInteractive.value || event == null) {
+			return
+		}
+		const step = props.allowHalf ? 0.5 : 1
+		const key = event.key
+		if (key == 'ArrowRight' || key == 'ArrowUp') {
+			if (typeof event.preventDefault == 'function') event.preventDefault()
+			commitValue(Math.min(safeCount.value, displayValue.value + step), true)
+		} else if (key == 'ArrowLeft' || key == 'ArrowDown') {
+			if (typeof event.preventDefault == 'function') event.preventDefault()
+			const minVal = props.clearable ? 0 : step
+			commitValue(Math.max(minVal, displayValue.value - step), true)
+		}
+	}
+
+	onUnmounted(() => {
+		alive = false
+		webMouseDrag.unbind()
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

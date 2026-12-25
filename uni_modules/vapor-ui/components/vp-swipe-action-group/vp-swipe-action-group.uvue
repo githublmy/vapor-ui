@@ -1,0 +1,99 @@
+<template>
+	<view class="vp-swipe-action-group" :class="rootClass">
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-swipe-action-group 滑动单元格组
+	 * @description 管理一组 vp-swipe-action，支持手风琴互斥（同时仅允许展开一项）、组级禁用与 closeAll() 一键收起
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, provide } from 'vue'
+	import { joinClasses } from '../../utils/style'
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { VAPOR_SWIPE_ACTION_GROUP_KEY } from '../vp-swipe-action/types'
+	import type {
+		SwipeActionGroupContext,
+		SwipeActionGroupEntry
+	} from '../vp-swipe-action/types'
+
+	type Props = {
+		/**
+		 * @description 是否开启手风琴互斥（打开某一项时自动收起同组其他已展开项）
+		 * @default true
+		 */
+		accordion? : boolean
+		/**
+		 * @description 是否统一禁用组内所有滑动单元格
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		accordion: true,
+		disabled: false,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpSwipeActionGroup',
+		externalClasses: ['custom-class']
+	})
+
+	const registry = createChildRegistry<SwipeActionGroupEntry>()
+
+	function closeAll() : void {
+		const items = registry.list()
+		for (let i = 0; i < items.length; i++) {
+			items[i].data.close()
+		}
+	}
+
+	function notifyWillOpen(activeUid : number) : void {
+		if (!props.accordion) {
+			return
+		}
+		const items = registry.list()
+		for (let i = 0; i < items.length; i++) {
+			if (items[i].uid != activeUid) {
+				items[i].data.close()
+			}
+		}
+	}
+
+	const ctx : SwipeActionGroupContext = {
+		register: (uid, entry) => registry.upsert(uid, entry),
+		unregister: (uid) => registry.remove(uid),
+		notifyWillOpen,
+		isDisabled: () => props.disabled
+	}
+
+	provide(VAPOR_SWIPE_ACTION_GROUP_KEY, ctx)
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	defineExpose({
+		closeAll
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -1,0 +1,157 @@
+/**
+ * vp-skeleton-item 原子骨架块样式
+ *
+ * 说明：
+ *   - 扫光效果（shimmer）通过左右两半三参数 linear-gradient 拼接，
+ *     严格满足 uni-app x App 端 linear-gradient 仅支持三参数的约束，且纯 transform 驱动。
+ */
+@import '../../theme.scss';
+
+.vp-skeleton-item {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	overflow: hidden;
+	background-color: var(--vp-skeleton-bg, #{$vp-fill-2});
+	border-radius: var(--vp-skeleton-radius, #{$vp-radius-xs});
+}
+
+/* ============ 预设形态尺寸 ============ */
+.vp-skeleton-item--text {
+	width: 100%;
+	height: 14px;
+}
+
+.vp-skeleton-item--title {
+	width: 40%;
+	height: 18px;
+}
+
+.vp-skeleton-item--rect {
+	width: 100%;
+	height: 88px;
+	border-radius: var(--vp-skeleton-rect-radius, #{$vp-radius-md});
+}
+
+.vp-skeleton-item--circle {
+	width: 40px;
+	height: 40px;
+	border-radius: $vp-radius-full;
+}
+
+.vp-skeleton-item--avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: $vp-radius-full;
+}
+
+.vp-skeleton-item--image {
+	width: 100%;
+	height: 140px;
+	border-radius: var(--vp-skeleton-rect-radius, #{$vp-radius-md});
+}
+
+.vp-skeleton-item--button {
+	width: 72px;
+	height: 32px;
+	border-radius: $vp-radius-sm;
+}
+
+.vp-skeleton-item--round {
+	border-radius: $vp-radius-full;
+}
+
+/* ============ 图片占位装饰图标 ============ */
+.vp-skeleton-item__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.45;
+}
+
+/* ============ 呼吸脉冲动效（pulse） ============ */
+.vp-skeleton-item--pulse {
+	animation: vp-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes vp-skeleton-pulse {
+	0% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.42;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+/* ============ 扫光动效（shimmer） ============ */
+.vp-skeleton-item__shimmer {
+	position: absolute;
+	top: 0px;
+	bottom: 0px;
+	left: 0px;
+	width: 100%;
+	display: flex;
+	flex-direction: row;
+	pointer-events: none;
+	animation: vp-skeleton-shimmer 1.5s linear infinite;
+}
+
+.vp-skeleton-item__shimmer-left {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	height: 100%;
+	background-image: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55));
+}
+
+.vp-skeleton-item__shimmer-right {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	height: 100%;
+	background-image: linear-gradient(to right, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+}
+
+@keyframes vp-skeleton-shimmer {
+	0% {
+		transform: translateX(-100%);
+	}
+	100% {
+		transform: translateX(100%);
+	}
+}
+
+/* ============ 深色模式 ============ */
+@media (prefers-color-scheme: dark) {
+	.vp-skeleton-item {
+		background-color: var(--vp-skeleton-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-skeleton-item__shimmer-left {
+		background-image: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.08));
+	}
+
+	.vp-skeleton-item__shimmer-right {
+		background-image: linear-gradient(to right, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0));
+	}
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-skeleton-item--pulse {
+		animation: none;
+	}
+
+	.vp-skeleton-item__shimmer {
+		animation: none;
+		display: none;
+	}
+}
+/* #endif */

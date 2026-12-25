@@ -85,6 +85,12 @@ export const en : LocaleMessages = {
 	noticeBar: {
 		close: 'Close notice'
 	},
+	rate: {
+		ariaLabel: 'Rating'
+	},
+	codeInput: {
+		ariaLabel: 'Verification code input'
+	},
 	popup: {
 		close: 'Close popup'
 	},

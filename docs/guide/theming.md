@@ -356,6 +356,40 @@
 | `--vp-steps-disabled-color` / `-disabled-bg` / `-disabled-border-color` | 禁用态颜色 |
 | `--vp-steps-*-dark` | 上述全部步骤条变量的深色模式版本 |
 
+## 骨架屏变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-skeleton-bg` / `--vp-skeleton-bg-dark` | 骨架块背景色 |
+| `--vp-skeleton-radius` / `--vp-skeleton-rect-radius` | 文本与矩形/图片骨架圆角 |
+| `--vp-skeleton-card-bg` / `-card-border`（含 `-dark`） | `card` 预设卡片底色与边框色 |
+
+## 滑动单元格变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-swipe-action-bg` / `--vp-swipe-action-bg-dark` | 主体内容层背景色 |
+| `--vp-swipe-action-{type}-bg` / `-bg-dark` | 语义按钮底色（`primary` / `success` / `warning` / `danger` / `info`） |
+| `--vp-swipe-action-{type}-color` / `-color-dark` | 语义按钮文字色 |
+
+## 评分变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-rate-active-color` / `--vp-rate-active-color-dark` | 字符模式激活色 |
+| `--vp-rate-void-color` / `--vp-rate-void-color-dark` | 字符模式未激活色 |
+| `--vp-rate-disabled-color` / `--vp-rate-disabled-color-dark` | 禁用态前景色 |
+| `--vp-rate-text-color` / `--vp-rate-text-color-dark` | 右侧辅助文案与分数颜色 |
+
+## 验证码输入变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-code-input-bg` / `-filled-bg` / `-border-color` | 独立方框底色、浅底填充色与常态边框色 |
+| `--vp-code-input-active-color` / `-error-color` / `-cursor-color` | 聚焦态边框色、错误态边框色与光标色 |
+| `--vp-code-input-color` / `-disabled-bg` / `-disabled-border` / `-disabled-color` | 格内字符与圆点色、禁用态各色 |
+| `--vp-code-input-*-dark` | 上述验证码输入变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

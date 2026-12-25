@@ -1,0 +1,143 @@
+<template>
+	<view class="demo-code-input">
+		<text class="db-ci-title">{{ dt('基础 6 位短信验证码（box 方框）', 'Basic 6-Digit Box') }}</text>
+		<view class="db-ci-box">
+			<vp-code-input v-model="smsCode" @finish="onFinish('sms', $event)" />
+		</view>
+
+		<text class="db-ci-title">{{ dt('底线模式与 4 位验证码 mode="underline"', 'Underline Mode (4 Digits)') }}</text>
+		<view class="db-ci-box">
+			<vp-code-input v-model="lineCode" mode="underline" :length="4" :gap="14" />
+		</view>
+
+		<text class="db-ci-title">{{ dt('浅底填充与字母数字自动大写 mode="filled"', 'Filled & Alphanumeric Uppercase') }}</text>
+		<view class="db-ci-box">
+			<vp-code-input v-model="inviteCode" mode="filled" type="alphanumeric" uppercase :length="5" />
+		</view>
+
+		<text class="db-ci-title">{{ dt('连体支付密码掩码 gap="0" / mask', 'Joined Password Mask (gap=0)') }}</text>
+		<view class="db-ci-box">
+			<vp-code-input v-model="payPwd" :gap="0" mask @finish="onFinish('pwd', $event)" />
+		</view>
+
+		<text class="db-ci-title">{{ dt('错误态与禁用态 error / disabled', 'Error & Disabled') }}</text>
+		<view class="db-ci-col">
+			<view class="db-ci-box db-ci-mb8">
+				<vp-code-input ref="errRef" v-model="errCode" :length="4" :error="hasError" />
+			</view>
+			<view class="db-ci-actions">
+				<vp-button size="small" variant="soft" type="danger" @click="hasError = !hasError">
+					{{ hasError ? dt('取消错误态', 'Clear Error') : dt('切换错误态', 'Toggle Error') }}
+				</vp-button>
+				<view class="db-ci-ml8">
+					<vp-button size="small" variant="plain" @click="clearErr">{{ dt('清空并聚焦', 'Clear & Focus') }}</vp-button>
+				</view>
+			</view>
+			<view class="db-ci-box db-ci-mt8">
+				<vp-code-input model-value="1234" :length="4" disabled />
+			</view>
+		</view>
+
+		<text v-if="finishTip != ''" class="db-ci-tip">{{ finishTip }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type { CodeInputInstance } from '../../uni_modules/vapor-ui/components/vp-code-input/types'
+
+	const smsCode = ref<string>('12')
+	const lineCode = ref<string>('')
+	const inviteCode = ref<string>('AB')
+	const payPwd = ref<string>('8888')
+	const errCode = ref<string>('9999')
+	const hasError = ref<boolean>(true)
+	const finishTip = ref<string>('')
+	const errRef = ref<CodeInputInstance | null>(null)
+
+	function onFinish(kind : string, val : string) : void {
+		finishTip.value = dt(`输入完成（${kind}）：${val}`, `Completed (${kind}): ${val}`)
+	}
+
+	function clearErr() : void {
+		hasError.value = false
+		errRef.value?.clear()
+		errRef.value?.focus()
+	}
+</script>
+
+<style lang="scss">
+	.demo-code-input {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-ci-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-ci-col {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-ci-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 14px 10px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-ci-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-ci-ml8 {
+		display: flex;
+		flex-direction: row;
+		margin-left: 8px;
+	}
+
+	.db-ci-mb8 {
+		margin-bottom: 8px;
+	}
+
+	.db-ci-mt8 {
+		margin-top: 8px;
+	}
+
+	.db-ci-tip {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-ci-title {
+			color: #f1f5f9;
+		}
+
+		.db-ci-box {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-ci-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

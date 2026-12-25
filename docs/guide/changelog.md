@@ -1,5 +1,22 @@
 # 更新日志
 
+## 1.31.0 (2026-12-25)
+
+- **新增 `vp-skeleton` / `vp-skeleton-item` 骨架屏组件**：
+  - 提供 `paragraph` / `list` / `card` / `avatar-text` 四种内置预设布局与 `repeat` 多组重复（1–20 组），`loading` 切换真实内容时支持轻柔淡入过渡。
+  - 支持 `pulse` 呼吸脉冲与 `shimmer` 扫光两种跨端动效（自动适配 `prefers-reduced-motion`），以及胶囊圆角（`round`）、自定义行列宽高与底色。
+  - 配套 `vp-skeleton-item` 原子块支持 `text` / `title` / `rect` / `circle` / `avatar` / `image` / `button` 七种形态，可在 `#template` 插槽内自由组合并自动继承父级动效与配色配置。
+- **新增 `vp-swipe-action` / `vp-swipe-action-group` 滑动单元格组件**：
+  - 支持 `leftActions` / `rightActions` 数据驱动按钮（5 档语义配色、图标、加载态与禁用态）及 `#left` / `#right` 自定义插槽双模式，自动测量左右操作区真实宽度。
+  - 内置横纵方向锁定防页面滚动冲突、超拉橡皮筋阻尼、轻扫速度与阈值吸附、展开态点击内容自动收起及异步 `beforeClose` 关闭拦截，暴露 `open` / `close` / `getStatus` / `measure` 方法。
+  - 配套 `vp-swipe-action-group` 支持手风琴互斥（`accordion`，同时仅允许展开一项）、组级禁用与 `closeAll()` 一键收起。
+- **新增 `vp-rate` 评分组件**：
+  - 支持整数与半星（`allowHalf`）评分、触摸与鼠标横向滑动连续评分（`touchable`）、再次点击清零（`clearable`）及只读态精确小数展示。
+  - 支持自定义图标（`icon` / `voidIcon`）或字符（`character`）、按分值动态变色（`colors`）、分级评价文案（`texts`）与分数模板（`showScore` / `scoreTemplate`），并自动联动 `vp-form-item` 表单校验与国际化无障碍读屏文案（`rate.ariaLabel`）。
+- **新增 `vp-code-input` 验证码 / 密码格输入组件**：
+  - 支持 `box` / `underline` / `filled` 三种外观模式与 `gap="0"` 连体方框，提供 2–12 位可配长度、`number` / `text` / `alphanumeric` 字符过滤与 `uppercase` 自动大写、圆点及自定义字符掩码（`mask` / `maskChar`）、聚焦闪烁光标与错误态高亮。
+  - 默认透传 `textContentType="oneTimeCode"` 支持系统短信验证码自动填充，提供 `focus()` / `blur()` / `clear()` 实例方法与 `finish` 填满事件，自动联动 `vp-form-item` 表单校验与国际化无障碍读屏文案（`codeInput.ariaLabel`）。
+
 ## 1.30.0 (2026-12-25)
 
 - **新增 `vp-avatar-group` 头像组组件并扩展 `vp-avatar`**：

@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="swipe-action">
+		<demo-swipe-action></demo-swipe-action>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSwipeAction from '../../../demo/components/demo-swipe-action.uvue'
+</script>

@@ -1,0 +1,181 @@
+<template>
+	<view class="vp-skeleton-item" :class="rootClass" :style="rootStyle">
+		<view v-if="resolvedVariant == 'image'" class="vp-skeleton-item__icon">
+			<vp-icon name="image" :size="28" type="info" />
+		</view>
+		<view v-if="effectiveAnimation == 'shimmer'" class="vp-skeleton-item__shimmer">
+			<view class="vp-skeleton-item__shimmer-left"></view>
+			<view class="vp-skeleton-item__shimmer-right"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-skeleton-item 骨架原子块
+	 * @description 自由拼装骨架屏的最小占位单元，支持 text / title / rect / circle / avatar / image / button 七种形态，
+	 * 自动继承父级 vp-skeleton 的 animated / animation / round / bgColor 配置，也可脱离容器独立使用
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, inject } from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { joinClasses } from '../../utils/style'
+	import {
+		buildSkeletonItemStyle,
+		resolveSkeletonAnimation,
+		resolveSkeletonItemVariant
+	} from '../vp-skeleton/skeleton-logic'
+	import { VAPOR_SKELETON_CONTEXT_KEY } from '../vp-skeleton/types'
+	import type {
+		SkeletonAnimation,
+		SkeletonContext,
+		SkeletonItemVariant
+	} from '../vp-skeleton/types'
+
+	type AnimationProp = '' | SkeletonAnimation
+
+	type Props = {
+		/**
+		 * @description 骨架块形态：text / title / rect / circle / avatar / image / button
+		 * @default "text"
+		 */
+		variant? : SkeletonItemVariant
+		/**
+		 * @description 自定义宽度（数字按 px，字符串支持 px / rpx / %）
+		 * @default ""
+		 */
+		width? : number | string
+		/**
+		 * @description 自定义高度（数字按 px，字符串支持 px / rpx）
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 圆形或头像快捷尺寸（同时设置宽高）
+		 * @default ""
+		 */
+		size? : number | string
+		/**
+		 * @description 自定义圆角（覆盖预设与 round）
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 是否启用胶囊圆角；不传时继承父级 vp-skeleton
+		 * @default null
+		 */
+		round? : boolean | null
+		/**
+		 * @description 是否开启动画；不传时继承父级 vp-skeleton
+		 * @default null
+		 */
+		animated? : boolean | null
+		/**
+		 * @description 动画模式：pulse / shimmer / none；留空继承父级 vp-skeleton
+		 * @default ""
+		 */
+		animation? : AnimationProp
+		/**
+		 * @description 自定义背景色；留空继承父级 vp-skeleton
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		variant: 'text',
+		width: '',
+		height: '',
+		size: '',
+		radius: '',
+		round: null,
+		animated: null,
+		animation: '',
+		bgColor: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpSkeletonItem',
+		externalClasses: ['custom-class']
+	})
+
+	const parentCtx = inject<SkeletonContext | null>(VAPOR_SKELETON_CONTEXT_KEY, null)
+
+	const resolvedVariant = computed<SkeletonItemVariant>(() => resolveSkeletonItemVariant(props.variant))
+
+	const effectiveRound = computed<boolean>(() => {
+		if (props.round != null) {
+			return props.round === true
+		}
+		return parentCtx != null ? parentCtx.round() : false
+	})
+
+	const effectiveAnimated = computed<boolean>(() => {
+		if (props.animated != null) {
+			return props.animated === true
+		}
+		return parentCtx != null ? parentCtx.animated() : true
+	})
+
+	const effectiveAnimation = computed<SkeletonAnimation>(() => {
+		if (!effectiveAnimated.value) {
+			return 'none'
+		}
+		if (props.animation != '') {
+			return resolveSkeletonAnimation(props.animation, true)
+		}
+		return parentCtx != null ? parentCtx.animation() : 'pulse'
+	})
+
+	const effectiveBgColor = computed<string>(() => {
+		const own = typeof props.bgColor == 'string' ? props.bgColor.trim() : ''
+		if (own != '') {
+			return own
+		}
+		return parentCtx != null ? parentCtx.bgColor() : ''
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = [
+			`vp-skeleton-item--${resolvedVariant.value}`
+		]
+		if (effectiveRound.value && (resolvedVariant.value == 'text' || resolvedVariant.value == 'title' || resolvedVariant.value == 'button')) {
+			list.push('vp-skeleton-item--round')
+		}
+		if (effectiveAnimation.value == 'pulse') {
+			list.push('vp-skeleton-item--pulse')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() =>
+		buildSkeletonItemStyle({
+			variant: resolvedVariant.value,
+			width: props.width,
+			height: props.height,
+			size: props.size,
+			radius: props.radius,
+			round: effectiveRound.value,
+			bgColor: effectiveBgColor.value
+		})
+	)
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

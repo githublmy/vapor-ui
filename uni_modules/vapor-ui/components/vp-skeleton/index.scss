@@ -1,0 +1,166 @@
+/**
+ * vp-skeleton 骨架屏容器样式
+ *
+ * 严格遵守 uni-app x 蒸汽模式 CSS 规范：
+ *   - 仅使用 BEM 独立/复合类选择器，无后代选择器、无伪类/伪元素；
+ *   - 所有容器显式声明 display: flex 与 flex-direction；
+ *   - 不对 min-height / max-height / min-width / max-width 使用百分比。
+ */
+@import '../../theme.scss';
+
+.vp-skeleton {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-skeleton__content {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-skeleton__content--fade {
+	animation: vp-skeleton-fade-in $vp-duration-base $vp-ease;
+}
+
+.vp-skeleton__group {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+/* ============ paragraph 预设 ============ */
+.vp-skeleton__paragraph {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	width: 100%;
+}
+
+.vp-skeleton__avatar-wrap {
+	display: flex;
+	flex-direction: row;
+	flex-shrink: 0;
+	margin-right: $vp-space-3;
+}
+
+.vp-skeleton__lines {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+}
+
+.vp-skeleton__title-wrap {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+}
+
+.vp-skeleton__row-wrap {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+	margin-top: 10px;
+}
+
+.vp-skeleton__row-wrap--first {
+	margin-top: 0px;
+}
+
+/* ============ list 预设 ============ */
+.vp-skeleton__list-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+}
+
+.vp-skeleton__list-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	margin-right: $vp-space-3;
+}
+
+.vp-skeleton__list-sub {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+	margin-top: $vp-space-2;
+}
+
+.vp-skeleton__list-extra {
+	display: flex;
+	flex-direction: row;
+	flex-shrink: 0;
+}
+
+/* ============ card 预设 ============ */
+.vp-skeleton__card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	border-radius: $vp-radius-lg;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-skeleton-card-border, #{$vp-border-lighter});
+	background-color: var(--vp-skeleton-card-bg, #{$vp-bg});
+	overflow: hidden;
+}
+
+.vp-skeleton__card-body {
+	display: flex;
+	flex-direction: column;
+	padding: $vp-space-3;
+}
+
+.vp-skeleton__card-line {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+	margin-top: 10px;
+}
+
+.vp-skeleton__card-footer {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: $vp-space-3;
+}
+
+/* ============ avatar-text 预设 ============ */
+.vp-skeleton__avatar-text {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+}
+
+@keyframes vp-skeleton-fade-in {
+	0% {
+		opacity: 0;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-skeleton__card {
+		border-color: var(--vp-skeleton-card-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-skeleton-card-bg-dark, #{$vp-fill-dark});
+	}
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-skeleton__content--fade {
+		animation: none;
+	}
+}
+/* #endif */

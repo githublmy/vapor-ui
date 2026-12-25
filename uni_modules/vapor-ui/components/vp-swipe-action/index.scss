@@ -1,0 +1,178 @@
+/**
+ * vp-swipe-action 滑动单元格样式
+ *
+ * 架构说明：
+ *   - 左右操作区与主体内容均为根容器 .vp-swipe-action 的直接子节点，完全处于父容器布局边界内；
+ *   - 内容层与操作区同步使用 transform: translate3d 合成层位移，展开态操作区偏移归零，
+ *     兼顾微信/iOS 跟手滑入动效与全端零 hitTest 裁剪；
+ *   - 5 档语义按钮严格复用 theme.scss 的 WCAG AA 品牌色与反色文字。
+ */
+@import '../../theme.scss';
+
+$vp-swipe-btn-colors: (
+	primary: ($vp-color-primary, #ffffff, $vp-color-primary-active),
+	success: ($vp-color-success, #ffffff, $vp-color-success-active),
+	warning: ($vp-color-warning, #ffffff, $vp-color-warning-active),
+	danger: ($vp-color-danger, #ffffff, $vp-color-danger-active),
+	info: ($vp-color-info, #ffffff, $vp-color-info-active)
+);
+
+$vp-swipe-btn-colors-dark: (
+	primary: ($vp-color-primary-dark, $vp-bg-dark),
+	success: ($vp-color-success-dark, $vp-bg-dark),
+	warning: ($vp-color-warning-dark, $vp-bg-dark),
+	danger: ($vp-color-danger-dark, $vp-bg-dark),
+	info: ($vp-color-info-dark, $vp-bg-dark)
+);
+
+.vp-swipe-action {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden;
+	box-sizing: border-box;
+	/* #ifdef WEB */
+	touch-action: pan-y;
+	user-select: none;
+	/* #endif */
+}
+
+.vp-swipe-action__content {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--vp-swipe-action-bg, #{$vp-bg});
+}
+
+.vp-swipe-action__content--animated {
+	transition-property: transform;
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-swipe-action__actions {
+	position: absolute;
+	top: 0px;
+	bottom: 0px;
+	z-index: 1;
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+}
+
+.vp-swipe-action__actions--left {
+	left: 0px;
+}
+
+.vp-swipe-action__actions--right {
+	right: 0px;
+}
+
+.vp-swipe-action__actions--hidden {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.vp-swipe-action__actions--animated {
+	transition-property: transform;
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-swipe-action__btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 72px;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
+	box-sizing: border-box;
+	flex-shrink: 0;
+	/* #ifdef WEB */
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-swipe-action__btn--pressing {
+	opacity: 0.82;
+}
+
+.vp-swipe-action__btn--disabled {
+	opacity: 0.5;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-swipe-action__btn-icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 4px;
+}
+
+.vp-swipe-action__btn-loading {
+	width: 16px;
+	height: 16px;
+	margin-bottom: 4px;
+}
+
+.vp-swipe-action__btn-text {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	text-align: center;
+	white-space: nowrap;
+	color: #ffffff;
+}
+
+@each $type, $cfg in $vp-swipe-btn-colors {
+	$bg: nth($cfg, 1);
+	$fg: nth($cfg, 2);
+
+	.vp-swipe-action__btn--#{$type} {
+		background-color: var(--vp-swipe-action-#{$type}-bg, #{$bg});
+	}
+
+	.vp-swipe-action__btn-text--#{$type} {
+		color: var(--vp-swipe-action-#{$type}-color, #{$fg});
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-swipe-action__content {
+		background-color: var(--vp-swipe-action-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-swipe-action__btn-text {
+		color: $vp-bg-dark;
+	}
+
+	@each $type, $cfg in $vp-swipe-btn-colors-dark {
+		$bg: nth($cfg, 1);
+		$fg: nth($cfg, 2);
+
+		.vp-swipe-action__btn--#{$type} {
+			background-color: var(--vp-swipe-action-#{$type}-bg-dark, #{$bg});
+		}
+
+		.vp-swipe-action__btn-text--#{$type} {
+			color: var(--vp-swipe-action-#{$type}-color-dark, #{$fg});
+		}
+	}
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-swipe-action__content--animated,
+	.vp-swipe-action__actions--animated {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */

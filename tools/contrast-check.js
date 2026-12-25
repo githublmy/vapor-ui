@@ -58,7 +58,8 @@ function isBrandFillRule(rule) {
 		rule.sel === '.vp-fab__badge' ||
 		rule.sel === '.vp-step__node--process' ||
 		rule.sel === '.vp-step__node--warning' ||
-		rule.sel === '.vp-step__node--error'
+		rule.sel === '.vp-step__node--error' ||
+		/\.vp-swipe-action__btn--/.test(rule.sel)
 	);
 }
 
@@ -201,6 +202,18 @@ function explicitHostSelector(sel) {
 	const stepTagTextMatch = sel.match(/^\.vp-step__tag-text--([a-z-]+)$/);
 	if (stepTagTextMatch) return `.vp-step__tag--${stepTagTextMatch[1]}`;
 	if (sel.startsWith('.vp-step__')) return null;
+
+	// vp-swipe-action：操作按钮文字位于对应语义色按钮 .vp-swipe-action__btn--* 上
+	if (sel === '.vp-swipe-action__btn-text') return '.vp-swipe-action__btn--info';
+	const swipeBtnTextMatch = sel.match(/^\.vp-swipe-action__btn-text--([a-z-]+)$/);
+	if (swipeBtnTextMatch) return `.vp-swipe-action__btn--${swipeBtnTextMatch[1]}`;
+
+	// vp-rate：字符与辅助文案直接透出页面底色
+	if (sel.startsWith('.vp-rate__')) return null;
+
+	// vp-code-input：格内字符位于方框 .vp-code-input__cell--box 上，禁用文字位于禁用格上
+	if (sel === '.vp-code-input__text--disabled') return '.vp-code-input__cell--disabled';
+	if (sel === '.vp-code-input__text') return '.vp-code-input__cell--box';
 
 	return undefined;
 }

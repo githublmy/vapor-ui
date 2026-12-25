@@ -120,13 +120,15 @@ export default defineConfig({
             { text: 'Card 卡片', link: '/components/card' },
             { text: 'Cell 单元格', link: '/components/cell' },
             { text: 'DragCell 拖拽单元格', link: '/components/drag-cell' },
+            { text: 'SwipeAction 滑动单元格', link: '/components/swipe-action' },
             { text: 'Collapse 折叠面板', link: '/components/collapse' },
             { text: 'Image 图片', link: '/components/image' },
             { text: 'Avatar 头像', link: '/components/avatar' },
             { text: 'Divider 分割线', link: '/components/divider' },
             { text: 'Tree 树形视图', link: '/components/tree' },
             { text: 'PageList 分页列表', link: '/components/page-list' },
-            { text: 'Empty 空状态', link: '/components/empty' }
+            { text: 'Empty 空状态', link: '/components/empty' },
+            { text: 'Skeleton 骨架屏', link: '/components/skeleton' }
           ]
         },
         {
@@ -134,12 +136,14 @@ export default defineConfig({
           items: [
             { text: 'Form 表单', link: '/components/form' },
             { text: 'Input 输入框', link: '/components/input' },
+            { text: 'CodeInput 验证码输入', link: '/components/code-input' },
             { text: 'NumberBox 数字输入框', link: '/components/number-box' },
             { text: 'Textarea 文本域', link: '/components/textarea' },
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
             { text: 'Radio 单选框', link: '/components/radio' },
             { text: 'Switch 开关', link: '/components/switch' },
             { text: 'Slider 滑块', link: '/components/slider' },
+            { text: 'Rate 评分', link: '/components/rate' },
             { text: 'Search 搜索框', link: '/components/search' },
             { text: 'Select 下拉选择', link: '/components/select' },
             { text: 'Picker 滚轮选择器', link: '/components/picker' },

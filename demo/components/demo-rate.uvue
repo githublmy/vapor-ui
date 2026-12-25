@@ -1,0 +1,114 @@
+<template>
+	<view class="demo-rate">
+		<text class="db-rt-title">{{ dt('基础用法（支持滑动连续评分）', 'Basic & Swipeable') }}</text>
+		<view class="db-rt-box">
+			<vp-rate v-model="basicVal" show-score :score-template="dt('{value} 分', '{value} pts')" />
+		</view>
+
+		<text class="db-rt-title">{{ dt('半星评分与再次点击清零 allowHalf / clearable', 'Half Star & Clearable') }}</text>
+		<view class="db-rt-box">
+			<vp-rate v-model="halfVal" allow-half clearable show-score />
+		</view>
+
+		<text class="db-rt-title">{{ dt('按分值动态变色与分级文案 colors / texts', 'Dynamic Colors & Texts') }}</text>
+		<view class="db-rt-box">
+			<vp-rate v-model="gradedVal" :colors="gradedColors" :texts="gradedTexts" />
+		</view>
+
+		<text class="db-rt-title">{{ dt('自定义图标与字符 icon / character', 'Custom Icon & Character') }}</text>
+		<view class="db-rt-col">
+			<view class="db-rt-box db-rt-mb8">
+				<vp-rate v-model="heartVal" icon="heart-fill" void-icon="heart" color="#d0271f" allow-half />
+			</view>
+			<view class="db-rt-box">
+				<vp-rate v-model="charVal" :character="dt('赞', 'A')" color="#2563eb" :gutter="10" />
+			</view>
+		</view>
+
+		<text class="db-rt-title">{{ dt('多尺寸档位 size', 'Sizes') }}</text>
+		<view class="db-rt-col">
+			<view class="db-rt-box db-rt-mb8"><vp-rate :model-value="4" size="mini" readonly /></view>
+			<view class="db-rt-box db-rt-mb8"><vp-rate :model-value="4" size="small" readonly /></view>
+			<view class="db-rt-box db-rt-mb8"><vp-rate :model-value="4" size="medium" readonly /></view>
+			<view class="db-rt-box"><vp-rate :model-value="4" size="large" readonly /></view>
+		</view>
+
+		<text class="db-rt-title">{{ dt('只读精确小数与禁用态 readonly / disabled', 'Readonly Decimal & Disabled') }}</text>
+		<view class="db-rt-col">
+			<view class="db-rt-box db-rt-mb8">
+				<vp-rate :model-value="3.7" readonly show-score :score-template="dt('综合 {value} 分', 'Avg {value}')" />
+			</view>
+			<view class="db-rt-box">
+				<vp-rate :model-value="3" disabled show-score />
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+
+	const basicVal = ref<number>(4)
+	const halfVal = ref<number>(3.5)
+	const gradedVal = ref<number>(4)
+	const heartVal = ref<number>(4.5)
+	const charVal = ref<number>(3)
+
+	const gradedColors = ['#d0271f', '#b45309', '#107a45']
+	const gradedTexts = computed<string[]>(() => [
+		dt('极差', 'Terrible'),
+		dt('失望', 'Poor'),
+		dt('一般', 'Average'),
+		dt('满意', 'Good'),
+		dt('惊喜', 'Excellent')
+	])
+</script>
+
+<style lang="scss">
+	.demo-rate {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-rt-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-rt-col {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-rt-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 12px 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-rt-mb8 {
+		margin-bottom: 8px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-rt-title {
+			color: #f1f5f9;
+		}
+
+		.db-rt-box {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+	}
+</style>

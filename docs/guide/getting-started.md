@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 55 个）
+## 组件清单（共 61 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -54,6 +54,7 @@
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
+| [vp-swipe-action / vp-swipe-action-group](/components/swipe-action) | 滑动单元格与互斥组，左滑/右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
 | [vp-collapse / vp-collapse-item](/components/collapse) | 折叠面板与面板项，多开 / 手风琴 / 三种外观 / 异步 `beforeToggle` / 懒渲染 / 嵌套与独立使用 |
 | [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
 | [vp-avatar / vp-avatar-group](/components/avatar) | 头像与头像组，图片 / 文字缩写 / 图标自动降级、圆与方形、语义色与随机色、大图预览、角标插槽及叠放截断头像组 |
@@ -69,14 +70,17 @@
 | [vp-loading](/components/loading) | 加载指示器，圆环旋转 / 三点脉冲，支持垂直排列与全屏遮罩 |
 | [vp-notice-bar](/components/notice-bar) | 通告栏，五档语义配色、横向跑马灯、原地暂停恢复、多行折行、纵向多条轮播与关闭/链接模式 |
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
+| [vp-skeleton / vp-skeleton-item](/components/skeleton) | 骨架屏与原子骨架块，段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及 `#template` 自定义拼装 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
+| [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及表单校验联动 |
 | [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |
 | [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 4 外观 × 4 尺寸 |
 | [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |
 | [vp-radio / vp-radio-group](/components/radio) | 单选框与组，组内单选单值 / 禁用 / 4 尺寸 / 按钮形态 |
 | [vp-switch](/components/switch) | 开关，两项状态切换 / 轨道内文案 / 异步 `beforeChange` / 4 尺寸 |
 | [vp-slider](/components/slider) | 滑块，单值与区间双滑块 / 水平与垂直模式 / 小数步长 / 间断点 / 刻度标注与气泡提示 |
+| [vp-rate](/components/rate) | 评分，整数与半星选择、触摸/鼠标滑动评分、点击清零、分级颜色与文案、只读精确小数及表单校验联动 |
 | [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |

@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/form/form-item/input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/notice-bar/empty/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/safe-area/navbar/tabbar/form/form-item/input/code-input/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/picker/datetime-picker/calendar/tree/icon/toast/modal/overlay/popup/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -38,7 +38,7 @@ license: MIT
 - App 端不支持 `:active` 伪类，点击态用 `hover-class`。
 - 组件根节点定制用 `custom-class` 或组件提供的 `customXxxClass`，也可以直接写内联 `style`。
 - 图标统一用 `vp-icon`，不要混用其他图标库。
-- 输入类组件（`vp-input` / `vp-textarea` / `vp-number-box` / `vp-search` / `vp-tree` 搜索框）在 App 端依赖 `uni-form` 模块。
+- 输入类组件（`vp-input` / `vp-code-input` / `vp-textarea` / `vp-number-box` / `vp-search` / `vp-tree` 搜索框）在 App 端依赖 `uni-form` 模块。
 
 ## 组件速查
 
@@ -62,18 +62,21 @@ license: MIT
 | `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛（`floating`）、底部安全区占位、双态图标/图片、角标红点、中间凸起发布大按钮（`midButton`）、毛玻璃、胶囊/圆点指示器与异步 `beforeChange` 拦截 |
 | `vp-cell` / `vp-cell-group` | 单元格与分组：标题 / 内容值 / 说明 / 箭头 / 组级边框联动 |
 | `vp-drag-cell` | 拖拽单元格：流式标签 / 单列列表 / 多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加插槽与底部删除栏 |
+| `vp-swipe-action` / `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
 | `vp-collapse` / `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套、独立使用与 `toggleAll` |
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
 | `vp-avatar` / `vp-avatar-group` | 头像与头像组：图片 / 文字缩写（`initials`）/ 图标自动降级、圆形/方形、4 档与自定义尺寸、语义实心/朴素与确定性随机色、`bordered` / `borderColor` / `preview`、`#badge` 插槽及支持 `maxCount` 截断 `+N`、`total` 与 `cascade` 的叠放头像组 |
 | `vp-divider` | 分割线：水平与垂直方向，实/虚/点线，0.5px 细线，两端渐隐（`fade`），左/中/右文案与图标插槽 |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
+| `vp-code-input` | 验证码输入：box / underline / filled 外观、连体支付密码掩码、字符过滤大写、闪烁光标与 `finish` 完成事件 |
 | `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
 | `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出，支持右侧选框（`placement="right"`）、纯对勾形态（`type="check-only"`）与组级 `themeColor` |
 | `vp-radio` / `vp-radio-group` | 单选：单值、圆环圆点 / 圆形对勾 / 纯对勾 / 连体按钮形态，支持右侧选框（`placement="right"`）与组级 `themeColor` |
 | `vp-switch` | 开关：boolean、轨道文案（轨道宽度随文案自适应）、`beforeChange` 变化前钩子（可异步，返回 false 取消） |
 | `vp-slider` | 滑块：单值 / 区间双滑块（`range`）、水平 / 垂直（`vertical`）、小数步长、间断点（`showStops`）、可点击刻度标注（`marks`）、气泡提示与表单校验联动 |
+| `vp-rate` | 评分：整数与半星（`allowHalf`）、滑动连续评分、点击清零、自定义图标或字符、按分值变色与文案、只读小数及表单校验联动 |
 | `vp-tree` | 树形：展开 / 单选 / 多选半选 / 搜索 / 虚拟列表 |
 | `vp-toast` | 轻提示：配合 `toast.show()` 使用，类型图标 + 主题底色，支持位置 / 时长 / 自定义图标 |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |
@@ -83,6 +86,7 @@ license: MIT
 | `vp-loading` | 加载指示器：`circular` 圆环旋转与 `dots` 三点脉冲，支持水平/垂直排列与全屏遮罩 |
 | `vp-notice-bar` | 通告栏：五档语义配色、横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
+| `vp-skeleton` / `vp-skeleton-item` | 骨架屏：paragraph / list / card / avatar-text 预设、repeat 多组重复、pulse 脉冲与 shimmer 扫光动画、loading 切真实内容与 `#template` 自由拼装 |
 | `vp-search` | 搜索框：胶囊 / 方形搜索栏、清除按钮、只读跳转（`click-input`）、右侧操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单控件展开的浮层选择器，支持单选 / 多选折叠、本地与远程搜索分页重试、自动翻转并联动表单校验 |
 | `vp-picker` | 滚轮选择器：`v-model` 绑定值、`v-model:show` 控显隐，自动识别单列/多列/级联，支持 `inline` 内嵌 |

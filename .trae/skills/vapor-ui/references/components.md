@@ -1178,3 +1178,65 @@ async function requestPage(page : number, size : number) {
 | `maxHeight` / `zIndex` | number | `240` / `9400` | 列表最大高度（px）与浮层基础层级（默认高于 `vp-popup` 9200 与 `vp-modal` 9300） |
 
 事件：`change(value)`、`remove-tag(value)`、`clear`、`open`、`close`、`search(keyword)`、`load-more(keyword)`、`retry(keyword)`。插槽：`option({ option, index, selected })`、`empty`、`loading({ rows })`。方法：`open()`、`close()`、`toggle()`、`clear()`。
+
+## vp-skeleton / vp-skeleton-item
+
+骨架屏容器与原子占位块：内置 `paragraph` / `list` / `card` / `avatar-text` 预设与 `repeat` 多组重复，支持 `pulse` 呼吸脉冲与 `shimmer` 扫光动画及 `#template` 自由拼装。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `loading` | boolean | `true` | `true` 显示骨架，`false` 展示默认插槽内容 |
+| `preset` | `paragraph \| list \| card \| avatar-text` | `'paragraph'` | 内置预设结构 |
+| `repeat` / `repeatGap` | number / number \| string | `1` / `16` | 多组重复数（1–20）与组间距 |
+| `title` / `titleWidth` | boolean / number \| string | `true` / `'40%'` | 标题行显隐与宽度（`paragraph`） |
+| `rows` / `rowWidth` / `rowHeight` / `rowGap` | number / string \| Array | `3` / `''` | 段落行数（0–20）与行宽/行高/行距 |
+| `avatar` / `avatarSize` / `avatarShape` | boolean / size / `circle \| square` | `false` / `40` / `'circle'` | 头像占位配置 |
+| `round` / `animated` / `animation` / `bgColor` / `fadeIn` | — | `false` / `true` / `'pulse'` / `''` / `true` | 胶囊圆角、动效开关与模式（`pulse`/`shimmer`/`none`）、底色、淡入 |
+
+`vp-skeleton-item` 属性：`variant`（`text`/`title`/`rect`/`circle`/`avatar`/`image`/`button`）、`width` / `height` / `size` / `radius` / `round` / `animated` / `animation` / `bgColor`（未传时继承父 `vp-skeleton`）。插槽：`template`、`default`。
+
+## vp-swipe-action / vp-swipe-action-group
+
+左右滑动操作单元格与手风琴互斥组：支持 `leftActions` / `rightActions` 按钮配置与 `#left` / `#right` 插槽双模式、横纵方向锁定、橡皮筋阻尼、轻扫吸附与异步 `beforeClose` 拦截。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string \| number` | `''` | 行标识，随事件与 `beforeClose` 回传 |
+| `leftActions` / `rightActions` | `SwipeActionOption[]` | `[]` | 左右操作按钮配置（`key/text/type/color/bgColor/icon/iconSize/width/disabled/loading`） |
+| `disabled` / `threshold` / `autoClose` / `closeOnClickContent` | — | `false` / `0.35` / `true` / `true` | 禁用、展开阈值（0.1–0.9）、点击按钮自动收起、展开态点击内容收起 |
+| `beforeClose` | `(payload) => boolean \| void \| Promise` | `null` | 收起前拦截钩子，返回 `false` 阻止收起 |
+
+事件：`open({ position, name })`、`close({ position, name })`、`action-click({ position, index, action, name })`、`click(event)`。方法：`open(position)`、`close()`、`getStatus()`、`measure()`。
+`vp-swipe-action-group` 属性：`accordion`（默认 `true`）、`disabled`；方法：`closeAll()`。
+
+## vp-rate
+
+星级评分控件：支持半星（`allowHalf`）、触摸与鼠标滑动连续评分（`touchable`）、再次点击清零（`clearable`）、只读精确小数展示、自定义图标或字符、按分值动态变色与文案，自动联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | number | `0` | 当前分值 |
+| `count` | number | `5` | 图标总数（1–20） |
+| `allowHalf` / `clearable` / `readonly` / `disabled` / `touchable` | boolean | `false` / `false` / `false` / `false` / `true` | 半星、点击清零、只读、禁用、滑动评分 |
+| `size` / `gutter` | `'mini' \| 'small' \| 'medium' \| 'large' \| number \| string` | `'medium'` / `6` | 图标尺寸与间距 |
+| `icon` / `voidIcon` / `character` | string | `'star-fill'` / `'star'` / `''` | 激活/未激活图标名或自定义字符 |
+| `color` / `voidColor` / `disabledColor` / `colors` | string / `string[] \| Record<number, string>` | `''` / `null` | 颜色定制与按分值映射颜色 |
+| `showScore` / `scoreTemplate` / `texts` | boolean / string / `string[]` | `false` / `'{value}'` / `[]` | 右侧分值或分级评价文案 |
+
+事件：`change(value)`。插槽：`text({ value, text })`。
+
+## vp-code-input
+
+验证码与支付密码分格输入框：支持 `box` / `underline` / `filled` 三种外观与 `gap="0"` 连体方框、2–12 位长度、字符类型过滤与自动大写、圆点/字符掩码、闪烁光标与系统一次性验证码自动填充，联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | string | `''` | 输入值 |
+| `length` | number | `6` | 格数（2–12） |
+| `mode` | `box \| underline \| filled` | `'box'` | 外观模式 |
+| `type` / `uppercase` | `number \| text \| alphanumeric` / boolean | `'number'` / `false` | 字符过滤类型与自动大写 |
+| `mask` / `maskChar` | boolean / string | `false` / `''` | 掩码开关与自定义掩码符（空串默认实心圆点） |
+| `size` / `boxWidth` / `boxHeight` / `fontSize` / `gap` / `radius` | — | `'medium'` / `8` | 尺寸与间距（`gap="0"` 连体） |
+| `bold` / `cursor` / `autoFocus` / `disabled` / `readonly` / `error` / `activeColor` | — | `true` / `true` / `false`... | 加粗、光标、自动聚焦、禁/只读、错误态与激活色 |
+
+事件：`change(value)`、`finish(value)`、`focus(event)`、`blur(event)`。方法：`focus()`、`blur()`、`clear()`。

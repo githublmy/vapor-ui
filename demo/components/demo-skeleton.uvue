@@ -1,0 +1,201 @@
+<template>
+	<view class="demo-skeleton">
+		<text class="db-sk-title">{{ dt('基础段落与加载切换 loading', 'Basic Paragraph & Toggle') }}</text>
+		<view class="db-sk-switch-row">
+			<vp-switch v-model="loading" size="small" />
+			<text class="db-sk-switch-label">{{ loading ? dt('加载中（骨架态）', 'Loading (Skeleton)') : dt('已加载（真实内容）', 'Loaded (Content)') }}</text>
+		</view>
+		<view class="db-sk-card">
+			<vp-skeleton :loading="loading" avatar title :rows="3">
+				<view class="db-sk-real">
+					<vp-avatar text="林" type="primary" />
+					<view class="db-sk-real-body">
+						<text class="db-sk-real-title">{{ dt('vapor-ui 骨架屏已就绪', 'vapor-ui Skeleton Ready') }}</text>
+						<text class="db-sk-real-desc">{{ dt('真实内容加载完成后自动淡入切换，减少首屏白屏与布局抖动。', 'Smoothly fades in real content once data arrives, eliminating layout shift.') }}</text>
+					</view>
+				</view>
+			</vp-skeleton>
+		</view>
+
+		<text class="db-sk-title">{{ dt('扫光动画与胶囊圆角 shimmer / round', 'Shimmer Animation & Round') }}</text>
+		<view class="db-sk-card">
+			<vp-skeleton animation="shimmer" round title :rows="3" :row-width="['100%', '88%', '56%']" />
+		</view>
+
+		<text class="db-sk-title">{{ dt('列表预设与多组重复 preset="list" / repeat', 'List Preset & Repeat') }}</text>
+		<view class="db-sk-card">
+			<vp-skeleton preset="list" :repeat="3" :repeat-gap="14" animation="shimmer" />
+		</view>
+
+		<text class="db-sk-title">{{ dt('卡片预设 preset="card"', 'Card Preset') }}</text>
+		<vp-skeleton preset="card" :rows="2" />
+
+		<text class="db-sk-title">{{ dt('自定义骨架拼装 #template + vp-skeleton-item', 'Custom Layout (#template + vp-skeleton-item)') }}</text>
+		<view class="db-sk-card">
+			<vp-skeleton animation="shimmer">
+				<template #template>
+					<view class="db-sk-custom">
+						<view class="db-sk-custom-top">
+							<vp-skeleton-item variant="avatar" :size="44" />
+							<view class="db-sk-custom-meta">
+								<vp-skeleton-item variant="title" width="48%" :height="15" />
+								<view class="db-sk-mt8">
+									<vp-skeleton-item variant="text" width="32%" :height="12" />
+								</view>
+							</view>
+							<vp-skeleton-item variant="button" :width="64" :height="28" round />
+						</view>
+						<view class="db-sk-custom-grid">
+							<view class="db-sk-grid-cell">
+								<vp-skeleton-item variant="image" width="100%" :height="92" />
+							</view>
+							<view class="db-sk-grid-cell db-sk-grid-cell--last">
+								<vp-skeleton-item variant="image" width="100%" :height="92" />
+							</view>
+						</view>
+					</view>
+				</template>
+			</vp-skeleton>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+
+	const loading = ref<boolean>(true)
+</script>
+
+<style lang="scss">
+	.demo-skeleton {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-sk-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sk-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 10px;
+	}
+
+	.db-sk-switch-label {
+		margin-left: 10px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	.db-sk-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-sk-real {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.db-sk-real-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: 12px;
+	}
+
+	.db-sk-real-title {
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sk-real-desc {
+		margin-top: 6px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #5f6b7c;
+	}
+
+	.db-sk-custom {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.db-sk-custom-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-sk-custom-meta {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: 12px;
+		margin-right: 12px;
+	}
+
+	.db-sk-mt8 {
+		display: flex;
+		flex-direction: row;
+		margin-top: 8px;
+	}
+
+	.db-sk-custom-grid {
+		display: flex;
+		flex-direction: row;
+		margin-top: 12px;
+	}
+
+	.db-sk-grid-cell {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: 10px;
+	}
+
+	.db-sk-grid-cell--last {
+		margin-right: 0px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-sk-title {
+			color: #f1f5f9;
+		}
+
+		.db-sk-switch-label {
+			color: #94a3b8;
+		}
+
+		.db-sk-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-sk-real-title {
+			color: #f1f5f9;
+		}
+
+		.db-sk-real-desc {
+			color: #94a3b8;
+		}
+	}
+</style>

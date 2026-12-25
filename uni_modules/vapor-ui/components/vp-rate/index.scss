@@ -1,0 +1,146 @@
+/**
+ * vp-rate 评分组件样式
+ *
+ * 说明：
+ *   - 半星与小数分值通过上层 .vp-rate__active-wrap（overflow: hidden + 百分比宽度）裁剪实现，
+ *     跨 App 蒸汽模式 / Web / 微信小程序像素级一致，不依赖伪元素与 clip-path；
+ *   - 默认激活色采用 theme.scss 的 $vp-color-warning（#b45309，浅色白底/页底均 ≥ 4.5:1 AA）与
+ *     深色 $vp-color-warning-dark（#fbbf24），可通过 --vp-rate-active-color 或 color 属性自定义。
+ */
+@import '../../theme.scss';
+
+.vp-rate {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	/* #ifdef WEB */
+	user-select: none;
+	/* #endif */
+}
+
+.vp-rate__list {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	/* #ifdef WEB */
+	touch-action: pan-y;
+	/* #endif */
+}
+
+.vp-rate__item {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	/* #ifdef WEB */
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-rate__item--readonly {
+	/* #ifdef WEB */
+	cursor: default;
+	/* #endif */
+}
+
+.vp-rate__item--disabled {
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+/* #ifdef WEB */
+.vp-rate__list:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 4px;
+	border-radius: $vp-radius-xs;
+}
+/* #endif */
+
+.vp-rate__void {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+
+.vp-rate__active-wrap {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	height: 100%;
+	display: flex;
+	flex-direction: row;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.vp-rate__active {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-rate__char {
+	font-weight: 600;
+	text-align: center;
+}
+
+.vp-rate__char--muted {
+	color: var(--vp-rate-void-color, #{$vp-border});
+}
+
+.vp-rate__char--active {
+	color: var(--vp-rate-active-color, #{$vp-color-warning});
+}
+
+.vp-rate__char--disabled {
+	color: var(--vp-rate-disabled-color, #{$vp-text-muted});
+}
+
+.vp-rate__text {
+	margin-left: $vp-space-2;
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-rate-text-color, #{$vp-text-secondary});
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-rate__text--disabled {
+	color: var(--vp-rate-disabled-color, #{$vp-text-muted});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-rate__char--muted {
+		color: var(--vp-rate-void-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-rate__char--active {
+		color: var(--vp-rate-active-color-dark, #{$vp-color-warning-dark});
+	}
+
+	.vp-rate__char--disabled {
+		color: var(--vp-rate-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-rate__text {
+		color: var(--vp-rate-text-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-rate__text--disabled {
+		color: var(--vp-rate-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+}

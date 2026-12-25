@@ -1,0 +1,354 @@
+<template>
+	<view
+		class="vp-skeleton"
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		:aria-busy="props.loading"
+		<!-- #endif -->
+	>
+		<!-- 加载中：展示骨架占位 -->
+		<template v-if="props.loading">
+			<!-- 自定义骨架模板插槽优先 -->
+			<slot v-if="hasTemplateSlot" name="template"></slot>
+
+			<!-- 内置开箱即用预设 -->
+			<template v-else>
+				<view
+					v-for="groupIdx in repeatList"
+					:key="'sk-g-' + groupIdx"
+					class="vp-skeleton__group"
+					:style="groupIdx > 0 ? repeatGapStyle : ''"
+				>
+					<!-- card 预设：封面图 + 标题 + 两行 + 底部双块 -->
+					<view v-if="resolvedPreset == 'card'" class="vp-skeleton__card">
+						<vp-skeleton-item variant="image" width="100%" :height="148" :radius="0" />
+						<view class="vp-skeleton__card-body">
+							<vp-skeleton-item variant="title" :width="resolvedTitleWidth" />
+							<view
+								v-for="row in cardRows"
+								:key="'sk-cr-' + row.index"
+								class="vp-skeleton__card-line"
+								:style="row.marginTop != '' ? 'margin-top:' + row.marginTop + ';' : ''"
+							>
+								<vp-skeleton-item variant="text" :width="row.width" :height="row.height" />
+							</view>
+							<view class="vp-skeleton__card-footer">
+								<vp-skeleton-item variant="text" width="32%" :height="12" />
+								<vp-skeleton-item variant="button" :width="68" :height="26" />
+							</view>
+						</view>
+					</view>
+
+					<!-- list 预设：头像 + 双行文案 + 右侧操作块 -->
+					<view v-else-if="resolvedPreset == 'list'" class="vp-skeleton__list-row">
+						<view class="vp-skeleton__avatar-wrap">
+							<vp-skeleton-item
+								:variant="resolvedAvatarShape == 'square' ? 'rect' : 'avatar'"
+								:size="resolvedAvatarSize"
+								:width="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:height="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:radius="resolvedAvatarShape == 'square' ? 8 : ''"
+							/>
+						</view>
+						<view class="vp-skeleton__list-body">
+							<vp-skeleton-item variant="title" width="52%" :height="15" />
+							<view class="vp-skeleton__list-sub">
+								<vp-skeleton-item variant="text" width="84%" :height="12" />
+							</view>
+						</view>
+						<view class="vp-skeleton__list-extra">
+							<vp-skeleton-item variant="button" :width="56" :height="26" />
+						</view>
+					</view>
+
+					<!-- avatar-text 预设：头像 + 垂直居中多行文案 -->
+					<view v-else-if="resolvedPreset == 'avatar-text'" class="vp-skeleton__avatar-text">
+						<view class="vp-skeleton__avatar-wrap">
+							<vp-skeleton-item
+								:variant="resolvedAvatarShape == 'square' ? 'rect' : 'avatar'"
+								:size="resolvedAvatarSize"
+								:width="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:height="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:radius="resolvedAvatarShape == 'square' ? 8 : ''"
+							/>
+						</view>
+						<view class="vp-skeleton__lines">
+							<view
+								v-for="row in avatarTextRows"
+								:key="'sk-at-' + row.index"
+								class="vp-skeleton__row-wrap"
+								:class="row.index == 0 ? 'vp-skeleton__row-wrap--first' : ''"
+								:style="row.marginTop != '' ? 'margin-top:' + row.marginTop + ';' : ''"
+							>
+								<vp-skeleton-item variant="text" :width="row.width" :height="row.height" />
+							</view>
+						</view>
+					</view>
+
+					<!-- paragraph 默认预设：可选头像 + 可选标题 + 多行段落 -->
+					<view v-else class="vp-skeleton__paragraph">
+						<view v-if="props.avatar" class="vp-skeleton__avatar-wrap">
+							<vp-skeleton-item
+								:variant="resolvedAvatarShape == 'square' ? 'rect' : 'avatar'"
+								:size="resolvedAvatarSize"
+								:width="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:height="resolvedAvatarShape == 'square' ? resolvedAvatarSize : ''"
+								:radius="resolvedAvatarShape == 'square' ? 8 : ''"
+							/>
+						</view>
+						<view class="vp-skeleton__lines">
+							<view v-if="props.title" class="vp-skeleton__title-wrap">
+								<vp-skeleton-item variant="title" :width="resolvedTitleWidth" />
+							</view>
+							<view
+								v-for="row in paragraphRows"
+								:key="'sk-pr-' + row.index"
+								class="vp-skeleton__row-wrap"
+								:class="!props.title && row.index == 0 ? 'vp-skeleton__row-wrap--first' : ''"
+								:style="row.marginTop != '' ? 'margin-top:' + row.marginTop + ';' : ''"
+							>
+								<vp-skeleton-item variant="text" :width="row.width" :height="row.height" />
+							</view>
+						</view>
+					</view>
+				</view>
+			</template>
+		</template>
+
+		<!-- 加载完成：渲染真实业务内容 -->
+		<view v-else class="vp-skeleton__content" :class="props.fadeIn ? 'vp-skeleton__content--fade' : ''">
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-skeleton 骨架屏
+	 * @description 在内容加载过程中提供与真实排版一致的占位骨架，支持 paragraph / list / card / avatar-text
+	 * 四种预设布局、多组重复（repeat）、pulse 呼吸脉冲与 shimmer 扫光动画、自定义 #template 骨架插槽与加载完成淡入切换
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, provide, useSlots } from 'vue'
+	import VpSkeletonItem from '../vp-skeleton-item/vp-skeleton-item.uvue'
+	import { joinClasses, normalizeLength } from '../../utils/style'
+	import {
+		buildSkeletonRows,
+		resolveSkeletonAnimation,
+		resolveSkeletonAvatarShape,
+		resolveSkeletonPreset,
+		resolveSkeletonRepeat,
+		resolveSkeletonRepeatGap
+	} from './skeleton-logic'
+	import { VAPOR_SKELETON_CONTEXT_KEY } from './types'
+	import type {
+		SkeletonAnimation,
+		SkeletonAvatarShape,
+		SkeletonContext,
+		SkeletonPreset,
+		SkeletonRowDescriptor
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否处于加载中（true 显示骨架，false 显示默认插槽内容）
+		 * @default true
+		 */
+		loading? : boolean
+		/**
+		 * @description 内置预设骨架布局：paragraph / list / card / avatar-text
+		 * @default "paragraph"
+		 */
+		preset? : SkeletonPreset
+		/**
+		 * @description 预设骨架重复渲染组数（1 ~ 20），适合列表首屏占位
+		 * @default 1
+		 */
+		repeat? : number
+		/**
+		 * @description 多组重复渲染时的垂直间距
+		 * @default 16
+		 */
+		repeatGap? : number | string
+		/**
+		 * @description 是否显示标题占位行（paragraph 预设生效）
+		 * @default true
+		 */
+		title? : boolean
+		/**
+		 * @description 标题占位行宽度
+		 * @default "40%"
+		 */
+		titleWidth? : number | string
+		/**
+		 * @description 段落行数（0 ~ 20）
+		 * @default 3
+		 */
+		rows? : number
+		/**
+		 * @description 段落行宽度，支持单值或按行数组（如 ['100%', '85%', '60%']）
+		 * @default ""
+		 */
+		rowWidth? : number | string | Array<number | string>
+		/**
+		 * @description 段落行高度，留空使用样式默认 14px
+		 * @default ""
+		 */
+		rowHeight? : number | string
+		/**
+		 * @description 段落行间距，留空使用样式默认 10px
+		 * @default ""
+		 */
+		rowGap? : number | string
+		/**
+		 * @description 是否显示头像占位（paragraph 预设生效）
+		 * @default false
+		 */
+		avatar? : boolean
+		/**
+		 * @description 头像占位尺寸
+		 * @default 40
+		 */
+		avatarSize? : number | string
+		/**
+		 * @description 头像占位形状：circle / square
+		 * @default "circle"
+		 */
+		avatarShape? : SkeletonAvatarShape
+		/**
+		 * @description 条状与按钮骨架是否启用胶囊圆角
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否开启动画
+		 * @default true
+		 */
+		animated? : boolean
+		/**
+		 * @description 动画风格：pulse（呼吸脉冲）/ shimmer（扫光）/ none
+		 * @default "pulse"
+		 */
+		animation? : SkeletonAnimation
+		/**
+		 * @description 自定义骨架块背景色（统一下发给子 vp-skeleton-item）
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 加载完成展示真实内容时是否启用淡入过渡
+		 * @default true
+		 */
+		fadeIn? : boolean
+		/**
+		 * @description 根节点附加样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		loading: true,
+		preset: 'paragraph',
+		repeat: 1,
+		repeatGap: 16,
+		title: true,
+		titleWidth: '40%',
+		rows: 3,
+		rowWidth: '',
+		rowHeight: '',
+		rowGap: '',
+		avatar: false,
+		avatarSize: 40,
+		avatarShape: 'circle',
+		round: false,
+		animated: true,
+		animation: 'pulse',
+		bgColor: '',
+		fadeIn: true,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpSkeleton',
+		externalClasses: ['custom-class']
+	})
+
+	const slots = useSlots()
+	const hasTemplateSlot = computed<boolean>(() => slots['template'] != null)
+
+	const resolvedPreset = computed<SkeletonPreset>(() => resolveSkeletonPreset(props.preset))
+	const resolvedAnimation = computed<SkeletonAnimation>(() =>
+		resolveSkeletonAnimation(props.animation, props.animated)
+	)
+	const resolvedAvatarShape = computed<SkeletonAvatarShape>(() =>
+		resolveSkeletonAvatarShape(props.avatarShape)
+	)
+	const resolvedAvatarSize = computed<string>(() => {
+		return normalizeLength(props.avatarSize, { allowPercent: false }) || '40px'
+	})
+	const resolvedTitleWidth = computed<string>(() => {
+		return normalizeLength(props.titleWidth, { allowPercent: true }) || '40%'
+	})
+
+	const repeatList = computed<number[]>(() => {
+		const count = resolveSkeletonRepeat(props.repeat, 1)
+		const arr : number[] = []
+		for (let i = 0; i < count; i++) {
+			arr.push(i)
+		}
+		return arr
+	})
+
+	const repeatGapStyle = computed<string>(() => {
+		return `margin-top:${resolveSkeletonRepeatGap(props.repeatGap)};`
+	})
+
+	const paragraphRows = computed<SkeletonRowDescriptor[]>(() =>
+		buildSkeletonRows(props.rows, props.rowWidth, props.rowHeight, props.rowGap, props.title)
+	)
+
+	const cardRows = computed<SkeletonRowDescriptor[]>(() =>
+		buildSkeletonRows(
+			props.rows > 0 ? Math.min(props.rows, 2) : 2,
+			props.rowWidth,
+			props.rowHeight,
+			props.rowGap,
+			true
+		)
+	)
+
+	const avatarTextRows = computed<SkeletonRowDescriptor[]>(() =>
+		buildSkeletonRows(
+			props.rows > 0 ? props.rows : 2,
+			props.rowWidth != '' ? props.rowWidth : ['55%', '85%'],
+			props.rowHeight,
+			props.rowGap,
+			false
+		)
+	)
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	// 向内部 vp-skeleton-item 统一下发动画、圆角与背景色配置
+	const skeletonContext : SkeletonContext = {
+		animated: () => props.animated,
+		animation: () => resolvedAnimation.value,
+		round: () => props.round,
+		bgColor: () => props.bgColor
+	}
+	provide(VAPOR_SKELETON_CONTEXT_KEY, skeletonContext)
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
