@@ -1,5 +1,6 @@
 <template>
 	<view
+		v-if="!hiddenByGroup"
 		class="vp-avatar"
 		:class="rootClass"
 		:style="rootStyle"
@@ -14,7 +15,7 @@
 	>
 		<!-- 内部裁剪层：负责图片/背景/圆角裁剪，与外层分离使右下角 badge 插槽不被 overflow: hidden 裁切 -->
 		<view class="vp-avatar__inner" :class="innerClass" :style="innerStyle">
-			<slot v-if="contentMode == 'slot'" :size="props.size" :shape="resolvedShape" :failed="loadFailed"></slot>
+			<slot v-if="contentMode == 'slot'" :size="effectiveSize" :shape="resolvedShape" :failed="loadFailed"></slot>
 
 			<image
 				v-else-if="contentMode == 'image'"
@@ -63,7 +64,7 @@
 	 * vp-avatar 头像
 	 * @description 用户或实体头像组件，支持图片、文字（可选姓名缩写）、图标与插槽四种展示形态及自动降级，
 	 * 提供圆形 / 圆角方形、4 档预设尺寸与自定义像素尺寸、语义实心/朴素配色、确定性随机底色、外框描边、
-	 * 点击大图预览与右下角状态角标插槽。
+	 * 点击大图预览、右下角状态角标插槽，并自动联动 vp-avatar-group 头像组完成叠放、继承与超限截断。
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -78,6 +79,8 @@
 	import VpIcon from '../vp-icon/vp-icon.uvue'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { readWindowInfoSafe } from '../../utils/viewport'
+	import { VAPOR_AVATAR_GROUP_KEY } from '../vp-avatar-group/types'
+	import type { AvatarGroupChildLayout, AvatarGroupContext } from '../vp-avatar-group/types'
 	import {
 		adjustAvatarTextFontSize,
 		buildAvatarBoxStyle,
@@ -164,15 +167,15 @@
 		 */
 		iconSize? : number | string
 		/**
-		 * @description 尺寸：预设 mini(24) / small(32) / medium(40) / large(56)，或自定义数字（px）/ 带单位字符串
-		 * @default "medium"
+		 * @description 尺寸：预设 mini(24) / small(32) / medium(40) / large(56)，或自定义数字（px）/ 带单位字符串；留空时在 vp-avatar-group 内继承组尺寸，独立使用默认 medium
+		 * @default ""
 		 */
-		size? : AvatarSize
+		size? : AvatarSize | ''
 		/**
-		 * @description 头像形状：circle 圆形 / square 圆角方形
-		 * @default "circle"
+		 * @description 头像形状：circle 圆形 / square 圆角方形；留空时在 vp-avatar-group 内继承组形状，独立使用默认 circle
+		 * @default ""
 		 */
-		shape? : AvatarShape
+		shape? : AvatarShape | ''
 		/**
 		 * @description 自定义圆角（覆盖 shape 默认圆角），支持数字（px）或带单位字符串
 		 * @default ""
@@ -204,10 +207,15 @@
 		 */
 		color? : string
 		/**
-		 * @description 是否显示 2px 外框描边（适合头像叠放或彩色底背景分离）
-		 * @default false
+		 * @description 是否显示 2px 外框描边（留空时独立使用为 false，在 vp-avatar-group 内跟随组 bordered）
+		 * @default null
 		 */
-		bordered? : boolean
+		bordered? : boolean | null
+		/**
+		 * @description 自定义外框描边色（bordered 开启时生效，留空在组内跟随组 borderColor）
+		 * @default ""
+		 */
+		borderColor? : string
 		/**
 		 * @description 是否开启按压态反馈
 		 * @default false
@@ -257,15 +265,16 @@
 		initials: false,
 		icon: 'user',
 		iconSize: '',
-		size: 'medium',
-		shape: 'circle',
+		size: '',
+		shape: '',
 		radius: '',
 		type: 'default',
 		plain: false,
 		randomBgColor: false,
 		bgColor: '',
 		color: '',
-		bordered: false,
+		bordered: null,
+		borderColor: '',
 		hover: false,
 		preview: false,
 		lazyLoad: true,
@@ -300,6 +309,31 @@
 	}>()
 
 	const slots = useSlots()
+	const avatarGroup = inject<AvatarGroupContext | null>(VAPOR_AVATAR_GROUP_KEY, null)
+
+	// 仅在 vp-avatar-group 默认插槽（组合式）模式下由子头像向组登记；items 模式由父组直接控制切片与外层间距
+	const managedBySlotGroup = avatarGroup != null && !avatarGroup.isItemsMode()
+	const groupUid = managedBySlotGroup && avatarGroup != null ? avatarGroup.createUid() : 0
+	if (managedBySlotGroup && avatarGroup != null) {
+		avatarGroup.register(groupUid)
+	}
+
+	onUnmounted(() => {
+		if (managedBySlotGroup && avatarGroup != null) {
+			avatarGroup.unregister(groupUid)
+		}
+	})
+
+	const groupLayout = computed<AvatarGroupChildLayout | null>(() => {
+		if (!managedBySlotGroup || avatarGroup == null) {
+			return null
+		}
+		return avatarGroup.getChildLayout(groupUid)
+	})
+
+	const hiddenByGroup = computed<boolean>(() => {
+		return groupLayout.value != null && groupLayout.value.hidden
+	})
 
 	const imgSrc = ref<string>(cleanAvatarText(props.src))
 	const loadFailed = ref<boolean>(false)
@@ -322,7 +356,57 @@
 	const hasErrorSlot = computed<boolean>(() => slots['error'] != null)
 	const hasBadgeSlot = computed<boolean>(() => slots['badge'] != null)
 
-	const resolvedShape = computed<AvatarShape>(() => resolveAvatarShape(props.shape))
+	const effectiveSize = computed<AvatarSize>(() => {
+		if (props.size !== '' && props.size != null) {
+			return props.size
+		}
+		if (avatarGroup != null) {
+			return avatarGroup.getSize()
+		}
+		return 'medium'
+	})
+
+	const resolvedShape = computed<AvatarShape>(() => {
+		if (props.shape !== '' && props.shape != null) {
+			return resolveAvatarShape(props.shape)
+		}
+		if (avatarGroup != null) {
+			return avatarGroup.getShape()
+		}
+		return 'circle'
+	})
+
+	const effectiveRadius = computed<number | string>(() => {
+		if (props.radius !== '' && props.radius != null) {
+			return props.radius
+		}
+		if (avatarGroup != null) {
+			return avatarGroup.getRadius()
+		}
+		return ''
+	})
+
+	const effectiveBordered = computed<boolean>(() => {
+		if (props.bordered !== null && props.bordered !== undefined) {
+			return props.bordered
+		}
+		if (avatarGroup != null) {
+			return avatarGroup.isBordered()
+		}
+		return false
+	})
+
+	const effectiveBorderColor = computed<string>(() => {
+		const own = cleanAvatarText(props.borderColor)
+		if (own != '') {
+			return own
+		}
+		if (avatarGroup != null) {
+			return avatarGroup.getBorderColor()
+		}
+		return ''
+	})
+
 	const displayText = computed<string>(() => formatAvatarText(props.text, props.initials))
 	const cleanedIcon = computed<string>(() => cleanAvatarText(props.icon))
 	const cleanedBgColor = computed<string>(() => cleanAvatarText(props.bgColor))
@@ -339,11 +423,11 @@
 	const sizeMetrics = computed(() => {
 		const win = readWindowInfoSafe()
 		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
-		return resolveAvatarSizeMetrics(props.size, sw)
+		return resolveAvatarSizeMetrics(effectiveSize.value, sw)
 	})
 
 	const customRadiusCss = computed<string>(() => {
-		const explicit = resolveAvatarRadiusCss(props.radius)
+		const explicit = resolveAvatarRadiusCss(effectiveRadius.value)
 		if (explicit != '') {
 			return explicit
 		}
@@ -372,7 +456,7 @@
 		if (sizeMetrics.value.preset != null) {
 			classes.push(AVATAR_ROOT_SIZE_CLASS[sizeMetrics.value.preset])
 		}
-		if (props.bordered) {
+		if (effectiveBordered.value) {
 			classes.push('vp-avatar--bordered')
 		}
 		if (props.hover || props.preview) {
@@ -396,12 +480,22 @@
 	})
 
 	const rootStyle = computed<string>(() => {
-		return buildAvatarBoxStyle({
+		let style = buildAvatarBoxStyle({
 			sizeCss: sizeMetrics.value.sizeCss,
 			radiusCss: customRadiusCss.value,
 			bgColor: '',
 			applyBg: false
 		})
+		if (effectiveBordered.value && effectiveBorderColor.value != '') {
+			style += `border-color:${effectiveBorderColor.value};`
+		}
+		if (groupLayout.value != null) {
+			if (groupLayout.value.marginLeft != '') {
+				style += `margin-left:${groupLayout.value.marginLeft};`
+			}
+			style += `z-index:${groupLayout.value.zIndex};`
+		}
+		return style
 	})
 
 	const innerStyle = computed<string>(() => {

@@ -37,7 +37,59 @@
 			</view>
 		</view>
 
-		<text class="db-tag-title">{{ dt('尺寸 size', 'Size (size)') }}</text>
+		<text class="db-tag-title">{{ dt('可关闭标签 closable', 'Closable Tags (closable)') }}</text>
+
+		<view class="db-tag-row">
+			<view class="db-tag-item" v-for="item in removableTags" :key="item.id">
+				<vp-tag
+					:type="item.type"
+					:plain="item.plain"
+					:round="item.round"
+					closable
+					@close="onRemoveTag(item.id)"
+				>{{ item.label }}</vp-tag>
+			</view>
+			<view class="db-tag-item" v-if="removableTags.length < initialRemovableTags.length">
+				<vp-button size="mini" variant="soft" @click="resetRemovableTags">恢复标签</vp-button>
+			</view>
+		</view>
+
+		<view class="db-tag-row">
+			<view class="db-tag-item">
+				<vp-tag v-model:show="vModelVisible" type="primary" round closable>v-model:show 可关闭</vp-tag>
+			</view>
+			<view class="db-tag-item" v-if="!vModelVisible">
+				<vp-button size="mini" variant="plain" @click="vModelVisible = true">重新显示</vp-button>
+			</view>
+		</view>
+
+		<text class="db-tag-title">{{ dt('可选标签 checkable', 'Checkable Tags (checkable)') }}</text>
+
+		<view class="db-tag-row">
+			<view class="db-tag-item" v-for="topic in topics" :key="topic">
+				<vp-tag
+					checkable
+					round
+					:checked="selectedTopics.indexOf(topic) >= 0"
+					@change="(val) => onToggleTopic(topic, val)"
+				>{{ topic }}</vp-tag>
+			</view>
+		</view>
+		<text class="db-tag-tip">{{ dt('已选兴趣：', 'Selected: ') }}{{ selectedTopics.length > 0 ? selectedTopics.join('、') : dt('未选择', 'None') }}</text>
+
+		<view class="db-tag-row db-tag-row--mt">
+			<view class="db-tag-item">
+				<vp-tag checkable :plain="false" type="primary" default-checked>实心默认选中</vp-tag>
+			</view>
+			<view class="db-tag-item">
+				<vp-tag checkable :plain="false" type="success" icon="check">带图标可选</vp-tag>
+			</view>
+			<view class="db-tag-item">
+				<vp-tag checkable disabled default-checked>禁用已选</vp-tag>
+			</view>
+		</view>
+
+		<text class="db-tag-title">{{ dt('尺寸与圆角 size / round', 'Size & Round (size / round)') }}</text>
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
@@ -50,18 +102,10 @@
 				<vp-tag type="primary" size="medium">中</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vp-tag type="primary" size="large">大</vp-tag>
-			</view>
-		</view>
-
-		<text class="db-tag-title">{{ dt('圆角 round', 'Pill Round (round)') }}</text>
-
-		<view class="db-tag-row">
-			<view class="db-tag-item">
-				<vp-tag type="primary" round>胶囊</vp-tag>
+				<vp-tag type="primary" size="large" closable>大</vp-tag>
 			</view>
 			<view class="db-tag-item">
-				<vp-tag type="success" :plain="false" round>实心胶囊</vp-tag>
+				<vp-tag type="success" :plain="false" round icon="star-fill">精选</vp-tag>
 			</view>
 		</view>
 
@@ -80,7 +124,7 @@
 
 		<view class="db-tag-row">
 			<view class="db-tag-item">
-				<vp-tag custom-class="db-tag-custom">自定义标签</vp-tag>
+				<vp-tag custom-class="db-tag-custom" custom-text-class="db-tag-custom-text">自定义标签</vp-tag>
 			</view>
 		</view>
 	</view>
@@ -88,14 +132,52 @@
 
 <script setup lang="ts">
 	import { dt } from '../../utils/demo-locale'
-	// easycom 规则：uni_modules/<插件ID>/components/<组件名>/<组件名>.uvue
-	// 无需 import、无需 components 注册即可直接使用
+	import type { TagType } from '../../uni_modules/vapor-ui/components/vp-tag/types'
+
+	type RemovableItem = {
+		id : string
+		label : string
+		type : TagType
+		plain : boolean
+		round : boolean
+	}
+
+	const initialRemovableTags : RemovableItem[] = [
+		{ id: '1', label: '蒸汽模式', type: 'primary', plain: true, round: false },
+		{ id: '2', label: '深色模式', type: 'success', plain: true, round: true },
+		{ id: '3', label: '高性能', type: 'warning', plain: false, round: true },
+		{ id: '4', label: '跨端一致', type: 'danger', plain: false, round: false }
+	]
+
+	const removableTags = ref<RemovableItem[]>(initialRemovableTags.slice())
+	const vModelVisible = ref<boolean>(true)
+
+	const topics = ['全部', '推荐', 'UI 组件', '动画', '性能优化', '国际化']
+	const selectedTopics = ref<string[]>(['推荐', 'UI 组件'])
+
+	function onRemoveTag(id : string) : void {
+		removableTags.value = removableTags.value.filter((item) => item.id != id)
+	}
+
+	function resetRemovableTags() : void {
+		removableTags.value = initialRemovableTags.slice()
+	}
+
+	function onToggleTopic(topic : string, checked : boolean) : void {
+		const idx = selectedTopics.value.indexOf(topic)
+		if (checked && idx < 0) {
+			selectedTopics.value = selectedTopics.value.concat([topic])
+		} else if (!checked && idx >= 0) {
+			selectedTopics.value = selectedTopics.value.filter((t) => t != topic)
+		}
+	}
 </script>
 
 <style lang="scss">
 	.demo-tag {
+		display: flex;
 		flex-direction: column;
-		padding: 0 16px 16px;
+		padding: 0 16px 24px;
 	}
 
 	.db-tag-title {
@@ -107,22 +189,38 @@
 	}
 
 	.db-tag-row {
+		display: flex;
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: center;
-		margin-bottom: 12px;
+		margin-bottom: 8px;
+	}
+
+	.db-tag-row--mt {
+		margin-top: 8px;
 	}
 
 	.db-tag-item {
+		display: flex;
 		flex-direction: row;
 		align-items: center;
-		margin-right: 12px;
+		margin-right: 10px;
 		margin-bottom: 8px;
+	}
+
+	.db-tag-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-bottom: 4px;
 	}
 
 	.db-tag-custom {
 		background-color: #f3e8ff;
 		border-color: #d9b8ff;
+	}
+
+	.db-tag-custom-text {
 		color: #7c4dff;
 	}
 
@@ -131,9 +229,16 @@
 			color: #f1f5f9;
 		}
 
+		.db-tag-tip {
+			color: #94a3b8;
+		}
+
 		.db-tag-custom {
 			background-color: #2a1f47;
 			border-color: #6d4aff;
+		}
+
+		.db-tag-custom-text {
 			color: #c4b5fd;
 		}
 	}

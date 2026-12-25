@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * vp-avatar 头像组件纯逻辑回归测试
+ * vp-avatar 与 vp-avatar-group 头像组件纯逻辑回归测试
  *
  *   node tools/verify-avatar.mjs
  *
- * 覆盖：uni_modules/vapor-ui/components/vp-avatar/avatar-logic.ts 的尺寸推导、
- * 姓名缩写提取、确定性随机语义色、降级内容模式优先级、自定义圆角与内联样式拼装。
+ * 覆盖：
+ *   1. vp-avatar/avatar-logic.ts 的尺寸推导、姓名缩写、确定性随机语义色、降级优先级与样式拼装；
+ *   2. vp-avatar-group/avatar-group-logic.ts 的叠放负/正间距、截断计数、total 覆盖、溢出文案与层叠 z-index。
  */
 
 import { createRequire } from 'node:module'
@@ -32,9 +33,17 @@ const cleanupOutDir = () => {
 }
 process.on('exit', cleanupOutDir)
 
+const entryCode = `
+export * as av from './uni_modules/vapor-ui/components/vp-avatar/avatar-logic.ts'
+export * as grp from './uni_modules/vapor-ui/components/vp-avatar-group/avatar-group-logic.ts'
+`
 const outFile = join(outDir, 'avatar_bundle.cjs')
 esbuild.buildSync({
-	entryPoints: [join(root, 'uni_modules/vapor-ui/components/vp-avatar/avatar-logic.ts')],
+	stdin: {
+		contents: entryCode,
+		resolveDir: root,
+		loader: 'ts'
+	},
 	bundle: true,
 	platform: 'node',
 	format: 'cjs',
@@ -44,7 +53,7 @@ esbuild.buildSync({
 	outfile: outFile
 })
 
-const av = require(outFile)
+const { av, grp } = require(outFile)
 
 let passed = 0
 let failed = 0
@@ -53,7 +62,7 @@ function assert(cond, msg) {
 	if (!cond) throw new Error(msg || 'assertion failed')
 }
 function assertEq(actual, expected, msg) {
-	if (actual !== expected) {
+	if (JSON.stringify(actual) !== JSON.stringify(expected)) {
 		throw new Error(`${msg || 'mismatch'}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
 	}
 }
@@ -68,7 +77,7 @@ function test(name, fn) {
 	}
 }
 
-console.log('\nvp-avatar 头像组件回归测试\n')
+console.log('\nvp-avatar & vp-avatar-group 回归测试\n')
 
 test('枚举归一化：shape 与 type 合法透传、非法兜底', () => {
 	assertEq(av.resolveAvatarShape('square'), 'square')
@@ -119,7 +128,6 @@ test('尺寸推导：预设档位、自定义数字/rpx 与非法值回退 mediu
 	assertEq(customRpx.sizeCss, '96rpx')
 	assertEq(customRpx.approxPx, 48)
 
-	// 百分比或 0 非法，回退 medium
 	assertEq(av.resolveAvatarSizeMetrics('50%').preset, 'medium')
 	assertEq(av.resolveAvatarSizeMetrics(0).preset, 'medium')
 })
@@ -175,6 +183,48 @@ test('自定义圆角与容器内联样式（含渐变背景规则）', () => {
 		applyBg: true
 	})
 	assert(sGrad.includes('background-image:linear-gradient(to right, #2563eb, #7c3aed);background-color:transparent;'))
+})
+
+test('vp-avatar-group 间距推导：支持负数叠放、0 紧贴、正数松散与默认按尺寸 -25%', () => {
+	assertEq(grp.resolveAvatarGroupGapCss(null, 24), '-6px')
+	assertEq(grp.resolveAvatarGroupGapCss(null, 32), '-8px')
+	assertEq(grp.resolveAvatarGroupGapCss(null, 40), '-10px')
+	assertEq(grp.resolveAvatarGroupGapCss(null, 56), '-14px')
+	assertEq(grp.resolveAvatarGroupGapCss(-12, 40), '-12px')
+	assertEq(grp.resolveAvatarGroupGapCss(0, 40), '0px')
+	assertEq(grp.resolveAvatarGroupGapCss(8, 40), '8px')
+	assertEq(grp.resolveAvatarGroupGapCss('-20rpx', 40), '-20rpx')
+	assertEq(grp.resolveAvatarGroupGapCss('10%', 40), '-10px')
+})
+
+test('vp-avatar-group 截断计数与外部 total 覆盖', () => {
+	assertEq(grp.computeAvatarGroupCounts(6, 4, null), { total: 6, visibleCount: 4, overflowCount: 2 })
+	assertEq(grp.computeAvatarGroupCounts(3, 4, null), { total: 3, visibleCount: 3, overflowCount: 0 })
+	assertEq(grp.computeAvatarGroupCounts(3, 0, null), { total: 3, visibleCount: 3, overflowCount: 0 })
+	assertEq(grp.computeAvatarGroupCounts(4, 3, 18), { total: 18, visibleCount: 3, overflowCount: 15 })
+	assertEq(grp.computeAvatarGroupCounts(4, 0, 20), { total: 20, visibleCount: 4, overflowCount: 16 })
+	assertEq(grp.computeAvatarGroupCounts(5, 4, 2), { total: 5, visibleCount: 4, overflowCount: 1 })
+})
+
+test('vp-avatar-group 溢出文案与层叠 z-index', () => {
+	assertEq(grp.formatAvatarGroupMoreText(0, '', 99), '')
+	assertEq(grp.formatAvatarGroupMoreText(5, '', 99), '+5')
+	assertEq(grp.formatAvatarGroupMoreText(120, '', 99), '+99')
+	assertEq(grp.formatAvatarGroupMoreText(120, '', 0), '+120')
+	assertEq(grp.formatAvatarGroupMoreText(5, '更多', 99), '更多')
+
+	assertEq(grp.resolveAvatarGroupCascade('left-up'), 'left-up')
+	assertEq(grp.resolveAvatarGroupCascade('invalid'), 'right-up')
+
+	// right-up：后者压前者，+N 最高
+	assertEq(grp.computeAvatarGroupZIndex({ index: 0, visibleCount: 3, cascade: 'right-up', hasMore: true }), 1)
+	assertEq(grp.computeAvatarGroupZIndex({ index: 2, visibleCount: 3, cascade: 'right-up', hasMore: true }), 3)
+	assertEq(grp.computeAvatarGroupZIndex({ index: 3, visibleCount: 3, cascade: 'right-up', hasMore: true, isMoreNode: true }), 4)
+
+	// left-up：前者压后者，+N 最低
+	assertEq(grp.computeAvatarGroupZIndex({ index: 0, visibleCount: 3, cascade: 'left-up', hasMore: true }), 4)
+	assertEq(grp.computeAvatarGroupZIndex({ index: 2, visibleCount: 3, cascade: 'left-up', hasMore: true }), 2)
+	assertEq(grp.computeAvatarGroupZIndex({ index: 3, visibleCount: 3, cascade: 'left-up', hasMore: true, isMoreNode: true }), 1)
 })
 
 console.log(`\n${passed} / ${passed + failed} passed\n`)

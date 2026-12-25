@@ -1,14 +1,13 @@
 /**
  * vp-tag 样式
- * 说明：蒸汽模式仅支持 class 选择器，朴素/实心两种风格通过复合 class 组合，
- * 保证各端（App 单 class 按书写顺序定优先级）表现一致。
- * 配色统一来自 ../../theme.scss，朴素风格：浅色底 + 禁用色描边 + 文字色文字。
+ * 说明：蒸汽模式仅支持独立/复合 class 选择器，文字样式不继承，
+ * 容器配色与文字配色均通过 BEM 类名显式挂到根节点 .vp-tag 与文字节点 .vp-tag__text，
+ * 保证 App / Web / 小程序三端表现完全一致。
+ * 配色统一来自 ../../theme.scss，所有文字对比度均满足 WCAG AA（≥ 4.5:1）。
  */
 @import '../../theme.scss';
 
-/* 类型配色：(朴素底色, 朴素边框色, 朴素文字色, 实心底色, 实心文字色)
-   朴素风格：浅底 + 禁用色描边 + 文字色文字（对浅底 ≥ 4.5:1）；
-   实心风格用品牌色配白字。 */
+/* 类型配色：(朴素底色, 朴素边框色, 朴素文字色, 实心底色, 实心文字色) */
 $vp-tag-colors: (
 	primary: ($vp-color-primary-light, $vp-color-primary-disabled, $vp-color-primary-text, $vp-color-primary, #ffffff),
 	success: ($vp-color-success-light, $vp-color-success-disabled, $vp-color-success-text, $vp-color-success, #ffffff),
@@ -17,8 +16,7 @@ $vp-tag-colors: (
 	info: ($vp-color-info-light, $vp-color-info-disabled, $vp-color-info-text, $vp-color-info, #ffffff)
 );
 
-/* 类型配色（深色模式）：朴素风格用亮色叠深底，实心风格用亮色底 + 深底文字
-   （暗色亮色配白字只有 1.7~2.8，几乎不可见）。 */
+/* 类型配色（深色模式）：朴素风格用亮色叠深底，实心风格用亮色底 + 深底文字 */
 $vp-tag-colors-dark: (
 	primary: (mix($vp-color-primary-dark, $vp-bg-dark, 18%), mix($vp-color-primary-dark, $vp-bg-dark, 45%), $vp-color-primary-dark, $vp-color-primary-dark, $vp-bg-dark),
 	success: (mix($vp-color-success-dark, $vp-bg-dark, 18%), mix($vp-color-success-dark, $vp-bg-dark, 45%), $vp-color-success-dark, $vp-color-success-dark, $vp-bg-dark),
@@ -27,16 +25,20 @@ $vp-tag-colors-dark: (
 	info: (mix($vp-color-info-dark, $vp-bg-dark, 18%), mix($vp-color-info-dark, $vp-bg-dark, 45%), $vp-color-info-dark, $vp-color-info-dark, $vp-bg-dark)
 );
 
-/* 尺寸：(内边距X, 内边距Y, 字号, 行高, 圆角)，取值来自 theme.scss 公用尺寸 token */
+/* 尺寸：(内边距X, 内边距Y, 字号, 行高, 圆角, 可关闭时右侧内边距) */
 $vp-tag-sizes: (
-	mini: (map-get($vp-size-padding-x-tag, mini), map-get($vp-size-padding-y-tag, mini), map-get($vp-size-font-tag, mini), map-get($vp-size-line-height-tag, mini), map-get($vp-size-radius-tag, mini)),
-	small: (map-get($vp-size-padding-x-tag, small), map-get($vp-size-padding-y-tag, small), map-get($vp-size-font-tag, small), map-get($vp-size-line-height-tag, small), map-get($vp-size-radius-tag, small)),
-	medium: (map-get($vp-size-padding-x-tag, medium), map-get($vp-size-padding-y-tag, medium), map-get($vp-size-font-tag, medium), map-get($vp-size-line-height-tag, medium), map-get($vp-size-radius-tag, medium)),
-	large: (map-get($vp-size-padding-x-tag, large), map-get($vp-size-padding-y-tag, large), map-get($vp-size-font-tag, large), map-get($vp-size-line-height-tag, large), map-get($vp-size-radius-tag, large))
+	mini: (map-get($vp-size-padding-x-tag, mini), map-get($vp-size-padding-y-tag, mini), map-get($vp-size-font-tag, mini), map-get($vp-size-line-height-tag, mini), map-get($vp-size-radius-tag, mini), 4px),
+	small: (map-get($vp-size-padding-x-tag, small), map-get($vp-size-padding-y-tag, small), map-get($vp-size-font-tag, small), map-get($vp-size-line-height-tag, small), map-get($vp-size-radius-tag, small), 6px),
+	medium: (map-get($vp-size-padding-x-tag, medium), map-get($vp-size-padding-y-tag, medium), map-get($vp-size-font-tag, medium), map-get($vp-size-line-height-tag, medium), map-get($vp-size-radius-tag, medium), 7px),
+	large: (map-get($vp-size-padding-x-tag, large), map-get($vp-size-padding-y-tag, large), map-get($vp-size-font-tag, large), map-get($vp-size-line-height-tag, large), map-get($vp-size-radius-tag, large), 8px)
 );
 
-/* 基础样式取 medium 档 token，与 .vp-tag--medium 的取值同源，改一处即全局联动 */
 .vp-tag {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
 	padding-left: map-get($vp-size-padding-x-tag, medium);
 	padding-right: map-get($vp-size-padding-x-tag, medium);
 	padding-top: map-get($vp-size-padding-y-tag, medium);
@@ -44,17 +46,28 @@ $vp-tag-sizes: (
 	border-width: 1px;
 	border-style: solid;
 	border-radius: map-get($vp-size-radius-tag, medium);
+	box-sizing: border-box;
+}
+
+.vp-tag__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-right: 4px;
+	flex-shrink: 0;
+}
+
+.vp-tag__text {
 	font-size: map-get($vp-size-font-tag, medium);
 	line-height: map-get($vp-size-line-height-tag, medium);
 	text-align: center;
 	white-space: nowrap;
-	/* 默认按内容宽度收缩，避免置于纵向 flex 容器时在 App/Web 端被拉满 100% 宽度 */
-	align-self: flex-start;
+	color: $vp-text-primary;
 }
 
 /* #ifdef MP */
-/* 小程序分支根节点为 view，ucss 默认 column 会把多节点默认插槽竖排堆叠；显式改为横排 */
-.vp-tag {
+.vp-tag__text--slot {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -62,10 +75,49 @@ $vp-tag-sizes: (
 }
 /* #endif */
 
-/* #ifdef MP */
-/* 仅小程序端存在内部 text：独立携带尺寸与配色类，避免 App / Web 打包无用样式 */
-.vp-tag__inner {
-	color: $vp-text-primary;
+.vp-tag__close {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-left: 4px;
+	padding-left: 2px;
+	padding-right: 2px;
+	flex-shrink: 0;
+}
+
+.vp-tag__close--pressing {
+	opacity: 0.55;
+}
+
+.vp-tag--pressing {
+	opacity: 0.78;
+}
+
+.vp-tag--disabled {
+	opacity: 0.5;
+}
+
+/* #ifdef WEB */
+.vp-tag--checkable {
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-tag--checkable:focus-visible,
+.vp-tag__close:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 2px;
+}
+
+.vp-tag__close {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-tag--disabled {
+	cursor: not-allowed;
 }
 /* #endif */
 
@@ -76,23 +128,34 @@ $vp-tag-sizes: (
 	$font-size: nth($cfg, 3);
 	$line-height: nth($cfg, 4);
 	$radius: nth($cfg, 5);
+	$close-pr: nth($cfg, 6);
 
 	.vp-tag--#{$size} {
 		padding-left: $padding-x;
 		padding-right: $padding-x;
 		padding-top: $padding-y;
 		padding-bottom: $padding-y;
-		font-size: $font-size;
-		line-height: $line-height;
 		border-radius: $radius;
 	}
 
-	/* #ifdef MP */
-	.vp-tag__inner--#{$size} {
+	.vp-tag--closable.vp-tag--#{$size} {
+		padding-right: $close-pr;
+	}
+
+	.vp-tag__text--#{$size} {
 		font-size: $font-size;
 		line-height: $line-height;
 	}
-	/* #endif */
+}
+
+/* 可选标签：未选中态（中性灰芯片） */
+.vp-tag--unchecked {
+	background-color: var(--vp-tag-unchecked-bg, #{$vp-fill});
+	border-color: var(--vp-tag-unchecked-border, #{$vp-border});
+}
+
+.vp-tag__text--unchecked {
+	color: var(--vp-tag-unchecked-text, #{$vp-text-regular});
 }
 
 /* 类型：朴素风格 */
@@ -104,14 +167,11 @@ $vp-tag-sizes: (
 	.vp-tag--#{$type} {
 		background-color: var(--vp-tag-#{$type}-bg, #{$bg});
 		border-color: var(--vp-tag-#{$type}-border, #{$border});
-		color: var(--vp-tag-#{$type}-text, #{$fg});
 	}
 
-	/* #ifdef MP */
-	.vp-tag__inner--#{$type} {
+	.vp-tag__text--#{$type} {
 		color: var(--vp-tag-#{$type}-text, #{$fg});
 	}
-	/* #endif */
 }
 
 /* 类型：实心风格（复合 class 保证优先级在各端一致） */
@@ -122,14 +182,11 @@ $vp-tag-sizes: (
 	.vp-tag--filled.vp-tag--#{$type} {
 		background-color: var(--vp-tag-#{$type}-solid, #{$solid});
 		border-color: var(--vp-tag-#{$type}-solid, #{$solid});
-		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
 	}
 
-	/* #ifdef MP */
-	.vp-tag__inner--filled.vp-tag__inner--#{$type} {
+	.vp-tag__text--filled.vp-tag__text--#{$type} {
 		color: var(--vp-tag-#{$type}-on-solid, #{$on-solid});
 	}
-	/* #endif */
 }
 
 .vp-tag--round {
@@ -138,9 +195,23 @@ $vp-tag-sizes: (
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
-	/* #ifdef MP */
-	.vp-tag__inner {
+	.vp-tag__text {
 		color: $vp-text-primary-dark;
+	}
+
+	.vp-tag--unchecked {
+		background-color: var(--vp-tag-unchecked-bg-dark, #{$vp-fill-2-dark});
+		border-color: var(--vp-tag-unchecked-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-tag__text--unchecked {
+		color: var(--vp-tag-unchecked-text-dark, #{$vp-text-regular-dark});
+	}
+
+	/* #ifdef WEB */
+	.vp-tag--checkable:focus-visible,
+	.vp-tag__close:focus-visible {
+		outline-color: $vp-color-primary-dark;
 	}
 	/* #endif */
 
@@ -154,25 +225,19 @@ $vp-tag-sizes: (
 		.vp-tag--#{$type} {
 			background-color: var(--vp-tag-#{$type}-bg-dark, #{$bg});
 			border-color: var(--vp-tag-#{$type}-border-dark, #{$border});
-			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
 		}
 
-		/* #ifdef MP */
-		.vp-tag__inner--#{$type} {
+		.vp-tag__text--#{$type} {
 			color: var(--vp-tag-#{$type}-text-dark, #{$fg});
 		}
-		/* #endif */
 
 		.vp-tag--filled.vp-tag--#{$type} {
 			background-color: var(--vp-tag-#{$type}-solid-dark, #{$solid});
 			border-color: var(--vp-tag-#{$type}-solid-dark, #{$solid});
-			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
 		}
 
-		/* #ifdef MP */
-		.vp-tag__inner--filled.vp-tag__inner--#{$type} {
+		.vp-tag__text--filled.vp-tag__text--#{$type} {
 			color: var(--vp-tag-#{$type}-on-solid-dark, #{$on-solid});
 		}
-		/* #endif */
 	}
 }

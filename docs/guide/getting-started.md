@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 54 个）
+## 组件清单（共 55 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -41,7 +41,7 @@
 | [vp-icon](/components/icon) | 图标，内置 599 个 iconfont 字形（含标准别名共 601 个名称），6 档语义色 |
 | [vp-text](/components/text) | 文本，7 档语义色 × 5 档字号，支持装饰线 / 超行省略 / 前后缀 |
 | [vp-read-more](/components/read-more) | 展开更多，超行折叠省略与展开/收起切换 |
-| [vp-tag](/components/tag) | 标签，朴素与实心两种风格，支持胶囊圆角 |
+| [vp-tag](/components/tag) | 标签，朴素与实心两种风格，支持胶囊圆角、前置图标、可关闭（`closable`）与可选中（`checkable`） |
 | [vp-badge](/components/badge) | 徽标，数字 / 文字 / 圆点角标，支持最大值截断与包裹内容 |
 | [vp-count-down](/components/count-down) | 倒计时，格式模板 / 毫秒级渲染 / 截止时间戳 / 数字色块，支持开始、暂停与重置 |
 | [vp-circle-progress](/components/circle-progress) | 环形进度，Canvas 2D 矢量圆环、端点样式、逐帧平滑动画与中心自定义插槽 |
@@ -56,7 +56,7 @@
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-collapse / vp-collapse-item](/components/collapse) | 折叠面板与面板项，多开 / 手风琴 / 三种外观 / 异步 `beforeToggle` / 懒渲染 / 嵌套与独立使用 |
 | [vp-image](/components/image) | 图片，裁剪模式、预设圆角、加载中占位与失败点击重试 |
-| [vp-avatar](/components/avatar) | 头像，图片 / 文字缩写 / 图标自动降级、圆与方形、语义色与随机色、大图预览与角标插槽 |
+| [vp-avatar / vp-avatar-group](/components/avatar) | 头像与头像组，图片 / 文字缩写 / 图标自动降级、圆与方形、语义色与随机色、大图预览、角标插槽及叠放截断头像组 |
 | [vp-divider](/components/divider) | 分割线，水平与垂直方向、实/虚/点线、0.5px 细线、两端渐隐与左中右文字插槽 |
 | [vp-tree](/components/tree) | 树形视图，展开收起 / 单选 / 复选多选半选 / 搜索 / 虚拟列表 |
 | [vp-page-list](/components/page-list) | 分页列表，下拉刷新 / 上滑加载 / 失败重试 / 空态 / 回到顶部 / 虚拟列表 |
@@ -81,7 +81,7 @@
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
-| [vp-calendar](/components/calendar) | 日历选择器，单选月历、内置/自定义快捷选择、年月速选、农历与节气节日、日期标注，支持弹窗与内嵌 |
+| [vp-calendar](/components/calendar) | 日历选择器，单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、农历与节气节日、日期标注，支持弹窗与内嵌 |
 | [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
 
 ## 运行演示

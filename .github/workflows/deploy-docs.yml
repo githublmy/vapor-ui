@@ -138,6 +138,7 @@ jobs:
           node tools/verify-upload.mjs
           node tools/verify-circle-progress.mjs
           node tools/verify-avatar.mjs
+          node tools/verify-tag.mjs
           node tools/verify-divider.mjs
           node tools/verify-notice-bar.mjs
           node tools/verify-picker.mjs

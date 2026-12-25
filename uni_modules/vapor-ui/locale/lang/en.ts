@@ -50,7 +50,17 @@ export const en : LocaleMessages = {
 		yearMonth: '{monthName} {year}',
 		year: '{year}',
 		weekdays: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
-		monthNames: 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'
+		monthNames: 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
+		rangeStart: 'Start',
+		rangeEnd: 'End',
+		rangeSameDay: 'Start/End',
+		last7Days: 'Last 7 days',
+		last30Days: 'Last 30 days',
+		thisWeek: 'This week',
+		thisMonth: 'This month'
+	},
+	tag: {
+		close: 'Close tag'
 	},
 	empty: {
 		default: 'No data',

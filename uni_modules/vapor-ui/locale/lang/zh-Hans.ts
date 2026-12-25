@@ -45,7 +45,17 @@ export const zhHans : LocaleMessages = {
 		yearMonth: '{year}年{month}月',
 		year: '{year}年',
 		weekdays: '日,一,二,三,四,五,六',
-		monthNames: '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月'
+		monthNames: '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月',
+		rangeStart: '开始',
+		rangeEnd: '结束',
+		rangeSameDay: '开始/结束',
+		last7Days: '近7天',
+		last30Days: '近30天',
+		thisWeek: '本周',
+		thisMonth: '本月'
+	},
+	tag: {
+		close: '关闭标签'
 	},
 	empty: {
 		default: '暂无数据',

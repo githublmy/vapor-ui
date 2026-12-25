@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Avatar 头像
 
-用户或实体头像组件，支持图片、文字（可选智能姓名缩写）、图标与自定义插槽四种形态及自动降级，提供圆形/方形、4 档预设尺寸与自定义尺寸、语义实心/朴素色板、确定性随机色、点击大图预览与右下角角标插槽。
+用户或实体头像组件（`vp-avatar`）与叠放头像组容器（`vp-avatar-group`），支持图片、文字（可选智能姓名缩写）、图标与自定义插槽四种形态及自动降级，提供圆形/方形、4 档预设尺寸与自定义尺寸、语义实心/朴素色板、确定性随机色、点击大图预览、右下角角标插槽以及叠放头像截断计数。
 
 ## 平台支持
 
@@ -59,9 +59,40 @@ pageClass: has-phone-preview
 <vp-avatar text="S" type="success" plain />
 ```
 
-## 右下角角标与头像叠放
+## 头像组 `vp-avatar-group`
 
-外层容器默认 `overflow: visible`，图片圆角由内层裁剪，因此通过 `#badge` 插槽放置的在线状态点或角标不会被裁切；开启 `bordered` 可为叠放头像添加表面色外框：
+使用 `vp-avatar-group` 自动完成负间距叠放、隔离外框统一控制、`max-count` 截断显示 `+N` 计数块，支持组合式子组件与 `:items` 数据驱动双模式：
+
+```html
+<!-- 组合式子组件模式：自动继承 size / shape / bordered 并截断超出项 -->
+<vp-avatar-group :max-count="4" @more="onMore">
+  <vp-avatar text="陈" type="primary" />
+  <vp-avatar text="林" type="success" />
+  <vp-avatar text="周" type="warning" />
+  <vp-avatar text="吴" type="danger" />
+  <vp-avatar text="赵" type="info" />
+</vp-avatar-group>
+
+<!-- 数据驱动模式：配合 total 展示真实总人数、left-up 层叠与尾部追加按钮 -->
+<vp-avatar-group
+  :items="members"
+  :max-count="3"
+  :total="18"
+  size="small"
+  cascade="left-up"
+  preview
+  @item-click="onMemberClick"
+  @more="onMore"
+>
+  <template #append>
+    <vp-avatar icon="plus" size="small" type="primary" plain hover @click="onInvite" />
+  </template>
+</vp-avatar-group>
+```
+
+## 右下角角标
+
+外层容器默认 `overflow: visible`，图片圆角由内层裁剪，因此通过 `#badge` 插槽放置的在线状态点或角标不会被裁切：
 
 ```html
 <vp-avatar src="/static/logo.png" size="large">
@@ -69,11 +100,9 @@ pageClass: has-phone-preview
     <view class="online-dot" />
   </template>
 </vp-avatar>
-
-<vp-avatar text="陈" type="primary" bordered />
 ```
 
-## 属性
+## `vp-avatar` 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -83,15 +112,16 @@ pageClass: has-phone-preview
 | `initials` | `boolean` | `false` | 是否按中英文姓名习惯自动提取 1~2 位缩写 |
 | `icon` | `string` | `'user'` | 兜底或图标头像名称（取自 `vp-icon`），传空串不显示图标 |
 | `iconSize` | `number \| string` | `''` | 图标尺寸，未传时随 `size` 自动缩放 |
-| `size` | `'mini' \| 'small' \| 'medium' \| 'large' \| number \| string` | `'medium'` | 头像尺寸（预设 24 / 32 / 40 / 56px 或自定义尺寸） |
-| `shape` | `'circle' \| 'square'` | `'circle'` | 头像形状 |
+| `size` | `'mini' \| 'small' \| 'medium' \| 'large' \| number \| string` | `'medium'`（组内继承） | 头像尺寸（预设 24 / 32 / 40 / 56px 或自定义尺寸） |
+| `shape` | `'circle' \| 'square'` | `'circle'`（组内继承） | 头像形状 |
 | `radius` | `number \| string` | `''` | 自定义圆角（覆盖 `shape` 默认圆角，支持 `0`） |
 | `type` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'default'` | 语义配色类型 |
 | `plain` | `boolean` | `false` | 非 `default` 类型时切换为浅底彩字朴素风格 |
 | `randomBgColor` | `boolean` | `false` | `type="default"` 时根据文本/地址确定性分配语义底色 |
 | `bgColor` | `string` | `''` | 自定义背景色或三参数 `linear-gradient`（优先级高于 `type`） |
 | `color` | `string` | `''` | 自定义文字与图标前景色 |
-| `bordered` | `boolean` | `false` | 是否显示 2px 外框描边 |
+| `bordered` | `boolean \| null` | `false`（组内继承 `true`） | 是否显示 2px 外框描边 |
+| `borderColor` | `string` | `''` | 自定义外框描边颜色（`bordered` 开启时生效） |
 | `hover` | `boolean` | `false` | 是否开启按压态反馈 |
 | `preview` | `boolean` | `false` | 图片加载成功时点击是否调用 `uni.previewImage` 预览大图 |
 | `lazyLoad` | `boolean` | `true` | 图片懒加载（仅微信小程序、支付宝小程序、iOS 支持） |
@@ -101,7 +131,7 @@ pageClass: has-phone-preview
 | `customTextClass` | `string` | `''` | 文字节点样式类 |
 | `customBadgeClass` | `string` | `''` | 右下角角标容器样式类 |
 
-## 事件
+## `vp-avatar` 事件与插槽
 
 | 事件 | 回调参数 | 说明 |
 | --- | --- | --- |
@@ -109,13 +139,47 @@ pageClass: has-phone-preview
 | `load` | `(event: ImageLoadEvent)` | 图片加载成功时触发 |
 | `error` | `(event: ImageErrorEvent)` | 图片加载失败时触发 |
 
-## 插槽
-
 | 插槽 | 作用域参数 | 说明 |
 | --- | --- | --- |
 | `default` | `{ size, shape, failed }` | 自定义头像主体内容（最高优先级） |
 | `error` | — | 图片加载失败时的自定义占位 |
 | `badge` | — | 右下角在线状态点或角标 |
+
+## `vp-avatar-group` 属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `items` | `AvatarGroupItem[]` | `[]` | 数据驱动模式的头像配置数组；未传时使用默认插槽 |
+| `maxCount` | `number` | `0` | 最多显示的头像数量（`0` 不限制），超出折叠为 `+N` |
+| `total` | `number \| null` | `null` | 外部总人数覆盖（适用于分页仅返回前若干头像的场景） |
+| `size` | `AvatarSize` | `'medium'` | 统一下发给子头像的尺寸 |
+| `shape` | `'circle' \| 'square'` | `'circle'` | 统一下发给子头像的形状 |
+| `radius` | `number \| string` | `''` | 统一下发给子头像的自定义圆角 |
+| `gap` | `number \| string \| null` | `null` | 相邻头像间距（负数叠放 / `0` 紧贴 / 正数间隔）；留空自动按尺寸采用约 `-25%` 叠放负间距 |
+| `cascade` | `'right-up' \| 'left-up'` | `'right-up'` | 叠放层级方向：`right-up` 后者压在前者之上；`left-up` 前者压在后者之上 |
+| `bordered` | `boolean` | `true` | 组内头像默认是否显示 2px 隔离外框 |
+| `borderColor` | `string` | `''` | 组内隔离外框自定义颜色 |
+| `showMore` | `boolean` | `true` | 存在超出项时是否显示尾部 `+N` 计数块 |
+| `moreText` | `string` | `''` | 自定义溢出文案（留空自动展示 `+{count}`） |
+| `moreMax` | `number` | `99` | 溢出数字上限（超出显示 `+{moreMax}`，`0` 不限制） |
+| `moreBgColor` | `string` | `''` | 溢出计数块自定义背景色 |
+| `moreColor` | `string` | `''` | 溢出计数块自定义文字颜色 |
+| `preview` | `boolean` | `false` | `items` 模式下点击带图片头像是否调用 `uni.previewImage` 预览整组图片 |
+| `customClass` | `string` | `''` | 容器根节点样式类 |
+| `customMoreClass` | `string` | `''` | 尾部溢出计数块样式类 |
+
+## `vp-avatar-group` 事件与插槽
+
+| 事件 | 回调参数 | 说明 |
+| --- | --- | --- |
+| `more` | `{ count: number, total: number }` | 点击尾部 `+N` 溢出计数块时触发 |
+| `item-click` | `(item: AvatarGroupItem, index: number, event: UniPointerEvent)` | `items` 模式下点击单个头像时触发 |
+
+| 插槽 | 作用域参数 | 说明 |
+| --- | --- | --- |
+| `default` | — | 组合式子组件模式，放置一组 `vp-avatar` |
+| `more` | `{ count, total, text }` | 自定义尾部 `+N` 溢出计数块 |
+| `append` | — | 末尾追加内容（如添加成员按钮） |
 
 ## CSS 变量
 
@@ -128,3 +192,5 @@ pageClass: has-phone-preview
 | `--vp-avatar-{type}-fg` / `--vp-avatar-{type}-fg-dark` | 语义实心前景色 |
 | `--vp-avatar-{type}-plain-bg` / `--vp-avatar-{type}-plain-bg-dark` | 语义朴素背景色 |
 | `--vp-avatar-{type}-plain-fg` / `--vp-avatar-{type}-plain-fg-dark` | 语义朴素前景色 |
+| `--vp-avatar-group-more-bg` / `--vp-avatar-group-more-bg-dark` | 头像组 `+N` 溢出计数块底色 |
+| `--vp-avatar-group-more-color` / `--vp-avatar-group-more-color-dark` | 头像组 `+N` 溢出计数块文字色 |

@@ -255,9 +255,9 @@ test('自定义快捷选择：支持函数取值、显式禁用与非法日期�
 		]
 	})
 
-	assertEq(list[0], { label: '本月初', dateKey: '2026-12-01', disabled: false, active: true })
-	assertEq(list[1], { label: '手动禁用', dateKey: '2026-12-15', disabled: true, active: false })
-	assertEq(list[2], { label: '异常函数', dateKey: '', disabled: true, active: false })
+	assertEq(list[0], { label: '本月初', dateKey: '2026-12-01', dateKeys: ['2026-12-01'], disabled: false, active: true })
+	assertEq(list[1], { label: '手动禁用', dateKey: '2026-12-15', dateKeys: ['2026-12-15'], disabled: true, active: false })
+	assertEq(list[2], { label: '异常函数', dateKey: '', dateKeys: [], disabled: true, active: false })
 })
 
 // ==================== 输出格式化与年月速选 ====================
@@ -504,6 +504,145 @@ test('vp-calendar 农历联动：showLunar / showFestival / markers / formatter 
 	const pOn = cal.formatCalendarPayload('2026-12-19', '', true)
 	assertEq(pOn.lunar.fullText, '冬月十一')
 	assertEq(pOn.lunar.ganZhiYear, '丙午')
+})
+
+// ==================== 区间（range）与多选（multiple）模式 ====================
+
+test('modelValue 解析：single / range 自动升序 / multiple 去重升序', () => {
+	assertEq(cal.resolveCalendarMode('range'), 'range')
+	assertEq(cal.resolveCalendarMode('multiple'), 'multiple')
+	assertEq(cal.resolveCalendarMode('bad'), 'single')
+
+	assertEq(cal.parseCalendarModelValue('single', '2026-12-18'), ['2026-12-18'])
+	assertEq(cal.parseCalendarModelValue('range', ['2026-12-25', '2026-12-18']), ['2026-12-18', '2026-12-25'])
+	assertEq(cal.parseCalendarModelValue('range', ['2026-12-18']), ['2026-12-18'])
+	assertEq(
+		cal.parseCalendarModelValue('multiple', ['2026-12-20', '2026-12-10', '2026-12-20', '2026-12-15']),
+		['2026-12-10', '2026-12-15', '2026-12-20']
+	)
+	assertEq(cal.diffCalendarDays('2026-12-18', '2026-12-25'), 7)
+	assertEq(cal.diffCalendarDays('2026-02-28', '2026-03-01'), 1)
+	assertEq(cal.diffCalendarDays('2024-02-28', '2024-03-01'), 2, '闰年跨越 2/29')
+})
+
+test('区间状态机 applyRangeDaySelection：正常起止、倒点重置、同日、maxRange 与禁用日拦截', () => {
+	// 首次点击设起点
+	assertEq(cal.applyRangeDaySelection('', '', '2026-12-10'), {
+		status: 'start', start: '2026-12-10', end: ''
+	})
+	// 点击更早日期重置为新起点
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-05'), {
+		status: 'start', start: '2026-12-05', end: ''
+	})
+	// 点击同日：默认 noop，allowSameDay=true 完成 1 天区间
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-10', { allowSameDay: false }), {
+		status: 'noop', start: '2026-12-10', end: ''
+	})
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-10', { allowSameDay: true }), {
+		status: 'complete', start: '2026-12-10', end: '2026-12-10', days: 1
+	})
+	// 正常完成区间
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-14'), {
+		status: 'complete', start: '2026-12-10', end: '2026-12-14', days: 5
+	})
+	// 已有完整区间时再次点击任意日开始新一轮
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '2026-12-14', '2026-12-20'), {
+		status: 'start', start: '2026-12-20', end: ''
+	})
+	// 超出 maxRange 拦截
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-20', { maxRange: 7 }), {
+		status: 'over-range', start: '2026-12-10', end: '', max: 7, count: 11
+	})
+	// 中间含禁用日期：默认拦截并以点击日重置为新起点；allowDisabledInRange=true 放行
+	const markers = { '2026-12-12': { disabled: true } }
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-15', { markers }), {
+		status: 'disabled-in-range',
+		start: '2026-12-15',
+		end: '',
+		disabledKey: '2026-12-12',
+		attemptedStart: '2026-12-10',
+		attemptedEnd: '2026-12-15'
+	})
+	assertEq(cal.applyRangeDaySelection('2026-12-10', '', '2026-12-15', { markers, allowDisabledInRange: true }), {
+		status: 'complete', start: '2026-12-10', end: '2026-12-15', days: 6
+	})
+})
+
+test('多选状态机 applyMultipleDaySelection：增删、升序与 maxCount 上限', () => {
+	assertEq(cal.applyMultipleDaySelection([], '2026-12-15', 3), {
+		status: 'added', keys: ['2026-12-15']
+	})
+	assertEq(cal.applyMultipleDaySelection(['2026-12-15'], '2026-12-10', 3), {
+		status: 'added', keys: ['2026-12-10', '2026-12-15']
+	})
+	assertEq(cal.applyMultipleDaySelection(['2026-12-10', '2026-12-15'], '2026-12-10', 3), {
+		status: 'removed', keys: ['2026-12-15']
+	})
+	assertEq(cal.applyMultipleDaySelection(['2026-12-10', '2026-12-12', '2026-12-15'], '2026-12-20', 3), {
+		status: 'over-range', keys: ['2026-12-10', '2026-12-12', '2026-12-15'], max: 3, count: 4
+	})
+})
+
+test('单元格选中角色 resolveDaySelectionRole 与载荷构造', () => {
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-10', ['2026-12-10', '2026-12-14']), 'range-start')
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-12', ['2026-12-10', '2026-12-14']), 'in-range')
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-14', ['2026-12-10', '2026-12-14']), 'range-end')
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-15', ['2026-12-10', '2026-12-14']), 'none')
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-10', ['2026-12-10']), 'range-single')
+	assertEq(cal.resolveDaySelectionRole('range', '2026-12-10', ['2026-12-10', '2026-12-10']), 'range-single')
+
+	assertEq(cal.resolveDaySelectionRole('multiple', '2026-12-12', ['2026-12-10', '2026-12-12']), 'selected')
+	assertEq(cal.resolveDaySelectionRole('multiple', '2026-12-11', ['2026-12-10', '2026-12-12']), 'none')
+
+	const rp = cal.formatCalendarRangePayload('2026-12-10', '2026-12-14', 'YYYY/MM/DD')
+	assertEq(rp.mode, 'range')
+	assertEq(rp.value, ['2026/12/10', '2026/12/14'])
+	assertEq(rp.days, 5)
+	assertEq(rp.complete, true)
+
+	const mp = cal.formatCalendarMultiplePayload(['2026-12-10', '2026-12-15'], 'YYYY-MM-DD')
+	assertEq(mp.mode, 'multiple')
+	assertEq(mp.count, 2)
+	assertEq(mp.value, ['2026-12-10', '2026-12-15'])
+})
+
+test('区间与多选快捷项：内置区间 4 项、maxRange 禁用、国际化切换与多选数组快捷项', () => {
+	const now = cal.createLocalDate(2026, 12, 18) // 周五
+	const rangeShortcuts = cal.resolveCalendarShortcuts({
+		mode: 'range',
+		now,
+		selectedKey: '',
+		selectedKeys: ['2026-12-12', '2026-12-18'],
+		maxRange: 10
+	})
+	assertEq(rangeShortcuts.map((s) => s.label), ['近7天', '近30天', '本周', '本月'])
+	assertEq(rangeShortcuts[0].dateKeys, ['2026-12-12', '2026-12-18'])
+	assertEq(rangeShortcuts[0].active, true, '命中近7天高亮激活')
+	assertEq(rangeShortcuts[0].disabled, false)
+	assertEq(rangeShortcuts[1].disabled, true, '近30天超出 maxRange=10 自动禁用')
+	assertEq(rangeShortcuts[2].dateKeys, ['2026-12-14', '2026-12-20'], '周一起：本周为 12-14 ~ 12-20')
+	assertEq(rangeShortcuts[3].disabled, true, '本月 31 天超出 maxRange=10 自动禁用')
+
+	localeCore.setLocale('en', en)
+	const enRange = cal.resolveCalendarShortcuts({ mode: 'range', now, selectedKey: '' })
+	assertEq(enRange.map((s) => s.label), ['Last 7 days', 'Last 30 days', 'This week', 'This month'])
+
+	localeCore.resetLocale()
+	assertEq(cal.resolveCalendarShortcuts({ mode: 'multiple', now, selectedKey: '' }), [], '多选未传 shortcuts 时默认为空')
+	const multiShortcuts = cal.resolveCalendarShortcuts({
+		mode: 'multiple',
+		now,
+		selectedKey: '',
+		selectedKeys: ['2026-12-18', '2026-12-20'],
+		maxCount: 2,
+		shortcuts: [
+			{ label: '两天排班', value: ['2026-12-20', '2026-12-18'] },
+			{ label: '三天超限', value: ['2026-12-18', '2026-12-19', '2026-12-20'] }
+		]
+	})
+	assertEq(multiShortcuts[0].active, true, '升序归一化后精确命中高亮')
+	assertEq(multiShortcuts[0].disabled, false)
+	assertEq(multiShortcuts[1].disabled, true, '超出 maxCount=2 自动禁用')
 })
 
 if (failed > 0) {

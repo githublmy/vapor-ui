@@ -54,6 +54,16 @@ export type LocaleMessages = {
 		year : string
 		weekdays : string
 		monthNames : string
+		rangeStart : string
+		rangeEnd : string
+		rangeSameDay : string
+		last7Days : string
+		last30Days : string
+		thisWeek : string
+		thisMonth : string
+	}
+	tag : {
+		close : string
 	}
 	empty : {
 		default : string

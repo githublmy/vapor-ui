@@ -87,8 +87,10 @@
 | `--vp-tag-{type}-text` | 朴素风格文字色 |
 | `--vp-tag-{type}-solid` | 实心风格底色与边框色 |
 | `--vp-tag-{type}-on-solid` | 实心风格文字色 |
+| `--vp-tag-unchecked-bg` / `-unchecked-border` / `-unchecked-text` | 可选标签未选中态中性底色、边框与文字色 |
 | `--vp-tag-{type}-bg-dark` / `-border-dark` / `-text-dark` | 深色模式朴素风格配色 |
 | `--vp-tag-{type}-solid-dark` / `-on-solid-dark` | 深色模式实心风格配色 |
+| `--vp-tag-unchecked-*-dark` | 深色模式可选标签未选中态配色 |
 
 `{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
 
@@ -259,12 +261,13 @@
 | `--vp-calendar-day-color` / `-weekend-color` | 普通与周末日期文字色 |
 | `--vp-calendar-festival-color` | 农历节日与二十四节气副文案高亮色 |
 | `--vp-calendar-today-bg` / `-today-color` | 今天未选中态浅底与文字色 |
-| `--vp-calendar-active-bg` / `-active-color` | 选中日期实心底色与文字色 |
+| `--vp-calendar-active-bg` / `-active-color` | 选中日期（含区间起止）实心底色与文字色 |
+| `--vp-calendar-range-bg` / `-range-color` | 区间中间连贯色带背景与文字色 |
 | `--vp-calendar-dot-color` | 底部标记圆点颜色 |
 | `--vp-calendar-confirm-bg` / `-confirm-color` | 底部确认按钮背景色与文字色 |
 | `--vp-calendar-*-dark` | 上述变量的深色模式取值 |
 
-## 头像变量
+## 头像与头像组变量
 
 | 变量 | 用途 |
 | --- | --- |
@@ -272,7 +275,8 @@
 | `--vp-avatar-border-color` | `bordered` 外框描边颜色 |
 | `--vp-avatar-{type}-bg` / `--vp-avatar-{type}-fg` | 语义实心底色与前景色 |
 | `--vp-avatar-{type}-plain-bg` / `--vp-avatar-{type}-plain-fg` | 语义朴素浅底与前景色 |
-| `--vp-avatar-*-dark` | 上述变量的深色模式取值 |
+| `--vp-avatar-group-more-bg` / `--vp-avatar-group-more-color` | 头像组 `+N` 溢出计数块底色与文字色 |
+| `--vp-avatar-*-dark` / `--vp-avatar-group-more-*-dark` | 上述变量的深色模式取值 |
 
 `{type}` 取值为 `primary` / `success` / `warning` / `danger` / `info`。
 

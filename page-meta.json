@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "54 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "55 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -68,7 +68,7 @@
 		{
 			"path": "pages/component/tag/tag",
 			"name": "vp-tag 标签",
-			"description": "朴素/实心、语义配色与尺寸"
+			"description": "朴素/实心、语义配色、可关闭、可选中与尺寸"
 		},
 		{
 			"path": "pages/component/badge/badge",
@@ -207,8 +207,8 @@
 		},
 		{
 			"path": "pages/component/avatar/avatar",
-			"name": "vp-avatar 头像",
-			"description": "图片、文字缩写、图标降级与角标"
+			"name": "vp-avatar 头像 / vp-avatar-group 头像组",
+			"description": "图片、文字缩写、图标降级、角标与叠放截断头像组"
 		},
 		{
 			"path": "pages/component/divider/divider",
@@ -278,7 +278,7 @@
 		{
 			"path": "pages/component/calendar/calendar",
 			"name": "vp-calendar 日历选择器",
-			"description": "弹窗/内嵌、快捷选择与打点"
+			"description": "单选/区间/多选、弹窗/内嵌、快捷选择与农历标注"
 		}
 	]
 }

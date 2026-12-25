@@ -74,17 +74,17 @@
 							>
 							<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
 								<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
-									:class="dayBoxClass(day, day.dateKey == draftKey)">
+									:class="dayBoxClass(day, getDayRole(day.dateKey), cIdx)">
 									<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
-										class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+										class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey))"
 										:max-lines="1">{{ day.topText }}</text>
 									<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
-										:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
-									<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
-										class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
-										:max-lines="1">{{ day.bottomText }}</text>
+										:class="dayNumClass(day, getDayRole(day.dateKey))">{{ day.day }}</text>
+									<text v-if="getDayBottomText(day, getDayRole(day.dateKey)) != ''" flatten
+										class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey), true)"
+										:max-lines="1">{{ getDayBottomText(day, getDayRole(day.dateKey)) }}</text>
 									<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
-										class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
+										class="vp-calendar__day-dot" :class="dayDotClass(day, getDayRole(day.dateKey))"></view>
 								</view>
 							</view>
 						</view>
@@ -105,17 +105,17 @@
 					>
 					<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
 						<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
-							:class="dayBoxClass(day, day.dateKey == draftKey)">
+							:class="dayBoxClass(day, getDayRole(day.dateKey), cIdx)">
 							<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
-								class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+								class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey))"
 								:max-lines="1">{{ day.topText }}</text>
 							<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
-								:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
-							<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
-								class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
-								:max-lines="1">{{ day.bottomText }}</text>
+								:class="dayNumClass(day, getDayRole(day.dateKey))">{{ day.day }}</text>
+							<text v-if="getDayBottomText(day, getDayRole(day.dateKey)) != ''" flatten
+								class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey), true)"
+								:max-lines="1">{{ getDayBottomText(day, getDayRole(day.dateKey)) }}</text>
 							<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
-								class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
+								class="vp-calendar__day-dot" :class="dayDotClass(day, getDayRole(day.dateKey))"></view>
 						</view>
 					</view>
 				</view>
@@ -240,17 +240,17 @@
 								>
 								<view v-for="(week, rIdx) in weeks" :key="rIdx" flatten class="vp-calendar__week">
 									<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
-										:class="dayBoxClass(day, day.dateKey == draftKey)">
+										:class="dayBoxClass(day, getDayRole(day.dateKey), cIdx)">
 										<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
-											class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+											class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey))"
 											:max-lines="1">{{ day.topText }}</text>
 										<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
-											:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
-										<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
-											class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
-											:max-lines="1">{{ day.bottomText }}</text>
+											:class="dayNumClass(day, getDayRole(day.dateKey))">{{ day.day }}</text>
+										<text v-if="getDayBottomText(day, getDayRole(day.dateKey)) != ''" flatten
+											class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey), true)"
+											:max-lines="1">{{ getDayBottomText(day, getDayRole(day.dateKey)) }}</text>
 										<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
-											class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
+											class="vp-calendar__day-dot" :class="dayDotClass(day, getDayRole(day.dateKey))"></view>
 									</view>
 								</view>
 							</view>
@@ -274,17 +274,17 @@
 						>
 						<view v-for="(week, rIdx) in activeMonthWeeks" :key="rIdx" flatten class="vp-calendar__week">
 							<view v-for="(day, cIdx) in week" :key="cIdx" flatten class="vp-calendar__day"
-								:class="dayBoxClass(day, day.dateKey == draftKey)">
+								:class="dayBoxClass(day, getDayRole(day.dateKey), cIdx)">
 								<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.topText != ''" flatten
-									class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey)"
+									class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey))"
 									:max-lines="1">{{ day.topText }}</text>
 								<text v-if="day.inCurrentMonth || props.showOtherMonth" flatten class="vp-calendar__day-num"
-									:class="dayNumClass(day, day.dateKey == draftKey)">{{ day.day }}</text>
-								<text v-if="(day.inCurrentMonth || props.showOtherMonth) && day.bottomText != ''" flatten
-									class="vp-calendar__day-sub" :class="daySubClass(day, day.dateKey == draftKey, true)"
-									:max-lines="1">{{ day.bottomText }}</text>
+									:class="dayNumClass(day, getDayRole(day.dateKey))">{{ day.day }}</text>
+								<text v-if="getDayBottomText(day, getDayRole(day.dateKey)) != ''" flatten
+									class="vp-calendar__day-sub" :class="daySubClass(day, getDayRole(day.dateKey), true)"
+									:max-lines="1">{{ getDayBottomText(day, getDayRole(day.dateKey)) }}</text>
 								<view v-else-if="(day.inCurrentMonth || props.showOtherMonth) && day.dot" flatten
-									class="vp-calendar__day-dot" :class="dayDotClass(day, day.dateKey == draftKey)"></view>
+									class="vp-calendar__day-dot" :class="dayDotClass(day, getDayRole(day.dateKey))"></view>
 							</view>
 						</view>
 					</view>
@@ -325,9 +325,10 @@
 <script setup lang="ts">
 	/**
 	 * vp-calendar 日历选择器
-	 * @description 通用单选日历组件，支持底部弹窗与内嵌双形态、快捷选择条、年月快速跳转、
-	 * 3 槽循环左右滑动切月、上下界范围限制、自定义禁用与日期标注；
-	 * 遵循蒸汽模式性能规范：星期栏 / 6×7 月历网格 / 4×3 年月速选全量 flatten 拍平 + 容器单事件坐标反算，
+	 * @description 通用日历选择器组件，支持单选（single）、区间选择（range）与多选（multiple）三种模式，
+	 * 提供底部弹窗与内嵌双形态、快捷选择条、年月快速跳转、3 槽循环左右滑动切月、农历与节气节日、
+	 * 上下界范围限制、自定义禁用与日期标注；
+	 * 遵循蒸汽模式性能规范：星期栏 / 月历网格 / 4×3 年月速选全量 flatten 拍平 + 容器单事件坐标反算，
 	 * 弹窗关闭态懒卸载内部面板，选中态与月历数据解耦减少重绘范围，并自动联动 vp-form-item 表单校验
 	 * @uniPlatform {
 	 *   "app": {
@@ -347,13 +348,19 @@
 	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
+		applyMultipleDaySelection,
+		applyRangeDaySelection,
 		buildMonthGrid,
 		buildMonthPickerGrid,
 		buildYearPickerGrid,
 		clampMonthToBounds,
 		dateToKey,
 		dateToParts,
+		diffCalendarDays,
+		findFirstDisabledInRange,
+		formatCalendarMultiplePayload,
 		formatCalendarPayload,
+		formatCalendarRangePayload,
 		formatYearMonthTitle,
 		formatYearTitle,
 		getWeekdayLabels,
@@ -362,22 +369,30 @@
 		isMonthOutOfBounds,
 		isYearOutOfBounds,
 		parseCalendarDate,
+		parseCalendarModelValue,
 		parseDateKey,
-		partsToDateKey,
 		resolveCalendarBounds,
+		resolveCalendarMode,
 		resolveCalendarShortcuts,
+		resolveDaySelectionRole,
 		shiftMonth
 	} from './calendar-logic'
 	import type {
 		CalendarDateInput,
 		CalendarDay,
 		CalendarDayFormatter,
+		CalendarDaySelectRole,
 		CalendarDisabledDate,
+		CalendarEventPayload,
 		CalendarFirstDayOfWeek,
 		CalendarMarkers,
+		CalendarMode,
+		CalendarModelValue,
 		CalendarMonthCell,
 		CalendarMonthPayload,
+		CalendarOverRangePayload,
 		CalendarPayload,
+		CalendarRangeDisabledPayload,
 		CalendarResolvedShortcut,
 		CalendarShortcut,
 		CalendarShortcutPayload,
@@ -392,10 +407,15 @@
 
 	type Props = {
 		/**
-		 * @description 选中日期值（格式化字符串或时间戳），配合 v-model 使用
+		 * @description 选中日期值：single 为字符串/时间戳，range 与 multiple 为数组，配合 v-model 使用
 		 * @default ""
 		 */
-		modelValue ?: string | number | null
+		modelValue ?: CalendarModelValue
+		/**
+		 * @description 选择模式：single 单选 / range 区间选择 / multiple 多选
+		 * @default "single"
+		 */
+		mode ?: CalendarMode
 		/**
 		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
 		 * @default false
@@ -422,7 +442,7 @@
 		 */
 		showHeader ?: boolean
 		/**
-		 * @description 弹窗模式下是否显示底部确定按钮（为 false 时点选日期或快捷项立即确认并关闭）
+		 * @description 弹窗模式下是否显示底部确定按钮（single / range 设为 false 时选齐立即确认并关闭）
 		 * @default true
 		 */
 		showConfirm ?: boolean
@@ -432,7 +452,7 @@
 		 */
 		showShortcuts ?: boolean
 		/**
-		 * @description 自定义快捷选项列表；未传时使用内置「今天 / 昨天 / 明天 / 一周前 / 一周后」
+		 * @description 自定义快捷选项列表；未传时 single 使用「今天/昨天/明天/一周前/一周后」，range 使用「近7天/近30天/本周/本月」
 		 * @default null
 		 */
 		shortcuts ?: CalendarShortcut[] | null
@@ -451,6 +471,46 @@
 		 * @default ""
 		 */
 		defaultDate ?: CalendarDateInput
+		/**
+		 * @description 区间模式下是否允许起止选择同一天
+		 * @default false
+		 */
+		allowSameDay ?: boolean
+		/**
+		 * @description 区间模式下最大可选跨度天数（含起止两天，0 不限制）
+		 * @default 0
+		 */
+		maxRange ?: number
+		/**
+		 * @description 区间模式下是否允许跨度包含禁用日期（false 时拦截并派发 range-disabled）
+		 * @default false
+		 */
+		allowDisabledInRange ?: boolean
+		/**
+		 * @description 区间起点底部文案（留空跟随语言包「开始」，传空串 "" 隐藏）
+		 * @default null
+		 */
+		rangeStartText ?: string | null
+		/**
+		 * @description 区间终点底部文案（留空跟随语言包「结束」，传空串 "" 隐藏）
+		 * @default null
+		 */
+		rangeEndText ?: string | null
+		/**
+		 * @description 区间同日起止底部文案（留空跟随语言包「开始/结束」，传空串 "" 隐藏）
+		 * @default null
+		 */
+		rangeSameDayText ?: string | null
+		/**
+		 * @description 多选模式下最多可选日期数（0 不限制）
+		 * @default 0
+		 */
+		maxCount ?: number
+		/**
+		 * @description 多选模式下未选中任何日期时是否允许点击确定按钮
+		 * @default false
+		 */
+		allowEmpty ?: boolean
 		/**
 		 * @description 星期起始日：1 为周一起（默认），0 为周日起
 		 * @default 1
@@ -545,6 +605,7 @@
 
 	const props = withDefaults(defineProps<Props>(), {
 		modelValue: '',
+		mode: 'single',
 		show: false,
 		inline: false,
 		title: null,
@@ -556,6 +617,14 @@
 		minDate: '',
 		maxDate: '',
 		defaultDate: '',
+		allowSameDay: false,
+		maxRange: 0,
+		allowDisabledInRange: false,
+		rangeStartText: null,
+		rangeEndText: null,
+		rangeSameDayText: null,
+		maxCount: 0,
+		allowEmpty: false,
 		firstDayOfWeek: 1,
 		showOtherMonth: true,
 		showTodayBadge: true,
@@ -577,16 +646,20 @@
 	})
 
 	const emit = defineEmits<{
-		'update:modelValue' : [value: string | number]
+		'update:modelValue' : [value: string | number | Array<string | number>]
 		'update:show' : [value: boolean]
 		/** 点选日期或快捷项时触发 */
-		select : [payload: CalendarPayload]
-		/** 选中日期发生变化时触发 */
-		change : [payload: CalendarPayload]
+		select : [payload: CalendarEventPayload]
+		/** 选中结果发生变化时触发 */
+		change : [payload: CalendarEventPayload]
 		/** 点击快捷选择项时额外触发 */
 		shortcut : [payload: CalendarShortcutPayload]
-		/** 点击确定按钮（或关闭确认栏后点选）时触发 */
-		confirm : [payload: CalendarPayload]
+		/** 点击确定按钮（或 single / range 关闭确认栏后选齐）时触发 */
+		confirm : [payload: CalendarEventPayload]
+		/** 区间天数超 maxRange 或多选数量超 maxCount 时触发 */
+		'over-range' : [payload: CalendarOverRangePayload]
+		/** 区间跨越禁用日期被拦截时触发 */
+		'range-disabled' : [payload: CalendarRangeDisabledPayload]
 		/** 点击关闭按钮或遮罩关闭时触发 */
 		cancel : []
 		/** 切换展示月份时触发 */
@@ -605,16 +678,41 @@
 	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
 	const { locale, t } = useLocale()
 
+	const resolvedMode = computed<CalendarMode>(() => resolveCalendarMode(props.mode))
+
 	const rootClass = computed<string>(() => {
 		return joinClasses([], props.customClass)
 	})
 
 	const resolvedTitle = computed<string>(() => {
+		void locale.value
 		return props.title != null && props.title != '' ? props.title : t('calendar.title')
 	})
 
 	const resolvedConfirmText = computed<string>(() => {
+		void locale.value
 		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('calendar.confirm')
+	})
+
+	const resolvedRangeStartText = computed<string>(() => {
+		void locale.value
+		return props.rangeStartText !== null && props.rangeStartText !== undefined
+			? props.rangeStartText
+			: t('calendar.rangeStart')
+	})
+
+	const resolvedRangeEndText = computed<string>(() => {
+		void locale.value
+		return props.rangeEndText !== null && props.rangeEndText !== undefined
+			? props.rangeEndText
+			: t('calendar.rangeEnd')
+	})
+
+	const resolvedRangeSameDayText = computed<string>(() => {
+		void locale.value
+		return props.rangeSameDayText !== null && props.rangeSameDayText !== undefined
+			? props.rangeSameDayText
+			: t('calendar.rangeSameDay')
 	})
 
 	const nowRef = ref<Date>(new Date())
@@ -624,7 +722,18 @@
 		return resolveCalendarBounds(props.minDate, props.maxDate)
 	})
 
-	const draftKey = ref<string>('')
+	/** 统一内部选中草稿：single 长度 0..1，range 长度 0..2，multiple 长度 0..N */
+	const draftKeys = ref<string[]>([])
+	const draftKey = computed<string>(() => (draftKeys.value.length > 0 ? draftKeys.value[0] : ''))
+	const draftKeySet = computed<Record<string, boolean>>(() => {
+		const map : Record<string, boolean> = {}
+		const list = draftKeys.value
+		for (let i = 0; i < list.length; i++) {
+			map[list[i]] = true
+		}
+		return map
+	})
+
 	const viewMode = ref<CalendarViewMode>('day')
 	const viewYear = ref<number>(nowRef.value.getFullYear())
 	const viewMonth = ref<number>(nowRef.value.getMonth() + 1)
@@ -649,7 +758,27 @@
 
 	// 自身 emit 回流防重解析标记
 	let hasEmittedValue : boolean = false
-	let lastEmittedValue : string | number = ''
+	let lastEmittedValue : string | number | Array<string | number> = ''
+
+	function isSameModelValue(a : any, b : any) : boolean {
+		if (a === b) return true
+		if (Array.isArray(a) && Array.isArray(b)) {
+			if (a.length != b.length) return false
+			for (let i = 0; i < a.length; i++) {
+				if (a[i] !== b[i]) return false
+			}
+			return true
+		}
+		return false
+	}
+
+	function sameKeys(a : string[], b : string[]) : boolean {
+		if (a.length != b.length) return false
+		for (let i = 0; i < a.length; i++) {
+			if (a[i] != b[i]) return false
+		}
+		return true
+	}
 
 	function clearMountTimer() : void {
 		if (mountTimer != 0) {
@@ -658,9 +787,9 @@
 		}
 	}
 
-	function markEmitted(value : string | number) : void {
+	function markEmitted(value : string | number | Array<string | number>) : void {
 		hasEmittedValue = true
-		lastEmittedValue = value
+		lastEmittedValue = Array.isArray(value) ? value.slice() : value
 		nextTick(() => {
 			hasEmittedValue = false
 		})
@@ -693,9 +822,12 @@
 	}
 
 	function resolveInitialMonth() : MonthSlot {
-		const parsedModel = parseCalendarDate(props.modelValue, props.valueFormat)
-		if (parsedModel != null) {
-			return { year: parsedModel.year, month: parsedModel.month }
+		const parsedKeys = parseCalendarModelValue(resolvedMode.value, props.modelValue, props.valueFormat)
+		if (parsedKeys.length > 0) {
+			const first = parseDateKey(parsedKeys[0])
+			if (first != null) {
+				return { year: first.year, month: first.month }
+			}
 		}
 		const parsedDefault = parseCalendarDate(props.defaultDate)
 		const base = parsedDefault != null ? parsedDefault : dateToParts(nowRef.value)
@@ -703,8 +835,7 @@
 	}
 
 	function syncFromModel(resetViewMonth : boolean) : void {
-		const parsed = parseCalendarDate(props.modelValue, props.valueFormat)
-		draftKey.value = parsed != null ? partsToDateKey(parsed) : ''
+		draftKeys.value = parseCalendarModelValue(resolvedMode.value, props.modelValue, props.valueFormat)
 		if (resetViewMonth) {
 			const target = resolveInitialMonth()
 			setViewMonthDirect(target.year, target.month, false)
@@ -715,20 +846,22 @@
 	syncFromModel(true)
 
 	watch(
-		() => [props.modelValue, props.valueFormat],
+		() => [props.modelValue, props.valueFormat, props.mode],
 		(next, prev) => {
 			if (
 				hasEmittedValue &&
 				prev != null &&
-				next[0] === lastEmittedValue &&
-				next[1] === prev[1]
+				isSameModelValue(next[0], lastEmittedValue) &&
+				next[1] === prev[1] &&
+				next[2] === prev[2]
 			) {
 				hasEmittedValue = false
 				return
 			}
 			hasEmittedValue = false
 			syncFromModel(true)
-		}
+		},
+		{ deep: true }
 	)
 
 	watch(
@@ -800,7 +933,7 @@
 		return formatYearMonthTitle(viewYear.value, viewMonth.value)
 	})
 
-	// 选中态 draftKey 与网格结构解耦：点击选日期时不重建 3×42=126 个日期对象，仅细粒度更新起止 2 格
+	// 选中态 draftKeys 与网格结构解耦：点击选日期时不重建 3×42=126 个日期对象，仅细粒度更新命中单元格
 	const gridOptions = computed(() => {
 		return {
 			selectedKey: '',
@@ -844,15 +977,22 @@
 		void locale.value
 		if (!props.showShortcuts) return []
 		return resolveCalendarShortcuts({
+			mode: resolvedMode.value,
 			shortcuts: props.shortcuts,
 			selectedKey: draftKey.value,
+			selectedKeys: draftKeys.value,
+			firstDayOfWeek: props.firstDayOfWeek,
 			now: nowRef.value,
 			bounds: bounds.value,
 			disabledDate: props.disabledDate,
 			markers: props.markers,
 			formatter: props.formatter,
 			showLunar: props.showLunar,
-			showFestival: props.showFestival
+			showFestival: props.showFestival,
+			allowSameDay: props.allowSameDay,
+			allowDisabledInRange: props.allowDisabledInRange,
+			maxRange: props.maxRange,
+			maxCount: props.maxCount
 		})
 	})
 
@@ -917,10 +1057,9 @@
 		return !isMonthOutOfBounds(next.year, next.month, bounds.value)
 	})
 
-	const canConfirm = computed<boolean>(() => {
-		if (draftKey.value == '') return false
-		return !isDateKeyDisabled(
-			draftKey.value,
+	function checkKeyDisabled(key : string) : boolean {
+		return isDateKeyDisabled(
+			key,
 			bounds.value,
 			props.disabledDate,
 			props.markers,
@@ -929,9 +1068,69 @@
 			props.showLunar,
 			props.showFestival
 		)
+	}
+
+	const canConfirm = computed<boolean>(() => {
+		const mode = resolvedMode.value
+		const keys = draftKeys.value
+		if (mode == 'single') {
+			return keys.length == 1 && !checkKeyDisabled(keys[0])
+		}
+		if (mode == 'range') {
+			if (keys.length < 2) return false
+			if (keys[0] == keys[1] && !props.allowSameDay) return false
+			if (checkKeyDisabled(keys[0]) || checkKeyDisabled(keys[1])) return false
+			if (!props.allowDisabledInRange) {
+				const mid = findFirstDisabledInRange(keys[0], keys[1], {
+					bounds: bounds.value,
+					disabledDate: props.disabledDate,
+					markers: props.markers,
+					formatter: props.formatter,
+					todayKey: todayKey.value,
+					showLunar: props.showLunar,
+					showFestival: props.showFestival
+				})
+				if (mid != '') return false
+			}
+			const maxR = typeof props.maxRange == 'number' && isFinite(props.maxRange) && props.maxRange > 0
+				? Math.floor(props.maxRange)
+				: 0
+			if (maxR > 0 && diffCalendarDays(keys[0], keys[1]) + 1 > maxR) return false
+			return true
+		}
+		// multiple
+		if (keys.length == 0) return props.allowEmpty
+		for (let i = 0; i < keys.length; i++) {
+			if (checkKeyDisabled(keys[i])) return false
+		}
+		return true
 	})
 
-	// ==================== 样式类计算 ====================
+	// ==================== 样式类与角色计算 ====================
+
+	function getDayRole(dateKey : string) : CalendarDaySelectRole {
+		return resolveDaySelectionRole(resolvedMode.value, dateKey, draftKeys.value, draftKeySet.value)
+	}
+
+	function isSolidRole(role : CalendarDaySelectRole) : boolean {
+		return role == 'selected' || role == 'range-start' || role == 'range-end' || role == 'range-single'
+	}
+
+	function getDayBottomText(day : CalendarDay, role : CalendarDaySelectRole) : string {
+		if (!day.inCurrentMonth && !props.showOtherMonth) return ''
+		if (resolvedMode.value == 'range' && day.hasCustomBottom !== true) {
+			if (role == 'range-start') {
+				if (resolvedRangeStartText.value != '') return resolvedRangeStartText.value
+			} else if (role == 'range-end') {
+				if (resolvedRangeEndText.value != '') return resolvedRangeEndText.value
+			} else if (role == 'range-single') {
+				const isSameDayComplete = draftKeys.value.length >= 2 && draftKeys.value[0] == draftKeys.value[1]
+				const text = isSameDayComplete ? resolvedRangeSameDayText.value : resolvedRangeStartText.value
+				if (text != '') return text
+			}
+		}
+		return day.bottomText
+	}
 
 	function shortcutItemClass(item : CalendarResolvedShortcut) : string {
 		if (item.disabled) return 'vp-calendar__shortcut--disabled'
@@ -945,33 +1144,48 @@
 		return ''
 	}
 
-	function dayBoxClass(day : CalendarDay, isSelected : boolean) : string {
+	function dayBoxClass(day : CalendarDay, role : CalendarDaySelectRole, colIndex : number) : string {
 		if (!day.inCurrentMonth && !props.showOtherMonth) return ''
-		if (isSelected) return 'vp-calendar__day--solid'
+		if (role == 'range-start') {
+			return colIndex == 6 ? 'vp-calendar__day--solid' : 'vp-calendar__day--solid vp-calendar__day--range-start'
+		}
+		if (role == 'range-end') {
+			return colIndex == 0 ? 'vp-calendar__day--solid' : 'vp-calendar__day--solid vp-calendar__day--range-end'
+		}
+		if (role == 'selected' || role == 'range-single') {
+			return 'vp-calendar__day--solid'
+		}
+		if (role == 'in-range') {
+			if (colIndex == 0) return 'vp-calendar__day--in-range vp-calendar__day--in-range-first'
+			if (colIndex == 6) return 'vp-calendar__day--in-range vp-calendar__day--in-range-last'
+			return 'vp-calendar__day--in-range'
+		}
 		if (day.isToday && !day.disabled) return 'vp-calendar__day--today'
 		return ''
 	}
 
-	function dayNumClass(day : CalendarDay, isSelected : boolean) : string {
-		if (isSelected) return 'vp-calendar__day-num--solid'
+	function dayNumClass(day : CalendarDay, role : CalendarDaySelectRole) : string {
+		if (isSolidRole(role)) return 'vp-calendar__day-num--solid'
 		if (day.disabled) return 'vp-calendar__day-num--disabled'
+		if (role == 'in-range') return 'vp-calendar__day-num--in-range'
 		if (!day.inCurrentMonth) return 'vp-calendar__day-num--muted'
 		if (day.isToday) return 'vp-calendar__day-num--today'
 		if (day.isWeekend) return 'vp-calendar__day-num--weekend'
 		return ''
 	}
 
-	function daySubClass(day : CalendarDay, isSelected : boolean, highlightFestival : boolean = false) : string {
-		if (isSelected) return 'vp-calendar__day-sub--solid'
+	function daySubClass(day : CalendarDay, role : CalendarDaySelectRole, highlightFestival : boolean = false) : string {
+		if (isSolidRole(role)) return 'vp-calendar__day-sub--solid'
 		if (day.disabled) return 'vp-calendar__day-sub--disabled'
+		if (role == 'in-range') return 'vp-calendar__day-sub--in-range'
 		if (!day.inCurrentMonth) return 'vp-calendar__day-sub--muted'
 		if (day.isToday) return 'vp-calendar__day-sub--today'
 		if (highlightFestival && day.isFestival) return 'vp-calendar__day-sub--festival'
 		return ''
 	}
 
-	function dayDotClass(day : CalendarDay, isSelected : boolean) : string {
-		if (isSelected) return 'vp-calendar__day-dot--solid'
+	function dayDotClass(day : CalendarDay, role : CalendarDaySelectRole) : string {
+		if (isSolidRole(role)) return 'vp-calendar__day-dot--solid'
 		if (day.disabled) return 'vp-calendar__day-dot--disabled'
 		return ''
 	}
@@ -991,9 +1205,9 @@
 
 	// ==================== 交互处理 ====================
 
-	function commitValue(payload : CalendarPayload, closePopup : boolean) : void {
-		markEmitted(payload.value)
-		emit('update:modelValue', payload.value)
+	function commitModelValue(value : string | number | Array<string | number>, closePopup : boolean) : void {
+		markEmitted(value)
+		emit('update:modelValue', value)
 		if (formField != null) {
 			nextTick(() => {
 				formField.onFieldBlur()
@@ -1005,6 +1219,33 @@
 			nextTick(() => {
 				closing = false
 			})
+		}
+	}
+
+	function buildCurrentPayload(clickedKey : string = '') : CalendarEventPayload | null {
+		const mode = resolvedMode.value
+		const keys = draftKeys.value
+		if (mode == 'single') {
+			return keys.length > 0 ? formatCalendarPayload(keys[0], props.valueFormat, props.showLunar) : null
+		}
+		if (mode == 'range') {
+			const start = keys.length > 0 ? keys[0] : ''
+			const end = keys.length >= 2 ? keys[1] : ''
+			return formatCalendarRangePayload(start, end, props.valueFormat, props.showLunar, clickedKey)
+		}
+		return formatCalendarMultiplePayload(keys, props.valueFormat, props.showLunar, clickedKey)
+	}
+
+	function jumpToDateKeyIfNeeded(dateKey : string, jumpToMonth : boolean) : void {
+		const parts = parseDateKey(dateKey)
+		if (parts == null) return
+		if (viewMode.value != 'day') {
+			swiperCurrent.value = 1
+			lastSwiperIndex = 1
+			viewMode.value = 'day'
+			setViewMonthDirect(parts.year, parts.month, true)
+		} else if (jumpToMonth && (parts.year != viewYear.value || parts.month != viewMonth.value)) {
+			setViewMonthDirect(parts.year, parts.month, true)
 		}
 	}
 
@@ -1127,23 +1368,17 @@
 		emit('month-change', { year: target.year, month: target.month })
 	}
 
-	function applySelection(dateKey : string, jumpToMonth : boolean, shortcutMeta : { label : string; index : number } | null) : void {
-		const parts = parseDateKey(dateKey)
-		if (parts == null) return
+	function applySingleSelection(
+		dateKey : string,
+		jumpToMonth : boolean,
+		shortcutMeta : { label : string; index : number } | null
+	) : void {
 		const payload = formatCalendarPayload(dateKey, props.valueFormat, props.showLunar)
 		if (payload == null) return
 
 		const changed = draftKey.value !== dateKey
-		draftKey.value = dateKey
-
-		if (viewMode.value != 'day') {
-			swiperCurrent.value = 1
-			lastSwiperIndex = 1
-			viewMode.value = 'day'
-			setViewMonthDirect(parts.year, parts.month, true)
-		} else if (jumpToMonth && (parts.year != viewYear.value || parts.month != viewMonth.value)) {
-			setViewMonthDirect(parts.year, parts.month, true)
-		}
+		draftKeys.value = [dateKey]
+		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
 
 		emit('select', payload)
 		if (shortcutMeta != null) {
@@ -1158,17 +1393,94 @@
 		}
 
 		if (props.inline) {
-			commitValue(payload, false)
+			commitModelValue(payload.value, false)
 		} else if (!props.showConfirm) {
-			commitValue(payload, true)
+			commitModelValue(payload.value, true)
 			emit('confirm', payload)
+		}
+	}
+
+	function applyRangeClick(dateKey : string, jumpToMonth : boolean) : void {
+		const prevStart = draftKeys.value.length > 0 ? draftKeys.value[0] : ''
+		const prevEnd = draftKeys.value.length >= 2 ? draftKeys.value[1] : ''
+		const res = applyRangeDaySelection(prevStart, prevEnd, dateKey, {
+			allowSameDay: props.allowSameDay,
+			allowDisabledInRange: props.allowDisabledInRange,
+			maxRange: props.maxRange,
+			bounds: bounds.value,
+			disabledDate: props.disabledDate,
+			markers: props.markers,
+			formatter: props.formatter,
+			todayKey: todayKey.value,
+			showLunar: props.showLunar,
+			showFestival: props.showFestival
+		})
+
+		if (res.status == 'over-range') {
+			emit('over-range', { mode: 'range', max: res.max, count: res.count })
+			return
+		}
+		if (res.status == 'noop') {
+			return
+		}
+		if (res.status == 'disabled-in-range') {
+			emit('range-disabled', {
+				start: res.attemptedStart,
+				end: res.attemptedEnd,
+				disabledKey: res.disabledKey
+			})
+		}
+
+		const nextKeys = res.end != '' ? [res.start, res.end] : [res.start]
+		const changed = !sameKeys(draftKeys.value, nextKeys)
+		draftKeys.value = nextKeys
+		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
+
+		const payload = formatCalendarRangePayload(res.start, res.end, props.valueFormat, props.showLunar, dateKey)
+		emit('select', payload)
+		if (changed) {
+			emit('change', payload)
+		}
+		if (payload.complete) {
+			if (props.inline) {
+				commitModelValue(payload.value, false)
+			} else if (!props.showConfirm) {
+				commitModelValue(payload.value, true)
+				emit('confirm', payload)
+			}
+		}
+	}
+
+	function applyMultipleClick(dateKey : string, jumpToMonth : boolean) : void {
+		const res = applyMultipleDaySelection(draftKeys.value, dateKey, props.maxCount)
+		if (res.status == 'over-range') {
+			emit('over-range', { mode: 'multiple', max: res.max, count: res.count })
+			return
+		}
+		draftKeys.value = res.keys
+		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
+
+		const payload = formatCalendarMultiplePayload(res.keys, props.valueFormat, props.showLunar, dateKey)
+		emit('select', payload)
+		emit('change', payload)
+
+		if (props.inline || !props.showConfirm) {
+			commitModelValue(payload.value, false)
 		}
 	}
 
 	function onDayClick(day : CalendarDay) : void {
 		if (!day.inCurrentMonth && !props.showOtherMonth) return
 		if (day.disabled) return
-		applySelection(day.dateKey, !day.inCurrentMonth, null)
+		const jump = !day.inCurrentMonth
+		const mode = resolvedMode.value
+		if (mode == 'single') {
+			applySingleSelection(day.dateKey, jump, null)
+		} else if (mode == 'range') {
+			applyRangeClick(day.dateKey, jump)
+		} else {
+			applyMultipleClick(day.dateKey, jump)
+		}
 	}
 
 	/** 容器单事件坐标反算：根据点击位置与网格行列数定位 (row, col) */
@@ -1220,15 +1532,53 @@
 	}
 
 	function onShortcutClick(item : CalendarResolvedShortcut, index : number) : void {
-		if (item.disabled || item.dateKey == '') return
-		applySelection(item.dateKey, true, { label: item.label, index })
+		if (item.disabled || item.dateKeys.length == 0) return
+		const mode = resolvedMode.value
+		if (mode == 'single') {
+			applySingleSelection(item.dateKeys[0], true, { label: item.label, index })
+			return
+		}
+		if (mode == 'range') {
+			if (item.dateKeys.length < 2) return
+			const nextKeys = [item.dateKeys[0], item.dateKeys[1]]
+			const changed = !sameKeys(draftKeys.value, nextKeys)
+			draftKeys.value = nextKeys
+			jumpToDateKeyIfNeeded(nextKeys[0], true)
+			const payload = formatCalendarRangePayload(nextKeys[0], nextKeys[1], props.valueFormat, props.showLunar)
+			emit('select', payload)
+			emit('shortcut', { ...payload, label: item.label, index })
+			if (changed) {
+				emit('change', payload)
+			}
+			if (props.inline) {
+				commitModelValue(payload.value, false)
+			} else if (!props.showConfirm) {
+				commitModelValue(payload.value, true)
+				emit('confirm', payload)
+			}
+			return
+		}
+		// multiple
+		const nextKeys = item.dateKeys.slice()
+		const changed = !sameKeys(draftKeys.value, nextKeys)
+		draftKeys.value = nextKeys
+		jumpToDateKeyIfNeeded(nextKeys[0], true)
+		const payload = formatCalendarMultiplePayload(nextKeys, props.valueFormat, props.showLunar)
+		emit('select', payload)
+		emit('shortcut', { ...payload, label: item.label, index })
+		if (changed) {
+			emit('change', payload)
+		}
+		if (props.inline || !props.showConfirm) {
+			commitModelValue(payload.value, false)
+		}
 	}
 
 	function onConfirm() : void {
 		if (!canConfirm.value) return
-		const payload = formatCalendarPayload(draftKey.value, props.valueFormat, props.showLunar)
+		const payload = buildCurrentPayload()
 		if (payload == null) return
-		commitValue(payload, true)
+		commitModelValue(payload.value, true)
 		emit('confirm', payload)
 	}
 
@@ -1290,36 +1640,87 @@
 		goToMonth(today.year, today.month)
 	}
 
-	function selectDate(input : CalendarDateInput) : boolean {
-		const parts = parseCalendarDate(input, props.valueFormat)
-		if (parts == null) return false
-		const key = partsToDateKey(parts)
-		if (isDateKeyDisabled(key, bounds.value, props.disabledDate, props.markers, props.formatter, todayKey.value, props.showLunar, props.showFestival)) {
-			return false
+	function selectDate(input : CalendarDateInput | CalendarDateInput[]) : boolean {
+		const mode = resolvedMode.value
+		const keys = parseCalendarModelValue(mode, input as any, props.valueFormat)
+		if (keys.length == 0) return false
+		for (let i = 0; i < keys.length; i++) {
+			if (checkKeyDisabled(keys[i])) return false
 		}
-		const payload = formatCalendarPayload(key, props.valueFormat, props.showLunar)
-		if (payload == null) return false
-		const changed = draftKey.value !== key
-		draftKey.value = key
-		goToMonth(parts.year, parts.month)
-		if (changed) {
-			emit('change', payload)
+		if (mode == 'range') {
+			if (keys.length == 2) {
+				if (keys[0] == keys[1] && !props.allowSameDay) return false
+				if (!props.allowDisabledInRange) {
+					const mid = findFirstDisabledInRange(keys[0], keys[1], {
+						bounds: bounds.value,
+						disabledDate: props.disabledDate,
+						markers: props.markers,
+						formatter: props.formatter,
+						todayKey: todayKey.value,
+						showLunar: props.showLunar,
+						showFestival: props.showFestival
+					})
+					if (mid != '') return false
+				}
+				const maxR = typeof props.maxRange == 'number' && isFinite(props.maxRange) && props.maxRange > 0
+					? Math.floor(props.maxRange)
+					: 0
+				if (maxR > 0 && diffCalendarDays(keys[0], keys[1]) + 1 > maxR) return false
+			}
+		} else if (mode == 'multiple') {
+			const maxC = typeof props.maxCount == 'number' && isFinite(props.maxCount) && props.maxCount > 0
+				? Math.floor(props.maxCount)
+				: 0
+			if (maxC > 0 && keys.length > maxC) return false
 		}
-		if (props.inline) {
-			commitValue(payload, false)
+
+		const changed = !sameKeys(draftKeys.value, keys)
+		draftKeys.value = keys
+		const firstParts = parseDateKey(keys[0])
+		if (firstParts != null) {
+			goToMonth(firstParts.year, firstParts.month)
+		}
+		const payload = buildCurrentPayload()
+		if (payload != null) {
+			if (changed) {
+				emit('change', payload)
+			}
+			if (props.inline && (mode != 'range' || keys.length == 2)) {
+				commitModelValue(payload.value, false)
+			}
 		}
 		return true
 	}
 
-	function getSelected() : CalendarPayload | null {
-		if (draftKey.value == '') return null
-		return formatCalendarPayload(draftKey.value, props.valueFormat, props.showLunar)
+	function clear() : void {
+		const hadValue = draftKeys.value.length > 0
+		draftKeys.value = []
+		if (props.inline) {
+			const emptyVal = resolvedMode.value == 'single' ? '' : []
+			commitModelValue(emptyVal, false)
+		}
+		if (hadValue) {
+			const payload = buildCurrentPayload()
+			if (payload != null) {
+				emit('change', payload)
+			}
+		}
+	}
+
+	function getSelected() : CalendarEventPayload | null {
+		if (resolvedMode.value == 'single') {
+			if (draftKeys.value.length == 0) return null
+			return formatCalendarPayload(draftKeys.value[0], props.valueFormat, props.showLunar)
+		}
+		if (draftKeys.value.length == 0) return null
+		return buildCurrentPayload()
 	}
 
 	defineExpose({
 		goToMonth,
 		goToToday,
 		selectDate,
+		clear,
 		getSelected
 	})
 </script>

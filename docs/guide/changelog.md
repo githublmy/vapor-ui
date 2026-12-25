@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.30.0 (2026-12-25)
+
+- **新增 `vp-avatar-group` 头像组组件并扩展 `vp-avatar`**：
+  - 支持组合式子组件（默认插槽放置一组 `vp-avatar`）与 `items` 数据驱动双模式，自动统一下发 `size` / `shape` / `radius` / `bordered` / `borderColor`（单项显式属性优先覆盖）。
+  - 提供按尺寸自动推导的叠放负间距（支持正负自定义 `gap`）、`cascade`（`right-up` / `left-up`）层叠顺序、`maxCount` 截断折叠显示尾部 `+N` 计数块、`total` 外部总人数覆盖、`items` 模式整组大图预览（`preview`）、`#more` / `#append` 插槽、`more` / `item-click` 事件及 `--vp-avatar-group-more-*` 深浅色主题变量。
+  - `vp-avatar` 新增 `borderColor` 自定义描边色属性并支持在组内自动继承外观与显隐裁切。
+- **`vp-tag` 新增可关闭与可选中形态**：
+  - 新增 `closable`、`closeIcon` 与 `show`（支持 `v-model:show`），点击关闭按钮阻止冒泡并派发 `close` 事件，关闭按钮无障碍读屏文案接入 `tag.close` 语言包。
+  - 新增 `checkable`、`checked`（支持 `v-model:checked` 受控与 `defaultChecked` 非受控）及 `change` 事件，未选中时呈现中性芯片样式并支持 `--vp-tag-unchecked-*` 深浅色主题变量，选中后高亮为对应语义配色。
+  - 新增 `icon` 左侧前置图标、`disabled` 禁用态与 `customCloseClass` 外部样式类。
+- **`vp-calendar` 新增区间选择（`range`）与多选（`multiple`）模式**：
+  - `mode="range"` 支持连续色带与跨周圆角衔接、可定制起止/同日底文（`rangeStartText` / `rangeEndText` / `rangeSameDayText`）、`allowSameDay`、`maxRange` 与 `allowDisabledInRange`（跨越禁用日拦截并自动以点击日重置起点，派发 `range-disabled`），内置「近7天 / 近30天 / 本周 / 本月」快捷项（随语言包切换）。
+  - `mode="multiple"` 支持多日期点选与反选、去重升序输出、`maxCount` 上限校验、`allowEmpty` 空选确认控制与自定义数组快捷项。
+  - 新增 `over-range` 事件、`clear()` 实例方法与 `--vp-calendar-range-*` 深浅色主题变量，原有单选模式保持完全向后兼容。
+
 ## 1.29.0 (2026-12-25)
 
 - **新增 `vp-notice-bar` 通告栏组件**：

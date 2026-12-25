@@ -16,11 +16,12 @@ const COMPONENTS = [
 	{ name: 'vp-tabs', title: '标签页', category: '基础组件', summary: '等宽标签与下划线指示器，v-model 绑定选中项' },
 	{ name: 'vp-text', title: '文本', category: '数据展示', summary: '字号、颜色、加粗与超长省略' },
 	{ name: 'vp-read-more', title: '展开更多', category: '数据展示', summary: '文本超行折叠，展开后可收起' },
-	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记与朴素样式' },
+	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记、朴素/实心样式、前置图标、可关闭（closable）与可选中（checkable）芯片' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
 	{ name: 'vp-avatar', title: '头像', category: '数据展示', summary: '支持图片、文字与姓名缩写、图标自动降级、圆形/方形、语义色与随机色、大图预览与右下角角标插槽' },
+	{ name: 'vp-avatar-group', title: '头像组', category: '数据展示', summary: '叠放头像组容器，支持组合式子组件与 items 数据驱动、maxCount 截断显示 +N、total 总人数覆盖、负/正间距与左右层叠顺序' },
 	{ name: 'vp-divider', title: '分割线', category: '数据展示', summary: '支持水平与垂直方向、实线/虚线/点线、0.5px 细线、两端渐隐渐变、左中右文字与图标插槽' },
 	{ name: 'vp-circle-progress', title: '环形进度', category: '数据展示', summary: '环形百分比与中心自定义内容' },
 	{ name: 'vp-line-progress', title: '线性进度', category: '数据展示', summary: '条形填充与右侧百分比' },
@@ -55,7 +56,7 @@ const COMPONENTS = [
 	{ name: 'vp-select', title: '下拉选择', category: '表单组件', summary: '跟随表单控件的浮层下拉选择器，支持单选/多选折叠、本地与远程搜索分页、自动翻转并联动表单校验' },
 	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
 	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },
-	{ name: 'vp-calendar', title: '日历选择器', category: '表单组件', summary: '单选月历、内置与自定义快捷选择、年月速选、范围禁用与日期标注，支持弹窗与内嵌' },
+	{ name: 'vp-calendar', title: '日历选择器', category: '表单组件', summary: '单选 / 区间（range）/ 多选（multiple）月历、内置与自定义快捷选择、年月速选、农历节气、范围禁用与日期标注，支持弹窗与内嵌' },
 	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' }
 ]
 

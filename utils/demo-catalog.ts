@@ -2,7 +2,7 @@
  * 示例项目组件与工具双语目录（单一元数据来源）
  *
  * 首页目录、分组筛选、中英双语检索、组件详情页顶部 Header 与导航栏标题均由此派生，
- * 保证全站 40 个组件页与 7 个工具页的信息完全对齐。
+ * 保证全站 47 个组件页与 7 个工具页的信息完全对齐。
  */
 
 export type DemoGroupKey = 'basic' | 'feedback' | 'display' | 'form'
@@ -43,8 +43,8 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.29.0'
-export const DEMO_COMPONENT_TOTAL = 54
+export const DEMO_VERSION = '1.30.0'
+export const DEMO_COMPONENT_TOTAL = 55
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -271,7 +271,7 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'notice bar marquee ticker announcement alert banner scroll'
 	},
 
-	// ========= 数据展示 (15) =========
+	// ========= 数据展示 (18) =========
 	{
 		key: 'text',
 		codeName: 'vp-text',
@@ -301,12 +301,12 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-tag',
 		zhName: '标签',
 		enName: 'Tag',
-		zhDesc: '朴素与实心风格、语义配色、尺寸与胶囊圆角',
-		enDesc: 'Plain & solid status tags with semantic hues & pill shape',
+		zhDesc: '朴素与实心风格、语义配色、可关闭、可选中与胶囊圆角',
+		enDesc: 'Plain & solid tags with closable, checkable, icons & pill shape',
 		icon: 'tag',
 		group: 'display',
 		url: '/pages/component/tag/tag',
-		keywords: 'chip label pill status'
+		keywords: 'chip label pill status closable checkable'
 	},
 	{
 		key: 'badge',
@@ -430,15 +430,15 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 	},
 	{
 		key: 'avatar',
-		codeName: 'vp-avatar',
-		zhName: '头像',
+		codeName: 'vp-avatar / vp-avatar-group',
+		zhName: '头像与头像组',
 		enName: 'Avatar',
-		zhDesc: '图片 / 文字缩写 / 图标降级、圆与方形、随机色、预览与角标插槽',
-		enDesc: 'Image, text initials & icon fallback with shapes, deterministic hues, preview & badge slot',
+		zhDesc: '图片/文字/图标自动降级、角标插槽与叠放截断头像组',
+		enDesc: 'Image, initials & icon fallback with badge slot & stacked avatar group',
 		icon: 'user',
 		group: 'display',
 		url: '/pages/component/avatar/avatar',
-		keywords: 'avatar user profile portrait photo initials badge'
+		keywords: 'avatar group stack user profile portrait photo initials badge'
 	},
 	{
 		key: 'divider',
@@ -639,12 +639,12 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-calendar',
 		zhName: '日历选择器',
 		enName: 'Calendar',
-		zhDesc: '月历单选、1900–2100 农历节气、快捷项与标注',
-		enDesc: 'Monthly calendar with Chinese lunar/solar terms & markers',
+		zhDesc: '单选 / 区间 / 多选月历、1900–2100 农历节气与快捷项',
+		enDesc: 'Single, range & multiple calendar with lunar/solar terms & shortcuts',
 		icon: 'calendar-check',
 		group: 'form',
 		url: '/pages/component/calendar/calendar',
-		keywords: 'lunar festival schedule date'
+		keywords: 'lunar festival schedule date range multiple'
 	},
 	{
 		key: 'upload',

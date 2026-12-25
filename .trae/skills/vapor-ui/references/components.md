@@ -122,7 +122,7 @@
 
 ## vp-tag
 
-标签：朴素 / 实心，胶囊圆角，4 档尺寸。
+标签：朴素 / 实心，胶囊圆角，4 档尺寸，支持前置图标、可关闭（`closable`）与可选中（`checkable`）模式。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -131,9 +131,13 @@
 | `plain` | boolean | `true` | true 浅底彩字，false 实心 |
 | `round` | boolean | `false` | 胶囊圆角 |
 | `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
-| `customClass` / `customTextClass` | string | `''` | 根节点 / 文字样式类 |
+| `show` (`v-model:show`) | boolean | `true` | 是否显示标签 |
+| `closable` / `closeIcon` | boolean / string | `false` / `'close'` | 右侧关闭按钮与图标名 |
+| `checkable` / `checked` / `defaultChecked` | boolean / `boolean \| null` / boolean | `false` / `null` / `false` | 可选模式、受控选中态（`v-model:checked`）与非受控初值 |
+| `disabled` / `icon` | boolean / string | `false` / `''` | 禁用态 / 可选左侧前置图标 |
+| `customClass` / `customTextClass` / `customCloseClass` | string | `''` | 根节点 / 文字 / 关闭按钮样式类 |
 
-事件：`click(UniPointerEvent)`。插槽：`default`，作用域 `text/type/plain/round/size`。
+事件：`click(UniPointerEvent)`、`close(UniPointerEvent)`、`change(checked: boolean)`、`update:show(boolean)`、`update:checked(boolean)`。插槽：`default`，作用域 `text/type/plain/round/size/checked/closable/disabled`。
 
 ## vp-badge
 
@@ -703,11 +707,29 @@
 | `type` / `plain` | `default \| primary \| success \| warning \| danger \| info` / boolean | `default` / `false` | 语义配色与朴素浅底风格 |
 | `randomBgColor` | boolean | `false` | `type="default"` 时按文本/地址确定性分配语义色 |
 | `bgColor` / `color` | string | `''` | 自定义背景（支持三参数渐变）与前景色 |
-| `bordered` / `hover` / `preview` | boolean | `false` | 2px 外框描边 / 按压反馈 / 点击图片大图预览 |
+| `bordered` / `borderColor` / `hover` / `preview` | `boolean \| null` / string / boolean | `false`（组内继承 `true`）/ `''` / `false` | 2px 外框描边、描边色、按压反馈与点击大图预览 |
 | `customClass` / `customTextClass` / `customBadgeClass` | string | `''` | 根节点 / 文字 / 角标样式类 |
 
 事件：`click(event)`、`load(event)`、`error(event)`。
 插槽：`default({ size, shape, failed })`、`error`、`badge`。
+
+## vp-avatar-group
+
+头像组：叠放容器，支持组合式子组件（插槽放置一组 `vp-avatar`）与 `items` 数据驱动双模式，自动统一下发尺寸/形状/隔离外框、负间距叠放与 `maxCount` 超限截断 `+N`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `items` | `AvatarGroupItem[]` | `[]` | 数据驱动模式配置数组；未传使用默认插槽 |
+| `maxCount` / `total` | number / `number \| null` | `0` / `null` | 最大展示数量（`0` 不限）与外部总人数覆盖 |
+| `size` / `shape` / `radius` | `AvatarSize` / `circle \| square` / `number \| string` | `'medium'` / `'circle'` / `''` | 统一下发给组内头像的外观配置 |
+| `gap` / `cascade` | `number \| string \| null` / `right-up \| left-up` | `null` / `'right-up'` | 相邻间距（留空自动约 -25% 叠放负间距）与层叠方向 |
+| `bordered` / `borderColor` | boolean / string | `true` / `''` | 组内默认 2px 隔离外框与自定义描边色 |
+| `showMore` / `moreText` / `moreMax` / `moreBgColor` / `moreColor` | boolean / string / number | `true` / `''` / `99` / `''` | 溢出 `+N` 计数块显隐、文案、上限与配色 |
+| `preview` | boolean | `false` | `items` 模式下点击带图片头像预览整组图片 |
+| `customClass` / `customMoreClass` | string | `''` | 容器 / 溢出块样式类 |
+
+事件：`more({ count, total })`、`item-click(item, index, event)`。
+插槽：`default`、`more({ count, total, text })`、`append`。
 
 ## vp-divider
 
@@ -1109,26 +1131,30 @@ async function requestPage(page : number, size : number) {
 
 ## vp-calendar
 
-日历选择器：单选月历，支持底部弹窗与 `inline` 内嵌、内置及自定义快捷选择、3 槽循环左右滑切月、面板内 4×3 年月速选、动态 4/5/6 行高、背景浅色月份水印、1900–2100 中国农历与 24 节气/传统节日、范围与自定义禁用及标注打点，联动 `vp-form-item` 与国际化。
+日历选择器：支持单选（`single`）、区间（`range`）与多选（`multiple`）三种模式，提供底部弹窗与 `inline` 内嵌、内置及自定义快捷选择、3 槽循环左右滑切月、面板内 4×3 年月速选、动态 4/5/6 行高、背景浅色月份水印、1900–2100 中国农历与 24 节气/传统节日、范围与自定义禁用及标注打点，联动 `vp-form-item` 与国际化。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `v-model` | `string \| number \| null` | `''` | 绑定日期（按 `valueFormat` 格式化串或时间戳） |
+| `v-model` | `string \| number \| Array<string \| number> \| null` | `''` | 绑定日期（`single` 为标量，`range` / `multiple` 为数组） |
+| `mode` | `'single' \| 'range' \| 'multiple'` | `'single'` | 选择模式：单选 / 区间选择 / 多选 |
 | `v-model:show` | boolean | `false` | 弹窗显隐（非 `inline` 模式） |
 | `inline` | boolean | `false` | 是否内嵌展示（直接渲染日历面板，不包裹 `vp-popup`） |
 | `title` / `confirmText` | `string \| null` | 语言包默认 | 弹窗标题与底部确认按钮文案 |
-| `showHeader` / `showConfirm` | boolean | `true` / `true` | 弹窗头部显隐 / 确认按钮显隐（`false` 时点选日期或快捷项立即确认并关闭） |
-| `showShortcuts` / `shortcuts` | boolean / `CalendarShortcut[] \| null` | `true` / `null` | 快捷选择条显隐与自定义项（未传默认：今天/昨天/明天/一周前/一周后） |
+| `showHeader` / `showConfirm` | boolean | `true` / `true` | 弹窗头部显隐 / 确认按钮显隐（`single` / `range` 设 `false` 选齐即确认关闭） |
+| `showShortcuts` / `shortcuts` | boolean / `CalendarShortcut[] \| null` | `true` / `null` | 快捷选择条（`single` 默认单日 5 项、`range` 默认近7天/近30天/本周/本月） |
 | `minDate` / `maxDate` / `defaultDate` | `string \| number \| Date` | `''` | 可选日期上下界与未选中时的初始展示月份定位 |
+| `allowSameDay` / `maxRange` / `allowDisabledInRange` | boolean / number / boolean | `false` / `0` / `false` | `range` 模式：允许同日 / 最大跨度天数 / 是否允许跨禁用日 |
+| `rangeStartText` / `rangeEndText` / `rangeSameDayText` | `string \| null` | 语言包默认 | `range` 模式起止与同日底文（传 `""` 隐藏） |
+| `maxCount` / `allowEmpty` | number / boolean | `0` / `false` | `multiple` 模式：最多可选天数 / 是否允许空选确认 |
 | `firstDayOfWeek` | `0 \| 1` | `1` | 星期首列：`1` 周一起、`0` 周日起 |
 | `showOtherMonth` / `showTodayBadge` / `showMonthMark` | boolean | `true` | 补位前后月日期 / 今天圆点标注 / 底层浅色月份数字水印 |
-| `showLunar` / `showFestival` | boolean | `false` / `true` | 显示中国农历（1900–2100，事件载荷附带 `payload.lunar`） / 优先展示并高亮节日与 24 节气 |
+| `showLunar` / `showFestival` | boolean | `false` / `true` | 显示中国农历（1900–2100，事件载荷附带 `lunar`） / 优先展示并高亮节日与 24 节气 |
 | `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头 / 年月速选面板 / 左右滑动切月 |
 | `valueFormat` | string | `''` | 输出格式（默认 `YYYY-MM-DD`），传 `'timestamp'` 输出当天 0 点时间戳 |
 | `disabledDate` / `markers` / `formatter` | fn / object / fn | `null` | 自定义禁用回调、静态日期标注映射（`topText`/`bottomText`/`dot`/`disabled`）与单元格格式化钩子 |
 | `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9200` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
 
-事件：`select(payload)`、`change(payload)`、`shortcut(payload)`、`confirm(payload)`、`cancel`、`month-change({ year, month })`。方法：`goToMonth(year, month)`、`goToToday()`、`selectDate(date)`、`getSelected()`。
+事件：`select(payload)`、`change(payload)`、`shortcut(payload)`、`confirm(payload)`、`over-range({ mode, max, count })`、`range-disabled({ start, end, disabledKey })`、`cancel`、`month-change({ year, month })`。方法：`goToMonth(year, month)`、`goToToday()`、`selectDate(date)`、`clear()`、`getSelected()`。
 
 ## vp-select
 

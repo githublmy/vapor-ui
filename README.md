@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 54 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 55 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | `vp-icon` | 图标：内置 iconfont 字形库，`name` / `size` / `type` / `color` / `on-bg` |
 | `vp-text` | 文本：`type` / `size` / `bold` / `decoration` / `color` / `lines` / `userSelect` |
 | `vp-read-more` | 展开更多：`text` / `lines` / `expanded` / `expandText` / `collapseText`，超出指定行数自动折叠，展开后可收起 |
-| `vp-tag` | 标签：`type` / `plain` / `round` / `size` |
+| `vp-tag` | 标签：`type` / `plain` / `round` / `size` / `icon` / `closable` 可关闭与 `checkable` 可选中形态 |
 | `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `autoStart` / `millisecond` / `variant` / `type` / `size`，支持 `start` / `pause` / `reset` 实例方法 |
 | `vp-circle-progress` | 环形进度：Canvas 2D 矢量圆环，`percentage` / `size` / `strokeWidth` / `lineCap` / `duration` / `color` / `trackColor` / `showText`，支持逐帧平滑动画与自定义中心内容 |
@@ -28,7 +28,7 @@
 | `vp-drag-cell` | 拖拽单元格：流式标签、单列列表与多列宫格拖拽排序，支持长按/手柄双模式、尾部固定追加插槽与屏幕底部删除栏 |
 | `vp-collapse` + `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套与独立使用 |
 | `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
-| `vp-avatar` | 头像：图片 / 文字缩写 / 图标自动降级、`size` / `shape` / `type` / `plain` / `randomBgColor` / `bordered` / `preview` 与 `#badge` 角标插槽 |
+| `vp-avatar` + `vp-avatar-group` | 头像与头像组：图片 / 文字缩写 / 图标自动降级、`size` / `shape` / `type` / `plain` / `randomBgColor` / `bordered` / `preview`、`#badge` 角标插槽及负间距叠放截断 `+N` 头像组 |
 | `vp-divider` | 分割线：水平与垂直方向、实/虚/点线、`hairline` 0.5px 细线、`fade` 两端渐隐、`contentPosition` 左中右文字与图标插槽 |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
@@ -52,7 +52,7 @@
 | `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
-| `vp-calendar` | 日历选择器：单选月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
+| `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` |
@@ -116,7 +116,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 54 个组件
+    ├── components/          # 55 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

@@ -1,23 +1,94 @@
 <template>
-	<!-- #ifdef MP -->
-	<!-- 小程序端 slot 放在 text 内时，父级响应式数据变化不会刷新插槽内容，改用 view 承载 -->
-	<view class="vp-tag" :class="hasDefaultSlot ? singleRootClass : rootClass" @click="onClick">
-		<slot v-if="hasDefaultSlot" :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
-		<text class="vp-tag__inner" :class="innerClass" v-else>{{ props.text }}</text>
+	<view
+		v-if="props.show"
+		class="vp-tag"
+		:class="rootClass"
+		:hover-class="hoverClass"
+		:hover-stay-time="60"
+		<!-- #ifdef WEB -->
+		:role="props.checkable ? 'checkbox' : undefined"
+		:tabindex="props.checkable && !props.disabled ? 0 : undefined"
+		:aria-checked="props.checkable ? isChecked : undefined"
+		:aria-disabled="props.disabled ? true : undefined"
+		<!-- #endif -->
+		@click="onClick"
+	>
+		<!-- 可选前置图标 -->
+		<view v-if="hasPrefixIcon" class="vp-tag__icon">
+			<vp-icon
+				:name="cleanedIcon"
+				:size="prefixIconSize"
+				:type="iconColorProps.iconType"
+				:on-bg="iconColorProps.onBg"
+			/>
+		</view>
+
+		<!--
+			文字容器：App / Web 单层 text 直接承载文字或默认插槽；
+			小程序端 slot 放在 text 内时父级响应式数据变化不会刷新插槽内容，仅插槽分支改用 view 包裹。
+		-->
+		<!-- #ifndef MP -->
+		<text v-if="!hasDefaultSlot" class="vp-tag__text" :class="textClass">{{ props.text }}</text>
+		<text v-else class="vp-tag__text" :class="textClass">
+			<slot
+				:text="props.text"
+				:type="resolvedType"
+				:plain="props.plain"
+				:round="props.round"
+				:size="resolvedSize"
+				:checked="isChecked"
+				:closable="props.closable"
+				:disabled="props.disabled"
+			></slot>
+		</text>
+		<!-- #endif -->
+		<!-- #ifdef MP -->
+		<view v-if="hasDefaultSlot" class="vp-tag__text vp-tag__text--slot" :class="textClass">
+			<slot
+				:text="props.text"
+				:type="resolvedType"
+				:plain="props.plain"
+				:round="props.round"
+				:size="resolvedSize"
+				:checked="isChecked"
+				:closable="props.closable"
+				:disabled="props.disabled"
+			></slot>
+		</view>
+		<text v-else class="vp-tag__text" :class="textClass">{{ props.text }}</text>
+		<!-- #endif -->
+
+		<!-- 可选关闭按钮：阻止事件冒泡，不触发外层 click 或 checkable 切换 -->
+		<view
+			v-if="props.closable"
+			class="vp-tag__close"
+			:class="closeBtnClass"
+			:hover-class="props.disabled ? '' : 'vp-tag__close--pressing'"
+			:hover-stop-propagation="true"
+			:hover-stay-time="60"
+			<!-- #ifdef WEB -->
+			role="button"
+			:tabindex="props.disabled ? -1 : 0"
+			:aria-label="closeAriaLabel"
+			:aria-disabled="props.disabled ? true : undefined"
+			<!-- #endif -->
+			@click.stop="onClose"
+		>
+			<vp-icon
+				:name="resolvedCloseIcon"
+				:size="closeIconSize"
+				:type="iconColorProps.iconType"
+				:on-bg="iconColorProps.onBg"
+			/>
+		</view>
 	</view>
-	<!-- #endif -->
-	<!-- #ifndef MP -->
-	<text v-if="!hasDefaultSlot" class="vp-tag" :class="singleRootClass" @click="onClick">{{ props.text }}</text>
-	<text v-else class="vp-tag" :class="singleRootClass" @click="onClick">
-		<slot :text="props.text" :type="props.type" :plain="props.plain" :round="props.round" :size="props.size"></slot>
-	</text>
-	<!-- #endif -->
 </template>
 
 <script setup lang="ts">
 	/**
 	 * vp-tag 标签
-	 * @description 轻量标签组件，用于状态、分类等短文本标记
+	 * @description 轻量标签组件，用于状态、分类、筛选与可移除条件标记，
+	 * 支持 5 档语义色、朴素/实心风格、胶囊圆角、4 档尺寸、前置图标、可关闭（closable）与可选中（checkable）模式。
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -29,10 +100,51 @@
 	 * }
 	 */
 
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
 	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
+	import {
+		resolveTagCheckedState,
+		resolveTagIconColorProps,
+		resolveTagSize,
+		resolveTagType,
+		resolveTagVisualState,
+		TAG_CLOSE_ICON_SIZE_PX,
+		TAG_ICON_SIZE_PX
+	} from './tag-logic'
+	import type { TagSize, TagType } from './types'
 
-	type TagType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
-	type TagSize = 'mini' | 'small' | 'medium' | 'large'
+	/** 显式类名字面量映射，避免 App 端静态样式分析误报未用选择器 */
+	const TAG_TYPE_CLASS : Record<TagType, string> = {
+		primary: 'vp-tag--primary',
+		success: 'vp-tag--success',
+		warning: 'vp-tag--warning',
+		danger: 'vp-tag--danger',
+		info: 'vp-tag--info'
+	}
+
+	const TAG_SIZE_CLASS : Record<TagSize, string> = {
+		mini: 'vp-tag--mini',
+		small: 'vp-tag--small',
+		medium: 'vp-tag--medium',
+		large: 'vp-tag--large'
+	}
+
+	const TAG_TEXT_TYPE_CLASS : Record<TagType, string> = {
+		primary: 'vp-tag__text--primary',
+		success: 'vp-tag__text--success',
+		warning: 'vp-tag__text--warning',
+		danger: 'vp-tag__text--danger',
+		info: 'vp-tag__text--info'
+	}
+
+	const TAG_TEXT_SIZE_CLASS : Record<TagSize, string> = {
+		mini: 'vp-tag__text--mini',
+		small: 'vp-tag__text--small',
+		medium: 'vp-tag__text--medium',
+		large: 'vp-tag__text--large'
+	}
 
 	type Props = {
 		/**
@@ -61,6 +173,46 @@
 		 */
 		size? : TagSize
 		/**
+		 * @description 是否展示标签，配合 v-model:show 与 closable 使用
+		 * @default true
+		 */
+		show? : boolean
+		/**
+		 * @description 是否显示右侧关闭按钮（点击触发 close 事件与 update:show(false)）
+		 * @default false
+		 */
+		closable? : boolean
+		/**
+		 * @description 关闭按钮图标名（取自 vp-icon），无效名回退 "close"
+		 * @default "close"
+		 */
+		closeIcon? : string
+		/**
+		 * @description 是否启用可选中标签模式（点击切换选中态，未选中呈中性底色，选中后高亮为 type/plain 语义配色）
+		 * @default false
+		 */
+		checkable? : boolean
+		/**
+		 * @description 可选模式下的受控选中态（配合 v-model:checked）；留空（null）为非受控模式
+		 * @default null
+		 */
+		checked? : boolean | null
+		/**
+		 * @description 非受控可选模式下的初始选中态
+		 * @default false
+		 */
+		defaultChecked? : boolean
+		/**
+		 * @description 是否禁用（不可点击切换或触发 click / close 事件）
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 可选左侧前置图标名（取自 vp-icon）
+		 * @default ""
+		 */
+		icon? : string
+		/**
 		 * @description 标签根节点样式类，可用于定制容器外观
 		 * @default ""
 		 */
@@ -70,6 +222,11 @@
 		 * @default ""
 		 */
 		customTextClass? : string.ClassString
+		/**
+		 * @description 关闭按钮附加样式类
+		 * @default ""
+		 */
+		customCloseClass? : string.ClassString
 	}
 
 	const props = withDefaults(defineProps<Props>(), {
@@ -78,88 +235,195 @@
 		plain: true,
 		round: false,
 		size: 'medium',
+		show: true,
+		closable: false,
+		closeIcon: 'close',
+		checkable: false,
+		checked: null,
+		defaultChecked: false,
+		disabled: false,
+		icon: '',
 		customClass: '',
-		customTextClass: ''
+		customTextClass: '',
+		customCloseClass: ''
 	})
 
 	const emit = defineEmits<{
-		/** 点击标签时触发 */
+		/** 点击标签本体时触发 */
 		click: [event: UniPointerEvent]
+		/** 点击关闭按钮时触发 */
+		close: [event: UniPointerEvent]
+		/** 配合 v-model:show 同步显隐 */
+		'update:show': [value: boolean]
+		/** 配合 v-model:checked 同步选中态 */
+		'update:checked': [value: boolean]
+		/** 可选模式下选中态切换时触发 */
+		change: [checked: boolean]
 	}>()
 
 	defineOptions({
 		name: 'VpTag',
-		externalClasses: ['custom-class', 'custom-text-class']
+		externalClasses: ['custom-class', 'custom-text-class', 'custom-close-class']
 	})
 
-	// 默认插槽透传标签自身状态，便于插槽内容跟随标签样式
 	defineSlots<{
 		/**
 		 * @description 默认插槽，标签内容
 		 */
 		default(props : {
-			/**
-			 * @description 标签文字内容
-			 */
 			text : string
-			/**
-			 * @description 标签类型
-			 */
 			type : TagType
-			/**
-			 * @description 是否为朴素风格
-			 */
 			plain : boolean
-			/**
-			 * @description 是否为圆角胶囊风格
-			 */
 			round : boolean
-			/**
-			 * @description 标签尺寸
-			 */
 			size : TagSize
+			checked : boolean
+			closable : boolean
+			disabled : boolean
 		}) : void
 	}>()
 
 	const slots = useSlots()
+	const { locale, t } = useLocale()
+
+	const innerChecked = ref<boolean>(props.defaultChecked)
+
+	watch(
+		() => props.defaultChecked,
+		(val : boolean) => {
+			if (props.checked === null || props.checked === undefined) {
+				innerChecked.value = Boolean(val)
+			}
+		}
+	)
 
 	const hasDefaultSlot = computed<boolean>(() => {
 		return slots['default'] != null
 	})
 
+	const resolvedType = computed<TagType>(() => resolveTagType(props.type))
+	const resolvedSize = computed<TagSize>(() => resolveTagSize(props.size))
+
+	const checkedState = computed(() => {
+		return resolveTagCheckedState(props.checked, innerChecked.value)
+	})
+
+	const isChecked = computed<boolean>(() => checkedState.value.checked)
+
+	const visualState = computed<'unchecked' | 'plain' | 'filled'>(() => {
+		return resolveTagVisualState({
+			checkable: props.checkable,
+			checked: isChecked.value,
+			plain: props.plain
+		})
+	})
+
+	const iconColorProps = computed(() => {
+		return resolveTagIconColorProps({
+			type: resolvedType.value,
+			visualState: visualState.value
+		})
+	})
+
+	const cleanedIcon = computed<string>(() => {
+		return typeof props.icon == 'string' ? props.icon.trim() : ''
+	})
+
+	const hasPrefixIcon = computed<boolean>(() => {
+		return cleanedIcon.value != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, cleanedIcon.value)
+	})
+
+	const resolvedCloseIcon = computed<string>(() => {
+		const name = typeof props.closeIcon == 'string' ? props.closeIcon.trim() : ''
+		if (name != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, name)) {
+			return name
+		}
+		return 'close'
+	})
+
+	const prefixIconSize = computed<number>(() => TAG_ICON_SIZE_PX[resolvedSize.value])
+	const closeIconSize = computed<number>(() => TAG_CLOSE_ICON_SIZE_PX[resolvedSize.value])
+
+	const closeAriaLabel = computed<string>(() => {
+		void locale.value
+		return t('tag.close')
+	})
+
+	const hoverClass = computed<string>(() => {
+		if (!props.checkable || props.disabled) {
+			return ''
+		}
+		return 'vp-tag--pressing'
+	})
+
 	const rootClass = computed<string>(() => {
-		const classes: string[] = [
-			`vp-tag--${props.type}`,
-			`vp-tag--${props.size}`
-		]
-		if (!props.plain) {
-			classes.push('vp-tag--filled')
+		const classes : string[] = [TAG_SIZE_CLASS[resolvedSize.value]]
+		if (visualState.value == 'unchecked') {
+			classes.push('vp-tag--unchecked')
+		} else {
+			classes.push(TAG_TYPE_CLASS[resolvedType.value])
+			if (visualState.value == 'filled') {
+				classes.push('vp-tag--filled')
+			}
 		}
 		if (props.round) {
 			classes.push('vp-tag--round')
 		}
+		if (props.closable) {
+			classes.push('vp-tag--closable')
+		}
+		if (props.checkable) {
+			classes.push('vp-tag--checkable')
+		}
+		if (props.disabled) {
+			classes.push('vp-tag--disabled')
+		}
 		return joinClasses(classes, props.customClass)
 	})
 
-	const singleRootClass = computed<string>(() => {
-		return joinClasses([rootClass.value], props.customTextClass)
-	})
-
-	// 内部 text 不继承父级样式，需独立携带尺寸与配色类，并通过 customTextClass 开放文字样式定制；
-	// customClass 只挂在外层根节点，避免 padding / border / margin 在 Web 和小程序端双重叠加
-	const innerClass = computed<string>(() => {
-		const classes: string[] = [
-			`vp-tag__inner--${props.type}`,
-			`vp-tag__inner--${props.size}`
-		]
-		if (!props.plain) {
-			classes.push('vp-tag__inner--filled')
+	const textClass = computed<string>(() => {
+		const classes : string[] = [TAG_TEXT_SIZE_CLASS[resolvedSize.value]]
+		if (visualState.value == 'unchecked') {
+			classes.push('vp-tag__text--unchecked')
+		} else {
+			classes.push(TAG_TEXT_TYPE_CLASS[resolvedType.value])
+			if (visualState.value == 'filled') {
+				classes.push('vp-tag__text--filled')
+			}
 		}
 		return joinClasses(classes, props.customTextClass)
 	})
 
+	const closeBtnClass = computed<string>(() => {
+		return joinClasses([], props.customCloseClass)
+	})
+
 	function onClick(event : UniPointerEvent) : void {
+		if (props.disabled) {
+			if (event != null && typeof event.stopPropagation == 'function') {
+				event.stopPropagation()
+			}
+			return
+		}
+		if (props.checkable) {
+			const next = !isChecked.value
+			if (!checkedState.value.controlled) {
+				innerChecked.value = next
+			}
+			emit('update:checked', next)
+			emit('change', next)
+		}
 		emit('click', event)
+	}
+
+	function onClose(event : UniPointerEvent) : void {
+		if (event != null && typeof event.stopPropagation == 'function') {
+			event.stopPropagation()
+		}
+		if (props.disabled) {
+			return
+		}
+		emit('update:show', false)
+		emit('close', event)
 	}
 </script>
 

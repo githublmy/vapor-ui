@@ -1,8 +1,11 @@
 <template>
 	<view class="demo-calendar">
-		<text class="demo-cal-title">{{ dt('弹窗选择与快捷选项', 'Popup Picker & Shortcuts') }}</text>
+		<text class="demo-cal-title">{{ dt('单选、区间与多选模式', 'Single, Range & Multiple Modes') }}</text>
 		<vp-cell-group>
 			<vp-cell title="基础单选（默认快捷项）" :value="basicVal || '请选择'" is-link hover @click="basicShow = true" />
+			<vp-cell title="日期区间（range）" :value="rangeDisplay" is-link hover @click="rangeShow = true" />
+			<vp-cell title="酒店入住/离店（限 7 天）" :value="hotelDisplay" is-link hover @click="hotelShow = true" />
+			<vp-cell title="多选日期（最多 5 天）" :value="multiDisplay" is-link hover @click="multiShow = true" />
 			<vp-cell title="农历与节气节日" :value="lunarDisplay" is-link hover @click="lunarShow = true" />
 			<vp-cell title="自定义快捷项（点选即关）" :value="quickVal || '请选择'" is-link hover @click="quickShow = true" />
 			<vp-cell title="范围限制与周末禁用" :value="limitVal || '请选择'" is-link hover @click="limitShow = true" />
@@ -16,6 +19,46 @@
 			title="选择日程日期"
 			@shortcut="onShortcut"
 			@confirm="onConfirm"
+		/>
+
+		<!-- 日期区间选择：内置近7天/近30天/本周/本月快捷项 -->
+		<vp-calendar
+			v-model="rangeVal"
+			v-model:show="rangeShow"
+			mode="range"
+			title="选择日期区间"
+			allow-same-day
+			@shortcut="onShortcut"
+			@confirm="onRangeConfirm"
+		/>
+
+		<!-- 酒店入住/离店区间：自定义起止文案 + 限制最多 7 天 + 禁止跨越禁用日 -->
+		<vp-calendar
+			v-model="hotelVal"
+			v-model:show="hotelShow"
+			mode="range"
+			title="选择入住与离店日期"
+			:min-date="todayStr"
+			:max-range="7"
+			:markers="hotelMarkers"
+			range-start-text="入住"
+			range-end-text="离店"
+			:show-shortcuts="false"
+			@over-range="onOverRange"
+			@range-disabled="onRangeDisabled"
+			@confirm="onRangeConfirm"
+		/>
+
+		<!-- 多选日期：最多选择 5 天 + 自定义快捷项 -->
+		<vp-calendar
+			v-model="multiVal"
+			v-model:show="multiShow"
+			mode="multiple"
+			title="多选排班日期（最多 5 天）"
+			:max-count="5"
+			:shortcuts="multiShortcuts"
+			@over-range="onOverRange"
+			@confirm="onMultiConfirm"
 		/>
 
 		<!-- 农历与节气节日：内置 1900-2100 GB/T 33661-2017 农历与 24 节气 -->
@@ -68,10 +111,25 @@
 				<vp-switch v-model="inlineLunar" size="small" />
 			</view>
 		</view>
+
+		<view class="demo-cal-mode-bar">
+			<vp-tag
+				v-for="m in inlineModes"
+				:key="m.value"
+				checkable
+				round
+				size="small"
+				:checked="inlineMode == m.value"
+				custom-class="demo-cal-mode-tag"
+				@change="onSwitchInlineMode(m.value)"
+			>{{ m.label }}</vp-tag>
+		</view>
+
 		<view class="demo-cal-card">
 			<vp-calendar
 				ref="inlineCalRef"
 				v-model="inlineVal"
+				:mode="inlineMode"
 				inline
 				:show-lunar="inlineLunar"
 				:markers="demoMarkers"
@@ -85,11 +143,11 @@
 				<vp-button size="small" variant="soft" @click="goToday">回到今天</vp-button>
 			</view>
 			<view class="demo-cal-action-item">
-				<vp-button size="small" variant="plain" @click="pickNextMonthMid">选中下月 15 日</vp-button>
+				<vp-button size="small" variant="plain" @click="clearInline">清空选择</vp-button>
 			</view>
 		</view>
 
-		<text class="demo-cal-info">内嵌当前选中：{{ inlineVal || '未选择' }}</text>
+		<text class="demo-cal-info">内嵌当前选中：{{ inlineDisplay }}</text>
 		<text class="demo-cal-info">最近交互日志：{{ lastLog }}</text>
 	</view>
 </template>
@@ -99,17 +157,34 @@
 	import { createDate } from '../../uni_modules/vapor-ui/utils/date'
 	import { solarToLunar } from '../../uni_modules/vapor-ui/utils/lunar'
 	import type {
+		CalendarEventPayload,
 		CalendarMarkers,
+		CalendarMode,
+		CalendarModelValue,
+		CalendarMultiplePayload,
+		CalendarOverRangePayload,
 		CalendarPayload,
+		CalendarRangeDisabledPayload,
+		CalendarRangePayload,
 		CalendarShortcut,
 		CalendarShortcutPayload
 	} from '../../uni_modules/vapor-ui/components/vp-calendar/types'
 
 	const todayStr = createDate().format('YYYY-MM-DD')
-	const nextMonthMid = createDate().add(1, 'month').startOfMonth().add(14, 'day').format('YYYY-MM-DD')
+	const plus3Str = createDate().add(3, 'day').format('YYYY-MM-DD')
+	const plus5Str = createDate().add(5, 'day').format('YYYY-MM-DD')
 
 	const basicShow = ref<boolean>(false)
 	const basicVal = ref<string>(todayStr)
+
+	const rangeShow = ref<boolean>(false)
+	const rangeVal = ref<string[]>([todayStr, plus3Str])
+
+	const hotelShow = ref<boolean>(false)
+	const hotelVal = ref<string[]>([])
+
+	const multiShow = ref<boolean>(false)
+	const multiVal = ref<string[]>([todayStr, plus3Str])
 
 	const lunarShow = ref<boolean>(false)
 	const lunarVal = ref<string>(todayStr)
@@ -125,10 +200,37 @@
 	const markerShow = ref<boolean>(false)
 	const markerVal = ref<string>(todayStr)
 
-	const inlineVal = ref<string>(todayStr)
-	const inlineLunar = ref<boolean>(true)
+	const inlineModes : Array<{ label : string; value : CalendarMode }> = [
+		{ label: '单选', value: 'single' },
+		{ label: '区间', value: 'range' },
+		{ label: '多选', value: 'multiple' }
+	]
+	const inlineMode = ref<CalendarMode>('range')
+	const inlineVal = ref<CalendarModelValue>([todayStr, plus3Str])
+	const inlineLunar = ref<boolean>(false)
 	const inlineCalRef = ref<any>(null)
 	const lastLog = ref<string>('暂无')
+
+	const rangeDisplay = computed<string>(() => {
+		return rangeVal.value.length == 2 ? `${rangeVal.value[0]} ~ ${rangeVal.value[1]}` : '请选择'
+	})
+
+	const hotelDisplay = computed<string>(() => {
+		return hotelVal.value.length == 2 ? `${hotelVal.value[0]} ~ ${hotelVal.value[1]}` : '请选择'
+	})
+
+	const multiDisplay = computed<string>(() => {
+		return multiVal.value.length > 0 ? `已选 ${multiVal.value.length} 天` : '请选择'
+	})
+
+	const inlineDisplay = computed<string>(() => {
+		const v = inlineVal.value
+		if (Array.isArray(v)) {
+			if (v.length == 0) return '未选择'
+			return inlineMode.value == 'range' ? v.join(' ~ ') : v.join('、')
+		}
+		return v != null && v !== '' ? String(v) : '未选择'
+	})
 
 	const lunarDisplay = computed<string>(() => {
 		if (lunarVal.value == '') return '请选择'
@@ -150,6 +252,29 @@
 		{ label: '30天后', value: () => createDate().add(30, 'day').format('YYYY-MM-DD') }
 	]
 
+	const multiShortcuts : CalendarShortcut[] = [
+		{
+			label: '未来 3 天',
+			value: () => [
+				createDate().add(1, 'day').format('YYYY-MM-DD'),
+				createDate().add(2, 'day').format('YYYY-MM-DD'),
+				createDate().add(3, 'day').format('YYYY-MM-DD')
+			]
+		},
+		{
+			label: '隔日排班',
+			value: () => [
+				todayStr,
+				createDate().add(2, 'day').format('YYYY-MM-DD'),
+				createDate().add(4, 'day').format('YYYY-MM-DD')
+			]
+		}
+	]
+
+	const hotelMarkers : CalendarMarkers = {
+		[plus5Str]: { bottomText: '满房', disabled: true }
+	}
+
 	const demoMarkers : CalendarMarkers = {
 		[createDate().add(1, 'day').format('YYYY-MM-DD')]: { bottomText: '会议', dot: true },
 		[createDate().add(2, 'day').format('YYYY-MM-DD')]: { topText: '惠', bottomText: '¥199' },
@@ -162,22 +287,68 @@
 		return w == 0 || w == 6
 	}
 
-	function onConfirm(payload : CalendarPayload) : void {
-		lastLog.value = `confirm：${payload.value}（key=${payload.dateKey}）`
+	function onSwitchInlineMode(nextMode : CalendarMode) : void {
+		if (inlineMode.value == nextMode) return
+		inlineMode.value = nextMode
+		if (nextMode == 'single') {
+			inlineVal.value = todayStr
+		} else if (nextMode == 'range') {
+			inlineVal.value = [todayStr, plus3Str]
+		} else {
+			inlineVal.value = [todayStr, plus3Str]
+		}
 	}
 
-	function onLunarConfirm(payload : CalendarPayload) : void {
-		const lunarDesc = payload.lunar != null ? ` ${payload.lunar.ganZhiYear}${payload.lunar.zodiac}年 ${payload.lunar.fullText}` : ''
-		lastLog.value = `lunar confirm：${payload.value}${lunarDesc}`
+	function onConfirm(payload : CalendarEventPayload) : void {
+		const p = payload as CalendarPayload
+		lastLog.value = `confirm：${p.value}（key=${p.dateKey}）`
+	}
+
+	function onRangeConfirm(payload : CalendarEventPayload) : void {
+		const p = payload as CalendarRangePayload
+		lastLog.value = `range confirm：${p.dateKeys.join(' ~ ')}（共 ${p.days} 天）`
+	}
+
+	function onMultiConfirm(payload : CalendarEventPayload) : void {
+		const p = payload as CalendarMultiplePayload
+		lastLog.value = `multiple confirm：共 ${p.count} 天（${p.dateKeys.join(', ')}）`
+	}
+
+	function onOverRange(payload : CalendarOverRangePayload) : void {
+		lastLog.value = payload.mode == 'range'
+			? `over-range：跨度 ${payload.count} 天超出上限 ${payload.max} 天`
+			: `over-range：最多选择 ${payload.max} 天`
+	}
+
+	function onRangeDisabled(payload : CalendarRangeDisabledPayload) : void {
+		lastLog.value = `range-disabled：区间包含禁用日 ${payload.disabledKey}，已重置起点`
+	}
+
+	function onLunarConfirm(payload : CalendarEventPayload) : void {
+		const p = payload as CalendarPayload
+		const lunarDesc = p.lunar != null ? ` ${p.lunar.ganZhiYear}${p.lunar.zodiac}年 ${p.lunar.fullText}` : ''
+		lastLog.value = `lunar confirm：${p.value}${lunarDesc}`
 	}
 
 	function onShortcut(payload : CalendarShortcutPayload) : void {
-		lastLog.value = `shortcut[${payload.label}]：${payload.value}`
+		const valText = Array.isArray(payload.value) ? payload.value.join(' ~ ') : String(payload.value)
+		lastLog.value = `shortcut[${payload.label}]：${valText}`
 	}
 
-	function onInlineSelect(payload : CalendarPayload) : void {
-		const lunarDesc = payload.lunar != null ? `（${payload.lunar.fullText}）` : ''
-		lastLog.value = `inline select：${payload.value}${lunarDesc}`
+	function onInlineSelect(payload : CalendarEventPayload) : void {
+		if ('mode' in payload && payload.mode == 'range') {
+			lastLog.value = payload.complete
+				? `inline range：${payload.dateKeys.join(' ~ ')}（${payload.days} 天）`
+				: `inline range 起点：${payload.dateKeys[0] || ''}`
+			return
+		}
+		if ('mode' in payload && payload.mode == 'multiple') {
+			lastLog.value = `inline multiple：共 ${payload.count} 天`
+			return
+		}
+		const p = payload as CalendarPayload
+		const lunarDesc = p.lunar != null ? `（${p.lunar.fullText}）` : ''
+		lastLog.value = `inline select：${p.value}${lunarDesc}`
 	}
 
 	function goToday() : void {
@@ -186,9 +357,9 @@
 		}
 	}
 
-	function pickNextMonthMid() : void {
+	function clearInline() : void {
 		if (inlineCalRef.value != null) {
-			inlineCalRef.value.selectDate(nextMonthMid)
+			inlineCalRef.value.clear()
 		}
 	}
 </script>
@@ -237,6 +408,17 @@
 		font-size: 13px;
 		line-height: 18px;
 		color: #606266;
+	}
+
+	.demo-cal-mode-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 10px;
+	}
+
+	.demo-cal-mode-tag {
+		margin-right: 8px;
 	}
 
 	.demo-cal-card {

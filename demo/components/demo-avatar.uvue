@@ -64,7 +64,48 @@
 			</view>
 		</view>
 
-		<text class="db-avatar-title">{{ dt('角标插槽与头像叠放 badge / bordered', 'Badge Slot & Stacked Group') }}</text>
+		<text class="db-avatar-title">{{ dt('头像组 vp-avatar-group（插槽与截断）', 'Avatar Group (vp-avatar-group)') }}</text>
+		<view class="db-avatar-col">
+			<view class="db-avatar-group-line">
+				<vp-avatar-group :max-count="4" @more="onGroupMore">
+					<vp-avatar text="陈" type="primary" />
+					<vp-avatar text="林" type="success" />
+					<vp-avatar text="周" type="warning" />
+					<vp-avatar text="吴" type="danger" />
+					<vp-avatar text="赵" type="info" />
+					<vp-avatar text="孙" type="primary" />
+				</vp-avatar-group>
+			</view>
+
+			<view class="db-avatar-group-line">
+				<vp-avatar-group
+					:items="memberItems"
+					:max-count="3"
+					:total="18"
+					size="small"
+					cascade="left-up"
+					@item-click="onGroupItemClick"
+					@more="onGroupMore"
+				>
+					<template #append>
+						<vp-avatar icon="plus" size="small" type="primary" plain hover @click="onInviteClick" />
+					</template>
+				</vp-avatar-group>
+			</view>
+
+			<view class="db-avatar-group-line">
+				<vp-avatar-group shape="square" size="small" :gap="6" :bordered="false">
+					<vp-avatar text="研发" type="primary" plain />
+					<vp-avatar text="设计" type="success" plain />
+					<vp-avatar text="产品" type="warning" plain />
+					<vp-avatar text="测试" type="info" plain />
+				</vp-avatar-group>
+			</view>
+
+			<text v-if="groupLog != ''" class="db-avatar-tip">{{ groupLog }}</text>
+		</view>
+
+		<text class="db-avatar-title">{{ dt('角标插槽 badge', 'Badge Slot (badge)') }}</text>
 		<view class="db-avatar-row">
 			<view class="db-avatar-item">
 				<vp-avatar src="/static/logo.png" size="large">
@@ -81,20 +122,6 @@
 						</view>
 					</template>
 				</vp-avatar>
-			</view>
-			<view class="db-avatar-stack">
-				<view class="db-avatar-stack-first">
-					<vp-avatar text="陈" type="primary" bordered />
-				</view>
-				<view class="db-avatar-stack-item">
-					<vp-avatar text="林" type="success" bordered />
-				</view>
-				<view class="db-avatar-stack-item">
-					<vp-avatar text="周" type="warning" bordered />
-				</view>
-				<view class="db-avatar-stack-item">
-					<vp-avatar text="+5" bordered />
-				</view>
 			</view>
 		</view>
 
@@ -118,9 +145,19 @@
 <script setup lang="ts">
 	import { ref } from 'vue'
 	import { dt } from '../../utils/demo-locale'
+	import type { AvatarGroupItem, AvatarGroupMoreEvent } from '../../uni_modules/vapor-ui/components/vp-avatar-group/types'
 
 	const randomUsers = ['陈晓明', '林思雨', '周杰伦', 'Alice Chen', 'Bob Wu']
+	const memberItems : AvatarGroupItem[] = [
+		{ src: '/static/logo.png', alt: 'Logo' },
+		{ text: '张小明', initials: true, randomBgColor: true },
+		{ text: 'Alice Chen', initials: true, randomBgColor: true },
+		{ text: '林思雨', initials: true, randomBgColor: true }
+	]
+
 	const clickCount = ref<number>(0)
+	const groupLog = ref<string>('')
+
 	const clickTip = computed<string>(() => {
 		return clickCount.value == 0
 			? dt('点击左侧头像触发事件', 'Tap the avatar on the left')
@@ -129,6 +166,22 @@
 
 	function onAvatarClick() : void {
 		clickCount.value += 1
+	}
+
+	function onGroupMore(payload : AvatarGroupMoreEvent) : void {
+		groupLog.value = dt(
+			`点击了 +${payload.count}（共 ${payload.total} 人）`,
+			`Tapped +${payload.count} (${payload.total} total)`
+		)
+	}
+
+	function onGroupItemClick(item : AvatarGroupItem, index : number) : void {
+		const label = item.text || item.alt || `#${index + 1}`
+		groupLog.value = dt(`点击了成员：${label}`, `Tapped member: ${label}`)
+	}
+
+	function onInviteClick() : void {
+		groupLog.value = dt('点击了尾部添加成员入口', 'Tapped append invite action')
 	}
 </script>
 
@@ -153,6 +206,19 @@
 		flex-wrap: wrap;
 		align-items: center;
 		margin-bottom: 8px;
+	}
+
+	.db-avatar-col {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 8px;
+	}
+
+	.db-avatar-group-line {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 12px;
 	}
 
 	.db-avatar-item {
@@ -187,24 +253,6 @@
 		border-style: solid;
 		border-color: #ffffff;
 		box-sizing: border-box;
-	}
-
-	.db-avatar-stack {
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		margin-bottom: 8px;
-	}
-
-	.db-avatar-stack-first {
-		display: flex;
-		flex-direction: row;
-	}
-
-	.db-avatar-stack-item {
-		display: flex;
-		flex-direction: row;
-		margin-left: -10px;
 	}
 
 	.db-avatar-tip {

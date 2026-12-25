@@ -1,0 +1,504 @@
+<template>
+	<view class="vp-avatar-group" :class="rootClass">
+		<!-- 数据驱动模式：由外层按 maxCount 直接切片，零多余隐藏节点 -->
+		<template v-if="isItemsMode">
+			<view
+				v-for="(item, idx) in visibleItems"
+				:key="idx"
+				class="vp-avatar-group__item"
+				:style="getItemWrapStyle(idx)"
+			>
+				<vp-avatar
+					:src="item.src ?? ''"
+					:text="item.text ?? ''"
+					:initials="item.initials === true"
+					:icon="item.icon !== undefined ? item.icon : 'user'"
+					:icon-size="item.iconSize ?? ''"
+					:size="props.size"
+					:shape="resolvedShape"
+					:radius="props.radius"
+					:type="item.type ?? 'default'"
+					:plain="item.plain === true"
+					:random-bg-color="item.randomBgColor === true"
+					:bg-color="item.bgColor ?? ''"
+					:color="item.color ?? ''"
+					:alt="item.alt ?? ''"
+					:bordered="item.bordered !== undefined ? item.bordered : props.bordered"
+					:border-color="item.borderColor !== undefined ? item.borderColor : props.borderColor"
+					:hover="props.preview"
+					@click="onItemClick(item, idx, $event)"
+				/>
+			</view>
+		</template>
+
+		<!-- 组合式子组件模式：默认插槽放置一组 vp-avatar -->
+		<slot v-else></slot>
+
+		<!-- 溢出折叠计数块 (+N) -->
+		<view
+			v-if="showMoreNode"
+			class="vp-avatar-group__more"
+			:class="moreRootClass"
+			:style="moreRootStyle"
+			hover-class="vp-avatar-group__more--pressing"
+			:hover-stay-time="60"
+			<!-- #ifdef WEB -->
+			role="button"
+			tabindex="0"
+			:aria-label="moreDisplayText"
+			<!-- #endif -->
+			@click="onMoreClick"
+		>
+			<slot name="more" :count="counts.overflowCount" :total="counts.total" :text="moreDisplayText">
+				<view class="vp-avatar-group__more-inner" :class="moreInnerClass" :style="moreInnerStyle">
+					<text class="vp-avatar-group__more-text" :style="moreTextStyle" :max-lines="1">{{ moreDisplayText }}</text>
+				</view>
+			</slot>
+		</view>
+
+		<!-- 可选尾部追加入口（如添加成员按钮） -->
+		<view v-if="hasAppendSlot" class="vp-avatar-group__append" :style="appendWrapStyle">
+			<slot name="append"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-avatar-group 头像组
+	 * @description 多个头像的叠放容器，支持组合式子组件（插槽放一组 vp-avatar）与数据驱动（items）双模式，
+	 * 提供 maxCount 截断显示 +N 溢出计数、total 外部总人数覆盖、统一下发尺寸/形状/隔离外框、
+	 * 可定制负/正间距（gap）、左右层叠顺序（cascade）、items 模式全组大图预览与 #more / #append 插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpAvatar from '../vp-avatar/vp-avatar.uvue'
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { joinClasses } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		adjustAvatarTextFontSize,
+		buildAvatarBoxStyle,
+		cleanAvatarText,
+		computeCustomSquareRadius,
+		resolveAvatarRadiusCss,
+		resolveAvatarShape,
+		resolveAvatarSizeMetrics
+	} from '../vp-avatar/avatar-logic'
+	import type { AvatarPresetSize, AvatarShape, AvatarSize } from '../vp-avatar/types'
+	import {
+		computeAvatarGroupCounts,
+		computeAvatarGroupZIndex,
+		formatAvatarGroupMoreText,
+		resolveAvatarGroupCascade,
+		resolveAvatarGroupGapCss,
+		resolveAvatarGroupMaxCount
+	} from './avatar-group-logic'
+	import { VAPOR_AVATAR_GROUP_KEY } from './types'
+	import type {
+		AvatarGroupCascade,
+		AvatarGroupChildLayout,
+		AvatarGroupContext,
+		AvatarGroupItem,
+		AvatarGroupMoreEvent
+	} from './types'
+
+	/** 显式类名字面量映射 */
+	const MORE_SIZE_CLASS : Record<AvatarPresetSize, string> = {
+		mini: 'vp-avatar-group__more--mini',
+		small: 'vp-avatar-group__more--small',
+		medium: 'vp-avatar-group__more--medium',
+		large: 'vp-avatar-group__more--large'
+	}
+
+	const MORE_INNER_SIZE_CLASS : Record<AvatarPresetSize, string> = {
+		mini: 'vp-avatar-group__more-inner--mini',
+		small: 'vp-avatar-group__more-inner--small',
+		medium: 'vp-avatar-group__more-inner--medium',
+		large: 'vp-avatar-group__more-inner--large'
+	}
+
+	type Props = {
+		/**
+		 * @description 数据驱动模式的头像配置数组；不传时通过默认插槽放置一组 vp-avatar
+		 * @default []
+		 */
+		items? : AvatarGroupItem[]
+		/**
+		 * @description 最多展示的头像数量，超出部分折叠为尾部 +N 计数块（0 表示不限制）
+		 * @default 0
+		 */
+		maxCount? : number
+		/**
+		 * @description 外部覆盖的总人数（适用于接口仅返回前若干头像但需展示真实剩余数量的场景）
+		 * @default null
+		 */
+		total? : number | null
+		/**
+		 * @description 组内统一的头像尺寸（单项未指定 size 时继承）
+		 * @default "medium"
+		 */
+		size? : AvatarSize
+		/**
+		 * @description 组内统一的头像形状（单项未指定 shape 时继承）
+		 * @default "circle"
+		 */
+		shape? : AvatarShape
+		/**
+		 * @description 组内统一的自定义圆角
+		 * @default ""
+		 */
+		radius? : number | string
+		/**
+		 * @description 相邻头像间距（支持负数叠放 / 0 紧贴 / 正数松散排布）；留空时按 size 自动采用约 -25% 叠放负间距
+		 * @default null
+		 */
+		gap? : number | string | null
+		/**
+		 * @description 叠放层级方向：right-up 后者覆盖前者；left-up 前者覆盖后者
+		 * @default "right-up"
+		 */
+		cascade? : AvatarGroupCascade
+		/**
+		 * @description 组内头像默认是否显示 2px 隔离外框描边
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 隔离外框自定义描边色（用于非纯白/深色背景卡片融合）
+		 * @default ""
+		 */
+		borderColor? : string
+		/**
+		 * @description 存在超出项时是否显示尾部 +N 计数块
+		 * @default true
+		 */
+		showMore? : boolean
+		/**
+		 * @description 自定义溢出文案（留空时自动展示 +{count}）
+		 * @default ""
+		 */
+		moreText? : string
+		/**
+		 * @description 溢出数字上限（超出显示 +{moreMax}，0 不限制）
+		 * @default 99
+		 */
+		moreMax? : number
+		/**
+		 * @description 溢出计数块自定义背景色或三参数渐变
+		 * @default ""
+		 */
+		moreBgColor? : string
+		/**
+		 * @description 溢出计数块自定义文字颜色
+		 * @default ""
+		 */
+		moreColor? : string
+		/**
+		 * @description items 模式下点击带图片头像时是否调用 uni.previewImage 预览整组图片
+		 * @default false
+		 */
+		preview? : boolean
+		/**
+		 * @description 容器根节点样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 尾部溢出计数块样式类
+		 * @default ""
+		 */
+		customMoreClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		items: () => [],
+		maxCount: 0,
+		total: null,
+		size: 'medium',
+		shape: 'circle',
+		radius: '',
+		gap: null,
+		cascade: 'right-up',
+		bordered: true,
+		borderColor: '',
+		showMore: true,
+		moreText: '',
+		moreMax: 99,
+		moreBgColor: '',
+		moreColor: '',
+		preview: false,
+		customClass: '',
+		customMoreClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击尾部 +N 溢出计数块时触发 */
+		more: [payload: AvatarGroupMoreEvent]
+		/** items 模式下点击单个头像时触发 */
+		'item-click': [item: AvatarGroupItem, index: number, event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpAvatarGroup',
+		externalClasses: ['custom-class', 'custom-more-class']
+	})
+
+	defineSlots<{
+		/** 组合式子组件模式：放置一组 vp-avatar */
+		default() : void
+		/** 自定义尾部溢出 +N 计数块 */
+		more(props : { count : number; total : number; text : string }) : void
+		/** 末尾追加内容（如添加成员按钮） */
+		append() : void
+	}>()
+
+	const slots = useSlots()
+	const registry = createChildRegistry<true>()
+	const registryVersion = ref<number>(0)
+	let uidCounter : number = 0
+
+	const hasAppendSlot = computed<boolean>(() => slots['append'] != null)
+	const isItemsMode = computed<boolean>(() => Array.isArray(props.items) && props.items.length > 0)
+	const resolvedShape = computed<AvatarShape>(() => resolveAvatarShape(props.shape))
+	const resolvedCascade = computed<AvatarGroupCascade>(() => resolveAvatarGroupCascade(props.cascade))
+	const resolvedMaxCount = computed<number>(() => resolveAvatarGroupMaxCount(props.maxCount))
+	const cleanedBorderColor = computed<string>(() => cleanAvatarText(props.borderColor))
+	const cleanedMoreBg = computed<string>(() => cleanAvatarText(props.moreBgColor))
+	const cleanedMoreColor = computed<string>(() => cleanAvatarText(props.moreColor))
+
+	const sizeMetrics = computed(() => {
+		const win = readWindowInfoSafe()
+		const sw = win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+		return resolveAvatarSizeMetrics(props.size, sw)
+	})
+
+	const resolvedGapCss = computed<string>(() => {
+		return resolveAvatarGroupGapCss(props.gap, sizeMetrics.value.approxPx)
+	})
+
+	const actualItemCount = computed<number>(() => {
+		if (isItemsMode.value) {
+			return props.items.length
+		}
+		void registryVersion.value
+		return registry.size()
+	})
+
+	const counts = computed(() => {
+		return computeAvatarGroupCounts(actualItemCount.value, resolvedMaxCount.value, props.total)
+	})
+
+	const visibleItems = computed<AvatarGroupItem[]>(() => {
+		if (!isItemsMode.value) return []
+		return props.items.slice(0, counts.value.visibleCount)
+	})
+
+	const showMoreNode = computed<boolean>(() => {
+		return props.showMore && counts.value.overflowCount > 0
+	})
+
+	const moreDisplayText = computed<string>(() => {
+		return formatAvatarGroupMoreText(counts.value.overflowCount, props.moreText, props.moreMax)
+	})
+
+	const customRadiusCss = computed<string>(() => {
+		const explicit = resolveAvatarRadiusCss(props.radius)
+		if (explicit != '') {
+			return explicit
+		}
+		if (sizeMetrics.value.preset == null && resolvedShape.value == 'square') {
+			return computeCustomSquareRadius(sizeMetrics.value.approxPx)
+		}
+		return ''
+	})
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	function getItemWrapStyle(idx : number) : string {
+		const z = computeAvatarGroupZIndex({
+			index: idx,
+			visibleCount: counts.value.visibleCount,
+			cascade: resolvedCascade.value,
+			hasMore: showMoreNode.value,
+			isMoreNode: false
+		})
+		const ml = idx > 0 ? `margin-left:${resolvedGapCss.value};` : ''
+		return `${ml}z-index:${z};`
+	}
+
+	const moreRootClass = computed<string>(() => {
+		const classes : string[] = [
+			resolvedShape.value == 'square' ? 'vp-avatar-group__more--square' : 'vp-avatar-group__more--circle'
+		]
+		if (sizeMetrics.value.preset != null) {
+			classes.push(MORE_SIZE_CLASS[sizeMetrics.value.preset])
+		}
+		if (props.bordered) {
+			classes.push('vp-avatar-group__more--bordered')
+		}
+		return joinClasses(classes, props.customMoreClass)
+	})
+
+	const moreInnerClass = computed<string>(() => {
+		const classes : string[] = [
+			resolvedShape.value == 'square' ? 'vp-avatar-group__more-inner--square' : 'vp-avatar-group__more-inner--circle'
+		]
+		if (sizeMetrics.value.preset != null) {
+			classes.push(MORE_INNER_SIZE_CLASS[sizeMetrics.value.preset])
+		}
+		return classes.join(' ')
+	})
+
+	const moreRootStyle = computed<string>(() => {
+		const z = computeAvatarGroupZIndex({
+			index: counts.value.visibleCount,
+			visibleCount: counts.value.visibleCount,
+			cascade: resolvedCascade.value,
+			hasMore: true,
+			isMoreNode: true
+		})
+		let style = buildAvatarBoxStyle({
+			sizeCss: sizeMetrics.value.sizeCss,
+			radiusCss: customRadiusCss.value,
+			bgColor: '',
+			applyBg: false
+		})
+		if (counts.value.visibleCount > 0) {
+			style += `margin-left:${resolvedGapCss.value};`
+		}
+		style += `z-index:${z};`
+		if (props.bordered && cleanedBorderColor.value != '') {
+			style += `border-color:${cleanedBorderColor.value};`
+		}
+		return style
+	})
+
+	const moreInnerStyle = computed<string>(() => {
+		return buildAvatarBoxStyle({
+			sizeCss: '',
+			radiusCss: customRadiusCss.value,
+			bgColor: cleanedMoreBg.value,
+			applyBg: cleanedMoreBg.value != ''
+		})
+	})
+
+	const moreTextStyle = computed<string>(() => {
+		const fontSize = adjustAvatarTextFontSize(sizeMetrics.value.fontSizePx, moreDisplayText.value)
+		let style = `font-size:${fontSize}px;line-height:${fontSize + 2}px;`
+		if (cleanedMoreColor.value != '') {
+			style += `color:${cleanedMoreColor.value};`
+		}
+		return style
+	})
+
+	const appendWrapStyle = computed<string>(() => {
+		const hasPrev = counts.value.visibleCount > 0 || showMoreNode.value
+		const z = resolvedCascade.value == 'right-up' ? counts.value.visibleCount + 2 : 0
+		return hasPrev ? `margin-left:8px;z-index:${z};` : ''
+	})
+
+	// 向默认插槽中的 vp-avatar 注入组上下文
+	const context : AvatarGroupContext = {
+		isItemsMode() : boolean {
+			return isItemsMode.value
+		},
+		createUid() : number {
+			uidCounter += 1
+			return uidCounter
+		},
+		register(uid : number) : void {
+			registry.upsert(uid, true)
+			registryVersion.value += 1
+		},
+		unregister(uid : number) : void {
+			registry.remove(uid)
+			registryVersion.value += 1
+		},
+		getChildLayout(uid : number) : AvatarGroupChildLayout {
+			void registryVersion.value
+			const idx = registry.indexOf(uid)
+			if (idx < 0) {
+				return { index: -1, hidden: false, marginLeft: '', zIndex: 1 }
+			}
+			const max = resolvedMaxCount.value
+			const hidden = max > 0 && idx >= max
+			const marginLeft = idx > 0 ? resolvedGapCss.value : ''
+			const zIndex = computeAvatarGroupZIndex({
+				index: idx,
+				visibleCount: counts.value.visibleCount,
+				cascade: resolvedCascade.value,
+				hasMore: showMoreNode.value,
+				isMoreNode: false
+			})
+			return {
+				index: idx,
+				hidden,
+				marginLeft,
+				zIndex
+			}
+		},
+		getSize() : AvatarSize {
+			return props.size
+		},
+		getShape() : AvatarShape {
+			return resolvedShape.value
+		},
+		getRadius() : number | string {
+			return props.radius
+		},
+		isBordered() : boolean {
+			return props.bordered
+		},
+		getBorderColor() : string {
+			return cleanedBorderColor.value
+		}
+	}
+
+	provide(VAPOR_AVATAR_GROUP_KEY, context)
+
+	function onMoreClick() : void {
+		emit('more', {
+			count: counts.value.overflowCount,
+			total: counts.value.total
+		})
+	}
+
+	function onItemClick(item : AvatarGroupItem, index : number, event : UniPointerEvent) : void {
+		if (props.preview) {
+			const clickedSrc = cleanAvatarText(item.src)
+			if (clickedSrc != '') {
+				const urls : string[] = []
+				for (let i = 0; i < props.items.length; i++) {
+					const s = cleanAvatarText(props.items[i].src)
+					if (s != '') {
+						urls.push(s)
+					}
+				}
+				if (urls.length > 0) {
+					try {
+						uni.previewImage({
+							urls,
+							current: clickedSrc
+						})
+					} catch {}
+				}
+			}
+		}
+		emit('item-click', item, index, event)
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

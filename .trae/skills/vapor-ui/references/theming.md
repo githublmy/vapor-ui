@@ -51,7 +51,7 @@
 
 ## 标签
 
-`--vp-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`，以及对应 `-dark` 版本。
+`--vp-tag-{type}-bg`、`-border`、`-text`、`-solid`、`-on-solid`、`--vp-tag-unchecked-{bg|border|text}`（可选标签未选中态），以及对应 `-dark` 版本。
 
 `{type}`：`primary` / `success` / `warning` / `danger` / `info`。
 
@@ -95,9 +95,9 @@
 
 `--vp-image-bg`、`-loading-text`、`-error-text`，以及 `-dark` 版本。
 
-## 头像
+## 头像与头像组
 
-`--vp-avatar-bg`、`-text-color`、`-border-color`、`--vp-avatar-{primary|success|warning|danger|info}-{bg|fg|plain-bg|plain-fg}`，以及 `-dark` 版本。
+`--vp-avatar-bg`、`-text-color`、`-border-color`、`--vp-avatar-{primary|success|warning|danger|info}-{bg|fg|plain-bg|plain-fg}`、`--vp-avatar-group-more-bg`、`--vp-avatar-group-more-color`，以及 `-dark` 版本。
 
 ## 分割线
 
@@ -171,7 +171,7 @@
 
 ## 日历选择器
 
-`--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
+`--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-range-bg` / `-color`（区间中间色带）、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
 
 ## 宿主深色模式配置
 
