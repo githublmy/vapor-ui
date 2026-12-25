@@ -143,10 +143,9 @@ function enableScroll() {
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 375px 屏宽 + 左右各 1px 描边，贴近真机宽度 */
+  /* 375px 屏宽 + 左右各 1px 描边，固定 680px 高度（含 40px 顶栏，屏高 638px，贴近常见手机比例） */
   max-width: 377px;
-  height: 78vh;
-  min-height: 560px;
+  height: 680px;
   overflow: hidden;
   border: 1px solid var(--vp-c-divider);
   border-radius: 18px;
@@ -230,14 +229,14 @@ function enableScroll() {
     right: 32px;
     z-index: 20;
     width: 377px;
-    height: calc(100vh - var(--vp-nav-height) - 48px);
+    height: 680px;
+    max-height: calc(100vh - var(--vp-nav-height) - 48px);
     margin: 0;
   }
 
   .phone-preview__frame {
     max-width: none;
     height: 100%;
-    min-height: 0;
   }
 }
 </style>
