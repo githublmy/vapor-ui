@@ -84,6 +84,7 @@ pageClass: has-phone-preview
 ```html
 <view class="box-wrap">
   <scroll-view
+    id="my-scroll-box"
     class="scroll-box"
     direction="vertical"
     :scroll-top="boxScrollTop"
@@ -104,6 +105,40 @@ pageClass: has-phone-preview
     />
   </view>
 </view>
+```
+
+```ts
+const instance = getCurrentInstance()
+const boxScrollTop = ref(0)
+const boxCurrentTop = ref(0)
+
+function onBoxScroll(e: UniScrollEvent) {
+  boxCurrentTop.value = Math.max(0, Math.round(e.detail.scrollTop))
+}
+
+function scrollBoxToTop() {
+  // #ifdef MP-WEIXIN
+  // 微信小程序增强型 scroll-view（enhanced）推荐直接调用 ScrollViewContext.scrollTo
+  const proxy: any = instance?.proxy
+  const scope: any = proxy?.$scope ?? proxy
+  if (scope != null) {
+    uni.createSelectorQuery()
+      .in(scope)
+      .select('#my-scroll-box')
+      .node((res: any) => {
+        if (res?.node?.scrollTo) {
+          res.node.scrollTo({ top: 0, duration: 300, animated: true })
+        }
+      })
+      .exec()
+    return
+  }
+  // #endif
+  boxScrollTop.value = boxCurrentTop.value > 0 ? boxCurrentTop.value : 1
+  setTimeout(() => {
+    boxScrollTop.value = 0
+  }, 32)
+}
 ```
 
 ## 实例方法控制

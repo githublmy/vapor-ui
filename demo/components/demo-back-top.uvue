@@ -162,6 +162,7 @@
 		<text class="db-bt-title">{{ dt('配合局部 scroll-view 使用', 'With Local scroll-view') }}</text>
 		<view class="db-bt-box-wrap">
 			<scroll-view
+				id="demo-bt-scroll-box"
 				class="db-bt-scroll-box"
 				direction="vertical"
 				:scroll-top="boxScrollTop"
@@ -219,7 +220,7 @@
 </template>
 
 <script setup lang="ts">
-	import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+	import { computed, getCurrentInstance, onMounted, onUnmounted, ref } from 'vue'
 	import { dt } from '../../utils/demo-locale'
 	import { toast } from '../../uni_modules/vapor-ui/utils'
 	import type {
@@ -239,6 +240,7 @@
 	const liveVisible = ref<boolean>(false)
 	const liveScrollTop = ref<number>(0)
 
+	const instance = getCurrentInstance()
 	const boxScrollTop = ref<number>(0)
 	const boxCurrentTop = ref<number>(0)
 
@@ -321,14 +323,37 @@
 		boxCurrentTop.value = top
 	}
 
-	function scrollBoxToTop() : void {
+	function resetBoxScrollTopByProp() : void {
 		// 先同步为当前实时位置再跨帧归零，避免 scrollTop 始终为 0 时重复点击不触发滚动
 		boxScrollTop.value = boxCurrentTop.value > 0 ? boxCurrentTop.value : 1
-		nextTick(() => {
-			setTimeout(() => {
-				boxScrollTop.value = 0
-			}, 16)
-		})
+		setTimeout(() => {
+			boxScrollTop.value = 0
+		}, 32)
+	}
+
+	function scrollBoxToTop() : void {
+		// #ifdef MP-WEIXIN
+		// 微信小程序端 uni-app x 为 scroll-view 自动启用 enhanced="true"，滚到底部后切换 scroll-top=0 可能被忽略，
+		// 优先通过 ScrollViewContext.scrollTo 显式平滑回顶
+		const proxy : any = instance != null ? instance.proxy : null
+		const scope : any = proxy != null && proxy.$scope != null ? proxy.$scope : proxy
+		if (scope != null && typeof uni != 'undefined' && typeof uni.createSelectorQuery == 'function') {
+			uni.createSelectorQuery()
+				.in(scope)
+				.select('#demo-bt-scroll-box')
+				.node((res : any) => {
+					const ctx = res != null ? res.node : null
+					if (ctx != null && typeof ctx.scrollTo == 'function') {
+						ctx.scrollTo({ top: 0, duration: 300, animated: true })
+						return
+					}
+					resetBoxScrollTopByProp()
+				})
+				.exec()
+			return
+		}
+		// #endif
+		resetBoxScrollTopByProp()
 	}
 </script>
 
