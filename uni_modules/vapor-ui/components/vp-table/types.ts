@@ -29,8 +29,8 @@ export type TableColumn = {
 	align? : TableAlign
 	/** 表头对齐方式，未传时继承 align */
 	headerAlign? : TableAlign
-	/** 是否冻结在左侧（true 或 'left'） */
-	fixed? : boolean | 'left'
+	/** 冻结位置：true / 'left' 冻结在左侧，'right' 冻结在右侧 */
+	fixed? : boolean | 'left' | 'right'
 	/** 是否支持点击表头排序（asc → desc → 无序循环） */
 	sortable? : boolean
 	/** 自定义本地排序比较函数（sortable=true 且 remoteSort=false 时生效） */
@@ -61,27 +61,35 @@ export type ResolvedTableColumn = TableColumn & {
 	resolvedHeaderAlign : TableAlign
 	/** 是否冻结在左侧 */
 	isFixedLeft : boolean
+	/** 是否冻结在右侧 */
+	isFixedRight : boolean
 	/** 是否强制单行省略 */
 	resolvedEllipsis : boolean
 	/** 计算后的最终像素宽度（px） */
 	computedWidth : number
-	/** 在所属区域（左固定区或右滚动区）内的左起始偏移（px，用于 flatten 拍平单元格坐标反算） */
+	/** 在所属区域（左固定区 / 中间滚动区 / 右固定区）内的左起始偏移（px，用于 flatten 拍平单元格坐标反算） */
 	zoneOffsetLeft : number
 }
 
 /** 分区后的列布局结果 */
 export type TableColumnLayout = {
-	/** 所有可见列（左固定列在前、可滚动列在后） */
+	/** 所有可见列（左固定列在前、中间可滚动列居中、右固定列在后） */
 	allColumns : ResolvedTableColumn[]
 	/** 左侧冻结列集合 */
 	fixedColumns : ResolvedTableColumn[]
-	/** 右侧可滚动列集合（无固定列时为全部可见列） */
+	/** 中间可滚动列集合（无固定列时为全部可见列） */
 	scrollColumns : ResolvedTableColumn[]
+	/** 右侧冻结列集合 */
+	fixedRightColumns : ResolvedTableColumn[]
 	/** 是否存在左侧冻结列 */
 	hasFixedLeft : boolean
+	/** 是否存在右侧冻结列 */
+	hasFixedRight : boolean
 	/** 左侧冻结区总宽（含冻结态序号列，px） */
 	fixedTotalWidth : number
-	/** 右侧可滚动区总宽（无固定列时含序号列，px） */
+	/** 右侧冻结区总宽（px） */
+	fixedRightTotalWidth : number
+	/** 中间可滚动区总宽（无固定列时含序号列，px） */
 	scrollTotalWidth : number
 	/** 整表总宽（px） */
 	totalWidth : number

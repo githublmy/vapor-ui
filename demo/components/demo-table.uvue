@@ -66,9 +66,9 @@
 			@sort-change="onSortChange"
 		/>
 
-		<!-- 4. 左侧冻结列 + 横向滚动 -->
-		<text class="db-tbl-title">{{ dt('左侧冻结列 + 横向滚动', 'Fixed Left Column + Horizontal Scroll') }}</text>
-		<text class="db-tbl-sub">{{ dt('左滑查看其余列时，首列保持固定并在右侧边缘浮现柔和阴影分隔。', 'Scroll horizontally to inspect all columns while the first column stays pinned with a subtle edge shadow.') }}</text>
+		<!-- 4. 左右冻结列 + 横向滚动 -->
+		<text class="db-tbl-title">{{ dt('左右冻结列 + 横向滚动', 'Fixed Left & Right Columns + Horizontal Scroll') }}</text>
+		<text class="db-tbl-sub">{{ dt('左滑查看其余列时，首列与末列“负责人”保持固定，滚动侧边缘浮现柔和阴影分隔。', 'Scroll horizontally to inspect all columns while the first and last Lead columns stay pinned with subtle edge shadows.') }}</text>
 
 		<vp-table
 			ref="fixedTableRef"
@@ -283,7 +283,7 @@
 		}
 	}
 
-	// 4 & 5. 左侧冻结列 + 横向滚动 + 吸顶长表
+	// 4 & 5. 左右冻结列 + 横向滚动 + 吸顶长表
 	const fixedTableRef = ref<any>(null)
 	const stickyTableRef = ref<any>(null)
 
@@ -294,7 +294,7 @@
 		{ field: 'stock', title: dt('库存', 'Stock'), width: 76, align: 'right', sortable: true },
 		{ field: 'sold', title: dt('月销', 'Sold'), width: 76, align: 'right', sortable: true },
 		{ field: 'margin', title: dt('毛利率', 'Margin'), width: 80, align: 'right', summable: false },
-		{ field: 'manager', title: dt('负责人', 'Lead'), width: 82, align: 'center', summable: false }
+		{ field: 'manager', title: dt('负责人', 'Lead'), width: 82, align: 'center', summable: false, fixed: 'right' }
 	])
 
 	const wideRows : TableRow[] = [

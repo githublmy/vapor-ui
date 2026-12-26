@@ -408,6 +408,176 @@
 					</view>
 				</view>
 			</scroll-view>
+
+			<!-- 右侧冻结区（仅当存在 fixed 列且同时存在右侧滚动列时渲染） -->
+			<view
+				v-if="layout.hasFixedRight"
+				class="vp-table__fixed-right"
+				:class="fixedRightClass"
+				:style="fixedRightStyle"
+			>
+				<!-- 右固定表头 -->
+				<view
+					v-if="props.showHeader"
+					class="vp-table__header"
+					:style="headerRowStyle"
+					<!-- #ifdef WEB -->
+					role="row"
+					<!-- #endif -->
+				>
+					
+
+					<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+						<view
+							v-if="col.sortable === true || useCustomHeader(col)"
+							class="vp-table__th"
+							:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+							:style="getColStyle(col)"
+							:hover-class="col.sortable === true ? thHoverClass : ''"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							:aria-sort="getAriaSort(col)"
+							:tabindex="col.sortable === true ? 0 : -1"
+							@keydown.enter.prevent="onHeaderClick(col)"
+							@keydown.space.prevent="onHeaderClick(col)"
+							<!-- #endif -->
+							@click="onHeaderClick(col)"
+						>
+							<slot
+								v-if="useCustomHeader(col)"
+								name="header"
+								:column="col"
+								:colIndex="col.colIndex"
+							></slot>
+							<template v-else>
+								<text
+									class="vp-table__th-text"
+									:class="getThTextClass(col)"
+									:max-lines="1"
+								>{{ col.title }}</text>
+								<view v-if="col.sortable === true" class="vp-table__sort">
+									<view class="vp-table__sort-up">
+										<vp-icon
+											name="caret-up"
+											:size="10"
+											:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
+										/>
+									</view>
+									<view class="vp-table__sort-down">
+										<vp-icon
+											name="caret-down"
+											:size="10"
+											:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
+										/>
+									</view>
+								</view>
+							</template>
+						</view>
+						<view
+							v-else
+							flatten
+							class="vp-table__th"
+							:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+							:style="getColStyle(col)"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text
+								flatten
+								class="vp-table__th-text"
+								:class="getThTextClass(col)"
+								:max-lines="1"
+							>{{ col.title }}</text>
+						</view>
+					</template>
+				</view>
+
+				<!-- 右固定表体 -->
+				<view v-if="displayRows.length > 0" class="vp-table__body">
+					<view
+						v-for="(row, rowIdx) in displayRows"
+						:key="rowKeyList[rowIdx]"
+						<!-- #ifdef MP -->
+						:id="rowDomId('ra', rowIdx)"
+						<!-- #endif -->
+						class="vp-table__row"
+						:class="getRowClass(rowIdx)"
+						:style="fixedBodyRowStyle"
+						:hover-class="rowHoverClass"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="row"
+						<!-- #endif -->
+						@click="onRowClick($event, row, rowIdx, 'fixedRight', 'ra')"
+					>
+						
+
+						<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+							<!-- 始终保持父 view + 子 text 成对相邻 flatten 拍平（避免鸿蒙空单元格孤立单节点拍平退化）；空文本渲染空串不占位 -->
+							<view
+								v-if="!useCustomCell(col)"
+								flatten
+								class="vp-table__cell"
+								:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+								:style="getColStyle(col)"
+							>
+								<text
+									flatten
+									class="vp-table__cell-text"
+									:class="getCellTextClass(col)"
+									:max-lines="col.resolvedEllipsis ? 1 : -1"
+								>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+							</view>
+							<view
+								v-else
+								class="vp-table__cell"
+								:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+								:style="getColStyle(col)"
+								@click="onCustomCellClick(row, col, rowIdx)"
+							>
+								<slot
+									name="cell"
+									:row="row"
+									:column="col"
+									:value="getCellRawValue(row, col)"
+									:rowIndex="rowIdx"
+									:colIndex="col.colIndex"
+								></slot>
+							</view>
+						</template>
+					</view>
+				</view>
+
+				<!-- 右固定汇总行（父子兄弟成对全量 flatten 拍平） -->
+				<view
+					v-if="props.showSummary && displayRows.length > 0"
+					class="vp-table__summary"
+					:style="fixedBodyRowStyle"
+					<!-- #ifdef WEB -->
+					role="row"
+					<!-- #endif -->
+				>
+					
+					<view
+						v-for="(col, fIdx) in layout.fixedRightColumns"
+						:key="col.field"
+						flatten
+						class="vp-table__sum-cell"
+						:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+						:style="getColStyle(col)"
+					>
+						<text
+							flatten
+							class="vp-table__sum-text"
+							:class="getCellTextClass(col)"
+							:max-lines="1"
+						>{{ getSummaryCellText(col.field) }}</text>
+					</view>
+				</view>
+			</view>
+
 		</view>
 
 		<!-- ==================== 模式 B：开启 maxHeight（表头吸顶 + 表体纵向滚动 + 可选左列冻结） ==================== -->
@@ -546,6 +716,64 @@
 								flatten
 								class="vp-table__th"
 								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
+								:style="getColStyle(col)"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								<!-- #endif -->
+							>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+							</view>
+						</template>
+					</view>
+				</view>
+				<view
+					v-if="layout.hasFixedRight"
+					class="vp-table__fixed-right"
+					:class="fixedRightClass"
+					:style="fixedRightStyle"
+				>
+					<view class="vp-table__header" :style="headerRowStyle">
+						
+						<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+							<view
+								v-if="col.sortable === true || useCustomHeader(col)"
+								class="vp-table__th"
+								:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+								:style="getColStyle(col)"
+								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="columnheader"
+								:aria-sort="getAriaSort(col)"
+								:tabindex="col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(col)"
+								@keydown.space.prevent="onHeaderClick(col)"
+								<!-- #endif -->
+								@click="onHeaderClick(col)"
+							>
+								<slot
+									v-if="useCustomHeader(col)"
+									name="header"
+									:column="col"
+									:colIndex="col.colIndex"
+								></slot>
+								<template v-else>
+									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+									<view v-if="col.sortable === true" class="vp-table__sort">
+										<view class="vp-table__sort-up">
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
+										</view>
+										<view class="vp-table__sort-down">
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
+										</view>
+									</view>
+								</template>
+							</view>
+							<view
+								v-else
+								flatten
+								class="vp-table__th"
+								:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
 								:style="getColStyle(col)"
 								<!-- #ifdef WEB -->
 								role="columnheader"
@@ -704,6 +932,65 @@
 							</view>
 						</view>
 					</scroll-view>
+
+<view
+						v-if="layout.hasFixedRight"
+						class="vp-table__fixed-right"
+						:class="fixedRightClass"
+						:style="fixedRightStyle"
+					>
+						<view
+							v-for="(row, rowIdx) in displayRows"
+							:key="rowKeyList[rowIdx]"
+							<!-- #ifdef MP -->
+							:id="rowDomId('rb', rowIdx)"
+							<!-- #endif -->
+							class="vp-table__row"
+							:class="getRowClass(rowIdx)"
+							:style="fixedBodyRowStyle"
+							:hover-class="rowHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="row"
+							<!-- #endif -->
+							@click="onRowClick($event, row, rowIdx, 'fixedRight', 'rb')"
+						>
+							
+							<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+								<view
+									v-if="!useCustomCell(col)"
+									flatten
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<text
+										flatten
+										class="vp-table__cell-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+									:style="getColStyle(col)"
+									@click="onCustomCellClick(row, col, rowIdx)"
+								>
+									<slot
+										name="cell"
+										:row="row"
+										:column="col"
+										:value="getCellRawValue(row, col)"
+										:rowIndex="rowIdx"
+										:colIndex="col.colIndex"
+									></slot>
+								</view>
+							</template>
+						</view>
+					</view>
+
 				</view>
 			</scroll-view>
 
@@ -766,6 +1053,31 @@
 							flatten
 							class="vp-table__sum-cell"
 							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+							:style="getColStyle(col)"
+						>
+							<text
+								flatten
+								class="vp-table__sum-text"
+								:class="getCellTextClass(col)"
+								:max-lines="1"
+							>{{ getSummaryCellText(col.field) }}</text>
+						</view>
+					</view>
+				</view>
+
+				<view
+					v-if="layout.hasFixedRight"
+					class="vp-table__fixed-right"
+					:class="fixedRightClass"
+					:style="fixedRightStyle"
+				>
+					<view class="vp-table__summary" :style="fixedBodyRowStyle">
+						<view
+							v-for="(col, fIdx) in layout.fixedRightColumns"
+							:key="col.field"
+							flatten
+							class="vp-table__sum-cell"
+							:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
 							:style="getColStyle(col)"
 						>
 							<text
@@ -1257,6 +1569,21 @@
 		return `width:${layout.value.fixedTotalWidth}px;`
 	})
 
+	const fixedRightClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.border || layout.value.canScrollX) {
+			classes.push('vp-table__fixed-right--divided')
+		}
+		if (scrolledRight.value) {
+			classes.push('vp-table__fixed-right--shadow')
+		}
+		return classes.join(' ')
+	})
+
+	const fixedRightStyle = computed<string>(() => {
+		return `width:${layout.value.fixedRightTotalWidth}px;`
+	})
+
 	const scrollCanvasStyle = computed<string>(() => {
 		return `width:${layout.value.scrollTotalWidth}px;`
 	})
@@ -1280,8 +1607,8 @@
 	})
 
 	const scrollBodyRowStyle = computed<string>(() => {
-		// 有左侧冻结列时统一精确行高确保左右严格齐平；无冻结列时允许折行列通过 min-height 自然撑开
-		if (layout.value.hasFixedLeft) {
+		// 有任一侧冻结列时统一精确行高确保各区严格齐平；无冻结列时允许折行列通过 min-height 自然撑开
+		if (layout.value.hasFixedLeft || layout.value.hasFixedRight) {
 			return `height:${resolvedRowHeight.value}px;`
 		}
 		return `min-height:${resolvedRowHeight.value}px;`
@@ -1484,7 +1811,7 @@
 		e : any,
 		row : TableRow,
 		rowIndex : number,
-		zone : 'fixed' | 'scroll',
+		zone : 'fixed' | 'scroll' | 'fixedRight',
 		domPrefix : string
 	) : Promise<void> {
 		const rKey = rowKeyList.value[rowIndex]
@@ -1513,7 +1840,7 @@
 			return
 		}
 		const offsetX = clientX - rect.left
-		const zoneCols = zone == 'fixed' ? layout.value.fixedColumns : layout.value.scrollColumns
+		const zoneCols = zone == 'fixed' ? layout.value.fixedColumns : (zone == 'fixedRight' ? layout.value.fixedRightColumns : layout.value.scrollColumns)
 		const hitCol = resolveClickedColumnByOffsetX(zoneCols, offsetX)
 		if (hitCol != null) {
 			emit('cell-click', {
@@ -1552,7 +1879,7 @@
 	})
 
 	watch(
-		() => [hasMaxHeight.value, layout.value.hasFixedLeft, layout.value.canScrollX] as [boolean, boolean, boolean],
+		() => [hasMaxHeight.value, layout.value.hasFixedLeft || layout.value.hasFixedRight, layout.value.canScrollX] as [boolean, boolean, boolean],
 		([sticky, _fixed, canScroll]) => {
 			if (!sticky || !canScroll) {
 				resetScrollXState()

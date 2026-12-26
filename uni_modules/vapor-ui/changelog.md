@@ -1,3 +1,5 @@
+## 1.36.1 (2026-12-27)
+- 增强 `vp-table` 数据表格：支持右侧冻结列 `fixed: 'right'`，可与左侧冻结列同时启用，形成「左固定 + 中间滚动 + 右固定」三区布局，普通模式与 `maxHeight` 吸顶模式均支持表头、表体、汇总行对齐及点击坐标反算；固定列超宽时左右共同按比例收紧并优先保留中间滚动区（至少 80px），全部列冻结时自动退化为单区全宽并保持原列序；容器富余空间仅补给中间滚动列，同步 `fixed` 类型定义、列布局字段（`isFixedRight`、`fixedRightColumns`、`fixedRightTotalWidth`）与文档演示。
 ## 1.36.0 (2026-12-26)
 - 新增 `vp-back-top` 回到顶部组件：页面滚动达到阈值（`offset`，默认 `400px`）自动平滑淡入显现，点击按可配时长（`duration`）滚动至页首或目标位置（`targetTop`），内置回顶动画防闪烁与反向滑动即时打断；提供中性表面（`default`）/ 品牌实心（`primary`）/ 深墨半透明（`dark`）三种风格、正圆（长文案自动扩展为胶囊）与圆角方形、三档尺寸、图标与短文案、纯色/三参数渐变定制及默认作用域插槽；支持 `right` / `left` / `bottom` 停靠、全面屏底部安全区自动避让、`fixed="false"` 内联展示、受控 `visible` / `scrollTop` 与 `autoScroll="false"` 局部滚动联动，暴露 `scrollToTop()` / `isVisible()` / `getScrollTop()` 方法，并新增 `backTop.ariaLabel` 国际化无障碍词条与 `--vp-back-top-*`（含 `-dark`）主题变量。
 ## 1.35.0 (2026-12-26)

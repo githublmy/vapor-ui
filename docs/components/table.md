@@ -76,9 +76,9 @@ pageClass: has-phone-preview
 
 服务端排序场景可开启 `remote-sort`，组件将仅更新排序指示状态并派发 `sort-change`，不在本地重排 `data`。
 
-## 左侧冻结列与表头吸顶
+## 左右冻结列与表头吸顶
 
-在列配置上设置 `fixed: 'left'`（或 `fixed: true`）即可将该列冻结在左侧，向右滑动查看其余列时左固定区右边缘自动浮现柔和阴影分隔线；设置 `max-height` 后自动固定吸顶表头与吸底汇总行，表体区域支持双向滚动：
+在列配置上设置 `fixed: 'left'`（或 `fixed: true`）即可将该列冻结在左侧，设置 `fixed: 'right'` 冻结在右侧，左右可同时冻结；向中间滚动区滑动查看其余列时，固定区靠中间一侧的边缘自动浮现柔和阴影分隔线；设置 `max-height` 后自动固定吸顶表头与吸底汇总行，表体区域支持双向滚动：
 
 ```html
 <vp-table
@@ -93,7 +93,7 @@ pageClass: has-phone-preview
 />
 ```
 
-> 启用左侧冻结列时，左右两栏会自动采用统一显式行高与单行省略，保障三端逐行严格对齐；未启用冻结列时可在指定列上设置 `ellipsis: false` 允许自动折行撑高。
+> 启用任一侧冻结列时，各区会自动采用统一显式行高与单行省略，保障三端逐行严格对齐；未启用冻结列时可在指定列上设置 `ellipsis: false` 允许自动折行撑高。
 
 ## 拍平 `#cell` 按列自定义插槽
 
@@ -207,10 +207,10 @@ pageClass: has-phone-preview
 | `minWidth` | `number` | `80` | 弹性列最小宽度（px） |
 | `align` | `'left' \| 'center' \| 'right'` | `'left'` | 单元格对齐方式 |
 | `headerAlign` | `'left' \| 'center' \| 'right'` | — | 表头对齐方式，未传继承 `align` |
-| `fixed` | `boolean \| 'left'` | `false` | 冻结在左侧 |
+| `fixed` | `boolean \| 'left' \| 'right'` | `false` | 冻结位置（`true` / `'left'` 冻结左侧，`'right'` 冻结右侧） |
 | `sortable` | `boolean` | `false` | 是否支持点击表头排序 |
 | `sortMethod` | `(a, b) => number` | — | 本地排序自定义比较函数 |
-| `ellipsis` | `boolean` | `true` | 是否单行省略（无左固定列时可设为 `false` 允许自动折行） |
+| `ellipsis` | `boolean` | `true` | 是否单行省略（无固定列时可设为 `false` 允许自动折行） |
 | `formatter` | `(row, column, value, rowIndex) => string \| number \| null \| undefined` | — | 纯文本格式化函数（保持 `flatten` 拍平渲染） |
 | `customCell` | `boolean` | `false` | 标记该列使用 `#cell` 插槽渲染，未标记列继续 `flatten` 拍平 |
 | `customHeader` | `boolean` | `false` | 标记该列表头使用 `#header` 插槽渲染 |
@@ -267,7 +267,7 @@ pageClass: has-phone-preview
 | `--vp-table-hover-bg` / `--vp-table-hover-bg-dark` | 行 / 排序表头按压态底色 |
 | `--vp-table-border-color` / `--vp-table-border-color-dark` | 外框、表头、纵向网格与汇总线色 |
 | `--vp-table-row-border-color` / `--vp-table-row-border-color-dark` | 行间横分割线色 |
-| `--vp-table-fixed-divider` / `--vp-table-fixed-divider-dark` | 左固定列滚出投影时的分隔线色 |
+| `--vp-table-fixed-divider` / `--vp-table-fixed-divider-dark` | 固定列滚出投影时的分隔线色 |
 | `--vp-table-summary-bg` / `--vp-table-summary-bg-dark` | 底部汇总行底色 |
 | `--vp-table-summary-color` / `--vp-table-summary-color-dark` | 底部汇总行文字色 |
 | `--vp-table-empty-color` / `--vp-table-empty-color-dark` | 空态提示文字色 |

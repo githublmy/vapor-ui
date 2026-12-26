@@ -272,6 +272,81 @@ await test('底部汇总行自动求和与空值留空、自定义汇总函数',
 	assertEq(customMap.amount, '¥80.75')
 })
 
+await test('右侧冻结与左右同冻三区布局、边界防护与全冻结退化', () => {
+	// 纯右侧冻结：中间滚动区在前、右固定列在后，序号列留在滚动区左起
+	const rightOnly = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'a', title: 'A', width: 100 },
+			{ field: 'b', title: 'B', width: 120 },
+			{ field: 'op', title: '操作', width: 90, fixed: 'right' }
+		],
+		containerWidth: 360,
+		showIndex: true,
+		indexWidth: 48
+	})
+	assertEq(rightOnly.hasFixedLeft, false)
+	assertEq(rightOnly.hasFixedRight, true)
+	assertEq(rightOnly.indexInFixed, false)
+	assertEq(rightOnly.scrollColumns.map((c) => c.field), ['a', 'b'])
+	assertEq(rightOnly.fixedRightColumns.map((c) => c.field), ['op'])
+	assertEq(rightOnly.fixedRightTotalWidth, 90)
+	assertEq(rightOnly.scrollTotalWidth, 270) // 48 + 100 + 120 + 2（容器补齐均分给中间滚动列，右固定列不参与扩张）
+	assertEq(rightOnly.scrollColumns[0].zoneOffsetLeft, 48)
+	assertEq(rightOnly.fixedRightColumns[0].zoneOffsetLeft, 0)
+	assertEq(rightOnly.fixedRightColumns[0].isFixedRight, true)
+	assertEq(rightOnly.scrollColumns[0].resolvedEllipsis, true)
+	// 右区点击坐标反算同样精准命中
+	assertEq(tl.resolveClickedColumnByOffsetX(rightOnly.fixedRightColumns, 89)?.field, 'op')
+	assertEq(tl.resolveClickedColumnByOffsetX(rightOnly.fixedRightColumns, 91), null)
+
+	// 左右同冻：三区各就其位，序号列归左固定区
+	const both = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'mid', title: '中间', width: 100 },
+			{ field: 'name', title: '名称', width: 110, fixed: 'left' },
+			{ field: 'op', title: '操作', width: 80, fixed: 'right' }
+		],
+		containerWidth: 360,
+		showIndex: true,
+		indexWidth: 48
+	})
+	assertEq(both.fixedColumns.map((c) => c.field), ['name'])
+	assertEq(both.scrollColumns.map((c) => c.field), ['mid'])
+	assertEq(both.fixedRightColumns.map((c) => c.field), ['op'])
+	assertEq(both.fixedTotalWidth, 158) // 48 + 110
+	assertEq(both.totalWidth, 360) // 158 + 100 + 80 = 338，差额 22 补齐到中间滚动列后铺满容器
+	assertEq(both.allColumns.map((c) => c.colIndex), [0, 1, 2])
+
+	// 左右固定列过宽共同收紧，中间至少留 80px 可见宽
+	const over = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'l', title: 'L', width: 200, fixed: 'left' },
+			{ field: 'm', title: 'M', width: 120 },
+			{ field: 'r', title: 'R', width: 200, fixed: 'right' }
+		],
+		containerWidth: 360,
+		showIndex: false,
+		indexWidth: 48
+	})
+	assert(over.fixedTotalWidth + over.fixedRightTotalWidth <= 280, `sides should leave >=80px viewport, got ${over.fixedTotalWidth + over.fixedRightTotalWidth}`)
+	assertEq(over.canScrollX, true)
+
+	// 全部列都冻结（左右混合）时退化为单区全宽、保持配置原序
+	const allFixed = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'r', title: 'R', width: 100, fixed: 'right' },
+			{ field: 'l', title: 'L', width: 100, fixed: 'left' }
+		],
+		containerWidth: 360,
+		showIndex: false,
+		indexWidth: 48
+	})
+	assertEq(allFixed.hasFixedLeft, false)
+	assertEq(allFixed.hasFixedRight, false)
+	assertEq(allFixed.scrollColumns.map((c) => c.field), ['r', 'l'])
+	assertEq(allFixed.totalWidth, 360)
+})
+
 await test('拍平按列自定义插槽解析（customCell 按需隔离 flatten）', () => {
 	const cols = [
 		{ field: 'name', title: '姓名' },

@@ -119,8 +119,8 @@ export function parseColumnWidthPx(
 
 /**
  * 计算拍平列布局：
- * 1. 过滤隐藏列并按「左固定列 + 普通滚动列」稳定分组；若全部为固定列（无滚动列）自动退化为单区全宽，避免 0px 空右区；
- * 2. 若左固定区总宽过大导致右侧可滚动视口不足，自动按比例收紧固定列宽保障右侧始终可见；
+ * 1. 过滤隐藏列并按「左固定列 + 普通滚动列 + 右固定列」稳定分组；若全部为固定列（无滚动列）自动退化为单区全宽，避免 0px 空区；
+ * 2. 若左右固定区总宽过大导致中间可滚动视口不足，自动按比例收紧固定列宽保障中间区始终可见；
  * 3. 将每列解析为精确 px 宽度（总宽不足容器时优先均分给弹性列，确保铺满外框不留空白）；
  * 4. 为每列写入所属区内的精确 zoneOffsetLeft，支撑 flatten 拍平行的点击坐标反算。
  */
@@ -142,22 +142,27 @@ export function computeTableColumnLayout(options : {
 
 	let fixedRaw : TableColumn[] = []
 	let scrollRaw : TableColumn[] = []
+	let fixedRightRaw : TableColumn[] = []
 	for (let i = 0; i < visibleCols.length; i++) {
 		const col = visibleCols[i]
 		if (col.fixed === true || col.fixed == 'left') {
 			fixedRaw.push(col)
+		} else if (col.fixed == 'right') {
+			fixedRightRaw.push(col)
 		} else {
 			scrollRaw.push(col)
 		}
 	}
 
-	// 若全部可见列都设置了 fixed（无右侧滚动列），无需拆分双栏，退化为单区全宽布局
-	if (fixedRaw.length > 0 && scrollRaw.length == 0) {
-		scrollRaw = fixedRaw
+	// 若全部可见列都设置了 fixed（无中间滚动列），无需拆分多区，退化为单区全宽布局（保持原始列序）
+	if ((fixedRaw.length > 0 || fixedRightRaw.length > 0) && scrollRaw.length == 0) {
+		scrollRaw = visibleCols
 		fixedRaw = []
+		fixedRightRaw = []
 	}
 
 	const hasFixedLeft = fixedRaw.length > 0
+	const hasFixedRight = fixedRightRaw.length > 0
 	const indexColWidth = options.showIndex
 		? Math.max(36, roundPx(typeof options.indexWidth == 'number' && isFinite(options.indexWidth) && options.indexWidth > 0 ? options.indexWidth : 48))
 		: 0
@@ -166,6 +171,7 @@ export function computeTableColumnLayout(options : {
 	type DraftCol = {
 		col : TableColumn
 		isFixedLeft : boolean
+		isFixedRight : boolean
 		fixedPx : number | null
 		baseWidth : number
 		isFlex : boolean
@@ -179,25 +185,7 @@ export function computeTableColumnLayout(options : {
 			? Math.max(MIN_ALLOWED_COL_WIDTH, roundPx(col.minWidth))
 			: DEFAULT_FIXED_COL_WIDTH
 		const base = explicit != null ? explicit : minW
-		ordered.push({ col, isFixedLeft: true, fixedPx: base, baseWidth: base, isFlex: false })
-	}
-
-	// 防护：存在左固定列且容器宽足够时，为右侧滚动视口至少预留 80px，避免右侧被完全挤没
-	if (hasFixedLeft && containerW >= 200) {
-		const maxAllowedFixedTotal = Math.max(MIN_ALLOWED_COL_WIDTH + (indexInFixed ? indexColWidth : 0), containerW - 80)
-		const fixedColsBudget = Math.max(MIN_ALLOWED_COL_WIDTH * fixedRaw.length, maxAllowedFixedTotal - (indexInFixed ? indexColWidth : 0))
-		let rawFixedColsSum = 0
-		for (let i = 0; i < fixedRaw.length; i++) {
-			rawFixedColsSum += ordered[i].baseWidth
-		}
-		if (rawFixedColsSum > fixedColsBudget && rawFixedColsSum > 0) {
-			const scale = fixedColsBudget / rawFixedColsSum
-			for (let i = 0; i < fixedRaw.length; i++) {
-				const scaled = Math.max(MIN_ALLOWED_COL_WIDTH, Math.floor(ordered[i].baseWidth * scale))
-				ordered[i].baseWidth = scaled
-				ordered[i].fixedPx = scaled
-			}
-		}
+		ordered.push({ col, isFixedLeft: true, isFixedRight: false, fixedPx: base, baseWidth: base, isFlex: false })
 	}
 
 	for (let i = 0; i < scrollRaw.length; i++) {
@@ -208,10 +196,41 @@ export function computeTableColumnLayout(options : {
 			? Math.max(MIN_ALLOWED_COL_WIDTH, roundPx(col.minWidth as number))
 			: DEFAULT_COL_MIN_WIDTH
 		if (explicit != null) {
-			ordered.push({ col, isFixedLeft: false, fixedPx: explicit, baseWidth: explicit, isFlex: false })
+			ordered.push({ col, isFixedLeft: false, isFixedRight: false, fixedPx: explicit, baseWidth: explicit, isFlex: false })
 		} else {
 			const base = hasExplicitMinW ? minW : Math.max(minW, DEFAULT_FLEX_COL_WIDTH)
-			ordered.push({ col, isFixedLeft: false, fixedPx: null, baseWidth: base, isFlex: true })
+			ordered.push({ col, isFixedLeft: false, isFixedRight: false, fixedPx: null, baseWidth: base, isFlex: true })
+		}
+	}
+
+	for (let i = 0; i < fixedRightRaw.length; i++) {
+		const col = fixedRightRaw[i]
+		const explicit = parseColumnWidthPx(col.width, containerW, screenW)
+		const minW = typeof col.minWidth == 'number' && isFinite(col.minWidth) && col.minWidth > 0
+			? Math.max(MIN_ALLOWED_COL_WIDTH, roundPx(col.minWidth))
+			: DEFAULT_FIXED_COL_WIDTH
+		const base = explicit != null ? explicit : minW
+		ordered.push({ col, isFixedLeft: false, isFixedRight: true, fixedPx: base, baseWidth: base, isFlex: false })
+	}
+
+	// 防护：存在任一侧固定列且容器宽足够时，为中间滚动视口至少预留 80px，避免中间区被完全挤没（左右固定列按比例共同收紧）
+	if ((hasFixedLeft || hasFixedRight) && containerW >= 200) {
+		const indexBudget = indexInFixed ? indexColWidth : 0
+		const sideFixedCount = fixedRaw.length + fixedRightRaw.length
+		const maxAllowedFixedTotal = Math.max(MIN_ALLOWED_COL_WIDTH + indexBudget, containerW - 80)
+		const fixedColsBudget = Math.max(MIN_ALLOWED_COL_WIDTH * sideFixedCount, maxAllowedFixedTotal - indexBudget)
+		let rawFixedColsSum = 0
+		for (let i = 0; i < ordered.length; i++) {
+			if (ordered[i].isFixedLeft || ordered[i].isFixedRight) rawFixedColsSum += ordered[i].baseWidth
+		}
+		if (rawFixedColsSum > fixedColsBudget && rawFixedColsSum > 0) {
+			const scale = fixedColsBudget / rawFixedColsSum
+			for (let i = 0; i < ordered.length; i++) {
+				if (!(ordered[i].isFixedLeft || ordered[i].isFixedRight)) continue
+				const scaled = Math.max(MIN_ALLOWED_COL_WIDTH, Math.floor(ordered[i].baseWidth * scale))
+				ordered[i].baseWidth = scaled
+				ordered[i].fixedPx = scaled
+			}
 		}
 	}
 
@@ -230,7 +249,7 @@ export function computeTableColumnLayout(options : {
 		}
 		if (targets.length == 0) {
 			for (let i = 0; i < ordered.length; i++) {
-				if (!ordered[i].isFixedLeft) targets.push(i)
+				if (!ordered[i].isFixedLeft && !ordered[i].isFixedRight) targets.push(i)
 			}
 		}
 		if (targets.length == 0) {
@@ -248,25 +267,28 @@ export function computeTableColumnLayout(options : {
 
 	const fixedColumns : ResolvedTableColumn[] = []
 	const scrollColumns : ResolvedTableColumn[] = []
+	const fixedRightColumns : ResolvedTableColumn[] = []
 	const allColumns : ResolvedTableColumn[] = []
 
 	let fixedCursor = indexInFixed ? indexColWidth : 0
 	let scrollCursor = (!indexInFixed && options.showIndex) ? indexColWidth : 0
+	let fixedRightCursor = 0
 
 	for (let i = 0; i < ordered.length; i++) {
 		const d = ordered[i]
 		const width = finalWidths[i]
 		const align = resolveTableAlign(d.col.align)
 		const headerAlign = d.col.headerAlign != null ? resolveTableAlign(d.col.headerAlign) : align
-		// 存在左侧冻结列时强制单行省略以严格保障左右行高 1:1 对齐；无固定列时默认 true 且允许显式设为 false 折行
-		const resolvedEllipsis = hasFixedLeft ? true : (d.col.ellipsis !== false)
-		const zoneOffsetLeft = d.isFixedLeft ? fixedCursor : scrollCursor
+		// 存在任一侧冻结列时强制单行省略以严格保障各区行高 1:1 对齐；无固定列时默认 true 且允许显式设为 false 折行
+		const resolvedEllipsis = (hasFixedLeft || hasFixedRight) ? true : (d.col.ellipsis !== false)
+		const zoneOffsetLeft = d.isFixedLeft ? fixedCursor : (d.isFixedRight ? fixedRightCursor : scrollCursor)
 		const resolved : ResolvedTableColumn = {
 			...d.col,
 			colIndex: i,
 			resolvedAlign: align,
 			resolvedHeaderAlign: headerAlign,
 			isFixedLeft: d.isFixedLeft,
+			isFixedRight: d.isFixedRight,
 			resolvedEllipsis,
 			computedWidth: width,
 			zoneOffsetLeft
@@ -275,6 +297,9 @@ export function computeTableColumnLayout(options : {
 		if (d.isFixedLeft) {
 			fixedColumns.push(resolved)
 			fixedCursor = roundPx(fixedCursor + width)
+		} else if (d.isFixedRight) {
+			fixedRightColumns.push(resolved)
+			fixedRightCursor = roundPx(fixedRightCursor + width)
 		} else {
 			scrollColumns.push(resolved)
 			scrollCursor = roundPx(scrollCursor + width)
@@ -282,16 +307,20 @@ export function computeTableColumnLayout(options : {
 	}
 
 	const fixedTotalWidth = hasFixedLeft ? fixedCursor : 0
+	const fixedRightTotalWidth = hasFixedRight ? fixedRightCursor : 0
 	const scrollTotalWidth = scrollCursor
-	const totalWidth = roundPx(fixedTotalWidth + scrollTotalWidth)
+	const totalWidth = roundPx(fixedTotalWidth + scrollTotalWidth + fixedRightTotalWidth)
 	const canScrollX = totalWidth > containerW + 1
 
 	return {
 		allColumns,
 		fixedColumns,
 		scrollColumns,
+		fixedRightColumns,
 		hasFixedLeft,
+		hasFixedRight,
 		fixedTotalWidth,
+		fixedRightTotalWidth,
 		scrollTotalWidth,
 		totalWidth,
 		canScrollX,
