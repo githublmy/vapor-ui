@@ -154,8 +154,13 @@
 		PopoverViewport
 	} from './types'
 
-	/** 外层透明定位壳留边（px），用于让旋转小三角完全处于容器正坐标内不被裁剪 */
-	const SHELL_PADDING = 6
+	/**
+	 * 外层透明定位壳留边（px）：既让旋转小三角完全处于容器正坐标内不被裁剪，
+	 * 也要完整包住卡片外溢阴影（0 4px 12px，向下外溢约 16px），
+	 * 否则 Android 在 opacity 过渡期启用离屏层会裁切阴影，导致动画结束后阴影延迟闪出。
+	 * 需与 index.scss 中 .vp-popover__popper 的 padding 保持一致。
+	 */
+	const SHELL_PADDING = 18
 
 	type Props = {
 		/**

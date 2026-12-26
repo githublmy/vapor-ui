@@ -39,12 +39,14 @@
 	background-color: rgba(15, 23, 42, 0.45);
 }
 
-/* 外层透明定位壳：预留 6px 边距承载旋转 45° 小三角，避免原生平台 clipChildren 裁剪负坐标箭头 */
+/* 外层透明定位壳：预留 18px 边距，既承载旋转 45° 小三角，也将卡片 box-shadow（0 4px 12px，向外溢出约 16px）完整包在布局矩形内，
+   避免 Android 在 opacity 过渡期启用离屏层时裁切外溢阴影，导致动画结束后阴影延迟闪出。
+   与 vp-popover.uvue 中 SHELL_PADDING 保持一致。 */
 .vp-popover__popper {
 	position: fixed;
 	display: flex;
 	flex-direction: column;
-	padding: 6px;
+	padding: 18px;
 	overflow: visible;
 }
 
@@ -80,13 +82,13 @@
 .vp-popover__card--light {
 	background-color: $vp-bg;
 	border-color: $vp-border;
-	box-shadow: $vp-shadow-md;
+	box-shadow: 0px 4px 12px rgba(15, 23, 42, 0.10);
 }
 
 .vp-popover__card--dark {
 	background-color: $vp-tooltip-bg;
 	border-color: $vp-tooltip-bg;
-	box-shadow: $vp-shadow-md;
+	box-shadow: 0px 4px 12px rgba(15, 23, 42, 0.10);
 }
 
 /* 旋转 45° 小三角箭头：位于外层定位壳正坐标内，仅显示朝外两侧边框并与卡片无缝融合 */
@@ -109,26 +111,27 @@
 	border-color: $vp-tooltip-bg;
 }
 
+/* 箭头沿外壳边缘的偏移 = 1px + (外壳边距 18px - 6px)，修改外壳边距时需同步调整 */
 .vp-popover__arrow--bottom {
-	top: 1px;
+	top: 13px;
 	border-top-width: 1px;
 	border-left-width: 1px;
 }
 
 .vp-popover__arrow--top {
-	bottom: 1px;
+	bottom: 13px;
 	border-right-width: 1px;
 	border-bottom-width: 1px;
 }
 
 .vp-popover__arrow--right {
-	left: 1px;
+	left: 13px;
 	border-left-width: 1px;
 	border-bottom-width: 1px;
 }
 
 .vp-popover__arrow--left {
-	right: 1px;
+	right: 13px;
 	border-top-width: 1px;
 	border-right-width: 1px;
 }
@@ -268,13 +271,13 @@
 	.vp-popover__card--light {
 		background-color: $vp-fill-2-dark;
 		border-color: $vp-border-dark;
-		box-shadow: $vp-shadow-md-dark;
+		box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.32);
 	}
 
 	.vp-popover__card--dark {
 		background-color: $vp-fill-3-dark;
 		border-color: $vp-border-dark;
-		box-shadow: $vp-shadow-md-dark;
+		box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.32);
 	}
 
 	.vp-popover__arrow--light {

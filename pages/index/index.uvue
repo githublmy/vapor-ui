@@ -97,7 +97,7 @@
 					<vp-icon
 						:name="item.icon"
 						:size="18"
-						type="info"
+						type="primary"
 					></vp-icon>
 				</view>
 				<view class="entry-main">
@@ -633,7 +633,7 @@
 		width: 40px;
 		height: 40px;
 		border-radius: 8px;
-		background-color: #f1f5f9;
+		background-color: #ecf5ff;
 	}
 
 	.entry-main {
@@ -787,7 +787,7 @@
 		}
 
 		.entry-icon {
-			background-color: #1c2229;
+			background-color: #17263f;
 		}
 
 		.entry-code {
