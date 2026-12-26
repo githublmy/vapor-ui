@@ -69,9 +69,9 @@ await test('列宽自适应分配：弹性列填满容器、宽表保持真实�
 	// 总宽小于容器 360px：多余空间均分给未设 width 的弹性列
 	const narrow = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'name', title: '姓名' },
-			{ key: 'age', title: '年龄', width: 80 },
-			{ key: 'dept', title: '部门' }
+			{ field: 'name', title: '姓名' },
+			{ field: 'age', title: '年龄', width: 80 },
+			{ field: 'dept', title: '部门' }
 		],
 		containerWidth: 360,
 		showIndex: false,
@@ -86,10 +86,10 @@ await test('列宽自适应分配：弹性列填满容器、宽表保持真实�
 	// 宽表超出容器：不挤压，保留真实列宽
 	const wide = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'a', title: 'A', width: 120 },
-			{ key: 'b', title: 'B', width: 150 },
-			{ key: 'c', title: 'C', width: 150 },
-			{ key: 'd', title: 'D', width: 120 }
+			{ field: 'a', title: 'A', width: 120 },
+			{ field: 'b', title: 'B', width: 150 },
+			{ field: 'c', title: 'C', width: 150 },
+			{ field: 'd', title: 'D', width: 120 }
 		],
 		containerWidth: 360,
 		showIndex: false,
@@ -102,10 +102,10 @@ await test('列宽自适应分配：弹性列填满容器、宽表保持真实�
 await test('左侧冻结列分区、隐藏列过滤与序号列归属', () => {
 	const layout = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'dept', title: '部门', width: 100 },
-			{ key: 'name', title: '产品', width: 110, fixed: 'left' },
-			{ key: 'secret', title: '隐藏', width: 90, hidden: true },
-			{ key: 'sales', title: '销量', width: 90, ellipsis: false }
+			{ field: 'dept', title: '部门', width: 100 },
+			{ field: 'name', title: '产品', width: 110, fixed: 'left' },
+			{ field: 'secret', title: '隐藏', width: 90, hidden: true },
+			{ field: 'sales', title: '销量', width: 90, ellipsis: false }
 		],
 		containerWidth: 360,
 		showIndex: true,
@@ -113,8 +113,8 @@ await test('左侧冻结列分区、隐藏列过滤与序号列归属', () => {
 	})
 	assertEq(layout.hasFixedLeft, true)
 	assertEq(layout.indexInFixed, true)
-	assertEq(layout.fixedColumns.map((c) => c.key), ['name'])
-	assertEq(layout.scrollColumns.map((c) => c.key), ['dept', 'sales'])
+	assertEq(layout.fixedColumns.map((c) => c.field), ['name'])
+	assertEq(layout.scrollColumns.map((c) => c.field), ['dept', 'sales'])
 	assertEq(layout.fixedTotalWidth, 158) // 48 + 110
 	// 左固定列开启时强制单行省略以保障左右行高 1:1 对齐
 	assertEq(layout.scrollColumns[1].resolvedEllipsis, true)
@@ -126,9 +126,9 @@ await test('左侧冻结列分区、隐藏列过滤与序号列归属', () => {
 await test('flatten 拍平行点击坐标反算：精准命中列并跳过序号列', () => {
 	const layout = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'dept', title: '部门', width: 100 },
-			{ key: 'owner', title: '负责人', width: 80 },
-			{ key: 'rev', title: '营收', width: 120 }
+			{ field: 'dept', title: '部门', width: 100 },
+			{ field: 'owner', title: '负责人', width: 80 },
+			{ field: 'rev', title: '营收', width: 120 }
 		],
 		containerWidth: 348,
 		showIndex: true,
@@ -137,15 +137,15 @@ await test('flatten 拍平行点击坐标反算：精准命中列并跳过序号
 	// 落在序号列 [0, 48) -> null
 	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 20), null)
 	// 落在 dept [48, 148)
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 48)?.key, 'dept')
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 147)?.key, 'dept')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 48)?.field, 'dept')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 147)?.field, 'dept')
 	// 落在 owner [148, 228)
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 150)?.key, 'owner')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 150)?.field, 'owner')
 	// 落在 rev [228, 348)
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 300)?.key, 'rev')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 300)?.field, 'rev')
 	// 越界 -> null，末列最右边界 0.5px 容错命中末列
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 348)?.key, 'rev')
-	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 348.4)?.key, 'rev')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 348)?.field, 'rev')
+	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 348.4)?.field, 'rev')
 	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, -5), null)
 	assertEq(tl.resolveClickedColumnByOffsetX(layout.scrollColumns, 500), null)
 })
@@ -158,8 +158,8 @@ await test('边界防护：rpx 基于屏幕宽换算、全固定列自动退化�
 	// 2. 所有列都设 fixed='left' 时退化为单区铺满，不渲染 0px 空右区
 	const allFixed = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'a', title: 'A', width: 100, fixed: 'left' },
-			{ key: 'b', title: 'B', width: 100, fixed: 'left' }
+			{ field: 'a', title: 'A', width: 100, fixed: 'left' },
+			{ field: 'b', title: 'B', width: 100, fixed: 'left' }
 		],
 		containerWidth: 360,
 		windowWidth: 390,
@@ -175,9 +175,9 @@ await test('边界防护：rpx 基于屏幕宽换算、全固定列自动退化�
 	// 3. 左固定列过宽时按比例收缩，至少为右侧预留 80px 可滚动视口
 	const overFixed = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'f1', title: '固定1', width: 200, fixed: 'left' },
-			{ key: 'f2', title: '固定2', width: 200, fixed: 'left' },
-			{ key: 's1', title: '滚动1', width: 120 }
+			{ field: 'f1', title: '固定1', width: 200, fixed: 'left' },
+			{ field: 'f2', title: '固定2', width: 200, fixed: 'left' },
+			{ field: 's1', title: '滚动1', width: 120 }
 		],
 		containerWidth: 360,
 		windowWidth: 390,
@@ -198,26 +198,26 @@ await test('空值展示规范与点路径读取：空值留空不填占位符�
 		nil: null,
 		user: { name: '林致远' }
 	}
-	assertEq(tl.formatTableCellValue(row, { key: 'zero', title: '零' }, 0), '0')
-	assertEq(tl.formatTableCellValue(row, { key: 'flag', title: '布尔' }, 0), 'false')
-	assertEq(tl.formatTableCellValue(row, { key: 'emptyStr', title: '空白' }, 0), '')
-	assertEq(tl.formatTableCellValue(row, { key: 'nil', title: '空' }, 0), '')
-	assertEq(tl.formatTableCellValue(row, { key: 'missing', title: '缺失' }, 0), '')
-	assertEq(tl.formatTableCellValue(row, { key: 'user.name', title: '姓名' }, 0), '林致远')
+	assertEq(tl.formatTableCellValue(row, { field: 'zero', title: '零' }, 0), '0')
+	assertEq(tl.formatTableCellValue(row, { field: 'flag', title: '布尔' }, 0), 'false')
+	assertEq(tl.formatTableCellValue(row, { field: 'emptyStr', title: '空白' }, 0), '')
+	assertEq(tl.formatTableCellValue(row, { field: 'nil', title: '空' }, 0), '')
+	assertEq(tl.formatTableCellValue(row, { field: 'missing', title: '缺失' }, 0), '')
+	assertEq(tl.formatTableCellValue(row, { field: 'user.name', title: '姓名' }, 0), '林致远')
 
 	const formatted = tl.formatTableCellValue(
 		{ price: 99 },
-		{ key: 'price', title: '价格', formatter: (_r, _c, v) => `¥${v}` },
+		{ field: 'price', title: '价格', formatter: (_r, _c, v) => `¥${v}` },
 		0
 	)
 	assertEq(formatted, '¥99')
 })
 
 await test('排序循环、本地稳定排序（数值与空值置底）与自定义排序', () => {
-	assertEq(tl.getNextSortState('', '', 'price'), { key: 'price', order: 'asc' })
-	assertEq(tl.getNextSortState('price', 'asc', 'price'), { key: 'price', order: 'desc' })
-	assertEq(tl.getNextSortState('price', 'desc', 'price'), { key: '', order: '' })
-	assertEq(tl.getNextSortState('price', 'desc', 'qty'), { key: 'qty', order: 'asc' })
+	assertEq(tl.getNextSortState('', '', 'price'), { field: 'price', order: 'asc' })
+	assertEq(tl.getNextSortState('price', 'asc', 'price'), { field: 'price', order: 'desc' })
+	assertEq(tl.getNextSortState('price', 'desc', 'price'), { field: '', order: '' })
+	assertEq(tl.getNextSortState('price', 'desc', 'qty'), { field: 'qty', order: 'asc' })
 
 	const rows = [
 		{ id: 'a', val: 20 },
@@ -225,7 +225,7 @@ await test('排序循环、本地稳定排序（数值与空值置底）与自�
 		{ id: 'c', val: 5 },
 		{ id: 'd', val: 100 }
 	]
-	const col = { key: 'val', title: '数值', sortable: true }
+	const col = { field: 'val', title: '数值', sortable: true }
 	const asc = tl.sortTableRows(rows, 'val', 'asc', col)
 	assertEq(asc.map((r) => r.id), ['c', 'a', 'd', 'b'])
 
@@ -236,10 +236,10 @@ await test('排序循环、本地稳定排序（数值与空值置底）与自�
 await test('底部汇总行自动求和与空值留空、自定义汇总函数', () => {
 	const layout = tl.computeTableColumnLayout({
 		columns: [
-			{ key: 'name', title: '商品' },
-			{ key: 'price', title: '单价', summable: false },
-			{ key: 'qty', title: '销量' },
-			{ key: 'amount', title: '总额' }
+			{ field: 'name', title: '商品' },
+			{ field: 'price', title: '单价', summable: false },
+			{ field: 'qty', title: '销量' },
+			{ field: 'amount', title: '总额' }
 		],
 		containerWidth: 360,
 		showIndex: false,
@@ -274,9 +274,9 @@ await test('底部汇总行自动求和与空值留空、自定义汇总函数',
 
 await test('拍平按列自定义插槽解析（customCell 按需隔离 flatten）', () => {
 	const cols = [
-		{ key: 'name', title: '姓名' },
-		{ key: 'status', title: '状态', customCell: true },
-		{ key: 'action', title: '操作', customCell: true }
+		{ field: 'name', title: '姓名' },
+		{ field: 'status', title: '状态', customCell: true },
+		{ field: 'action', title: '操作', customCell: true }
 	]
 	// 无插槽时全走 flatten
 	assertEq(tl.resolveCustomSlotUsage(cols, false, 'customCell'), {})
@@ -288,8 +288,8 @@ await test('拍平按列自定义插槽解析（customCell 按需隔离 flatten�
 	})
 	// 传了 #cell 但未在任何列声明 customCell：所有列走插槽
 	const plainCols = [
-		{ key: 'a', title: 'A' },
-		{ key: 'b', title: 'B' }
+		{ field: 'a', title: 'A' },
+		{ field: 'b', title: 'B' }
 	]
 	assertEq(tl.resolveCustomSlotUsage(plainCols, true, 'customCell'), {
 		a: true,

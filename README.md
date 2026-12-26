@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 72 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 73 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -64,6 +64,7 @@
 | `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、1900–2100 农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器；标签较多时可用 `scrollable` 横向滚动，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-segmented` | 分段控制器：平滑滑动指示块、通栏等宽与紧凑自适应双形态、三档尺寸、胶囊圆角、图标徽标与异步切换拦截 |
+| `vp-pagination` | 分页器：多页码自动两端省略号（可见按钮数恒定）与简洁双形态、`total` / `pageSize` 或 `pageCount` 推导总页数、三档尺寸、圆形页码、箭头图标、单页隐藏与自定义插槽 |
 | `vp-grid` + `vp-grid-item` | 宫格：1–8 列均分网格、无重叠边线与间距卡片双形态、正方形格子、金刚区图标底块、角标提醒与路由跳转 |
 | `vp-row` + `vp-col` | 布局：12 分栏，`span` / `offset` / `gutter` / `justify` / `align` |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` |
@@ -130,7 +131,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 72 个组件
+    ├── components/          # 73 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

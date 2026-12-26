@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.35.0 (2026-12-26)
+
+- **新增 `vp-pagination` 分页器组件**：
+  - 提供「多页码」与「简洁」（`mode="simple"`，显示当前页 / 总页数）两种形态；多页码形态页数较多时自动折叠两端为省略号，可见按钮数恒定（`maxButtons`，范围 5~15），翻页时宽度不抖动。
+  - 总页数可由 `total` + `pageSize` 向上取整推导，或通过 `pageCount` 直接指定（至少 1 页）；当前页越界时自动钳制显示。
+  - 支持三档尺寸、圆形页码（`round`）、箭头图标上下页（`arrow`）、自定义上 / 下一页文案、整体禁用、仅一页时隐藏（`hideOnSinglePage`）及 `prev` / `next` / `page` / `info` 插槽；提供 `change` 事件与 `goTo()` / `prev()` / `next()` 实例方法。
+  - 新增 `pagination` 中英文语言包词条与 `--vp-pagination-*`（含 `-dark`）深浅色主题变量。
+- **优化 `vp-table` 数据表格列字段命名**：
+  - 将 `TableColumn` 的列字段配置与 `sort-change` 事件载荷中的 `key` 统一调整为 `field`，与行唯一键 `rowKey` 语义解耦。
+
 ## 1.34.1 (2026-12-26)
 
 - **修复 `vp-popover` 气泡弹出框阴影延迟闪出**：

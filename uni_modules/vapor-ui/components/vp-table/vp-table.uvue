@@ -44,7 +44,7 @@
 						<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 					</view>
 
-					<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+					<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
 						<view
 							v-if="col.sortable === true || useCustomHeader(col)"
 							class="vp-table__th"
@@ -78,14 +78,14 @@
 										<vp-icon
 											name="caret-up"
 											:size="10"
-											:type="isSortActive(col.key, 'asc') ? 'primary' : 'info'"
+											:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
 										/>
 									</view>
 									<view class="vp-table__sort-down">
 										<vp-icon
 											name="caret-down"
 											:size="10"
-											:type="isSortActive(col.key, 'desc') ? 'primary' : 'info'"
+											:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
 										/>
 									</view>
 								</view>
@@ -139,7 +139,7 @@
 							<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
 						</view>
 
-						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
 							<!-- 始终保持父 view + 子 text 成对相邻 flatten 拍平（避免鸿蒙空单元格孤立单节点拍平退化）；空文本渲染空串不占位 -->
 							<view
 								v-if="!useCustomCell(col)"
@@ -195,7 +195,7 @@
 					</view>
 					<view
 						v-for="(col, fIdx) in layout.fixedColumns"
-						:key="col.key"
+						:key="col.field"
 						flatten
 						class="vp-table__sum-cell"
 						:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
@@ -206,7 +206,7 @@
 							class="vp-table__sum-text"
 							:class="getCellTextClass(col)"
 							:max-lines="1"
-						>{{ getSummaryCellText(col.key) }}</text>
+						>{{ getSummaryCellText(col.field) }}</text>
 					</view>
 				</view>
 			</view>
@@ -242,7 +242,7 @@
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
 
-						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 							<view
 								v-if="col.sortable === true || useCustomHeader(col)"
 								class="vp-table__th"
@@ -276,14 +276,14 @@
 											<vp-icon
 												name="caret-up"
 												:size="10"
-												:type="isSortActive(col.key, 'asc') ? 'primary' : 'info'"
+												:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
 											/>
 										</view>
 										<view class="vp-table__sort-down">
 											<vp-icon
 												name="caret-down"
 												:size="10"
-												:type="isSortActive(col.key, 'desc') ? 'primary' : 'info'"
+												:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
 											/>
 										</view>
 									</view>
@@ -337,7 +337,7 @@
 								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
 							</view>
 
-							<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+							<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 								<view
 									v-if="!useCustomCell(col)"
 									flatten
@@ -392,7 +392,7 @@
 						</view>
 						<view
 							v-for="(col, sIdx) in layout.scrollColumns"
-							:key="col.key"
+							:key="col.field"
 							flatten
 							class="vp-table__sum-cell"
 							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
@@ -403,7 +403,7 @@
 								class="vp-table__sum-text"
 								:class="getCellTextClass(col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.key) }}</text>
+							>{{ getSummaryCellText(col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -440,7 +440,7 @@
 						>
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
-						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
 							<view
 								v-if="col.sortable === true || useCustomHeader(col)"
 								class="vp-table__th"
@@ -467,10 +467,10 @@
 									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
 									<view v-if="col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
-											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.key, 'asc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
 										</view>
 										<view class="vp-table__sort-down">
-											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.key, 'desc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
 										</view>
 									</view>
 								</template>
@@ -506,7 +506,7 @@
 						>
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
-						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 							<view
 								v-if="col.sortable === true || useCustomHeader(col)"
 								class="vp-table__th"
@@ -533,10 +533,10 @@
 									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
 									<view v-if="col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
-											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.key, 'asc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
 										</view>
 										<view class="vp-table__sort-down">
-											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.key, 'desc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
 										</view>
 									</view>
 								</template>
@@ -600,7 +600,7 @@
 							>
 								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
 							</view>
-							<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.key">
+							<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
 								<view
 									v-if="!useCustomCell(col)"
 									flatten
@@ -669,7 +669,7 @@
 								>
 									<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
 								</view>
-								<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.key">
+								<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 									<view
 										v-if="!useCustomCell(col)"
 										flatten
@@ -733,7 +733,7 @@
 						</view>
 						<view
 							v-for="(col, fIdx) in layout.fixedColumns"
-							:key="col.key"
+							:key="col.field"
 							flatten
 							class="vp-table__sum-cell"
 							:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
@@ -744,7 +744,7 @@
 								class="vp-table__sum-text"
 								:class="getCellTextClass(col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.key) }}</text>
+							>{{ getSummaryCellText(col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -762,7 +762,7 @@
 						</view>
 						<view
 							v-for="(col, sIdx) in layout.scrollColumns"
-							:key="col.key"
+							:key="col.field"
 							flatten
 							class="vp-table__sum-cell"
 							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
@@ -773,7 +773,7 @@
 								class="vp-table__sum-text"
 								:class="getCellTextClass(col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.key) }}</text>
+							>{{ getSummaryCellText(col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -945,7 +945,7 @@
 		 */
 		clickable? : boolean
 		/**
-		 * @description 当前排序列 key（支持 v-model:sortBy）
+		 * @description 当前排序列 field（支持 v-model:sortBy）
 		 * @default ""
 		 */
 		sortBy? : string
@@ -1036,7 +1036,7 @@
 		'row-click': [payload: TableRowClickPayload]
 		'cell-click': [payload: TableCellClickPayload]
 		'sort-change': [payload: TableSortChangePayload]
-		'update:sortBy': [key: string]
+		'update:sortBy': [field: string]
 		'update:sortOrder': [order: TableSortOrder]
 		'update:currentRowKey': [key: string | number | null]
 	}>()
@@ -1131,18 +1131,18 @@
 	})
 
 	function useCustomCell(col : ResolvedTableColumn) : boolean {
-		return customCellMap.value[col.key] === true
+		return customCellMap.value[col.field] === true
 	}
 
 	function useCustomHeader(col : ResolvedTableColumn) : boolean {
-		return customHeaderMap.value[col.key] === true
+		return customHeaderMap.value[col.field] === true
 	}
 
 	const activeSortColumn = computed<ResolvedTableColumn | null>(() => {
 		if (innerSortBy.value == '') return null
 		const cols = layout.value.allColumns
 		for (let i = 0; i < cols.length; i++) {
-			if (cols[i].key == innerSortBy.value) return cols[i]
+			if (cols[i].field == innerSortBy.value) return cols[i]
 		}
 		return null
 	})
@@ -1176,7 +1176,7 @@
 			const rowTexts : string[] = []
 			for (let c = 0; c < cols.length; c++) {
 				const col = cols[c]
-				rowTexts.push(customMap[col.key] === true ? '' : formatTableCellValue(row, col, r))
+				rowTexts.push(customMap[col.field] === true ? '' : formatTableCellValue(row, col, r))
 			}
 			matrix.push(rowTexts)
 		}
@@ -1216,8 +1216,8 @@
 		})
 	})
 
-	function getSummaryCellText(key : string) : string {
-		return summaryMap.value[key] ?? ''
+	function getSummaryCellText(field : string) : string {
+		return summaryMap.value[field] ?? ''
 	}
 
 	const rootClass = computed<string>(() => {
@@ -1362,7 +1362,7 @@
 			`vp-table__th-text--${resolvedSize.value}`,
 			`vp-table__text--${col.resolvedHeaderAlign}`
 		]
-		if (innerSortBy.value == col.key && innerSortOrder.value != '') {
+		if (innerSortBy.value == col.field && innerSortOrder.value != '') {
 			classes.push('vp-table__th-text--active')
 		}
 		return classes.join(' ')
@@ -1370,8 +1370,8 @@
 
 	function getAriaSort(col : ResolvedTableColumn) : string {
 		if (col.sortable !== true) return 'none'
-		if (innerSortBy.value == col.key && innerSortOrder.value == 'asc') return 'ascending'
-		if (innerSortBy.value == col.key && innerSortOrder.value == 'desc') return 'descending'
+		if (innerSortBy.value == col.field && innerSortOrder.value == 'asc') return 'ascending'
+		if (innerSortBy.value == col.field && innerSortOrder.value == 'desc') return 'descending'
 		return 'none'
 	}
 
@@ -1418,11 +1418,11 @@
 	}
 
 	function getCellRawValue(row : TableRow, col : ResolvedTableColumn) : any {
-		return getRowFieldValue(row, col.key)
+		return getRowFieldValue(row, col.field)
 	}
 
-	function isSortActive(key : string, order : 'asc' | 'desc') : boolean {
-		return innerSortBy.value == key && innerSortOrder.value == order
+	function isSortActive(field : string, order : 'asc' | 'desc') : boolean {
+		return innerSortBy.value == field && innerSortOrder.value == order
 	}
 
 	function rowDomId(prefix : string, rowIdx : number) : string {
@@ -1433,17 +1433,17 @@
 		if (col.sortable !== true) {
 			return
 		}
-		const next = getNextSortState(innerSortBy.value, innerSortOrder.value, col.key)
-		applySortState(next.key, next.order, col)
+		const next = getNextSortState(innerSortBy.value, innerSortOrder.value, col.field)
+		applySortState(next.field, next.order, col)
 	}
 
-	function applySortState(key : string, order : TableSortOrder, col : TableColumn | null) : void {
-		innerSortBy.value = key
+	function applySortState(field : string, order : TableSortOrder, col : TableColumn | null) : void {
+		innerSortBy.value = field
 		innerSortOrder.value = order
-		emit('update:sortBy', key)
+		emit('update:sortBy', field)
 		emit('update:sortOrder', order)
 		emit('sort-change', {
-			key,
+			field,
 			order,
 			column: order == '' ? null : col
 		})
@@ -1457,7 +1457,7 @@
 		emit('cell-click', {
 			row,
 			column: col,
-			value: getRowFieldValue(row, col.key),
+			value: getRowFieldValue(row, col.field),
 			rowIndex,
 			colIndex: col.colIndex
 		})
@@ -1519,7 +1519,7 @@
 			emit('cell-click', {
 				row,
 				column: hitCol,
-				value: getRowFieldValue(row, hitCol.key),
+				value: getRowFieldValue(row, hitCol.field),
 				rowIndex,
 				colIndex: hitCol.colIndex
 			})
@@ -1573,14 +1573,14 @@
 		applySortState('', '', null)
 	}
 
-	function sort(key : string, order : TableSortOrder) : void {
+	function sort(field : string, order : TableSortOrder) : void {
 		const normalizedOrder = resolveTableSortOrder(order)
-		const targetCol = layout.value.allColumns.find((c) => c.key == key) ?? null
+		const targetCol = layout.value.allColumns.find((c) => c.field == field) ?? null
 		if (normalizedOrder == '' || targetCol == null) {
 			clearSort()
 			return
 		}
-		applySortState(key, normalizedOrder, targetCol)
+		applySortState(field, normalizedOrder, targetCol)
 	}
 
 	function setCurrentRow(rowKey : string | number | null) : void {

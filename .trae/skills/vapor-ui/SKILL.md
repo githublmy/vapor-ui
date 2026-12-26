@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/safe-area/navbar/tabbar/sticky/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -59,6 +59,7 @@ license: MIT
 | `vp-row` / `vp-col` | 布局：12 分栏，span / offset / gutter / justify / align，列点击不冒泡 |
 | `vp-grid` / `vp-grid-item` | 宫格：1–8 列均分网格、无重叠边线与间距卡片、正方形格子、金刚区图标底块（`iconBg`）、数字徽标/红点与路由跳转 |
 | `vp-segmented` | 分段控制器：平滑滑块分段切换、等宽与自适应（`block`）双形态、三档尺寸、胶囊圆角、图标/徽标与异步 `beforeChange` 拦截 |
+| `vp-pagination` | 分页器：多页码自动省略号（`maxButtons` 恒定可见数）与 `mode="simple"` 简洁形态、`total` + `pageSize` 或 `pageCount` 推导总页数、三档尺寸、`round` / `arrow`、`hideOnSinglePage` 与 `prev` / `next` / `page` / `info` 插槽 |
 | `vp-safe-area` | 安全区域：全面屏 / 刘海屏 / 手势条四边占位与内容包裹，`position` / `edges` / `statusBar` / `minSize` / `extra` / `fixed` / `placeholder` / `surface` / `disabled` |
 | `vp-navbar` | 导航栏：自定义顶部导航栏、状态栏占位、小程序胶囊避让、返回 + 首页双键胶囊、自动返回与 `beforeBack` 拦截、渐变 / 毛玻璃 / 沉浸滚动渐显及 `#left` / `#title` / `#right` / `#bottom` 插槽 |
 | `vp-tabbar` | 底部标签栏：通栏与悬浮胶囊岛（`floating`）、底部安全区占位、双态图标/图片、角标红点、中间凸起发布大按钮（`midButton`）、毛玻璃、胶囊/圆点指示器与异步 `beforeChange` 拦截 |

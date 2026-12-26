@@ -89,6 +89,7 @@ export default defineConfig({
             { text: 'Icon 图标', link: '/components/icon' },
             { text: 'Tabs 标签页', link: '/components/tabs' },
             { text: 'Segmented 分段控制器', link: '/components/segmented' },
+            { text: 'Pagination 分页器', link: '/components/pagination' },
             { text: 'Grid 宫格', link: '/components/grid' },
             { text: 'Layout 布局', link: '/components/layout' },
             { text: 'SafeArea 安全区域', link: '/components/safe-area' },

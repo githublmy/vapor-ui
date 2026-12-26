@@ -61,23 +61,23 @@ export function resolveTableSortOrder(raw? : unknown) : TableSortOrder {
 
 /** 点击可排序表头时计算下一个排序方向（同列按 asc → desc → '' 循环，切列默认 asc） */
 export function getNextSortState(
-	currentKey : string,
+	currentField : string,
 	currentOrder : TableSortOrder,
-	clickedKey : string
-) : { key : string; order : TableSortOrder } {
-	if (clickedKey == '') {
-		return { key: '', order: '' }
+	clickedField : string
+) : { field : string; order : TableSortOrder } {
+	if (clickedField == '') {
+		return { field: '', order: '' }
 	}
-	if (currentKey != clickedKey) {
-		return { key: clickedKey, order: 'asc' }
+	if (currentField != clickedField) {
+		return { field: clickedField, order: 'asc' }
 	}
 	if (currentOrder == 'asc') {
-		return { key: clickedKey, order: 'desc' }
+		return { field: clickedField, order: 'desc' }
 	}
 	if (currentOrder == 'desc') {
-		return { key: '', order: '' }
+		return { field: '', order: '' }
 	}
-	return { key: clickedKey, order: 'asc' }
+	return { field: clickedField, order: 'asc' }
 }
 
 /** 解析单列显式宽度（返回 px 数值；弹性列返回 null）。% 基于 containerWidth，rpx 基于屏幕宽度 windowWidth */
@@ -132,7 +132,7 @@ export function computeTableColumnLayout(options : {
 	indexWidth : number
 }) : TableColumnLayout {
 	const rawCols = Array.isArray(options.columns) ? options.columns : []
-	const visibleCols = rawCols.filter((c) => c != null && c.key != null && c.key != '' && c.hidden !== true)
+	const visibleCols = rawCols.filter((c) => c != null && c.field != null && c.field != '' && c.hidden !== true)
 	const containerW = typeof options.containerWidth == 'number' && isFinite(options.containerWidth) && options.containerWidth > 0
 		? roundPx(options.containerWidth)
 		: 358
@@ -327,17 +327,17 @@ export function resolveClickedColumnByOffsetX(
 }
 
 /** 按点路径读取单元格原始值（兼容直接属性名含点与嵌套对象路径） */
-export function getRowFieldValue(row : TableRow | null | undefined, key : string) : any {
-	if (row == null || key == '') {
+export function getRowFieldValue(row : TableRow | null | undefined, field : string) : any {
+	if (row == null || field == '') {
 		return undefined
 	}
-	if (Object.prototype.hasOwnProperty.call(row, key)) {
-		return row[key]
+	if (Object.prototype.hasOwnProperty.call(row, field)) {
+		return row[field]
 	}
-	if (key.indexOf('.') < 0) {
+	if (field.indexOf('.') < 0) {
 		return undefined
 	}
-	const parts = key.split('.')
+	const parts = field.split('.')
 	let cur : any = row
 	for (let i = 0; i < parts.length; i++) {
 		if (cur == null || typeof cur != 'object') {
@@ -359,7 +359,7 @@ export function formatTableCellValue(
 	column : TableColumn,
 	rowIndex : number
 ) : string {
-	const raw = getRowFieldValue(row, column.key)
+	const raw = getRowFieldValue(row, column.field)
 	const result = typeof column.formatter == 'function'
 		? column.formatter(row, column, raw, rowIndex)
 		: raw
@@ -461,16 +461,16 @@ export function computeTableSummaryMap(options : {
 		const custom = options.summaryMethod(cols, rows)
 		if (custom != null && typeof custom == 'object') {
 			for (let i = 0; i < cols.length; i++) {
-				const key = cols[i].key
-				const val = custom[key]
+				const field = cols[i].field
+				const val = custom[field]
 				if (val === null || val === undefined) {
-					result[key] = ''
+					result[field] = ''
 				} else if (typeof val == 'string') {
-					result[key] = val.trim() == '' ? '' : val
+					result[field] = val.trim() == '' ? '' : val
 				} else if (typeof val == 'number') {
-					result[key] = isFinite(val) ? String(val) : ''
+					result[field] = isFinite(val) ? String(val) : ''
 				} else {
-					result[key] = String(val)
+					result[field] = String(val)
 				}
 			}
 		}
@@ -481,18 +481,18 @@ export function computeTableSummaryMap(options : {
 		const col = cols[i]
 		// 无序号列时首列承载「合计」标签
 		if (!options.showIndex && i == 0) {
-			result[col.key] = options.summaryLabel
+			result[col.field] = options.summaryLabel
 			continue
 		}
 		if (col.summable === false) {
-			result[col.key] = ''
+			result[col.field] = ''
 			continue
 		}
 		let sum = 0
 		let numericCount = 0
 		let maxDecimals = 0
 		for (let r = 0; r < rows.length; r++) {
-			const v = getRowFieldValue(rows[r], col.key)
+			const v = getRowFieldValue(rows[r], col.field)
 			if (typeof v == 'number' && isFinite(v)) {
 				sum += v
 				numericCount++
@@ -515,10 +515,10 @@ export function computeTableSummaryMap(options : {
 			}
 		}
 		if (numericCount == 0) {
-			result[col.key] = ''
+			result[col.field] = ''
 		} else {
 			const decimals = Math.min(4, maxDecimals)
-			result[col.key] = decimals > 0 ? String(Number(sum.toFixed(decimals))) : String(Math.round(sum))
+			result[col.field] = decimals > 0 ? String(Number(sum.toFixed(decimals))) : String(Math.round(sum))
 		}
 	}
 
@@ -544,7 +544,7 @@ export function resolveCustomSlotUsage(
 	}
 	for (let i = 0; i < columns.length; i++) {
 		const col = columns[i]
-		map[col.key] = anyMarked ? col[flagKey] === true : true
+		map[col.field] = anyMarked ? col[flagKey] === true : true
 	}
 	return map
 }

@@ -1,3 +1,6 @@
+## 1.35.0 (2026-12-26)
+- 新增 `vp-pagination` 分页器组件：提供多页码与简洁（`mode="simple"`，显示当前页 / 总页数）两种形态，多页码形态页数较多时自动折叠两端为省略号且可见按钮数恒定（`maxButtons`，范围 5~15）；总页数可由 `total` + `pageSize` 推导或通过 `pageCount` 直接指定；支持三档尺寸、圆形页码（`round`）、箭头图标上下页（`arrow`）、自定义文案、整体禁用、仅一页时隐藏（`hideOnSinglePage`）及 `prev` / `next` / `page` / `info` 插槽，提供 `change` 事件与 `goTo()` / `prev()` / `next()` 实例方法，并新增 `pagination` 中英文语言包词条与 `--vp-pagination-*`（含 `-dark`）主题变量。
+- 调整 `vp-table` 数据表格列字段配置与 `sort-change` 事件载荷：由 `key` 统一替换为 `field`，与行唯一键 `rowKey` 区分更清晰。
 ## 1.34.1 (2026-12-26)
 - 修复 `vp-popover` 气泡弹出框在 Android 上打开动画结束后阴影才延迟闪出的问题：外层定位壳扩大透明留边以完整包住卡片外溢阴影，同步校正小三角箭头偏移；并将气泡投影收敛为更紧凑的 `0 4px 12px`，阴影范围更克制。
 ## 1.34.0 (2026-12-26)

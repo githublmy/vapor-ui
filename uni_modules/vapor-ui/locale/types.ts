@@ -153,6 +153,10 @@ export type LocaleMessages = {
 		loading : string
 		summary : string
 	}
+	pagination : {
+		prev : string
+		next : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

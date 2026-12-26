@@ -18,7 +18,7 @@ export type TableRow = Record<string, any>
 /** 单列扁平配置 */
 export type TableColumn = {
 	/** 数据字段标识（支持点路径如 'user.name'），同时作为列唯一键 */
-	key : string
+	field : string
 	/** 表头标题 */
 	title : string
 	/** 固定列宽（数字按 px，支持 '120px' / '25%'）；未传则作为弹性列自适应铺满 */
@@ -111,7 +111,7 @@ export type TableCellClickPayload = {
 
 /** 排序变化事件载荷 */
 export type TableSortChangePayload = {
-	key : string
+	field : string
 	order : TableSortOrder
 	column : TableColumn | null
 }

@@ -336,6 +336,11 @@
 			"description": "平滑滑块分段切换、等宽与自适应双形态、图标徽标、单项禁用与异步切换拦截"
 		},
 		{
+			"path": "pages/component/pagination/pagination",
+			"name": "vp-pagination 分页器",
+			"description": "多页码自动省略号与简洁双形态、三档尺寸、圆形页码、箭头图标、整体禁用与单页隐藏"
+		},
+		{
 			"path": "pages/component/number-keyboard/number-keyboard",
 			"name": "vp-number-keyboard 安全数字键盘",
 			"description": "经典 3 列与支付 4 列双主题、金额小数/身份证模式、随机乱序防窥与验证码联动"

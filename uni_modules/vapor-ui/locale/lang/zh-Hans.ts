@@ -145,6 +145,10 @@ export const zhHans : LocaleMessages = {
 		loading: '加载中...',
 		summary: '合计'
 	},
+	pagination: {
+		prev: '上一页',
+		next: '下一页'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

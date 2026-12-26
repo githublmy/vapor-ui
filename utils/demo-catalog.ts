@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.34.1'
+export const DEMO_VERSION = '1.35.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -148,6 +148,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/segmented/segmented',
 		keywords: 'segmented switch tab toggle pill bar'
+	},
+	{
+		key: 'pagination',
+		codeName: 'vp-pagination',
+		zhName: '分页器',
+		enName: 'Pagination',
+		zhDesc: '多页码自动省略号与简洁双形态、三档尺寸、圆形页码与箭头图标',
+		enDesc: 'Pager with auto ellipsis & simple mode, sizes, round buttons & arrow icons',
+		icon: 'ellipsis',
+		group: 'basic',
+		url: '/pages/component/pagination/pagination',
+		keywords: 'pagination pager page paging next prev navigation'
 	},
 	{
 		key: 'grid',

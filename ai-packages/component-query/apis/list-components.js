@@ -18,6 +18,7 @@ const COMPONENTS = [
 	{ name: 'vp-dropdown-menu', title: '下拉筛选菜单', category: '反馈组件', summary: '列表多维筛选条容器，支持上下双方向展开、自定义激活色、遮罩控制、同页互斥与吸顶组合' },
 	{ name: 'vp-dropdown-item', title: '下拉筛选菜单项', category: '反馈组件', summary: '配合 vp-dropdown-menu 使用，支持单选选项列表、自定义筛选面板插槽、锁定标题与 beforeToggle 拦截' },
 	{ name: 'vp-tabs', title: '标签页', category: '基础组件', summary: '等宽标签与下划线指示器，v-model 绑定选中项' },
+	{ name: 'vp-pagination', title: '分页器', category: '基础组件', summary: '多页码自动两端省略号（可见按钮数恒定）与简洁双形态分页，支持 total/pageSize 或 pageCount 推导总页数、三档尺寸、圆形页码、箭头图标与单页隐藏' },
 	{ name: 'vp-segmented', title: '分段控制器', category: '基础组件', summary: '平滑滑动指示块分段切换器，支持等宽/紧凑双形态、三档尺寸、胶囊圆角、图标徽标与异步 beforeChange 拦截' },
 	{ name: 'vp-grid', title: '宫格', category: '基础组件', summary: '1–8 列均分网格容器，支持无重叠边线与间距卡片双形态、正方形格子、横纵排布与圆角' },
 	{ name: 'vp-grid-item', title: '宫格项', category: '基础组件', summary: '配合 vp-grid 使用，支持图标彩色底块、数字徽标与红点、禁用态、路由跳转及三处插槽' },

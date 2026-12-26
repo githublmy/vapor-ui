@@ -1,0 +1,240 @@
+/**
+ * vp-pagination 分页器样式
+ * 蒸汽模式硬约束：显式 flex-direction、独立类选择器、文字样式写在 <text> 上、状态通过动态 class 切换。
+ * 配色对比度全部 ≥ 4.5:1（WCAG AA）。
+ */
+@import '../../theme.scss';
+
+.vp-pagination {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-pagination--simple {
+	width: 100%;
+	justify-content: space-between;
+}
+
+.vp-pagination--disabled {
+	opacity: 0.56;
+}
+
+.vp-pagination__list {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 页码 / 上下页按钮基础形态 */
+.vp-pagination__item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-left: 6px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-pagination-border, #{$vp-border});
+	background-color: var(--vp-pagination-bg, #{$vp-bg});
+	box-sizing: border-box;
+}
+
+.vp-pagination__item--small {
+	min-width: 26px;
+	height: 28px;
+	margin-left: 4px;
+	padding-left: 5px;
+	padding-right: 5px;
+	border-radius: $vp-radius-sm;
+}
+
+.vp-pagination__item--medium {
+	min-width: 32px;
+	height: 32px;
+	padding-left: 8px;
+	padding-right: 8px;
+	border-radius: $vp-radius-sm;
+}
+
+.vp-pagination__item--large {
+	min-width: 38px;
+	height: 38px;
+	padding-left: 10px;
+	padding-right: 10px;
+	border-radius: $vp-radius-md;
+}
+
+.vp-pagination__item--round {
+	border-radius: $vp-radius-full;
+}
+
+.vp-pagination__item--nav {
+	margin-left: 0;
+}
+
+.vp-pagination__item--nav.vp-pagination__item--small,
+.vp-pagination__item--next.vp-pagination__item--small {
+	padding-left: 8px;
+	padding-right: 8px;
+}
+
+.vp-pagination__item--nav.vp-pagination__item--medium,
+.vp-pagination__item--next.vp-pagination__item--medium {
+	padding-left: 12px;
+	padding-right: 12px;
+}
+
+.vp-pagination__item--nav.vp-pagination__item--large,
+.vp-pagination__item--next.vp-pagination__item--large {
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+.vp-pagination__item--hover {
+	background-color: var(--vp-pagination-hover-bg, #{$vp-fill});
+}
+
+.vp-pagination__item--active {
+	border-color: var(--vp-pagination-active-bg, #{$vp-color-primary});
+	background-color: var(--vp-pagination-active-bg, #{$vp-color-primary});
+}
+
+.vp-pagination__item--disabled {
+	background-color: var(--vp-pagination-disabled-bg, #{$vp-fill-light});
+}
+
+.vp-pagination__item--ellipsis {
+	min-width: 16px;
+	padding-left: 0;
+	padding-right: 0;
+	border-color: transparent;
+	background-color: transparent;
+}
+
+/* 文字 */
+.vp-pagination__text {
+	color: var(--vp-pagination-text-color, #{$vp-text-regular});
+	font-weight: 500;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.vp-pagination__text--small {
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.vp-pagination__text--medium {
+	font-size: 13px;
+	line-height: 19px;
+}
+
+.vp-pagination__text--large {
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.vp-pagination__text--active {
+	color: var(--vp-pagination-active-color, #ffffff);
+	font-weight: 600;
+}
+
+.vp-pagination__text--disabled {
+	color: var(--vp-pagination-disabled-color, #{$vp-text-muted});
+}
+
+.vp-pagination__text--ellipsis {
+	color: var(--vp-pagination-ellipsis-color, #{$vp-text-secondary});
+}
+
+/* 简洁模式：当前页 / 总页数 */
+.vp-pagination__info {
+	flex: 1;
+	min-width: 0;
+	margin-left: 6px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-pagination__info-current {
+	color: var(--vp-pagination-info-active-color, #{$vp-color-primary-text});
+	font-weight: 600;
+}
+
+.vp-pagination__info-total {
+	color: var(--vp-pagination-info-color, #{$vp-text-secondary});
+}
+
+.vp-pagination__info-text--small {
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.vp-pagination__info-text--medium {
+	font-size: 13px;
+	line-height: 19px;
+}
+
+.vp-pagination__info-text--large {
+	font-size: 14px;
+	line-height: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-pagination__item {
+		border-color: var(--vp-pagination-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-pagination-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-pagination__item--active {
+		border-color: var(--vp-pagination-active-bg-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-pagination-active-bg-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-pagination__item--disabled {
+		background-color: var(--vp-pagination-disabled-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-pagination__item--ellipsis {
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.vp-pagination__item--hover {
+		background-color: var(--vp-pagination-hover-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-pagination__text {
+		color: var(--vp-pagination-text-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-pagination__text--active {
+		color: var(--vp-pagination-active-color-dark, #{$vp-bg-dark});
+	}
+
+	.vp-pagination__text--disabled {
+		color: var(--vp-pagination-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-pagination__text--ellipsis {
+		color: var(--vp-pagination-ellipsis-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-pagination__info-current {
+		color: var(--vp-pagination-info-active-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-pagination__info-total {
+		color: var(--vp-pagination-info-color-dark, #{$vp-text-secondary-dark});
+	}
+}
+
+/* App 蒸汽模式深色按压态：置于 @media 之后，避免动态挂载 hover-class 闪浅色底 */
+.vp-pagination__item--hover-dark {
+	background-color: var(--vp-pagination-hover-bg-dark, #{$vp-fill-2-dark});
+}

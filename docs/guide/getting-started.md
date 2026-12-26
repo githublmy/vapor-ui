@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 72 个）
+## 组件清单（共 73 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -51,6 +51,7 @@
 | [vp-row / vp-col](/components/layout) | 布局，12 分栏 / 间隔 / 偏移 / 水平与垂直对齐 |
 | [vp-grid / vp-grid-item](/components/grid) | 宫格，1–8 列均分网格、金刚区图标底块、间距卡片、正方形格子、角标与路由跳转 |
 | [vp-segmented](/components/segmented) | 分段控制器，平滑滑动指示块、等宽与紧凑双形态、图标徽标、单项禁用与异步切换拦截 |
+| [vp-pagination](/components/pagination) | 分页器，多页码自动省略号与简洁双形态、三档尺寸、圆形页码、箭头图标、单页隐藏 |
 | [vp-safe-area](/components/safe-area) | 安全区域，刘海屏 / 手势条四边占位与内容包裹、状态栏、最小兜底、额外留白与固定底栏占位 |
 | [vp-navbar](/components/navbar) | 导航栏，自定义顶部导航栏、状态栏占位、小程序胶囊避让、双键胶囊、毛玻璃与沉浸式滚动渐显 |
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |

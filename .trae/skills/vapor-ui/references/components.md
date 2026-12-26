@@ -1343,6 +1343,23 @@ async function requestPage(page : number, size : number) {
 
 事件：`change(value, option, index)`。插槽：`item({ option, index, active, disabled })`。方法：`measure()`。
 
+## vp-pagination
+
+分页器：多页码形态在页数较多时自动折叠两端为省略号且可见按钮数恒定，简洁形态仅显示「当前页 / 总页数」。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `number` | `1` | 当前页码（从 1 开始，越界时钳制显示） |
+| `total` / `pageSize` | `number` | `0` / `10` | 总条数与每页条数，用于推导总页数 |
+| `pageCount` | `number` | `0` | 直接指定总页数，大于 `0` 时优先；总页数至少为 `1` |
+| `mode` | `'multi' \| 'simple'` | `'multi'` | 多页码 / 简洁 |
+| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | 尺寸档位 |
+| `maxButtons` | `number` | `5` | 多页码最多可见按钮数（含首尾页与省略号），范围 5~15，偶数自动补奇 |
+| `round` / `arrow` / `disabled` / `hideOnSinglePage` | `boolean` | `false` | 圆形按钮、箭头图标上下页、整体禁用、单页隐藏 |
+| `prevText` / `nextText` | `string` | `''` | 上 / 下一页文案，为空取语言词条 `pagination.prev` / `pagination.next` |
+
+事件：`change(page)`、`update:modelValue(page)`。插槽：`prev({ disabled })`、`next({ disabled })`、`page({ page, active })`、`info({ current, pageCount })`。方法：`goTo(page)`、`prev()`、`next()`。
+
 ## vp-number-keyboard
 
 安全数字键盘：支持 3 列经典（`default`）与 4 列右侧大确认键（`custom`）双主题、随机防窥乱序、小数位限制与 `vp-code-input` 无缝联动。
@@ -1381,7 +1398,7 @@ async function requestPage(page : number, size : number) {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `columns` / `data` | `TableColumn[]` / `TableRow[]` | `[]` / `[]` | 扁平列配置（`key`/`title`/`width`/`minWidth`/`align`/`headerAlign`/`fixed`/`sortable`/`sortMethod`/`ellipsis`/`formatter`/`customCell`/`customHeader`/`summable`/`cellClass`/`hidden`）与数据数组 |
+| `columns` / `data` | `TableColumn[]` / `TableRow[]` | `[]` / `[]` | 扁平列配置（`field`/`title`/`width`/`minWidth`/`align`/`headerAlign`/`fixed`/`sortable`/`sortMethod`/`ellipsis`/`formatter`/`customCell`/`customHeader`/`summable`/`cellClass`/`hidden`）与数据数组 |
 | `rowKey` | `string \| ((row, idx) => string \| number)` | `''` | 行键字段名或函数（默认 `row.id` / `row.key` / 索引） |
 | `size` / `stripe` / `border` / `round` | — | `'medium'` / `false` / `false` / `true` | 密度档位（`small`/`medium`/`large`）、斑马纹、完整网格边框、外框圆角 |
 | `showHeader` / `showIndex` / `indexTitle` / `indexWidth` | — | `true` / `false` / `'#'` / `48` | 表头、自动序号列（有左固定列时随左固定） |
@@ -1391,4 +1408,4 @@ async function requestPage(page : number, size : number) {
 | `showSummary` / `summaryText` / `summaryMethod` | boolean / string / fn | `false` / `''` / `null` | 底部汇总行（默认自动数值求和） |
 | `loading` / `loadingText` / `emptyText` / `showScrollbar` | — | `false` / `''` / `''` / `false` | 加载态、空态与滚动条显隐 |
 
-事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ key, order, column })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`empty`、`loading`。方法：`clearSort()`、`sort(key, order)`、`setCurrentRow(key)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。
+事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ field, order, column })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`empty`、`loading`。方法：`clearSort()`、`sort(field, order)`、`setCurrentRow(key)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。

@@ -1,0 +1,361 @@
+<template>
+	<view v-if="visible" class="vp-pagination" :class="rootClass">
+		<view
+			class="vp-pagination__item vp-pagination__item--nav"
+			:class="navClass(prevDisabled)"
+			:hover-class="navHover(prevDisabled)"
+			:hover-stay-time="60"
+			@click="goPrev()"
+		>
+			<slot name="prev" :disabled="prevDisabled">
+				<vp-icon
+					v-if="arrow"
+					name="left"
+					:size="iconSize"
+					:type="prevDisabled ? 'info' : 'default'"
+				/>
+				<text
+					v-else
+					class="vp-pagination__text"
+					:class="textClass(prevDisabled, false)"
+					:max-lines="1"
+				>{{ prevLabel }}</text>
+			</slot>
+		</view>
+
+		<view v-if="isSimple" class="vp-pagination__info">
+			<slot name="info" :current="currentPage" :page-count="pageCount">
+				<text class="vp-pagination__info-current" :class="infoClass">{{ currentPage }}</text>
+				<text class="vp-pagination__info-total" :class="infoClass">{{ ' / ' + pageCount }}</text>
+			</slot>
+		</view>
+
+		<view v-else class="vp-pagination__list">
+			<view
+				v-for="(item, index) in items"
+				:key="index"
+				class="vp-pagination__item"
+				:class="itemClass(item)"
+				:hover-class="itemHover(item)"
+				:hover-stay-time="60"
+				@click="onItemClick(item)"
+			>
+				<text v-if="item.type == 'ellipsis'" class="vp-pagination__text vp-pagination__text--ellipsis" :class="textSizeClass">…</text>
+				<slot v-else name="page" :page="item.page" :active="item.page == currentPage">
+					<text
+						class="vp-pagination__text"
+						:class="textClass(false, item.page == currentPage)"
+						:max-lines="1"
+					>{{ item.page }}</text>
+				</slot>
+			</view>
+		</view>
+
+		<view
+			class="vp-pagination__item vp-pagination__item--next"
+			:class="navClass(nextDisabled)"
+			:hover-class="navHover(nextDisabled)"
+			:hover-stay-time="60"
+			@click="goNext()"
+		>
+			<slot name="next" :disabled="nextDisabled">
+				<vp-icon
+					v-if="arrow"
+					name="right"
+					:size="iconSize"
+					:type="nextDisabled ? 'info' : 'default'"
+				/>
+				<text
+					v-else
+					class="vp-pagination__text"
+					:class="textClass(nextDisabled, false)"
+					:max-lines="1"
+				>{{ nextLabel }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-pagination 分页器
+	 * @description 列表分页导航，支持多页码（自动两端省略号、条目数恒定不抖动）与简洁（当前页 / 总页数）双形态、
+	 * 由 total + pageSize 或 pageCount 推导总页数、三档尺寸、圆形页码、箭头图标上下页、整体禁用、
+	 * 单页自动隐藏及上一页 / 下一页 / 页码 / 信息自定义插槽
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses } from '../../utils/style'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		buildPaginationItems,
+		clampPage,
+		resolveMaxButtons,
+		resolvePageCount,
+		resolvePaginationMode,
+		resolvePaginationSize
+	} from './pagination-logic'
+	import type { PaginationItem, PaginationMode, PaginationSize } from './types'
+
+	type Props = {
+		/**
+		 * @description 当前页码（从 1 开始），配合 v-model 使用
+		 * @default 1
+		 */
+		modelValue? : number
+		/**
+		 * @description 数据总条数，与 pageSize 一起推导总页数
+		 * @default 0
+		 */
+		total? : number
+		/**
+		 * @description 每页条数
+		 * @default 10
+		 */
+		pageSize? : number
+		/**
+		 * @description 直接指定总页数；大于 0 时优先于 total / pageSize
+		 * @default 0
+		 */
+		pageCount? : number
+		/**
+		 * @description 形态：multi 多页码 / simple 仅显示「当前页 / 总页数」
+		 * @default "multi"
+		 */
+		mode? : PaginationMode
+		/**
+		 * @description 尺寸档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : PaginationSize
+		/**
+		 * @description 多页码形态下最多可见的按钮数（含首尾页与省略号），最小 5，偶数自动补为奇数
+		 * @default 5
+		 */
+		maxButtons? : number
+		/**
+		 * @description 页码按钮是否为圆形胶囊
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 上一页 / 下一页是否使用箭头图标代替文字
+		 * @default false
+		 */
+		arrow? : boolean
+		/**
+		 * @description 是否整体禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 仅有一页时是否隐藏整个分页器
+		 * @default false
+		 */
+		hideOnSinglePage? : boolean
+		/**
+		 * @description 上一页按钮文案，为空时取当前语言词条
+		 * @default ""
+		 */
+		prevText? : string
+		/**
+		 * @description 下一页按钮文案，为空时取当前语言词条
+		 * @default ""
+		 */
+		nextText? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: 1,
+		total: 0,
+		pageSize: 10,
+		pageCount: 0,
+		mode: 'multi',
+		size: 'medium',
+		maxButtons: 5,
+		round: false,
+		arrow: false,
+		disabled: false,
+		hideOnSinglePage: false,
+		prevText: '',
+		nextText: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [page : number]
+		change : [page : number]
+	}>()
+
+	defineOptions({
+		name: 'VpPagination',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义上一页内容 */
+		prev(props : { disabled : boolean }) : void
+		/** 自定义下一页内容 */
+		next(props : { disabled : boolean }) : void
+		/** 自定义页码内容（仅多页码形态） */
+		page(props : { page : number; active : boolean }) : void
+		/** 自定义「当前页 / 总页数」信息（仅简洁形态） */
+		info(props : { current : number; pageCount : number }) : void
+	}>()
+
+	const { t } = useLocale()
+	const isDark = useDarkMode()
+	const hoverCls = computed<string>(() => (isDark.value ? 'vp-pagination__item--hover-dark' : 'vp-pagination__item--hover'))
+
+	const innerPage = ref<number>(props.modelValue)
+
+	watch(
+		() => props.modelValue,
+		(val : number) => {
+			innerPage.value = val
+		}
+	)
+
+	const resolvedSize = computed<PaginationSize>(() => resolvePaginationSize(props.size))
+	const isSimple = computed<boolean>(() => resolvePaginationMode(props.mode) == 'simple')
+	const pageCount = computed<number>(() => resolvePageCount(props.total, props.pageSize, props.pageCount))
+	const currentPage = computed<number>(() => clampPage(innerPage.value, pageCount.value))
+	const maxButtons = computed<number>(() => resolveMaxButtons(props.maxButtons))
+	const items = computed<PaginationItem[]>(() =>
+		isSimple.value ? [] : buildPaginationItems(currentPage.value, pageCount.value, maxButtons.value)
+	)
+
+	const visible = computed<boolean>(() => !(props.hideOnSinglePage && pageCount.value <= 1))
+	const prevDisabled = computed<boolean>(() => props.disabled || currentPage.value <= 1)
+	const nextDisabled = computed<boolean>(() => props.disabled || currentPage.value >= pageCount.value)
+
+	const prevLabel = computed<string>(() => (props.prevText != '' ? props.prevText : t('pagination.prev')))
+	const nextLabel = computed<string>(() => (props.nextText != '' ? props.nextText : t('pagination.next')))
+
+	const iconSize = computed<number>(() => {
+		if (resolvedSize.value == 'small') return 13
+		if (resolvedSize.value == 'large') return 16
+		return 14
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (isSimple.value) {
+			list.push('vp-pagination--simple')
+		}
+		if (props.disabled) {
+			list.push('vp-pagination--disabled')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const textSizeClass = computed<string>(() => `vp-pagination__text--${resolvedSize.value}`)
+	const infoClass = computed<string>(() => `vp-pagination__info-text--${resolvedSize.value}`)
+
+	function baseItemClass() : string[] {
+		const list : string[] = [`vp-pagination__item--${resolvedSize.value}`]
+		if (props.round) {
+			list.push('vp-pagination__item--round')
+		}
+		return list
+	}
+
+	function navClass(disabled : boolean) : string {
+		const list = baseItemClass()
+		if (disabled) {
+			list.push('vp-pagination__item--disabled')
+		}
+		return list.join(' ')
+	}
+
+	function navHover(disabled : boolean) : string {
+		return disabled ? 'none' : hoverCls.value
+	}
+
+	function itemClass(item : PaginationItem) : string {
+		if (item.type == 'ellipsis') {
+			return `vp-pagination__item--${resolvedSize.value} vp-pagination__item--ellipsis`
+		}
+		const list = baseItemClass()
+		if (item.page == currentPage.value) {
+			list.push('vp-pagination__item--active')
+		}
+		return list.join(' ')
+	}
+
+	function itemHover(item : PaginationItem) : string {
+		if (props.disabled || item.type == 'ellipsis' || item.page == currentPage.value) {
+			return 'none'
+		}
+		return hoverCls.value
+	}
+
+	function textClass(disabled : boolean, active : boolean) : string {
+		const list : string[] = [textSizeClass.value]
+		if (disabled) {
+			list.push('vp-pagination__text--disabled')
+		} else if (active) {
+			list.push('vp-pagination__text--active')
+		}
+		return list.join(' ')
+	}
+
+	function goTo(page : number) : void {
+		if (props.disabled) {
+			return
+		}
+		const target = clampPage(page, pageCount.value)
+		if (target == currentPage.value) {
+			return
+		}
+		innerPage.value = target
+		emit('update:modelValue', target)
+		emit('change', target)
+	}
+
+	function goPrev() : void {
+		if (prevDisabled.value) {
+			return
+		}
+		goTo(currentPage.value - 1)
+	}
+
+	function goNext() : void {
+		if (nextDisabled.value) {
+			return
+		}
+		goTo(currentPage.value + 1)
+	}
+
+	function onItemClick(item : PaginationItem) : void {
+		if (item.type == 'ellipsis') {
+			return
+		}
+		goTo(item.page)
+	}
+
+	defineExpose({
+		goTo,
+		prev: goPrev,
+		next: goNext
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

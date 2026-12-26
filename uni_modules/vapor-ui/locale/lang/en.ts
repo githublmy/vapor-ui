@@ -150,6 +150,10 @@ export const en : LocaleMessages = {
 		loading: 'Loading...',
 		summary: 'Total'
 	},
+	pagination: {
+		prev: 'Prev',
+		next: 'Next'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

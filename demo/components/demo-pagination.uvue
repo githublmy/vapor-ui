@@ -1,0 +1,197 @@
+<template>
+	<view class="demo-pagination">
+		<text class="db-pg-title">{{ dt('基础用法（多页码 + 省略号）', 'Basic (Multi Page & Ellipsis)') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination v-model="basicPage" :total="200" :page-size="10" @change="onChange" />
+			<text class="db-pg-desc">{{ dt('当前第 ', 'Current page: ') }}{{ basicPage }}{{ dt(' 页 / 共 20 页', ' / 20') }}</text>
+		</view>
+
+		<text class="db-pg-title">{{ dt('更多可见页码（max-buttons）', 'More Visible Buttons') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination v-model="widePage" :page-count="50" :max-buttons="7" size="small" />
+		</view>
+
+		<text class="db-pg-title">{{ dt('简洁模式（mode="simple"）', 'Simple Mode') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination v-model="simplePage" mode="simple" :total="95" />
+			<view class="db-pg-gap"></view>
+			<vp-pagination v-model="simplePage" mode="simple" :total="95" arrow round />
+		</view>
+
+		<text class="db-pg-title">{{ dt('尺寸、圆形与箭头图标', 'Sizes, Round & Arrow') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination v-model="sizePage" :page-count="9" size="small" />
+			<view class="db-pg-gap"></view>
+			<vp-pagination v-model="sizePage" :page-count="9" round arrow />
+			<view class="db-pg-gap"></view>
+			<vp-pagination v-model="sizePage" :page-count="9" size="large" round arrow />
+		</view>
+
+		<text class="db-pg-title">{{ dt('自定义文案与页码插槽', 'Custom Text & Page Slot') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination
+				v-model="slotPage"
+				:page-count="12"
+				:max-buttons="5"
+				:prev-text="dt('上翻', 'Back')"
+				:next-text="dt('下翻', 'More')"
+			>
+				<template #page="{ page, active }">
+					<text :class="active ? 'db-pg-slot-active' : 'db-pg-slot'">{{ 'P' + page }}</text>
+				</template>
+			</vp-pagination>
+		</view>
+
+		<text class="db-pg-title">{{ dt('整体禁用与单页隐藏', 'Disabled & Hide on Single Page') }}</text>
+		<view class="db-pg-card">
+			<vp-pagination v-model="disabledPage" :page-count="8" disabled />
+			<view class="db-pg-gap"></view>
+			<vp-pagination v-model="singlePage" :total="8" hide-on-single-page />
+			<text class="db-pg-desc">{{ dt('仅 1 页，上方分页器已自动隐藏', 'Only 1 page, the pager above is hidden') }}</text>
+		</view>
+
+		<text class="db-pg-title">{{ dt('配合数据列表', 'With Data List') }}</text>
+		<view class="db-pg-card">
+			<view v-for="row in pageRows" :key="row.id" class="db-pg-row">
+				<text class="db-pg-row-text">{{ row.title }}</text>
+			</view>
+			<view class="db-pg-gap"></view>
+			<vp-pagination v-model="listPage" :total="listTotal" :page-size="listPageSize" mode="simple" />
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+
+	type ListRow = {
+		id : number
+		title : string
+	}
+
+	const basicPage = ref<number>(1)
+	const widePage = ref<number>(25)
+	const simplePage = ref<number>(3)
+	const sizePage = ref<number>(4)
+	const slotPage = ref<number>(6)
+	const disabledPage = ref<number>(3)
+	const singlePage = ref<number>(1)
+	const listPage = ref<number>(1)
+
+	const listTotal = 23
+	const listPageSize = 5
+
+	const pageRows = computed<ListRow[]>(() => {
+		const rows : ListRow[] = []
+		const start = (listPage.value - 1) * listPageSize
+		const end = Math.min(start + listPageSize, listTotal)
+		for (let i = start; i < end; i++) {
+			rows.push({ id: i + 1, title: dt('第 ', 'Item ') + (i + 1) + dt(' 条数据', '') })
+		}
+		return rows
+	})
+
+	function onChange(page : number) : void {
+		toast.info(dt('切换到第 ', 'Page ') + page + dt(' 页', ''))
+	}
+</script>
+
+<style lang="scss">
+	.demo-pagination {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-pg-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-pg-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-pg-gap {
+		height: 12px;
+	}
+
+	.db-pg-desc {
+		margin-top: 10px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-pg-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 38px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e2e8f0;
+	}
+
+	.db-pg-row-text {
+		font-size: 13px;
+		color: #374151;
+	}
+
+	.db-pg-slot {
+		font-size: 12px;
+		line-height: 18px;
+		color: #374151;
+	}
+
+	.db-pg-slot-active {
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-pg-title {
+			color: #f1f5f9;
+		}
+
+		.db-pg-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-pg-desc {
+			color: #94a3b8;
+		}
+
+		.db-pg-row {
+			border-bottom-color: #2b323b;
+		}
+
+		.db-pg-row-text {
+			color: #cbd5e1;
+		}
+
+		.db-pg-slot {
+			color: #cbd5e1;
+		}
+
+		.db-pg-slot-active {
+			color: #0f1216;
+		}
+	}
+</style>

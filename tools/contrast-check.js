@@ -243,6 +243,13 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-segmented__label--active') return '.vp-segmented__thumb';
 	if (sel.startsWith('.vp-segmented__')) return '.vp-segmented';
 
+	// vp-pagination：激活页文字位于 __item--active，简洁模式信息位于 .vp-pagination__item 同级默认底色上，其余文字位于页码按钮
+	if (sel === '.vp-pagination__text--active') return '.vp-pagination__item--active';
+	if (sel === '.vp-pagination__text--ellipsis') return '.vp-pagination__item--ellipsis';
+	if (sel === '.vp-pagination__text--disabled') return '.vp-pagination__item--disabled';
+	if (sel.startsWith('.vp-pagination__text')) return '.vp-pagination__item';
+	if (sel.startsWith('.vp-pagination__info')) return '.vp-pagination__item';
+
 	// vp-notify：文字位于四档语义实心背景 .vp-notify__bar--primary 上
 	if (sel === '.vp-notify__text' || sel === '.vp-notify__text--left') return '.vp-notify__bar--primary';
 

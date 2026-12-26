@@ -404,6 +404,12 @@
 			}
 		},
 		{
+			"path": "pages/component/pagination/pagination",
+			"style": {
+				"navigationBarTitleText": "vp-pagination"
+			}
+		},
+		{
 			"path": "pages/component/number-keyboard/number-keyboard",
 			"style": {
 				"navigationBarTitleText": "vp-number-keyboard"

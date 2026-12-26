@@ -41,10 +41,10 @@ pageClass: has-phone-preview
   const selectedKey = ref<string | number | null>('d1')
 
   const columns : TableColumn[] = [
-    { key: 'dept', title: '部门', minWidth: 88 },
-    { key: 'owner', title: '负责人', width: 76, align: 'center' },
-    { key: 'revenue', title: '营收(万)', width: 84, align: 'right' },
-    { key: 'rate', title: '达成率', width: 78, align: 'right' }
+    { field: 'dept', title: '部门', minWidth: 88 },
+    { field: 'owner', title: '负责人', width: 76, align: 'center' },
+    { field: 'revenue', title: '营收(万)', width: 84, align: 'right' },
+    { field: 'rate', title: '达成率', width: 78, align: 'right' }
   ]
 
   const rows : TableRow[] = [
@@ -97,25 +97,71 @@ pageClass: has-phone-preview
 
 ## 拍平 `#cell` 按列自定义插槽
 
-在需要自定义的列上标记 `customCell: true`，在 `#cell` 中通过 `column.key` 分发渲染内容；普通列无需在插槽中手写兜底，自动由组件以 `flatten` 拍平方式渲染：
+在需要自定义的列上标记 `customCell: true`，在 `#cell` 中通过 `column.field` 分发渲染内容；普通列无需在插槽中手写兜底，自动由组件以 `flatten` 拍平方式渲染：
 
 ```html
 <vp-table :columns="approvalColumns" :data="approvalRows" row-key="id" border>
   <template #cell="{ row, column, value }">
     <vp-tag
-      v-if="column.key == 'status' && value != null && value != ''"
+      v-if="column.field == 'status' && value != null && value != ''"
       size="small"
       :type="row.statusType"
     >{{ value }}</vp-tag>
-    <vp-button
-      v-else-if="column.key == 'action'"
-      size="mini"
-      variant="soft"
-      type="primary"
-      @click.stop="onView(row)"
-    >查看</vp-button>
+    <view v-else-if="column.field == 'action'" @click.stop>
+      <vp-button
+        size="mini"
+        variant="soft"
+        type="primary"
+        @click="onView(row)"
+      >查看</vp-button>
+    </view>
   </template>
 </vp-table>
+```
+
+## 配合分页器（`vp-pagination`）
+
+与 [`vp-pagination`](/components/pagination) 组合实现异步分页加载；翻页期间开启表格 `loading` 遮罩并禁用分页操作，避免重复请求：
+
+```html
+<template>
+  <vp-table
+    :columns="columns"
+    :data="pagedRows"
+    row-key="id"
+    size="small"
+    :loading="loading"
+    stripe
+    border
+  />
+  <vp-pagination
+    v-model="page"
+    :total="total"
+    :page-size="pageSize"
+    :disabled="loading"
+    size="small"
+    @change="fetchPage"
+  />
+</template>
+
+<script setup lang="ts">
+  const page = ref<number>(1)
+  const pageSize = ref<number>(5)
+  const total = ref<number>(23)
+  const loading = ref<boolean>(false)
+  const pagedRows = ref<TableRow[]>([])
+
+  async function fetchPage(nextPage : number) {
+    loading.value = true
+    try {
+      const res = await queryOrders(nextPage, pageSize.value)
+      pagedRows.value = res.list
+      total.value = res.total
+    } finally {
+      loading.value = false
+    }
+  }
+</script>
 ```
 
 ## 属性
@@ -139,7 +185,7 @@ pageClass: has-phone-preview
 | `highlightCurrentRow` | `boolean` | `false` | 点击行是否高亮当前选中行 |
 | `currentRowKey` | `string \| number \| null` | `null` | 当前高亮行唯一键，支持 `v-model:currentRowKey` |
 | `clickable` | `boolean` | `true` | 行是否启用按压态反馈 |
-| `sortBy` | `string` | `''` | 当前排序列 `key`，支持 `v-model:sortBy` |
+| `sortBy` | `string` | `''` | 当前排序列 `field`，支持 `v-model:sortBy` |
 | `sortOrder` | `'asc' \| 'desc' \| ''` | `''` | 当前排序方向，支持 `v-model:sortOrder` |
 | `remoteSort` | `boolean` | `false` | 远程排序模式，开启后不在本地重排 `data` |
 | `showSummary` | `boolean` | `false` | 是否显示底部汇总行 |
@@ -155,7 +201,7 @@ pageClass: has-phone-preview
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `key` | `string` | — | 字段标识（支持点路径如 `'user.name'`），同时作为列唯一键 |
+| `field` | `string` | — | 字段标识（支持点路径如 `'user.name'`），同时作为列唯一键 |
 | `title` | `string` | — | 表头标题 |
 | `width` | `number \| string` | — | 固定列宽（数字按 px，支持 `'120px'` / `'200rpx'` / `'25%'`）；未传时为弹性列 |
 | `minWidth` | `number` | `80` | 弹性列最小宽度（px） |
@@ -178,7 +224,7 @@ pageClass: has-phone-preview
 | --- | --- | --- |
 | `row-click` | `{ row, rowIndex, rowKey }` | 点击数据行时触发 |
 | `cell-click` | `{ row, column, value, rowIndex, colIndex }` | 点击数据单元格时触发（拍平单元格通过行内坐标反算命中列） |
-| `sort-change` | `{ key, order, column }` | 排序列或方向变化时触发 |
+| `sort-change` | `{ field, order, column }` | 排序列或方向变化时触发 |
 | `update:sortBy` | `string` | `v-model:sortBy` 同步事件 |
 | `update:sortOrder` | `'asc' \| 'desc' \| ''` | `v-model:sortOrder` 同步事件 |
 | `update:currentRowKey` | `string \| number \| null` | `v-model:currentRowKey` 同步事件 |
@@ -199,7 +245,7 @@ pageClass: has-phone-preview
 | 方法名 | 参数 | 说明 |
 | --- | --- | --- |
 | `clearSort` | — | 清空当前排序状态 |
-| `sort` | `(key: string, order: TableSortOrder)` | 编程式设置排序列与方向 |
+| `sort` | `(field: string, order: TableSortOrder)` | 编程式设置排序列与方向 |
 | `setCurrentRow` | `(rowKey: string \| number \| null)` | 设置或取消当前高亮行 |
 | `scrollToTop` | — | 表体纵向滚动回顶部（`maxHeight` 模式下生效） |
 | `scrollToLeft` | — | 表体横向滚动回最左侧 |
