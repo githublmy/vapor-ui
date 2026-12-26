@@ -1,0 +1,770 @@
+<template>
+	<view class="vp-back-top" :class="wrapClass" :style="wrapStyle">
+		<view
+			class="vp-back-top__btn"
+			:class="btnClass"
+			:style="btnStyle"
+			:hover-class="btnHoverClass"
+			:hover-stay-time="80"
+			<!-- #ifdef WEB -->
+			role="button"
+			:tabindex="props.disabled ? -1 : 0"
+			:aria-label="ariaLabelText"
+			<!-- #endif -->
+			@click="onClick"
+		>
+			<slot v-if="hasDefaultSlot" :scroll-top="currentScrollTop" :visible="isVisible"></slot>
+			<template v-else>
+				<vp-icon
+					v-if="hasIcon"
+					:name="trimmedIcon"
+					:size="resolvedIconSize"
+					:type="iconSemanticType"
+					:on-bg="isIconOnBg"
+					:color="resolvedIconColor"
+					:custom-class="props.customIconClass"
+				/>
+				<text
+					v-if="hasText"
+					class="vp-back-top__text"
+					:class="textClass"
+					:style="textStyle"
+					:max-lines="1"
+				>{{ trimmedText }}</text>
+			</template>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-back-top 回到顶部
+	 * @description 面向 uni-app x 蒸汽模式的跨端回到顶部悬浮按钮；
+	 * 页面滚动超过设定阈值自动淡入显现，点击平滑滚动返回页首或指定目标位置；
+	 * 支持中性表面 / 品牌主色 / 深墨半透明三种视觉风格、正圆（长文案自动扩展为胶囊）与圆角方形、
+	 * 三档尺寸、自定义图标与短文案、纯色/渐变背景定制、左右停靠与全面屏底部安全区自动避让、
+	 * 受控 scrollTop / visible 及局部 scroll-view 接管模式。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { iconGlyphs } from '../vp-icon/icons'
+	import { useLocale } from '../../locale'
+	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		BACK_TOP_COMPACT_ICON_SIZE_PX,
+		BACK_TOP_ICON_SIZE_PX,
+		DEFAULT_BACK_TOP_BOTTOM,
+		DEFAULT_BACK_TOP_DURATION,
+		DEFAULT_BACK_TOP_OFFSET,
+		DEFAULT_BACK_TOP_RIGHT,
+		DEFAULT_BACK_TOP_TARGET_TOP,
+		DEFAULT_BACK_TOP_Z_INDEX,
+		buildBackTopBtnStyle,
+		buildBackTopWrapStyle,
+		computeBackTopVisible,
+		normalizeBackTopScrollTop,
+		normalizeBackTopViewport,
+		parseBackTopPx,
+		parseOptionalBackTopPx,
+		resolveBackTopDuration,
+		resolveBackTopOffset,
+		resolveBackTopShape,
+		resolveBackTopSize,
+		resolveBackTopTargetTop,
+		resolveBackTopType,
+		resolveBackTopZIndex
+	} from './back-top-logic'
+	import type {
+		BackTopInstance,
+		BackTopScrollOptions,
+		BackTopShape,
+		BackTopSize,
+		BackTopType,
+		BackTopViewport
+	} from './types'
+
+	/** 显式类名字面量映射：避免 App 端静态样式分析误报「选择器存在定义但是未使用」 */
+	const BTN_SIZE_CLASS : Record<BackTopSize, string> = {
+		small: 'vp-back-top__btn--small',
+		medium: 'vp-back-top__btn--medium',
+		large: 'vp-back-top__btn--large'
+	}
+
+	const BTN_TYPE_CLASS : Record<BackTopType, string> = {
+		default: 'vp-back-top__btn--default',
+		primary: 'vp-back-top__btn--primary',
+		dark: 'vp-back-top__btn--dark'
+	}
+
+	const TEXT_SIZE_CLASS : Record<BackTopSize, string> = {
+		small: 'vp-back-top__text--small',
+		medium: 'vp-back-top__text--medium',
+		large: 'vp-back-top__text--large'
+	}
+
+	const TEXT_TYPE_CLASS : Record<BackTopType, string> = {
+		default: 'vp-back-top__text--default',
+		primary: 'vp-back-top__text--primary',
+		dark: 'vp-back-top__text--dark'
+	}
+
+	type Props = {
+		/**
+		 * @description 外部传入的当前滚动距离（px）；不传时自动监听页面滚动，传入后由该值驱动显隐
+		 * @default null
+		 */
+		scrollTop? : number | null
+		/**
+		 * @description 滚动超过或等于该距离（px）后显示按钮；设为 0 时始终显示
+		 * @default 400
+		 */
+		offset? : number
+		/**
+		 * @description 点击回顶时滚动的目标位置（px）
+		 * @default 0
+		 */
+		targetTop? : number
+		/**
+		 * @description 回到顶部滚动动画时长（ms），传 0 立即跳转
+		 * @default 300
+		 */
+		duration? : number
+		/**
+		 * @description 点击时是否自动调用 uni.pageScrollTo 回到顶部；驱动局部 scroll-view 时设为 false 并在 @click 中自行滚动
+		 * @default true
+		 */
+		autoScroll? : boolean
+		/**
+		 * @description 手动受控显隐；传入布尔值时优先级高于滚动阈值判定，传 null 恢复自动判定
+		 * @default null
+		 */
+		visible? : boolean | null
+		/**
+		 * @description 是否固定悬浮在视口（position: fixed）；设为 false 可内联放入卡片或预览区
+		 * @default true
+		 */
+		fixed? : boolean
+		/**
+		 * @description 固定模式下距屏幕右侧的距离（数字按 px，支持 px / rpx）；传入有效 left 时忽略
+		 * @default 16
+		 */
+		right? : number | string
+		/**
+		 * @description 固定模式下距屏幕左侧的距离（数字按 px，支持 px / rpx）；传入有效值时靠左停靠
+		 * @default ""
+		 */
+		left? : number | string
+		/**
+		 * @description 固定模式下距屏幕底部（或底部安全区）的距离（数字按 px，支持 px / rpx）
+		 * @default 24
+		 */
+		bottom? : number | string
+		/**
+		 * @description 固定模式下是否自动避让底部安全区与 Web 底部栏
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 固定悬浮层级，默认 920（与 vp-fab 同属悬浮层）
+		 * @default 920
+		 */
+		zIndex? : number
+		/**
+		 * @description 主题风格：default 中性表面 / primary 品牌实心 / dark 深墨半透明
+		 * @default "default"
+		 */
+		type? : BackTopType
+		/**
+		 * @description 按钮尺寸档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : BackTopSize
+		/**
+		 * @description 按钮形状：circle 正圆（长文案自动扩展为胶囊）/ square 圆角方形
+		 * @default "circle"
+		 */
+		shape? : BackTopShape
+		/**
+		 * @description 内置 vp-icon 图标名，传空串且有 text 时仅展示文字
+		 * @default "totop"
+		 */
+		icon? : string
+		/**
+		 * @description 自定义图标尺寸（数字按 px，支持带单位字符串；留空随 size 自动匹配）
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 图标下方展示的简短文案（如「顶部」「Top」），留空仅展示图标
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 自定义背景色或三参数 linear-gradient(...) 渐变
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 自定义前景（图标与文字）颜色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 是否展示悬浮阴影
+		 * @default true
+		 */
+		shadow? : boolean
+		/**
+		 * @description 是否启用点击按压反馈
+		 * @default true
+		 */
+		hover? : boolean
+		/**
+		 * @description 是否禁用点击
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 按钮本体外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 图标外部样式类
+		 * @default ""
+		 */
+		customIconClass? : string.ClassString
+		/**
+		 * @description 文案外部样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		scrollTop: null,
+		offset: DEFAULT_BACK_TOP_OFFSET,
+		targetTop: DEFAULT_BACK_TOP_TARGET_TOP,
+		duration: DEFAULT_BACK_TOP_DURATION,
+		autoScroll: true,
+		visible: null,
+		fixed: true,
+		right: DEFAULT_BACK_TOP_RIGHT,
+		left: '',
+		bottom: DEFAULT_BACK_TOP_BOTTOM,
+		safeAreaInsetBottom: true,
+		zIndex: DEFAULT_BACK_TOP_Z_INDEX,
+		type: 'default',
+		size: 'medium',
+		shape: 'circle',
+		icon: 'totop',
+		iconSize: '',
+		text: '',
+		background: '',
+		color: '',
+		shadow: true,
+		hover: true,
+		disabled: false,
+		customClass: '',
+		customIconClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击按钮时触发 */
+		click : [event : UniPointerEvent]
+		/** 按钮显隐状态变化时触发 */
+		change : [visible : boolean]
+	}>()
+
+	defineOptions({
+		name: 'VpBackTop',
+		externalClasses: ['custom-class', 'custom-icon-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/** 自定义按钮内部内容，透传当前滚动距离与显隐状态 */
+		default(props : {
+			scrollTop : number
+			visible : boolean
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const { t } = useLocale()
+	const isDark = useDarkMode()
+
+	// ==================== 视口与安全区读取 ====================
+
+	function readViewportSafe() : BackTopViewport {
+		const vp = readViewportInfo(instance != null ? instance.proxy : null, true)
+		let safeBottom = vp.safeAreaInsets.bottom
+		// #ifdef WEB
+		if (vp.windowBottom > safeBottom) {
+			safeBottom = vp.windowBottom
+		}
+		// #endif
+		return normalizeBackTopViewport({
+			windowWidth: vp.width,
+			safeBottom
+		})
+	}
+
+	const viewport = ref<BackTopViewport>(readViewportSafe())
+
+	function syncViewport() : void {
+		const next = readViewportSafe()
+		const cur = viewport.value
+		if (next.windowWidth != cur.windowWidth || next.safeBottom != cur.safeBottom) {
+			viewport.value = next
+		}
+	}
+
+	// ==================== 归一化配置 ====================
+
+	const resolvedType = computed<BackTopType>(() => resolveBackTopType(props.type))
+	const resolvedSize = computed<BackTopSize>(() => resolveBackTopSize(props.size))
+	const resolvedShape = computed<BackTopShape>(() => resolveBackTopShape(props.shape))
+	const resolvedOffset = computed<number>(() => resolveBackTopOffset(props.offset))
+	const resolvedTargetTop = computed<number>(() => resolveBackTopTargetTop(props.targetTop))
+	const resolvedDuration = computed<number>(() => resolveBackTopDuration(props.duration))
+	const resolvedZIndex = computed<number>(() => resolveBackTopZIndex(props.zIndex))
+
+	const rightPx = computed<number>(() => parseBackTopPx(props.right, DEFAULT_BACK_TOP_RIGHT, viewport.value.windowWidth))
+	const leftPx = computed<number | null>(() => parseOptionalBackTopPx(props.left, viewport.value.windowWidth))
+	const bottomPx = computed<number>(() => parseBackTopPx(props.bottom, DEFAULT_BACK_TOP_BOTTOM, viewport.value.windowWidth))
+
+	const hasDefaultSlot = computed<boolean>(() => slots.default != null)
+	const trimmedText = computed<string>(() => (props.text != null ? String(props.text).trim() : ''))
+	const hasText = computed<boolean>(() => trimmedText.value != '')
+	const trimmedBackground = computed<string>(() => (props.background != null ? String(props.background).trim() : ''))
+	const trimmedColor = computed<string>(() => (props.color != null ? String(props.color).trim() : ''))
+
+	const trimmedIcon = computed<string>(() => {
+		const raw = props.icon != null ? String(props.icon).trim() : ''
+		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+	})
+	const hasIcon = computed<boolean>(() => trimmedIcon.value != '')
+
+	const ariaLabelText = computed<string>(() => {
+		return trimmedText.value != '' ? trimmedText.value : t('backTop.ariaLabel')
+	})
+
+	// ==================== 滚动追踪与回顶防闪烁锁 ====================
+
+	const hasExternalScrollTop = computed<boolean>(() => props.scrollTop != null)
+	const innerScrollTop = ref<number>(0)
+	const scrollBackLocked = ref<boolean>(false)
+
+	let scrollBackLastTop : number = 0
+	let scrollBackTarget : number = 0
+	let scrollBackUnlockTimer : number = 0
+	let unmounted : boolean = false
+
+	function readWebScrollTop() : number {
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			const y =
+				window.scrollY ||
+				window.pageYOffset ||
+				(typeof document != 'undefined' && document.documentElement != null ? document.documentElement.scrollTop : 0) ||
+				(typeof document != 'undefined' && document.body != null ? document.body.scrollTop : 0) ||
+				0
+			return normalizeBackTopScrollTop(y)
+		}
+		// #endif
+		return innerScrollTop.value
+	}
+
+	function clearScrollBackLock() : void {
+		if (scrollBackUnlockTimer != 0) {
+			clearTimeout(scrollBackUnlockTimer)
+			scrollBackUnlockTimer = 0
+		}
+		scrollBackLocked.value = false
+		scrollBackLastTop = 0
+	}
+
+	function updateScrollPosition(rawTop : number) : void {
+		const nextTop = normalizeBackTopScrollTop(rawTop)
+		if (scrollBackLocked.value) {
+			if (nextTop <= scrollBackTarget + 2) {
+				clearScrollBackLock()
+			} else if (scrollBackLastTop > 0 && nextTop > scrollBackLastTop + 20) {
+				// 用户反向向下滑动主动打断回顶动画：立即解除锁定恢复正常显隐判定
+				clearScrollBackLock()
+			} else {
+				scrollBackLastTop = nextTop
+			}
+		}
+		if (!hasExternalScrollTop.value) {
+			innerScrollTop.value = nextTop
+		}
+	}
+
+	const currentScrollTop = computed<number>(() => {
+		if (hasExternalScrollTop.value) {
+			return normalizeBackTopScrollTop(props.scrollTop)
+		}
+		return innerScrollTop.value
+	})
+
+	const isVisible = computed<boolean>(() => {
+		return computeBackTopVisible({
+			visibleOverride: props.visible,
+			fixed: props.fixed,
+			hasExternalScrollTop: hasExternalScrollTop.value,
+			scrollTop: currentScrollTop.value,
+			offset: resolvedOffset.value,
+			scrollBackLocked: scrollBackLocked.value
+		})
+	})
+
+	// ==================== 跨端平滑显隐过渡状态机 ====================
+
+	const ENTER_DELAY = 30
+	const LEAVE_DURATION = 220
+
+	const rendered = ref<boolean>(isVisible.value)
+	const active = ref<boolean>(isVisible.value)
+	let enterTimer : number = 0
+	let leaveTimer : number = 0
+	let animSeq : number = 0
+
+	function clearAnimTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+	}
+
+	watch(isVisible, (next : boolean, prev : boolean) => {
+		if (next == prev) {
+			return
+		}
+		animSeq++
+		const seq = animSeq
+		clearAnimTimers()
+
+		if (next) {
+			syncViewport()
+			if (rendered.value) {
+				active.value = true
+			} else {
+				active.value = false
+				rendered.value = true
+				// 直接 setTimeout 避开微信小程序端 reLaunch 后全局 nextTick 挂起问题
+				enterTimer = setTimeout(() => {
+					enterTimer = 0
+					if (!unmounted && seq == animSeq) {
+						active.value = true
+					}
+				}, ENTER_DELAY)
+			}
+		} else {
+			active.value = false
+			if (rendered.value) {
+				leaveTimer = setTimeout(() => {
+					leaveTimer = 0
+					if (!unmounted && seq == animSeq) {
+						rendered.value = false
+					}
+				}, LEAVE_DURATION)
+			}
+		}
+
+		emit('change', next)
+	})
+
+	// 外部传入 scrollTop 时同步维护回顶防闪锁
+	watch(
+		() => props.scrollTop,
+		(next : number | null) => {
+			if (next != null) {
+				updateScrollPosition(next)
+			}
+		}
+	)
+
+	// ==================== 跨端滚动事件监听 ====================
+
+	// #ifdef WEB
+	const onWebScroll = () : void => {
+		if (unmounted || hasExternalScrollTop.value) {
+			return
+		}
+		updateScrollPosition(readWebScrollTop())
+	}
+	// #endif
+
+	// 页面滚动生命周期（App 蒸汽模式 / Web / 已声明 onPageScroll 的小程序页面自动触发）
+	onPageScroll((e : any) => {
+		if (unmounted || hasExternalScrollTop.value) {
+			return
+		}
+		const st = e != null && typeof e.scrollTop == 'number' ? e.scrollTop : 0
+		updateScrollPosition(st)
+	})
+
+	useWindowResize(() => {
+		if (!unmounted) {
+			syncViewport()
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		syncViewport()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebScroll, { passive: true })
+			if (!hasExternalScrollTop.value) {
+				const initTop = readWebScrollTop()
+				if (initTop > 0) {
+					innerScrollTop.value = initTop
+				}
+			}
+		}
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearAnimTimers()
+		clearScrollBackLock()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebScroll)
+		}
+		// #endif
+	})
+
+	// ==================== 样式与视觉推导 ====================
+
+	const wrapClass = computed<string>(() => {
+		const classes : string[] = []
+		if (props.fixed) {
+			classes.push('vp-back-top--fixed')
+		}
+		if (active.value) {
+			classes.push('vp-back-top--active')
+		}
+		if (!rendered.value) {
+			classes.push('vp-back-top--hidden')
+		}
+		return classes.join(' ')
+	})
+
+	const wrapStyle = computed<string>(() => {
+		return buildBackTopWrapStyle({
+			fixed: props.fixed,
+			zIndex: resolvedZIndex.value,
+			rightPx: rightPx.value,
+			leftPx: leftPx.value,
+			bottomPx: bottomPx.value,
+			safeBottom: viewport.value.safeBottom,
+			safeAreaInsetBottom: props.safeAreaInsetBottom
+		})
+	})
+
+	const btnClass = computed<string>(() => {
+		const classes : string[] = [
+			BTN_SIZE_CLASS[resolvedSize.value],
+			resolvedShape.value == 'square' ? 'vp-back-top__btn--square' : 'vp-back-top__btn--circle',
+			BTN_TYPE_CLASS[resolvedType.value]
+		]
+		if (hasDefaultSlot.value) {
+			classes.push('vp-back-top__btn--slot')
+		} else if (hasText.value) {
+			classes.push('vp-back-top__btn--with-text')
+		}
+		if (props.shadow) {
+			classes.push('vp-back-top__btn--shadow')
+		}
+		if (props.disabled) {
+			classes.push('vp-back-top__btn--disabled')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const btnStyle = computed<string>(() => {
+		return buildBackTopBtnStyle(trimmedBackground.value)
+	})
+
+	const btnHoverClass = computed<string>(() => {
+		if (!props.hover || props.disabled) {
+			return 'none'
+		}
+		if (trimmedBackground.value != '') {
+			return 'vp-back-top__btn--hover-custom'
+		}
+		if (resolvedType.value == 'primary') {
+			return isDark.value ? 'vp-back-top__btn--hover-primary-dark' : 'vp-back-top__btn--hover-primary'
+		}
+		if (resolvedType.value == 'dark') {
+			return 'vp-back-top__btn--hover-dark'
+		}
+		return isDark.value ? 'vp-back-top__btn--hover-default-dark' : 'vp-back-top__btn--hover-default'
+	})
+
+	const resolvedIconSize = computed<string>(() => {
+		const custom = normalizeSize(props.iconSize)
+		if (custom != '') {
+			return custom
+		}
+		const px = hasText.value
+			? BACK_TOP_COMPACT_ICON_SIZE_PX[resolvedSize.value]
+			: BACK_TOP_ICON_SIZE_PX[resolvedSize.value]
+		return `${px}px`
+	})
+
+	const iconSemanticType = computed<'default' | 'primary'>(() => {
+		return resolvedType.value == 'primary' ? 'primary' : 'default'
+	})
+
+	const isIconOnBg = computed<boolean>(() => {
+		return resolvedType.value == 'primary' && trimmedColor.value == ''
+	})
+
+	const resolvedIconColor = computed<string>(() => {
+		if (trimmedColor.value != '') {
+			return trimmedColor.value
+		}
+		if (resolvedType.value == 'dark') {
+			return '#ffffff'
+		}
+		return ''
+	})
+
+	const textClass = computed<string>(() => {
+		const classes : string[] = [
+			TEXT_SIZE_CLASS[resolvedSize.value],
+			TEXT_TYPE_CLASS[resolvedType.value]
+		]
+		if (hasIcon.value) {
+			classes.push('vp-back-top__text--with-icon')
+		}
+		return joinClasses(classes, props.customTextClass)
+	})
+
+	const textStyle = computed<string>(() => {
+		return trimmedColor.value != '' ? `color: ${trimmedColor.value};` : ''
+	})
+
+	// ==================== 回顶动作与点击处理 ====================
+
+	function prefersReducedMotion() : boolean {
+		// #ifdef WEB
+		try {
+			if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+				return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			}
+		} catch {}
+		// #endif
+		return false
+	}
+
+	function fallbackWebScrollTo(top : number, duration : number) : void {
+		// #ifdef WEB
+		try {
+			if (typeof window != 'undefined' && typeof window.scrollTo == 'function') {
+				window.scrollTo({
+					top,
+					behavior: duration > 0 ? 'smooth' : 'auto'
+				})
+			}
+		} catch {}
+		// #endif
+	}
+
+	function performScrollToTop(top : number, duration : number) : void {
+		const safeTop = resolveBackTopTargetTop(top)
+		const safeDuration = prefersReducedMotion() ? 0 : resolveBackTopDuration(duration)
+
+		// 自动显隐且目标位置低于显示阈值时，回顶过程暂锁隐藏，避免中途滚动事件造成闪烁
+		if (props.visible == null && (props.fixed || hasExternalScrollTop.value) && safeTop < resolvedOffset.value) {
+			clearScrollBackLock()
+			scrollBackTarget = safeTop
+			scrollBackLastTop = currentScrollTop.value
+			scrollBackLocked.value = true
+			const unlockDelay = Math.max(safeDuration + 260, 600)
+			scrollBackUnlockTimer = setTimeout(() => {
+				scrollBackUnlockTimer = 0
+				scrollBackLocked.value = false
+				scrollBackLastTop = 0
+				if (!unmounted && !hasExternalScrollTop.value) {
+					// #ifdef WEB
+					innerScrollTop.value = readWebScrollTop()
+					// #endif
+				}
+			}, unlockDelay)
+		}
+
+		if (typeof uni != 'undefined' && typeof uni.pageScrollTo == 'function') {
+			try {
+				uni.pageScrollTo({
+					scrollTop: safeTop,
+					duration: safeDuration,
+					fail: () => {
+						fallbackWebScrollTo(safeTop, safeDuration)
+					}
+				})
+				return
+			} catch {}
+		}
+		fallbackWebScrollTo(safeTop, safeDuration)
+	}
+
+	function onClick(event : UniPointerEvent) : void {
+		if (props.disabled || !isVisible.value) {
+			return
+		}
+		emit('click', event)
+		if (props.autoScroll) {
+			performScrollToTop(resolvedTargetTop.value, resolvedDuration.value)
+		}
+	}
+
+	// ==================== 实例方法 ====================
+
+	function scrollToTop(options? : BackTopScrollOptions) : void {
+		const top = options != null && options.top !== undefined ? options.top : resolvedTargetTop.value
+		const duration = options != null && options.duration !== undefined ? options.duration : resolvedDuration.value
+		performScrollToTop(top, duration)
+	}
+
+	function getVisible() : boolean {
+		return isVisible.value
+	}
+
+	function getScrollTop() : number {
+		return currentScrollTop.value
+	}
+
+	defineExpose<BackTopInstance>({
+		scrollToTop,
+		isVisible: getVisible,
+		getScrollTop
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

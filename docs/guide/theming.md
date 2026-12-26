@@ -333,6 +333,16 @@
 | `--vp-fab-action-label-bg` / `-label-color` | 操作菜单子项标签胶囊底色与文字色 |
 | `--vp-fab-*-dark` | 上述全部悬浮按钮变量的深色模式版本 |
 
+## 回到顶部变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-back-top-default-bg` / `-border` / `-color` / `-hover-bg` | 中性表面底色、描边、前景色与按压底色 |
+| `--vp-back-top-primary-bg` / `-color` / `-hover-bg` | 品牌实心底色、前景色与按压底色 |
+| `--vp-back-top-dark-bg` / `-color` / `-border-dark` | 深墨半透明底色、前景色与深色描边 |
+| `--vp-back-top-shadow` | 悬浮阴影 |
+| `--vp-back-top-*-dark` | 上述回到顶部变量的深色模式版本 |
+
 ## 拖拽单元格变量
 
 | 变量 | 用途 |

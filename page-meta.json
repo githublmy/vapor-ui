@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "71 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "74 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -349,6 +349,11 @@
 			"path": "pages/component/notify/notify",
 			"name": "vp-notify 消息通知",
 			"description": "顶/底部滑入语义通知横幅与浮卡，支持 notify 命令式调用、状态栏避让与插槽"
+		},
+		{
+			"path": "pages/component/back-top/back-top",
+			"name": "vp-back-top 回到顶部",
+			"description": "页面滚动超阈自动显现、平滑回顶、三主题风格、短文案、底部安全区避让与局部滚动联动"
 		}
 	]
 }

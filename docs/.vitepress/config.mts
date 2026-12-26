@@ -95,7 +95,8 @@ export default defineConfig({
             { text: 'SafeArea 安全区域', link: '/components/safe-area' },
             { text: 'Navbar 导航栏', link: '/components/navbar' },
             { text: 'Tabbar 底部标签栏', link: '/components/tabbar' },
-            { text: 'Sticky 粘性吸顶', link: '/components/sticky' }
+            { text: 'Sticky 粘性吸顶', link: '/components/sticky' },
+            { text: 'BackTop 回到顶部', link: '/components/back-top' }
           ]
         },
         {

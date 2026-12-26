@@ -197,6 +197,10 @@
 
 `--vp-pagination-bg`、`-border`、`-text-color`、`-active-bg`、`-active-color`、`-hover-bg`、`-disabled-bg`、`-disabled-color`、`-ellipsis-color`、`-info-color`、`-info-active-color`，以及对应 `-dark` 版本。
 
+## 回到顶部
+
+`--vp-back-top-default-{bg|border|color|hover-bg}`、`--vp-back-top-primary-{bg|color|hover-bg}`、`--vp-back-top-dark-{bg|color|border-dark}`、`--vp-back-top-shadow`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

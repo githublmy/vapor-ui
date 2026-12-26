@@ -1409,3 +1409,22 @@ async function requestPage(page : number, size : number) {
 | `loading` / `loadingText` / `emptyText` / `showScrollbar` | — | `false` / `''` / `''` / `false` | 加载态、空态与滚动条显隐 |
 
 事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ field, order, column })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`empty`、`loading`。方法：`clearSort()`、`sort(field, order)`、`setCurrentRow(key)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。
+
+## vp-back-top
+
+回到顶部：页面滚动达到阈值后自动淡入显现，点击平滑滚回页首或指定位置；支持中性表面 / 品牌实心 / 深墨半透明三风格、圆/方形、三档尺寸、短文案、自定义渐变、底部安全区自动避让与局部 `scroll-view` 联动。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `scrollTop` | `number \| null` | `null` | 外部传入当前滚动距离（px）；不传时自动监听页面滚动（微信小程序未传时需在页面声明 `onPageScroll(() => {})`） |
+| `offset` / `targetTop` / `duration` | number | `400` / `0` / `300` | 显示阈值（`0` 始终显示）、目标位置（px）与滚动动画时长（ms，`0` 立即跳转） |
+| `autoScroll` / `visible` / `fixed` | boolean / `boolean \| null` / boolean | `true` / `null` / `true` | 是否自动调用 `uni.pageScrollTo`、受控显隐、是否固定悬浮（`false` 内联预览） |
+| `right` / `left` / `bottom` | `number \| string` | `16` / `''` / `24` | 固定停靠边距（px / rpx）；传有效 `left` 时靠左停靠 |
+| `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `920` | 避让底部安全区与 Web 底部栏、固定层级 |
+| `type` / `size` / `shape` | `'default' \| 'primary' \| 'dark'` / `'small' \| 'medium' \| 'large'` / `'circle' \| 'square'` | `'default'` / `'medium'` / `'circle'` | 视觉主题、尺寸档位与形状 |
+| `icon` / `iconSize` / `text` | string / `number \| string` / string | `'totop'` / `''` / `''` | 内置图标名（空串可纯文字）、图标尺寸、图标下方短文案 |
+| `background` / `color` | string | `''` | 自定义背景（支持三参数 `linear-gradient`）与前景色 |
+| `shadow` / `hover` / `disabled` | boolean | `true` / `true` / `false` | 阴影、按压反馈与禁用 |
+| `customClass` / `customIconClass` / `customTextClass` | string | `''` | 按钮、图标、文案外部样式类 |
+
+事件：`click(event)`、`change(visible: boolean)`。插槽：`default({ scrollTop, visible })`。方法（`ref`）：`scrollToTop(options?: { top?: number, duration?: number })`、`isVisible()`、`getScrollTop()`。主题变量：`--vp-back-top-default-{bg|border|color|hover-bg}`、`--vp-back-top-primary-{bg|color|hover-bg}`、`--vp-back-top-dark-{bg|color|border-dark}`、`--vp-back-top-shadow`，以及对应 `-dark` 版本。

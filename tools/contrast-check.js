@@ -60,6 +60,8 @@ function isBrandFillRule(rule) {
 		rule.sel === '.vp-segmented__badge' ||
 		rule.sel === '.vp-tabs__badge' ||
 		rule.sel === '.vp-fab__badge' ||
+		rule.sel === '.vp-back-top__btn--primary' ||
+		rule.sel === '.vp-back-top__btn--dark' ||
 		rule.sel === '.vp-step__node--process' ||
 		rule.sel === '.vp-step__node--warning' ||
 		rule.sel === '.vp-step__node--error' ||
@@ -249,6 +251,11 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-pagination__text--disabled') return '.vp-pagination__item--disabled';
 	if (sel.startsWith('.vp-pagination__text')) return '.vp-pagination__item';
 	if (sel.startsWith('.vp-pagination__info')) return '.vp-pagination__item';
+
+	// vp-back-top：文字按主题风格配对对应的 .vp-back-top__btn--* 背景
+	if (sel === '.vp-back-top__text--default') return '.vp-back-top__btn--default';
+	if (sel === '.vp-back-top__text--primary') return '.vp-back-top__btn--primary';
+	if (sel === '.vp-back-top__text--dark') return '.vp-back-top__btn--dark';
 
 	// vp-notify：文字位于四档语义实心背景 .vp-notify__bar--primary 上
 	if (sel === '.vp-notify__text' || sel === '.vp-notify__text--left') return '.vp-notify__bar--primary';

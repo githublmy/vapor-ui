@@ -1,0 +1,616 @@
+<template>
+	<view class="demo-back-top">
+		<!-- 1. 实时悬浮控制面板 -->
+		<text class="db-bt-title">{{ dt('页面实时悬浮体验', 'Live Page BackTop Control') }}</text>
+		<view class="db-bt-card">
+			<view class="db-bt-status-row">
+				<vp-tag :type="liveVisible ? 'primary' : 'info'" size="small" round>
+					{{ liveVisible ? dt('按钮已显示', 'Visible') : dt('未达阈值隐藏', 'Hidden') }}
+				</vp-tag>
+				<text class="db-bt-metric">scrollTop: {{ liveScrollTop }}px</text>
+			</view>
+
+			<text class="db-bt-field-label">{{ dt('主题风格（type）', 'Theme (type)') }}</text>
+			<vp-segmented v-model="liveType" :options="typeOptions" size="small" block />
+
+			<text class="db-bt-field-label">{{ dt('形状与尺寸（shape / size）', 'Shape & Size') }}</text>
+			<view class="db-bt-dual-row">
+				<view class="db-bt-dual-col">
+					<vp-segmented v-model="liveShape" :options="shapeOptions" size="small" block />
+				</view>
+				<view class="db-bt-dual-gap"></view>
+				<view class="db-bt-dual-col">
+					<vp-segmented v-model="liveSize" :options="sizeOptions" size="small" block />
+				</view>
+			</view>
+
+			<text class="db-bt-field-label">{{ dt('停靠侧（right / left）', 'Dock Side') }}</text>
+			<vp-segmented v-model="liveSide" :options="sideOptions" size="small" block />
+
+			<view class="db-bt-switch-row">
+				<text class="db-bt-switch-label">{{ dt('显示短文案（顶部 / Top）', 'Show Short Label') }}</text>
+				<vp-switch v-model="liveShowText" size="small" />
+			</view>
+
+			<view class="db-bt-switch-row">
+				<text class="db-bt-switch-label">{{ dt('常驻预览（offset = 0）', 'Always Visible (offset = 0)') }}</text>
+				<vp-switch v-model="liveAlwaysShow" size="small" />
+			</view>
+
+			<view class="db-bt-btn-row">
+				<vp-button size="small" variant="soft" @click="scrollPageDown">
+					{{ dt('滚动至下方', 'Scroll Down') }}
+				</vp-button>
+				<view class="db-bt-btn-gap"></view>
+				<vp-button size="small" variant="plain" @click="triggerRefScrollTop">
+					{{ dt('调用 scrollToTop()', 'Call scrollToTop()') }}
+				</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 风格、形状与尺寸静态展示 -->
+		<text class="db-bt-title">{{ dt('主题风格与形状（:fixed="false" 内联预览）', 'Themes & Shapes (Inline Preview)') }}</text>
+		<view class="db-bt-card">
+			<view class="db-bt-showcase">
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" :auto-scroll="false" @click="onDemoClick('default')" />
+					<text class="db-bt-caption">default</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" type="primary" :auto-scroll="false" @click="onDemoClick('primary')" />
+					<text class="db-bt-caption">primary</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" type="dark" :auto-scroll="false" @click="onDemoClick('dark')" />
+					<text class="db-bt-caption">dark</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" shape="square" :auto-scroll="false" @click="onDemoClick('square')" />
+					<text class="db-bt-caption">square</text>
+				</view>
+			</view>
+
+			<view class="db-bt-divider"></view>
+
+			<view class="db-bt-showcase">
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" size="small" type="primary" :auto-scroll="false" @click="onDemoClick('small')" />
+					<text class="db-bt-caption">small</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" size="medium" type="primary" :auto-scroll="false" @click="onDemoClick('medium')" />
+					<text class="db-bt-caption">medium</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top :fixed="false" size="large" type="primary" :auto-scroll="false" @click="onDemoClick('large')" />
+					<text class="db-bt-caption">large</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 3. 文案、自定义图标与渐变配色 -->
+		<text class="db-bt-title">{{ dt('短文案、自定义图标与渐变定制', 'Labels, Custom Icons & Gradients') }}</text>
+		<view class="db-bt-card">
+			<view class="db-bt-showcase">
+				<view class="db-bt-cell">
+					<vp-back-top
+						:fixed="false"
+						:text="dt('顶部', 'Top')"
+						:auto-scroll="false"
+						@click="onDemoClick('text-circle')"
+					/>
+					<text class="db-bt-caption">{{ dt('圆形带字', 'Circle Label') }}</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top
+						:fixed="false"
+						shape="square"
+						type="dark"
+						icon="arrowup"
+						:text="dt('顶部', 'Top')"
+						:auto-scroll="false"
+						@click="onDemoClick('text-square')"
+					/>
+					<text class="db-bt-caption">{{ dt('方形带字', 'Square Label') }}</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top
+						:fixed="false"
+						icon="rocket"
+						background="linear-gradient(to right, #2563eb, #0ea5e9)"
+						color="#ffffff"
+						:auto-scroll="false"
+						@click="onDemoClick('gradient')"
+					/>
+					<text class="db-bt-caption">{{ dt('渐变火箭', 'Gradient') }}</text>
+				</view>
+				<view class="db-bt-cell">
+					<vp-back-top
+						:fixed="false"
+						icon=""
+						text="TOP"
+						type="primary"
+						:auto-scroll="false"
+						@click="onDemoClick('text-only')"
+					/>
+					<text class="db-bt-caption">{{ dt('纯文案', 'Text Only') }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. 自定义默认插槽 -->
+		<text class="db-bt-title">{{ dt('自定义内容插槽（#default）', 'Custom Default Slot') }}</text>
+		<view class="db-bt-card">
+			<view class="db-bt-slot-row">
+				<vp-back-top :fixed="false" type="primary" :auto-scroll="false" @click="onDemoClick('slot-pill')">
+					<view class="db-bt-pill">
+						<vp-icon name="totop" :size="15" on-bg />
+						<text class="db-bt-pill-text">{{ dt('回到顶部', 'Back to Top') }}</text>
+					</view>
+				</vp-back-top>
+				<view class="db-bt-slot-gap"></view>
+				<vp-back-top :fixed="false" shape="square" :auto-scroll="false" @click="onDemoClick('slot-custom')">
+					<view class="db-bt-counter">
+						<vp-icon name="up" :size="14" type="primary" />
+						<text class="db-bt-counter-text">{{ liveScrollTop }}px</text>
+					</view>
+				</vp-back-top>
+			</view>
+		</view>
+
+		<!-- 5. 局部 scroll-view 滚动容器联动 -->
+		<text class="db-bt-title">{{ dt('配合局部 scroll-view 使用', 'With Local scroll-view') }}</text>
+		<view class="db-bt-box-wrap">
+			<scroll-view
+				class="db-bt-scroll-box"
+				direction="vertical"
+				:scroll-top="boxScrollTop"
+				:scroll-with-animation="true"
+				@scroll="onBoxScroll"
+			>
+				<view v-for="idx in 16" :key="idx" class="db-bt-box-item">
+					<text class="db-bt-box-item-title">{{ dt('局部列表条目', 'Local Scroll Item') }} #{{ idx }}</text>
+					<text class="db-bt-box-item-sub">
+						{{ dt('向下滚动超过 120px 后右下角出现独立回顶按钮', 'Scroll past 120px to reveal local back-top') }}
+					</text>
+				</view>
+			</scroll-view>
+			<view class="db-bt-box-anchor">
+				<vp-back-top
+					:fixed="false"
+					:scroll-top="boxCurrentTop"
+					:offset="120"
+					:auto-scroll="false"
+					size="small"
+					type="primary"
+					@click="scrollBoxToTop"
+				/>
+			</view>
+		</view>
+
+		<!-- 6. 长内容滚动验证区 -->
+		<text class="db-bt-title">{{ dt('向下滚动体验页面级自动显隐与回顶', 'Scroll Page to Test Auto BackTop') }}</text>
+		<view class="db-bt-feed">
+			<view v-for="n in 18" :key="n" class="db-bt-feed-item">
+				<text class="db-bt-feed-title">{{ dt('长列表内容区块', 'Scrollable Content Block') }} #{{ n }}</text>
+				<text class="db-bt-feed-sub">
+					{{ dt('滚过 240px 后悬浮回到顶部按钮自动淡入，点击可平滑返回顶部。', 'Scroll past 240px to fade in the floating button and tap to scroll smoothly back to top.') }}
+				</text>
+			</view>
+		</view>
+
+		<!-- 页面级实时悬浮回到顶部按钮 -->
+		<vp-back-top
+			ref="liveBackTopRef"
+			:type="liveType"
+			:shape="liveShape"
+			:size="liveSize"
+			:left="liveSide == 'left' ? 16 : ''"
+			:right="16"
+			:bottom="28"
+			:offset="liveAlwaysShow ? 0 : 240"
+			:text="liveShowText ? dt('顶部', 'Top') : ''"
+			@change="onLiveVisibleChange"
+			@click="onLiveClick"
+		/>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		BackTopInstance,
+		BackTopShape,
+		BackTopSize,
+		BackTopType
+	} from '../../uni_modules/vapor-ui/components/vp-back-top/types'
+
+	const liveBackTopRef = ref<BackTopInstance | null>(null)
+	const liveType = ref<BackTopType>('default')
+	const liveShape = ref<BackTopShape>('circle')
+	const liveSize = ref<BackTopSize>('medium')
+	const liveSide = ref<'right' | 'left'>('right')
+	const liveShowText = ref<boolean>(false)
+	const liveAlwaysShow = ref<boolean>(false)
+	const liveVisible = ref<boolean>(false)
+	const liveScrollTop = ref<number>(0)
+
+	const boxScrollTop = ref<number>(0)
+	const boxCurrentTop = ref<number>(0)
+
+	const typeOptions = computed(() => [
+		{ value: 'default', label: dt('中性', 'Default') },
+		{ value: 'primary', label: dt('品牌', 'Primary') },
+		{ value: 'dark', label: dt('深墨', 'Dark') }
+	])
+
+	const shapeOptions = computed(() => [
+		{ value: 'circle', label: dt('圆形', 'Circle') },
+		{ value: 'square', label: dt('方形', 'Square') }
+	])
+
+	const sizeOptions = computed(() => [
+		{ value: 'small', label: 'S' },
+		{ value: 'medium', label: 'M' },
+		{ value: 'large', label: 'L' }
+	])
+
+	const sideOptions = computed(() => [
+		{ value: 'right', label: dt('右下角（默认）', 'Bottom Right') },
+		{ value: 'left', label: dt('左下角（left）', 'Bottom Left') }
+	])
+
+	onPageScroll((e : any) => {
+		const top = e != null && typeof e.scrollTop == 'number' && e.scrollTop > 0 ? Math.round(e.scrollTop) : 0
+		liveScrollTop.value = top
+	})
+
+	// #ifdef WEB
+	const syncWebScroll = () : void => {
+		if (typeof window != 'undefined') {
+			const y = window.scrollY || window.pageYOffset || 0
+			liveScrollTop.value = y > 0 ? Math.round(y) : 0
+		}
+	}
+
+	onMounted(() => {
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', syncWebScroll, { passive: true })
+			syncWebScroll()
+		}
+	})
+
+	onUnmounted(() => {
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', syncWebScroll)
+		}
+	})
+	// #endif
+
+	function onLiveVisibleChange(visible : boolean) : void {
+		liveVisible.value = visible
+	}
+
+	function onLiveClick() : void {
+		toast.info(dt('正在返回页面顶部', 'Scrolling back to top'))
+	}
+
+	function onDemoClick(tag : string) : void {
+		toast.info(dt('点击了内联示例：', 'Tapped inline sample: ') + tag)
+	}
+
+	function scrollPageDown() : void {
+		uni.pageScrollTo({
+			scrollTop: 900,
+			duration: 300
+		})
+	}
+
+	function triggerRefScrollTop() : void {
+		liveBackTopRef.value?.scrollToTop({ duration: 300 })
+	}
+
+	function onBoxScroll(e : UniScrollEvent) : void {
+		const top = e.detail != null && typeof e.detail.scrollTop == 'number' && e.detail.scrollTop > 0
+			? Math.round(e.detail.scrollTop)
+			: 0
+		boxCurrentTop.value = top
+	}
+
+	function scrollBoxToTop() : void {
+		// 先同步为当前实时位置再跨帧归零，避免 scrollTop 始终为 0 时重复点击不触发滚动
+		boxScrollTop.value = boxCurrentTop.value > 0 ? boxCurrentTop.value : 1
+		nextTick(() => {
+			setTimeout(() => {
+				boxScrollTop.value = 0
+			}, 16)
+		})
+	}
+</script>
+
+<style lang="scss">
+	.demo-back-top {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 48px;
+	}
+
+	.db-bt-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-bt-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-bt-status-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.db-bt-metric {
+		font-size: 13px;
+		font-weight: 500;
+		color: #5f6b7c;
+	}
+
+	.db-bt-field-label {
+		margin-top: 12px;
+		margin-bottom: 8px;
+		font-size: 12px;
+		font-weight: 500;
+		color: #5f6b7c;
+	}
+
+	.db-bt-dual-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-bt-dual-col {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-bt-dual-gap {
+		width: 10px;
+	}
+
+	.db-bt-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.db-bt-switch-label {
+		font-size: 13px;
+		color: #374151;
+	}
+
+	.db-bt-btn-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 14px;
+	}
+
+	.db-bt-btn-gap {
+		width: 10px;
+	}
+
+	.db-bt-showcase {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: space-around;
+		padding-top: 6px;
+		padding-bottom: 6px;
+	}
+
+	.db-bt-cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.db-bt-caption {
+		margin-top: 8px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-bt-divider {
+		height: 1px;
+		margin-top: 12px;
+		margin-bottom: 12px;
+		background-color: #e2e8f0;
+	}
+
+	.db-bt-slot-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.db-bt-slot-gap {
+		width: 14px;
+	}
+
+	.db-bt-pill {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-bt-pill-text {
+		margin-left: 5px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #ffffff;
+	}
+
+	.db-bt-counter {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.db-bt-counter-text {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 14px;
+		font-weight: 600;
+		color: #2563eb;
+	}
+
+	.db-bt-box-wrap {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		height: 220px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.db-bt-scroll-box {
+		flex: 1;
+		height: 220px;
+	}
+
+	.db-bt-box-item {
+		display: flex;
+		flex-direction: column;
+		padding-top: 11px;
+		padding-bottom: 11px;
+		padding-left: 14px;
+		padding-right: 14px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #f1f5f9;
+	}
+
+	.db-bt-box-item-title {
+		font-size: 13px;
+		font-weight: 500;
+		color: #111827;
+	}
+
+	.db-bt-box-item-sub {
+		margin-top: 3px;
+		font-size: 12px;
+		color: #5f6b7c;
+	}
+
+	.db-bt-box-anchor {
+		position: absolute;
+		right: 12px;
+		bottom: 12px;
+		z-index: 5;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.db-bt-feed {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-bt-feed-item {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+		margin-bottom: 10px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-bt-feed-title {
+		font-size: 14px;
+		font-weight: 500;
+		color: #111827;
+	}
+
+	.db-bt-feed-sub {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-bt-title,
+		.db-bt-box-item-title,
+		.db-bt-feed-title {
+			color: #f1f5f9;
+		}
+
+		.db-bt-card,
+		.db-bt-box-wrap,
+		.db-bt-feed-item {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-bt-metric,
+		.db-bt-field-label,
+		.db-bt-caption,
+		.db-bt-box-item-sub,
+		.db-bt-feed-sub {
+			color: #94a3b8;
+		}
+
+		.db-bt-switch-label {
+			color: #cbd5e1;
+		}
+
+		.db-bt-divider {
+			background-color: #2b323b;
+		}
+
+		.db-bt-box-item {
+			border-bottom-color: #1f252d;
+		}
+
+		.db-bt-pill-text {
+			color: #0f1216;
+		}
+
+		.db-bt-counter-text {
+			color: #5b9bff;
+		}
+	}
+</style>

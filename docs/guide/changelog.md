@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.36.0 (2026-12-26)
+
+- **新增 `vp-back-top` 回到顶部组件**：
+  - 页面滚动达到设定阈值（`offset`，默认 `400px`，传 `0` 始终显示）后自动平滑淡入显现，点击后以可配置时长（`duration`）平滑滚动至页首或指定位置（`targetTop`）；回顶动画期间自动防闪烁，并支持用户反向滑动即时打断恢复判定。
+  - 提供 `default`（中性表面）、`primary`（品牌实心）与 `dark`（深墨半透明）三种风格、`circle`（正圆，长文案自动扩展为胶囊）与 `square`（圆角方形）两种形状、`small` / `medium` / `large` 三档尺寸，支持自定义图标、短文案、纯色/三参数渐变背景及默认作用域插槽（透传 `{ scrollTop, visible }`）。
+  - 支持 `right` / `left` / `bottom` 灵活定位、全面屏底部安全区与 Web 底部栏自动避让（`safeAreaInsetBottom`）、`fixed="false"` 内联展示、受控 `visible` / `scrollTop` 与 `autoScroll="false"` 局部 `scroll-view` 联动；暴露 `scrollToTop()` / `isVisible()` / `getScrollTop()` 实例方法，新增 `backTop.ariaLabel` 中英文无障碍词条与 `--vp-back-top-*`（含 `-dark`）主题变量。
+
 ## 1.35.0 (2026-12-26)
 
 - **新增 `vp-pagination` 分页器组件**：

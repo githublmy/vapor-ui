@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 73 个）
+## 组件清单（共 74 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -56,6 +56,7 @@
 | [vp-navbar](/components/navbar) | 导航栏，自定义顶部导航栏、状态栏占位、小程序胶囊避让、双键胶囊、毛玻璃与沉浸式滚动渐显 |
 | [vp-tabbar](/components/tabbar) | 底部标签栏，通栏与悬浮胶囊岛、底部安全区占位、双态图标、角标红点、中间凸起按钮与毛玻璃 |
 | [vp-sticky](/components/sticky) | 粘性吸顶，跨端吸顶/吸底固定容器、自定义偏移量、指定容器边缘平滑推出与阴影回调 |
+| [vp-back-top](/components/back-top) | 回到顶部，滚动超阈自动淡入、点击平滑回顶、三风格双形态、短文案、底部安全区避让与局部滚动联动 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-swipe-action / vp-swipe-action-group](/components/swipe-action) | 滑动单元格与互斥组，左滑/右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |

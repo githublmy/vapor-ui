@@ -166,6 +166,7 @@ jobs:
           node tools/verify-grid.mjs
           node tools/verify-segmented.mjs
           node tools/verify-pagination.mjs
+          node tools/verify-back-top.mjs
           node tools/verify-number-keyboard.mjs
           node tools/verify-notify.mjs
           node tools/verify-toast.mjs

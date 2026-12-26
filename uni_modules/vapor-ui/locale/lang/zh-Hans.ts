@@ -149,6 +149,9 @@ export const zhHans : LocaleMessages = {
 		prev: '上一页',
 		next: '下一页'
 	},
+	backTop: {
+		ariaLabel: '回到顶部'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

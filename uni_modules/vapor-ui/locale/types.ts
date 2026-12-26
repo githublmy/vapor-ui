@@ -157,6 +157,9 @@ export type LocaleMessages = {
 		prev : string
 		next : string
 	}
+	backTop : {
+		ariaLabel : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

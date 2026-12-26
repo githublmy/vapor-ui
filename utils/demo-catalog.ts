@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.35.0'
+export const DEMO_VERSION = '1.36.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -234,6 +234,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'basic',
 		url: '/pages/component/sticky/sticky',
 		keywords: 'sticky pin affix header fixed scroll offset container'
+	},
+	{
+		key: 'back-top',
+		codeName: 'vp-back-top',
+		zhName: '回到顶部',
+		enName: 'BackTop',
+		zhDesc: '滚动超阈淡入显现、点击平滑回顶、三风格双形态、底部安全区与局部滚动联动',
+		enDesc: 'Floating back-to-top button with auto threshold, themes, safe area & local scroll support',
+		icon: 'totop',
+		group: 'basic',
+		url: '/pages/component/back-top/back-top',
+		keywords: 'back top totop scroll up return floating button'
 	},
 
 	// ========= 反馈组件 (7) =========

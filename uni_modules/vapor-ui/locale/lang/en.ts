@@ -154,6 +154,9 @@ export const en : LocaleMessages = {
 		prev: 'Prev',
 		next: 'Next'
 	},
+	backTop: {
+		ariaLabel: 'Back to top'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

@@ -1,0 +1,13 @@
+<template>
+	<demo-page-shell demo-key="back-top">
+		<demo-back-top></demo-back-top>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoBackTop from '../../../demo/components/demo-back-top.uvue'
+
+	// 微信小程序端页面声明 onPageScroll 后，子组件 vp-back-top 即可自动接收页面滚动事件
+	onPageScroll(() => {})
+</script>

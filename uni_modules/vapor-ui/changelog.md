@@ -1,3 +1,5 @@
+## 1.36.0 (2026-12-26)
+- 新增 `vp-back-top` 回到顶部组件：页面滚动达到阈值（`offset`，默认 `400px`）自动平滑淡入显现，点击按可配时长（`duration`）滚动至页首或目标位置（`targetTop`），内置回顶动画防闪烁与反向滑动即时打断；提供中性表面（`default`）/ 品牌实心（`primary`）/ 深墨半透明（`dark`）三种风格、正圆（长文案自动扩展为胶囊）与圆角方形、三档尺寸、图标与短文案、纯色/三参数渐变定制及默认作用域插槽；支持 `right` / `left` / `bottom` 停靠、全面屏底部安全区自动避让、`fixed="false"` 内联展示、受控 `visible` / `scrollTop` 与 `autoScroll="false"` 局部滚动联动，暴露 `scrollToTop()` / `isVisible()` / `getScrollTop()` 方法，并新增 `backTop.ariaLabel` 国际化无障碍词条与 `--vp-back-top-*`（含 `-dark`）主题变量。
 ## 1.35.0 (2026-12-26)
 - 新增 `vp-pagination` 分页器组件：提供多页码与简洁（`mode="simple"`，显示当前页 / 总页数）两种形态，多页码形态页数较多时自动折叠两端为省略号且可见按钮数恒定（`maxButtons`，范围 5~15）；总页数可由 `total` + `pageSize` 推导或通过 `pageCount` 直接指定；支持三档尺寸、圆形页码（`round`）、箭头图标上下页（`arrow`）、自定义文案、整体禁用、仅一页时隐藏（`hideOnSinglePage`）及 `prev` / `next` / `page` / `info` 插槽，提供 `change` 事件与 `goTo()` / `prev()` / `next()` 实例方法，并新增 `pagination` 中英文语言包词条与 `--vp-pagination-*`（含 `-dark`）主题变量。
 - 调整 `vp-table` 数据表格列字段配置与 `sort-change` 事件载荷：由 `key` 统一替换为 `field`，与行唯一键 `rowKey` 区分更清晰。

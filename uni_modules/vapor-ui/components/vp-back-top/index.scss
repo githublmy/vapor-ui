@@ -1,0 +1,340 @@
+/**
+ * vp-back-top 回到顶部样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、不使用 calc()、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 固定外壳预留 16px 透明留边完整包住阴影，避免 Android 在 opacity 过渡期裁切外溢阴影；
+ *   - App 蒸汽模式深色按压类置于顶层且位于 @media 块之后，防止动态挂载 hover-class 闪浅色底；
+ *   - 浅色与深色模式所有文字对比度均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+/* 外层动画壳（节点常驻，关闭态切 display: none，避免 App 端反复卸载 fixed 节点残留触摸层） */
+.vp-back-top {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+	overflow: visible;
+	opacity: 0;
+	transform: translate(0px, 12px) scale(0.92);
+	transition-property: opacity, transform;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
+}
+
+/* 固定定位模式：四周预留 16px 透明留边与 BACK_TOP_SHELL_PADDING 同步，完整包裹投影 */
+.vp-back-top--fixed {
+	position: fixed;
+	z-index: $vp-z-floating;
+	padding-top: 16px;
+	padding-right: 16px;
+	padding-bottom: 16px;
+	padding-left: 16px;
+}
+
+.vp-back-top--active {
+	opacity: 1;
+	transform: translate(0px, 0px) scale(1);
+}
+
+.vp-back-top--hidden {
+	display: none;
+}
+
+/* 按钮本体 */
+.vp-back-top__btn {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-radius: $vp-radius-full;
+	transform: scale(1);
+	transition-property: transform, background-color, border-color, opacity;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+/* 三档尺寸（纯图标形态） */
+.vp-back-top__btn--small {
+	width: 38px;
+	height: 38px;
+}
+
+.vp-back-top__btn--medium {
+	width: 44px;
+	height: 44px;
+}
+
+.vp-back-top__btn--large {
+	width: 52px;
+	height: 52px;
+}
+
+/* 含文案形态：短词保持正圆/圆角方形，长词平滑延展为胶囊；水平留白改挂在文案 margin 上，
+   避免 App 端 width: auto 时 min-width 作用于内容盒叠加 padding 导致短文案被拉成椭圆 */
+.vp-back-top__btn--with-text.vp-back-top__btn--small {
+	width: auto;
+	min-width: 44px;
+	/* #ifdef APP */
+	min-width: 42px;
+	/* #endif */
+	height: 44px;
+}
+
+.vp-back-top__btn--with-text.vp-back-top__btn--medium {
+	width: auto;
+	min-width: 50px;
+	/* #ifdef APP */
+	min-width: 48px;
+	/* #endif */
+	height: 50px;
+}
+
+.vp-back-top__btn--with-text.vp-back-top__btn--large {
+	width: auto;
+	min-width: 58px;
+	/* #ifdef APP */
+	min-width: 56px;
+	/* #endif */
+	height: 58px;
+}
+
+/* 自定义默认插槽形态：自适应内容尺寸 */
+.vp-back-top__btn--slot.vp-back-top__btn--small {
+	width: auto;
+	min-width: 38px;
+	height: auto;
+	min-height: 38px;
+	/* #ifdef APP */
+	min-width: 16px;
+	min-height: 28px;
+	/* #endif */
+	padding-top: $vp-space-1;
+	padding-bottom: $vp-space-1;
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+.vp-back-top__btn--slot.vp-back-top__btn--medium {
+	width: auto;
+	min-width: 44px;
+	height: auto;
+	min-height: 44px;
+	/* #ifdef APP */
+	min-width: 18px;
+	min-height: 30px;
+	/* #endif */
+	padding-top: 6px;
+	padding-bottom: 6px;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+}
+
+.vp-back-top__btn--slot.vp-back-top__btn--large {
+	width: auto;
+	min-width: 52px;
+	height: auto;
+	min-height: 52px;
+	/* #ifdef APP */
+	min-width: 22px;
+	min-height: 34px;
+	/* #endif */
+	padding-top: $vp-space-2;
+	padding-bottom: $vp-space-2;
+	padding-left: 14px;
+	padding-right: 14px;
+}
+
+/* 形状 */
+.vp-back-top__btn--circle {
+	border-radius: $vp-radius-full;
+}
+
+.vp-back-top__btn--square.vp-back-top__btn--small {
+	border-radius: 10px;
+}
+
+.vp-back-top__btn--square.vp-back-top__btn--medium {
+	border-radius: $vp-radius-lg;
+}
+
+.vp-back-top__btn--square.vp-back-top__btn--large {
+	border-radius: 14px;
+}
+
+/* 悬浮阴影与禁用态 */
+.vp-back-top__btn--shadow {
+	box-shadow: var(--vp-back-top-shadow, 0px 4px 12px rgba(15, 23, 42, 0.10));
+}
+
+.vp-back-top__btn--disabled {
+	opacity: 0.48;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+/* 三种主题风格（浅色模式） */
+.vp-back-top__btn--default {
+	background-color: var(--vp-back-top-default-bg, #{$vp-bg});
+	border-color: var(--vp-back-top-default-border, #{$vp-border});
+}
+
+.vp-back-top__btn--primary {
+	background-color: var(--vp-back-top-primary-bg, #{$vp-color-primary});
+	border-color: var(--vp-back-top-primary-bg, #{$vp-color-primary});
+}
+
+.vp-back-top__btn--dark {
+	background-color: var(--vp-back-top-dark-bg, rgba(15, 23, 42, 0.76));
+	border-color: transparent;
+}
+
+/* 浅色按压态 */
+.vp-back-top__btn--hover-default {
+	background-color: var(--vp-back-top-default-hover-bg, #{$vp-fill});
+	transform: scale(0.96);
+}
+
+.vp-back-top__btn--hover-primary {
+	background-color: var(--vp-back-top-primary-hover-bg, #{$vp-color-primary-active});
+	border-color: var(--vp-back-top-primary-hover-bg, #{$vp-color-primary-active});
+	transform: scale(0.96);
+}
+
+.vp-back-top__btn--hover-dark {
+	opacity: 0.85;
+	transform: scale(0.96);
+}
+
+.vp-back-top__btn--hover-custom {
+	opacity: 0.85;
+	transform: scale(0.96);
+}
+
+/* 文案（最低字号 11px，文字样式直接落于 <text>） */
+.vp-back-top__text {
+	font-weight: 500;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.vp-back-top__text--with-icon {
+	margin-top: 1px;
+}
+
+.vp-back-top__text--small {
+	margin-left: 6px;
+	margin-right: 6px;
+	font-size: map-get($vp-size-font, mini);
+	line-height: 14px;
+}
+
+.vp-back-top__text--medium {
+	margin-left: $vp-space-2;
+	margin-right: $vp-space-2;
+	font-size: map-get($vp-size-font, mini);
+	line-height: 14px;
+}
+
+.vp-back-top__text--large {
+	margin-left: 10px;
+	margin-right: 10px;
+	font-size: map-get($vp-size-font, small);
+	line-height: 16px;
+}
+
+.vp-back-top__text--default {
+	color: var(--vp-back-top-default-color, #{$vp-text-primary});
+}
+
+.vp-back-top__text--primary {
+	color: var(--vp-back-top-primary-color, #ffffff);
+}
+
+.vp-back-top__text--dark {
+	color: var(--vp-back-top-dark-color, #ffffff);
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-back-top__btn--shadow {
+		box-shadow: var(--vp-back-top-shadow-dark, 0px 4px 12px rgba(0, 0, 0, 0.32));
+	}
+
+	.vp-back-top__btn--default {
+		background-color: var(--vp-back-top-default-bg-dark, #{$vp-fill-2-dark});
+		border-color: var(--vp-back-top-default-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-back-top__btn--primary {
+		background-color: var(--vp-back-top-primary-bg-dark, #{$vp-color-primary-dark});
+		border-color: var(--vp-back-top-primary-bg-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-back-top__btn--dark {
+		background-color: var(--vp-back-top-dark-bg-dark, rgba(37, 45, 56, 0.90));
+		border-color: var(--vp-back-top-dark-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-back-top__text--default {
+		color: var(--vp-back-top-default-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-back-top__text--primary {
+		color: var(--vp-back-top-primary-color-dark, #{$vp-bg-dark});
+	}
+
+	.vp-back-top__text--dark {
+		color: var(--vp-back-top-dark-color-dark, #{$vp-text-primary-dark});
+	}
+}
+
+/* App 蒸汽模式深色按压类：置于 @media 块之后，避免动态挂载 hover-class 闪浅色底 */
+.vp-back-top__btn--hover-default-dark {
+	background-color: var(--vp-back-top-default-hover-bg-dark, #{$vp-fill-3-dark});
+	transform: scale(0.96);
+}
+
+.vp-back-top__btn--hover-primary-dark {
+	background-color: var(--vp-back-top-primary-hover-bg-dark, #{$vp-color-primary});
+	border-color: var(--vp-back-top-primary-hover-bg-dark, #{$vp-color-primary});
+	transform: scale(0.96);
+}
+
+/* #ifdef WEB */
+.vp-back-top__btn:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-back-top__btn:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vp-back-top,
+	.vp-back-top__btn {
+		transition-duration: 0ms;
+	}
+}
+/* #endif */
