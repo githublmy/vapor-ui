@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.37.0 (2026-12-27)
+
+- **新增 `vp-swiper` 轮播图组件**：
+  - 支持 URL 字符串数组与结构化对象数组数据驱动（`list` / `keyName` / `titleKey`）以及 `#item` 自定义滑块插槽，内置图片加载失败占位、右上角角标（`badge`）与底部三参数渐变标题栏（`showTitle`）。
+  - 内置四种跨端一致的指示器形态（`pill` 拉伸胶囊、`dot` 圆点、`line` 短线条、`number` 数字徽章）与 9 方位定位（含置于轮播图下方的 `outside` 外部定位），支持点击指示点切换（`indicatorClickable`）、单图自动隐藏及 `#indicator` / `#empty` 插槽。
+  - 支持 `previousMargin` / `nextMargin` / `itemSpacing` / `cardScale` 露边卡片缩放轮播、`vertical` 纵向轮播、`showArrows` 左右悬浮切换箭头、`v-model` 双向绑定、`prev()` / `next()` / `goto()` / `getCurrent()` 实例方法，并新增 `swiper` 中英文语言包词条与 `--vp-swiper-*` 主题变量。
+- **新增 `vp-image-preview` 图片预览组件与 `imagePreview` 命令式 API**：
+  - 同时支持声明式（`v-model` / `v-model:current` + 插槽）与命令式宿主（页面放置不绑定 `v-model` 的 `<vp-image-preview />`，通过 `imagePreview.show()` / `showImagePreview()` / `closeImagePreview()` 调用，未挂载宿主时自动降级 `uni.previewImage`）双模式。
+  - 基于虚拟 3 槽窗口与自研跨端手势引擎，全端一致支持左右滑动切换、循环翻页（`loop`）、双指中心捏合缩放、双击定点放大/还原、放大后平移及边缘无缝切图、1x 态下拉跟手缩小关闭（`swipeToClose`）、90° 旋转、加载失败点击重试及 Web 端滚轮定点缩放与键盘快捷键。
+  - 提供顶部页码与关闭按钮（全面屏安全区自适应）、标题与说明卡片、底部圆点指示器、缩放/倍率还原/旋转/保存工具条（`showToolbar` / `rotatable` / `downloadable`）、左右切换箭头（`showArrows`）、单击沉浸显隐模式（`closeOnClickImage="false"`）、`#header` / `#index` / `#toolbar` / `#footer` / `#cover` 作用域插槽与实例方法，并新增 `$vp-z-image-preview`（9550）层级令牌、`imagePreview` 中英文语言包词条与 `--vp-image-preview-*` 主题变量。
+
 ## 1.36.1 (2026-12-27)
 
 - **增强 `vp-table` 数据表格：支持右侧冻结列 `fixed: 'right'`**

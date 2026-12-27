@@ -157,6 +157,27 @@ export const en : LocaleMessages = {
 	backTop: {
 		ariaLabel: 'Back to top'
 	},
+	swiper: {
+		prev: 'Previous slide',
+		next: 'Next slide',
+		empty: 'No slides available',
+		loadError: 'Failed to load image'
+	},
+	imagePreview: {
+		close: 'Close preview',
+		prev: 'Previous image',
+		next: 'Next image',
+		zoomIn: 'Zoom in',
+		zoomOut: 'Zoom out',
+		rotateLeft: 'Rotate left',
+		rotateRight: 'Rotate right',
+		reset: 'Reset scale',
+		download: 'Save image',
+		loadError: 'Failed to load image',
+		retry: 'Tap to retry',
+		saveSuccess: 'Saved to album',
+		saveFailed: 'Save failed'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

@@ -152,6 +152,27 @@ export const zhHans : LocaleMessages = {
 	backTop: {
 		ariaLabel: '回到顶部'
 	},
+	swiper: {
+		prev: '上一张',
+		next: '下一张',
+		empty: '暂无轮播内容',
+		loadError: '图片加载失败'
+	},
+	imagePreview: {
+		close: '关闭预览',
+		prev: '上一张',
+		next: '下一张',
+		zoomIn: '放大',
+		zoomOut: '缩小',
+		rotateLeft: '向左旋转',
+		rotateRight: '向右旋转',
+		reset: '还原比例',
+		download: '保存图片',
+		loadError: '图片加载失败',
+		retry: '点击重试',
+		saveSuccess: '已保存到相册',
+		saveFailed: '保存失败'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

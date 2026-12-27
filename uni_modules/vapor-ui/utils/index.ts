@@ -57,6 +57,24 @@ export type {
 	ModalOptions,
 	ModalInstance
 } from './modal'
+export {
+	imagePreview,
+	showImagePreview,
+	closeImagePreview,
+	IMAGE_PREVIEW_HOST_CLAIM_DELAY
+} from './image-preview'
+export type {
+	ImagePreviewActionPayload,
+	ImagePreviewChangePayload,
+	ImagePreviewClosePayload,
+	ImagePreviewController,
+	ImagePreviewItemInput,
+	ImagePreviewItemRecord,
+	ImagePreviewOptions,
+	ImagePreviewRotatePayload,
+	ImagePreviewScalePayload,
+	NormalizedImagePreviewItem
+} from './image-preview'
 
 // 国际化模块（也可直接从 '@/uni_modules/vapor-ui/locale' 导入）
 export {

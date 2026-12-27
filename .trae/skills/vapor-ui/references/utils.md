@@ -187,6 +187,24 @@ hideNotify()
 
 页面末尾放置不绑定 `v-model` 的 `<vp-notify />` 即可作为命令式宿主；多页自动隔离并在页面切换时清理当前通知。
 
+## imagePreview 全局图片预览
+
+```ts
+import { imagePreview, showImagePreview, closeImagePreview } from '@/uni_modules/vapor-ui/utils'
+
+imagePreview.show(['https://example.com/1.jpg', 'https://example.com/2.jpg'])
+const ctrl = showImagePreview({
+	images: [{ url: 'https://example.com/1.jpg', title: '封面图' }],
+	startPosition: 0,
+	showToolbar: true,
+	downloadable: true,
+	onClose: ({ index, source }) => {}
+})
+ctrl.close() // 或 closeImagePreview()
+```
+
+页面末尾放置不绑定 `v-model` 的 `<vp-image-preview />` 即可作为命令式宿主；若未挂载宿主将在短等待后自动降级调用 `uni.previewImage`。
+
 ## locale 国际化
 
 零依赖内置函数式国际化，默认内置简体中文（`zh-Hans`），英文包（`@/uni_modules/vapor-ui/locale/lang/en`）与自定义语种按需导入，支持 Tree-Shaking。

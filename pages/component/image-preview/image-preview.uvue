@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="image-preview">
+		<demo-image-preview></demo-image-preview>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoImagePreview from '../../../demo/components/demo-image-preview.uvue'
+</script>

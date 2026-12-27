@@ -266,6 +266,7 @@ export function parseLengthToPx(
  *   - modal (9300): 模态对话框
  *   - dropdown (9400): 下拉浮层（高于 popup 与 modal，支持弹窗内嵌下拉）
  *   - loading (9500): 全屏加载遮罩
+ *   - imagePreview (9550): 全屏图片预览（高于常规弹层与加载遮罩，低于轻提示便于保存/操作反馈）
  *   - toast (9600): 全局轻提示
  *   - notify (9650): 全局顶部消息通知
  */
@@ -278,6 +279,7 @@ export const VP_Z_INDEX = {
 	modal: 9300,
 	dropdown: 9400,
 	loading: 9500,
+	imagePreview: 9550,
 	toast: 9600,
 	notify: 9650
 }

@@ -1,0 +1,481 @@
+<template>
+	<view class="demo-ip">
+		<!-- 1. 九宫格画廊（声明式 v-model） -->
+		<text class="dip-title">{{ dt('相册画廊（声明式 v-model）', 'Photo Gallery (Declarative v-model)') }}</text>
+		<view class="dip-card">
+			<text class="dip-desc">
+				{{ dt('点击任意图片开启全屏查看，支持左右滑动、双指/双击缩放、90° 旋转、下拉关闭及桌面端滚轮/方向键控制。', 'Tap any photo to open fullscreen preview with swipe, pinch/double-tap zoom, rotation, swipe-to-close & desktop shortcuts.') }}
+			</text>
+			<view class="dip-grid">
+				<view
+					v-for="(item, index) in galleryImages"
+					:key="item.id"
+					class="dip-thumb-wrap"
+					@click="openDeclarative(index)"
+				>
+					<vp-image
+						class="dip-thumb"
+						:src="item.url"
+						mode="aspectFill"
+						radius="medium"
+					/>
+					<view class="dip-thumb-badge">
+						<text class="dip-thumb-badge-text">{{ index + 1 }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="dip-switch-row">
+				<text class="dip-switch-label">{{ dt('显示操作工具条（showToolbar）', 'Show Toolbar') }}</text>
+				<vp-switch v-model="declShowToolbar" size="small" />
+			</view>
+			<view class="dip-switch-row">
+				<text class="dip-switch-label">{{ dt('显示底部圆点指示器（showIndicators）', 'Show Dot Indicators') }}</text>
+				<vp-switch v-model="declShowIndicators" size="small" />
+			</view>
+			<view class="dip-switch-row">
+				<text class="dip-switch-label">{{ dt('显示左右切换箭头（showArrows）', 'Show Prev / Next Arrows') }}</text>
+				<vp-switch v-model="declShowArrows" size="small" />
+			</view>
+			<view class="dip-switch-row">
+				<text class="dip-switch-label">{{ dt('允许保存 / 下载（downloadable）', 'Enable Download') }}</text>
+				<vp-switch v-model="declDownloadable" size="small" />
+			</view>
+		</view>
+
+		<!-- 2. 命令式调用（imagePreview.show） -->
+		<text class="dip-title">{{ dt('命令式调用（imagePreview.show）', 'Imperative API (imagePreview.show)') }}</text>
+		<view class="dip-card">
+			<text class="dip-desc">
+				{{ dt('在页面末尾放置一次无 v-model 的 <vp-image-preview /> 作为宿主，即可在任意脚本中直接调用。', 'Place a host <vp-image-preview /> once at page bottom, then invoke from any script.') }}
+			</text>
+			<view class="dip-btn-col">
+				<vp-button block @click="openImperativeSimple">
+					{{ dt('基础图集预览（从第 2 张开始）', 'Quick Array Preview (Start at #2)') }}
+				</vp-button>
+				<view class="dip-vgap"></view>
+				<vp-button block variant="soft" @click="openImperativeImmersive">
+					{{ dt('沉浸纯图模式（单击隐藏/显示操作栏）', 'Immersive Mode (Tap Toggles Chrome)') }}
+				</vp-button>
+				<view class="dip-vgap"></view>
+				<vp-button block variant="plain" @click="openImperativeWithBroken">
+					{{ dt('异常图片与失败重试演示', 'Broken Image & Retry Demo') }}
+				</vp-button>
+			</view>
+		</view>
+
+		<!-- 3. 自定义插槽（#index / #footer） -->
+		<text class="dip-title">{{ dt('自定义插槽（#index / #footer）', 'Custom Slots (#index / #footer)') }}</text>
+		<view class="dip-card">
+			<text class="dip-desc">
+				{{ dt('通过插槽透传的 { index, total, item, scale, rotate } 结合 ref 方法自由扩展顶部页码、点赞收藏或水印层。', 'Extend header, footer or overlay using scoped slot data & ref methods.') }}
+			</text>
+			<vp-button block variant="soft" type="success" @click="openSlotPreview">
+				{{ dt('打开带收藏按钮的自定义预览', 'Open Custom Slot Preview') }}
+			</vp-button>
+		</view>
+
+		<!-- 声明式实例（主画廊） -->
+		<vp-image-preview
+			v-model="declVisible"
+			v-model:current="declCurrent"
+			:images="galleryImages"
+			:show-toolbar="declShowToolbar"
+			:show-indicators="declShowIndicators"
+			:show-arrows="declShowArrows"
+			:downloadable="declDownloadable"
+			@longpress="onPreviewLongpress"
+			@download-success="onDownloadSuccess"
+			@download-error="onDownloadError"
+		/>
+
+		<!-- 自定义插槽演示实例 -->
+		<vp-image-preview
+			ref="slotPreviewRef"
+			v-model="slotVisible"
+			:images="galleryImages"
+			:show-toolbar="false"
+			:close-on-click-image="false"
+		>
+			<template #index="{ index, total, scale }">
+				<text class="dip-slot-index">
+					{{ dt(`第 ${index + 1} 张 / 共 ${total} 张 · ${Math.round(scale * 100)}%`, `Photo ${index + 1}/${total} · ${Math.round(scale * 100)}%`) }}
+				</text>
+			</template>
+			<template #footer="{ index }">
+				<view class="dip-slot-bar">
+					<vp-button size="small" :type="likedMap[index] ? 'danger' : 'primary'" round @click="toggleLike(index)">
+						{{ likedMap[index] ? dt('已收藏', 'Saved') : dt('收藏此图', 'Favorite') }}
+					</vp-button>
+					<view class="dip-slot-actions">
+						<view class="dip-slot-btn" @click="onSlotZoomOut">
+							<vp-icon name="zoomout" :size="16" color="#ffffff" />
+						</view>
+						<view class="dip-slot-btn" @click="onSlotZoomIn">
+							<vp-icon name="zoomin" :size="16" color="#ffffff" />
+						</view>
+						<view class="dip-slot-btn" @click="onSlotRotateRight">
+							<vp-icon name="rotate-right" :size="16" color="#ffffff" />
+						</view>
+						<view class="dip-slot-btn" @click="onSlotReset">
+							<vp-icon name="reload" :size="16" color="#ffffff" />
+						</view>
+					</view>
+				</view>
+			</template>
+		</vp-image-preview>
+
+		<!-- 长按弹出菜单 -->
+		<vp-action-sheet
+			v-model="actionSheetVisible"
+			:title="dt('图片操作', 'Image Actions')"
+			:actions="sheetActions"
+			:z-index="9580"
+			@select="onSheetSelect"
+		/>
+
+		<!-- 命令式宿主 -->
+		<vp-image-preview />
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { useLocale, toast, imagePreview } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		ImagePreviewActionPayload,
+		ImagePreviewInstance
+	} from '../../uni_modules/vapor-ui/components/vp-image-preview/types'
+
+	const { locale } = useLocale()
+	const isEn = computed<boolean>(() => locale.value == 'en')
+	function dt(zh : string, en : string) : string {
+		return isEn.value ? en : zh
+	}
+
+	const galleryImages = computed(() => [
+		{
+			id: 'g1',
+			url: 'https://picsum.photos/seed/vapor-ip-1/1200/800',
+			title: dt('雪山日出', 'Alpine Sunrise'),
+			description: dt('清晨第一缕阳光掠过雪峰，支持双指放大观察细节', 'First light over alpine ridges — pinch or double-tap to zoom')
+		},
+		{
+			id: 'g2',
+			url: 'https://picsum.photos/seed/vapor-ip-2/900/1200',
+			title: dt('海岸灯塔（竖图）', 'Coastal Lighthouse (Portrait)'),
+			description: dt('旋转 90° 后平移边界自动按旋转方向重新计算', 'Pan bounds recalculate automatically when rotated 90°')
+		},
+		{
+			id: 'g3',
+			url: 'https://picsum.photos/seed/vapor-ip-3/1200/900',
+			title: dt('静谧森林', 'Quiet Forest'),
+			description: dt('在 1x 比例下可直接向下拖动跟手关闭', 'Swipe down at 1x zoom to smoothly dismiss')
+		},
+		{
+			id: 'g4',
+			url: 'https://picsum.photos/seed/vapor-ip-4/1000/1000',
+			title: dt('极简建筑', 'Minimal Architecture'),
+			description: dt('放大后拖到图片边缘继续滑动即可无缝切换下一张', 'Pan past image edge while zoomed to turn the page')
+		},
+		{
+			id: 'g5',
+			url: 'https://picsum.photos/seed/vapor-ip-5/1280/720',
+			title: dt('暮色湖面', 'Dusk Lake'),
+			description: dt('虚拟 3 槽轨道渲染，长图集也能保持低内存占用', '3-slot virtual track keeps large galleries lightweight')
+		},
+		{
+			id: 'g6',
+			url: 'https://picsum.photos/seed/vapor-ip-6/1000/1200',
+			title: dt('星夜长曝', 'Starry Night'),
+			description: dt('长按图片可唤起自定义动作菜单', 'Long press to open a custom action sheet')
+		}
+	])
+
+	const declVisible = ref<boolean>(false)
+	const declCurrent = ref<number>(0)
+	const declShowToolbar = ref<boolean>(true)
+	const declShowIndicators = ref<boolean>(false)
+	const declShowArrows = ref<boolean>(false)
+	const declDownloadable = ref<boolean>(true)
+
+	const slotPreviewRef = ref<ImagePreviewInstance | null>(null)
+	const slotVisible = ref<boolean>(false)
+	const likedMap = ref<Record<number, boolean>>({})
+
+	const actionSheetVisible = ref<boolean>(false)
+	const longpressTarget = ref<ImagePreviewActionPayload | null>(null)
+
+	const sheetActions = computed(() => [
+		{ name: dt('复制图片地址', 'Copy Image URL'), value: 'copy', icon: 'link' },
+		{ name: dt('收藏图片', 'Add to Favorites'), value: 'fav', icon: 'heart' }
+	])
+
+	function openDeclarative(index : number) : void {
+		declCurrent.value = index
+		declVisible.value = true
+	}
+
+	function openImperativeSimple() : void {
+		imagePreview.show({
+			images: galleryImages.value,
+			startPosition: 1,
+			showToolbar: true,
+			onLongpress: onPreviewLongpress
+		})
+	}
+
+	function openImperativeImmersive() : void {
+		imagePreview.show({
+			images: galleryImages.value.map((g) => g.url),
+			closeOnClickImage: false,
+			showIndicators: true,
+			showArrows: true,
+			showToolbar: true
+		})
+	}
+
+	function openImperativeWithBroken() : void {
+		imagePreview.show({
+			images: [
+				{
+					url: 'https://invalid.example.com/vapor-broken-preview.png',
+					title: dt('无效地址示例', 'Broken URL Demo'),
+					description: dt('加载失败时展示居中重试卡片，点击按钮重新加载', 'Shows centered retry card when loading fails')
+				},
+				galleryImages.value[0]
+			],
+			startPosition: 0
+		})
+	}
+
+	function openSlotPreview() : void {
+		slotVisible.value = true
+	}
+
+	function onSlotZoomOut() : void {
+		slotPreviewRef.value?.zoomOut()
+	}
+
+	function onSlotZoomIn() : void {
+		slotPreviewRef.value?.zoomIn()
+	}
+
+	function onSlotRotateRight() : void {
+		slotPreviewRef.value?.rotateRight()
+	}
+
+	function onSlotReset() : void {
+		slotPreviewRef.value?.resetTransform()
+	}
+
+	function toggleLike(index : number) : void {
+		const next = !likedMap.value[index]
+		likedMap.value = { ...likedMap.value, [index]: next }
+		toast.success(next ? dt('已加入收藏', 'Added to favorites') : dt('已取消收藏', 'Removed'))
+	}
+
+	function onPreviewLongpress(payload : ImagePreviewActionPayload) : void {
+		longpressTarget.value = payload
+		actionSheetVisible.value = true
+	}
+
+	function onSheetSelect(item : any) : void {
+		const target = longpressTarget.value
+		if (target == null) return
+		if (item.value == 'copy') {
+			if (typeof uni != 'undefined' && typeof uni.setClipboardData == 'function') {
+				uni.setClipboardData({
+					data: target.item.url,
+					success: () => {
+						toast.success(dt('链接已复制', 'URL copied'))
+					}
+				})
+			} else {
+				toast.show(target.item.url)
+			}
+		} else {
+			toast.success(dt(`已收藏第 ${target.index + 1} 张`, `Favorited #${target.index + 1}`))
+		}
+	}
+
+	function onDownloadSuccess() : void {
+		toast.success(dt('已触发保存 / 下载', 'Download triggered'))
+	}
+
+	function onDownloadError() : void {
+		toast.error(dt('保存失败，请检查相册权限', 'Save failed'))
+	}
+</script>
+
+<style lang="scss">
+	@import '../../uni_modules/vapor-ui/theme.scss';
+
+	.demo-ip {
+		display: flex;
+		flex-direction: column;
+		padding-bottom: 32px;
+	}
+
+	.dip-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: $vp-text-secondary;
+	}
+
+	.dip-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: $vp-radius-lg;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+		background-color: $vp-bg;
+	}
+
+	.dip-desc {
+		margin-bottom: 12px;
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.dip-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-right: -4px;
+		margin-left: -4px;
+	}
+
+	.dip-thumb-wrap {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 33.33%;
+		height: 100px;
+		padding: 4px;
+		box-sizing: border-box;
+		/* #ifdef WEB */
+		cursor: pointer;
+		/* #endif */
+	}
+
+	.dip-thumb {
+		width: 100%;
+		height: 100%;
+	}
+
+	.dip-thumb-badge {
+		position: absolute;
+		right: 10px;
+		bottom: 10px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 20px;
+		height: 20px;
+		padding-right: 5px;
+		padding-left: 5px;
+		border-radius: $vp-radius-full;
+		background-color: rgba(15, 23, 42, 0.72);
+	}
+
+	.dip-thumb-badge-text {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.dip-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.dip-switch-label {
+		font-size: 13px;
+		line-height: 20px;
+		color: $vp-text-primary;
+	}
+
+	.dip-btn-col {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dip-vgap {
+		height: 10px;
+	}
+
+	.dip-slot-index {
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #ffffff;
+	}
+
+	.dip-slot-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		padding-top: 8px;
+		padding-right: 12px;
+		padding-bottom: 8px;
+		padding-left: 12px;
+		border-radius: $vp-radius-lg;
+		background-color: rgba(17, 24, 39, 0.84);
+		box-sizing: border-box;
+	}
+
+	.dip-slot-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dip-slot-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		margin-left: 4px;
+		border-radius: $vp-radius-full;
+		background-color: rgba(255, 255, 255, 0.14);
+		/* #ifdef WEB */
+		cursor: pointer;
+		/* #endif */
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dip-title {
+			color: $vp-text-secondary-dark;
+		}
+
+		.dip-card {
+			border-color: $vp-border-dark;
+			background-color: $vp-fill-dark;
+		}
+
+		.dip-desc {
+			color: $vp-text-secondary-dark;
+		}
+
+		.dip-switch-label {
+			color: $vp-text-primary-dark;
+		}
+	}
+</style>

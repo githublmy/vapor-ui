@@ -1428,3 +1428,37 @@ async function requestPage(page : number, size : number) {
 | `customClass` / `customIconClass` / `customTextClass` | string | `''` | 按钮、图标、文案外部样式类 |
 
 事件：`click(event)`、`change(visible: boolean)`。插槽：`default({ scrollTop, visible })`。方法（`ref`）：`scrollToTop(options?: { top?: number, duration?: number })`、`isVisible()`、`getScrollTop()`。主题变量：`--vp-back-top-default-{bg|border|color|hover-bg}`、`--vp-back-top-primary-{bg|color|hover-bg}`、`--vp-back-top-dark-{bg|color|border-dark}`、`--vp-back-top-shadow`，以及对应 `-dark` 版本。
+
+## vp-swiper
+
+轮播图：跨端轮播视图容器，支持数据驱动（字符串或对象数组）与 `#item` 自定义滑块插槽、四种跨端一致指示器（`pill` / `dot` / `line` / `number`）与 9 方位（含 `outside` 外部定位）、露边卡片缩放、纵向轮播、底部渐变标题栏与左右切换箭头。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `list` | `(string \| SwiperItemRecord)[]` | `[]` | 数据源（支持 URL 字符串数组或含 `url`/`image`/`src`、`title`、`badge`、`background`、`key`/`id` 的对象数组） |
+| `v-model` / `initialIndex` | `number \| null` / number | `null` / `0` | 受控当前索引 / 非受控初始索引 |
+| `keyName` / `titleKey` | string | `'url'` / `'title'` | 对象图片地址与标题字段名 |
+| `height` / `radius` / `imageMode` / `background` | — | `180` / `'medium'` / `'aspectFill'` / `''` | 高度、圆角（`none`/`small`/`medium`/`large` 或 px）、图片裁剪模式与背景色 |
+| `showTitle` / `autoplay` / `interval` / `duration` | — | `false` / `true` / `3500` / `400` | 底部渐变标题栏、自动切换、间隔（500~60000ms）与动画时长（0~3000ms） |
+| `circular` / `vertical` / `disableTouch` / `disableBounce` / `easingFunction` | — | `true` / `false` / `false` / `false` / `'default'` | 衔接循环、纵向滑动、禁触控、禁回弹（App 蒸汽模式）、缓动曲线 |
+| `previousMargin` / `nextMargin` / `itemSpacing` / `cardScale` | `number \| string` / `boolean \| number` | `0` / `0` / `0` / `false` | 露边卡片前后边距、滑块间距、非激活卡片缩放（`true` 为 `0.9` 或 `0.7~0.99`） |
+| `indicator` / `indicatorType` / `indicatorPosition` | boolean / `'pill' \| 'dot' \| 'line' \| 'number'` / string | `true` / `'pill'` / `''` | 指示器显隐、形态与方位（`bottom`/`bottom-left`/`bottom-right`/`top`/`top-left`/`top-right`/`left`/`right`/`outside`，留空横向 `bottom` 纵向 `right`） |
+| `indicatorColor` / `indicatorActiveColor` / `indicatorClickable` / `hideIndicatorOnSingle` | — | `''` / `''` / `true` / `true` | 指示器配色、点击跳转与单图隐藏 |
+| `showArrows` / `emptyText` / `customClass` / `customIndicatorClass` | — | `false` / `null` / `''` / `''` | 左右切换箭头、空态文案与外部样式类 |
+
+事件：`update:modelValue(index)`、`change({ current, source, item })`、`animationfinish({ current, source, item })`、`transition({ dx, dy })`、`click({ index, item })`。插槽：`item({ item, index, active })`、`indicator({ current, total })`、`empty`。方法（`ref`）：`prev()`、`next()`、`goto(index)`、`getCurrent()`。主题变量：`--vp-swiper-{bg|empty-color|indicator-color|indicator-active-color|indicator-outside-color|indicator-outside-active-color|number-bg|number-color|badge-bg|badge-color|title-color|arrow-bg}`（含对应 `-dark` 版本）。
+
+## vp-image-preview
+
+图片预览：全屏沉浸式图片查看器，支持声明式（`v-model` + 插槽）与命令式宿主（不传 `v-model`，配合 `utils` 中 `imagePreview.show()` / `showImagePreview()` 调用，无宿主自动降级 `uni.previewImage`）双模式；内置虚拟 3 槽窗口与自研全端手势（双指中心缩放、双击定点放大、放大平移与边缘切图、1x 下拉关闭、90° 旋转、加载失败重试、Web 滚轮缩放与键盘快捷键）。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` / `v-model:current` / `startPosition` | `boolean \| null` / `number \| null` / number | `null` / `null` / `0` | 显隐控制（`null` 为命令式宿主模式）、受控当前索引与起始页索引 |
+| `images` | `(string \| ImagePreviewItemRecord)[]` | `[]` | 图片列表（URL 字符串或含 `url`/`src`/`image`、`title`、`description`、`thumb`、`alt` 的对象） |
+| `loop` / `minZoom` / `maxZoom` / `doubleTapScale` / `doubleTapZoom` | — | `true` / `1` / `3` / `2` / `true` | 循环切换、缩放倍率边界（`0.5~2` / `1~10`）与双击缩放 |
+| `swipeToClose` / `closeOnClickImage` / `closeOnEsc` | boolean | `true` / `true` / `true` | 下拉关闭、单击图片关闭（`false` 时单击切换操作栏沉浸显隐）、Web 按 Esc 关闭 |
+| `showIndex` / `showIndicators` / `closeable` / `showToolbar` / `rotatable` / `downloadable` / `autoDownload` / `showArrows` | boolean | `true` / `false` / `true` / `true` / `true` / `false` / `true` / `false` | 顶栏页码、底部圆点、关闭按钮、操作工具条、旋转、保存下载与左右切图箭头 |
+| `background` / `zIndex` / `duration` / `customClass` | — | `'#000000'` / `9550` / `220` / `''` | 背景遮罩色、层级（低于 `vp-toast` 9600）、过渡时长与外部样式类 |
+
+事件：`update:modelValue`、`update:current`、`open`、`opened`、`close({ index, item, source })`、`closed`、`change({ index, item })`、`scale({ index, scale })`、`rotate({ index, rotate })`、`click({ index, item })`、`longpress({ index, item })`、`download`、`download-success`、`download-error`。插槽：`header`、`index`、`toolbar`、`footer`、`cover`（均透传 `{ index, total, item, scale, rotate }`）。方法（`ref`）：`open(index?)`、`close()`、`prev()`、`next()`、`swipeTo(index)`、`zoomIn()`、`zoomOut()`、`setScale(scale)`、`rotateLeft()`、`rotateRight()`、`resetTransform()`、`getCurrent()`。主题变量：`--vp-image-preview-{bg|toolbar-bg|control-bg|control-color|text-color|desc-color|indicator-color|indicator-active-color}`。

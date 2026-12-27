@@ -1,0 +1,793 @@
+<template>
+	<view class="vp-swiper" :class="rootClass">
+		<view class="vp-swiper__viewport" :style="viewportStyle">
+			<!-- 空态 -->
+			<view v-if="items.length === 0" class="vp-swiper__empty">
+				<slot name="empty">
+					<vp-icon name="image" :size="28" type="info" />
+					<text class="vp-swiper__empty-text">{{ resolvedEmptyText }}</text>
+				</slot>
+			</view>
+
+			<!-- 轮播主体 -->
+			<swiper
+				v-else
+				class="vp-swiper__native"
+				:current="swiperCurrent"
+				:autoplay="effectiveAutoplay"
+				:interval="boundInterval"
+				:duration="resolvedDuration"
+				:circular="effectiveCircular"
+				:vertical="props.vertical"
+				:indicator-dots="false"
+				<!-- #ifndef MP-WEIXIN -->
+				:disable-touch="props.disableTouch"
+				<!-- #endif -->
+				<!-- #ifdef APP && VUE3-VAPOR -->
+				:disable-bounce="props.disableBounce"
+				<!-- #endif -->
+				<!-- #ifndef WEB -->
+				:previous-margin="resolvedPrevMargin"
+				:next-margin="resolvedNextMargin"
+				:easing-function="resolvedEasing"
+				<!-- #endif -->
+				@change="onNativeChange"
+				@transition="onNativeTransition"
+				@animationfinish="onNativeAnimationFinish"
+			>
+				<swiper-item
+					v-for="(item, index) in items"
+					:key="item.key"
+					:item-id="item.key"
+				>
+					<view class="vp-swiper__slide" :style="slideStyle">
+						<view
+							class="vp-swiper__card"
+							:style="getCardStyle(item, index)"
+							@click="onSlideClick(item, index)"
+						>
+							<slot
+								name="item"
+								:item="item"
+								:index="index"
+								:active="index === innerCurrent"
+							>
+								<image
+									v-if="item.url !== '' && !isItemError(item)"
+									class="vp-swiper__img"
+									:src="item.url"
+									:mode="resolvedImageMode"
+									@error="onImageError(item)"
+									@load="onImageLoad(item)"
+								/>
+								<view v-if="item.url === '' || isItemError(item)" class="vp-swiper__error">
+									<vp-icon name="image" :size="24" type="info" />
+									<text class="vp-swiper__error-text">{{ t('swiper.loadError') }}</text>
+								</view>
+
+								<!-- 右上角标签 -->
+								<view v-if="item.badge !== ''" class="vp-swiper__badge">
+									<text class="vp-swiper__badge-text">{{ item.badge }}</text>
+								</view>
+
+								<!-- 底部标题条 -->
+								<view
+									v-if="props.showTitle && item.title !== ''"
+									class="vp-swiper__title-bar"
+									:class="titleBarClass"
+								>
+									<text class="vp-swiper__title">{{ item.title }}</text>
+								</view>
+							</slot>
+						</view>
+					</view>
+				</swiper-item>
+			</swiper>
+
+			<!-- 左右悬浮切换箭头（仅横向且多图时显示） -->
+			<template v-if="props.showArrows && !props.vertical && items.length > 1">
+				<view
+					class="vp-swiper__arrow vp-swiper__arrow--prev"
+					:class="arrowState.prevDisabled ? 'vp-swiper__arrow--disabled' : ''"
+					:hover-class="arrowState.prevDisabled ? 'none' : 'vp-swiper__arrow--hover'"
+					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					:aria-label="t('swiper.prev')"
+					:aria-disabled="arrowState.prevDisabled"
+					<!-- #endif -->
+					@click.stop="onArrowPrev"
+				>
+					<vp-icon name="left" :size="16" color="#ffffff" />
+				</view>
+				<view
+					class="vp-swiper__arrow vp-swiper__arrow--next"
+					:class="arrowState.nextDisabled ? 'vp-swiper__arrow--disabled' : ''"
+					:hover-class="arrowState.nextDisabled ? 'none' : 'vp-swiper__arrow--hover'"
+					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					:aria-label="t('swiper.next')"
+					:aria-disabled="arrowState.nextDisabled"
+					<!-- #endif -->
+					@click.stop="onArrowNext"
+				>
+					<vp-icon name="right" :size="16" color="#ffffff" />
+				</view>
+			</template>
+		</view>
+
+		<!-- 唯一指示器容器（全模板保持唯一 <slot name="indicator"> 兼容微信小程序；outside 为文档流底栏，其余 8 方位绝对定位于视口内） -->
+		<view
+			v-if="showIndicator"
+			class="vp-swiper__indicators"
+			:class="indicatorWrapClass"
+		>
+			<slot
+				name="indicator"
+				:current="innerCurrent"
+				:total="items.length"
+			>
+				<view v-if="resolvedIndicatorType === 'number'" class="vp-swiper__number">
+					<text class="vp-swiper__number-text">{{ innerCurrent + 1 }} / {{ items.length }}</text>
+				</view>
+				<view v-else class="vp-swiper__dots" :class="dotsClass">
+					<view
+						v-for="(item, index) in items"
+						:key="item.key"
+						class="vp-swiper__dot-hit"
+						:class="dotHitClass"
+						@click.stop="onIndicatorClick(index)"
+					>
+						<view
+							class="vp-swiper__dot"
+							:class="getDotClass(index)"
+							:style="getDotStyle(index)"
+						></view>
+					</view>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-swiper 轮播图
+	 * @description 跨端轮播视图容器，支持数据驱动图片轮播与 #item 自定义滑块插槽、四种跨端一致指示器（dot / pill / line / number）与 9 方位（含外部不遮挡）布局、露边卡片缩放（previousMargin / nextMargin / cardScale）、自动播放、循环滑动、纵向轮播、底部标题栏、左右切换箭头与实例方法控制
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		buildSwiperArrowDisabled,
+		buildSwiperCardStyle,
+		buildSwiperSlideStyle,
+		buildSwiperViewportStyle,
+		clampSwiperIndex,
+		hasSwiperPeekMargin,
+		normalizeSwiperList,
+		resolveSwiperCardScale,
+		resolveSwiperDuration,
+		resolveSwiperEasing,
+		resolveSwiperHeight,
+		resolveSwiperImageMode,
+		resolveSwiperIndicatorPosition,
+		resolveSwiperIndicatorType,
+		resolveSwiperInterval,
+		resolveSwiperMargin,
+		resolveSwiperRadius,
+		resolveSwiperSpacingPx,
+		shouldEnableSwiperAutoplay,
+		shouldEnableSwiperCircular,
+		shouldShowSwiperIndicator,
+		stepSwiperIndex
+	} from './swiper-logic'
+	import type {
+		NormalizedSwiperItem,
+		SwiperChangePayload,
+		SwiperClickPayload,
+		SwiperEasingFunction,
+		SwiperImageMode,
+		SwiperIndicatorPosition,
+		SwiperIndicatorType,
+		SwiperInstance,
+		SwiperItemInput,
+		SwiperRadius,
+		SwiperTransitionPayload
+	} from './types'
+
+	/** 显式类名字面量映射，避免 App 端静态样式分析误裁未用选择器 */
+	const INDICATOR_POS_CLASS : Record<SwiperIndicatorPosition, string> = {
+		bottom: 'vp-swiper__indicators--bottom',
+		'bottom-left': 'vp-swiper__indicators--bottom-left',
+		'bottom-right': 'vp-swiper__indicators--bottom-right',
+		top: 'vp-swiper__indicators--top',
+		'top-left': 'vp-swiper__indicators--top-left',
+		'top-right': 'vp-swiper__indicators--top-right',
+		left: 'vp-swiper__indicators--left',
+		right: 'vp-swiper__indicators--right',
+		outside: 'vp-swiper__indicators--outside'
+	}
+
+	type Props = {
+		/**
+		 * @description 轮播数据源，支持图片 URL 字符串数组或对象数组（含 url / image / src / title / badge / background 等字段）
+		 * @default []
+		 */
+		list? : SwiperItemInput[]
+		/**
+		 * @description 当前激活滑块索引，支持 v-model 双向绑定；未传（null）时由组件内部托管，初始位置取 initialIndex
+		 * @default null
+		 */
+		modelValue? : number | null
+		/**
+		 * @description 非受控模式下的初始滑块索引
+		 * @default 0
+		 */
+		initialIndex? : number
+		/**
+		 * @description 对象数组项中图片地址对应的字段名（未命中时自动回退 url / image / src）
+		 * @default "url"
+		 */
+		keyName? : string
+		/**
+		 * @description 对象数组项中标题对应的字段名
+		 * @default "title"
+		 */
+		titleKey? : string
+		/**
+		 * @description 轮播容器高度（数字按 px，支持 px / rpx / %）
+		 * @default 180
+		 */
+		height? : number | string
+		/**
+		 * @description 容器或滑块卡片圆角（none / small / medium / large 或数字 px / 带单位字符串）
+		 * @default "medium"
+		 */
+		radius? : SwiperRadius
+		/**
+		 * @description 图片裁剪与缩放模式，与原生 image 一致
+		 * @default "aspectFill"
+		 */
+		imageMode? : SwiperImageMode
+		/**
+		 * @description 容器默认背景色（图片加载前或无图卡片底色）
+		 * @default ""
+		 */
+		background? : string
+		/**
+		 * @description 是否展示对象数据项的底部渐变标题栏
+		 * @default false
+		 */
+		showTitle? : boolean
+		/**
+		 * @description 是否自动轮播（仅 1 项时自动停用）
+		 * @default true
+		 */
+		autoplay? : boolean
+		/**
+		 * @description 自动切换间隔时长（ms），范围 500 ~ 60000
+		 * @default 3500
+		 */
+		interval? : number
+		/**
+		 * @description 滑块切换动画时长（ms），范围 0 ~ 3000
+		 * @default 400
+		 */
+		duration? : number
+		/**
+		 * @description 是否采用衔接循环滑动（仅 1 项时自动关闭）
+		 * @default true
+		 */
+		circular? : boolean
+		/**
+		 * @description 是否纵向滑动
+		 * @default false
+		 */
+		vertical? : boolean
+		/**
+		 * @description 是否禁止用户手势滑动（Web / App 生效）
+		 * @default false
+		 */
+		disableTouch? : boolean
+		/**
+		 * @description 是否禁用首尾越界回弹（App 蒸汽模式生效）
+		 * @default false
+		 */
+		disableBounce? : boolean
+		/**
+		 * @description 切换缓动动画曲线（App 蒸汽模式 / 微信小程序生效）
+		 * @default "default"
+		 */
+		easingFunction? : SwiperEasingFunction
+		/**
+		 * @description 前露边距离，用于卡片轮播露出前一项边缘（px / rpx，App 蒸汽模式 / 微信小程序生效）
+		 * @default 0
+		 */
+		previousMargin? : number | string
+		/**
+		 * @description 后露边距离，用于卡片轮播露出后一项边缘（px / rpx，App 蒸汽模式 / 微信小程序生效）
+		 * @default 0
+		 */
+		nextMargin? : number | string
+		/**
+		 * @description 滑块之间的视觉间距（数字按 px，支持 px / rpx），常与露边卡片模式搭配
+		 * @default 0
+		 */
+		itemSpacing? : number | string
+		/**
+		 * @description 是否启用卡片缩放（true 时非激活滑块缩放至 0.9，也可传入 0.7 ~ 0.99 自定义缩放比）
+		 * @default false
+		 */
+		cardScale? : boolean | number
+		/**
+		 * @description 是否显示指示器
+		 * @default true
+		 */
+		indicator? : boolean
+		/**
+		 * @description 指示器样式：pill（激活拉长胶囊）/ dot（圆点）/ line（短线条）/ number（数字徽章）
+		 * @default "pill"
+		 */
+		indicatorType? : SwiperIndicatorType
+		/**
+		 * @description 指示器位置（横向默认 bottom，纵向默认 right；传 outside 置于轮播图下方不遮挡画面）
+		 * @default ""
+		 */
+		indicatorPosition? : SwiperIndicatorPosition | ''
+		/**
+		 * @description 指示器未激活颜色
+		 * @default ""
+		 */
+		indicatorColor? : string
+		/**
+		 * @description 指示器激活颜色
+		 * @default ""
+		 */
+		indicatorActiveColor? : string
+		/**
+		 * @description 点击指示点是否切换到对应滑块
+		 * @default true
+		 */
+		indicatorClickable? : boolean
+		/**
+		 * @description 仅有一张滑块时是否自动隐藏指示器
+		 * @default true
+		 */
+		hideIndicatorOnSingle? : boolean
+		/**
+		 * @description 是否显示左右悬浮切换箭头（横向多图时生效）
+		 * @default false
+		 */
+		showArrows? : boolean
+		/**
+		 * @description 空数据时的提示文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		emptyText? : string | null
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 指示器容器外部样式类
+		 * @default ""
+		 */
+		customIndicatorClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		list: () => [],
+		modelValue: null,
+		initialIndex: 0,
+		keyName: 'url',
+		titleKey: 'title',
+		height: 180,
+		radius: 'medium',
+		imageMode: 'aspectFill',
+		background: '',
+		showTitle: false,
+		autoplay: true,
+		interval: 3500,
+		duration: 400,
+		circular: true,
+		vertical: false,
+		disableTouch: false,
+		disableBounce: false,
+		easingFunction: 'default',
+		previousMargin: 0,
+		nextMargin: 0,
+		itemSpacing: 0,
+		cardScale: false,
+		indicator: true,
+		indicatorType: 'pill',
+		indicatorPosition: '',
+		indicatorColor: '',
+		indicatorActiveColor: '',
+		indicatorClickable: true,
+		hideIndicatorOnSingle: true,
+		showArrows: false,
+		emptyText: null,
+		customClass: '',
+		customIndicatorClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 当前索引更新，供 v-model 双向绑定 */
+		'update:modelValue': [index: number]
+		/** 激活滑块切换时触发 */
+		change: [payload: SwiperChangePayload]
+		/** 滑动切换动画结束时触发 */
+		animationfinish: [payload: SwiperChangePayload]
+		/** 滑块拖动位移过程中触发 */
+		transition: [payload: SwiperTransitionPayload]
+		/** 点击滑块时触发 */
+		click: [payload: SwiperClickPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpSwiper',
+		externalClasses: ['custom-class', 'custom-indicator-class']
+	})
+
+	defineSlots<{
+		/** 自定义每一项滑块内容 */
+		item(props : { item : NormalizedSwiperItem; index : number; active : boolean }) : void
+		/** 自定义指示器内容 */
+		indicator(props : { current : number; total : number }) : void
+		/** 空数据占位插槽 */
+		empty() : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+	const screenWidth = ref<number>(readViewportInfo(instance?.proxy).screenWidth)
+	useWindowResize(() => {
+		screenWidth.value = readViewportInfo(instance?.proxy).screenWidth
+	})
+
+	const items = computed<NormalizedSwiperItem[]>(() => {
+		return normalizeSwiperList(props.list, props.keyName, props.titleKey)
+	})
+
+	const initialClamped = clampSwiperIndex(
+		props.modelValue != null ? props.modelValue : props.initialIndex,
+		items.value.length
+	)
+	/** 真实激活索引（驱动指示器、卡片缩放、事件与 v-model） */
+	const innerCurrent = ref<number>(initialClamped)
+	/** 仅在初始化、外部 v-model 变更与程序化跳转时写入原生 <swiper :current>，避免手势快速连滑回写抖动 */
+	const swiperCurrent = ref<number>(initialClamped)
+	let driveCurrentTimer : number = 0
+
+	function clearDriveCurrentTimer() : void {
+		if (driveCurrentTimer != 0) {
+			clearTimeout(driveCurrentTimer)
+			driveCurrentTimer = 0
+		}
+	}
+
+	function driveSwiperCurrent(target : number) : void {
+		clearDriveCurrentTimer()
+		if (swiperCurrent.value != target) {
+			swiperCurrent.value = target
+			return
+		}
+		// 若此前用户手势滑离了 swiperCurrent，此时程序想跳回同值索引需先同步一次当前页再切目标
+		if (innerCurrent.value != target) {
+			swiperCurrent.value = innerCurrent.value
+			driveCurrentTimer = setTimeout(() => {
+				driveCurrentTimer = 0
+				swiperCurrent.value = target
+			}, 16)
+		}
+	}
+
+	// 微信小程序 Bug 规避：autoplay=false 时更新 interval 会导致原生 swiper 意外启动自动播放；
+	// 仅在 autoplay 为 true 时把新 interval 同步给原生属性。
+	const boundInterval = ref<number>(resolveSwiperInterval(props.interval))
+	const errorKeys = ref<Record<string, boolean>>({})
+
+	const resolvedHeight = computed<string>(() => resolveSwiperHeight(props.height))
+	const resolvedRadius = computed<string>(() => resolveSwiperRadius(props.radius))
+	const resolvedPrevMargin = computed<string>(() => resolveSwiperMargin(props.previousMargin))
+	const resolvedNextMargin = computed<string>(() => resolveSwiperMargin(props.nextMargin))
+	const peekMode = computed<boolean>(() => hasSwiperPeekMargin(resolvedPrevMargin.value, resolvedNextMargin.value))
+	const resolvedSpacingPx = computed<number>(() => resolveSwiperSpacingPx(props.itemSpacing, screenWidth.value))
+	const resolvedCardScale = computed<number>(() => resolveSwiperCardScale(props.cardScale))
+	const resolvedDuration = computed<number>(() => resolveSwiperDuration(props.duration))
+	const resolvedEasing = computed<SwiperEasingFunction>(() => resolveSwiperEasing(props.easingFunction))
+	const resolvedImageMode = computed<SwiperImageMode>(() => resolveSwiperImageMode(props.imageMode))
+	const resolvedIndicatorType = computed<SwiperIndicatorType>(() => resolveSwiperIndicatorType(props.indicatorType))
+	const resolvedIndicatorPosition = computed<SwiperIndicatorPosition>(() =>
+		resolveSwiperIndicatorPosition(props.indicatorPosition, props.vertical)
+	)
+	const effectiveCircular = computed<boolean>(() => shouldEnableSwiperCircular(props.circular, items.value.length))
+	const effectiveAutoplay = computed<boolean>(() => shouldEnableSwiperAutoplay(props.autoplay, items.value.length))
+	const showIndicator = computed<boolean>(() =>
+		shouldShowSwiperIndicator(props.indicator, items.value.length, props.hideIndicatorOnSingle)
+	)
+	const resolvedEmptyText = computed<string>(() =>
+		props.emptyText != null ? props.emptyText : t('swiper.empty')
+	)
+	const arrowState = computed(() =>
+		buildSwiperArrowDisabled(innerCurrent.value, items.value.length, effectiveCircular.value)
+	)
+
+	const isVerticalIndicator = computed<boolean>(() => {
+		const pos = resolvedIndicatorPosition.value
+		return pos == 'left' || pos == 'right'
+	})
+
+	watch(() => [props.interval, effectiveAutoplay.value] as [number, boolean], ([nextInterval, playing]) => {
+		if (playing) {
+			boundInterval.value = resolveSwiperInterval(nextInterval)
+		}
+	})
+
+	watch(() => props.modelValue, (val : number | null) => {
+		if (val == null) return
+		const next = clampSwiperIndex(val, items.value.length)
+		if (next != innerCurrent.value) {
+			driveSwiperCurrent(next)
+			innerCurrent.value = next
+		}
+	})
+
+	watch(() => items.value, (nextItems, prevItems) => {
+		const becameNonEmpty = (prevItems == null || prevItems.length == 0) && nextItems.length > 0
+		const desired = becameNonEmpty
+			? (props.modelValue != null ? props.modelValue : props.initialIndex)
+			: innerCurrent.value
+		const clamped = clampSwiperIndex(desired, nextItems.length)
+		if (clamped != innerCurrent.value) {
+			driveSwiperCurrent(clamped)
+			innerCurrent.value = clamped
+			if (props.modelValue != null && props.modelValue != clamped) {
+				emit('update:modelValue', clamped)
+			}
+		} else if (swiperCurrent.value >= nextItems.length) {
+			swiperCurrent.value = clamped
+		}
+		// 清理已移除或图片地址变更项的错误标记（按 key::url 隔离，避免新图复用旧 key 错误态）
+		const prevErr = errorKeys.value
+		const nextErr : Record<string, boolean> = {}
+		for (let i = 0; i < nextItems.length; i++) {
+			const token = getItemErrorToken(nextItems[i])
+			if (prevErr[token]) {
+				nextErr[token] = true
+			}
+		}
+		errorKeys.value = nextErr
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const indicatorWrapClass = computed<string>(() => {
+		const posCls = INDICATOR_POS_CLASS[resolvedIndicatorPosition.value]
+		return joinClasses([posCls], props.customIndicatorClass)
+	})
+
+	const dotsClass = computed<string>(() => (isVerticalIndicator.value ? 'vp-swiper__dots--vertical' : ''))
+	const dotHitClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isVerticalIndicator.value) classes.push('vp-swiper__dot-hit--vertical')
+		if (props.indicatorClickable) classes.push('vp-swiper__dot-hit--clickable')
+		return classes.join(' ')
+	})
+
+	const titleBarClass = computed<string>(() => {
+		if (!showIndicator.value) return ''
+		const pos = resolvedIndicatorPosition.value
+		if (pos == 'bottom' || pos == 'bottom-left') {
+			return 'vp-swiper__title-bar--with-bottom-indicator'
+		}
+		if (pos == 'bottom-right') {
+			return 'vp-swiper__title-bar--with-right-indicator'
+		}
+		return ''
+	})
+
+	const viewportStyle = computed<string>(() =>
+		buildSwiperViewportStyle({
+			height: resolvedHeight.value,
+			radius: resolvedRadius.value,
+			peekMode: peekMode.value,
+			background: props.background
+		})
+	)
+
+	const slideStyle = computed<string>(() =>
+		buildSwiperSlideStyle({
+			spacingPx: resolvedSpacingPx.value,
+			vertical: props.vertical
+		})
+	)
+
+	function getCardStyle(item : NormalizedSwiperItem, index : number) : string {
+		return buildSwiperCardStyle({
+			radius: resolvedRadius.value,
+			peekMode: peekMode.value,
+			spacingPx: resolvedSpacingPx.value,
+			cardScale: resolvedCardScale.value,
+			active: index == innerCurrent.value,
+			itemBackground: item.background
+		})
+	}
+
+	function getDotClass(index : number) : string {
+		const active = index == innerCurrent.value
+		const type = resolvedIndicatorType.value
+		const outside = resolvedIndicatorPosition.value == 'outside'
+		const vertical = isVerticalIndicator.value
+		const classes : string[] = []
+
+		if (type == 'line') {
+			classes.push(vertical ? 'vp-swiper__dot--line-vertical' : 'vp-swiper__dot--line')
+			if (active) {
+				classes.push(vertical ? 'vp-swiper__dot--line-active-vertical' : 'vp-swiper__dot--line-active')
+			}
+		} else if (type == 'pill') {
+			if (active) {
+				classes.push(vertical ? 'vp-swiper__dot--pill-active-vertical' : 'vp-swiper__dot--pill-active')
+			}
+		} else if (active) {
+			classes.push('vp-swiper__dot--active')
+		}
+
+		if (outside) {
+			classes.push(active ? 'vp-swiper__dot--outside-active' : 'vp-swiper__dot--outside')
+		}
+		return classes.join(' ')
+	}
+
+	function getDotStyle(index : number) : string {
+		const active = index == innerCurrent.value
+		if (active) {
+			const c = props.indicatorActiveColor.trim()
+			return c != '' ? `background-color:${c};` : ''
+		}
+		const c = props.indicatorColor.trim()
+		return c != '' ? `background-color:${c};` : ''
+	}
+
+	function updateCurrent(next : number, source : string, emitEvents : boolean, driveNative : boolean) : void {
+		const clamped = clampSwiperIndex(next, items.value.length)
+		const changed = clamped != innerCurrent.value
+		if (driveNative) {
+			driveSwiperCurrent(clamped)
+		}
+		innerCurrent.value = clamped
+		if (changed) {
+			emit('update:modelValue', clamped)
+		}
+		if (emitEvents && changed) {
+			emit('change', {
+				current: clamped,
+				source,
+				item: items.value[clamped] != null ? items.value[clamped] : null
+			})
+		}
+	}
+
+	function onNativeChange(e : UniSwiperChangeEvent) : void {
+		const detail = e != null ? e.detail : null
+		if (detail == null) return
+		const next = clampSwiperIndex(detail.current, items.value.length)
+		const source = typeof detail.source == 'string' ? detail.source : ''
+		updateCurrent(next, source, true, false)
+	}
+
+	function onNativeTransition(e : UniSwiperTransitionEvent) : void {
+		const detail = e != null ? e.detail : null
+		if (detail == null) return
+		emit('transition', {
+			dx: typeof detail.dx == 'number' ? detail.dx : 0,
+			dy: typeof detail.dy == 'number' ? detail.dy : 0
+		})
+	}
+
+	function onNativeAnimationFinish(e : UniSwiperAnimationFinishEvent) : void {
+		const detail = e != null ? e.detail : null
+		if (detail == null) return
+		const current = clampSwiperIndex(detail.current, items.value.length)
+		const source = typeof detail.source == 'string' ? detail.source : ''
+		emit('animationfinish', {
+			current,
+			source,
+			item: items.value[current] != null ? items.value[current] : null
+		})
+	}
+
+	function onSlideClick(item : NormalizedSwiperItem, index : number) : void {
+		emit('click', { index, item })
+	}
+
+	function onIndicatorClick(index : number) : void {
+		if (!props.indicatorClickable) return
+		goto(index)
+	}
+
+	function getItemErrorToken(item : NormalizedSwiperItem) : string {
+		return `${item.key}::${item.url}`
+	}
+
+	function isItemError(item : NormalizedSwiperItem) : boolean {
+		return errorKeys.value[getItemErrorToken(item)] === true
+	}
+
+	function onImageError(item : NormalizedSwiperItem) : void {
+		const token = getItemErrorToken(item)
+		errorKeys.value = { ...errorKeys.value, [token]: true }
+	}
+
+	function onImageLoad(item : NormalizedSwiperItem) : void {
+		const token = getItemErrorToken(item)
+		if (errorKeys.value[token]) {
+			const next = { ...errorKeys.value }
+			delete next[token]
+			errorKeys.value = next
+		}
+	}
+
+	function prev() : void {
+		if (items.value.length <= 1) return
+		const next = stepSwiperIndex(innerCurrent.value, -1, items.value.length, effectiveCircular.value)
+		updateCurrent(next, 'programmatic', true, true)
+	}
+
+	function next() : void {
+		if (items.value.length <= 1) return
+		const nextIdx = stepSwiperIndex(innerCurrent.value, 1, items.value.length, effectiveCircular.value)
+		updateCurrent(nextIdx, 'programmatic', true, true)
+	}
+
+	function goto(index : number) : void {
+		if (items.value.length == 0) return
+		const nextIdx = clampSwiperIndex(index, items.value.length)
+		updateCurrent(nextIdx, 'programmatic', true, true)
+	}
+
+	onUnmounted(() => {
+		clearDriveCurrentTimer()
+	})
+
+	function getCurrent() : number {
+		return innerCurrent.value
+	}
+
+	function onArrowPrev() : void {
+		if (arrowState.value.prevDisabled) return
+		prev()
+	}
+
+	function onArrowNext() : void {
+		if (arrowState.value.nextDisabled) return
+		next()
+	}
+
+	defineExpose<SwiperInstance>({
+		prev,
+		next,
+		goto,
+		getCurrent
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

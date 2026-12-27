@@ -1,3 +1,6 @@
+## 1.37.0 (2026-12-27)
+- 新增 `vp-swiper` 轮播图组件：支持字符串与对象数组数据驱动及 `#item` 自定义滑块插槽，内置 `pill` / `dot` / `line` / `number` 四形态跨端指示器与 9 方位（含 `outside` 外部定位）、露边卡片缩放（`previousMargin` / `nextMargin` / `itemSpacing` / `cardScale`）、纵向轮播、底部渐变标题栏、角标标签、左右切换箭头、`v-model` 双向绑定与 `prev()` / `next()` / `goto()` / `getCurrent()` 实例方法，新增 `swiper` 中英文词条与 `--vp-swiper-*` 主题变量。
+- 新增 `vp-image-preview` 图片预览组件与 `imagePreview` 命令式 API：支持声明式（`v-model` / `v-model:current` + 插槽）与命令式宿主（`imagePreview.show()` / `showImagePreview()` / `closeImagePreview()`，无宿主自动降级 `uni.previewImage`）双模式；内置虚拟 3 槽窗口与自研跨端手势引擎，支持左右切换、循环翻页、双指中心捏合缩放、双击定点放大/还原、放大平移与边缘无缝切图、1x 下拉跟手缩小关闭、90° 旋转、加载失败重试及 Web 端滚轮缩放与键盘快捷键；提供安全区自适应顶/底栏、标题与说明、圆点指示器、缩放/旋转/保存工具条、五处作用域插槽与实例方法，新增 `$vp-z-image-preview`（9550）层级令牌、`imagePreview` 中英文词条与 `--vp-image-preview-*` 主题变量。
 ## 1.36.1 (2026-12-27)
 - 增强 `vp-table` 数据表格：支持右侧冻结列 `fixed: 'right'`，可与左侧冻结列同时启用，形成「左固定 + 中间滚动 + 右固定」三区布局，普通模式与 `maxHeight` 吸顶模式均支持表头、表体、汇总行对齐及点击坐标反算；固定列超宽时左右共同按比例收紧并优先保留中间滚动区（至少 80px），全部列冻结时自动退化为单区全宽并保持原列序；容器富余空间仅补给中间滚动列，同步 `fixed` 类型定义、列布局字段（`isFixedRight`、`fixedRightColumns`、`fixedRightTotalWidth`）与文档演示。
 ## 1.36.0 (2026-12-26)

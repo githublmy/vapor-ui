@@ -201,6 +201,14 @@
 
 `--vp-back-top-default-{bg|border|color|hover-bg}`、`--vp-back-top-primary-{bg|color|hover-bg}`、`--vp-back-top-dark-{bg|color|border-dark}`、`--vp-back-top-shadow`，以及对应 `-dark` 版本。
 
+## 轮播图
+
+`--vp-swiper-bg`、`-empty-color`、`-indicator-color`、`-indicator-active-color`、`-indicator-outside-color`、`-indicator-outside-active-color`、`-number-bg`、`-number-color`、`-badge-bg`、`-badge-color`、`-title-color`、`-arrow-bg`，其中容器、空态与外部指示器提供对应 `-dark` 版本。
+
+## 图片预览
+
+`--vp-image-preview-bg`、`-toolbar-bg`、`-control-bg`、`-control-color`、`-text-color`、`-desc-color`、`-indicator-color`、`-indicator-active-color`。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

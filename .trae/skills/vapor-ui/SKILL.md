@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -70,6 +70,8 @@ license: MIT
 | `vp-swipe-action` / `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
 | `vp-collapse` / `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套、独立使用与 `toggleAll` |
 | `vp-image` | 图片：加载中 / 失败重试占位，预设圆角（含圆形），透传 `mode` |
+| `vp-swiper` | 轮播图：数据驱动（`list`）与 `#item` 自定义滑块插槽、`pill`/`dot`/`line`/`number` 四形态指示器（含 `outside` 外部定位）、露边卡片缩放（`previousMargin`/`nextMargin`/`cardScale`）、纵向轮播、渐变标题栏、左右切换箭头与 `prev`/`next`/`goto` 方法 |
+| `vp-image-preview` | 图片预览：声明式（`v-model`）与命令式宿主（`imagePreview.show()`）双模式，虚拟 3 槽窗口、双指/双击缩放、放大平移与边缘切图、90° 旋转、下拉关闭、下载保存及 `#header`/`#index`/`#toolbar`/`#footer`/`#cover` 插槽 |
 | `vp-avatar` / `vp-avatar-group` | 头像与头像组：图片 / 文字缩写（`initials`）/ 图标自动降级、圆形/方形、4 档与自定义尺寸、语义实心/朴素与确定性随机色、`bordered` / `borderColor` / `preview`、`#badge` 插槽及支持 `maxCount` 截断 `+N`、`total` 与 `cascade` 的叠放头像组 |
 | `vp-divider` | 分割线：水平与垂直方向，实/虚/点线，0.5px 细线，两端渐隐（`fade`），左/中/右文案与图标插槽 |
 | `vp-form` / `vp-form-item` | 表单：字段收集、规则校验、错误提示、标签布局 |

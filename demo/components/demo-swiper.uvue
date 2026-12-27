@@ -1,0 +1,505 @@
+<template>
+	<view class="demo-swiper">
+		<!-- 1. 交互式基础轮播 + 指示器切换 + 点击预览 -->
+		<text class="ds-title">{{ dt('基础用法与指示器形态', 'Basic Usage & Indicator Styles') }}</text>
+		<view class="ds-card">
+			<vp-swiper
+				ref="basicRef"
+				v-model="basicCurrent"
+				:list="bannerList"
+				:height="190"
+				:indicator-type="indicatorType"
+				:indicator-position="indicatorPosition"
+				:show-arrows="showArrows"
+				:autoplay="autoplay"
+				show-title
+				@click="onBannerClick"
+			/>
+
+			<view class="ds-meta-row">
+				<vp-tag type="primary" size="small" round>
+					{{ dt('当前第', 'Slide') }} {{ basicCurrent + 1 }} / {{ bannerList.length }}
+				</vp-tag>
+				<text class="ds-hint">{{ dt('点击图片可全屏预览', 'Tap slide to preview') }}</text>
+			</view>
+
+			<text class="ds-field-label">{{ dt('指示器形态（indicatorType）', 'Indicator Type') }}</text>
+			<vp-segmented v-model="indicatorType" :options="indicatorTypeOptions" size="small" block />
+
+			<text class="ds-field-label">{{ dt('指示器方位（indicatorPosition）', 'Indicator Position') }}</text>
+			<vp-segmented v-model="indicatorPosition" :options="indicatorPosOptions" size="small" block />
+
+			<view class="ds-switch-row">
+				<text class="ds-switch-label">{{ dt('自动轮播（autoplay）', 'Autoplay') }}</text>
+				<vp-switch v-model="autoplay" size="small" />
+			</view>
+
+			<view class="ds-switch-row">
+				<text class="ds-switch-label">{{ dt('显示左右切换箭头（showArrows）', 'Show Prev / Next Arrows') }}</text>
+				<vp-switch v-model="showArrows" size="small" />
+			</view>
+
+			<view class="ds-btn-row">
+				<vp-button size="small" variant="soft" @click="onBasicPrev">
+					{{ dt('上一张', 'Prev') }}
+				</vp-button>
+				<view class="ds-btn-gap"></view>
+				<vp-button size="small" variant="soft" @click="onBasicNext">
+					{{ dt('下一张', 'Next') }}
+				</vp-button>
+				<view class="ds-btn-gap"></view>
+				<vp-button size="small" variant="plain" @click="onBasicGotoLast">
+					{{ dt('跳至末张', 'Go Last') }}
+				</vp-button>
+			</view>
+		</view>
+
+		<!-- 2. 露边卡片与缩放（cardScale + previousMargin + nextMargin） -->
+		<text class="ds-title">{{ dt('露边卡片与缩放（cardScale）', 'Peek Card & Scale') }}</text>
+		<view class="ds-card">
+			<vp-swiper
+				:list="cardList"
+				:height="156"
+				radius="large"
+				:previous-margin="28"
+				:next-margin="28"
+				:item-spacing="10"
+				:card-scale="0.9"
+				indicator-type="pill"
+				indicator-position="outside"
+				:autoplay="false"
+				@click="onCardClick"
+			>
+				<template #item="{ item, index, active }">
+					<view class="ds-promo-card" :style="getPromoBg(index)">
+						<view class="ds-promo-top">
+							<view class="ds-promo-chip">
+								<text class="ds-promo-chip-text">{{ item.badge }}</text>
+							</view>
+							<text class="ds-promo-status">
+								{{ active ? dt('当前聚焦', 'Active') : dt('可滑动切换', 'Swipe') }}
+							</text>
+						</view>
+						<text class="ds-promo-title">{{ item.title }}</text>
+						<text class="ds-promo-desc">{{ getItemExtra(item.raw, 'desc') }}</text>
+					</view>
+				</template>
+			</vp-swiper>
+		</view>
+
+		<!-- 3. 纵向轮播（vertical） -->
+		<text class="ds-title">{{ dt('纵向轮播（vertical）', 'Vertical Carousel') }}</text>
+		<view class="ds-card">
+			<vp-swiper
+				:list="verticalList"
+				:height="128"
+				radius="medium"
+				vertical
+				indicator-type="line"
+				:interval="3000"
+			>
+				<template #item="{ item, index }">
+					<view class="ds-vertical-slide" :style="getVerticalBg(index)">
+						<text class="ds-vertical-tag">{{ item.badge }}</text>
+						<text class="ds-vertical-title">{{ item.title }}</text>
+						<text class="ds-vertical-sub">{{ getItemExtra(item.raw, 'sub') }}</text>
+					</view>
+				</template>
+			</vp-swiper>
+		</view>
+
+		<!-- 4. 自定义指示器插槽（#indicator） -->
+		<text class="ds-title">{{ dt('自定义指示器插槽（#indicator）', 'Custom Indicator Slot') }}</text>
+		<view class="ds-card">
+			<vp-swiper
+				:list="bannerList"
+				:height="168"
+				radius="large"
+				:autoplay="false"
+				indicator-position="bottom-right"
+			>
+				<template #indicator="{ current, total }">
+					<view class="ds-custom-badge">
+						<vp-icon name="image" :size="12" color="#ffffff" />
+						<text class="ds-custom-badge-text">{{ current + 1 }} / {{ total }}</text>
+					</view>
+				</template>
+			</vp-swiper>
+		</view>
+
+		<!-- 5. 空态占位 -->
+		<text class="ds-title">{{ dt('空数据占位', 'Empty State') }}</text>
+		<view class="ds-card">
+			<vp-swiper :list="[]" :height="120" radius="medium" />
+		</view>
+
+		<vp-image-preview />
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { useLocale, toast, imagePreview } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		SwiperClickPayload,
+		SwiperIndicatorPosition,
+		SwiperIndicatorType,
+		SwiperInstance
+	} from '../../uni_modules/vapor-ui/components/vp-swiper/types'
+
+	const { locale } = useLocale()
+	const isEn = computed<boolean>(() => locale.value == 'en')
+	function dt(zh : string, en : string) : string {
+		return isEn.value ? en : zh
+	}
+
+	const basicRef = ref<SwiperInstance | null>(null)
+	const basicCurrent = ref<number>(0)
+	const indicatorType = ref<SwiperIndicatorType>('pill')
+	const indicatorPosition = ref<SwiperIndicatorPosition>('bottom')
+	const autoplay = ref<boolean>(true)
+	const showArrows = ref<boolean>(false)
+
+	const indicatorTypeOptions = computed(() => [
+		{ label: 'pill', value: 'pill' },
+		{ label: 'dot', value: 'dot' },
+		{ label: 'line', value: 'line' },
+		{ label: 'number', value: 'number' }
+	])
+
+	const indicatorPosOptions = computed(() => [
+		{ label: dt('底部', 'Bottom'), value: 'bottom' },
+		{ label: dt('右下', 'Right'), value: 'bottom-right' },
+		{ label: dt('外部', 'Outside'), value: 'outside' }
+	])
+
+	const bannerList = computed(() => [
+		{
+			id: 'b1',
+			url: 'https://picsum.photos/seed/vapor-sw-1/900/460',
+			title: dt('晨雾山脊 · 极简视觉系统', 'Morning Ridge · Minimal Visual System'),
+			badge: dt('推荐', 'Featured')
+		},
+		{
+			id: 'b2',
+			url: 'https://picsum.photos/seed/vapor-sw-2/900/460',
+			title: dt('深蓝海湾 · 跨端一致动效', 'Deep Bay · Cross-Platform Motion'),
+			badge: 'NEW'
+		},
+		{
+			id: 'b3',
+			url: 'https://picsum.photos/seed/vapor-sw-3/900/460',
+			title: dt('林间光影 · 深浅双色自适应', 'Forest Light · Adaptive Dark Mode'),
+			badge: 'PRO'
+		},
+		{
+			id: 'b4',
+			url: 'https://picsum.photos/seed/vapor-sw-4/900/460',
+			title: dt('城市天际线 · 蒸汽模式原生渲染', 'City Skyline · Vapor Native Rendering'),
+			badge: '4K'
+		}
+	])
+
+	const cardList = computed(() => [
+		{
+			id: 'c1',
+			badge: dt('设计语言', 'Design'),
+			title: dt('统一冷灰与高对比色板', 'Unified Slate & AA Palette'),
+			desc: dt('浅色与深色三层表面阶差，全部文本满足 WCAG AA', 'Three-tier dark surfaces with WCAG AA contrast')
+		},
+		{
+			id: 'c2',
+			badge: dt('渲染引擎', 'Vapor'),
+			title: dt('蒸汽模式高性能拍平', 'Vapor High-FPS Rendering'),
+			desc: dt('零多余 DOM 嵌套，跨端拉齐 App / Web / 小程序', 'Minimal DOM across App, Web & Mini-Program')
+		},
+		{
+			id: 'c3',
+			badge: dt('生态完备', 'Ecosystem'),
+			title: dt('76 个组件与全套工具链', '76 Components & Utilities'),
+			desc: dt('easycom 开箱即用，支持内置轻量多语言', 'Easycom auto-import with lightweight i18n')
+		}
+	])
+
+	const verticalList = computed(() => [
+		{
+			id: 'v1',
+			badge: dt('公告 01', 'Notice 01'),
+			title: dt('vapor-ui v1.37.0 正式发布', 'vapor-ui v1.37.0 Released'),
+			sub: dt('新增 vp-swiper 轮播图与 vp-image-preview 图片预览', 'Introducing vp-swiper & vp-image-preview')
+		},
+		{
+			id: 'v2',
+			badge: dt('公告 02', 'Notice 02'),
+			title: dt('全端手势缩放图片查看器', 'Cross-Platform Pinch & Zoom Viewer'),
+			sub: dt('支持双指缩放、双击定点放大、旋转与下拉关闭', 'Pinch zoom, double-tap, rotate & swipe-to-close')
+		},
+		{
+			id: 'v3',
+			badge: dt('公告 03', 'Notice 03'),
+			title: dt('内置深色模式与中英双语', 'Built-in Dark Mode & i18n'),
+			sub: dt('一套代码在 Android / iOS / HarmonyOS / Web / 微信运行', 'One codebase across all Vapor targets')
+		}
+	])
+
+	const PROMO_GRADIENTS = [
+		'background-image:linear-gradient(to right, #1d4ed8, #0284c7);background-color:transparent;',
+		'background-image:linear-gradient(to right, #0f766e, #059669);background-color:transparent;',
+		'background-image:linear-gradient(to right, #4338ca, #7c3aed);background-color:transparent;'
+	]
+
+	const VERTICAL_GRADIENTS = [
+		'background-image:linear-gradient(to right, #0f172a, #1e3a8a);background-color:transparent;',
+		'background-image:linear-gradient(to right, #1e293b, #0f766e);background-color:transparent;',
+		'background-image:linear-gradient(to right, #1f2937, #4f46e5);background-color:transparent;'
+	]
+
+	function getPromoBg(index : number) : string {
+		return PROMO_GRADIENTS[index % PROMO_GRADIENTS.length]
+	}
+
+	function getVerticalBg(index : number) : string {
+		return VERTICAL_GRADIENTS[index % VERTICAL_GRADIENTS.length]
+	}
+
+	function getItemExtra(raw : any, key : string) : string {
+		if (raw != null && typeof raw == 'object' && typeof raw[key] == 'string') {
+			return raw[key]
+		}
+		return ''
+	}
+
+	function onBannerClick(payload : SwiperClickPayload) : void {
+		imagePreview.show({
+			images: bannerList.value.map((b) => ({
+				url: b.url,
+				title: b.title
+			})),
+			startPosition: payload.index,
+			showToolbar: true
+		})
+	}
+
+	function onCardClick(payload : SwiperClickPayload) : void {
+		toast.show(dt(`点击了卡片：${payload.item.title}`, `Tapped: ${payload.item.title}`))
+	}
+
+	function onBasicPrev() : void {
+		basicRef.value?.prev()
+	}
+
+	function onBasicNext() : void {
+		basicRef.value?.next()
+	}
+
+	function onBasicGotoLast() : void {
+		basicRef.value?.goto(bannerList.value.length - 1)
+	}
+</script>
+
+<style lang="scss">
+	@import '../../uni_modules/vapor-ui/theme.scss';
+
+	.demo-swiper {
+		display: flex;
+		flex-direction: column;
+		padding-bottom: 32px;
+	}
+
+	.ds-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: $vp-text-secondary;
+	}
+
+	.ds-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: $vp-radius-lg;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+		background-color: $vp-bg;
+	}
+
+	.ds-meta-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.ds-hint {
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.ds-field-label {
+		margin-top: 12px;
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.ds-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.ds-switch-label {
+		font-size: 13px;
+		line-height: 20px;
+		color: $vp-text-primary;
+	}
+
+	.ds-btn-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 14px;
+	}
+
+	.ds-btn-gap {
+		width: 8px;
+	}
+
+	.ds-promo-card {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		width: 100%;
+		height: 100%;
+		padding: 16px;
+		box-sizing: border-box;
+	}
+
+	.ds-promo-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.ds-promo-chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 2px;
+		padding-right: 8px;
+		padding-bottom: 2px;
+		padding-left: 8px;
+		border-radius: $vp-radius-full;
+		background-color: rgba(255, 255, 255, 0.22);
+	}
+
+	.ds-promo-chip-text {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.ds-promo-status {
+		font-size: 11px;
+		line-height: 16px;
+		color: rgba(255, 255, 255, 0.85);
+	}
+
+	.ds-promo-title {
+		margin-top: 10px;
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	.ds-promo-desc {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: rgba(255, 255, 255, 0.88);
+	}
+
+	.ds-vertical-slide {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		padding-right: 32px;
+		padding-left: 16px;
+		box-sizing: border-box;
+	}
+
+	.ds-vertical-tag {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #93c5fd;
+	}
+
+	.ds-vertical-title {
+		margin-top: 4px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	.ds-vertical-sub {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #e2e8f0;
+	}
+
+	.ds-custom-badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 24px;
+		padding-right: 10px;
+		padding-left: 8px;
+		border-radius: $vp-radius-full;
+		background-color: rgba(15, 23, 42, 0.72);
+	}
+
+	.ds-custom-badge-text {
+		margin-left: 4px;
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.ds-title {
+			color: $vp-text-secondary-dark;
+		}
+
+		.ds-card {
+			border-color: $vp-border-dark;
+			background-color: $vp-fill-dark;
+		}
+
+		.ds-hint,
+		.ds-field-label {
+			color: $vp-text-secondary-dark;
+		}
+
+		.ds-switch-label {
+			color: $vp-text-primary-dark;
+		}
+	}
+</style>

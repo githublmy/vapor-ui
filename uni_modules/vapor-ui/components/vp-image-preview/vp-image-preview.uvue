@@ -1,0 +1,2094 @@
+<template>
+	<view
+		class="vp-image-preview"
+		:class="rootClass"
+		:style="rootStyle"
+		<!-- #ifdef WEB -->
+		role="dialog"
+		aria-modal="true"
+		<!-- #endif -->
+	>
+		<!-- 独立背景遮罩：下拉关闭时实时联动不透明度 -->
+		<view
+			class="vp-image-preview__backdrop"
+			:class="backdropAnimating ? 'vp-image-preview__backdrop--animating' : ''"
+			:style="backdropStyle"
+		></view>
+
+		<!-- 主画布舞台（仅在挂载渲染态时渲染，避免关闭态常驻空图片请求） -->
+		<view
+			v-if="rendered"
+			class="vp-image-preview__stage"
+			@touchstart="onTouchStart"
+			@touchmove.stop.prevent="onTouchMove"
+			@touchend="onTouchEnd"
+			@touchcancel="onTouchCancel"
+			<!-- #ifdef WEB -->
+			@mousedown="onMouseDown"
+			@wheel.prevent="onWheel"
+			<!-- #endif -->
+		>
+			<view
+				class="vp-image-preview__track"
+				:class="trackAnimating ? 'vp-image-preview__track--animating' : ''"
+				:style="trackStyle"
+			>
+				<view
+					v-for="entry in swipeSlots"
+					:key="entry.slotKey"
+					class="vp-image-preview__slot"
+					:style="getSlotStyle(entry.slot)"
+				>
+					<view
+						class="vp-image-preview__dismiss-layer"
+						:class="entry.slot === 0 && dismissAnimating ? 'vp-image-preview__dismiss-layer--animating' : ''"
+						:style="entry.slot === 0 ? dismissLayerStyle : ''"
+					>
+						<view
+							class="vp-image-preview__zoom-layer"
+							:class="entry.slot === 0 && zoomAnimating ? 'vp-image-preview__zoom-layer--animating' : ''"
+							:style="entry.slot === 0 ? zoomLayerStyle : ''"
+						>
+							<image
+								v-if="items[entry.index] != null"
+								:key="getImageRenderKey(items[entry.index])"
+								class="vp-image-preview__img"
+								:class="getImageStatus(items[entry.index]) === 'loaded' ? 'vp-image-preview__img--visible' : 'vp-image-preview__img--hidden'"
+								:src="getImageSrc(items[entry.index])"
+								mode="aspectFit"
+								<!-- #ifdef WEB -->
+								:draggable="false"
+								<!-- #endif -->
+								@load="onImageLoad(items[entry.index], $event)"
+								@error="onImageError(items[entry.index])"
+							/>
+
+							<!-- 加载中指示 -->
+							<view
+								v-if="items[entry.index] != null && getImageStatus(items[entry.index]) === 'loading'"
+								class="vp-image-preview__status"
+							>
+								<vp-loading type="circular" :size="28" color="#ffffff" />
+							</view>
+
+							<!-- 加载失败重试 -->
+							<view
+								v-if="items[entry.index] != null && getImageStatus(items[entry.index]) === 'error'"
+								class="vp-image-preview__status"
+							>
+								<view
+									class="vp-image-preview__error-box"
+									@touchstart.stop
+									<!-- #ifdef WEB -->
+									@mousedown.stop
+									<!-- #endif -->
+									@click.stop
+								>
+									<vp-icon name="image" :size="28" color="#ffffff" />
+									<text class="vp-image-preview__error-text">{{ t('imagePreview.loadError') }}</text>
+									<view
+										class="vp-image-preview__retry-btn"
+										hover-class="vp-image-preview__btn--hover"
+										:hover-stay-time="60"
+										@click.stop="retryImage(items[entry.index])"
+									>
+										<text class="vp-image-preview__retry-text">{{ t('imagePreview.retry') }}</text>
+									</view>
+								</view>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 左右悬浮切图箭头 -->
+		<template v-if="rendered && effectiveShowArrows && items.length > 1">
+			<view
+				class="vp-image-preview__arrow vp-image-preview__arrow--prev"
+				:class="prevArrowClass"
+				:hover-class="navAvailability.hasPrev ? 'vp-image-preview__btn--hover' : 'none'"
+				:hover-stay-time="60"
+				<!-- #ifdef WEB -->
+				role="button"
+				:aria-label="t('imagePreview.prev')"
+				:aria-disabled="!navAvailability.hasPrev"
+				<!-- #endif -->
+				@touchstart.stop
+				@click.stop="onArrowPrevClick"
+			>
+				<vp-icon name="left" :size="18" color="#ffffff" />
+			</view>
+			<view
+				class="vp-image-preview__arrow vp-image-preview__arrow--next"
+				:class="nextArrowClass"
+				:hover-class="navAvailability.hasNext ? 'vp-image-preview__btn--hover' : 'none'"
+				:hover-stay-time="60"
+				<!-- #ifdef WEB -->
+				role="button"
+				:aria-label="t('imagePreview.next')"
+				:aria-disabled="!navAvailability.hasNext"
+				<!-- #endif -->
+				@touchstart.stop
+				@click.stop="onArrowNextClick"
+			>
+				<vp-icon name="right" :size="18" color="#ffffff" />
+			</view>
+		</template>
+
+		<!-- 顶部操作栏（安全区自适应：页码 + 关闭按钮） -->
+		<view
+			v-if="rendered && (effectiveShowIndex || effectiveCloseable || hasHeaderSlot)"
+			class="vp-image-preview__header"
+			:class="chromeVisible ? '' : 'vp-image-preview__header--hidden'"
+			:style="headerStyle"
+			@touchstart.stop
+			@click.stop="onChromeOverlayClick"
+		>
+			<slot
+				name="header"
+				:index="innerCurrent"
+				:total="items.length"
+				:item="currentItem"
+				:scale="scale"
+				:rotate="rotate"
+			>
+				<view class="vp-image-preview__header-side"></view>
+				<view v-if="effectiveShowIndex && items.length > 0" class="vp-image-preview__index-pill">
+					<slot
+						name="index"
+						:index="innerCurrent"
+						:total="items.length"
+						:item="currentItem"
+						:scale="scale"
+						:rotate="rotate"
+					>
+						<text class="vp-image-preview__index-text">{{ innerCurrent + 1 }} / {{ items.length }}</text>
+					</slot>
+				</view>
+				<view class="vp-image-preview__header-side vp-image-preview__header-side--right">
+					<view
+						v-if="effectiveCloseable"
+						class="vp-image-preview__icon-btn"
+						hover-class="vp-image-preview__btn--hover"
+						:hover-stay-time="60"
+						<!-- #ifdef WEB -->
+						role="button"
+						:aria-label="t('imagePreview.close')"
+						<!-- #endif -->
+						@click.stop="onCloseButtonClick"
+					>
+						<vp-icon name="close" :size="18" color="#ffffff" />
+					</view>
+				</view>
+			</slot>
+		</view>
+
+		<!-- 底部栏（标题说明 + 圆点指示器 + 缩放/旋转/保存工具条） -->
+		<view
+			v-if="rendered && showFooterArea"
+			class="vp-image-preview__footer"
+			:class="chromeVisible ? '' : 'vp-image-preview__footer--hidden'"
+			:style="footerStyle"
+			@touchstart.stop
+			@click.stop="onChromeOverlayClick"
+		>
+			<slot
+				name="footer"
+				:index="innerCurrent"
+				:total="items.length"
+				:item="currentItem"
+				:scale="scale"
+				:rotate="rotate"
+			>
+				<!-- 标题与详细说明 -->
+				<view
+					v-if="currentItem != null && (currentItem.title !== '' || currentItem.description !== '')"
+					class="vp-image-preview__caption"
+				>
+					<text v-if="currentItem.title !== ''" class="vp-image-preview__title">{{ currentItem.title }}</text>
+					<text v-if="currentItem.description !== ''" class="vp-image-preview__desc">{{ currentItem.description }}</text>
+				</view>
+
+				<!-- 圆点指示器 -->
+				<view v-if="effectiveShowIndicators && items.length > 1" class="vp-image-preview__dots">
+					<view
+						v-for="(item, idx) in items"
+						:key="item.key"
+						class="vp-image-preview__dot-hit"
+						@click.stop="onIndicatorDotClick(idx)"
+					>
+						<view
+							class="vp-image-preview__dot"
+							:class="idx === innerCurrent ? 'vp-image-preview__dot--active' : ''"
+						></view>
+					</view>
+				</view>
+
+				<!-- 底部操作工具条 -->
+				<slot
+					v-if="effectiveShowToolbar && items.length > 0"
+					name="toolbar"
+					:index="innerCurrent"
+					:total="items.length"
+					:item="currentItem"
+					:scale="scale"
+					:rotate="rotate"
+				>
+					<view class="vp-image-preview__toolbar">
+						<view
+							class="vp-image-preview__tool-btn"
+							:class="canZoomOut ? '' : 'vp-image-preview__tool-btn--disabled'"
+							:hover-class="canZoomOut ? 'vp-image-preview__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:aria-label="t('imagePreview.zoomOut')"
+							<!-- #endif -->
+							@click.stop="onZoomOutClick"
+						>
+							<vp-icon name="zoomout" :size="18" color="#ffffff" />
+						</view>
+
+						<view
+							class="vp-image-preview__scale-btn"
+							hover-class="vp-image-preview__btn--hover"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:aria-label="t('imagePreview.reset')"
+							<!-- #endif -->
+							@click.stop="onResetClick"
+						>
+							<text class="vp-image-preview__scale-text">{{ scalePercentText }}</text>
+						</view>
+
+						<view
+							class="vp-image-preview__tool-btn"
+							:class="canZoomIn ? '' : 'vp-image-preview__tool-btn--disabled'"
+							:hover-class="canZoomIn ? 'vp-image-preview__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:aria-label="t('imagePreview.zoomIn')"
+							<!-- #endif -->
+							@click.stop="onZoomInClick"
+						>
+							<vp-icon name="zoomin" :size="18" color="#ffffff" />
+						</view>
+
+						<template v-if="effectiveRotatable">
+							<view class="vp-image-preview__tool-divider"></view>
+							<view
+								class="vp-image-preview__tool-btn"
+								hover-class="vp-image-preview__btn--hover"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								:aria-label="t('imagePreview.rotateLeft')"
+								<!-- #endif -->
+								@click.stop="onRotateLeftClick"
+							>
+								<vp-icon name="rotate-left" :size="18" color="#ffffff" />
+							</view>
+							<view
+								class="vp-image-preview__tool-btn"
+								hover-class="vp-image-preview__btn--hover"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								:aria-label="t('imagePreview.rotateRight')"
+								<!-- #endif -->
+								@click.stop="onRotateRightClick"
+							>
+								<vp-icon name="rotate-right" :size="18" color="#ffffff" />
+							</view>
+						</template>
+
+						<template v-if="effectiveDownloadable">
+							<view class="vp-image-preview__tool-divider"></view>
+							<view
+								class="vp-image-preview__tool-btn"
+								hover-class="vp-image-preview__btn--hover"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="button"
+								:aria-label="t('imagePreview.download')"
+								<!-- #endif -->
+								@click.stop="onDownloadButtonClick"
+							>
+								<vp-icon name="download" :size="18" color="#ffffff" />
+							</view>
+						</template>
+					</view>
+				</slot>
+			</slot>
+		</view>
+
+		<!-- 自由前景覆盖层插槽（如水印/角标/自定义浮层） -->
+		<slot
+			v-if="rendered"
+			name="cover"
+			:index="innerCurrent"
+			:total="items.length"
+			:item="currentItem"
+			:scale="scale"
+			:rotate="rotate"
+		></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-image-preview 图片预览
+	 * @description 全屏沉浸式图片查看器，支持声明式（v-model + 插槽）与命令式宿主（不传 v-model，配合 utils/image-preview 的 imagePreview / showImagePreview API 调用）双模式；内置虚拟 3 槽窗口、双指中心缩放、双击定点放大、放大平移与边缘自动切图、下拉跟手缩小关闭、90° 旋转、图片保存、加载失败点击重试及 Web 端滚轮缩放与键盘快捷键
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses, roundPx } from '../../utils/style'
+	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { useWindowResize } from '../../utils/rect'
+	import {
+		createTouchMouseGuard,
+		findTouchById,
+		readPointerPoint,
+		useWebMouseDrag
+	} from '../../utils/pointer-drag'
+	import {
+		activateImagePreviewHost,
+		deactivateImagePreviewHost,
+		imagePreviewOwnerHostId,
+		imagePreviewSessionId,
+		imagePreviewState,
+		imagePreviewVisible,
+		registerImagePreviewHost,
+		settleImperativeImagePreview,
+		unregisterImagePreviewHost
+	} from '../../utils/image-preview'
+	import {
+		DEFAULT_IMAGE_PREVIEW_BG,
+		DEFAULT_IMAGE_PREVIEW_DOUBLE_TAP_SCALE,
+		DEFAULT_IMAGE_PREVIEW_DURATION,
+		DEFAULT_IMAGE_PREVIEW_MAX_ZOOM,
+		DEFAULT_IMAGE_PREVIEW_MIN_ZOOM,
+		DEFAULT_IMAGE_PREVIEW_Z_INDEX,
+		PREVIEW_DISMISS_THRESHOLD,
+		PREVIEW_SLIDE_GAP,
+		applyRubberBand,
+		clampPanOffset,
+		clampPreviewIndex,
+		computeDisplayedImageSize,
+		computeFocalZoomTransform,
+		computePanBounds,
+		computePinchMetrics,
+		computeSwipeDismissState,
+		normalizePreviewImages,
+		resolvePreviewDuration,
+		resolvePreviewNavAvailability,
+		resolvePreviewSwipeSlots,
+		resolvePreviewZIndex,
+		resolvePreviewZoomBounds,
+		shouldCommitSlideChange,
+		shouldCommitSwipeDismiss,
+		stepPreviewIndex,
+		stepPreviewRotate
+	} from './image-preview-logic'
+	import type {
+		ImagePreviewActionPayload,
+		ImagePreviewChangePayload,
+		ImagePreviewClosePayload,
+		ImagePreviewInstance,
+		ImagePreviewItemInput,
+		ImagePreviewRotatePayload,
+		ImagePreviewScalePayload,
+		ImagePreviewSlotScope,
+		NormalizedImagePreviewItem
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否显示预览，配合 v-model 使用；不传（null）时自动作为命令式 imagePreview.show() 的页面渲染宿主
+		 * @default null
+		 */
+		modelValue? : boolean | null
+		/**
+		 * @description 预览图片列表，支持 URL 字符串数组或对象数组（含 url / title / description 等字段）
+		 * @default []
+		 */
+		images? : ImagePreviewItemInput[]
+		/**
+		 * @description 当前预览索引，支持 v-model:current 双向绑定；不传（null）时由内部托管并取 startPosition 作为起始页
+		 * @default null
+		 */
+		current? : number | null
+		/**
+		 * @description 起始预览索引（每次打开时生效）
+		 * @default 0
+		 */
+		startPosition? : number
+		/**
+		 * @description 是否开启循环切换（首尾相接，单图自动关闭）
+		 * @default true
+		 */
+		loop? : boolean
+		/**
+		 * @description 最小缩放倍率（0.5 ~ 2）
+		 * @default 1
+		 */
+		minZoom? : number
+		/**
+		 * @description 最大缩放倍率（1 ~ 10）
+		 * @default 3
+		 */
+		maxZoom? : number
+		/**
+		 * @description 双击放大的目标倍率
+		 * @default 2
+		 */
+		doubleTapScale? : number
+		/**
+		 * @description 是否开启双击缩放（双击放大/还原）
+		 * @default true
+		 */
+		doubleTapZoom? : boolean
+		/**
+		 * @description 是否支持 1x 状态下纵向拖动关闭预览
+		 * @default true
+		 */
+		swipeToClose? : boolean
+		/**
+		 * @description 单击图片是否关闭预览（设为 false 时单击切换顶部/底部操作栏沉浸显隐）
+		 * @default true
+		 */
+		closeOnClickImage? : boolean
+		/**
+		 * @description Web 端按 Esc 键是否关闭预览
+		 * @default true
+		 */
+		closeOnEsc? : boolean
+		/**
+		 * @description 是否显示顶部页码（如 1 / 5）
+		 * @default true
+		 */
+		showIndex? : boolean
+		/**
+		 * @description 是否在底部显示圆点指示器
+		 * @default false
+		 */
+		showIndicators? : boolean
+		/**
+		 * @description 是否显示右上角关闭按钮
+		 * @default true
+		 */
+		closeable? : boolean
+		/**
+		 * @description 是否显示底部缩放 / 旋转 / 保存工具条
+		 * @default true
+		 */
+		showToolbar? : boolean
+		/**
+		 * @description 工具条是否包含左旋 / 右旋 90° 按钮
+		 * @default true
+		 */
+		rotatable? : boolean
+		/**
+		 * @description 工具条是否显示保存 / 下载图片按钮
+		 * @default false
+		 */
+		downloadable? : boolean
+		/**
+		 * @description 点击下载按钮时是否执行内置保存/下载逻辑（设 false 可在 @download 中自行接管）
+		 * @default true
+		 */
+		autoDownload? : boolean
+		/**
+		 * @description 是否显示左右悬浮切换箭头
+		 * @default false
+		 */
+		showArrows? : boolean
+		/**
+		 * @description 背景遮罩颜色
+		 * @default "#000000"
+		 */
+		background? : string
+		/**
+		 * @description 弹层层叠顺序，默认 9550（高于模态框与加载遮罩，低于轻提示 toast）
+		 * @default 9550
+		 */
+		zIndex? : number
+		/**
+		 * @description 打开与关闭过渡时长（ms），传 0 关闭过渡动画
+		 * @default 220
+		 */
+		duration? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		images: () => [],
+		current: null,
+		startPosition: 0,
+		loop: true,
+		minZoom: DEFAULT_IMAGE_PREVIEW_MIN_ZOOM,
+		maxZoom: DEFAULT_IMAGE_PREVIEW_MAX_ZOOM,
+		doubleTapScale: DEFAULT_IMAGE_PREVIEW_DOUBLE_TAP_SCALE,
+		doubleTapZoom: true,
+		swipeToClose: true,
+		closeOnClickImage: true,
+		closeOnEsc: true,
+		showIndex: true,
+		showIndicators: false,
+		closeable: true,
+		showToolbar: true,
+		rotatable: true,
+		downloadable: false,
+		autoDownload: true,
+		showArrows: false,
+		background: DEFAULT_IMAGE_PREVIEW_BG,
+		zIndex: DEFAULT_IMAGE_PREVIEW_Z_INDEX,
+		duration: DEFAULT_IMAGE_PREVIEW_DURATION,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [visible: boolean]
+		'update:current': [index: number]
+		open: []
+		opened: []
+		close: [payload: ImagePreviewClosePayload]
+		closed: []
+		change: [payload: ImagePreviewChangePayload]
+		scale: [payload: ImagePreviewScalePayload]
+		rotate: [payload: ImagePreviewRotatePayload]
+		click: [payload: ImagePreviewActionPayload]
+		longpress: [payload: ImagePreviewActionPayload]
+		download: [payload: ImagePreviewActionPayload]
+		'download-success': [payload: ImagePreviewActionPayload]
+		'download-error': [payload: { index : number; item : NormalizedImagePreviewItem; error : any }]
+	}>()
+
+	defineOptions({
+		name: 'VpImagePreview',
+		externalClasses: ['custom-class']
+	})
+
+	const slots = defineSlots<{
+		header(props : ImagePreviewSlotScope) : void
+		index(props : ImagePreviewSlotScope) : void
+		toolbar(props : ImagePreviewSlotScope) : void
+		footer(props : ImagePreviewSlotScope) : void
+		cover(props : ImagePreviewSlotScope) : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+
+	/* ===================== 宿主模式 vs 声明式双模式 ===================== */
+	const isHostMode = computed<boolean>(() => props.modelValue === null)
+	let hostId : number = 0
+	if (props.modelValue === null) {
+		hostId = registerImagePreviewHost()
+	}
+
+	const effectiveVisible = computed<boolean>(() => {
+		if (isHostMode.value) {
+			return imagePreviewVisible.value && hostId > 0 && imagePreviewOwnerHostId.value == hostId
+		}
+		return props.modelValue === true
+	})
+
+	const items = computed<NormalizedImagePreviewItem[]>(() => {
+		const raw = isHostMode.value ? imagePreviewState.value.images : props.images
+		return normalizePreviewImages(raw)
+	})
+
+	const effectiveLoop = computed<boolean>(() => (isHostMode.value ? imagePreviewState.value.loop : props.loop))
+	const zoomBounds = computed(() => {
+		const minZ = isHostMode.value ? imagePreviewState.value.minZoom : props.minZoom
+		const maxZ = isHostMode.value ? imagePreviewState.value.maxZoom : props.maxZoom
+		const dtZ = isHostMode.value ? imagePreviewState.value.doubleTapScale : props.doubleTapScale
+		return resolvePreviewZoomBounds(minZ, maxZ, dtZ)
+	})
+	const effectiveDoubleTapZoom = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.doubleTapZoom : props.doubleTapZoom
+	)
+	const effectiveSwipeToClose = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.swipeToClose : props.swipeToClose
+	)
+	const effectiveCloseOnClickImage = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.closeOnClickImage : props.closeOnClickImage
+	)
+	const effectiveShowIndex = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.showIndex : props.showIndex
+	)
+	const effectiveShowIndicators = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.showIndicators : props.showIndicators
+	)
+	const effectiveCloseable = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.closeable : props.closeable
+	)
+	const effectiveShowToolbar = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.showToolbar : props.showToolbar
+	)
+	const effectiveRotatable = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.rotatable : props.rotatable
+	)
+	const effectiveDownloadable = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.downloadable : props.downloadable
+	)
+	const effectiveAutoDownload = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.autoDownload : props.autoDownload
+	)
+	const effectiveShowArrows = computed<boolean>(() =>
+		isHostMode.value ? imagePreviewState.value.showArrows : props.showArrows
+	)
+	const effectiveBackground = computed<string>(() => {
+		const raw = isHostMode.value ? imagePreviewState.value.background : props.background
+		return typeof raw == 'string' && raw.trim() != '' ? raw.trim() : DEFAULT_IMAGE_PREVIEW_BG
+	})
+	const effectiveZIndex = computed<number>(() =>
+		resolvePreviewZIndex(isHostMode.value ? imagePreviewState.value.zIndex : props.zIndex)
+	)
+	const effectiveDuration = computed<number>(() =>
+		resolvePreviewDuration(isHostMode.value ? imagePreviewState.value.duration : props.duration)
+	)
+
+	const hasHeaderSlot = computed<boolean>(() => slots.header != null)
+	const hasFooterSlot = computed<boolean>(() => slots.footer != null)
+
+	/* ===================== 视口尺寸与安全区 ===================== */
+	const viewport = ref(readViewportInfo(instance?.proxy, true))
+	function refreshViewport() : void {
+		viewport.value = readViewportInfo(instance?.proxy, true)
+	}
+	useWindowResize(() => {
+		refreshViewport()
+	})
+
+	/* ===================== 核心显示与变换状态 ===================== */
+	const ENTER_DELAY = 28
+	const LEAVE_BUFFER = 20
+	const SLIDE_ANIM_MS = 240
+
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const innerCurrent = ref<number>(0)
+	const chromeHidden = ref<boolean>(false)
+	const isDismissDragging = ref<boolean>(false)
+
+	// 缩放、平移、旋转状态
+	const scale = ref<number>(1)
+	const offsetX = ref<number>(0)
+	const offsetY = ref<number>(0)
+	const rotate = ref<number>(0)
+	const zoomAnimating = ref<boolean>(false)
+
+	// 横向轨道状态
+	const trackOffsetX = ref<number>(0)
+	const trackAnimating = ref<boolean>(false)
+
+	// 下拉关闭联动状态
+	const dismissX = ref<number>(0)
+	const dismissY = ref<number>(0)
+	const dismissScale = ref<number>(1)
+	const dismissAnimating = ref<boolean>(false)
+	const backdropOpacity = ref<number>(1)
+	const backdropAnimating = ref<boolean>(false)
+
+	// 每张图的加载态、自然尺寸与重试状态（状态按 key::url 隔离，自然尺寸按 url 缓存，彻底避免复用 key 污染）
+	const imgStatusMap = ref<Record<string, 'loading' | 'loaded' | 'error'>>({})
+	const imgRetrySeqMap = ref<Record<string, number>>({})
+	const imgBlankMap = ref<Record<string, boolean>>({})
+	const imgNaturalSizeMap : Record<string, { width : number; height : number }> = {}
+	const retryTimers : Record<string, number> = {}
+
+	let enterTimer : number = 0
+	let openedTimer : number = 0
+	let leaveTimer : number = 0
+	let slideTimer : number = 0
+	let singleTapTimer : number = 0
+	let longpressTimer : number = 0
+	let animSeq : number = 0
+	let slideLock : boolean = false
+	let pendingOpenIndex : number | null = null
+	let closeEmitted : boolean = false
+	let activeSessionAtOpen : number = 0
+
+	// #ifdef WEB
+	let scrollLocked : boolean = false
+	let keydownBound : boolean = false
+	function releaseScrollLock() : void {
+		if (scrollLocked) {
+			scrollLocked = false
+			unlockPageScroll()
+		}
+	}
+	// #endif
+
+	const currentItem = computed<NormalizedImagePreviewItem | null>(() => {
+		return items.value[innerCurrent.value] != null ? items.value[innerCurrent.value] : null
+	})
+
+	const swipeSlots = computed(() =>
+		resolvePreviewSwipeSlots(innerCurrent.value, items.value.length, effectiveLoop.value)
+	)
+
+	const navAvailability = computed(() =>
+		resolvePreviewNavAvailability(innerCurrent.value, items.value.length, effectiveLoop.value)
+	)
+
+	const chromeVisible = computed<boolean>(() => !chromeHidden.value && !isDismissDragging.value)
+
+	const showFooterArea = computed<boolean>(() => {
+		if (hasFooterSlot.value) return true
+		const hasCaption =
+			currentItem.value != null &&
+			(currentItem.value.title != '' || currentItem.value.description != '')
+		const hasDots = effectiveShowIndicators.value && items.value.length > 1
+		return hasCaption || hasDots || (effectiveShowToolbar.value && items.value.length > 0)
+	})
+
+	const canZoomIn = computed<boolean>(() => scale.value < zoomBounds.value.maxZoom - 0.01)
+	const canZoomOut = computed<boolean>(() => scale.value > zoomBounds.value.minZoom + 0.01)
+	const scalePercentText = computed<string>(() => `${Math.round(scale.value * 100)}%`)
+
+	/* ===================== 样式计算 ===================== */
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!rendered.value) {
+			classes.push('vp-image-preview--hidden')
+		} else if (active.value) {
+			classes.push('vp-image-preview--active')
+		} else {
+			classes.push('vp-image-preview--leaving')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		const dur = effectiveDuration.value
+		return `z-index:${effectiveZIndex.value};transition-duration:${dur}ms;`
+	})
+
+	const backdropStyle = computed<string>(() => {
+		return `background-color:${effectiveBackground.value};opacity:${backdropOpacity.value};`
+	})
+
+	const trackStyle = computed<string>(() => {
+		return `transform:translateX(${trackOffsetX.value}px);`
+	})
+
+	const dismissLayerStyle = computed<string>(() => {
+		if (dismissX.value == 0 && dismissY.value == 0 && dismissScale.value == 1) {
+			return ''
+		}
+		return `transform:translate(${dismissX.value}px, ${dismissY.value}px) scale(${dismissScale.value});`
+	})
+
+	const zoomLayerStyle = computed<string>(() => {
+		return `transform:translate(${offsetX.value}px, ${offsetY.value}px) scale(${scale.value}) rotate(${rotate.value}deg);`
+	})
+
+	const headerStyle = computed<string>(() => {
+		let topInset = viewport.value.safeAreaInsets.top
+		// #ifdef WEB
+		if (viewport.value.windowTop > 0) {
+			topInset = 0
+		}
+		// #endif
+		// #ifdef MP
+		const navDelta = viewport.value.screenHeight - viewport.value.height
+		const minNavHeight = Math.max(20, viewport.value.statusBarHeight + 20)
+		if (navDelta >= minNavHeight) {
+			topInset = 0
+		}
+		// #endif
+		const top = Math.max(12, roundPx(topInset + 8))
+		return `padding-top:${top}px;`
+	})
+
+	const footerStyle = computed<string>(() => {
+		const bottom = Math.max(16, roundPx(viewport.value.safeAreaInsets.bottom + 12))
+		return `padding-bottom:${bottom}px;`
+	})
+
+	const prevArrowClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!chromeVisible.value) classes.push('vp-image-preview__arrow--hidden')
+		if (!navAvailability.value.hasPrev) classes.push('vp-image-preview__arrow--disabled')
+		return classes.join(' ')
+	})
+
+	const nextArrowClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!chromeVisible.value) classes.push('vp-image-preview__arrow--hidden')
+		if (!navAvailability.value.hasNext) classes.push('vp-image-preview__arrow--disabled')
+		return classes.join(' ')
+	})
+
+	function getSlotStyle(slot : -1 | 0 | 1) : string {
+		if (slot == 0) {
+			return 'left:0px;'
+		}
+		const stride = roundPx(viewport.value.width + PREVIEW_SLIDE_GAP)
+		return `left:${slot * stride}px;`
+	}
+
+	/* ===================== 图片加载与重试 ===================== */
+	function getItemToken(item : NormalizedImagePreviewItem) : string {
+		return `${item.key}::${item.url}`
+	}
+
+	function clearRetryTimers() : void {
+		const keys = Object.keys(retryTimers)
+		for (let i = 0; i < keys.length; i++) {
+			const k = keys[i]
+			clearTimeout(retryTimers[k])
+			delete retryTimers[k]
+		}
+	}
+
+	function resetImageLoadStates() : void {
+		clearRetryTimers()
+		const prev = imgStatusMap.value
+		const kept : Record<string, 'loading' | 'loaded' | 'error'> = {}
+		const keys = Object.keys(prev)
+		for (let i = 0; i < keys.length; i++) {
+			const k = keys[i]
+			if (prev[k] == 'loaded') {
+				kept[k] = 'loaded'
+			}
+		}
+		imgStatusMap.value = kept
+		imgBlankMap.value = {}
+		imgRetrySeqMap.value = {}
+	}
+
+	function getImageStatus(item : NormalizedImagePreviewItem) : 'loading' | 'loaded' | 'error' {
+		return imgStatusMap.value[getItemToken(item)] || 'loading'
+	}
+
+	function getImageRenderKey(item : NormalizedImagePreviewItem) : string {
+		const token = getItemToken(item)
+		const seq = imgRetrySeqMap.value[token] || 0
+		return `${token}-${seq}`
+	}
+
+	function getImageSrc(item : NormalizedImagePreviewItem) : string {
+		if (imgBlankMap.value[getItemToken(item)]) {
+			return ''
+		}
+		return item.url
+	}
+
+	function onImageLoad(item : NormalizedImagePreviewItem, e : any) : void {
+		const token = getItemToken(item)
+		if (imgBlankMap.value[token]) return
+		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'loaded' }
+		const detail = e != null ? e.detail : null
+		if (detail != null && typeof detail.width == 'number' && typeof detail.height == 'number') {
+			if (detail.width > 0 && detail.height > 0) {
+				imgNaturalSizeMap[item.url] = { width: detail.width, height: detail.height }
+			}
+		}
+	}
+
+	function onImageError(item : NormalizedImagePreviewItem) : void {
+		const token = getItemToken(item)
+		if (imgBlankMap.value[token]) return
+		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'error' }
+	}
+
+	function retryImage(item : NormalizedImagePreviewItem) : void {
+		clearGestureTimers()
+		const token = getItemToken(item)
+		if (retryTimers[token] != null) {
+			clearTimeout(retryTimers[token])
+			delete retryTimers[token]
+		}
+		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'loading' }
+		imgBlankMap.value = { ...imgBlankMap.value, [token]: true }
+		imgRetrySeqMap.value = { ...imgRetrySeqMap.value, [token]: (imgRetrySeqMap.value[token] || 0) + 1 }
+		retryTimers[token] = setTimeout(() => {
+			delete retryTimers[token]
+			const nextBlank = { ...imgBlankMap.value }
+			delete nextBlank[token]
+			imgBlankMap.value = nextBlank
+		}, 32)
+	}
+
+	/* ===================== 几何与变换操作 ===================== */
+	function getCurrentDisplayedSize() : { width : number; height : number } {
+		const item = currentItem.value
+		const nat = item != null ? imgNaturalSizeMap[item.url] : null
+		return computeDisplayedImageSize(
+			nat != null ? nat.width : 0,
+			nat != null ? nat.height : 0,
+			viewport.value.width,
+			viewport.value.height
+		)
+	}
+
+	function getCurrentPanBounds(targetScale : number = scale.value, targetRotate : number = rotate.value) {
+		const disp = getCurrentDisplayedSize()
+		return computePanBounds(
+			disp.width,
+			disp.height,
+			viewport.value.width,
+			viewport.value.height,
+			targetScale,
+			targetRotate
+		)
+	}
+
+	function getBaseScale() : number {
+		const bounds = zoomBounds.value
+		return roundPx(Math.max(bounds.minZoom, Math.min(bounds.maxZoom, 1)))
+	}
+
+	function resetTransformState(animate : boolean = false) : void {
+		zoomAnimating.value = animate
+		scale.value = getBaseScale()
+		offsetX.value = 0
+		offsetY.value = 0
+		rotate.value = 0
+		dismissX.value = 0
+		dismissY.value = 0
+		dismissScale.value = 1
+		dismissAnimating.value = false
+		backdropOpacity.value = 1
+		backdropAnimating.value = false
+		isDismissDragging.value = false
+	}
+
+	function notifyScale(nextScale : number) : void {
+		const payload : ImagePreviewScalePayload = {
+			index: innerCurrent.value,
+			scale: roundPx(nextScale)
+		}
+		emit('scale', payload)
+		if (isHostMode.value && imagePreviewState.value.onScale != null) {
+			imagePreviewState.value.onScale(payload)
+		}
+	}
+
+	function notifyRotate(nextRotate : number) : void {
+		const payload : ImagePreviewRotatePayload = {
+			index: innerCurrent.value,
+			rotate: nextRotate
+		}
+		emit('rotate', payload)
+		if (isHostMode.value && imagePreviewState.value.onRotate != null) {
+			imagePreviewState.value.onRotate(payload)
+		}
+	}
+
+	function notifyChange(nextIndex : number) : void {
+		const payload : ImagePreviewChangePayload = {
+			index: nextIndex,
+			item: items.value[nextIndex] != null ? items.value[nextIndex] : null
+		}
+		emit('update:current', nextIndex)
+		emit('change', payload)
+		if (isHostMode.value && imagePreviewState.value.onChange != null) {
+			imagePreviewState.value.onChange(payload)
+		}
+	}
+
+	function setScale(target : number, focalX? : number, focalY? : number, animate : boolean = true) : void {
+		const bounds = zoomBounds.value
+		const clamped = roundPx(Math.max(bounds.minZoom, Math.min(bounds.maxZoom, target)))
+		const disp = getCurrentDisplayedSize()
+		const fx = typeof focalX == 'number' && isFinite(focalX) ? focalX : viewport.value.width / 2
+		const fy = typeof focalY == 'number' && isFinite(focalY) ? focalY : viewport.value.height / 2
+		const next = computeFocalZoomTransform({
+			currentScale: scale.value,
+			targetScale: clamped,
+			currentX: offsetX.value,
+			currentY: offsetY.value,
+			focalX: fx,
+			focalY: fy,
+			viewW: viewport.value.width,
+			viewH: viewport.value.height,
+			displayW: disp.width,
+			displayH: disp.height,
+			rotateDeg: rotate.value,
+			clamp: true
+		})
+		const prevScale = scale.value
+		if (next.scale == prevScale && next.x == offsetX.value && next.y == offsetY.value) {
+			return
+		}
+		zoomAnimating.value = animate
+		scale.value = next.scale
+		offsetX.value = next.x
+		offsetY.value = next.y
+		if (next.scale != prevScale) {
+			notifyScale(next.scale)
+		}
+	}
+
+	function zoomIn() : void {
+		clearGestureTimers()
+		if (!canZoomIn.value) return
+		setScale(roundPx(scale.value + 0.5))
+	}
+
+	function zoomOut() : void {
+		clearGestureTimers()
+		if (!canZoomOut.value) return
+		setScale(roundPx(scale.value - 0.5))
+	}
+
+	function rotateBy(delta : number) : void {
+		clearGestureTimers()
+		const nextRotate = stepPreviewRotate(rotate.value, delta)
+		const bounds = getCurrentPanBounds(scale.value, nextRotate)
+		const clamped = clampPanOffset(offsetX.value, offsetY.value, bounds)
+		zoomAnimating.value = true
+		rotate.value = nextRotate
+		offsetX.value = clamped.x
+		offsetY.value = clamped.y
+		notifyRotate(nextRotate)
+	}
+
+	function rotateLeft() : void {
+		rotateBy(-90)
+	}
+
+	function rotateRight() : void {
+		rotateBy(90)
+	}
+
+	function resetTransform() : void {
+		clearGestureTimers()
+		const base = getBaseScale()
+		const scaleChanged = scale.value != base
+		const rotateChanged = rotate.value != 0
+		zoomAnimating.value = true
+		scale.value = base
+		offsetX.value = 0
+		offsetY.value = 0
+		rotate.value = 0
+		if (scaleChanged) notifyScale(base)
+		if (rotateChanged) notifyRotate(0)
+	}
+
+	/* ===================== 翻页控制 ===================== */
+	function clearSlideTimer() : void {
+		if (slideTimer != 0) {
+			clearTimeout(slideTimer)
+			slideTimer = 0
+		}
+		slideLock = false
+	}
+
+	function commitSlideStep(dir : -1 | 1) : void {
+		clearGestureTimers()
+		if (slideLock || items.value.length <= 1) return
+		const nav = navAvailability.value
+		if ((dir == -1 && !nav.hasPrev) || (dir == 1 && !nav.hasNext)) {
+			trackAnimating.value = true
+			trackOffsetX.value = 0
+			return
+		}
+		slideLock = true
+		const stride = roundPx(viewport.value.width + PREVIEW_SLIDE_GAP)
+		trackAnimating.value = true
+		trackOffsetX.value = dir == -1 ? stride : -stride
+
+		const nextIndex = stepPreviewIndex(innerCurrent.value, dir, items.value.length, effectiveLoop.value)
+		slideTimer = setTimeout(() => {
+			slideTimer = 0
+			trackAnimating.value = false
+			trackOffsetX.value = 0
+			resetTransformState(false)
+			innerCurrent.value = nextIndex
+			slideLock = false
+			notifyChange(nextIndex)
+		}, SLIDE_ANIM_MS)
+	}
+
+	function prev() : void {
+		clearGestureTimers()
+		if (!navAvailability.value.hasPrev) return
+		commitSlideStep(-1)
+	}
+
+	function next() : void {
+		clearGestureTimers()
+		if (!navAvailability.value.hasNext) return
+		commitSlideStep(1)
+	}
+
+	function swipeTo(index : number) : void {
+		clearGestureTimers()
+		clearSlideTimer()
+		const target = clampPreviewIndex(index, items.value.length)
+		if (target == innerCurrent.value) return
+		trackAnimating.value = false
+		trackOffsetX.value = 0
+		resetTransformState(false)
+		innerCurrent.value = target
+		notifyChange(target)
+	}
+
+	function open(index? : number) : void {
+		const hasIndex = typeof index == 'number' && isFinite(index)
+		if (effectiveVisible.value) {
+			if (hasIndex) {
+				swipeTo(index as number)
+			}
+			return
+		}
+		if (hasIndex) {
+			const target = clampPreviewIndex(index, items.value.length)
+			pendingOpenIndex = target
+			innerCurrent.value = target
+			emit('update:current', target)
+		}
+		if (!isHostMode.value && !props.modelValue) {
+			emit('update:modelValue', true)
+		}
+	}
+
+	function requestClose(source : ImagePreviewClosePayload['source'] = 'programmatic') : void {
+		clearGestureTimers()
+		if (!effectiveVisible.value) return
+		closeEmitted = true
+		const payload : ImagePreviewClosePayload = {
+			index: innerCurrent.value,
+			item: currentItem.value,
+			source
+		}
+		emit('close', payload)
+		if (isHostMode.value) {
+			const cb = imagePreviewState.value.onClose
+			settleImperativeImagePreview(activeSessionAtOpen)
+			if (cb != null) {
+				cb(payload)
+			}
+		} else {
+			emit('update:modelValue', false)
+		}
+	}
+
+	/** 沉浸隐藏态在 App/小程序无 pointer-events:none 时，防止误触隐形按钮并自然唤出操作栏 */
+	function guardHiddenChrome() : boolean {
+		if (!chromeVisible.value) {
+			chromeHidden.value = false
+			return true
+		}
+		return false
+	}
+
+	function onChromeOverlayClick() : void {
+		if (!chromeVisible.value) {
+			chromeHidden.value = false
+		}
+	}
+
+	function onCloseButtonClick() : void {
+		if (guardHiddenChrome()) return
+		requestClose('button')
+	}
+
+	function onArrowPrevClick() : void {
+		if (guardHiddenChrome()) return
+		prev()
+	}
+
+	function onArrowNextClick() : void {
+		if (guardHiddenChrome()) return
+		next()
+	}
+
+	function onIndicatorDotClick(idx : number) : void {
+		if (guardHiddenChrome()) return
+		swipeTo(idx)
+	}
+
+	function onZoomOutClick() : void {
+		if (guardHiddenChrome()) return
+		zoomOut()
+	}
+
+	function onResetClick() : void {
+		if (guardHiddenChrome()) return
+		resetTransform()
+	}
+
+	function onZoomInClick() : void {
+		if (guardHiddenChrome()) return
+		zoomIn()
+	}
+
+	function onRotateLeftClick() : void {
+		if (guardHiddenChrome()) return
+		rotateLeft()
+	}
+
+	function onRotateRightClick() : void {
+		if (guardHiddenChrome()) return
+		rotateRight()
+	}
+
+	function onDownloadButtonClick() : void {
+		if (guardHiddenChrome()) return
+		onDownloadClick()
+	}
+
+	function close() : void {
+		requestClose('programmatic')
+	}
+
+	function getCurrent() : number {
+		return innerCurrent.value
+	}
+
+	/* ===================== 下载 / 保存图片 ===================== */
+	function onDownloadClick() : void {
+		const item = currentItem.value
+		if (item == null) return
+		const payload : ImagePreviewActionPayload = { index: innerCurrent.value, item }
+		emit('download', payload)
+		if (isHostMode.value && imagePreviewState.value.onDownload != null) {
+			imagePreviewState.value.onDownload(payload)
+		}
+		if (!effectiveAutoDownload.value) {
+			return
+		}
+		// #ifdef WEB
+		try {
+			if (typeof document != 'undefined') {
+				const a = document.createElement('a')
+				a.href = item.url
+				a.target = '_blank'
+				a.rel = 'noopener'
+				a.download = item.title != '' ? item.title : `image-${innerCurrent.value + 1}`
+				document.body.appendChild(a)
+				a.click()
+				document.body.removeChild(a)
+				emit('download-success', payload)
+			}
+		} catch (error) {
+			emit('download-error', { index: innerCurrent.value, item, error })
+		}
+		// #endif
+		// #ifndef WEB
+		const saveLocal = (filePath : string) : void => {
+			if (typeof uni == 'undefined' || typeof uni.saveImageToPhotosAlbum != 'function') {
+				emit('download-error', { index: innerCurrent.value, item, error: new Error('saveImageToPhotosAlbum unavailable') })
+				return
+			}
+			uni.saveImageToPhotosAlbum({
+				filePath,
+				success: () => {
+					emit('download-success', payload)
+				},
+				fail: (error : any) => {
+					emit('download-error', { index: innerCurrent.value, item, error })
+				}
+			})
+		}
+		if (/^https?:\/\//i.test(item.url) && typeof uni != 'undefined' && typeof uni.downloadFile == 'function') {
+			uni.downloadFile({
+				url: item.url,
+				success: (res : any) => {
+					if (res != null && res.statusCode == 200 && res.tempFilePath) {
+						saveLocal(res.tempFilePath)
+					} else {
+						emit('download-error', { index: innerCurrent.value, item, error: res })
+					}
+				},
+				fail: (error : any) => {
+					emit('download-error', { index: innerCurrent.value, item, error })
+				}
+			})
+		} else {
+			saveLocal(item.url)
+		}
+		// #endif
+	}
+
+	/* ===================== 手势引擎（单指滑页 / 放大平移 / 边缘切图 / 双指捏合 / 下拉关闭 / 双击 / 长按） ===================== */
+	type GestureMode = 'idle' | 'pending' | 'pan' | 'swipe' | 'dismiss' | 'pinch'
+
+	const touchGuard = createTouchMouseGuard(500)
+	let gestureMode : GestureMode = 'idle'
+	let activeTouchId : number | null = null
+	let startX = 0
+	let startY = 0
+	let lastX = 0
+	let lastY = 0
+	let startTime = 0
+	let lastTime = 0
+	let startOffsetX = 0
+	let startOffsetY = 0
+	let vx = 0
+	let vy = 0
+	let movedDistance = 0
+	let longpressFired = false
+
+	// 双指缩放状态
+	let pinchStartDist = 1
+	let pinchStartMidX = 0
+	let pinchStartMidY = 0
+	let pinchStartScale = 1
+	let pinchStartX = 0
+	let pinchStartY = 0
+	let pinchNeedsClamp = false
+
+	// 单双击检测状态
+	let lastTapTime = 0
+	let lastTapX = 0
+	let lastTapY = 0
+
+	function clearGestureTimers() : void {
+		if (singleTapTimer != 0) {
+			clearTimeout(singleTapTimer)
+			singleTapTimer = 0
+		}
+		if (longpressTimer != 0) {
+			clearTimeout(longpressTimer)
+			longpressTimer = 0
+		}
+	}
+
+	function clearLongpressTimer() : void {
+		if (longpressTimer != 0) {
+			clearTimeout(longpressTimer)
+			longpressTimer = 0
+		}
+	}
+
+	function beginPinch(p1 : { x : number; y : number }, p2 : { x : number; y : number }) : void {
+		clearGestureTimers()
+		gestureMode = 'pinch'
+		pinchNeedsClamp = true
+		zoomAnimating.value = false
+		trackAnimating.value = false
+		dismissAnimating.value = false
+		backdropAnimating.value = false
+		isDismissDragging.value = false
+		const m = computePinchMetrics(p1, p2)
+		pinchStartDist = Math.max(10, m.distance)
+		pinchStartMidX = m.midX
+		pinchStartMidY = m.midY
+		pinchStartScale = scale.value
+		pinchStartX = offsetX.value
+		pinchStartY = offsetY.value
+	}
+
+	function beginSinglePointer(x : number, y : number, touchId : number | null) : void {
+		clearSlideTimer()
+		clearLongpressTimer()
+		activeTouchId = touchId
+		gestureMode = 'pending'
+		startX = x
+		startY = y
+		lastX = x
+		lastY = y
+		startTime = Date.now()
+		lastTime = startTime
+		startOffsetX = offsetX.value
+		startOffsetY = offsetY.value
+		vx = 0
+		vy = 0
+		movedDistance = 0
+		longpressFired = false
+		zoomAnimating.value = false
+		trackAnimating.value = false
+		dismissAnimating.value = false
+		backdropAnimating.value = false
+
+		longpressTimer = setTimeout(() => {
+			longpressTimer = 0
+			if (gestureMode != 'pending' || movedDistance > 10) return
+			const item = currentItem.value
+			if (item == null) return
+			longpressFired = true
+			const payload : ImagePreviewActionPayload = { index: innerCurrent.value, item }
+			emit('longpress', payload)
+			if (isHostMode.value && imagePreviewState.value.onLongpress != null) {
+				imagePreviewState.value.onLongpress(payload)
+			}
+		}, 500)
+	}
+
+	function moveSinglePointer(x : number, y : number) : void {
+		if (gestureMode == 'idle' || gestureMode == 'pinch' || longpressFired) return
+		const now = Date.now()
+		const dt = Math.max(1, now - lastTime)
+		vx = (x - lastX) / dt
+		vy = (y - lastY) / dt
+		lastX = x
+		lastY = y
+		lastTime = now
+
+		const dx = x - startX
+		const dy = y - startY
+		movedDistance = Math.max(movedDistance, Math.sqrt(dx * dx + dy * dy))
+
+		if (gestureMode == 'pending') {
+			if (movedDistance < 8) {
+				return
+			}
+			clearLongpressTimer()
+			const panBounds = getCurrentPanBounds()
+			const isHorizontal = Math.abs(dx) >= Math.abs(dy)
+			if (
+				scale.value > getBaseScale() + 0.02 ||
+				(isHorizontal && panBounds.maxX > 1) ||
+				(!isHorizontal && panBounds.maxY > 1)
+			) {
+				gestureMode = 'pan'
+			} else if (isHorizontal) {
+				gestureMode = 'swipe'
+			} else if (effectiveSwipeToClose.value) {
+				gestureMode = 'dismiss'
+				isDismissDragging.value = true
+			} else {
+				gestureMode = 'swipe'
+			}
+		}
+
+		if (gestureMode == 'swipe') {
+			const nav = navAvailability.value
+			if ((dx > 0 && !nav.hasPrev) || (dx < 0 && !nav.hasNext)) {
+				trackOffsetX.value = applyRubberBand(dx, 0, 0.32)
+			} else {
+				trackOffsetX.value = roundPx(dx)
+			}
+			return
+		}
+
+		if (gestureMode == 'dismiss') {
+			dismissX.value = roundPx(dx * 0.45)
+			dismissY.value = roundPx(dy)
+			const state = computeSwipeDismissState(dy, viewport.value.height)
+			dismissScale.value = state.scale
+			backdropOpacity.value = state.backdropOpacity
+			return
+		}
+
+		if (gestureMode == 'pan') {
+			const bounds = getCurrentPanBounds()
+			const nav = navAvailability.value
+			const rawX = startOffsetX + dx
+			const rawY = startOffsetY + dy
+
+			// 仅纵向可滚动（如竖图放大后宽仍未超出视口）且以纵向拖拽为主时，锁定水平轨道防画面左右晃动
+			const lockHorizontalTrack = bounds.maxX == 0 && Math.abs(dy) > Math.abs(dx)
+			if (lockHorizontalTrack) {
+				offsetX.value = 0
+				trackOffsetX.value = 0
+			} else if (rawX > bounds.maxX) {
+				const overflow = rawX - bounds.maxX
+				offsetX.value = bounds.maxX
+				trackOffsetX.value = nav.hasPrev ? roundPx(overflow) : applyRubberBand(overflow, 0, 0.3)
+			} else if (rawX < -bounds.maxX) {
+				const overflow = rawX + bounds.maxX
+				offsetX.value = -bounds.maxX
+				trackOffsetX.value = nav.hasNext ? roundPx(overflow) : applyRubberBand(overflow, 0, 0.3)
+			} else {
+				offsetX.value = roundPx(rawX)
+				trackOffsetX.value = 0
+			}
+
+			offsetY.value = applyRubberBand(rawY, bounds.maxY, 0.32)
+		}
+	}
+
+	function handleTapAt(x : number, y : number) : void {
+		const now = Date.now()
+		const isDouble =
+			effectiveDoubleTapZoom.value &&
+			lastTapTime > 0 &&
+			now - lastTapTime < 280 &&
+			Math.hypot(x - lastTapX, y - lastTapY) < 28
+
+		if (isDouble) {
+			if (singleTapTimer != 0) {
+				clearTimeout(singleTapTimer)
+				singleTapTimer = 0
+			}
+			lastTapTime = 0
+			const base = getBaseScale()
+			if (scale.value > base + 0.05) {
+				setScale(base, x, y, true)
+			} else {
+				setScale(zoomBounds.value.doubleTapScale, x, y, true)
+			}
+			return
+		}
+
+		lastTapTime = now
+		lastTapX = x
+		lastTapY = y
+
+		const fireSingleTap = () : void => {
+			const item = currentItem.value
+			if (item != null) {
+				emit('click', { index: innerCurrent.value, item })
+			}
+			if (effectiveCloseOnClickImage.value) {
+				requestClose('image')
+			} else {
+				chromeHidden.value = !chromeHidden.value
+			}
+		}
+
+		if (!effectiveDoubleTapZoom.value) {
+			fireSingleTap()
+			return
+		}
+		if (singleTapTimer != 0) {
+			clearTimeout(singleTapTimer)
+		}
+		singleTapTimer = setTimeout(() => {
+			singleTapTimer = 0
+			fireSingleTap()
+		}, 260)
+	}
+
+	function clampPinchScaleIfNeeded() : boolean {
+		const bounds = zoomBounds.value
+		const outOfBounds = scale.value < bounds.minZoom || scale.value > bounds.maxZoom
+		if (!pinchNeedsClamp && !outOfBounds) {
+			return false
+		}
+		pinchNeedsClamp = false
+		const target = roundPx(Math.max(bounds.minZoom, Math.min(bounds.maxZoom, scale.value)))
+		zoomAnimating.value = true
+		if (target <= 1.02 && bounds.minZoom >= 1) {
+			scale.value = 1
+			offsetX.value = 0
+			offsetY.value = 0
+			notifyScale(1)
+		} else {
+			scale.value = target
+			const panBounds = getCurrentPanBounds(target)
+			const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
+			offsetX.value = clamped.x
+			offsetY.value = clamped.y
+			notifyScale(target)
+		}
+		return true
+	}
+
+	function finishGesture(endX : number, endY : number) : void {
+		clearLongpressTimer()
+		const mode = gestureMode
+		gestureMode = 'idle'
+		activeTouchId = null
+
+		if (mode == 'pinch') {
+			clampPinchScaleIfNeeded()
+			return
+		}
+
+		if (mode == 'dismiss') {
+			pinchNeedsClamp = false
+			const shouldClose = shouldCommitSwipeDismiss(dismissY.value, vy, PREVIEW_DISMISS_THRESHOLD)
+			if (shouldClose) {
+				requestClose('swipe')
+			} else {
+				isDismissDragging.value = false
+				dismissAnimating.value = true
+				backdropAnimating.value = true
+				dismissX.value = 0
+				dismissY.value = 0
+				dismissScale.value = 1
+				backdropOpacity.value = 1
+			}
+			return
+		}
+
+		if (mode == 'swipe' || (mode == 'pan' && trackOffsetX.value != 0)) {
+			const nav = navAvailability.value
+			let effectiveVx = vx
+			if (mode == 'pan') {
+				const panBounds = getCurrentPanBounds()
+				const startedAtEdge =
+					(trackOffsetX.value > 0 && startOffsetX >= panBounds.maxX - 2) ||
+					(trackOffsetX.value < 0 && startOffsetX <= -panBounds.maxX + 2)
+				if (!startedAtEdge) {
+					effectiveVx = 0
+				}
+			}
+			const dir = shouldCommitSlideChange(
+				trackOffsetX.value,
+				effectiveVx,
+				viewport.value.width,
+				nav.hasPrev,
+				nav.hasNext
+			)
+			if (dir != 0) {
+				pinchNeedsClamp = false
+				commitSlideStep(dir)
+				return
+			}
+			trackAnimating.value = true
+			trackOffsetX.value = 0
+			if (mode == 'pan' && !clampPinchScaleIfNeeded()) {
+				const panBounds = getCurrentPanBounds()
+				const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
+				zoomAnimating.value = true
+				offsetX.value = clamped.x
+				offsetY.value = clamped.y
+			}
+			return
+		}
+
+		if (mode == 'pan') {
+			if (!clampPinchScaleIfNeeded()) {
+				const panBounds = getCurrentPanBounds()
+				const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
+				zoomAnimating.value = true
+				offsetX.value = clamped.x
+				offsetY.value = clamped.y
+			}
+			return
+		}
+
+		if (clampPinchScaleIfNeeded()) {
+			return
+		}
+
+		if (mode == 'pending' && !longpressFired && movedDistance < 10 && Date.now() - startTime < 350) {
+			handleTapAt(endX, endY)
+		}
+	}
+
+	function onTouchStart(e : any) : void {
+		if (!effectiveVisible.value) return
+		touchGuard.markTouch()
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+
+		if (touches.length >= 2) {
+			const p1 = readPointerPoint(touches[0])
+			const p2 = readPointerPoint(touches[1])
+			if (p1 != null && p2 != null) {
+				beginPinch({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
+			}
+			return
+		}
+
+		const first = touches[0]
+		const pt = readPointerPoint(first)
+		if (pt != null) {
+			const id = typeof first.identifier == 'number' ? first.identifier : null
+			beginSinglePointer(pt.clientX, pt.clientY, id)
+		}
+	}
+
+	function onTouchMove(e : any) : void {
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+
+		if (touches.length >= 2) {
+			const p1 = readPointerPoint(touches[0])
+			const p2 = readPointerPoint(touches[1])
+			if (p1 == null || p2 == null) return
+			if (gestureMode != 'pinch') {
+				beginPinch({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
+				return
+			}
+			const m = computePinchMetrics({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
+			const bounds = zoomBounds.value
+			const softMin = bounds.minZoom * 0.72
+			const softMax = bounds.maxZoom * 1.28
+			const rawScale = pinchStartScale * (m.distance / pinchStartDist)
+			const nextScale = roundPx(Math.max(softMin, Math.min(softMax, rawScale)))
+			const disp = getCurrentDisplayedSize()
+			const tf = computeFocalZoomTransform({
+				currentScale: pinchStartScale,
+				targetScale: nextScale,
+				currentX: pinchStartX,
+				currentY: pinchStartY,
+				focalX: pinchStartMidX,
+				focalY: pinchStartMidY,
+				viewW: viewport.value.width,
+				viewH: viewport.value.height,
+				displayW: disp.width,
+				displayH: disp.height,
+				rotateDeg: rotate.value,
+				clamp: false
+			})
+			scale.value = tf.scale
+			offsetX.value = roundPx(tf.x + (m.midX - pinchStartMidX))
+			offsetY.value = roundPx(tf.y + (m.midY - pinchStartMidY))
+			return
+		}
+
+		const target = findTouchById(touches, activeTouchId)
+		const pt = readPointerPoint(target)
+		if (pt != null) {
+			moveSinglePointer(pt.clientX, pt.clientY)
+		}
+	}
+
+	function onTouchEnd(e : any) : void {
+		const remaining = e != null ? e.touches : null
+		if (remaining != null && remaining.length > 0) {
+			// 双指抬起一指时顺滑切换为单指继续平移，避免坐标跳变
+			if (gestureMode == 'pinch') {
+				const first = remaining[0]
+				const pt = readPointerPoint(first)
+				if (pt != null) {
+					const id = typeof first.identifier == 'number' ? first.identifier : null
+					beginSinglePointer(pt.clientX, pt.clientY, id)
+					if (scale.value > getBaseScale() + 0.02) {
+						gestureMode = 'pan'
+					}
+				}
+			}
+			return
+		}
+		const changed = e != null ? e.changedTouches : null
+		const lastTouch = findTouchById(changed, activeTouchId)
+		const pt = readPointerPoint(lastTouch)
+		finishGesture(pt != null ? pt.clientX : lastX, pt != null ? pt.clientY : lastY)
+	}
+
+	function onTouchCancel() : void {
+		finishGesture(lastX, lastY)
+	}
+
+	/* ===================== Web 端鼠标拖拽、滚轮缩放与键盘快捷键 ===================== */
+	const webMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				moveSinglePointer(pt.clientX, pt.clientY)
+			}
+		},
+		(e? : any) => {
+			webMouseDrag.unbind()
+			const pt = readPointerPoint(e)
+			finishGesture(pt != null ? pt.clientX : lastX, pt != null ? pt.clientY : lastY)
+		}
+	)
+
+	function onMouseDown(e : any) : void {
+		if (!effectiveVisible.value) return
+		if (touchGuard.shouldIgnoreMouse()) return
+		if (e != null && typeof e.button == 'number' && e.button != 0) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		beginSinglePointer(pt.clientX, pt.clientY, null)
+		webMouseDrag.bind()
+	}
+
+	function onWheel(e : any) : void {
+		if (!effectiveVisible.value || e == null) return
+		const dy = typeof e.deltaY == 'number' ? e.deltaY : 0
+		if (dy == 0) return
+		const step = dy < 0 ? 0.25 : -0.25
+		const fx = typeof e.clientX == 'number' ? e.clientX : viewport.value.width / 2
+		const fy = typeof e.clientY == 'number' ? e.clientY : viewport.value.height / 2
+		setScale(roundPx(scale.value + step), fx, fy, false)
+	}
+
+	// #ifdef WEB
+	function isEditableKeyTarget(target : any) : boolean {
+		if (target == null) return false
+		const tag = typeof target.tagName == 'string' ? target.tagName.toUpperCase() : ''
+		if (tag == 'INPUT' || tag == 'TEXTAREA' || tag == 'SELECT') return true
+		return target.isContentEditable === true
+	}
+
+	function onKeyDown(e : KeyboardEvent) : void {
+		if (!effectiveVisible.value) return
+		if (e.ctrlKey || e.metaKey || e.altKey) return
+		const key = e.key
+		if (key == 'Escape' && props.closeOnEsc) {
+			e.preventDefault()
+			requestClose('esc')
+			return
+		}
+		if (items.value.length == 0 || isEditableKeyTarget(e.target)) return
+		if (key == 'ArrowLeft') {
+			e.preventDefault()
+			prev()
+		} else if (key == 'ArrowRight') {
+			e.preventDefault()
+			next()
+		} else if (key == '+' || key == '=') {
+			e.preventDefault()
+			zoomIn()
+		} else if (key == '-') {
+			e.preventDefault()
+			zoomOut()
+		} else if (key == '0') {
+			e.preventDefault()
+			resetTransform()
+		} else if (key == 'r' || key == 'R') {
+			e.preventDefault()
+			if (effectiveRotatable.value) {
+				rotateRight()
+			}
+		}
+	}
+
+	function bindKeydown() : void {
+		if (keydownBound || typeof window == 'undefined') return
+		keydownBound = true
+		window.addEventListener('keydown', onKeyDown)
+	}
+
+	function unbindKeydown() : void {
+		if (!keydownBound || typeof window == 'undefined') return
+		keydownBound = false
+		window.removeEventListener('keydown', onKeyDown)
+	}
+	// #endif
+
+	/* ===================== 生命周期与显隐监听 ===================== */
+	function clearAnimTimers() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		if (openedTimer != 0) {
+			clearTimeout(openedTimer)
+			openedTimer = 0
+		}
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+	}
+
+	function prepareOpenIndex() : void {
+		let startRaw : number
+		if (pendingOpenIndex != null) {
+			startRaw = pendingOpenIndex
+			pendingOpenIndex = null
+		} else if (isHostMode.value) {
+			startRaw = imagePreviewState.value.startPosition
+		} else {
+			startRaw = props.current != null ? props.current : props.startPosition
+		}
+		innerCurrent.value = clampPreviewIndex(startRaw, items.value.length)
+		chromeHidden.value = false
+		pinchNeedsClamp = false
+		trackAnimating.value = false
+		trackOffsetX.value = 0
+		resetTransformState(false)
+		resetImageLoadStates()
+		refreshViewport()
+	}
+
+	watch(
+		() => [effectiveVisible.value, imagePreviewSessionId.value] as [boolean, number],
+		([visible, sessionId], oldVal) => {
+			const oldVisible = oldVal != null ? oldVal[0] : false
+			if (visible && isHostMode.value && sessionId != activeSessionAtOpen) {
+				activeSessionAtOpen = sessionId
+				prepareOpenIndex()
+			}
+			if (visible == oldVisible) {
+				return
+			}
+
+			animSeq++
+			const seq = animSeq
+			clearAnimTimers()
+			clearSlideTimer()
+			clearGestureTimers()
+			const dur = effectiveDuration.value
+
+			if (visible) {
+				closeEmitted = false
+				if (!isHostMode.value) {
+					prepareOpenIndex()
+				}
+				// #ifdef WEB
+				if (!scrollLocked) {
+					scrollLocked = true
+					lockPageScroll()
+				}
+				bindKeydown()
+				// #endif
+				emit('open')
+				if (dur == 0) {
+					rendered.value = true
+					active.value = true
+					emit('opened')
+					return
+				}
+				rendered.value = true
+				active.value = false
+				const scheduleEnter = () : void => {
+					if (seq != animSeq) return
+					enterTimer = setTimeout(() => {
+						enterTimer = 0
+						if (seq != animSeq) return
+						active.value = true
+						openedTimer = setTimeout(() => {
+							openedTimer = 0
+							if (seq != animSeq) return
+							emit('opened')
+						}, dur)
+					}, ENTER_DELAY)
+				}
+				// #ifdef MP
+				scheduleEnter()
+				// #endif
+				// #ifndef MP
+				nextTick(scheduleEnter)
+				// #endif
+			} else {
+				if (oldVisible && !closeEmitted) {
+					closeEmitted = true
+					emit('close', {
+						index: innerCurrent.value,
+						item: currentItem.value,
+						source: 'programmatic'
+					})
+				}
+				// #ifdef WEB
+				releaseScrollLock()
+				unbindKeydown()
+				webMouseDrag.unbind()
+				// #endif
+				if (dur == 0 || !rendered.value) {
+					active.value = false
+					rendered.value = false
+					resetTransformState(false)
+					resetImageLoadStates()
+					if (oldVisible) {
+						emit('closed')
+					}
+					return
+				}
+				active.value = false
+				leaveTimer = setTimeout(() => {
+					leaveTimer = 0
+					if (seq != animSeq) return
+					rendered.value = false
+					resetTransformState(false)
+					resetImageLoadStates()
+					emit('closed')
+				}, dur + LEAVE_BUFFER)
+			}
+		},
+		{ immediate: true }
+	)
+
+	watch(
+		() => props.current,
+		(val : number | null) => {
+			if (isHostMode.value || val == null) return
+			const next = clampPreviewIndex(val, items.value.length)
+			if (next != innerCurrent.value) {
+				clearGestureTimers()
+				clearSlideTimer()
+				trackAnimating.value = false
+				trackOffsetX.value = 0
+				resetTransformState(false)
+				innerCurrent.value = next
+			}
+		}
+	)
+
+	watch(
+		() => items.value.length,
+		(len : number, prevLen : number | undefined) => {
+			const becameNonEmpty = (prevLen == null || prevLen == 0) && len > 0
+			const desired = becameNonEmpty
+				? (isHostMode.value
+					? imagePreviewState.value.startPosition
+					: (props.current != null ? props.current : props.startPosition))
+				: innerCurrent.value
+			const clamped = clampPreviewIndex(desired, len)
+			if (clamped != innerCurrent.value) {
+				clearGestureTimers()
+				clearSlideTimer()
+				trackAnimating.value = false
+				trackOffsetX.value = 0
+				resetTransformState(false)
+				innerCurrent.value = clamped
+				if (!isHostMode.value && props.current != null && props.current != clamped) {
+					emit('update:current', clamped)
+				}
+			}
+		}
+	)
+
+	onPageShow(() => {
+		if (hostId > 0) {
+			activateImagePreviewHost(hostId)
+		}
+		// #ifdef WEB
+		if (effectiveVisible.value && !scrollLocked) {
+			scrollLocked = true
+			lockPageScroll()
+		}
+		// #endif
+	})
+
+	onPageHide(() => {
+		if (hostId > 0) {
+			deactivateImagePreviewHost(hostId)
+		}
+		// #ifdef WEB
+		releaseScrollLock()
+		// #endif
+	})
+
+	onUnmounted(() => {
+		animSeq++
+		clearAnimTimers()
+		clearSlideTimer()
+		clearGestureTimers()
+		clearRetryTimers()
+		if (hostId > 0) {
+			unregisterImagePreviewHost(hostId)
+		}
+		// #ifdef WEB
+		releaseScrollLock()
+		unbindKeydown()
+		webMouseDrag.unbind()
+		// #endif
+	})
+
+	defineExpose<ImagePreviewInstance>({
+		open,
+		close,
+		prev,
+		next,
+		swipeTo,
+		zoomIn,
+		zoomOut,
+		setScale: (s : number) => setScale(s),
+		rotateLeft,
+		rotateRight,
+		resetTransform,
+		getCurrent
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

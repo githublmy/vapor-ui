@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 74 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 76 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -29,6 +29,8 @@
 | `vp-swipe-action` + `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
 | `vp-collapse` + `vp-collapse-item` | 折叠面板：多开与手风琴（`accordion`）、`default` / `inset` / `card` 外观、左右箭头、异步 `beforeToggle`、懒渲染、嵌套与独立使用 |
 | `vp-image` | 图片：`src` / `mode` / `radius` / `lazyLoad` / `fadeShow`，内置加载中 / 失败重试占位与 `loading` / `error` 插槽 |
+| `vp-swiper` | 轮播图：数据驱动与 `#item` 自定义滑块、四形态跨端指示器（含 `outside` 外部定位）、露边卡片缩放、纵向轮播、渐变标题栏与左右切换箭头 |
+| `vp-image-preview` | 图片预览：声明式与 `imagePreview` 命令式全屏查看器，支持双指/双击缩放、放大平移边缘切图、90° 旋转、下拉关闭、保存下载与五处插槽 |
 | `vp-avatar` + `vp-avatar-group` | 头像与头像组：图片 / 文字缩写 / 图标自动降级、`size` / `shape` / `type` / `plain` / `randomBgColor` / `bordered` / `preview`、`#badge` 角标插槽及负间距叠放截断 `+N` 头像组 |
 | `vp-divider` | 分割线：水平与垂直方向、实/虚/点线、`hairline` 0.5px 细线、`fade` 两端渐隐、`contentPosition` 左中右文字与图标插槽 |
 | `vp-tree` | 树形视图：展开收起 / 单选 / 复选多选与半选 / 搜索 / 禁用 / 加载态 |
@@ -93,6 +95,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 | `request` / `createRequest()` / `download()` / `upload()` | axios 风格网络请求与文件传输：多实例、请求/响应拦截器、`baseURL` / `params` / `transform`、进度回调与 `abort()` 中断 |
 | `toast` | 全局轻提示：`toast.show('已保存')` 或 `toast.show({ message, type, position, duration, icon, iconSize })`，需在页面放置 `<vp-toast />` |
 | `notify` | 全局消息通知：`notify.primary/success/warning/danger/show/hide`，需在页面放置 `<vp-notify />` |
+| `imagePreview` | 全局图片预览：`imagePreview.show(urlsOrOptions)` / `showImagePreview()` / `closeImagePreview()`，需在页面放置 `<vp-image-preview />`（无宿主自动降级 `uni.previewImage`） |
 | `locale` | 内置轻量国际化：`setLocale` / `addLocale` / `followSystemLocale` / `useLocale`，默认内置简中、英文按需导入并支持自定义语种扩展 |
 | `utils/upload.ts` | 供 `vp-upload` 与业务层复用的文件项构造、回显归一化、扩展名解析与响应 URL 提取 |
 
@@ -132,7 +135,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 74 个组件
+    ├── components/          # 76 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

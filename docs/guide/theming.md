@@ -343,6 +343,29 @@
 | `--vp-back-top-shadow` | 悬浮阴影 |
 | `--vp-back-top-*-dark` | 上述回到顶部变量的深色模式版本 |
 
+## 轮播图变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-swiper-bg` / `--vp-swiper-bg-dark` | 视口与卡片默认背景色 |
+| `--vp-swiper-empty-color` / `-dark` | 空态与加载失败文案颜色 |
+| `--vp-swiper-indicator-color` / `-active-color` | 内部指示器常态与激活色 |
+| `--vp-swiper-indicator-outside-color` / `-active-color`（含 `-dark`） | 外部指示器（`outside`）常态与激活色 |
+| `--vp-swiper-number-bg` / `-color` | 数字指示器胶囊底色与文字色 |
+| `--vp-swiper-badge-bg` / `-color` | 右上角标签胶囊底色与文字色 |
+| `--vp-swiper-title-color` | 底部标题文字色 |
+| `--vp-swiper-arrow-bg` | 左右切换箭头底色 |
+
+## 图片预览变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-image-preview-bg` | 全屏背景遮罩色 |
+| `--vp-image-preview-toolbar-bg` | 顶部页码、关闭按钮、标题卡片与底部工具条底色 |
+| `--vp-image-preview-control-bg` / `-color` | 按钮次级底色与图标/倍率文字色 |
+| `--vp-image-preview-text-color` / `-desc-color` | 标题、页码与说明文案色 |
+| `--vp-image-preview-indicator-color` / `-active-color` | 底部圆点指示器常态与激活色 |
+
 ## 拖拽单元格变量
 
 | 变量 | 用途 |

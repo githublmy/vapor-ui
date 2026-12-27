@@ -257,6 +257,18 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-back-top__text--primary') return '.vp-back-top__btn--primary';
 	if (sel === '.vp-back-top__text--dark') return '.vp-back-top__btn--dark';
 
+	// vp-swiper：角标、底部标题、数字指示器位于各自深色半透明衬底上，空态/错误位于容器底色上
+	if (sel === '.vp-swiper__badge-text') return '.vp-swiper__badge';
+	if (sel === '.vp-swiper__title') return '.vp-swiper__title-bar';
+	if (sel === '.vp-swiper__number-text') return '.vp-swiper__number';
+	if (sel === '.vp-swiper__empty-text' || sel === '.vp-swiper__error-text') return '.vp-swiper__viewport';
+
+	// vp-image-preview：所有文字均位于深墨半透明胶囊/卡片或纯黑画布上
+	if (sel === '.vp-image-preview__index-text') return '.vp-image-preview__index-pill';
+	if (sel === '.vp-image-preview__title' || sel === '.vp-image-preview__desc') return '.vp-image-preview__caption';
+	if (sel === '.vp-image-preview__scale-text') return '.vp-image-preview__toolbar';
+	if (sel === '.vp-image-preview__error-text' || sel === '.vp-image-preview__retry-text') return '.vp-image-preview__error-box';
+
 	// vp-notify：文字位于四档语义实心背景 .vp-notify__bar--primary 上
 	if (sel === '.vp-notify__text' || sel === '.vp-notify__text--left') return '.vp-notify__bar--primary';
 
@@ -502,9 +514,10 @@ function main() {
 				}
 			}
 		}
-		const bgRules = pool.filter((r) => r.decls['background-color']);
+		const hasRuleBg = (r) => Boolean(r.decls['background-color'] || (r.decls['background-image'] && /linear-gradient\(/i.test(r.decls['background-image'])));
+		const bgRules = pool.filter(hasRuleBg);
 		const containerBgRules = bgRules.filter((r) => !isNonContainerBg(r.sel));
-		const lightBgRules = rules.filter((r) => !r.dark && r.decls['background-color']);
+		const lightBgRules = rules.filter((r) => !r.dark && hasRuleBg(r));
 
 		/* 品牌填充色块：实心按钮 / 实心标签的底色，「压在色块上的前景色」（on-bg）逐个与它们核对。 */
 		const brandFillRules = bgRules.filter((r) => {
@@ -555,9 +568,11 @@ function main() {
 			if (colorValue && !/--on-bg/.test(rule.sel)) {
 				const fg = hexOf(colorValue, PAGE_BG[mode]);
 				const bgRule = findBg(rule);
-				// 蒙层（如 .vp-upload__mask）最坏场景下盖在纯白图上，按纯白合成最严格校验
-				const backdrop = bgRule && bgRule.sel.includes('__mask') ? '#ffffff' : PAGE_BG[mode];
-				const bg = bgRule ? hexOf(bgRule.decls['background-color'], backdrop) : PAGE_BG[mode];
+				// 蒙层（如 .vp-upload__mask）及渐变底托（如 .vp-swiper__title-bar）最坏场景下盖在纯白图上，按纯白合成最严格校验
+				const bgDecl = bgRule ? (bgRule.decls['background-color'] || bgRule.decls['background-image']) : null;
+				const isImageOverlay = bgRule && (bgRule.sel.includes('__mask') || (!bgRule.decls['background-color'] && bgRule.decls['background-image']));
+				const backdrop = isImageOverlay ? '#ffffff' : PAGE_BG[mode];
+				const bg = bgRule ? hexOf(bgDecl, backdrop) : PAGE_BG[mode];
 				if (fg && bg) {
 					const onFill = !!bgRule && isBrandFillRule(bgRule) && /^#(ffffff|fff)$/.test(fg);
 					const exception = onFill ? findFillException(fg, bg) : null;

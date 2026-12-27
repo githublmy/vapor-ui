@@ -160,6 +160,27 @@ export type LocaleMessages = {
 	backTop : {
 		ariaLabel : string
 	}
+	swiper : {
+		prev : string
+		next : string
+		empty : string
+		loadError : string
+	}
+	imagePreview : {
+		close : string
+		prev : string
+		next : string
+		zoomIn : string
+		zoomOut : string
+		rotateLeft : string
+		rotateRight : string
+		reset : string
+		download : string
+		loadError : string
+		retry : string
+		saveSuccess : string
+		saveFailed : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

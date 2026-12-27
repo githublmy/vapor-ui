@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.36.1'
+export const DEMO_VERSION = '1.37.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -543,6 +543,30 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/image/image',
 		keywords: 'picture photo'
+	},
+	{
+		key: 'swiper',
+		codeName: 'vp-swiper',
+		zhName: '轮播图',
+		enName: 'Swiper',
+		zhDesc: '四形态指示器、露边卡片缩放、纵向轮播、渐变标题栏与自定义滑块插槽',
+		enDesc: 'Carousel with 4 indicator types, peek card scale, vertical mode & item slot',
+		icon: 'pic-center',
+		group: 'display',
+		url: '/pages/component/swiper/swiper',
+		keywords: 'swiper carousel banner slider slide gallery loop autoplay'
+	},
+	{
+		key: 'image-preview',
+		codeName: 'vp-image-preview',
+		zhName: '图片预览',
+		enName: 'ImagePreview',
+		zhDesc: '全屏大图查看、双指/双击缩放、90° 旋转、下拉关闭、下载与命令式调用',
+		enDesc: 'Fullscreen viewer with pinch/double-tap zoom, rotate, swipe-to-close & imperative API',
+		icon: 'zoomin',
+		group: 'display',
+		url: '/pages/component/image-preview/image-preview',
+		keywords: 'image preview viewer lightbox gallery zoom pinch rotate save'
 	},
 	{
 		key: 'avatar',

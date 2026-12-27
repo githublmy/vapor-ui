@@ -426,6 +426,18 @@
 			"style": {
 				"navigationBarTitleText": "vp-back-top"
 			}
+		},
+		{
+			"path": "pages/component/swiper/swiper",
+			"style": {
+				"navigationBarTitleText": "vp-swiper"
+			}
+		},
+		{
+			"path": "pages/component/image-preview/image-preview",
+			"style": {
+				"navigationBarTitleText": "vp-image-preview"
+			}
 		}
 	],
 	// 小程序 AI 开发模式：SKILL 必须放在独立分包里

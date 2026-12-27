@@ -1,0 +1,436 @@
+/**
+ * vp-swiper 轮播图样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、不使用 calc()、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 不覆盖原生 swiper-item 的 position（蒸汽模式下固定 absolute）；
+ *   - 深色按压态位于顶层且在 @media 之后，防止 App 蒸汽模式闪烁；
+ *   - 标题、数字指示器与空态文字对比度均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-swiper {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-swiper__viewport {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden;
+	background-color: var(--vp-swiper-bg, $vp-fill);
+}
+
+.vp-swiper__native {
+	width: 100%;
+	height: 100%;
+}
+
+/* 滑块外包层：位于原生 swiper-item 内，用于卡片模式间距留白 */
+.vp-swiper__slide {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+}
+
+/* 滑块主体卡片：承载图片、插槽、标题条与缩放动效 */
+.vp-swiper__card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	box-sizing: border-box;
+	background-color: var(--vp-swiper-bg, $vp-fill);
+	transition-property: transform, opacity;
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-swiper__img {
+	width: 100%;
+	height: 100%;
+}
+
+/* 图片加载失败占位 */
+.vp-swiper__error {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--vp-swiper-bg, $vp-fill);
+}
+
+.vp-swiper__error-text {
+	margin-top: 6px;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-swiper-empty-color, $vp-text-secondary);
+}
+
+/* 右上角轻量标签 */
+.vp-swiper__badge {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 3;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 2px;
+	padding-right: 8px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-swiper-badge-bg, rgba(15, 23, 42, 0.72));
+}
+
+.vp-swiper__badge-text {
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 500;
+	color: var(--vp-swiper-badge-color, #ffffff);
+}
+
+/* 底部渐变标题栏（仅三参数 linear-gradient，满足蒸汽模式约束，无硬切边） */
+.vp-swiper__title-bar {
+	position: absolute;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	padding-top: 24px;
+	padding-right: 14px;
+	padding-bottom: 12px;
+	padding-left: 14px;
+	background-image: linear-gradient(to top, rgba(15, 23, 42, 0.84), rgba(15, 23, 42, 0));
+}
+
+.vp-swiper__title-bar--with-bottom-indicator {
+	padding-bottom: 28px;
+}
+
+.vp-swiper__title-bar--with-right-indicator {
+	padding-right: 68px;
+}
+
+.vp-swiper__title {
+	flex: 1;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-swiper-title-color, #ffffff);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 空状态 */
+.vp-swiper__empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	background-color: var(--vp-swiper-bg, $vp-fill);
+}
+
+.vp-swiper__empty-text {
+	margin-top: 6px;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-swiper-empty-color, $vp-text-secondary);
+}
+
+/* ===================== 指示器定位容器 ===================== */
+.vp-swiper__indicators {
+	position: absolute;
+	z-index: 4;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-swiper__indicators--bottom {
+	left: 0px;
+	right: 0px;
+	bottom: 10px;
+}
+
+.vp-swiper__indicators--bottom-left {
+	left: 12px;
+	bottom: 10px;
+	justify-content: flex-start;
+}
+
+.vp-swiper__indicators--bottom-right {
+	right: 12px;
+	bottom: 10px;
+	justify-content: flex-end;
+}
+
+.vp-swiper__indicators--top {
+	left: 0px;
+	right: 0px;
+	top: 10px;
+}
+
+.vp-swiper__indicators--top-left {
+	left: 12px;
+	top: 10px;
+	justify-content: flex-start;
+}
+
+.vp-swiper__indicators--top-right {
+	right: 12px;
+	top: 10px;
+	justify-content: flex-end;
+}
+
+.vp-swiper__indicators--left {
+	top: 0px;
+	bottom: 0px;
+	left: 10px;
+	flex-direction: column;
+}
+
+.vp-swiper__indicators--right {
+	top: 0px;
+	bottom: 0px;
+	right: 10px;
+	flex-direction: column;
+}
+
+/* 外部指示器（独立一行，不遮挡轮播画面） */
+.vp-swiper__indicators--outside {
+	position: relative;
+	top: auto;
+	right: auto;
+	bottom: auto;
+	left: auto;
+	width: 100%;
+	margin-top: 10px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+/* 指示器列表容器（叠加在图片上时加柔和暗底托提高可视性，outside 模式无底托） */
+.vp-swiper__dots {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-swiper__dots--vertical {
+	flex-direction: column;
+}
+
+/* 单个指示点点击热区容器 */
+.vp-swiper__dot-hit {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 4px;
+	padding-right: 3px;
+	padding-bottom: 4px;
+	padding-left: 3px;
+}
+
+.vp-swiper__dot-hit--clickable {
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-swiper__dot-hit--vertical {
+	padding-top: 3px;
+	padding-right: 4px;
+	padding-bottom: 3px;
+	padding-left: 4px;
+}
+
+/* 圆点（dot）与拉伸胶囊（pill）基础态 */
+.vp-swiper__dot {
+	width: 6px;
+	height: 6px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-swiper-indicator-color, rgba(255, 255, 255, 0.5));
+	transition-property: width, height, background-color, opacity;
+	transition-duration: $vp-duration-base;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-swiper__dot--active {
+	background-color: var(--vp-swiper-indicator-active-color, #ffffff);
+}
+
+.vp-swiper__dot--pill-active {
+	width: 18px;
+	background-color: var(--vp-swiper-indicator-active-color, #ffffff);
+}
+
+.vp-swiper__dot--pill-active-vertical {
+	width: 6px;
+	height: 18px;
+	background-color: var(--vp-swiper-indicator-active-color, #ffffff);
+}
+
+/* 短线条（line）形态 */
+.vp-swiper__dot--line {
+	width: 14px;
+	height: 3px;
+	border-radius: 2px;
+	background-color: var(--vp-swiper-indicator-color, rgba(255, 255, 255, 0.45));
+}
+
+.vp-swiper__dot--line-vertical {
+	width: 3px;
+	height: 14px;
+	border-radius: 2px;
+	background-color: var(--vp-swiper-indicator-color, rgba(255, 255, 255, 0.45));
+}
+
+.vp-swiper__dot--line-active {
+	width: 22px;
+	background-color: var(--vp-swiper-indicator-active-color, #ffffff);
+}
+
+.vp-swiper__dot--line-active-vertical {
+	width: 3px;
+	height: 22px;
+	background-color: var(--vp-swiper-indicator-active-color, #ffffff);
+}
+
+/* 外部指示器色板（压在页面/卡片底色上，使用中性冷灰 + 品牌色） */
+.vp-swiper__dot--outside {
+	background-color: var(--vp-swiper-indicator-outside-color, $vp-border);
+}
+
+.vp-swiper__dot--outside-active {
+	background-color: var(--vp-swiper-indicator-outside-active-color, $vp-color-primary);
+}
+
+/* 数字胶囊指示器（number） */
+.vp-swiper__number {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 40px;
+	height: 22px;
+	padding-right: 9px;
+	padding-left: 9px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-swiper-number-bg, rgba(15, 23, 42, 0.68));
+}
+
+.vp-swiper__number-text {
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 500;
+	color: var(--vp-swiper-number-color, #ffffff);
+}
+
+/* ===================== 左右切换箭头 ===================== */
+.vp-swiper__arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 4;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	margin-top: -16px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-swiper-arrow-bg, rgba(15, 23, 42, 0.56));
+	transition-property: opacity, background-color, transform;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-swiper__arrow--prev {
+	left: 10px;
+}
+
+.vp-swiper__arrow--next {
+	right: 10px;
+}
+
+.vp-swiper__arrow--disabled {
+	opacity: 0.35;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+/* ===================== 深色模式 ===================== */
+@media (prefers-color-scheme: dark) {
+	.vp-swiper__viewport {
+		background-color: var(--vp-swiper-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-swiper__card {
+		background-color: var(--vp-swiper-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-swiper__error {
+		background-color: var(--vp-swiper-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-swiper__error-text {
+		color: var(--vp-swiper-empty-color-dark, $vp-text-secondary-dark);
+	}
+
+	.vp-swiper__empty {
+		background-color: var(--vp-swiper-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-swiper__empty-text {
+		color: var(--vp-swiper-empty-color-dark, $vp-text-secondary-dark);
+	}
+
+	.vp-swiper__dot--outside {
+		background-color: var(--vp-swiper-indicator-outside-color-dark, $vp-fill-3-dark);
+	}
+
+	.vp-swiper__dot--outside-active {
+		background-color: var(--vp-swiper-indicator-outside-active-color-dark, $vp-color-primary-dark);
+	}
+}
+
+/* 顶层按压类（置于 @media 之后，确保 App 蒸汽模式深浅色按压反馈稳定） */
+.vp-swiper__arrow--hover {
+	background-color: rgba(15, 23, 42, 0.78);
+	transform: scale(0.94);
+}

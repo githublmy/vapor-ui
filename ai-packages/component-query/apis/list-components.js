@@ -28,6 +28,8 @@ const COMPONENTS = [
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
+	{ name: 'vp-swiper', title: '轮播图', category: '数据展示', summary: '跨端轮播视图容器，支持数据驱动与 #item 插槽、pill/dot/line/number 四形态指示器、露边卡片缩放、纵向轮播、渐变标题栏与左右切换箭头' },
+	{ name: 'vp-image-preview', title: '图片预览', category: '数据展示', summary: '全屏沉浸式图片查看器，支持声明式与 imagePreview 命令式调用、双指/双击缩放、放大平移边缘切图、90° 旋转、下拉关闭与保存下载' },
 	{ name: 'vp-avatar', title: '头像', category: '数据展示', summary: '支持图片、文字与姓名缩写、图标自动降级、圆形/方形、语义色与随机色、大图预览与右下角角标插槽' },
 	{ name: 'vp-avatar-group', title: '头像组', category: '数据展示', summary: '叠放头像组容器，支持组合式子组件与 items 数据驱动、maxCount 截断显示 +N、total 总人数覆盖、负/正间距与左右层叠顺序' },
 	{ name: 'vp-divider', title: '分割线', category: '数据展示', summary: '支持水平与垂直方向、实线/虚线/点线、0.5px 细线、两端渐隐渐变、左中右文字与图标插槽' },

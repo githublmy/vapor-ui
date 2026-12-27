@@ -131,6 +131,8 @@ export default defineConfig({
             { text: 'SwipeAction 滑动单元格', link: '/components/swipe-action' },
             { text: 'Collapse 折叠面板', link: '/components/collapse' },
             { text: 'Image 图片', link: '/components/image' },
+            { text: 'Swiper 轮播图', link: '/components/swiper' },
+            { text: 'ImagePreview 图片预览', link: '/components/image-preview' },
             { text: 'Avatar 头像', link: '/components/avatar' },
             { text: 'Divider 分割线', link: '/components/divider' },
             { text: 'Tree 树形视图', link: '/components/tree' },
