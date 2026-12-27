@@ -178,6 +178,9 @@ export const en : LocaleMessages = {
 		saveSuccess: 'Saved to album',
 		saveFailed: 'Save failed'
 	},
+	indexBar: {
+		ariaLabel: 'Index navigation bar'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

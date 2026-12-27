@@ -45,6 +45,8 @@ const COMPONENTS = [
 	{ name: 'vp-tabbar', title: '底部标签栏', category: '基础组件', summary: '自定义底部标签栏，支持通栏与悬浮胶囊岛、底部安全区占位、双态图标与图片、角标红点、中间凸起按钮、毛玻璃与异步切换拦截' },
 	{ name: 'vp-sticky', title: '粘性吸顶', category: '基础组件', summary: '跨端吸顶/吸底容器，支持自定义偏移量、指定容器边缘平滑推出、局部 scroll-view 驱动与阴影回调' },
 	{ name: 'vp-back-top', title: '回到顶部', category: '基础组件', summary: '滚动超过阈值自动显现的回到顶部悬浮按钮，支持平滑回顶、中性/品牌/深墨三风格、圆/方形、短文案、底部安全区避让与局部 scroll-view 联动' },
+	{ name: 'vp-index-bar', title: '索引栏', category: '基础组件', summary: '按字母或分类快速检索的长列表容器，支持内置定高滚动与整页滚动双模式、吸顶分组平滑顶推、右侧连续滑动定位、居中与侧边跟随气泡及震动反馈' },
+	{ name: 'vp-index-anchor', title: '索引锚点', category: '基础组件', summary: '配合 vp-index-bar 使用的分组锚点标题栏，支持自定义标题、高亮状态联动与默认作用域插槽' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-drag-cell', title: '拖拽单元格', category: '数据展示', summary: '可拖拽排序容器，支持流式标签、单列列表与多列宫格排序、长按与手柄双模式、尾部固定追加插槽与底部删除栏' },

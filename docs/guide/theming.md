@@ -366,6 +366,19 @@
 | `--vp-image-preview-text-color` / `-desc-color` | 标题、页码与说明文案色 |
 | `--vp-image-preview-indicator-color` / `-active-color` | 底部圆点指示器常态与激活色 |
 
+## 索引栏变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-index-bar-anchor-bg` / `--vp-index-bar-anchor-bg-dark` | 分组锚点标题栏背景色 |
+| `--vp-index-bar-anchor-color` / `-dark` | 分组锚点常态文字色 |
+| `--vp-index-bar-anchor-active-color` / `-dark` | 分组锚点激活与吸顶文字色 |
+| `--vp-index-bar-sticky-bg` / `-border`（含 `-dark`） | 吸顶分组栏底色与底边框色 |
+| `--vp-index-bar-sidebar-bg` / `-color`（含 `-dark`） | 右侧索引栏胶囊底色与常态字母色 |
+| `--vp-index-bar-active-bg` / `-color`（含 `-dark`） | 右侧激活字母圆点底色与反色文字 |
+| `--vp-index-bar-tip-bg` / `-color`（含 `-dark`） | 居中大字母气泡底色与文字色 |
+| `--vp-index-bar-side-tip-bg` / `-color`（含 `-dark`） | 侧边跟随水滴气泡底色与文字色 |
+
 ## 拖拽单元格变量
 
 | 变量 | 用途 |

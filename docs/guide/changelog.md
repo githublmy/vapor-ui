@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.38.0 (2026-12-27)
+
+- **新增 `vp-index-bar` / `vp-index-anchor` 索引栏组件**：
+  - 面向通讯录、城市选择、品牌字母列表等长列表快速检索场景，同时支持传入 `height` 开启内置 `<scroll-view>` 局部滚动与留空跟随页面滚动双模式（并支持外部受控 `scrollTop` + `scroll-to` 事件联动）。
+  - 支持分组标题栏自动吸顶（`sticky`）与下一分组进入时的平滑顶推过渡；不传 `indexList` 时自动按当前渲染的 `<vp-index-anchor>` 顺序派生右侧索引列表，天然适配搜索过滤动态收窄。
+  - 右侧索引栏支持点击与按住上下连续滑动定位（自动紧凑缩放适配矮容器，兼顾 Web 鼠标拖拽）、居中浮层（`tipPosition="center"`）与侧边跟随水滴浮标（`tipPosition="side"`）双形态大字母提示气泡、自定义高亮色（`highlightColor`）、可选轻震动反馈（`vibrate`）、`#sticky` / `#tip` 作用域插槽及 `scrollTo()` / `refresh()` / `getActiveIndex()` 实例方法，并新增 `indexBar.ariaLabel` 中英文词条与 `--vp-index-bar-*`（含 `-dark`）深浅色主题变量。
+
 ## 1.37.0 (2026-12-27)
 
 - **新增 `vp-swiper` 轮播图组件**：

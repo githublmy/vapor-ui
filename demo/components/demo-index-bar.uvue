@@ -1,0 +1,607 @@
+<template>
+	<view class="demo-ib">
+		<!-- 1. 城市选择（搜索过滤 + 吸顶顶推 + 双形态提示气泡） -->
+		<text class="dib-title">{{ dt('城市选择（内置滚动 + 搜索过滤 + 吸顶）', 'City Picker (Inner Scroll + Search + Sticky)') }}</text>
+		<view class="dib-card">
+			<view class="dib-controls">
+				<vp-search
+					v-model="keyword"
+					:placeholder="dt('输入城市名或拼音首字母（如 杭州 / B）', 'Search city or initial (e.g. Beijing / B)')"
+					shape="round"
+					clearable
+				/>
+				<view class="dib-row">
+					<text class="dib-label">{{ dt('当前分组', 'Active') }}</text>
+					<vp-tag type="primary" size="small" round>{{ cityActive || '-' }}</vp-tag>
+				</view>
+				<view class="dib-row">
+					<text class="dib-label">{{ dt('吸顶分组头（sticky）', 'Sticky Header') }}</text>
+					<vp-switch v-model="citySticky" size="small" />
+				</view>
+				<text class="dib-field-label">{{ dt('气泡形态（tipPosition）', 'Tip Position') }}</text>
+				<vp-segmented v-model="cityTipPos" :options="tipPosOptions" size="small" block />
+			</view>
+
+			<view class="dib-box">
+				<vp-empty
+					v-if="filteredCityGroups.length === 0"
+					type="search"
+					:description="dt('未找到匹配的城市', 'No matching city')"
+				/>
+				<vp-index-bar
+					v-else
+					ref="cityBarRef"
+					:height="360"
+					:sticky="citySticky"
+					:tip-position="cityTipPos"
+					scroll-animation
+					@change="onCityActiveChange"
+					@select="onCityIndexSelect"
+				>
+					<view v-for="group in filteredCityGroups" :key="group.index">
+						<vp-index-anchor :index="group.index" :title="group.title" />
+						<view class="dib-group-body">
+							<view
+								v-for="(city, cIdx) in group.items"
+								:key="city.code"
+								class="dib-row-item"
+								:class="cIdx < group.items.length - 1 ? 'dib-row-item--border' : ''"
+								@click="onSelectCity(city.name)"
+							>
+								<text class="dib-row-name">{{ city.name }}</text>
+								<text class="dib-row-sub">{{ city.sub }}</text>
+							</view>
+						</view>
+					</view>
+				</vp-index-bar>
+			</view>
+		</view>
+
+		<!-- 2. 通讯录（自定义侧边水滴气泡 + 自定义高亮色 + 实例跳转） -->
+		<text class="dib-title">{{ dt('通讯录（侧边跟随气泡 + 自定义高亮色 + scrollTo）', 'Contacts (Side Bubble + Custom Color + scrollTo)') }}</text>
+		<view class="dib-card">
+			<view class="dib-quick-bar">
+				<vp-button size="mini" variant="soft" type="success" @click="jumpContact('A')">A</vp-button>
+				<view class="dib-gap"></view>
+				<vp-button size="mini" variant="soft" type="success" @click="jumpContact('L')">L</vp-button>
+				<view class="dib-gap"></view>
+				<vp-button size="mini" variant="soft" type="success" @click="jumpContact('W')">W</vp-button>
+				<view class="dib-gap"></view>
+				<vp-button size="mini" variant="soft" type="success" @click="jumpContact('Z')">Z</vp-button>
+			</view>
+
+			<view class="dib-box">
+				<vp-index-bar
+					ref="contactBarRef"
+					:height="320"
+					tip-position="side"
+					:highlight-color="contactHighlightColor"
+					scroll-animation
+				>
+					<view v-for="group in contactGroups" :key="group.index">
+						<vp-index-anchor :index="group.index" />
+						<view class="dib-group-body">
+							<view
+								v-for="(person, pIdx) in group.items"
+								:key="person.name"
+								class="dib-contact-row"
+								:class="pIdx < group.items.length - 1 ? 'dib-row-item--border' : ''"
+								@click="onSelectContact(person.name)"
+							>
+								<vp-avatar :text="person.name" size="small" random-bg-color />
+								<view class="dib-contact-meta">
+									<text class="dib-row-name">{{ person.name }}</text>
+									<text class="dib-contact-role">{{ person.role }}</text>
+								</view>
+							</view>
+						</view>
+					</view>
+				</vp-index-bar>
+			</view>
+		</view>
+
+		<!-- 3. 弹窗内嵌全屏选择器 + 自定义插槽 -->
+		<text class="dib-title">{{ dt('弹窗内嵌选择器（#sticky / #tip 自定义插槽）', 'Popup Picker (#sticky / #tip Custom Slots)') }}</text>
+		<view class="dib-card">
+			<text class="dib-desc">
+				{{ dt('常用于底部抽屉式城市/品牌/区号选择，与 vp-popup 组合且自带独立滚动与局部吸顶。', 'Combine with vp-popup for sheet-style city, brand or dial-code pickers.') }}
+			</text>
+			<vp-button block variant="soft" @click="openPopupPicker">
+				{{ pickedCity !== '' ? dt(`已选城市：${pickedCity}（点击重选）`, `Selected: ${pickedCity} (Change)`) : dt('打开底部城市选择器', 'Open Bottom City Picker') }}
+			</vp-button>
+		</view>
+
+		<vp-popup
+			v-model="popupVisible"
+			position="bottom"
+			:title="dt('选择城市', 'Select City')"
+			round
+			closeable
+			@opened="onPopupOpened"
+		>
+			<view class="dib-popup-body">
+				<vp-index-bar
+					ref="popupBarRef"
+					:height="420"
+					tip-position="center"
+					scroll-animation
+				>
+					<template #sticky="{ title }">
+						<view class="dib-custom-sticky">
+							<vp-icon name="location" :size="14" type="primary" />
+							<text class="dib-custom-sticky-text">{{ title }}</text>
+						</view>
+					</template>
+					<template #tip="{ index }">
+						<text class="dib-custom-tip-text">{{ index }}</text>
+					</template>
+					<view v-for="group in allCityGroups" :key="group.index">
+						<vp-index-anchor :index="group.index" :title="group.title" />
+						<view class="dib-group-body">
+							<view
+								v-for="(city, cIdx) in group.items"
+								:key="city.code"
+								class="dib-row-item"
+								:class="cIdx < group.items.length - 1 ? 'dib-row-item--border' : ''"
+								@click="onPickPopupCity(city.name)"
+							>
+								<text class="dib-row-name">{{ city.name }}</text>
+								<text class="dib-row-sub">{{ city.sub }}</text>
+							</view>
+						</view>
+					</view>
+				</vp-index-bar>
+			</view>
+		</vp-popup>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { useLocale, toast } from '../../uni_modules/vapor-ui/utils'
+	import { isDarkTheme } from '../../utils/demo-theme'
+	import type {
+		IndexBarInstance,
+		IndexBarKey,
+		IndexBarTipPosition
+	} from '../../uni_modules/vapor-ui/components/vp-index-bar/types'
+
+	const { locale } = useLocale()
+	const contactHighlightColor = computed<string>(() => (isDarkTheme.value ? '#4ade80' : '#107a45'))
+	const isEn = computed<boolean>(() => locale.value == 'en')
+	function dt(zh : string, en : string) : string {
+		return isEn.value ? en : zh
+	}
+
+	const cityBarRef = ref<IndexBarInstance | null>(null)
+	const contactBarRef = ref<IndexBarInstance | null>(null)
+	const popupBarRef = ref<IndexBarInstance | null>(null)
+
+	const keyword = ref<string>('')
+	const citySticky = ref<boolean>(true)
+	const cityTipPos = ref<IndexBarTipPosition>('center')
+	const cityActive = ref<IndexBarKey>('热')
+	const popupVisible = ref<boolean>(false)
+	const pickedCity = ref<string>('')
+
+	const tipPosOptions = computed(() => [
+		{ label: dt('居中', 'Center'), value: 'center' },
+		{ label: dt('跟随侧边', 'Side'), value: 'side' }
+	])
+
+	const allCityGroups = computed(() => [
+		{
+			index: dt('热', 'Hot'),
+			title: dt('热门城市', 'Popular Cities'),
+			items: [
+				{ code: 'hot-bj', name: dt('北京', 'Beijing'), sub: dt('直辖市', 'Capital') },
+				{ code: 'hot-sh', name: dt('上海', 'Shanghai'), sub: dt('直辖市', 'East') },
+				{ code: 'hot-sz', name: dt('深圳', 'Shenzhen'), sub: dt('广东', 'Guangdong') },
+				{ code: 'hot-hz', name: dt('杭州', 'Hangzhou'), sub: dt('浙江', 'Zhejiang') }
+			]
+		},
+		{
+			index: 'A',
+			title: 'A',
+			items: [
+				{ code: 'anqing', name: dt('安庆', 'Anqing'), sub: dt('安徽', 'Anhui') },
+				{ code: 'anshan', name: dt('鞍山', 'Anshan'), sub: dt('辽宁', 'Liaoning') },
+				{ code: 'anyang', name: dt('安阳', 'Anyang'), sub: dt('河南', 'Henan') }
+			]
+		},
+		{
+			index: 'B',
+			title: 'B',
+			items: [
+				{ code: 'beijing', name: dt('北京', 'Beijing'), sub: dt('直辖市', 'Municipality') },
+				{ code: 'baoding', name: dt('保定', 'Baoding'), sub: dt('河北', 'Hebei') },
+				{ code: 'baotou', name: dt('包头', 'Baotou'), sub: dt('内蒙古', 'Inner Mongolia') }
+			]
+		},
+		{
+			index: 'C',
+			title: 'C',
+			items: [
+				{ code: 'chengdu', name: dt('成都', 'Chengdu'), sub: dt('四川', 'Sichuan') },
+				{ code: 'chongqing', name: dt('重庆', 'Chongqing'), sub: dt('直辖市', 'Municipality') },
+				{ code: 'changsha', name: dt('长沙', 'Changsha'), sub: dt('湖南', 'Hunan') }
+			]
+		},
+		{
+			index: 'D',
+			title: 'D',
+			items: [
+				{ code: 'dalian', name: dt('大连', 'Dalian'), sub: dt('辽宁', 'Liaoning') },
+				{ code: 'dongguan', name: dt('东莞', 'Dongguan'), sub: dt('广东', 'Guangdong') }
+			]
+		},
+		{
+			index: 'G',
+			title: 'G',
+			items: [
+				{ code: 'guangzhou', name: dt('广州', 'Guangzhou'), sub: dt('广东', 'Guangdong') },
+				{ code: 'guiyang', name: dt('贵阳', 'Guiyang'), sub: dt('贵州', 'Guizhou') },
+				{ code: 'guilin', name: dt('桂林', 'Guilin'), sub: dt('广西', 'Guangxi') }
+			]
+		},
+		{
+			index: 'H',
+			title: 'H',
+			items: [
+				{ code: 'hangzhou', name: dt('杭州', 'Hangzhou'), sub: dt('浙江', 'Zhejiang') },
+				{ code: 'hefei', name: dt('合肥', 'Hefei'), sub: dt('安徽', 'Anhui') },
+				{ code: 'haerbin', name: dt('哈尔滨', 'Harbin'), sub: dt('黑龙江', 'Heilongjiang') }
+			]
+		},
+		{
+			index: 'N',
+			title: 'N',
+			items: [
+				{ code: 'nanjing', name: dt('南京', 'Nanjing'), sub: dt('江苏', 'Jiangsu') },
+				{ code: 'ningbo', name: dt('宁波', 'Ningbo'), sub: dt('浙江', 'Zhejiang') },
+				{ code: 'nanning', name: dt('南宁', 'Nanning'), sub: dt('广西', 'Guangxi') }
+			]
+		},
+		{
+			index: 'S',
+			title: 'S',
+			items: [
+				{ code: 'shanghai', name: dt('上海', 'Shanghai'), sub: dt('直辖市', 'Municipality') },
+				{ code: 'shenzhen', name: dt('深圳', 'Shenzhen'), sub: dt('广东', 'Guangdong') },
+				{ code: 'suzhou', name: dt('苏州', 'Suzhou'), sub: dt('江苏', 'Jiangsu') }
+			]
+		},
+		{
+			index: 'W',
+			title: 'W',
+			items: [
+				{ code: 'wuhan', name: dt('武汉', 'Wuhan'), sub: dt('湖北', 'Hubei') },
+				{ code: 'wuxi', name: dt('无锡', 'Wuxi'), sub: dt('江苏', 'Jiangsu') }
+			]
+		},
+		{
+			index: 'X',
+			title: 'X',
+			items: [
+				{ code: 'xian', name: dt('西安', 'Xian'), sub: dt('陕西', 'Shaanxi') },
+				{ code: 'xiamen', name: dt('厦门', 'Xiamen'), sub: dt('福建', 'Fujian') }
+			]
+		},
+		{
+			index: 'Z',
+			title: 'Z',
+			items: [
+				{ code: 'zhengzhou', name: dt('郑州', 'Zhengzhou'), sub: dt('河南', 'Henan') },
+				{ code: 'zhuhai', name: dt('珠海', 'Zhuhai'), sub: dt('广东', 'Guangdong') }
+			]
+		}
+	])
+
+	const filteredCityGroups = computed(() => {
+		const kw = keyword.value.trim().toLowerCase()
+		if (kw == '') {
+			return allCityGroups.value
+		}
+		return allCityGroups.value
+			.map((g) => {
+				const groupMatched = g.index.toLowerCase().includes(kw) || g.title.toLowerCase().includes(kw)
+				const items = groupMatched
+					? g.items
+					: g.items.filter((c) => c.name.toLowerCase().includes(kw) || c.sub.toLowerCase().includes(kw))
+				return { ...g, items }
+			})
+			.filter((g) => g.items.length > 0)
+	})
+
+	const contactGroups = computed(() => [
+		{
+			index: 'A',
+			items: [
+				{ name: dt('安宁', 'Alice Chen'), role: dt('产品经理', 'Product Manager') },
+				{ name: dt('艾琳', 'Aaron Lin'), role: dt('交互设计', 'UX Designer') }
+			]
+		},
+		{
+			index: 'C',
+			items: [
+				{ name: dt('陈默', 'Caleb Wu'), role: dt('前端架构师', 'Frontend Architect') },
+				{ name: dt('程远', 'Claire Zhou'), role: dt('测试开发', 'QA Engineer') }
+			]
+		},
+		{
+			index: 'L',
+			items: [
+				{ name: dt('林晓', 'Liam Xu'), role: dt('客户端开发', 'Mobile Engineer') },
+				{ name: dt('李明', 'Lucy Sun'), role: dt('技术负责人', 'Tech Lead') }
+			]
+		},
+		{
+			index: 'W',
+			items: [
+				{ name: dt('王川', 'Will Gao'), role: dt('后端工程师', 'Backend Engineer') },
+				{ name: dt('吴桐', 'Wendy Ma'), role: dt('视觉设计', 'Visual Designer') }
+			]
+		},
+		{
+			index: 'Z',
+			items: [
+				{ name: dt('周晴', 'Zoe Yang'), role: dt('数据分析', 'Data Analyst') },
+				{ name: dt('赵航', 'Zack Liu'), role: dt('运维工程师', 'SRE') }
+			]
+		}
+	])
+
+	function onCityActiveChange(idx : IndexBarKey) : void {
+		cityActive.value = idx
+	}
+
+	function onCityIndexSelect(idx : IndexBarKey) : void {
+		cityActive.value = idx
+	}
+
+	function onSelectCity(name : string) : void {
+		toast.show(dt(`已选择：${name}`, `Selected: ${name}`))
+	}
+
+	function jumpContact(idx : string) : void {
+		contactBarRef.value?.scrollTo(idx)
+	}
+
+	function onSelectContact(name : string) : void {
+		toast.show(dt(`联系人：${name}`, `Contact: ${name}`))
+	}
+
+	function openPopupPicker() : void {
+		popupVisible.value = true
+	}
+
+	function onPopupOpened() : void {
+		popupBarRef.value?.refresh()
+	}
+
+	function onPickPopupCity(name : string) : void {
+		pickedCity.value = name
+		popupVisible.value = false
+		toast.success(dt(`已切换到 ${name}`, `Switched to ${name}`))
+	}
+</script>
+
+<style lang="scss">
+	@import '../../uni_modules/vapor-ui/theme.scss';
+
+	.demo-ib {
+		display: flex;
+		flex-direction: column;
+		padding-right: 16px;
+		padding-bottom: 32px;
+		padding-left: 16px;
+	}
+
+	.dib-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: $vp-text-secondary;
+	}
+
+	.dib-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: $vp-radius-lg;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+		background-color: $vp-bg;
+	}
+
+	.dib-controls {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 12px;
+	}
+
+	.dib-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 10px;
+	}
+
+	.dib-label {
+		font-size: 13px;
+		line-height: 20px;
+		color: $vp-text-primary;
+	}
+
+	.dib-field-label {
+		margin-top: 10px;
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.dib-desc {
+		margin-bottom: 12px;
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.dib-box {
+		display: flex;
+		flex-direction: column;
+		border-radius: $vp-radius-md;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+		overflow: hidden;
+		background-color: $vp-bg;
+	}
+
+	.dib-group-body {
+		display: flex;
+		flex-direction: column;
+		background-color: $vp-bg;
+	}
+
+	.dib-row-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		height: 44px;
+		padding-right: 40px;
+		padding-left: 16px;
+		box-sizing: border-box;
+		/* #ifdef WEB */
+		cursor: pointer;
+		/* #endif */
+	}
+
+	.dib-row-item--border {
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $vp-border-lighter;
+	}
+
+	.dib-row-name {
+		font-size: 14px;
+		line-height: 20px;
+		color: $vp-text-primary;
+	}
+
+	.dib-row-sub {
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.dib-quick-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 12px;
+	}
+
+	.dib-gap {
+		width: 8px;
+	}
+
+	.dib-contact-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 10px;
+		padding-right: 40px;
+		padding-bottom: 10px;
+		padding-left: 16px;
+		box-sizing: border-box;
+		/* #ifdef WEB */
+		cursor: pointer;
+		/* #endif */
+	}
+
+	.dib-contact-meta {
+		display: flex;
+		flex-direction: column;
+		margin-left: 10px;
+	}
+
+	.dib-contact-role {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 16px;
+		color: $vp-text-secondary;
+	}
+
+	.dib-popup-body {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.dib-custom-sticky {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dib-custom-sticky-text {
+		margin-left: 6px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: $vp-color-primary-text;
+	}
+
+	.dib-custom-tip-text {
+		font-size: 24px;
+		line-height: 32px;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dib-title {
+			color: $vp-text-secondary-dark;
+		}
+
+		.dib-card {
+			border-color: $vp-border-dark;
+			background-color: $vp-fill-dark;
+		}
+
+		.dib-label,
+		.dib-row-name {
+			color: $vp-text-primary-dark;
+		}
+
+		.dib-desc,
+		.dib-field-label,
+		.dib-row-sub,
+		.dib-contact-role {
+			color: $vp-text-secondary-dark;
+		}
+
+		.dib-box,
+		.dib-group-body {
+			border-color: $vp-border-dark;
+			background-color: $vp-fill-dark;
+		}
+
+		.dib-row-item--border {
+			border-bottom-color: $vp-border-lighter-dark;
+		}
+
+		.dib-custom-sticky-text {
+			color: $vp-color-primary-dark;
+		}
+	}
+</style>

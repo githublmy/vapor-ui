@@ -1,0 +1,51 @@
+/**
+ * vp-index-anchor 索引锚点标题栏样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 深浅色锚点文字均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-index-anchor {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	width: 100%;
+	min-height: 32px;
+	padding-top: 6px;
+	padding-right: 36px;
+	padding-bottom: 6px;
+	padding-left: 16px;
+	background-color: var(--vp-index-bar-anchor-bg, $vp-fill);
+	box-sizing: border-box;
+}
+
+.vp-index-anchor__text {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	color: var(--vp-index-bar-anchor-color, $vp-text-secondary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-index-anchor__text--active {
+	color: var(--vp-index-bar-anchor-active-color, $vp-color-primary-text);
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-index-anchor {
+		background-color: var(--vp-index-bar-anchor-bg-dark, $vp-fill-2-dark);
+	}
+
+	.vp-index-anchor__text {
+		color: var(--vp-index-bar-anchor-color-dark, $vp-text-secondary-dark);
+	}
+
+	.vp-index-anchor__text--active {
+		color: var(--vp-index-bar-anchor-active-color-dark, $vp-color-primary-dark);
+	}
+}

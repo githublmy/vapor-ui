@@ -181,6 +181,9 @@ export type LocaleMessages = {
 		saveSuccess : string
 		saveFailed : string
 	}
+	indexBar : {
+		ariaLabel : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

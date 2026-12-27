@@ -1462,3 +1462,36 @@ async function requestPage(page : number, size : number) {
 | `background` / `zIndex` / `duration` / `customClass` | — | `'#000000'` / `9550` / `220` / `''` | 背景遮罩色、层级（低于 `vp-toast` 9600）、过渡时长与外部样式类 |
 
 事件：`update:modelValue`、`update:current`、`open`、`opened`、`close({ index, item, source })`、`closed`、`change({ index, item })`、`scale({ index, scale })`、`rotate({ index, rotate })`、`click({ index, item })`、`longpress({ index, item })`、`download`、`download-success`、`download-error`。插槽：`header`、`index`、`toolbar`、`footer`、`cover`（均透传 `{ index, total, item, scale, rotate }`）。方法（`ref`）：`open(index?)`、`close()`、`prev()`、`next()`、`swipeTo(index)`、`zoomIn()`、`zoomOut()`、`setScale(scale)`、`rotateLeft()`、`rotateRight()`、`resetTransform()`、`getCurrent()`。主题变量：`--vp-image-preview-{bg|toolbar-bg|control-bg|control-color|text-color|desc-color|indicator-color|indicator-active-color}`。
+
+## vp-index-bar / vp-index-anchor
+
+通讯录、城市选择与品牌字母快速检索容器，支持内置定高 `<scroll-view>` 局部滚动与整页滚动双模式、分组吸顶平滑顶推、右侧连续滑动定位及居中/侧边跟随气泡。
+
+```html
+<vp-index-bar ref="barRef" :height="420" tip-position="side" scroll-animation @change="onChange">
+  <view v-for="group in groups" :key="group.index">
+    <vp-index-anchor :index="group.index" :title="group.title" />
+    <vp-cell v-for="item in group.items" :key="item" :title="item" clickable />
+  </view>
+</vp-index-bar>
+```
+
+| 属性（`vp-index-bar`） | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `indexList` | `(string\|number)[] \| null` | `null` | 自定义右侧索引列表；留空自动按已渲染 `vp-index-anchor` 派生 |
+| `height` | `number\|string` | `''` | 传入后启用内置 `scroll-view` 局部滚动，留空跟随页面滚动 |
+| `sticky` | `boolean` | `true` | 分组标题栏吸顶与下一分组平滑顶推 |
+| `stickyOffsetTop` | `number\|string` | `0` | 页面滚动模式下吸顶距顶部偏移（px / rpx） |
+| `includeNavBar` | `boolean` | `true` | 页面滚动模式下 Web 端是否自动叠加原生导航栏高度 |
+| `scrollTop` | `number\|null` | `null` | 外部受控滚动位置（嵌套在外部 `scroll-view` 时传入） |
+| `highlightColor` | `string` | `''` | 自定义高亮主色（激活圆点、侧边气泡与吸顶标题） |
+| `showTip` | `boolean` | `true` | 点击/滑动索引栏是否展示大字母气泡 |
+| `tipPosition` | `'center'\|'side'` | `'center'` | 气泡位置：居中浮层 / 跟随手指侧边水滴气泡 |
+| `scrollAnimation` | `boolean` | `false` | 点击跳转是否启用平滑滚动动画 |
+| `vibrate` | `boolean` | `false` | 滑动切换字母时是否触发轻震动（App / 微信） |
+| `zIndex` | `number` | `850` | 吸顶与索引栏层级 |
+| `showScrollbar` | `boolean` | `false` | 内置 `scroll-view` 是否显示滚动条 |
+| `customClass` / `customSidebarClass` | `string` | `''` | 根节点与右侧索引栏外部样式类 |
+
+`vp-index-anchor` 属性：`index`（必填，`string|number`）、`title`（分组标题，默认展示 `String(index)`）、`customClass`；默认插槽透传 `{ index, title, active }`。
+`vp-index-bar` 事件：`select(index)`、`change(index)`、`scroll({ scrollTop, activeIndex })`、`scroll-to({ index, top })`。插槽：`default`、`sticky({ index, title })`、`tip({ index, title })`。方法（`ref`）：`scrollTo(index)`、`refresh()`、`getActiveIndex()`。主题变量：`--vp-index-bar-{anchor-bg|anchor-color|anchor-active-color|sticky-bg|sticky-border|sidebar-bg|sidebar-color|active-bg|active-color|tip-bg|tip-color|side-tip-bg|side-tip-color}`（含 `-dark`）。

@@ -96,7 +96,8 @@ export default defineConfig({
             { text: 'Navbar 导航栏', link: '/components/navbar' },
             { text: 'Tabbar 底部标签栏', link: '/components/tabbar' },
             { text: 'Sticky 粘性吸顶', link: '/components/sticky' },
-            { text: 'BackTop 回到顶部', link: '/components/back-top' }
+            { text: 'BackTop 回到顶部', link: '/components/back-top' },
+            { text: 'IndexBar 索引栏', link: '/components/index-bar' }
           ]
         },
         {

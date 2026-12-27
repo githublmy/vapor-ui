@@ -1,0 +1,137 @@
+<template>
+	<view
+		ref="anchorRef"
+		:id="anchorDomId"
+		<!-- #ifdef MP-WEIXIN -->
+		class="vp-index-anchor custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		class="vp-index-anchor"
+		<!-- #endif -->
+		:class="rootClass"
+	>
+		<slot :index="props.index" :title="displayTitle" :active="isActive">
+			<text
+				class="vp-index-anchor__text"
+				:class="textClass"
+				:style="textStyle"
+			>{{ displayTitle }}</text>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-index-anchor 索引锚点
+	 * @description 配合 vp-index-bar 使用的分组锚点标题栏，自动向父级索引栏注册位置并响应高亮状态，
+	 * 支持自定义分组标题（title）与默认作用域插槽
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import { measureElementRect } from '../../utils/rect'
+	import { indexKeyToStr } from '../vp-index-bar/index-bar-logic'
+	import { VAPOR_INDEX_BAR_KEY } from '../vp-index-bar/types'
+	import type { IndexBarKey } from '../vp-index-bar/types'
+
+	type Props = {
+		/**
+		 * @description 锚点对应的索引字符（如 "A"、"热"、1），需与 vp-index-bar 的 indexList 对应
+		 */
+		index : IndexBarKey
+		/**
+		 * @description 分组标题文案；留空时默认展示 String(index)
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpIndexAnchor',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义分组标题栏内容 */
+		default(props : { index : IndexBarKey; title : string; active : boolean }) : void
+	}>()
+
+	const uid = createId('vp-ia-')
+	const anchorDomId = createId('vp-index-anchor-')
+	const anchorRef = ref<any>(null)
+	const instance = getCurrentInstance()
+	const barCtx = inject(VAPOR_INDEX_BAR_KEY, null)
+
+	const displayTitle = computed<string>(() => {
+		const t = typeof props.title == 'string' ? props.title.trim() : ''
+		return t != '' ? t : indexKeyToStr(props.index)
+	})
+
+	const isActive = computed<boolean>(() => {
+		if (barCtx == null) return false
+		const cur = indexKeyToStr(barCtx.activeIndex.value)
+		return cur != '' && cur == indexKeyToStr(props.index)
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const textClass = computed<string>(() => (isActive.value ? 'vp-index-anchor__text--active' : ''))
+
+	const textStyle = computed<string>(() => {
+		if (!isActive.value || barCtx == null) return ''
+		const color = barCtx.highlightColor.value
+		return color != '' ? `color:${color};` : ''
+	})
+
+	function measureSelf() {
+		return measureElementRect(anchorRef, anchorDomId, instance != null ? instance.proxy : null)
+	}
+
+	onMounted(() => {
+		if (barCtx != null) {
+			barCtx.registerAnchor({
+				uid,
+				index: props.index,
+				title: displayTitle.value,
+				offsetTop: 0,
+				height: 32,
+				measureRect: measureSelf
+			})
+		}
+	})
+
+	watch([() => props.index, displayTitle], () => {
+		if (barCtx != null) {
+			barCtx.updateAnchor(uid, props.index, displayTitle.value)
+		}
+	})
+
+	onUnmounted(() => {
+		if (barCtx != null) {
+			barCtx.unregisterAnchor(uid)
+		}
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

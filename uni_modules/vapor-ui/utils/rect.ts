@@ -67,6 +67,7 @@ export function measureElementRect(
 		return Promise.resolve(syncRect)
 	}
 
+	// #ifndef MP
 	const el : any = unwrapElement(elRef)
 	if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
 		try {
@@ -78,6 +79,7 @@ export function measureElementRect(
 			}
 		} catch {}
 	}
+	// #endif
 
 	if (domId != '' && typeof uni != 'undefined' && typeof uni.createSelectorQuery == 'function') {
 		return new Promise<ElementRect | null>((resolve) => {

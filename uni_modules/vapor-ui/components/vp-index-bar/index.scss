@@ -1,0 +1,250 @@
+/**
+ * vp-index-bar 索引栏样式
+ *
+ * 规范说明：
+ *   - 严格遵守 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、无嵌套 var()、不使用 calc()、
+ *     所有容器显式声明 display: flex 与 flex-direction；
+ *   - 右侧索引栏与大字母气泡采用紧凑独立节点精确定位，避免在 App/小程序产生遮挡列表触摸的透明蒙层；
+ *   - 深浅色全部文字、激活态圆点与提示气泡对比度均满足 WCAG AA（≥ 4.5:1）。
+ */
+@import '../../theme.scss';
+
+.vp-index-bar {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-index-bar--inner {
+	overflow: hidden;
+}
+
+.vp-index-bar__scroll {
+	flex: 1;
+	width: 100%;
+	height: 100%;
+}
+
+.vp-index-bar__flow {
+	width: 100%;
+}
+
+.vp-index-bar__content {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* ===================== 顶部吸顶锚点条 ===================== */
+.vp-index-bar__sticky {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	left: 0px;
+	z-index: $vp-z-sticky;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 32px;
+	padding-right: 36px;
+	padding-left: 16px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-index-bar-sticky-border, $vp-border-lighter);
+	background-color: var(--vp-index-bar-sticky-bg, $vp-bg);
+	box-sizing: border-box;
+}
+
+.vp-index-bar__sticky--fixed {
+	position: fixed;
+}
+
+.vp-index-bar__sticky-text {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	color: var(--vp-index-bar-anchor-active-color, $vp-color-primary-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ===================== 右侧字母索引栏 ===================== */
+.vp-index-bar__sidebar {
+	position: absolute;
+	top: 50%;
+	right: 4px;
+	z-index: $vp-z-sticky;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 24px;
+	padding-top: 4px;
+	padding-bottom: 4px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-index-bar-sidebar-bg, rgba(248, 250, 252, 0.92));
+	box-shadow: $vp-shadow-xs;
+	box-sizing: border-box;
+	/* #ifdef WEB */
+	user-select: none;
+	touch-action: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-index-bar__sidebar--fixed {
+	position: fixed;
+	right: 4px;
+}
+
+.vp-index-bar__item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+}
+
+.vp-index-bar__item-badge {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	border-radius: $vp-radius-full;
+	background-color: transparent;
+}
+
+.vp-index-bar__item-badge--active {
+	background-color: var(--vp-index-bar-active-bg, $vp-color-primary);
+}
+
+.vp-index-bar__item-text {
+	font-weight: 500;
+	color: var(--vp-index-bar-sidebar-color, $vp-text-regular);
+	text-align: center;
+}
+
+.vp-index-bar__item-text--active {
+	font-weight: 700;
+	color: var(--vp-index-bar-active-color, #ffffff);
+}
+
+/* ===================== 大字母气泡提示（居中 / 侧边跟随） ===================== */
+.vp-index-bar__tip {
+	position: absolute;
+	z-index: $vp-z-floating;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-index-bar__tip--fixed {
+	position: fixed;
+}
+
+.vp-index-bar__tip--center {
+	top: 50%;
+	left: 50%;
+	width: 68px;
+	height: 68px;
+	margin-top: -34px;
+	margin-left: -34px;
+	padding-right: 6px;
+	padding-left: 6px;
+	border-radius: $vp-radius-xl;
+	background-color: var(--vp-index-bar-tip-bg, rgba(17, 24, 39, 0.88));
+	box-shadow: $vp-shadow-md;
+}
+
+.vp-index-bar__tip--side {
+	top: 50%;
+	right: 36px;
+	min-width: 44px;
+	height: 44px;
+	margin-top: -22px;
+	padding-right: 8px;
+	padding-left: 8px;
+	border-top-left-radius: 22px;
+	border-top-right-radius: 22px;
+	border-bottom-left-radius: 22px;
+	border-bottom-right-radius: 4px;
+	background-color: var(--vp-index-bar-side-tip-bg, $vp-color-primary);
+	box-shadow: $vp-shadow-sm;
+}
+
+.vp-index-bar__tip-text {
+	font-weight: 700;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vp-index-bar__tip-text--center {
+	font-size: 26px;
+	line-height: 34px;
+	color: var(--vp-index-bar-tip-color, #ffffff);
+}
+
+.vp-index-bar__tip-text--side {
+	font-size: 16px;
+	line-height: 22px;
+	color: var(--vp-index-bar-side-tip-color, #ffffff);
+}
+
+/* ===================== 深色模式 ===================== */
+@media (prefers-color-scheme: dark) {
+	.vp-index-bar__sticky {
+		border-bottom-color: var(--vp-index-bar-sticky-border-dark, $vp-border-dark);
+		background-color: var(--vp-index-bar-sticky-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-index-bar__sticky-text {
+		color: var(--vp-index-bar-anchor-active-color-dark, $vp-color-primary-dark);
+	}
+
+	.vp-index-bar__sidebar {
+		background-color: var(--vp-index-bar-sidebar-bg-dark, rgba(22, 27, 34, 0.92));
+		box-shadow: $vp-shadow-xs-dark;
+	}
+
+	.vp-index-bar__item-badge--active {
+		background-color: var(--vp-index-bar-active-bg-dark, $vp-color-primary-dark);
+	}
+
+	.vp-index-bar__item-text {
+		color: var(--vp-index-bar-sidebar-color-dark, $vp-text-regular-dark);
+	}
+
+	.vp-index-bar__item-text--active {
+		color: var(--vp-index-bar-active-color-dark, $vp-bg-dark);
+	}
+
+	.vp-index-bar__tip--center {
+		background-color: var(--vp-index-bar-tip-bg-dark, rgba(37, 45, 56, 0.94));
+		box-shadow: $vp-shadow-md-dark;
+	}
+
+	.vp-index-bar__tip-text--center {
+		color: var(--vp-index-bar-tip-color-dark, $vp-text-primary-dark);
+	}
+
+	.vp-index-bar__tip--side {
+		background-color: var(--vp-index-bar-side-tip-bg-dark, $vp-color-primary-dark);
+		box-shadow: $vp-shadow-sm-dark;
+	}
+
+	.vp-index-bar__tip-text--side {
+		color: var(--vp-index-bar-side-tip-color-dark, $vp-bg-dark);
+	}
+}

@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "76 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "78 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -364,6 +364,11 @@
 			"path": "pages/component/image-preview/image-preview",
 			"name": "vp-image-preview 图片预览",
 			"description": "声明式与 imagePreview 命令式全屏图片查看器，支持双指/双击缩放、平移、90° 旋转、下拉关闭与保存"
+		},
+		{
+			"path": "pages/component/index-bar/index-bar",
+			"name": "vp-index-bar 索引栏",
+			"description": "城市选择、通讯录与品牌字母快速检索容器，支持局部/整页双滚动模式、吸顶顶推、滑动定位与居中/侧边大字母气泡"
 		}
 	]
 }

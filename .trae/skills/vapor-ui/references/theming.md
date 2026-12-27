@@ -209,6 +209,10 @@
 
 `--vp-image-preview-bg`、`-toolbar-bg`、`-control-bg`、`-control-color`、`-text-color`、`-desc-color`、`-indicator-color`、`-indicator-active-color`。
 
+## 索引栏
+
+`--vp-index-bar-anchor-bg`、`-anchor-color`、`-anchor-active-color`、`-sticky-bg`、`-sticky-border`、`-sidebar-bg`、`-sidebar-color`、`-active-bg`、`-active-color`、`-tip-bg`、`-tip-color`、`-side-tip-bg`、`-side-tip-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

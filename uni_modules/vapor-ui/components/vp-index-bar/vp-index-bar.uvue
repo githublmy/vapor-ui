@@ -1,0 +1,1149 @@
+<template>
+	<view
+		ref="rootRef"
+		:id="rootDomId"
+		<!-- #ifdef MP-WEIXIN -->
+		class="vp-index-bar custom-class"
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		class="vp-index-bar"
+		<!-- #endif -->
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<!-- #ifdef MP-WEIXIN -->
+		<!-- 微信小程序保持全模板唯一默认 <slot>，通过 direction 切换局部滚动与页面流模式 -->
+		<scroll-view
+			ref="scrollRef"
+			:id="scrollDomId"
+			:class="isInnerScroll ? 'vp-index-bar__scroll' : 'vp-index-bar__flow'"
+			:direction="isInnerScroll ? 'vertical' : 'none'"
+			:scroll-top="innerScrollTop"
+			:scroll-with-animation="effectiveScrollAnim"
+			:show-scrollbar="props.showScrollbar"
+			@touchstart="onContentInteract"
+			@scroll="onInnerScroll"
+		>
+			<view ref="contentRef" :id="contentDomId" class="vp-index-bar__content">
+				<slot></slot>
+			</view>
+		</scroll-view>
+		<!-- #endif -->
+		<!-- #ifndef MP-WEIXIN -->
+		<!-- 模式 A：传入 height 时启用内置 scroll-view 局部独立滚动 -->
+		<scroll-view
+			v-if="isInnerScroll"
+			ref="scrollRef"
+			:id="scrollDomId"
+			class="vp-index-bar__scroll"
+			direction="vertical"
+			:scroll-top="innerScrollTop"
+			:scroll-with-animation="effectiveScrollAnim"
+			:show-scrollbar="props.showScrollbar"
+			@touchstart="onContentInteract"
+			<!-- #ifdef WEB -->
+			@wheel="onContentInteract"
+			<!-- #endif -->
+			@scroll="onInnerScroll"
+		>
+			<view ref="contentRef" :id="contentDomId" class="vp-index-bar__content">
+				<slot></slot>
+			</view>
+		</scroll-view>
+
+		<!-- 模式 B：未传 height 时随页面或外部受控滚动 -->
+		<view v-else ref="contentRef" :id="contentDomId" class="vp-index-bar__content">
+			<slot></slot>
+		</view>
+		<!-- #endif -->
+
+		<!-- 顶部吸顶分组标题栏（支持下一分组平滑顶推） -->
+		<view
+			v-if="showStickyHeader"
+			class="vp-index-bar__sticky"
+			:class="stickyClass"
+			:style="stickyStyle"
+		>
+			<slot name="sticky" :index="stickyIndex" :title="stickyTitle">
+				<text class="vp-index-bar__sticky-text" :style="stickyTextStyle">{{ stickyTitle }}</text>
+			</slot>
+		</view>
+
+		<!-- 右侧字母快速索引条（支持点选与按住上下连续滑动） -->
+		<view
+			v-if="sidebarList.length > 0"
+			ref="sidebarRef"
+			:id="sidebarDomId"
+			<!-- #ifdef MP-WEIXIN -->
+			class="vp-index-bar__sidebar custom-sidebar-class"
+			<!-- #endif -->
+			<!-- #ifndef MP-WEIXIN -->
+			class="vp-index-bar__sidebar"
+			<!-- #endif -->
+			:class="sidebarClass"
+			:style="sidebarStyle"
+			<!-- #ifdef WEB -->
+			role="navigation"
+			:aria-label="t('indexBar.ariaLabel')"
+			@mousedown.stop="onSidebarMouseDown"
+			<!-- #endif -->
+			@touchstart.stop="onSidebarTouchStart"
+			@touchmove.stop.prevent="onSidebarTouchMove"
+			@touchend.stop="onSidebarTouchEnd"
+			@touchcancel.stop="onSidebarTouchCancel"
+		>
+			<view
+				v-for="(item, idx) in sidebarList"
+				:key="indexKeyToStr(item)"
+				class="vp-index-bar__item"
+				:style="sidebarItemStyle"
+			>
+				<view
+					class="vp-index-bar__item-badge"
+					:class="isItemActive(item) ? 'vp-index-bar__item-badge--active' : ''"
+					:style="getBadgeStyle(item)"
+				>
+					<text
+						class="vp-index-bar__item-text"
+						:class="isItemActive(item) ? 'vp-index-bar__item-text--active' : ''"
+						:style="getSidebarItemTextStyle(item)"
+					>{{ item }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 选中大字母气泡提示（支持 center 居中浮层与 side 跟随手指水滴气泡） -->
+		<view
+			v-if="props.showTip && tipVisible && tipDisplayText !== ''"
+			class="vp-index-bar__tip"
+			:class="tipClass"
+			:style="tipStyle"
+		>
+			<slot name="tip" :index="tipIndex" :title="tipTitle">
+				<text class="vp-index-bar__tip-text" :class="tipTextClass" :style="tipTextStyle">{{ tipDisplayText }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-index-bar 索引栏
+	 * @description 用于通讯录、城市选择、品牌列表等按字母或类别快速检索的长列表容器。
+	 * 支持内置定高 scroll-view 局部独立滚动与整页滚动双模式、吸顶分组标题栏平滑顶推、
+	 * 右侧索引条点击及按住连续滑动定位（自动紧凑缩放适配矮容器）、居中/侧边跟随双形态大字母提示气泡、
+	 * 跨端轻震动反馈与 scrollTo / refresh / getActiveIndex 实例控制方法。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { useLocale } from '../../locale'
+	import { createId } from '../../utils/id'
+	import { joinClasses, roundPx } from '../../utils/style'
+	import { measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import {
+		createTouchMouseGuard,
+		findTouchById,
+		readPointerPoint,
+		useWebMouseDrag
+	} from '../../utils/pointer-drag'
+	import {
+		DEFAULT_ANCHOR_HEIGHT,
+		DEFAULT_INDEX_BAR_Z_INDEX,
+		computeIndexBarStickyState,
+		computeSideTipOffsetY,
+		computeSidebarMetrics,
+		findAnchorByIndex,
+		hitTestSidebarIndex,
+		indexKeyToStr,
+		resolveIndexBarHeight,
+		resolveIndexBarList,
+		resolveIndexBarOffsetPx,
+		resolveIndexBarTipPosition,
+		resolveIndexBarZIndex,
+		resolveOnHighlightColor
+	} from './index-bar-logic'
+	import { VAPOR_INDEX_BAR_KEY } from './types'
+	import type {
+		IndexBarAnchorRecord,
+		IndexBarInstance,
+		IndexBarKey,
+		IndexBarMeasuredAnchor,
+		IndexBarScrollEvent,
+		IndexBarScrollToEvent,
+		IndexBarTipPosition
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 自定义右侧索引字符列表；不传（null）时自动由已渲染的 vp-index-anchor 按顺序生成
+		 * @default null
+		 */
+		indexList? : IndexBarKey[] | null
+		/**
+		 * @description 容器高度（数字按 px，支持 px / rpx / %）；传入后启用内置 scroll-view 独立滚动与局部吸顶，留空则跟随页面滚动
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 是否开启分组锚点自动吸顶与下一分组平滑顶推
+		 * @default true
+		 */
+		sticky? : boolean
+		/**
+		 * @description 页面滚动模式下吸顶距离视口顶部的偏移量（数字按 px，支持 px / rpx）
+		 * @default 0
+		 */
+		stickyOffsetTop? : number | string
+		/**
+		 * @description 页面滚动模式下 Web 端是否自动叠加原生导航栏高度（windowTop），防止吸顶被默认导航栏遮挡
+		 * @default true
+		 */
+		includeNavBar? : boolean
+		/**
+		 * @description 外部受控滚动位置（px），当组件嵌套在外部 scroll-view 中时传入
+		 * @default null
+		 */
+		scrollTop? : number | null
+		/**
+		 * @description 自定义激活态高亮主色（右侧当前字母底色、侧边气泡底色与吸顶锚点文字色）
+		 * @default ""
+		 */
+		highlightColor? : string
+		/**
+		 * @description 点击或滑动右侧索引栏时是否展示大字母气泡提示
+		 * @default true
+		 */
+		showTip? : boolean
+		/**
+		 * @description 大字母提示气泡位置：center（居中大浮层）/ side（跟随手指位于索引栏左侧的水滴浮标）
+		 * @default "center"
+		 */
+		tipPosition? : IndexBarTipPosition
+		/**
+		 * @description 点击右侧索引跳转时是否启用平滑滚动动画（连续拖动过程中自动关闭以保持跟手）
+		 * @default false
+		 */
+		scrollAnimation? : boolean
+		/**
+		 * @description 滑动切换字母时是否触发轻震动反馈（App / 微信小程序生效）
+		 * @default false
+		 */
+		vibrate? : boolean
+		/**
+		 * @description 吸顶标题栏与右侧索引栏的层叠顺序，默认 850
+		 * @default 850
+		 */
+		zIndex? : number
+		/**
+		 * @description 内置 scroll-view 模式下是否显示滚动条
+		 * @default false
+		 */
+		showScrollbar? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 右侧索引栏外部样式类
+		 * @default ""
+		 */
+		customSidebarClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		indexList: null,
+		height: '',
+		sticky: true,
+		stickyOffsetTop: 0,
+		includeNavBar: true,
+		scrollTop: null,
+		highlightColor: '',
+		showTip: true,
+		tipPosition: 'center',
+		scrollAnimation: false,
+		vibrate: false,
+		zIndex: DEFAULT_INDEX_BAR_Z_INDEX,
+		showScrollbar: false,
+		customClass: '',
+		customSidebarClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 点击或滑动选中右侧索引字符时触发 */
+		select: [index: IndexBarKey]
+		/** 当前激活的锚点索引变化时触发 */
+		change: [index: IndexBarKey]
+		/** 滚动过程中触发 */
+		scroll: [payload: IndexBarScrollEvent]
+		/** 外部受控 scrollTop 模式下请求跳转时抛出目标位置 */
+		'scroll-to': [payload: IndexBarScrollToEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpIndexBar',
+		externalClasses: ['custom-class', 'custom-sidebar-class']
+	})
+
+	defineSlots<{
+		/** 默认插槽：放置 vp-index-anchor 与各分组列表项 */
+		default() : void
+		/** 自定义顶部吸顶分组标题栏 */
+		sticky(props : { index : IndexBarKey; title : string }) : void
+		/** 自定义大字母提示气泡内容 */
+		tip(props : { index : IndexBarKey; title : string }) : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+
+	const rootDomId = createId('vp-index-bar-root-')
+	const scrollDomId = createId('vp-index-bar-scroll-')
+	const contentDomId = createId('vp-index-bar-content-')
+	const sidebarDomId = createId('vp-index-bar-sidebar-')
+
+	const rootRef = ref<any>(null)
+	const scrollRef = ref<any>(null)
+	const contentRef = ref<any>(null)
+	const sidebarRef = ref<any>(null)
+
+	/* ===================== 视口与尺寸状态 ===================== */
+	const viewport = ref(readViewportInfo(instance != null ? instance.proxy : null, true))
+	const containerHeightPx = ref<number>(0)
+	const contentHeightPx = ref<number>(0)
+	const containerLeftPx = ref<number>(0)
+	const containerWidthPx = ref<number>(0)
+
+	const resolvedHeight = computed<string>(() => resolveIndexBarHeight(props.height))
+	const isInnerScroll = computed<boolean>(() => resolvedHeight.value != '')
+	const resolvedZIndex = computed<number>(() => resolveIndexBarZIndex(props.zIndex))
+	const resolvedTipPosition = computed<IndexBarTipPosition>(() =>
+		resolveIndexBarTipPosition(props.tipPosition)
+	)
+	const safeHighlightColor = computed<string>(() =>
+		typeof props.highlightColor == 'string' ? props.highlightColor.trim() : ''
+	)
+	const onHighlightColor = computed<string>(() => resolveOnHighlightColor(safeHighlightColor.value))
+
+	const effectiveStickyOffsetTop = computed<number>(() => {
+		const sw = viewport.value.screenWidth > 0 ? viewport.value.screenWidth : viewport.value.width
+		const raw = resolveIndexBarOffsetPx(props.stickyOffsetTop, sw)
+		// #ifdef WEB
+		if (!isInnerScroll.value && props.includeNavBar) {
+			return roundPx(raw + viewport.value.windowTop)
+		}
+		// #endif
+		return raw
+	})
+
+	/* ===================== 锚点注册与测量状态 ===================== */
+	type InternalAnchor = IndexBarAnchorRecord & { order : number }
+	const anchorList = ref<InternalAnchor[]>([])
+	const measuredAnchors = ref<IndexBarMeasuredAnchor[]>([])
+	let anchorOrderSeq : number = 0
+	let rootDocTop : number = 0
+	let rootDocBottom : number = 0
+	let hasRootBounds : boolean = false
+	let measureSeq : number = 0
+	let refreshDebounceTimer : any = 0
+	let initTimer : any = 0
+	let unmounted : boolean = false
+
+	/* ===================== 滚动、激活与吸顶状态 ===================== */
+	const activeIndex = ref<IndexBarKey>('')
+	const stickyVisible = ref<boolean>(false)
+	const stickyIndex = ref<IndexBarKey>('')
+	const stickyTitle = ref<string>('')
+	const stickyTranslateY = ref<number>(0)
+	const stickyHeight = ref<number>(DEFAULT_ANCHOR_HEIGHT)
+
+	// 内置 scroll-view 滚动控制
+	const innerScrollTop = ref<number>(0)
+	const isDraggingSidebar = ref<boolean>(false)
+	let actualScrollTop : number = 0
+	let lastPageScrollTop : number = 0
+	let programmaticLockUntil : number = 0
+	let scrollJumpTimer : any = 0
+
+	// 大字母提示气泡状态
+	const tipVisible = ref<boolean>(false)
+	const tipIndex = ref<IndexBarKey>('')
+	const tipTitle = ref<string>('')
+	const tipPosInSidebar = ref<number>(0)
+	let tipHideTimer : any = 0
+
+	// 侧边栏手势状态
+	const touchGuard = createTouchMouseGuard(500)
+	let activeTouchId : number | null = null
+	let cachedSidebarRect : { top : number; height : number } | null = null
+	let lastDragHitKey : string = ''
+	let pointerSeq : number = 0
+	let pendingMeasureSidebar : boolean = false
+	let pendingDragClientY : number | null = null
+
+	const sidebarList = computed<IndexBarKey[]>(() => {
+		const source = measuredAnchors.value.length > 0 ? measuredAnchors.value : anchorList.value
+		return resolveIndexBarList(props.indexList, source)
+	})
+
+	const sidebarMetrics = computed(() => {
+		const avail = isInnerScroll.value
+			? (containerHeightPx.value > 0 ? containerHeightPx.value : viewport.value.height)
+			: Math.max(240, viewport.value.height - effectiveStickyOffsetTop.value - viewport.value.safeAreaInsets.bottom)
+		return computeSidebarMetrics(sidebarList.value.length, avail)
+	})
+
+	const sidebarTotalHeight = computed<number>(() => {
+		return roundPx(8 + sidebarList.value.length * sidebarMetrics.value.itemHeight)
+	})
+
+	const showStickyHeader = computed<boolean>(() => {
+		return props.sticky && stickyVisible.value && stickyTitle.value != ''
+	})
+
+	const effectiveScrollAnim = computed<boolean>(() => {
+		return !isDraggingSidebar.value && props.scrollAnimation
+	})
+
+	const tipDisplayText = computed<string>(() => indexKeyToStr(tipIndex.value))
+
+	/* ===================== 样式计算 ===================== */
+	const rootClass = computed<string>(() => {
+		const classes : string[] = []
+		if (isInnerScroll.value) {
+			classes.push('vp-index-bar--inner')
+		}
+		return joinClasses(classes, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		if (isInnerScroll.value) {
+			return `height:${resolvedHeight.value};`
+		}
+		return ''
+	})
+
+	const stickyClass = computed<string>(() => {
+		return isInnerScroll.value ? '' : 'vp-index-bar__sticky--fixed'
+	})
+
+	const stickyStyle = computed<string>(() => {
+		const parts : string[] = [
+			`z-index:${resolvedZIndex.value};`,
+			`height:${stickyHeight.value}px;`
+		]
+		if (!isInnerScroll.value) {
+			parts.push(`top:${effectiveStickyOffsetTop.value}px;`)
+			if (containerWidthPx.value > 0) {
+				parts.push(`left:${containerLeftPx.value}px;width:${containerWidthPx.value}px;right:auto;`)
+			}
+		}
+		if (stickyTranslateY.value != 0) {
+			parts.push(`transform:translateY(${stickyTranslateY.value}px);`)
+		}
+		return parts.join('')
+	})
+
+	const stickyTextStyle = computed<string>(() => {
+		return safeHighlightColor.value != '' ? `color:${safeHighlightColor.value};` : ''
+	})
+
+	const sidebarClass = computed<string>(() => {
+		const classes : string[] = []
+		if (!isInnerScroll.value) {
+			classes.push('vp-index-bar__sidebar--fixed')
+		}
+		return joinClasses(classes, props.customSidebarClass)
+	})
+
+	const sidebarStyle = computed<string>(() => {
+		const marginTop = -roundPx(sidebarTotalHeight.value / 2)
+		const z = resolvedZIndex.value + 2
+		return `z-index:${z};margin-top:${marginTop}px;`
+	})
+
+	const sidebarItemStyle = computed<string>(() => {
+		return `height:${sidebarMetrics.value.itemHeight}px;`
+	})
+
+	function getSidebarItemTextStyle(item : IndexBarKey) : string {
+		const fs = sidebarMetrics.value.fontSize
+		const parts : string[] = [`font-size:${fs}px;line-height:${fs + 2}px;`]
+		if (isItemActive(item) && onHighlightColor.value != '') {
+			parts.push(`color:${onHighlightColor.value};`)
+		}
+		return parts.join('')
+	}
+
+	const tipTextStyle = computed<string>(() => {
+		if (resolvedTipPosition.value == 'side' && onHighlightColor.value != '') {
+			return `color:${onHighlightColor.value};`
+		}
+		return ''
+	})
+
+	function isItemActive(item : IndexBarKey) : boolean {
+		const cur = indexKeyToStr(activeIndex.value)
+		return cur != '' && cur == indexKeyToStr(item)
+	}
+
+	function getBadgeStyle(item : IndexBarKey) : string {
+		const sz = sidebarMetrics.value.badgeSize
+		const parts : string[] = [`width:${sz}px;height:${sz}px;`]
+		if (isItemActive(item) && safeHighlightColor.value != '') {
+			parts.push(`background-color:${safeHighlightColor.value};`)
+		}
+		return parts.join('')
+	}
+
+	const tipClass = computed<string>(() => {
+		const classes : string[] = [
+			resolvedTipPosition.value == 'side' ? 'vp-index-bar__tip--side' : 'vp-index-bar__tip--center'
+		]
+		if (!isInnerScroll.value) {
+			classes.push('vp-index-bar__tip--fixed')
+		}
+		return classes.join(' ')
+	})
+
+	const tipTextClass = computed<string>(() => {
+		return resolvedTipPosition.value == 'side'
+			? 'vp-index-bar__tip-text--side'
+			: 'vp-index-bar__tip-text--center'
+	})
+
+	const tipStyle = computed<string>(() => {
+		const z = resolvedZIndex.value + 5
+		const parts : string[] = [`z-index:${z};`]
+		if (resolvedTipPosition.value == 'side') {
+			const centerY = computeSideTipOffsetY(
+				tipPosInSidebar.value,
+				sidebarMetrics.value.itemHeight,
+				4
+			)
+			const deltaY = roundPx(centerY - sidebarTotalHeight.value / 2)
+			parts.push(`transform:translateY(${deltaY}px);`)
+			if (safeHighlightColor.value != '') {
+				parts.push(`background-color:${safeHighlightColor.value};`)
+			}
+		}
+		return parts.join('')
+	})
+
+	/* ===================== 锚点注册与位置测量 ===================== */
+	function scheduleRefresh() : void {
+		if (refreshDebounceTimer != 0) {
+			clearTimeout(refreshDebounceTimer)
+		}
+		refreshDebounceTimer = setTimeout(() => {
+			refreshDebounceTimer = 0
+			if (!unmounted) {
+				refresh()
+			}
+		}, 32)
+	}
+
+	function registerAnchor(record : IndexBarAnchorRecord) : void {
+		const idx = anchorList.value.findIndex((a) => a.uid == record.uid)
+		if (idx >= 0) {
+			const next = anchorList.value.slice()
+			next[idx] = { ...record, order: next[idx].order }
+			anchorList.value = next
+		} else {
+			anchorList.value = [...anchorList.value, { ...record, order: anchorOrderSeq++ }]
+		}
+		if (indexKeyToStr(activeIndex.value) == '') {
+			activeIndex.value = record.index
+		}
+		scheduleRefresh()
+	}
+
+	function updateAnchor(uid : string, index : IndexBarKey, title : string) : void {
+		const idx = anchorList.value.findIndex((a) => a.uid == uid)
+		if (idx < 0) return
+		const next = anchorList.value.slice()
+		next[idx] = { ...next[idx], index, title }
+		anchorList.value = next
+		scheduleRefresh()
+	}
+
+	function unregisterAnchor(uid : string) : void {
+		const next = anchorList.value.filter((a) => a.uid != uid)
+		if (next.length != anchorList.value.length) {
+			anchorList.value = next
+			scheduleRefresh()
+		}
+	}
+
+	provide(VAPOR_INDEX_BAR_KEY, {
+		activeIndex,
+		highlightColor: safeHighlightColor,
+		registerAnchor,
+		updateAnchor,
+		unregisterAnchor
+	})
+
+	function syncViewport() : void {
+		viewport.value = readViewportInfo(instance != null ? instance.proxy : null, true)
+	}
+
+	function readCurrentPageScrollTop() : number {
+		if (props.scrollTop != null) {
+			return props.scrollTop
+		}
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			return roundPx(window.scrollY || window.pageYOffset || 0)
+		}
+		// #endif
+		return lastPageScrollTop
+	}
+
+	function updateActiveIndex(nextKey : IndexBarKey, emitChange : boolean) : void {
+		const prevStr = indexKeyToStr(activeIndex.value)
+		const nextStr = indexKeyToStr(nextKey)
+		if (nextStr == '' || prevStr == nextStr) {
+			return
+		}
+		activeIndex.value = nextKey
+		if (emitChange) {
+			emit('change', nextKey)
+		}
+	}
+
+	function evaluateStickyAndActive(scrollPos : number, emitEvents : boolean) : void {
+		const anchors = measuredAnchors.value
+		if (anchors.length == 0) {
+			stickyVisible.value = false
+			stickyIndex.value = ''
+			stickyTitle.value = ''
+			stickyTranslateY.value = 0
+			return
+		}
+		const scrollOffset = isInnerScroll.value
+			? scrollPos
+			: roundPx(scrollPos + effectiveStickyOffsetTop.value)
+
+		const state = computeIndexBarStickyState({
+			anchors,
+			scrollOffset,
+			sticky: props.sticky,
+			containerBottomOffset: !isInnerScroll.value && hasRootBounds ? rootDocBottom : null,
+			tolerance: 1
+		})
+
+		const locked = isDraggingSidebar.value || Date.now() < programmaticLockUntil
+		if (!locked && state.activeIndex != null) {
+			updateActiveIndex(state.activeIndex, emitEvents)
+		}
+
+		// 吸顶条始终如实反映真正滑过容器顶边的分组，避免跳转至底部短分组时吸顶条与下方可见锚点重复显示
+		stickyIndex.value = state.activeIndex != null ? state.activeIndex : ''
+		stickyTitle.value = state.activeTitle
+		stickyVisible.value = state.stickyVisible
+		stickyTranslateY.value = state.stickyTranslateY
+		stickyHeight.value = state.stickyHeight
+
+		if (emitEvents) {
+			emit('scroll', {
+				scrollTop: roundPx(scrollPos),
+				activeIndex: activeIndex.value
+			})
+		}
+	}
+
+	/** 跨端异步测量容器、侧边栏与所有注册锚点的精确位置 */
+	async function refresh() : Promise<void> {
+		if (unmounted) return
+		syncViewport()
+		const seq = ++measureSeq
+		const proxy = instance != null ? instance.proxy : null
+		const snapshot = anchorList.value.slice()
+
+		const containerPromise = isInnerScroll.value
+			? measureElementRect(scrollRef, scrollDomId, proxy)
+			: measureElementRect(rootRef, rootDomId, proxy)
+		const contentPromise = isInnerScroll.value
+			? measureElementRect(contentRef, contentDomId, proxy)
+			: Promise.resolve(null)
+		const sidebarPromise = measureElementRect(sidebarRef, sidebarDomId, proxy)
+		const anchorPromises = snapshot.map((item) => item.measureRect())
+
+		const [containerRect, contentRect, sidebarRect, anchorRects] = await Promise.all([
+			containerPromise,
+			contentPromise,
+			sidebarPromise,
+			Promise.all(anchorPromises)
+		])
+
+		if (unmounted || seq != measureSeq) return
+
+		if (sidebarRect != null && sidebarRect.height > 0) {
+			cachedSidebarRect = { top: sidebarRect.top, height: sidebarRect.height }
+		}
+
+		if (containerRect != null) {
+			containerHeightPx.value = containerRect.height
+			containerLeftPx.value = containerRect.left
+			containerWidthPx.value = containerRect.width
+		}
+		if (contentRect != null && contentRect.height > 0) {
+			contentHeightPx.value = contentRect.height
+		}
+
+		let curScroll = isInnerScroll.value ? actualScrollTop : readCurrentPageScrollTop()
+		if (isInnerScroll.value && containerRect != null && contentRect != null) {
+			// 由容器顶边与内容顶边几何差直接反推真实 scrollTop，消除内容缩短后缓存漂移
+			curScroll = roundPx(Math.max(0, containerRect.top - contentRect.top))
+			actualScrollTop = curScroll
+		}
+		if (!isInnerScroll.value && containerRect != null) {
+			rootDocTop = roundPx(containerRect.top + curScroll)
+			rootDocBottom = roundPx(containerRect.bottom + curScroll)
+			hasRootBounds = true
+		} else {
+			hasRootBounds = false
+		}
+
+		const measured : (IndexBarMeasuredAnchor & { order : number })[] = []
+		for (let i = 0; i < snapshot.length; i++) {
+			const item = snapshot[i]
+			const rect = anchorRects[i]
+			if (rect == null) continue
+			let offsetTop = 0
+			if (isInnerScroll.value) {
+				if (contentRect != null) {
+					offsetTop = roundPx(Math.max(0, rect.top - contentRect.top))
+				} else {
+					const baseTop = containerRect != null ? containerRect.top : 0
+					offsetTop = roundPx(Math.max(0, rect.top - baseTop + curScroll))
+				}
+			} else {
+				offsetTop = roundPx(rect.top + curScroll)
+			}
+			measured.push({
+				index: item.index,
+				title: item.title,
+				offsetTop,
+				height: rect.height > 0 ? rect.height : DEFAULT_ANCHOR_HEIGHT,
+				order: item.order
+			})
+		}
+
+		measured.sort((a, b) => {
+			if (Math.abs(a.offsetTop - b.offsetTop) > 0.5) {
+				return a.offsetTop - b.offsetTop
+			}
+			return a.order - b.order
+		})
+
+		measuredAnchors.value = measured.map((m) => ({
+			index: m.index,
+			title: m.title,
+			offsetTop: m.offsetTop,
+			height: m.height
+		}))
+
+		if (measuredAnchors.value.length == 0) {
+			activeIndex.value = ''
+			tipVisible.value = false
+		} else if (findAnchorByIndex(measuredAnchors.value, activeIndex.value) == null) {
+			activeIndex.value = measuredAnchors.value[0].index
+		}
+
+		evaluateStickyAndActive(curScroll, false)
+	}
+
+	/* ===================== 提示气泡与震动 ===================== */
+	function clearTipTimer() : void {
+		if (tipHideTimer != 0) {
+			clearTimeout(tipHideTimer)
+			tipHideTimer = 0
+		}
+	}
+
+	function showIndexTip(target : IndexBarKey, posInList : number, autoHide : boolean) : void {
+		if (!props.showTip) return
+		clearTipTimer()
+		const anchor = findAnchorByIndex(measuredAnchors.value, target)
+		tipIndex.value = target
+		tipTitle.value = anchor != null ? anchor.title : indexKeyToStr(target)
+		tipPosInSidebar.value = posInList >= 0 ? posInList : 0
+		tipVisible.value = true
+		if (autoHide) {
+			tipHideTimer = setTimeout(() => {
+				tipHideTimer = 0
+				if (!isDraggingSidebar.value) {
+					tipVisible.value = false
+				}
+			}, 650)
+		}
+	}
+
+	function scheduleHideTip() : void {
+		clearTipTimer()
+		tipHideTimer = setTimeout(() => {
+			tipHideTimer = 0
+			tipVisible.value = false
+		}, 260)
+	}
+
+	function triggerVibrate() : void {
+		if (!props.vibrate) return
+		// #ifndef WEB
+		try {
+			if (typeof uni != 'undefined' && typeof uni.vibrateShort == 'function') {
+				uni.vibrateShort({})
+			}
+		} catch {}
+		// #endif
+	}
+
+	/* ===================== 滚动跳转控制 ===================== */
+	function clearScrollJumpTimer() : void {
+		if (scrollJumpTimer != 0) {
+			clearTimeout(scrollJumpTimer)
+			scrollJumpTimer = 0
+		}
+	}
+
+	function driveInnerScrollTop(target : number) : void {
+		clearScrollJumpTimer()
+		const safeTarget = roundPx(Math.max(0, target))
+		if (Math.abs(innerScrollTop.value - safeTarget) < 0.05) {
+			// 同值先写入当前实际位置或微偏移，确保跨端原生 scroll-view 重新响应滚动
+			const nudge = Math.abs(actualScrollTop - safeTarget) > 1
+				? actualScrollTop
+				: (safeTarget > 0 ? roundPx(safeTarget - 0.1) : 0.1)
+			innerScrollTop.value = nudge
+			scrollJumpTimer = setTimeout(() => {
+				scrollJumpTimer = 0
+				innerScrollTop.value = safeTarget
+			}, 16)
+		} else {
+			innerScrollTop.value = safeTarget
+		}
+		actualScrollTop = safeTarget
+	}
+
+	function scrollToInternal(target : IndexBarKey, fromUser : boolean, autoHideTip : boolean) : void {
+		const list = sidebarList.value
+		const targetStr = indexKeyToStr(target)
+		const posInList = list.findIndex((k) => indexKeyToStr(k) == targetStr)
+
+		if (fromUser) {
+			showIndexTip(target, posInList, autoHideTip)
+			emit('select', target)
+		}
+
+		const anchor = findAnchorByIndex(measuredAnchors.value, target)
+		programmaticLockUntil = Date.now() + 650
+		updateActiveIndex(target, true)
+
+		if (anchor == null) {
+			return
+		}
+
+		if (isInnerScroll.value) {
+			const maxScroll = contentHeightPx.value > 0 && containerHeightPx.value > 0
+				? roundPx(Math.max(0, contentHeightPx.value - containerHeightPx.value))
+				: anchor.offsetTop
+			const clampedTarget = roundPx(Math.min(anchor.offsetTop, maxScroll))
+			driveInnerScrollTop(clampedTarget)
+			evaluateStickyAndActive(clampedTarget, false)
+			return
+		}
+
+		const pageTarget = roundPx(Math.max(0, anchor.offsetTop - effectiveStickyOffsetTop.value))
+		if (props.scrollTop != null) {
+			emit('scroll-to', { index: anchor.index, top: pageTarget })
+			return
+		}
+
+		// 页面滚动模式：使用 uni.pageScrollTo 跨端直达目标锚点
+		if (typeof uni != 'undefined' && typeof uni.pageScrollTo == 'function') {
+			uni.pageScrollTo({
+				scrollTop: pageTarget,
+				duration: effectiveScrollAnim.value ? 180 : 0
+			})
+		} else {
+			// #ifdef WEB
+			if (typeof window != 'undefined') {
+				window.scrollTo({
+					top: pageTarget,
+					behavior: effectiveScrollAnim.value ? 'smooth' : 'auto'
+				})
+			}
+			// #endif
+		}
+	}
+
+	function scrollTo(index : IndexBarKey) : void {
+		scrollToInternal(index, false, true)
+	}
+
+	function getActiveIndex() : IndexBarKey {
+		return activeIndex.value
+	}
+
+	/* ===================== 右侧索引栏触摸与鼠标连续滑动 ===================== */
+	function resolveSidebarRectSyncOrCached() : { top : number; height : number } | null {
+		const syncRect = readElementRectSync(sidebarRef)
+		if (syncRect != null && syncRect.height > 0) {
+			cachedSidebarRect = { top: syncRect.top, height: syncRect.height }
+		}
+		return cachedSidebarRect
+	}
+
+	function hitAndJumpByClientY(clientY : number, isDragMove : boolean, autoHideTip : boolean = false) : void {
+		const list = sidebarList.value
+		if (list.length == 0) return
+		const rect = resolveSidebarRectSyncOrCached()
+		if (rect == null || rect.height <= 0) return
+
+		const idx = hitTestSidebarIndex(clientY, rect.top, rect.height, list.length, 4)
+		if (idx < 0 || idx >= list.length) return
+		const target = list[idx]
+		const key = indexKeyToStr(target)
+		if (isDragMove && key == lastDragHitKey) {
+			return
+		}
+		const changed = key != lastDragHitKey
+		lastDragHitKey = key
+		if (changed) {
+			triggerVibrate()
+		}
+		scrollToInternal(target, true, autoHideTip)
+	}
+
+	function beginSidebarPointer(clientY : number) : void {
+		isDraggingSidebar.value = true
+		lastDragHitKey = ''
+		pendingDragClientY = clientY
+		const seq = ++pointerSeq
+
+		// Web 端同步拿到实时 DOM 矩形，零延迟命中
+		const syncRect = readElementRectSync(sidebarRef)
+		if (syncRect != null && syncRect.height > 0) {
+			cachedSidebarRect = { top: syncRect.top, height: syncRect.height }
+			pendingMeasureSidebar = false
+			hitAndJumpByClientY(clientY, false, false)
+			return
+		}
+
+		// App / 小程序端：外层页面滚动可能已改变局部索引栏的视口 top，每次按下先实时测距防坐标漂移
+		pendingMeasureSidebar = true
+		measureElementRect(sidebarRef, sidebarDomId, instance != null ? instance.proxy : null).then((r) => {
+			if (unmounted || seq != pointerSeq) return
+			pendingMeasureSidebar = false
+			if (r != null && r.height > 0) {
+				cachedSidebarRect = { top: r.top, height: r.height }
+			}
+			const y = pendingDragClientY != null ? pendingDragClientY : clientY
+			// 若用户在测距返回前已快速抬手，按单次点击处理并自动定时淡出气泡
+			hitAndJumpByClientY(y, false, !isDraggingSidebar.value)
+		})
+	}
+
+	function finishSidebarPointer() : void {
+		isDraggingSidebar.value = false
+		activeTouchId = null
+		lastDragHitKey = ''
+		if (!pendingMeasureSidebar) {
+			pendingDragClientY = null
+			scheduleHideTip()
+		}
+	}
+
+	function onSidebarTouchStart(e : any) : void {
+		touchGuard.markTouch()
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+		const first = touches[0]
+		const pt = readPointerPoint(first)
+		if (pt == null) return
+		activeTouchId = typeof first.identifier == 'number' ? first.identifier : null
+		beginSidebarPointer(pt.clientY)
+	}
+
+	function onSidebarTouchMove(e : any) : void {
+		if (!isDraggingSidebar.value) return
+		const touches = e != null ? e.touches : null
+		const target = findTouchById(touches, activeTouchId)
+		const pt = readPointerPoint(target)
+		if (pt != null) {
+			pendingDragClientY = pt.clientY
+			if (!pendingMeasureSidebar) {
+				hitAndJumpByClientY(pt.clientY, true, false)
+			}
+		}
+	}
+
+	function onSidebarTouchEnd() : void {
+		finishSidebarPointer()
+	}
+
+	function onSidebarTouchCancel() : void {
+		finishSidebarPointer()
+	}
+
+	const webMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			if (!isDraggingSidebar.value) return
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				hitAndJumpByClientY(pt.clientY, true)
+			}
+		},
+		() => {
+			webMouseDrag.unbind()
+			finishSidebarPointer()
+		}
+	)
+
+	function onSidebarMouseDown(e : any) : void {
+		if (touchGuard.shouldIgnoreMouse()) return
+		if (e != null && typeof e.button == 'number' && e.button != 0) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		beginSidebarPointer(pt.clientY)
+		webMouseDrag.bind()
+	}
+
+	/* ===================== 滚动事件监听 ===================== */
+	function onContentInteract() : void {
+		programmaticLockUntil = 0
+	}
+
+	function onInnerScroll(e : any) : void {
+		if (unmounted) return
+		const detail = e != null ? e.detail : null
+		const st = detail != null && typeof detail.scrollTop == 'number' ? detail.scrollTop : 0
+		actualScrollTop = roundPx(st)
+		evaluateStickyAndActive(actualScrollTop, true)
+	}
+
+	// #ifdef WEB
+	const onWebWindowScroll = () : void => {
+		if (unmounted || isInnerScroll.value || props.scrollTop != null) return
+		const st = readCurrentPageScrollTop()
+		lastPageScrollTop = st
+		evaluateStickyAndActive(st, true)
+	}
+	// #endif
+
+	onPageScroll((e : any) => {
+		if (unmounted || isInnerScroll.value || props.scrollTop != null) return
+		const st = e != null && typeof e.scrollTop == 'number' ? roundPx(e.scrollTop) : 0
+		lastPageScrollTop = st
+		evaluateStickyAndActive(st, true)
+	})
+
+	watch(
+		() => props.scrollTop,
+		(next : number | null) => {
+			if (isInnerScroll.value || next == null) return
+			const safe = typeof next == 'number' && isFinite(next) ? roundPx(next) : 0
+			lastPageScrollTop = safe
+			evaluateStickyAndActive(safe, true)
+		}
+	)
+
+	watch(
+		[() => props.height, () => props.sticky, () => props.stickyOffsetTop, () => props.includeNavBar],
+		() => {
+			scheduleRefresh()
+		}
+	)
+
+	watch(
+		() => props.indexList,
+		() => {
+			nextTick(() => {
+				measureElementRect(sidebarRef, sidebarDomId, instance != null ? instance.proxy : null).then((r) => {
+					if (!unmounted && r != null && r.height > 0) {
+						cachedSidebarRect = { top: r.top, height: r.height }
+					}
+				})
+			})
+		}
+	)
+
+	useWindowResize(() => {
+		if (!unmounted) {
+			scheduleRefresh()
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		syncViewport()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.addEventListener('scroll', onWebWindowScroll, { passive: true })
+		}
+		// #endif
+		nextTick(() => {
+			refresh()
+		})
+		// 首帧布局稳定后二次校准，兼容异步渲染头部或图片撑高
+		initTimer = setTimeout(() => {
+			initTimer = 0
+			if (!unmounted) {
+				refresh()
+			}
+		}, 160)
+	})
+
+	onPageHide(() => {
+		if (isDraggingSidebar.value || tipVisible.value) {
+			isDraggingSidebar.value = false
+			pendingMeasureSidebar = false
+			pendingDragClientY = null
+			activeTouchId = null
+			lastDragHitKey = ''
+			clearTipTimer()
+			tipVisible.value = false
+			webMouseDrag.unbind()
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		if (refreshDebounceTimer != 0) {
+			clearTimeout(refreshDebounceTimer)
+			refreshDebounceTimer = 0
+		}
+		if (initTimer != 0) {
+			clearTimeout(initTimer)
+			initTimer = 0
+		}
+		clearTipTimer()
+		clearScrollJumpTimer()
+		webMouseDrag.unbind()
+		// #ifdef WEB
+		if (typeof window != 'undefined') {
+			window.removeEventListener('scroll', onWebWindowScroll)
+		}
+		// #endif
+	})
+
+	defineExpose<IndexBarInstance>({
+		scrollTo,
+		refresh,
+		getActiveIndex
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

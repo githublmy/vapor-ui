@@ -173,6 +173,9 @@ export const zhHans : LocaleMessages = {
 		saveSuccess: '已保存到相册',
 		saveFailed: '保存失败'
 	},
+	indexBar: {
+		ariaLabel: '索引导航栏'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

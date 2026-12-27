@@ -269,6 +269,13 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-image-preview__scale-text') return '.vp-image-preview__toolbar';
 	if (sel === '.vp-image-preview__error-text' || sel === '.vp-image-preview__retry-text') return '.vp-image-preview__error-box';
 
+	// vp-index-bar：吸顶标题、右侧索引栏常态/激活圆点及居中/侧边提示气泡各对应其真实底色容器
+	if (sel === '.vp-index-bar__sticky-text') return '.vp-index-bar__sticky';
+	if (sel === '.vp-index-bar__item-text') return '.vp-index-bar__sidebar';
+	if (sel === '.vp-index-bar__item-text--active') return '.vp-index-bar__item-badge--active';
+	if (sel === '.vp-index-bar__tip-text--center') return '.vp-index-bar__tip--center';
+	if (sel === '.vp-index-bar__tip-text--side') return '.vp-index-bar__tip--side';
+
 	// vp-notify：文字位于四档语义实心背景 .vp-notify__bar--primary 上
 	if (sel === '.vp-notify__text' || sel === '.vp-notify__text--left') return '.vp-notify__bar--primary';
 

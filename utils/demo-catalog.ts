@@ -247,6 +247,19 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		url: '/pages/component/back-top/back-top',
 		keywords: 'back top totop scroll up return floating button'
 	},
+	{
+		key: 'index-bar',
+		codeName: 'vp-index-bar / vp-index-anchor',
+		zhName: '索引栏',
+		enName: 'IndexBar',
+		zhDesc: '通讯录与城市字母检索、局部与整页双模式、吸顶顶推、连续滑选与居中/侧边气泡',
+		enDesc: 'Alphabetical index bar with sticky push-out, drag-to-jump & center/side tip bubble',
+		icon: 'unorderedlist',
+		group: 'basic',
+		url: '/pages/component/index-bar/index-bar',
+		keywords: 'index bar anchor alphabet city contact letter sidebar sticky',
+		componentCount: 2
+	},
 
 	// ========= 反馈组件 (7) =========
 	{
