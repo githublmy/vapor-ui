@@ -66,6 +66,15 @@
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import { useLocale } from '../../locale'
+	import {
+		clampNumberBoxValue,
+		computeNumberBoxStep,
+		formatNumberBoxValue,
+		getNumberBoxDisplayPrecision,
+		hasNumberBoxMax,
+		parseNumberBoxText,
+		resolveNumberBoxBoundValue
+	} from './number-box-logic'
 
 	type NumberBoxSize = 'mini' | 'small' | 'medium' | 'large'
 
@@ -189,98 +198,26 @@
 
 	/** 是否设置了上限：max 不传（undefined / null）时为无上限，所有上限判断都要先过这一关 */
 	function hasMax() : boolean {
-		return props.max != null && isFinite(props.max)
-	}
-
-	/** 计算任意有限数值的十进制小数位数，兼容科学计数法（如 1e-7 → 7） */
-	function decimalPlacesOf(num : number) : number {
-		if (!isFinite(num)) {
-			return 0
-		}
-		const text = num.toString().toLowerCase()
-		const expIndex = text.indexOf('e')
-		if (expIndex >= 0) {
-			const mantissa = text.substring(0, expIndex)
-			const exponent = parseInt(text.substring(expIndex + 1), 10)
-			const dot = mantissa.indexOf('.')
-			const mantissaDecimals = dot >= 0 ? mantissa.length - dot - 1 : 0
-			const total = mantissaDecimals - exponent
-			return total > 0 ? Math.min(total, 10) : 0
-		}
-		const dotIndex = text.indexOf('.')
-		if (dotIndex == -1) {
-			return 0
-		}
-		return Math.min(text.length - dotIndex - 1, 10)
-	}
-
-	/** 取步长的十进制位数：step=0.1 → 1，step=0.01 → 2，1e-7 → 7，整数 → 0 */
-	function getStepDecimalPlaces() : number {
-		return decimalPlacesOf(props.step)
-	}
-
-	/** 取运算缩放倍率：覆盖 current / step / min / max 的最大小数位，在整数域计算避免 IEEE-754 边界误差 */
-	function getOperationScale(current : number) : number {
-		let places = Math.max(getStepDecimalPlaces(), decimalPlacesOf(current), decimalPlacesOf(props.min))
-		if (hasMax()) {
-			places = Math.max(places, decimalPlacesOf(props.max as number))
-		}
-		return Math.pow(10, Math.min(places, 10)) as number
-	}
-
-	/**
-	 * 实际显示小数位：显式 precision 优先，但不能小于步长精度，
-	 * 否则 step=0.01 配 precision=1 会把数值截断成 1 位，emit 出去的值失真。
-	 */
-	function getDisplayPrecision() : number {
-		const stepPlaces = getStepDecimalPlaces()
-		if (props.precision < 0) {
-			return stepPlaces
-		}
-		// toFixed 只接受 0~100 的整数位数：先取整，再夹到 [step 精度, 100]，否则超限会抛 RangeError
-		return Math.min(Math.max(Math.floor(props.precision), stepPlaces), 100)
+		return hasNumberBoxMax(props.max)
 	}
 
 	/** 按显示精度格式化：precision=0 时输出整数字符串；非法/非有限值安全兜底 */
 	function formatValue(value : any) : string {
-		let num = typeof value == 'number' ? value : Number(value)
-		if (!isFinite(num)) {
-			num = isFinite(props.min) ? props.min : 0
-		}
-		return num.toFixed(getDisplayPrecision())
+		return formatNumberBoxValue(value, props.step, props.precision, props.min)
 	}
 
 	function getBoundValue() : number {
-		const raw : any = props.modelValue != null ? props.modelValue : props.value
-		const num = typeof raw == 'number' ? raw : Number(raw)
-		if (!isFinite(num)) {
-			return isFinite(props.min) ? props.min : 0
-		}
-		return num
+		return resolveNumberBoxBoundValue(props.modelValue, props.value, props.min)
 	}
-
-	const STRICT_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)$/
 
 	/** 严格解析数字文本，拒绝 "12abc" / "1.2.3" 等尾随脏字符 */
 	function parseNumericText(text : string) : number {
-		const trimmed = text.trim()
-		if (!STRICT_NUMBER_RE.test(trimmed)) {
-			return NaN
-		}
-		const num = Number(trimmed)
-		return isFinite(num) ? num : NaN
+		return parseNumberBoxText(text)
 	}
 
 	/** 统一边界裁剪（min > max 时以 min 为下限收敛，避免 onInput 与 onBlur 策略不一致） */
 	function clampValue(val : number) : number {
-		let bounded = val
-		if (hasMax() && bounded > (props.max as number)) {
-			bounded = props.max as number
-		}
-		if (bounded < props.min) {
-			bounded = props.min
-		}
-		return bounded
+		return clampNumberBoxValue(val, props.min, props.max)
 	}
 
 	const currentValue = ref<number>(getBoundValue())
@@ -330,23 +267,14 @@
 
 	function stepBy(direction : -1 | 1) : void {
 		const blocked = direction < 0 ? minusDisabled.value : plusDisabled.value
-		if (blocked || typeof props.step != 'number' || !isFinite(props.step) || props.step <= 0) {
+		if (blocked) {
 			return
 		}
-		const current = getEffectiveValue()
-		const scale = getOperationScale(current)
-		const stepScaled = Math.round(props.step * scale)
-		const minScaled = Math.round(props.min * scale)
-		const nextScaled = Math.round(current * scale) + direction * stepScaled
-		if (nextScaled < minScaled) {
-			emitChange(props.min)
+		const next = computeNumberBoxStep(getEffectiveValue(), direction, props.step, props.min, props.max)
+		if (next == null) {
 			return
 		}
-		if (hasMax() && nextScaled > Math.round((props.max as number) * scale)) {
-			emitChange(props.max as number)
-			return
-		}
-		emitChange(nextScaled / scale)
+		emitChange(next)
 	}
 
 	function onMinus() : void {
@@ -446,7 +374,7 @@
 		if (props.min < 0) {
 			return 'text'
 		}
-		return getDisplayPrecision() > 0 ? 'digit' : 'number'
+		return getNumberBoxDisplayPrecision(props.step, props.precision) > 0 ? 'digit' : 'number'
 	})
 
 	/** 尺寸档对应的图标尺寸：字号 × 1.2 左右，补偿字体图标墨迹只占 em 框的一部分 */

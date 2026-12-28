@@ -26,7 +26,7 @@
 
 ## C. 组件库专属（vapor-ui）
 - [ ] 组件样式默认隔离，不依赖页面或全局同名 class
-- [ ] 需要外部定制时提供 `externalClasses` 或 `styleIsolation`
+- [ ] 需要外部定制时提供 `externalClasses` 或 `styleIsolation`；在 `styleIsolationVersion: "2"` 下，微信小程序外部样式类由运行时通过 `u-p` 自动补 `~` / `^` 前缀，统一使用动态 `:class` / `:custom-class` 拼接与透传，**禁止**为 `MP-WEIXIN` 写静态 `custom-class="custom-class"` 或在脚本中跳过 `props.customClass`
 - [ ] 多档位仍通过 class 叠加实现，未新增后代/伪类选择器
 - [ ] 版本号、`uni_modules/vapor-ui/changelog.md`、`docs/guide/changelog.md` 三处同步
 - [ ] `demo/` 下对应演示页已覆盖新增/变更属性

@@ -143,12 +143,8 @@
 
 	<!-- 弹窗模式：复用 vp-popup 底部弹层；未打开时不挂载内部面板以减少首屏 DOM -->
 	<vp-popup v-else :model-value="props.show" position="bottom" :round="props.round" :mask-closable="props.maskClosable"
-		:z-index="props.zIndex" :safe-area-inset-bottom="props.safeAreaInsetBottom" <!-- #ifdef MP-WEIXIN -->
-		custom-class="custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
+		:z-index="props.zIndex" :safe-area-inset-bottom="props.safeAreaInsetBottom"
 		:custom-class="props.customClass"
-		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@closed="onPopupClosed"
@@ -348,8 +344,19 @@
 	import { useLocale } from '../../locale'
 	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
 	import {
-		applyMultipleDaySelection,
-		applyRangeDaySelection,
+		canConfirmCalendarDraft,
+		resolveCalendarDayBottomText,
+		resolveCalendarDayBoxClass,
+		resolveCalendarDayDotClass,
+		resolveCalendarDayNumClass,
+		resolveCalendarDaySubClass,
+		resolveCalendarGridItemClass,
+		resolveCalendarGridTextClass,
+		resolveShortcutItemClass,
+		resolveShortcutTextClass
+	} from './calendar-styles'
+	import { useCalendarSelection } from './use-calendar-selection'
+	import {
 		buildMonthGrid,
 		buildMonthPickerGrid,
 		buildYearPickerGrid,
@@ -670,6 +677,8 @@
 		name: 'VpCalendar',
 		externalClasses: ['custom-class']
 	})
+
+	const instance = getCurrentInstance()
 
 	// #ifdef MP
 	const gridIdPrefix = 'vp-cal-g-' + Math.floor(Math.random() * 1e9) + '-'
@@ -1071,39 +1080,22 @@
 	}
 
 	const canConfirm = computed<boolean>(() => {
-		const mode = resolvedMode.value
-		const keys = draftKeys.value
-		if (mode == 'single') {
-			return keys.length == 1 && !checkKeyDisabled(keys[0])
-		}
-		if (mode == 'range') {
-			if (keys.length < 2) return false
-			if (keys[0] == keys[1] && !props.allowSameDay) return false
-			if (checkKeyDisabled(keys[0]) || checkKeyDisabled(keys[1])) return false
-			if (!props.allowDisabledInRange) {
-				const mid = findFirstDisabledInRange(keys[0], keys[1], {
-					bounds: bounds.value,
-					disabledDate: props.disabledDate,
-					markers: props.markers,
-					formatter: props.formatter,
-					todayKey: todayKey.value,
-					showLunar: props.showLunar,
-					showFestival: props.showFestival
-				})
-				if (mid != '') return false
-			}
-			const maxR = typeof props.maxRange == 'number' && isFinite(props.maxRange) && props.maxRange > 0
-				? Math.floor(props.maxRange)
-				: 0
-			if (maxR > 0 && diffCalendarDays(keys[0], keys[1]) + 1 > maxR) return false
-			return true
-		}
-		// multiple
-		if (keys.length == 0) return props.allowEmpty
-		for (let i = 0; i < keys.length; i++) {
-			if (checkKeyDisabled(keys[i])) return false
-		}
-		return true
+		return canConfirmCalendarDraft({
+			mode: resolvedMode.value,
+			keys: draftKeys.value,
+			allowSameDay: props.allowSameDay,
+			allowDisabledInRange: props.allowDisabledInRange,
+			allowEmpty: props.allowEmpty,
+			maxRange: props.maxRange,
+			bounds: bounds.value,
+			disabledDate: props.disabledDate,
+			markers: props.markers,
+			formatter: props.formatter,
+			todayKey: todayKey.value,
+			showLunar: props.showLunar,
+			showFestival: props.showFestival,
+			checkKeyDisabled
+		})
 	})
 
 	// ==================== 样式类与角色计算 ====================
@@ -1112,96 +1104,31 @@
 		return resolveDaySelectionRole(resolvedMode.value, dateKey, draftKeys.value, draftKeySet.value)
 	}
 
-	function isSolidRole(role : CalendarDaySelectRole) : boolean {
-		return role == 'selected' || role == 'range-start' || role == 'range-end' || role == 'range-single'
-	}
-
 	function getDayBottomText(day : CalendarDay, role : CalendarDaySelectRole) : string {
-		if (!day.inCurrentMonth && !props.showOtherMonth) return ''
-		if (resolvedMode.value == 'range' && day.hasCustomBottom !== true) {
-			if (role == 'range-start') {
-				if (resolvedRangeStartText.value != '') return resolvedRangeStartText.value
-			} else if (role == 'range-end') {
-				if (resolvedRangeEndText.value != '') return resolvedRangeEndText.value
-			} else if (role == 'range-single') {
-				const isSameDayComplete = draftKeys.value.length >= 2 && draftKeys.value[0] == draftKeys.value[1]
-				const text = isSameDayComplete ? resolvedRangeSameDayText.value : resolvedRangeStartText.value
-				if (text != '') return text
-			}
-		}
-		return day.bottomText
+		return resolveCalendarDayBottomText({
+			day,
+			role,
+			mode: resolvedMode.value,
+			showOtherMonth: props.showOtherMonth,
+			draftKeys: draftKeys.value,
+			rangeStartText: resolvedRangeStartText.value,
+			rangeEndText: resolvedRangeEndText.value,
+			rangeSameDayText: resolvedRangeSameDayText.value
+		})
 	}
 
-	function shortcutItemClass(item : CalendarResolvedShortcut) : string {
-		if (item.disabled) return 'vp-calendar__shortcut--disabled'
-		if (item.active) return 'vp-calendar__shortcut--active'
-		return ''
-	}
-
-	function shortcutTextClass(item : CalendarResolvedShortcut) : string {
-		if (item.disabled) return 'vp-calendar__shortcut-text--disabled'
-		if (item.active) return 'vp-calendar__shortcut-text--active'
-		return ''
-	}
+	const shortcutItemClass = resolveShortcutItemClass
+	const shortcutTextClass = resolveShortcutTextClass
 
 	function dayBoxClass(day : CalendarDay, role : CalendarDaySelectRole, colIndex : number) : string {
-		if (!day.inCurrentMonth && !props.showOtherMonth) return ''
-		if (role == 'range-start') {
-			return colIndex == 6 ? 'vp-calendar__day--solid' : 'vp-calendar__day--solid vp-calendar__day--range-start'
-		}
-		if (role == 'range-end') {
-			return colIndex == 0 ? 'vp-calendar__day--solid' : 'vp-calendar__day--solid vp-calendar__day--range-end'
-		}
-		if (role == 'selected' || role == 'range-single') {
-			return 'vp-calendar__day--solid'
-		}
-		if (role == 'in-range') {
-			if (colIndex == 0) return 'vp-calendar__day--in-range vp-calendar__day--in-range-first'
-			if (colIndex == 6) return 'vp-calendar__day--in-range vp-calendar__day--in-range-last'
-			return 'vp-calendar__day--in-range'
-		}
-		if (day.isToday && !day.disabled) return 'vp-calendar__day--today'
-		return ''
+		return resolveCalendarDayBoxClass(day, role, colIndex, props.showOtherMonth)
 	}
 
-	function dayNumClass(day : CalendarDay, role : CalendarDaySelectRole) : string {
-		if (isSolidRole(role)) return 'vp-calendar__day-num--solid'
-		if (day.disabled) return 'vp-calendar__day-num--disabled'
-		if (role == 'in-range') return 'vp-calendar__day-num--in-range'
-		if (!day.inCurrentMonth) return 'vp-calendar__day-num--muted'
-		if (day.isToday) return 'vp-calendar__day-num--today'
-		if (day.isWeekend) return 'vp-calendar__day-num--weekend'
-		return ''
-	}
-
-	function daySubClass(day : CalendarDay, role : CalendarDaySelectRole, highlightFestival : boolean = false) : string {
-		if (isSolidRole(role)) return 'vp-calendar__day-sub--solid'
-		if (day.disabled) return 'vp-calendar__day-sub--disabled'
-		if (role == 'in-range') return 'vp-calendar__day-sub--in-range'
-		if (!day.inCurrentMonth) return 'vp-calendar__day-sub--muted'
-		if (day.isToday) return 'vp-calendar__day-sub--today'
-		if (highlightFestival && day.isFestival) return 'vp-calendar__day-sub--festival'
-		return ''
-	}
-
-	function dayDotClass(day : CalendarDay, role : CalendarDaySelectRole) : string {
-		if (isSolidRole(role)) return 'vp-calendar__day-dot--solid'
-		if (day.disabled) return 'vp-calendar__day-dot--disabled'
-		return ''
-	}
-
-	function gridItemClass(isSelected : boolean, isCurrent : boolean, disabled : boolean) : string {
-		if (isSelected) return 'vp-calendar__grid-item--solid'
-		if (isCurrent && !disabled) return 'vp-calendar__grid-item--current'
-		return ''
-	}
-
-	function gridTextClass(isSelected : boolean, isCurrent : boolean, disabled : boolean) : string {
-		if (isSelected) return 'vp-calendar__grid-text--solid'
-		if (disabled) return 'vp-calendar__grid-text--disabled'
-		if (isCurrent) return 'vp-calendar__grid-text--current'
-		return ''
-	}
+	const dayNumClass = resolveCalendarDayNumClass
+	const daySubClass = resolveCalendarDaySubClass
+	const dayDotClass = resolveCalendarDayDotClass
+	const gridItemClass = resolveCalendarGridItemClass
+	const gridTextClass = resolveCalendarGridTextClass
 
 	// ==================== 交互处理 ====================
 
@@ -1368,129 +1295,68 @@
 		emit('month-change', { year: target.year, month: target.month })
 	}
 
-	function applySingleSelection(
-		dateKey : string,
-		jumpToMonth : boolean,
-		shortcutMeta : { label : string; index : number } | null
-	) : void {
-		const payload = formatCalendarPayload(dateKey, props.valueFormat, props.showLunar)
-		if (payload == null) return
+	const { onDayClick, onShortcutClick, onConfirm } = useCalendarSelection({
+		resolvedMode,
+		draftKeys,
+		draftKey,
+		bounds,
+		todayKey,
+		canConfirm,
+		getInline: () => props.inline,
+		getShowConfirm: () => props.showConfirm,
+		getShowOtherMonth: () => props.showOtherMonth,
+		getValueFormat: () => props.valueFormat,
+		getShowLunar: () => props.showLunar,
+		getShowFestival: () => props.showFestival,
+		getAllowSameDay: () => props.allowSameDay,
+		getAllowDisabledInRange: () => props.allowDisabledInRange,
+		getMaxRange: () => props.maxRange,
+		getMaxCount: () => props.maxCount,
+		getDisabledDate: () => props.disabledDate,
+		getMarkers: () => props.markers,
+		getFormatter: () => props.formatter,
+		sameKeys,
+		jumpToDateKeyIfNeeded,
+		commitModelValue,
+		buildCurrentPayload,
+		onSelect: (p) => emit('select', p),
+		onChange: (p) => emit('change', p),
+		onConfirmEvent: (p) => emit('confirm', p),
+		onShortcut: (p) => emit('shortcut', p),
+		onOverRange: (p) => emit('over-range', p),
+		onRangeDisabled: (p) => emit('range-disabled', p)
+	})
 
-		const changed = draftKey.value !== dateKey
-		draftKeys.value = [dateKey]
-		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
-
-		emit('select', payload)
-		if (shortcutMeta != null) {
-			emit('shortcut', {
-				...payload,
-				label: shortcutMeta.label,
-				index: shortcutMeta.index
-			})
+	/** 跨端提取点击事件坐标（兼容 Web/App、微信小程序 detail.x/y 与 touches） */
+	function resolveCalendarPointerXY(e : any) : { x : number; y : number } | null {
+		if (e == null) return null
+		if (typeof e.clientX == 'number' && isFinite(e.clientX) && typeof e.clientY == 'number' && isFinite(e.clientY)) {
+			return { x: e.clientX, y: e.clientY }
 		}
-		if (changed) {
-			emit('change', payload)
+		if (e.detail != null && typeof e.detail.x == 'number' && isFinite(e.detail.x) && typeof e.detail.y == 'number' && isFinite(e.detail.y)) {
+			return { x: e.detail.x, y: e.detail.y }
 		}
-
-		if (props.inline) {
-			commitModelValue(payload.value, false)
-		} else if (!props.showConfirm) {
-			commitModelValue(payload.value, true)
-			emit('confirm', payload)
+		const touch = (e.touches != null && e.touches.length > 0)
+			? e.touches[0]
+			: ((e.changedTouches != null && e.changedTouches.length > 0) ? e.changedTouches[0] : null)
+		if (touch != null && typeof touch.clientX == 'number' && typeof touch.clientY == 'number') {
+			return { x: touch.clientX, y: touch.clientY }
 		}
-	}
-
-	function applyRangeClick(dateKey : string, jumpToMonth : boolean) : void {
-		const prevStart = draftKeys.value.length > 0 ? draftKeys.value[0] : ''
-		const prevEnd = draftKeys.value.length >= 2 ? draftKeys.value[1] : ''
-		const res = applyRangeDaySelection(prevStart, prevEnd, dateKey, {
-			allowSameDay: props.allowSameDay,
-			allowDisabledInRange: props.allowDisabledInRange,
-			maxRange: props.maxRange,
-			bounds: bounds.value,
-			disabledDate: props.disabledDate,
-			markers: props.markers,
-			formatter: props.formatter,
-			todayKey: todayKey.value,
-			showLunar: props.showLunar,
-			showFestival: props.showFestival
-		})
-
-		if (res.status == 'over-range') {
-			emit('over-range', { mode: 'range', max: res.max, count: res.count })
-			return
-		}
-		if (res.status == 'noop') {
-			return
-		}
-		if (res.status == 'disabled-in-range') {
-			emit('range-disabled', {
-				start: res.attemptedStart,
-				end: res.attemptedEnd,
-				disabledKey: res.disabledKey
-			})
-		}
-
-		const nextKeys = res.end != '' ? [res.start, res.end] : [res.start]
-		const changed = !sameKeys(draftKeys.value, nextKeys)
-		draftKeys.value = nextKeys
-		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
-
-		const payload = formatCalendarRangePayload(res.start, res.end, props.valueFormat, props.showLunar, dateKey)
-		emit('select', payload)
-		if (changed) {
-			emit('change', payload)
-		}
-		if (payload.complete) {
-			if (props.inline) {
-				commitModelValue(payload.value, false)
-			} else if (!props.showConfirm) {
-				commitModelValue(payload.value, true)
-				emit('confirm', payload)
-			}
-		}
-	}
-
-	function applyMultipleClick(dateKey : string, jumpToMonth : boolean) : void {
-		const res = applyMultipleDaySelection(draftKeys.value, dateKey, props.maxCount)
-		if (res.status == 'over-range') {
-			emit('over-range', { mode: 'multiple', max: res.max, count: res.count })
-			return
-		}
-		draftKeys.value = res.keys
-		jumpToDateKeyIfNeeded(dateKey, jumpToMonth)
-
-		const payload = formatCalendarMultiplePayload(res.keys, props.valueFormat, props.showLunar, dateKey)
-		emit('select', payload)
-		emit('change', payload)
-
-		if (props.inline || !props.showConfirm) {
-			commitModelValue(payload.value, false)
-		}
-	}
-
-	function onDayClick(day : CalendarDay) : void {
-		if (!day.inCurrentMonth && !props.showOtherMonth) return
-		if (day.disabled) return
-		const jump = !day.inCurrentMonth
-		const mode = resolvedMode.value
-		if (mode == 'single') {
-			applySingleSelection(day.dateKey, jump, null)
-		} else if (mode == 'range') {
-			applyRangeClick(day.dateKey, jump)
-		} else {
-			applyMultipleClick(day.dateKey, jump)
-		}
+		return null
 	}
 
 	/** 容器单事件坐标反算：根据点击位置与网格行列数定位 (row, col) */
 	async function resolveGridClickCell(e : UniPointerEvent, cols : number, rows : number) : Promise<{ row : number; col : number } | null> {
 		const target = e.currentTarget as UniElement | null
 		if (target == null || cols <= 0 || rows <= 0) return null
-		const rect = await measureElementRect(target)
+		const pt = resolveCalendarPointerXY(e)
+		if (pt == null) return null
+		const domId = typeof (target as any).id == 'string' ? String((target as any).id) : ''
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(target, domId, proxy)
 		if (rect == null || rect.width <= 0 || rect.height <= 0) return null
-		const col = Math.floor((e.clientX - rect.left) / (rect.width / cols))
-		const row = Math.floor((e.clientY - rect.top) / (rect.height / rows))
+		const col = Math.floor((pt.x - rect.left) / (rect.width / cols))
+		const row = Math.floor((pt.y - rect.top) / (rect.height / rows))
 		if (col < 0 || col >= cols || row < 0 || row >= rows) return null
 		return { row, col }
 	}
@@ -1529,57 +1395,6 @@
 				onYearCellClick(r[hit.col])
 			}
 		}
-	}
-
-	function onShortcutClick(item : CalendarResolvedShortcut, index : number) : void {
-		if (item.disabled || item.dateKeys.length == 0) return
-		const mode = resolvedMode.value
-		if (mode == 'single') {
-			applySingleSelection(item.dateKeys[0], true, { label: item.label, index })
-			return
-		}
-		if (mode == 'range') {
-			if (item.dateKeys.length < 2) return
-			const nextKeys = [item.dateKeys[0], item.dateKeys[1]]
-			const changed = !sameKeys(draftKeys.value, nextKeys)
-			draftKeys.value = nextKeys
-			jumpToDateKeyIfNeeded(nextKeys[0], true)
-			const payload = formatCalendarRangePayload(nextKeys[0], nextKeys[1], props.valueFormat, props.showLunar)
-			emit('select', payload)
-			emit('shortcut', { ...payload, label: item.label, index })
-			if (changed) {
-				emit('change', payload)
-			}
-			if (props.inline) {
-				commitModelValue(payload.value, false)
-			} else if (!props.showConfirm) {
-				commitModelValue(payload.value, true)
-				emit('confirm', payload)
-			}
-			return
-		}
-		// multiple
-		const nextKeys = item.dateKeys.slice()
-		const changed = !sameKeys(draftKeys.value, nextKeys)
-		draftKeys.value = nextKeys
-		jumpToDateKeyIfNeeded(nextKeys[0], true)
-		const payload = formatCalendarMultiplePayload(nextKeys, props.valueFormat, props.showLunar)
-		emit('select', payload)
-		emit('shortcut', { ...payload, label: item.label, index })
-		if (changed) {
-			emit('change', payload)
-		}
-		if (props.inline || !props.showConfirm) {
-			commitModelValue(payload.value, false)
-		}
-	}
-
-	function onConfirm() : void {
-		if (!canConfirm.value) return
-		const payload = buildCurrentPayload()
-		if (payload == null) return
-		commitModelValue(payload.value, true)
-		emit('confirm', payload)
 	}
 
 	function onCancel() : void {

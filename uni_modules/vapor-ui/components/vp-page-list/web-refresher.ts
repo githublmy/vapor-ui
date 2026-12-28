@@ -8,11 +8,8 @@
 import { computed, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { findTouchById } from '../../utils/pointer-drag'
+import { calcWebPullDampedDistance } from './page-list-logic'
 
-/** Web 端指数阻尼初始跟手斜率：起步轻快跟手，随距离无穷阶平滑增强阻力 */
-const WEB_PULL_SLOPE : number = 0.85
-/** 紧极限（maxDrag 接近 threshold）时的有限到达归一化系数 */
-const WEB_PULL_TIGHT_REACH : number = 1 - Math.exp(-2.2)
 const WEB_TRANSITION_TIMING : string = '0.28s cubic-bezier(0.22, 1, 0.36, 1)'
 const WEB_COLLAPSE_DURATION : number = 300
 
@@ -105,16 +102,7 @@ export function useWebRefresher(options : UseWebRefresherOptions) : UseWebRefres
 	}
 
 	function calcWebDampedDistance(rawDy : number) : number {
-		if (rawDy <= 0) {
-			return 0
-		}
-		const threshold = options.threshold.value
-		const maxDrag = options.maxDrag.value
-		if (maxDrag > threshold + 4) {
-			return maxDrag * (1 - Math.exp(-(WEB_PULL_SLOPE * rawDy) / maxDrag))
-		}
-		const v = (maxDrag * (1 - Math.exp(-(WEB_PULL_SLOPE * rawDy) / maxDrag))) / WEB_PULL_TIGHT_REACH
-		return v > maxDrag ? maxDrag : v
+		return calcWebPullDampedDistance(rawDy, options.threshold.value, options.maxDrag.value)
 	}
 
 	function clearWebCollapseTimer() : void {

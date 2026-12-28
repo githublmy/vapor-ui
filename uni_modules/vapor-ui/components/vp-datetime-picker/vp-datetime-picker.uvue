@@ -15,12 +15,7 @@
 		:visible-item-count="props.visibleItemCount"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
 		:z-index="props.zIndex"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
-		<!-- #endif -->
 		@update:show="onShowUpdate"
 		@change="onPickerChange"
 		@confirm="onPickerConfirm"

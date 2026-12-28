@@ -1,3 +1,7 @@
+## 1.38.1 (2026-12-28)
+- 修复微信小程序端 11 个复合组件（`vp-popup`、`vp-modal`、`vp-loading`、`vp-action-sheet`、`vp-picker`、`vp-datetime-picker`、`vp-calendar`、`vp-cascader`、`vp-table`、`vp-index-bar`、`vp-index-anchor`）在 `styleIsolationVersion: "2"` 下外部样式类（`externalClasses`）无法透传至内层子组件的问题，统一通过动态样式类绑定透传。
+- 修复微信小程序端节点测量与跨页切换偶发异常：为 `vp-read-more`、`vp-calendar` 网格点击坐标反算与 `vp-page-list` 补齐小程序测量标识与组件上下文，并在公共测量工具新增跨端 `afterNextTick` 调度，规避页面卸载残留导致 `vp-select` 下拉面板与 `vp-read-more` 溢出测量挂起的问题。
+- 拆分收敛 `vp-image-preview`、`vp-select`、`vp-calendar`、`vp-table` 等高复杂度组件的手势、加载、遮罩、选区与样式计算逻辑，精简单文件结构，对外 API 与行为保持完全兼容。
 ## 1.38.0 (2026-12-27)
 - 新增 `vp-index-bar` / `vp-index-anchor` 索引栏组件：支持内置定高 `<scroll-view>` 局部滚动与整页滚动双模式（及外部受控 `scrollTop` + `scroll-to` 联动），内置分组标题栏自动吸顶与下一分组平滑顶推；未传 `indexList` 时自动由已渲染锚点派生索引列表适配搜索过滤；支持右侧点击与连续滑动定位、矮容器自适应紧凑缩放、居中浮层（`center`）与侧边水滴浮标（`side`）双形态大字母气泡、自定义高亮色（`highlightColor`）、轻震动反馈（`vibrate`）、`#sticky` / `#tip` 作用域插槽及 `scrollTo()` / `refresh()` / `getActiveIndex()` 实例方法，并新增 `indexBar.ariaLabel` 中英文词条与 `--vp-index-bar-*`（含 `-dark`）主题变量。
 ## 1.37.0 (2026-12-27)

@@ -9,7 +9,7 @@
  */
 
 import { createRequire } from 'node:module'
-import { mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, existsSync, rmSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -335,6 +335,30 @@ await test('upload.deriveUploadKey & normalizeUploadFile：path 优先且借 nam
 	)
 	const noExtImg = uploadMod.normalizeUploadFile({ url: 'https://cdn.example.com/download?id=9', name: 'avatar.png' }, 'k1')
 	assertEq(noExtImg.fileType, 'image', '无后缀 URL 配合 name 扩展名应识别为 image')
+})
+
+await test('全库组件规范守卫：禁止为 MP-WEIXIN 写静态 custom-class 占位或跳过 props.customClass', () => {
+	const compRoot = join(root, 'uni_modules/vapor-ui/components')
+	const dirs = readdirSync(compRoot, { withFileTypes: true }).filter((d) => d.isDirectory())
+	const bad = []
+	for (const d of dirs) {
+		const uvuePath = join(compRoot, d.name, d.name + '.uvue')
+		if (!existsSync(uvuePath)) continue
+		const src = readFileSync(uvuePath, 'utf8')
+		const mpBlocks = src.match(/<!--\s*#ifdef\s+MP-WEIXIN\s*-->[\s\S]*?<!--\s*#endif\s*-->/g) || []
+		for (const blk of mpBlocks) {
+			if (/(?:^|\s)(?:custom-class|class)\s*=\s*"[^"]*\bcustom-(?:[a-z-]+-)?class\b[^"]*"/.test(blk)) {
+				bad.push(d.name + '（模板 #ifdef MP-WEIXIN 含静态 custom-*-class）')
+			}
+		}
+		const scriptMpBlocks = src.match(/\/\/\s*#ifndef\s+MP-WEIXIN[\s\S]*?\/\/\s*#endif/g) || []
+		for (const blk of scriptMpBlocks) {
+			if (/joinClasses\([^)]*props\.customClass/.test(blk)) {
+				bad.push(d.name + '（脚本 #ifndef MP-WEIXIN 跳过 props.customClass）')
+			}
+		}
+	}
+	assertEq(bad.length, 0, '存在违背 styleIsolationVersion 2.0 动态透传约定的组件：' + bad.join('、'))
 })
 
 cleanupOutDir()

@@ -10,12 +10,7 @@
 		:content-fade="isCenterPosition"
 		:content-width="normalizedWidth"
 		:content-height="normalizedHeight"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="vp-popup custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="overlayRootClass"
-		<!-- #endif -->
 		custom-mask-class="vp-popup__mask"
 		@open="onOverlayOpen"
 		@opened="onOverlayOpened"

@@ -47,6 +47,9 @@
 			<list-view
 				v-if="listMounted"
 				ref="listRef"
+				<!-- #ifdef MP -->
+				:id="listDomId"
+				<!-- #endif -->
 				class="vp-page-list__list"
 				:class="props.customListClass"
 				<!-- #ifdef WEB -->
@@ -248,6 +251,18 @@
 	import { joinClasses } from '../../utils/style'
 	import { measureElementRect } from '../../utils/rect'
 	import { useLocale } from '../../locale'
+	import {
+		normalizePageListResult,
+		resolveBackTopThresholds,
+		resolvePageListHasMore,
+		resolvePageListItemKey,
+		resolvePageListItemType,
+		resolveSafeEmptyHeight,
+		resolveSafePageSize,
+		resolveSafeRefresherMaxDragDistance,
+		resolveSafeRefresherThreshold,
+		shouldAdvancePageNo
+	} from './page-list-logic'
 	// #ifdef APP
 	import { useAppDarkMode } from '../../utils/theme-state'
 	// #endif
@@ -603,6 +618,12 @@
 	const restoringThemeScroll = ref<boolean>(false)
 	/** 列表视口高度：实测大于 0 时优先使用，测量失败时回退到 emptyHeight */
 	const listHeight = ref<number>(0)
+	const instance = getCurrentInstance()
+	let listDomId = ''
+	// #ifdef MP
+	const plUid = instance != null ? instance.uid : Math.floor(Math.random() * 1e9)
+	listDomId = `vp-pl-${plUid}`
+	// #endif
 	const stageRef = ref<UniElement | null>(null)
 	const listRef = ref<UniListViewElement | null>(null)
 	// #ifdef WEB
@@ -659,44 +680,12 @@
 
 	/** 提取列表项唯一 key（供 list-item :key 使用；取不到时回退下标） */
 	function resolveItemKey(item : any, index : number) : string | number {
-		const keyProp = props.itemKey
-		if (typeof keyProp == 'function') {
-			const val = keyProp(item, index)
-			if ((typeof val == 'string' && val != '') || (typeof val == 'number' && Number.isFinite(val))) {
-				return val
-			}
-			return index
-		}
-		if (typeof keyProp == 'string' && keyProp != '' && item != null && typeof item == 'object') {
-			const val = (item as any)[keyProp]
-			if ((typeof val == 'string' && val != '') || (typeof val == 'number' && Number.isFinite(val))) {
-				return val as string | number
-			}
-		}
-		return index
+		return resolvePageListItemKey(item, index, props.itemKey)
 	}
 
 	/** 提取列表项复用池 type（多结构卡片拆分缓存池，未配置或非法时回退 0） */
 	function resolveItemType(item : any, index : number) : number {
-		const typeProp = props.itemType
-		if (typeProp == null || typeProp === '') {
-			return 0
-		}
-		let raw : any = null
-		if (typeof typeProp == 'function') {
-			raw = typeProp(item, index)
-		} else if (typeof typeProp == 'string' && item != null && typeof item == 'object') {
-			raw = (item as any)[typeProp]
-		}
-		if (typeof raw == 'number' && Number.isFinite(raw)) {
-			const normalized = Math.floor(raw)
-			// 避开组件内部状态条 / 空态 / 安全区保留的 9001~9005 复用池编号
-			if (normalized >= 9001 && normalized <= 9005) {
-				return normalized + 1000
-			}
-			return normalized
-		}
-		return 0
+		return resolvePageListItemType(item, index, props.itemType)
 	}
 
 	/** 实际渲染列表：外部传入 props.list 时直连响应式数组（零拷贝，支持 push / splice / 原地替换 / sort），否则使用内部 list */
@@ -723,22 +712,14 @@
 	})
 
 	/** 合法每页条数：兜底防止 pageSize <= 0 或 NaN 导致无限翻页 */
-	const safePageSize = computed<number>(() => {
-		return Number.isFinite(props.pageSize) && props.pageSize > 0 ? props.pageSize : 20
-	})
+	const safePageSize = computed<number>(() => resolveSafePageSize(props.pageSize))
 
 	/** 合法下拉刷新阈值：防止 <= 0 或 NaN 导致刷新区高度非法与初始即显示「松开立即刷新」 */
-	const safeRefresherThreshold = computed<number>(() => {
-		return Number.isFinite(props.refresherThreshold) && props.refresherThreshold > 0 ? props.refresherThreshold : 50
-	})
+	const safeRefresherThreshold = computed<number>(() => resolveSafeRefresherThreshold(props.refresherThreshold))
 
 	/** 合法最大下拉拖拽距离：默认刷新阈值的 1.5 倍（默认 75px），且不小于刷新阈值 */
 	const safeRefresherMaxDragDistance = computed<number>(() => {
-		const minDistance = safeRefresherThreshold.value
-		if (Number.isFinite(props.refresherMaxDragDistance) && props.refresherMaxDragDistance > 0) {
-			return Math.max(minDistance, props.refresherMaxDragDistance)
-		}
-		return Math.round(minDistance * 1.5)
+		return resolveSafeRefresherMaxDragDistance(props.refresherMaxDragDistance, safeRefresherThreshold.value)
 	})
 
 	// #ifdef WEB
@@ -767,9 +748,7 @@
 	// #endif
 
 	/** 合法空态兜底高度：防止 <= 0 或 NaN 导致测量失败时空态高度坍塌 */
-	const safeEmptyHeight = computed<number>(() => {
-		return Number.isFinite(props.emptyHeight) && props.emptyHeight > 0 ? props.emptyHeight : 320
-	})
+	const safeEmptyHeight = computed<number>(() => resolveSafeEmptyHeight(props.emptyHeight))
 
 	/** 顶部刷新失败文案：未单独配置时回退 errorText */
 	const effectiveRefreshErrorText = computed<string>(() => {
@@ -781,27 +760,13 @@
 		return slots['loading'] != null
 	})
 
+	const backTopThresholds = computed(() => resolveBackTopThresholds(props.backTopShowDistance, props.backTopHideDistance))
+
 	/** 实际生效的回到顶部显示阈值（兜底 NaN / Infinity） */
-	const safeBackTopShowDistance = computed<number>(() => {
-		return typeof props.backTopShowDistance == 'number' && Number.isFinite(props.backTopShowDistance) && props.backTopShowDistance > 0
-			? props.backTopShowDistance
-			: 0
-	})
+	const safeBackTopShowDistance = computed<number>(() => backTopThresholds.value.showDistance)
 
 	/** 实际生效的回到顶部隐藏阈值：保证严格小于显示阈值，避免仅调小 backTopShowDistance 时在区间内反复闪烁 */
-	const effectiveBackTopHideDistance = computed<number>(() => {
-		const showDist = safeBackTopShowDistance.value
-		if (showDist <= 0) {
-			return 0
-		}
-		const hideDist = typeof props.backTopHideDistance == 'number' && Number.isFinite(props.backTopHideDistance)
-			? props.backTopHideDistance
-			: showDist
-		if (hideDist >= showDist) {
-			return Math.floor(showDist * 0.75)
-		}
-		return Math.max(0, hideDist)
-	})
+	const effectiveBackTopHideDistance = computed<number>(() => backTopThresholds.value.hideDistance)
 
 	/** 刷新区文案：由下拉距离与刷新状态共同决定 */
 	const refresherText = computed<string>(() => {
@@ -867,7 +832,8 @@
 		if (unmounted || currentToken != measureToken) {
 			return
 		}
-		const rect = await measureElementRect(listRef)
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(listRef, listDomId, proxy)
 		if (unmounted || currentToken != measureToken) {
 			return
 		}
@@ -893,16 +859,7 @@
 
 	/** 归一化请求返回值：数组或 { list, total?, hasMore? } */
 	function normalizeResult(res : any) : PageListResult {
-		if (Array.isArray(res)) {
-			return { list: res as any[], total: -1, hasMore: null } as PageListResult
-		}
-		const obj = res as any
-		const rows : any[] = obj != null && Array.isArray(obj.list) ? obj.list as any[] : []
-		const totalValue : number = obj != null && typeof obj.total == 'number' && Number.isFinite(obj.total) && obj.total >= 0
-			? obj.total as number
-			: -1
-		const hasMoreValue : boolean | null = obj != null && typeof obj.hasMore == 'boolean' ? obj.hasMore as boolean : null
-		return { list: rows, total: totalValue, hasMore: hasMoreValue } as PageListResult
+		return normalizePageListResult(res)
 	}
 
 	/**
@@ -1114,22 +1071,15 @@
 				// 刷新后未提供 total：清掉上一轮的旧值，避免 getTotal() 返回过期数字
 				total.value = 0
 			}
-			let hasMore : boolean = false
-			if (props.listOnly || (page == 1 && nextList.length == 0)) {
-				// 首屏为空列表时强制 noMore，避免页面显示空态而状态仍停留在 more 造成语义分裂
-				hasMore = false
-			} else if (result.hasMore != null) {
-				hasMore = result.hasMore as boolean
-			} else if (result.list.length == 0) {
-				// 返回空列表且未显式声明 hasMore：无论首屏还是翻页均视为没有更多，避免空态与 status='more' 语义分裂或无限空翻页
-				hasMore = false
-			} else if (result.total >= 0) {
-				hasMore = nextList.length < result.total
-			} else {
-				hasMore = result.list.length >= safePageSize.value
-			}
+			const hasMore : boolean = resolvePageListHasMore({
+				listOnly: props.listOnly,
+				page,
+				nextListLength: nextList.length,
+				result,
+				pageSize: safePageSize.value
+			})
 			// 翻页返回空列表但显式声明 hasMore: true 时同样推进 pageNo，避免死循环重拉同一页
-			if (page == 1 || result.list.length > 0 || hasMore) {
+			if (shouldAdvancePageNo(page, result.list.length, hasMore)) {
 				pageNo.value = page
 			}
 			status.value = hasMore ? 'more' : 'noMore'

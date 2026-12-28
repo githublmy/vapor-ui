@@ -4,12 +4,7 @@
 		:z-index="resolvedZIndex"
 		:duration="180"
 		:mask-closable="false"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="vp-modal custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="overlayRootClass"
-		<!-- #endif -->
 		custom-mask-class="vp-modal__mask"
 		@open="onOverlayOpen"
 		@opened="onOverlayOpened"

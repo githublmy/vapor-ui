@@ -6,12 +6,7 @@
 		:mask-closable="props.maskClosable"
 		:z-index="props.zIndex"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
-		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@close="onPopupClose"
@@ -137,6 +132,15 @@
 	import { readWindowInfoSafe } from '../../utils/viewport'
 	import { useLocale } from '../../locale'
 	import type { ActionSheetItem } from './types'
+	import {
+		isActionSheetItemClickable,
+		resolveActionSheetIconType,
+		resolveActionSheetItemClass,
+		resolveActionSheetItemNameClass,
+		resolveActionSheetItemNameStyle,
+		resolveActionSheetMaxListHeight,
+		shouldUseActionSheetScroll
+	} from './action-sheet-logic'
 
 	type Props = {
 		/**
@@ -259,46 +263,23 @@
 	})
 
 	function isItemClickable(item : ActionSheetItem) : boolean {
-		return !item.disabled && !item.loading
+		return isActionSheetItemClickable(item)
 	}
 
 	function itemClass(item : ActionSheetItem, index : number) : string {
-		const classes : string[] = []
-		if (index > 0) {
-			classes.push('vp-action-sheet__item--bordered')
-		}
-		if (item.disabled) {
-			classes.push('vp-action-sheet__item--disabled')
-		}
-		return classes.join(' ')
+		return resolveActionSheetItemClass(item, index)
 	}
 
 	function itemNameClass(item : ActionSheetItem) : string {
-		if (item.disabled) {
-			return 'vp-action-sheet__name--disabled'
-		}
-		const t = item.type || 'default'
-		if (t == 'primary' || t == 'danger' || t == 'warning') {
-			return `vp-action-sheet__name--${t}`
-		}
-		return ''
+		return resolveActionSheetItemNameClass(item)
 	}
 
 	function itemNameStyle(item : ActionSheetItem) : string {
-		if (item.disabled || item.color == null || item.color == '') {
-			return ''
-		}
-		return `color: ${item.color};`
+		return resolveActionSheetItemNameStyle(item)
 	}
 
 	function iconTypeOf(item : ActionSheetItem) : 'default' | 'primary' | 'warning' | 'danger' | 'info' {
-		if (item.disabled) {
-			return 'info'
-		}
-		if (item.type == 'primary' || item.type == 'danger' || item.type == 'warning') {
-			return item.type
-		}
-		return 'default'
+		return resolveActionSheetIconType(item)
 	}
 
 	function onPopupUpdate(val : boolean) : void {
@@ -321,10 +302,7 @@
 
 	function resolveMaxListHeight() : number {
 		const info = readWindowInfoSafe()
-		if (info != null && typeof info.windowHeight == 'number' && info.windowHeight > 0) {
-			return Math.max(160, Math.round(info.windowHeight * 0.55))
-		}
-		return 364
+		return resolveActionSheetMaxListHeight(info != null ? info.windowHeight : null)
 	}
 
 	const maxListHeightPx = ref<number>(resolveMaxListHeight())
@@ -333,18 +311,8 @@
 		maxListHeightPx.value = resolveMaxListHeight()
 	})
 
-	/** 估算选项列表自然高度（有 subname 约 68px，否则约 52px） */
-	const estimatedListHeight = computed<number>(() => {
-		let total = 0
-		for (let i = 0; i < normalizedActions.value.length; i++) {
-			const item = normalizedActions.value[i]
-			total += item.subname != null && item.subname != '' ? 68 : 52
-		}
-		return total
-	})
-
 	const useScrollList = computed<boolean>(() => {
-		return slots['default'] == null && estimatedListHeight.value > maxListHeightPx.value
+		return shouldUseActionSheetScroll(slots['default'] != null, normalizedActions.value, maxListHeightPx.value)
 	})
 
 	const scrollListStyle = computed<string>(() => {

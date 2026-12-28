@@ -2,12 +2,7 @@
 	<view
 		ref="rootRef"
 		:id="rootDomId"
-		<!-- #ifdef MP-WEIXIN -->
-		class="vp-table custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		class="vp-table"
-		<!-- #endif -->
 		:class="rootClass"
 		<!-- #ifdef WEB -->
 		role="table"
@@ -1140,6 +1135,18 @@
 	import { measureElementRect, useWindowResize } from '../../utils/rect'
 	import { useDarkMode } from '../../utils/theme-state'
 	import {
+		buildTableBodyScrollStyle,
+		parseTableMaxHeightPx,
+		resolveTableAriaSort,
+		resolveTableCellClass,
+		resolveTableCellTextClass,
+		resolveTableFixedSideClass,
+		resolveTablePointerClientX,
+		resolveTableRowClass,
+		resolveTableThClass,
+		resolveTableThTextClass
+	} from './table-styles'
+	import {
 		computeTableColumnLayout,
 		computeTableSummaryMap,
 		formatTableCellValue,
@@ -1536,12 +1543,7 @@
 		const classes : string[] = [`vp-table--${resolvedSize.value}`]
 		if (props.border) classes.push('vp-table--bordered')
 		if (props.round) classes.push('vp-table--round')
-		// #ifdef MP-WEIXIN
-		return classes.join(' ')
-		// #endif
-		// #ifndef MP-WEIXIN
 		return joinClasses(classes, props.customClass)
-		// #endif
 	})
 
 	// App 蒸汽模式深色主题按压类必须顶层独立声明，避免动态 hover-class 闪浅色
@@ -1555,14 +1557,7 @@
 	})
 
 	const fixedLeftClass = computed<string>(() => {
-		const classes : string[] = []
-		if (props.border || layout.value.canScrollX) {
-			classes.push('vp-table__fixed-left--divided')
-		}
-		if (scrolledRight.value) {
-			classes.push('vp-table__fixed-left--shadow')
-		}
-		return classes.join(' ')
+		return resolveTableFixedSideClass('left', props.border, layout.value.canScrollX, scrolledRight.value)
 	})
 
 	const fixedLeftStyle = computed<string>(() => {
@@ -1570,14 +1565,7 @@
 	})
 
 	const fixedRightClass = computed<string>(() => {
-		const classes : string[] = []
-		if (props.border || layout.value.canScrollX) {
-			classes.push('vp-table__fixed-right--divided')
-		}
-		if (scrolledRight.value) {
-			classes.push('vp-table__fixed-right--shadow')
-		}
-		return classes.join(' ')
+		return resolveTableFixedSideClass('right', props.border, layout.value.canScrollX, scrolledRight.value)
 	})
 
 	const fixedRightStyle = computed<string>(() => {
@@ -1614,37 +1602,16 @@
 		return `min-height:${resolvedRowHeight.value}px;`
 	})
 
-	const maxHeightPx = computed<number>(() => {
-		const raw = props.maxHeight
-		if (typeof raw == 'number' && isFinite(raw) && raw > 0) {
-			return roundPx(raw)
-		}
-		if (typeof raw == 'string') {
-			const trimmed = raw.trim()
-			const pxMatch = /^([0-9]+(?:\.[0-9]+)?)(?:px)?$/i.exec(trimmed)
-			if (pxMatch != null) {
-				const n = parseFloat(pxMatch[1])
-				if (isFinite(n) && n > 0) return roundPx(n)
-			}
-			const rpxMatch = /^([0-9]+(?:\.[0-9]+)?)(?:rpx|upx)$/i.exec(trimmed)
-			if (rpxMatch != null) {
-				const n = parseFloat(rpxMatch[1])
-				if (isFinite(n) && n > 0) return roundPx((n * windowWidth.value) / 750)
-			}
-		}
-		return 0
-	})
+	const maxHeightPx = computed<number>(() => parseTableMaxHeightPx(props.maxHeight, windowWidth.value))
 
 	const bodyScrollStyle = computed<string>(() => {
-		if (maxHeightPx.value > 0) {
-			const estimated = roundPx(displayRows.value.length * resolvedRowHeight.value)
-			const allSingleLine = layout.value.allColumns.every((c) => c.resolvedEllipsis)
-			const h = (allSingleLine && estimated > 0 && estimated < maxHeightPx.value)
-				? estimated
-				: maxHeightPx.value
-			return `height:${h}px;max-height:${maxHeightPx.value}px;`
-		}
-		return `height:${normalizedMaxHeight.value};max-height:${normalizedMaxHeight.value};`
+		return buildTableBodyScrollStyle({
+			maxHeightPx: maxHeightPx.value,
+			normalizedMaxHeight: normalizedMaxHeight.value,
+			rowCount: displayRows.value.length,
+			rowHeight: resolvedRowHeight.value,
+			allSingleLine: layout.value.allColumns.every((c) => c.resolvedEllipsis)
+		})
 	})
 
 	const indexColStyle = computed<string>(() => {
@@ -1671,77 +1638,34 @@
 	}
 
 	function getThClass(col : ResolvedTableColumn, isLast : boolean) : string {
-		const classes : string[] = [
-			`vp-table__th--${resolvedSize.value}`,
-			`vp-table__th--${col.resolvedHeaderAlign}`
-		]
-		if (props.border && !isLast) {
-			classes.push('vp-table__th--border')
-		}
-		if (col.sortable === true) {
-			classes.push('vp-table__th--sortable')
-		}
-		return classes.join(' ')
+		return resolveTableThClass(col, resolvedSize.value, props.border, isLast)
 	}
 
 	function getThTextClass(col : ResolvedTableColumn) : string {
-		const classes : string[] = [
-			`vp-table__th-text--${resolvedSize.value}`,
-			`vp-table__text--${col.resolvedHeaderAlign}`
-		]
-		if (innerSortBy.value == col.field && innerSortOrder.value != '') {
-			classes.push('vp-table__th-text--active')
-		}
-		return classes.join(' ')
+		return resolveTableThTextClass(col, resolvedSize.value, innerSortBy.value, innerSortOrder.value)
 	}
 
 	function getAriaSort(col : ResolvedTableColumn) : string {
-		if (col.sortable !== true) return 'none'
-		if (innerSortBy.value == col.field && innerSortOrder.value == 'asc') return 'ascending'
-		if (innerSortBy.value == col.field && innerSortOrder.value == 'desc') return 'descending'
-		return 'none'
+		return resolveTableAriaSort(col, innerSortBy.value, innerSortOrder.value)
 	}
 
 	function getCellClass(col : ResolvedTableColumn, isLast : boolean) : string {
-		const classes : string[] = [
-			`vp-table__cell--${resolvedSize.value}`,
-			`vp-table__cell--${col.resolvedAlign}`
-		]
-		if (props.border && !isLast) {
-			classes.push('vp-table__cell--border')
-		}
-		return classes.join(' ')
+		return resolveTableCellClass(col, resolvedSize.value, props.border, isLast)
 	}
 
 	function getCellTextClass(col : ResolvedTableColumn) : string {
-		const classes : string[] = [
-			`vp-table__cell-text--${resolvedSize.value}`,
-			`vp-table__text--${col.resolvedAlign}`
-		]
-		if (col.resolvedEllipsis) {
-			classes.push('vp-table__text--ellipsis')
-		}
-		if (col.cellClass != null && col.cellClass != '') {
-			classes.push(col.cellClass)
-		}
-		return classes.join(' ')
+		return resolveTableCellTextClass(col, resolvedSize.value)
 	}
 
 	function getRowClass(rowIndex : number) : string {
-		const classes : string[] = []
-		if (rowIndex == 0) {
-			classes.push('vp-table__row--first')
-		}
-		if (props.clickable) {
-			classes.push('vp-table__row--clickable')
-		}
-		if (props.stripe && rowIndex % 2 == 1) {
-			classes.push('vp-table__row--stripe')
-		}
-		if (props.highlightCurrentRow && innerCurrentRowKey.value != null && rowKeyList.value[rowIndex] === innerCurrentRowKey.value) {
-			classes.push('vp-table__row--current')
-		}
-		return classes.join(' ')
+		return resolveTableRowClass({
+			rowIndex,
+			clickable: props.clickable,
+			stripe: props.stripe,
+			highlightCurrentRow: props.highlightCurrentRow,
+			currentRowKey: innerCurrentRowKey.value,
+			rowKey: rowKeyList.value[rowIndex]
+		})
 	}
 
 	function getCellRawValue(row : TableRow, col : ResolvedTableColumn) : any {
@@ -1793,15 +1717,6 @@
 		})
 	}
 
-	function resolvePointerClientX(e : any) : number {
-		if (e == null) return NaN
-		if (typeof e.clientX == 'number' && isFinite(e.clientX)) return e.clientX
-		if (e.detail != null && typeof e.detail.x == 'number' && isFinite(e.detail.x)) return e.detail.x
-		if (e.touches != null && e.touches.length > 0 && typeof e.touches[0].clientX == 'number') return e.touches[0].clientX
-		if (e.changedTouches != null && e.changedTouches.length > 0 && typeof e.changedTouches[0].clientX == 'number') return e.changedTouches[0].clientX
-		return NaN
-	}
-
 	/**
 	 * 行容器单事件委托：
 	 * - 立即更新高亮行并派发 row-click；
@@ -1830,7 +1745,7 @@
 			return
 		}
 
-		const clientX = resolvePointerClientX(e)
+		const clientX = resolveTablePointerClientX(e)
 		if (!isFinite(clientX)) {
 			return
 		}

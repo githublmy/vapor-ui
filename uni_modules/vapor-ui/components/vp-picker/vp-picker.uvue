@@ -71,12 +71,7 @@
 		:mask-closable="props.maskClosable"
 		:z-index="props.zIndex"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
-		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@click-mask="onMaskClick"
 		@closed="onPopupClosed"

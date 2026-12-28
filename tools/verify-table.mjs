@@ -29,7 +29,10 @@ process.on('exit', () => {
 const outFile = join(outDir, 'table_bundle.cjs')
 esbuild.buildSync({
 	stdin: {
-		contents: `export * as tl from './uni_modules/vapor-ui/components/vp-table/table-logic.ts'`,
+		contents: `
+			export * as tl from './uni_modules/vapor-ui/components/vp-table/table-logic.ts'
+			export * as ts from './uni_modules/vapor-ui/components/vp-table/table-styles.ts'
+		`,
 		resolveDir: root,
 		loader: 'ts'
 	},
@@ -42,7 +45,7 @@ esbuild.buildSync({
 	outfile: outFile
 })
 
-const { tl } = require(outFile)
+const { tl, ts } = require(outFile)
 
 let passed = 0
 let failed = 0
@@ -370,6 +373,31 @@ await test('拍平按列自定义插槽解析（customCell 按需隔离 flatten�
 		a: true,
 		b: true
 	})
+})
+
+await test('table-styles：maxHeight 解析、滚动收紧、冻结区阴影与跨端指针 X 提取', () => {
+	assertEq(ts.parseTableMaxHeightPx(260, 375), 260)
+	assertEq(ts.parseTableMaxHeightPx('240px', 375), 240)
+	assertEq(ts.parseTableMaxHeightPx('400rpx', 375), 200)
+	assertEq(ts.parseTableMaxHeightPx('invalid', 375), 0)
+
+	assertEq(
+		ts.buildTableBodyScrollStyle({ maxHeightPx: 300, normalizedMaxHeight: '300px', rowCount: 3, rowHeight: 44, allSingleLine: true }),
+		'height:132px;max-height:300px;'
+	)
+	assertEq(
+		ts.buildTableBodyScrollStyle({ maxHeightPx: 300, normalizedMaxHeight: '300px', rowCount: 10, rowHeight: 44, allSingleLine: true }),
+		'height:300px;max-height:300px;'
+	)
+
+	assertEq(ts.resolveTableFixedSideClass('left', false, true, true), 'vp-table__fixed-left--divided vp-table__fixed-left--shadow')
+	assertEq(ts.resolveTableFixedSideClass('right', true, false, false), 'vp-table__fixed-right--divided')
+	assertEq(ts.resolveTableRowClass({ rowIndex: 1, clickable: true, stripe: true, highlightCurrentRow: true, currentRowKey: 'r2', rowKey: 'r2' }), 'vp-table__row--clickable vp-table__row--stripe vp-table__row--current')
+
+	assertEq(ts.resolveTablePointerClientX({ clientX: 88 }), 88)
+	assertEq(ts.resolveTablePointerClientX({ detail: { x: 64 } }), 64)
+	assertEq(ts.resolveTablePointerClientX({ changedTouches: [{ clientX: 42 }] }), 42)
+	assert(Number.isNaN(ts.resolveTablePointerClientX(null)))
 })
 
 console.log(`\n通过 ${passed} 项，失败 ${failed} 项\n`)

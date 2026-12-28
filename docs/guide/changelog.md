@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.38.1 (2026-12-28)
+
+- **修复微信小程序端复合组件外部样式类穿透失效**：
+  - 涉及 `vp-popup`、`vp-modal`、`vp-loading`、`vp-action-sheet`、`vp-picker`、`vp-datetime-picker`、`vp-calendar`、`vp-cascader`、`vp-table`、`vp-index-bar`、`vp-index-anchor` 共 11 个组件，移除 `styleIsolationVersion: "2"` 下导致外部样式类丢失的静态模板占位写法，统一走动态属性透传，并同步更新《蒸汽模式检查清单》中的相关说明。
+- **修复微信小程序端节点测量与跨页调度异常**：
+  - 为 `vp-read-more`（展开更多溢出判定）、`vp-calendar`（日历网格单容器点击坐标反算）与 `vp-page-list`（视口高度测量）补齐小程序端节点标识与组件实例上下文，修复小程序端「展开更多」按钮不显现与网格点击反算失效。
+  - 公共测量工具新增跨端 `afterNextTick` 调度，规避微信小程序页面卸载残留导致后续页面 `vp-select` 下拉面板打不开或 `vp-read-more` 测量挂起的问题。
+- **高复杂度组件内部模块拆分**：
+  - 将 `vp-image-preview`、`vp-select`、`vp-calendar`、`vp-table` 等组件的手势交互、图片加载、遮罩处理、日期选区与样式计算拆分为独立子模块，提升可维护性，对外属性、事件与插槽保持完全兼容。
+
 ## 1.38.0 (2026-12-27)
 
 - **新增 `vp-index-bar` / `vp-index-anchor` 索引栏组件**：

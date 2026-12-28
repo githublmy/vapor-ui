@@ -61,6 +61,17 @@
 	import { debounce } from '../../utils/function'
 	import { useWindowResize } from '../../utils/rect'
 	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		buildTabsTitleKey,
+		computeIndicatorWidthAt,
+		computeIndicatorXAt,
+		computeTabsContentWidth,
+		computeTargetScrollLeft,
+		resolveActiveTabIndex,
+		resolveTabValue,
+		tabValueKey
+	} from './tabs-logic'
+	import type { TabsGeometryInput } from './tabs-logic'
 
 	type TabItem = {
 		/**
@@ -162,22 +173,12 @@
 
 	/** 标签实际的绑定值：传了 value 用它，否则回退为索引 */
 	function valueAt(index : number) : number | string {
-		if (index < 0 || index >= props.items.length) {
-			return index
-		}
-		const item = props.items[index]
-		if (item.value == null) {
-			return index
-		}
-		return item.value
+		return resolveTabValue(props.items, index)
 	}
 
 	/** 绑定值统一转字符串，便于与 modelValue 比对 */
 	function valueKey(value : number | string) : string {
-		if (typeof value == 'string') {
-			return value
-		}
-		return `${value}`
+		return tabValueKey(value)
 	}
 
 	/** 标签绑定值的字符串形式 */
@@ -186,30 +187,7 @@
 	}
 
 	/** 收敛索引到有效范围，按绑定值匹配；匹配不到时按索引兜底，避免指示器错位 */
-	const activeIndex = computed<number>(() => {
-		const count = props.items.length
-		if (count == 0) {
-			return 0
-		}
-		const key = valueKey(props.modelValue)
-		for (let i = 0; i < count; i++) {
-			if (valueKeyAt(i) == key) {
-				return i
-			}
-		}
-		// 仅在传入数字或纯整数字符串时按索引兜底，避免 parseFloat 把 "2_deleted" 误解析成索引 2
-		if (typeof props.modelValue == 'number' && isFinite(props.modelValue)) {
-			const index = Math.floor(props.modelValue)
-			if (index <= 0) return 0
-			return index >= count ? count - 1 : index
-		}
-		if (/^-?\d+$/.test(key)) {
-			const index = parseInt(key, 10)
-			if (index <= 0) return 0
-			return index >= count ? count - 1 : index
-		}
-		return 0
-	})
+	const activeIndex = computed<number>(() => resolveActiveTabIndex(props.items, props.modelValue))
 
 	/** 尺寸转 px：数字按 px，字符串严格支持 px / rpx；无法换算或 <= 0 返回 0 */
 	function sizeToPx(raw : number | string) : number {
@@ -282,16 +260,7 @@
 	}
 
 	/** 标签文案与徽标变化后需要重新测量宽度 */
-	const titleKey = computed<string>(() => {
-		let key = ''
-		for (let i = 0; i < props.items.length; i++) {
-			const item = props.items[i]
-			key += item.title + '|'
-			key += (item.badge == null ? '' : item.badge) + '|'
-			key += (item.dot == true ? '1' : '0') + '|'
-		}
-		return key
-	})
+	const titleKey = computed<string>(() => buildTabsTitleKey(props.items))
 
 	const rootRef = ref<UniElement | null>(null)
 	const contentRef = ref<UniElement | null>(null)
@@ -328,8 +297,6 @@
 	/** 每个标签文字的实测位置与宽度：位置用于定位，宽度用于下划线 */
 	let textXs : number[] = []
 	let textWidths : number[] = []
-	/** 自适应模式下标签的左右内边距合计 */
-	const AUTO_TAB_PADDING = 24
 
 	/** 当前滚动位置：小程序端无法直接读取 scroll-view.scrollLeft，通过 scroll 事件维护 */
 	let scrollLeftNow = 0
@@ -459,81 +426,37 @@
 		// #endif
 	}
 
-	/** 第 index 个标签的宽度：等分、固定宽度或按文字自适应（测量前的兜底） */
-	function tabWidthAt(index : number) : number {
-		const count = props.items.length
-		if (count == 0) {
-			return 0
+	function getGeometryInput() : TabsGeometryInput {
+		return {
+			count: props.items.length,
+			scrollable: props.scrollable,
+			viewportWidth: viewportWidth.value,
+			tabWidth: tabWidth.value,
+			indicatorWidthFixed: indicatorWidthFixed.value,
+			contentWidth,
+			textXs,
+			textWidths
 		}
-		if (!props.scrollable) {
-			return viewportWidth.value / count
-		}
-		if (tabWidth.value > 0) {
-			return tabWidth.value
-		}
-		if (index < textWidths.length && textWidths[index] > 0) {
-			return textWidths[index] + AUTO_TAB_PADDING
-		}
-		return 88
-	}
-
-	/** 第 index 个标签在滚动内容中的起始位置（测量前的兜底） */
-	function tabXAt(index : number) : number {
-		let x = 0
-		for (let i = 0; i < index; i++) {
-			x += tabWidthAt(i)
-		}
-		return x
 	}
 
 	/** 下划线宽度：用户固定宽度优先（不超过标签宽度），否则取文字实测宽度 */
 	function indicatorWidthAt(index : number) : number {
-		const max = tabWidthAt(index)
-		if (indicatorWidthFixed.value > 0) {
-			return indicatorWidthFixed.value > max ? max : indicatorWidthFixed.value
-		}
-		if (index < textWidths.length && textWidths[index] > 0) {
-			return textWidths[index] > max ? max : textWidths[index]
-		}
-		return max
+		return computeIndicatorWidthAt(getGeometryInput(), index)
 	}
 
 	/** 下划线居中于选中文字，未测量时按标签中心兜底 */
 	function indicatorXAt(index : number, width : number) : number {
-		if (index < textXs.length && index < textWidths.length) {
-			return textXs[index] + (textWidths[index] - width) / 2
-		}
-		return tabXAt(index) + (tabWidthAt(index) - width) / 2
+		return computeIndicatorXAt(getGeometryInput(), index, width)
 	}
 
 	/** 横向滚动内容的总宽度；优先用实测值，未测量到时按标签宽度累加兜底 */
 	function contentWidthAt() : number {
-		const count = props.items.length
-		if (count == 0) {
-			return 0
-		}
-		if (contentWidth > 0) {
-			return contentWidth
-		}
-		return tabXAt(count - 1) + tabWidthAt(count - 1)
+		return computeTabsContentWidth(getGeometryInput())
 	}
 
 	/** 选中标签居中所需的目标滚动位置，首尾受实际可滚动范围限制 */
 	function targetScrollLeft(index : number) : number {
-		let target = 0
-		if (index < textXs.length && index < textWidths.length && textWidths[index] > 0) {
-			target = textXs[index] + textWidths[index] / 2 - viewportWidth.value / 2
-		} else {
-			target = tabXAt(index) + tabWidthAt(index) / 2 - viewportWidth.value / 2
-		}
-		const max = contentWidthAt() - viewportWidth.value
-		if (max <= 0) {
-			return 0
-		}
-		if (target > max) {
-			target = max
-		}
-		return target > 0 ? target : 0
+		return computeTargetScrollLeft(getGeometryInput(), index)
 	}
 
 	/** 测量容器与文字实际位置、宽度；统一用异步矩形测量，带代次与卸载守卫 */

@@ -123,12 +123,7 @@
 		:mask-closable="props.maskClosable"
 		:z-index="resolvedZIndex"
 		:safe-area-inset-bottom="props.safeAreaInsetBottom"
-		<!-- #ifdef MP-WEIXIN -->
-		custom-class="custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		:custom-class="props.customClass"
-		<!-- #endif -->
 		@update:model-value="onPopupUpdate"
 		@closed="onPopupClosed"
 	>

@@ -360,12 +360,8 @@
 	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
 	import { readViewportInfo } from '../../utils/viewport'
 	import { useWindowResize } from '../../utils/rect'
-	import {
-		createTouchMouseGuard,
-		findTouchById,
-		readPointerPoint,
-		useWebMouseDrag
-	} from '../../utils/pointer-drag'
+	import { useImagePreviewLoader } from './use-image-loader'
+	import { useImagePreviewGesture } from './use-gesture'
 	import {
 		activateImagePreviewHost,
 		deactivateImagePreviewHost,
@@ -384,24 +380,18 @@
 		DEFAULT_IMAGE_PREVIEW_MAX_ZOOM,
 		DEFAULT_IMAGE_PREVIEW_MIN_ZOOM,
 		DEFAULT_IMAGE_PREVIEW_Z_INDEX,
-		PREVIEW_DISMISS_THRESHOLD,
 		PREVIEW_SLIDE_GAP,
-		applyRubberBand,
 		clampPanOffset,
 		clampPreviewIndex,
 		computeDisplayedImageSize,
 		computeFocalZoomTransform,
 		computePanBounds,
-		computePinchMetrics,
-		computeSwipeDismissState,
 		normalizePreviewImages,
 		resolvePreviewDuration,
 		resolvePreviewNavAvailability,
 		resolvePreviewSwipeSlots,
 		resolvePreviewZIndex,
 		resolvePreviewZoomBounds,
-		shouldCommitSlideChange,
-		shouldCommitSwipeDismiss,
 		stepPreviewIndex,
 		stepPreviewRotate
 	} from './image-preview-logic'
@@ -712,19 +702,10 @@
 	const backdropOpacity = ref<number>(1)
 	const backdropAnimating = ref<boolean>(false)
 
-	// 每张图的加载态、自然尺寸与重试状态（状态按 key::url 隔离，自然尺寸按 url 缓存，彻底避免复用 key 污染）
-	const imgStatusMap = ref<Record<string, 'loading' | 'loaded' | 'error'>>({})
-	const imgRetrySeqMap = ref<Record<string, number>>({})
-	const imgBlankMap = ref<Record<string, boolean>>({})
-	const imgNaturalSizeMap : Record<string, { width : number; height : number }> = {}
-	const retryTimers : Record<string, number> = {}
-
 	let enterTimer : number = 0
 	let openedTimer : number = 0
 	let leaveTimer : number = 0
 	let slideTimer : number = 0
-	let singleTapTimer : number = 0
-	let longpressTimer : number = 0
 	let animSeq : number = 0
 	let slideLock : boolean = false
 	let pendingOpenIndex : number | null = null
@@ -733,7 +714,6 @@
 
 	// #ifdef WEB
 	let scrollLocked : boolean = false
-	let keydownBound : boolean = false
 	function releaseScrollLock() : void {
 		if (scrollLocked) {
 			scrollLocked = false
@@ -851,93 +831,27 @@
 		return `left:${slot * stride}px;`
 	}
 
-	/* ===================== 图片加载与重试 ===================== */
-	function getItemToken(item : NormalizedImagePreviewItem) : string {
-		return `${item.key}::${item.url}`
-	}
-
-	function clearRetryTimers() : void {
-		const keys = Object.keys(retryTimers)
-		for (let i = 0; i < keys.length; i++) {
-			const k = keys[i]
-			clearTimeout(retryTimers[k])
-			delete retryTimers[k]
-		}
-	}
-
-	function resetImageLoadStates() : void {
-		clearRetryTimers()
-		const prev = imgStatusMap.value
-		const kept : Record<string, 'loading' | 'loaded' | 'error'> = {}
-		const keys = Object.keys(prev)
-		for (let i = 0; i < keys.length; i++) {
-			const k = keys[i]
-			if (prev[k] == 'loaded') {
-				kept[k] = 'loaded'
-			}
-		}
-		imgStatusMap.value = kept
-		imgBlankMap.value = {}
-		imgRetrySeqMap.value = {}
-	}
-
-	function getImageStatus(item : NormalizedImagePreviewItem) : 'loading' | 'loaded' | 'error' {
-		return imgStatusMap.value[getItemToken(item)] || 'loading'
-	}
-
-	function getImageRenderKey(item : NormalizedImagePreviewItem) : string {
-		const token = getItemToken(item)
-		const seq = imgRetrySeqMap.value[token] || 0
-		return `${token}-${seq}`
-	}
-
-	function getImageSrc(item : NormalizedImagePreviewItem) : string {
-		if (imgBlankMap.value[getItemToken(item)]) {
-			return ''
-		}
-		return item.url
-	}
-
-	function onImageLoad(item : NormalizedImagePreviewItem, e : any) : void {
-		const token = getItemToken(item)
-		if (imgBlankMap.value[token]) return
-		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'loaded' }
-		const detail = e != null ? e.detail : null
-		if (detail != null && typeof detail.width == 'number' && typeof detail.height == 'number') {
-			if (detail.width > 0 && detail.height > 0) {
-				imgNaturalSizeMap[item.url] = { width: detail.width, height: detail.height }
-			}
-		}
-	}
-
-	function onImageError(item : NormalizedImagePreviewItem) : void {
-		const token = getItemToken(item)
-		if (imgBlankMap.value[token]) return
-		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'error' }
-	}
-
-	function retryImage(item : NormalizedImagePreviewItem) : void {
-		clearGestureTimers()
-		const token = getItemToken(item)
-		if (retryTimers[token] != null) {
-			clearTimeout(retryTimers[token])
-			delete retryTimers[token]
-		}
-		imgStatusMap.value = { ...imgStatusMap.value, [token]: 'loading' }
-		imgBlankMap.value = { ...imgBlankMap.value, [token]: true }
-		imgRetrySeqMap.value = { ...imgRetrySeqMap.value, [token]: (imgRetrySeqMap.value[token] || 0) + 1 }
-		retryTimers[token] = setTimeout(() => {
-			delete retryTimers[token]
-			const nextBlank = { ...imgBlankMap.value }
-			delete nextBlank[token]
-			imgBlankMap.value = nextBlank
-		}, 32)
-	}
+	/* ===================== 图片加载、重试与下载 ===================== */
+	const imageLoader = useImagePreviewLoader({
+		onBeforeRetry: () => clearGestureTimers(),
+		onDownloadSuccess: (payload) => emit('download-success', payload),
+		onDownloadError: (payload) => emit('download-error', payload)
+	})
+	const {
+		clearRetryTimers,
+		resetImageLoadStates,
+		getImageStatus,
+		getImageRenderKey,
+		getImageSrc,
+		onImageLoad,
+		onImageError,
+		retryImage
+	} = imageLoader
 
 	/* ===================== 几何与变换操作 ===================== */
 	function getCurrentDisplayedSize() : { width : number; height : number } {
 		const item = currentItem.value
-		const nat = item != null ? imgNaturalSizeMap[item.url] : null
+		const nat = item != null ? imageLoader.getNaturalSize(item.url) : null
 		return computeDisplayedImageSize(
 			nat != null ? nat.width : 0,
 			nat != null ? nat.height : 0,
@@ -1275,593 +1189,69 @@
 		if (!effectiveAutoDownload.value) {
 			return
 		}
-		// #ifdef WEB
-		try {
-			if (typeof document != 'undefined') {
-				const a = document.createElement('a')
-				a.href = item.url
-				a.target = '_blank'
-				a.rel = 'noopener'
-				a.download = item.title != '' ? item.title : `image-${innerCurrent.value + 1}`
-				document.body.appendChild(a)
-				a.click()
-				document.body.removeChild(a)
-				emit('download-success', payload)
-			}
-		} catch (error) {
-			emit('download-error', { index: innerCurrent.value, item, error })
-		}
-		// #endif
-		// #ifndef WEB
-		const saveLocal = (filePath : string) : void => {
-			if (typeof uni == 'undefined' || typeof uni.saveImageToPhotosAlbum != 'function') {
-				emit('download-error', { index: innerCurrent.value, item, error: new Error('saveImageToPhotosAlbum unavailable') })
-				return
-			}
-			uni.saveImageToPhotosAlbum({
-				filePath,
-				success: () => {
-					emit('download-success', payload)
-				},
-				fail: (error : any) => {
-					emit('download-error', { index: innerCurrent.value, item, error })
-				}
-			})
-		}
-		if (/^https?:\/\//i.test(item.url) && typeof uni != 'undefined' && typeof uni.downloadFile == 'function') {
-			uni.downloadFile({
-				url: item.url,
-				success: (res : any) => {
-					if (res != null && res.statusCode == 200 && res.tempFilePath) {
-						saveLocal(res.tempFilePath)
-					} else {
-						emit('download-error', { index: innerCurrent.value, item, error: res })
-					}
-				},
-				fail: (error : any) => {
-					emit('download-error', { index: innerCurrent.value, item, error })
-				}
-			})
-		} else {
-			saveLocal(item.url)
-		}
-		// #endif
+		imageLoader.performDownload(item, innerCurrent.value)
 	}
 
-	/* ===================== 手势引擎（单指滑页 / 放大平移 / 边缘切图 / 双指捏合 / 下拉关闭 / 双击 / 长按） ===================== */
-	type GestureMode = 'idle' | 'pending' | 'pan' | 'swipe' | 'dismiss' | 'pinch'
-
-	const touchGuard = createTouchMouseGuard(500)
-	let gestureMode : GestureMode = 'idle'
-	let activeTouchId : number | null = null
-	let startX = 0
-	let startY = 0
-	let lastX = 0
-	let lastY = 0
-	let startTime = 0
-	let lastTime = 0
-	let startOffsetX = 0
-	let startOffsetY = 0
-	let vx = 0
-	let vy = 0
-	let movedDistance = 0
-	let longpressFired = false
-
-	// 双指缩放状态
-	let pinchStartDist = 1
-	let pinchStartMidX = 0
-	let pinchStartMidY = 0
-	let pinchStartScale = 1
-	let pinchStartX = 0
-	let pinchStartY = 0
-	let pinchNeedsClamp = false
-
-	// 单双击检测状态
-	let lastTapTime = 0
-	let lastTapX = 0
-	let lastTapY = 0
-
-	function clearGestureTimers() : void {
-		if (singleTapTimer != 0) {
-			clearTimeout(singleTapTimer)
-			singleTapTimer = 0
-		}
-		if (longpressTimer != 0) {
-			clearTimeout(longpressTimer)
-			longpressTimer = 0
-		}
-	}
-
-	function clearLongpressTimer() : void {
-		if (longpressTimer != 0) {
-			clearTimeout(longpressTimer)
-			longpressTimer = 0
-		}
-	}
-
-	function beginPinch(p1 : { x : number; y : number }, p2 : { x : number; y : number }) : void {
-		clearGestureTimers()
-		gestureMode = 'pinch'
-		pinchNeedsClamp = true
-		zoomAnimating.value = false
-		trackAnimating.value = false
-		dismissAnimating.value = false
-		backdropAnimating.value = false
-		isDismissDragging.value = false
-		const m = computePinchMetrics(p1, p2)
-		pinchStartDist = Math.max(10, m.distance)
-		pinchStartMidX = m.midX
-		pinchStartMidY = m.midY
-		pinchStartScale = scale.value
-		pinchStartX = offsetX.value
-		pinchStartY = offsetY.value
-	}
-
-	function beginSinglePointer(x : number, y : number, touchId : number | null) : void {
-		clearSlideTimer()
-		clearLongpressTimer()
-		activeTouchId = touchId
-		gestureMode = 'pending'
-		startX = x
-		startY = y
-		lastX = x
-		lastY = y
-		startTime = Date.now()
-		lastTime = startTime
-		startOffsetX = offsetX.value
-		startOffsetY = offsetY.value
-		vx = 0
-		vy = 0
-		movedDistance = 0
-		longpressFired = false
-		zoomAnimating.value = false
-		trackAnimating.value = false
-		dismissAnimating.value = false
-		backdropAnimating.value = false
-
-		longpressTimer = setTimeout(() => {
-			longpressTimer = 0
-			if (gestureMode != 'pending' || movedDistance > 10) return
-			const item = currentItem.value
-			if (item == null) return
-			longpressFired = true
-			const payload : ImagePreviewActionPayload = { index: innerCurrent.value, item }
+	/* ===================== 跨端手势与 Web 鼠标/滚轮/快捷键引擎 ===================== */
+	const gesture = useImagePreviewGesture({
+		effectiveVisible,
+		items,
+		innerCurrent,
+		currentItem,
+		viewport,
+		navAvailability,
+		zoomBounds,
+		effectiveSwipeToClose,
+		effectiveDoubleTapZoom,
+		effectiveCloseOnClickImage,
+		effectiveRotatable,
+		getCloseOnEsc: () => props.closeOnEsc,
+		scale,
+		offsetX,
+		offsetY,
+		rotate,
+		zoomAnimating,
+		trackOffsetX,
+		trackAnimating,
+		dismissX,
+		dismissY,
+		dismissScale,
+		dismissAnimating,
+		backdropOpacity,
+		backdropAnimating,
+		isDismissDragging,
+		chromeHidden,
+		getCurrentDisplayedSize,
+		getCurrentPanBounds,
+		getBaseScale,
+		setScale,
+		notifyScale,
+		clearSlideTimer,
+		commitSlideStep,
+		prev,
+		next,
+		zoomIn,
+		zoomOut,
+		rotateRight,
+		resetTransform,
+		requestClose,
+		onClickItem: (payload) => emit('click', payload),
+		onLongpressItem: (payload) => {
 			emit('longpress', payload)
 			if (isHostMode.value && imagePreviewState.value.onLongpress != null) {
 				imagePreviewState.value.onLongpress(payload)
 			}
-		}, 500)
-	}
-
-	function moveSinglePointer(x : number, y : number) : void {
-		if (gestureMode == 'idle' || gestureMode == 'pinch' || longpressFired) return
-		const now = Date.now()
-		const dt = Math.max(1, now - lastTime)
-		vx = (x - lastX) / dt
-		vy = (y - lastY) / dt
-		lastX = x
-		lastY = y
-		lastTime = now
-
-		const dx = x - startX
-		const dy = y - startY
-		movedDistance = Math.max(movedDistance, Math.sqrt(dx * dx + dy * dy))
-
-		if (gestureMode == 'pending') {
-			if (movedDistance < 8) {
-				return
-			}
-			clearLongpressTimer()
-			const panBounds = getCurrentPanBounds()
-			const isHorizontal = Math.abs(dx) >= Math.abs(dy)
-			if (
-				scale.value > getBaseScale() + 0.02 ||
-				(isHorizontal && panBounds.maxX > 1) ||
-				(!isHorizontal && panBounds.maxY > 1)
-			) {
-				gestureMode = 'pan'
-			} else if (isHorizontal) {
-				gestureMode = 'swipe'
-			} else if (effectiveSwipeToClose.value) {
-				gestureMode = 'dismiss'
-				isDismissDragging.value = true
-			} else {
-				gestureMode = 'swipe'
-			}
 		}
-
-		if (gestureMode == 'swipe') {
-			const nav = navAvailability.value
-			if ((dx > 0 && !nav.hasPrev) || (dx < 0 && !nav.hasNext)) {
-				trackOffsetX.value = applyRubberBand(dx, 0, 0.32)
-			} else {
-				trackOffsetX.value = roundPx(dx)
-			}
-			return
-		}
-
-		if (gestureMode == 'dismiss') {
-			dismissX.value = roundPx(dx * 0.45)
-			dismissY.value = roundPx(dy)
-			const state = computeSwipeDismissState(dy, viewport.value.height)
-			dismissScale.value = state.scale
-			backdropOpacity.value = state.backdropOpacity
-			return
-		}
-
-		if (gestureMode == 'pan') {
-			const bounds = getCurrentPanBounds()
-			const nav = navAvailability.value
-			const rawX = startOffsetX + dx
-			const rawY = startOffsetY + dy
-
-			// 仅纵向可滚动（如竖图放大后宽仍未超出视口）且以纵向拖拽为主时，锁定水平轨道防画面左右晃动
-			const lockHorizontalTrack = bounds.maxX == 0 && Math.abs(dy) > Math.abs(dx)
-			if (lockHorizontalTrack) {
-				offsetX.value = 0
-				trackOffsetX.value = 0
-			} else if (rawX > bounds.maxX) {
-				const overflow = rawX - bounds.maxX
-				offsetX.value = bounds.maxX
-				trackOffsetX.value = nav.hasPrev ? roundPx(overflow) : applyRubberBand(overflow, 0, 0.3)
-			} else if (rawX < -bounds.maxX) {
-				const overflow = rawX + bounds.maxX
-				offsetX.value = -bounds.maxX
-				trackOffsetX.value = nav.hasNext ? roundPx(overflow) : applyRubberBand(overflow, 0, 0.3)
-			} else {
-				offsetX.value = roundPx(rawX)
-				trackOffsetX.value = 0
-			}
-
-			offsetY.value = applyRubberBand(rawY, bounds.maxY, 0.32)
-		}
-	}
-
-	function handleTapAt(x : number, y : number) : void {
-		const now = Date.now()
-		const isDouble =
-			effectiveDoubleTapZoom.value &&
-			lastTapTime > 0 &&
-			now - lastTapTime < 280 &&
-			Math.hypot(x - lastTapX, y - lastTapY) < 28
-
-		if (isDouble) {
-			if (singleTapTimer != 0) {
-				clearTimeout(singleTapTimer)
-				singleTapTimer = 0
-			}
-			lastTapTime = 0
-			const base = getBaseScale()
-			if (scale.value > base + 0.05) {
-				setScale(base, x, y, true)
-			} else {
-				setScale(zoomBounds.value.doubleTapScale, x, y, true)
-			}
-			return
-		}
-
-		lastTapTime = now
-		lastTapX = x
-		lastTapY = y
-
-		const fireSingleTap = () : void => {
-			const item = currentItem.value
-			if (item != null) {
-				emit('click', { index: innerCurrent.value, item })
-			}
-			if (effectiveCloseOnClickImage.value) {
-				requestClose('image')
-			} else {
-				chromeHidden.value = !chromeHidden.value
-			}
-		}
-
-		if (!effectiveDoubleTapZoom.value) {
-			fireSingleTap()
-			return
-		}
-		if (singleTapTimer != 0) {
-			clearTimeout(singleTapTimer)
-		}
-		singleTapTimer = setTimeout(() => {
-			singleTapTimer = 0
-			fireSingleTap()
-		}, 260)
-	}
-
-	function clampPinchScaleIfNeeded() : boolean {
-		const bounds = zoomBounds.value
-		const outOfBounds = scale.value < bounds.minZoom || scale.value > bounds.maxZoom
-		if (!pinchNeedsClamp && !outOfBounds) {
-			return false
-		}
-		pinchNeedsClamp = false
-		const target = roundPx(Math.max(bounds.minZoom, Math.min(bounds.maxZoom, scale.value)))
-		zoomAnimating.value = true
-		if (target <= 1.02 && bounds.minZoom >= 1) {
-			scale.value = 1
-			offsetX.value = 0
-			offsetY.value = 0
-			notifyScale(1)
-		} else {
-			scale.value = target
-			const panBounds = getCurrentPanBounds(target)
-			const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
-			offsetX.value = clamped.x
-			offsetY.value = clamped.y
-			notifyScale(target)
-		}
-		return true
-	}
-
-	function finishGesture(endX : number, endY : number) : void {
-		clearLongpressTimer()
-		const mode = gestureMode
-		gestureMode = 'idle'
-		activeTouchId = null
-
-		if (mode == 'pinch') {
-			clampPinchScaleIfNeeded()
-			return
-		}
-
-		if (mode == 'dismiss') {
-			pinchNeedsClamp = false
-			const shouldClose = shouldCommitSwipeDismiss(dismissY.value, vy, PREVIEW_DISMISS_THRESHOLD)
-			if (shouldClose) {
-				requestClose('swipe')
-			} else {
-				isDismissDragging.value = false
-				dismissAnimating.value = true
-				backdropAnimating.value = true
-				dismissX.value = 0
-				dismissY.value = 0
-				dismissScale.value = 1
-				backdropOpacity.value = 1
-			}
-			return
-		}
-
-		if (mode == 'swipe' || (mode == 'pan' && trackOffsetX.value != 0)) {
-			const nav = navAvailability.value
-			let effectiveVx = vx
-			if (mode == 'pan') {
-				const panBounds = getCurrentPanBounds()
-				const startedAtEdge =
-					(trackOffsetX.value > 0 && startOffsetX >= panBounds.maxX - 2) ||
-					(trackOffsetX.value < 0 && startOffsetX <= -panBounds.maxX + 2)
-				if (!startedAtEdge) {
-					effectiveVx = 0
-				}
-			}
-			const dir = shouldCommitSlideChange(
-				trackOffsetX.value,
-				effectiveVx,
-				viewport.value.width,
-				nav.hasPrev,
-				nav.hasNext
-			)
-			if (dir != 0) {
-				pinchNeedsClamp = false
-				commitSlideStep(dir)
-				return
-			}
-			trackAnimating.value = true
-			trackOffsetX.value = 0
-			if (mode == 'pan' && !clampPinchScaleIfNeeded()) {
-				const panBounds = getCurrentPanBounds()
-				const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
-				zoomAnimating.value = true
-				offsetX.value = clamped.x
-				offsetY.value = clamped.y
-			}
-			return
-		}
-
-		if (mode == 'pan') {
-			if (!clampPinchScaleIfNeeded()) {
-				const panBounds = getCurrentPanBounds()
-				const clamped = clampPanOffset(offsetX.value, offsetY.value, panBounds)
-				zoomAnimating.value = true
-				offsetX.value = clamped.x
-				offsetY.value = clamped.y
-			}
-			return
-		}
-
-		if (clampPinchScaleIfNeeded()) {
-			return
-		}
-
-		if (mode == 'pending' && !longpressFired && movedDistance < 10 && Date.now() - startTime < 350) {
-			handleTapAt(endX, endY)
-		}
-	}
-
-	function onTouchStart(e : any) : void {
-		if (!effectiveVisible.value) return
-		touchGuard.markTouch()
-		const touches = e != null ? e.touches : null
-		if (touches == null || touches.length == 0) return
-
-		if (touches.length >= 2) {
-			const p1 = readPointerPoint(touches[0])
-			const p2 = readPointerPoint(touches[1])
-			if (p1 != null && p2 != null) {
-				beginPinch({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
-			}
-			return
-		}
-
-		const first = touches[0]
-		const pt = readPointerPoint(first)
-		if (pt != null) {
-			const id = typeof first.identifier == 'number' ? first.identifier : null
-			beginSinglePointer(pt.clientX, pt.clientY, id)
-		}
-	}
-
-	function onTouchMove(e : any) : void {
-		const touches = e != null ? e.touches : null
-		if (touches == null || touches.length == 0) return
-
-		if (touches.length >= 2) {
-			const p1 = readPointerPoint(touches[0])
-			const p2 = readPointerPoint(touches[1])
-			if (p1 == null || p2 == null) return
-			if (gestureMode != 'pinch') {
-				beginPinch({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
-				return
-			}
-			const m = computePinchMetrics({ x: p1.clientX, y: p1.clientY }, { x: p2.clientX, y: p2.clientY })
-			const bounds = zoomBounds.value
-			const softMin = bounds.minZoom * 0.72
-			const softMax = bounds.maxZoom * 1.28
-			const rawScale = pinchStartScale * (m.distance / pinchStartDist)
-			const nextScale = roundPx(Math.max(softMin, Math.min(softMax, rawScale)))
-			const disp = getCurrentDisplayedSize()
-			const tf = computeFocalZoomTransform({
-				currentScale: pinchStartScale,
-				targetScale: nextScale,
-				currentX: pinchStartX,
-				currentY: pinchStartY,
-				focalX: pinchStartMidX,
-				focalY: pinchStartMidY,
-				viewW: viewport.value.width,
-				viewH: viewport.value.height,
-				displayW: disp.width,
-				displayH: disp.height,
-				rotateDeg: rotate.value,
-				clamp: false
-			})
-			scale.value = tf.scale
-			offsetX.value = roundPx(tf.x + (m.midX - pinchStartMidX))
-			offsetY.value = roundPx(tf.y + (m.midY - pinchStartMidY))
-			return
-		}
-
-		const target = findTouchById(touches, activeTouchId)
-		const pt = readPointerPoint(target)
-		if (pt != null) {
-			moveSinglePointer(pt.clientX, pt.clientY)
-		}
-	}
-
-	function onTouchEnd(e : any) : void {
-		const remaining = e != null ? e.touches : null
-		if (remaining != null && remaining.length > 0) {
-			// 双指抬起一指时顺滑切换为单指继续平移，避免坐标跳变
-			if (gestureMode == 'pinch') {
-				const first = remaining[0]
-				const pt = readPointerPoint(first)
-				if (pt != null) {
-					const id = typeof first.identifier == 'number' ? first.identifier : null
-					beginSinglePointer(pt.clientX, pt.clientY, id)
-					if (scale.value > getBaseScale() + 0.02) {
-						gestureMode = 'pan'
-					}
-				}
-			}
-			return
-		}
-		const changed = e != null ? e.changedTouches : null
-		const lastTouch = findTouchById(changed, activeTouchId)
-		const pt = readPointerPoint(lastTouch)
-		finishGesture(pt != null ? pt.clientX : lastX, pt != null ? pt.clientY : lastY)
-	}
-
-	function onTouchCancel() : void {
-		finishGesture(lastX, lastY)
-	}
-
-	/* ===================== Web 端鼠标拖拽、滚轮缩放与键盘快捷键 ===================== */
-	const webMouseDrag = useWebMouseDrag(
-		(e : any) => {
-			const pt = readPointerPoint(e)
-			if (pt != null) {
-				moveSinglePointer(pt.clientX, pt.clientY)
-			}
-		},
-		(e? : any) => {
-			webMouseDrag.unbind()
-			const pt = readPointerPoint(e)
-			finishGesture(pt != null ? pt.clientX : lastX, pt != null ? pt.clientY : lastY)
-		}
-	)
-
-	function onMouseDown(e : any) : void {
-		if (!effectiveVisible.value) return
-		if (touchGuard.shouldIgnoreMouse()) return
-		if (e != null && typeof e.button == 'number' && e.button != 0) return
-		const pt = readPointerPoint(e)
-		if (pt == null) return
-		beginSinglePointer(pt.clientX, pt.clientY, null)
-		webMouseDrag.bind()
-	}
-
-	function onWheel(e : any) : void {
-		if (!effectiveVisible.value || e == null) return
-		const dy = typeof e.deltaY == 'number' ? e.deltaY : 0
-		if (dy == 0) return
-		const step = dy < 0 ? 0.25 : -0.25
-		const fx = typeof e.clientX == 'number' ? e.clientX : viewport.value.width / 2
-		const fy = typeof e.clientY == 'number' ? e.clientY : viewport.value.height / 2
-		setScale(roundPx(scale.value + step), fx, fy, false)
-	}
-
-	// #ifdef WEB
-	function isEditableKeyTarget(target : any) : boolean {
-		if (target == null) return false
-		const tag = typeof target.tagName == 'string' ? target.tagName.toUpperCase() : ''
-		if (tag == 'INPUT' || tag == 'TEXTAREA' || tag == 'SELECT') return true
-		return target.isContentEditable === true
-	}
-
-	function onKeyDown(e : KeyboardEvent) : void {
-		if (!effectiveVisible.value) return
-		if (e.ctrlKey || e.metaKey || e.altKey) return
-		const key = e.key
-		if (key == 'Escape' && props.closeOnEsc) {
-			e.preventDefault()
-			requestClose('esc')
-			return
-		}
-		if (items.value.length == 0 || isEditableKeyTarget(e.target)) return
-		if (key == 'ArrowLeft') {
-			e.preventDefault()
-			prev()
-		} else if (key == 'ArrowRight') {
-			e.preventDefault()
-			next()
-		} else if (key == '+' || key == '=') {
-			e.preventDefault()
-			zoomIn()
-		} else if (key == '-') {
-			e.preventDefault()
-			zoomOut()
-		} else if (key == '0') {
-			e.preventDefault()
-			resetTransform()
-		} else if (key == 'r' || key == 'R') {
-			e.preventDefault()
-			if (effectiveRotatable.value) {
-				rotateRight()
-			}
-		}
-	}
-
-	function bindKeydown() : void {
-		if (keydownBound || typeof window == 'undefined') return
-		keydownBound = true
-		window.addEventListener('keydown', onKeyDown)
-	}
-
-	function unbindKeydown() : void {
-		if (!keydownBound || typeof window == 'undefined') return
-		keydownBound = false
-		window.removeEventListener('keydown', onKeyDown)
-	}
-	// #endif
+	})
+	const {
+		clearGestureTimers,
+		onTouchStart,
+		onTouchMove,
+		onTouchEnd,
+		onTouchCancel,
+		onMouseDown,
+		onWheel
+	} = gesture
 
 	/* ===================== 生命周期与显隐监听 ===================== */
 	function clearAnimTimers() : void {
@@ -1891,7 +1281,7 @@
 		}
 		innerCurrent.value = clampPreviewIndex(startRaw, items.value.length)
 		chromeHidden.value = false
-		pinchNeedsClamp = false
+		gesture.resetPinchClamp()
 		trackAnimating.value = false
 		trackOffsetX.value = 0
 		resetTransformState(false)
@@ -1928,7 +1318,7 @@
 					scrollLocked = true
 					lockPageScroll()
 				}
-				bindKeydown()
+				gesture.bindWebListeners()
 				// #endif
 				emit('open')
 				if (dur == 0) {
@@ -1969,8 +1359,7 @@
 				}
 				// #ifdef WEB
 				releaseScrollLock()
-				unbindKeydown()
-				webMouseDrag.unbind()
+				gesture.unbindWebListeners()
 				// #endif
 				if (dur == 0 || !rendered.value) {
 					active.value = false
@@ -2068,8 +1457,7 @@
 		}
 		// #ifdef WEB
 		releaseScrollLock()
-		unbindKeydown()
-		webMouseDrag.unbind()
+		gesture.unbindWebListeners()
 		// #endif
 	})
 

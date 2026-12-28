@@ -10,9 +10,23 @@
 				同时放置一个单行参考节点，实测实际行高（支持 customTextClass 修改行高）。
 			-->
 			<view class="vp-read-more__measure-box">
-				<text ref="measureRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass"
-					:style="colorStyle">{{ props.text }}</text>
-				<text ref="lineRef" class="vp-read-more__text vp-read-more__measure-text" :class="textClass">汉</text>
+				<text
+					ref="measureRef"
+					<!-- #ifdef MP -->
+					:id="measureDomId"
+					<!-- #endif -->
+					class="vp-read-more__text vp-read-more__measure-text"
+					:class="textClass"
+					:style="colorStyle"
+				>{{ props.text }}</text>
+				<text
+					ref="lineRef"
+					<!-- #ifdef MP -->
+					:id="lineDomId"
+					<!-- #endif -->
+					class="vp-read-more__text vp-read-more__measure-text"
+					:class="textClass"
+				>汉</text>
 			</view>
 		</view>
 
@@ -54,20 +68,18 @@
 	 *    保持自然宽度；Android 端 justify 对连续中文不生效，可传 align="left" 保证各端一致。
 	 */
 
-	import { joinClasses, normalizeSize, resolveSizeToken } from '../../utils/style'
+	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { debounce } from '../../utils/function'
-	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { afterNextTick, measureElementRect, useWindowResize } from '../../utils/rect'
 	import { useLocale } from '../../locale'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-
-	/** 与 index.scss 的 $vp-read-more-sizes 行高列保持一致 */
-	const LINE_HEIGHT_TABLE : Record<string, number> = {
-		mini: 16,
-		small: 18,
-		base: 22,
-		medium: 24,
-		large: 28
-	}
+	import {
+		computeReadMoreCollapsedHeight,
+		isReadMoreOverflow,
+		resolveReadMoreCollapsed,
+		resolveReadMoreLineHeight,
+		resolveReadMoreMaxLines
+	} from './read-more-logic'
 
 	type ReadMoreType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'error' | 'info'
 	type ReadMoreSize = 'mini' | 'small' | 'base' | 'medium' | 'large'
@@ -199,6 +211,15 @@
 	const contentHeight = ref<number>(0)
 
 	/** 实测单行行高（px），0 表示回退到 size 档位默认行高 */
+	const instance = getCurrentInstance()
+	let measureDomId = ''
+	let lineDomId = ''
+	// #ifdef MP
+	const rmUid = instance != null ? instance.uid : Math.floor(Math.random() * 1e9)
+	measureDomId = `vp-rm-m-${rmUid}`
+	lineDomId = `vp-rm-l-${rmUid}`
+	// #endif
+
 	const measuredLineHeight = ref<number>(0)
 
 	let measureTimer : number = 0
@@ -208,30 +229,15 @@
 	let measureToken : number = 0
 
 	/** 折叠行数：至少 1 行，非有限值回退默认 3，小数向下取整 */
-	const maxLines = computed<number>(() => {
-		if (typeof props.lines != 'number' || !Number.isFinite(props.lines)) {
-			return 3
-		}
-		const lines = Math.floor(props.lines)
-		return lines > 0 ? lines : 1
-	})
+	const maxLines = computed<number>(() => resolveReadMoreMaxLines(props.lines))
 
 	/** 有效单行行高：优先用单行参考节点实测值（支持 customTextClass 改行高），否则回退档位表 */
-	const effectiveLineHeight = computed<number>(() => {
-		return measuredLineHeight.value > 0
-			? measuredLineHeight.value
-			: resolveSizeToken(props.size, LINE_HEIGHT_TABLE, 'medium')
-	})
+	const effectiveLineHeight = computed<number>(() => resolveReadMoreLineHeight(measuredLineHeight.value, props.size))
 
 	/** 折叠高度：行数 × 实际行高 */
-	const collapsedHeight = computed<number>(() => {
-		return Math.ceil(maxLines.value * effectiveLineHeight.value)
-	})
+	const collapsedHeight = computed<number>(() => computeReadMoreCollapsedHeight(maxLines.value, effectiveLineHeight.value))
 
-	const isCollapsed = computed<boolean>(() => {
-		const expanded = props.expanded != null ? props.expanded : innerExpanded.value
-		return !expanded
-	})
+	const isCollapsed = computed<boolean>(() => resolveReadMoreCollapsed(props.expanded, innerExpanded.value))
 
 	/** 折叠时才交给 text 的 max-lines，展开传 -1 表示不限制 */
 	const visibleLines = computed<number>(() => {
@@ -241,13 +247,7 @@
 	/**
 	 * 是否超行：把实测自然高度换算成行数，再与 lines 比较。
 	 */
-	const overflow = computed<boolean>(() => {
-		if (contentHeight.value <= 0) {
-			return false
-		}
-		const measuredLines = Math.round(contentHeight.value / effectiveLineHeight.value)
-		return measuredLines > maxLines.value
-	})
+	const overflow = computed<boolean>(() => isReadMoreOverflow(contentHeight.value, effectiveLineHeight.value, maxLines.value))
 
 	const showToggle = computed<boolean>(() => {
 		return overflow.value
@@ -329,13 +329,20 @@
 	 * 宽度 / 高度无效时延迟重试，避免误判为超行。
 	 */
 	async function measureContent(attempt : number, token : number) {
-		const el = measureRef.value
-		if (el == null || token != measureToken) {
+		if (token != measureToken) {
 			return
 		}
+		// #ifndef MP
+		const el = measureRef.value
+		if (el == null) {
+			scheduleMeasure(attempt + 1, token)
+			return
+		}
+		// #endif
+		const proxy = instance != null ? instance.proxy : null
 		const [rect, lineRect] = await Promise.all([
-			measureElementRect(el),
-			measureElementRect(lineRef.value)
+			measureElementRect(measureRef, measureDomId, proxy),
+			measureElementRect(lineRef, lineDomId, proxy)
 		])
 		if (token != measureToken) {
 			return
@@ -384,7 +391,7 @@
 			return
 		}
 		const currentToken = measureToken
-		nextTick(() => {
+		afterNextTick(() => {
 			measureContent(0, currentToken)
 		})
 	}

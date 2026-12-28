@@ -2,12 +2,7 @@
 	<view
 		ref="rootRef"
 		:id="rootDomId"
-		<!-- #ifdef MP-WEIXIN -->
-		class="vp-index-bar custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		class="vp-index-bar"
-		<!-- #endif -->
 		:class="rootClass"
 		:style="rootStyle"
 	>
@@ -74,12 +69,7 @@
 			v-if="sidebarList.length > 0"
 			ref="sidebarRef"
 			:id="sidebarDomId"
-			<!-- #ifdef MP-WEIXIN -->
-			class="vp-index-bar__sidebar custom-sidebar-class"
-			<!-- #endif -->
-			<!-- #ifndef MP-WEIXIN -->
 			class="vp-index-bar__sidebar"
-			<!-- #endif -->
 			:class="sidebarClass"
 			:style="sidebarStyle"
 			<!-- #ifdef WEB -->

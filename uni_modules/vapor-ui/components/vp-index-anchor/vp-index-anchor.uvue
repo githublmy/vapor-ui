@@ -2,12 +2,7 @@
 	<view
 		ref="anchorRef"
 		:id="anchorDomId"
-		<!-- #ifdef MP-WEIXIN -->
-		class="vp-index-anchor custom-class"
-		<!-- #endif -->
-		<!-- #ifndef MP-WEIXIN -->
 		class="vp-index-anchor"
-		<!-- #endif -->
 		:class="rootClass"
 	>
 		<slot :index="props.index" :title="displayTitle" :active="isActive">

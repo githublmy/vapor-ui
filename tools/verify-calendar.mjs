@@ -34,6 +34,7 @@ process.on('exit', cleanupOutDir)
 
 const entryCode = `
 export * as cal from './uni_modules/vapor-ui/components/vp-calendar/calendar-logic.ts'
+export * as calStyles from './uni_modules/vapor-ui/components/vp-calendar/calendar-styles.ts'
 export * as lunar from './uni_modules/vapor-ui/utils/lunar.ts'
 export * as localeCore from './uni_modules/vapor-ui/locale/core.ts'
 export { en } from './uni_modules/vapor-ui/locale/lang/en.ts'
@@ -55,7 +56,7 @@ esbuild.buildSync({
 	outfile: outFile
 })
 
-const { cal, lunar, localeCore, en } = require(outFile)
+const { cal, calStyles, lunar, localeCore, en } = require(outFile)
 
 let passed = 0
 let failed = 0
@@ -643,6 +644,50 @@ test('区间与多选快捷项：内置区间 4 项、maxRange 禁用、国际�
 	assertEq(multiShortcuts[0].active, true, '升序归一化后精确命中高亮')
 	assertEq(multiShortcuts[0].disabled, false)
 	assertEq(multiShortcuts[1].disabled, true, '超出 maxCount=2 自动禁用')
+})
+
+test('calendar-styles：跨周圆角、区间底文优先级与确认态校验', () => {
+	const day = { inCurrentMonth: true, isToday: false, disabled: false, isWeekend: false, isFestival: true, bottomText: '冬至', hasCustomBottom: false }
+	assertEq(calStyles.resolveCalendarDayBoxClass(day, 'range-start', 6, true), 'vp-calendar__day--solid', '周六为区间起点不加右侧色带连接')
+	assertEq(calStyles.resolveCalendarDayBoxClass(day, 'range-start', 2, true), 'vp-calendar__day--solid vp-calendar__day--range-start')
+	assertEq(calStyles.resolveCalendarDayBoxClass(day, 'in-range', 0, true), 'vp-calendar__day--in-range vp-calendar__day--in-range-first')
+	assertEq(calStyles.resolveCalendarDaySubClass(day, 'none', true), 'vp-calendar__day-sub--festival')
+	assertEq(calStyles.resolveCalendarDaySubClass(day, 'selected', true), 'vp-calendar__day-sub--solid')
+
+	assertEq(
+		calStyles.resolveCalendarDayBottomText({
+			day,
+			role: 'range-single',
+			mode: 'range',
+			showOtherMonth: true,
+			draftKeys: ['2026-12-22', '2026-12-22'],
+			rangeStartText: '开始',
+			rangeEndText: '结束',
+			rangeSameDayText: '起/止'
+		}),
+		'起/止'
+	)
+
+	assertEq(
+		calStyles.canConfirmCalendarDraft({
+			mode: 'range',
+			keys: ['2026-12-20', '2026-12-25'],
+			allowSameDay: true,
+			allowDisabledInRange: true,
+			allowEmpty: false,
+			maxRange: 3,
+			bounds: { min: null, max: null },
+			disabledDate: null,
+			markers: null,
+			formatter: null,
+			todayKey: '2026-12-19',
+			showLunar: false,
+			showFestival: true,
+			checkKeyDisabled: () => false
+		}),
+		false,
+		'超出 maxRange=3 时禁止确认'
+	)
 })
 
 if (failed > 0) {

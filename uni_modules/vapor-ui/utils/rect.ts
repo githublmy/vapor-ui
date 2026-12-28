@@ -5,7 +5,7 @@
  * 避免各组件重复手写 getBoundingClientRect / getBoundingClientRectAsync / createSelectorQuery。
  */
 
-import { isRef, onMounted, onUnmounted } from 'vue'
+import { isRef, nextTick, onMounted, onUnmounted } from 'vue'
 import { roundPx } from './style'
 
 export type ElementRect = {
@@ -98,6 +98,43 @@ export function measureElementRect(
 	}
 
 	return Promise.resolve(null)
+}
+
+/**
+ * 跨端下一渲染拍调度：
+ * - Web / App 端直接复用 Vue nextTick()；
+ * - 小程序端：uni-app x mp-weixin 运行时 nextTickMP 依赖全局 pendingMPInstances，
+ *   当其他页面在 setData 回调前卸载时可能永久挂起；此处改走微信原生 wx.nextTick + 兜底定时器，
+ *   既等待本时间片渲染提交，又彻底规避跨页残留导致的死锁。
+ */
+export function afterNextTick(cb? : () => void) : Promise<void> {
+	// #ifdef MP
+	const p = new Promise<void>((resolve) => {
+		let done = false
+		let timer : number = 0
+		const finish = () => {
+			if (done) return
+			done = true
+			if (timer != 0) {
+				clearTimeout(timer)
+				timer = 0
+			}
+			resolve()
+		}
+		timer = setTimeout(finish, 32)
+		try {
+			if (typeof wx != 'undefined' && typeof (wx as any).nextTick == 'function') {
+				(wx as any).nextTick(finish)
+				return
+			}
+		} catch {}
+		setTimeout(finish, 0)
+	})
+	return cb != null ? p.then(cb) : p
+	// #endif
+	// #ifndef MP
+	return cb != null ? nextTick().then(cb) : nextTick()
+	// #endif
 }
 
 /**
