@@ -57,6 +57,9 @@ function isBrandFillRule(rule) {
 		/\.vp-notify__bar--/.test(rule.sel) ||
 		rule.sel === '.vp-number-keyboard__key--confirm' ||
 		rule.sel === '.vp-grid-item__badge' ||
+		rule.sel === '.vp-sidebar-item__badge' ||
+		rule.sel === '.vp-share-sheet__badge' ||
+		/\.vp-alert--solid-/.test(rule.sel) ||
 		rule.sel === '.vp-segmented__badge' ||
 		rule.sel === '.vp-tabs__badge' ||
 		rule.sel === '.vp-fab__badge' ||
@@ -290,6 +293,34 @@ function explicitHostSelector(sel) {
 	if (sel.startsWith('.vp-table__sum-text')) return '.vp-table__summary';
 	if (sel === '.vp-table__empty-text') return '.vp-table__empty';
 	if (sel.startsWith('.vp-table__cell-text')) return '.vp-table__row';
+
+	// vp-space / vp-space-item：行内分隔符直接透出页面底色
+	if (sel === '.vp-space__split-text' || sel === '.vp-space-item__split-text') return null;
+
+	// vp-sidebar-item：徽标白字位于 __badge，激活文字位于 --active，其余位于默认轨道底
+	if (sel === '.vp-sidebar-item__badge-text') return '.vp-sidebar-item__badge';
+	if (sel === '.vp-sidebar-item__title--active') return '.vp-sidebar-item--active';
+	if (sel.startsWith('.vp-sidebar-item__')) return '.vp-sidebar-item';
+
+	// vp-load-more：状态文字直接透出页面底色
+	if (sel.startsWith('.vp-load-more__')) return null;
+
+	// vp-alert：solid 反色文案位于最严格实心底 --solid-info，其余语义文案位于对应 --soft-{type}
+	if (sel === '.vp-alert__title--solid' || sel === '.vp-alert__desc--solid' || sel === '.vp-alert__action-text--solid' || sel === '.vp-alert__close-text--solid') {
+		return '.vp-alert--solid-info';
+	}
+	const alertSemanticMatch = sel.match(/^\.vp-alert__(?:title|action-text|close-text)--([a-z-]+)$/);
+	if (alertSemanticMatch) return `.vp-alert--soft-${alertSemanticMatch[1]}`;
+	if (sel.startsWith('.vp-alert__')) return '.vp-alert--soft-info';
+
+	// vp-share-sheet：徽标白字位于 __badge，取消文字位于 __cancel，其余位于主面板 .vp-share-sheet
+	if (sel === '.vp-share-sheet__badge-text') return '.vp-share-sheet__badge';
+	if (sel === '.vp-share-sheet__cancel-text') return '.vp-share-sheet__cancel';
+	if (sel.startsWith('.vp-share-sheet__')) return '.vp-share-sheet';
+
+	// vp-descriptions-item：带边框标签位于 __label--bordered，其余直接透出页面/卡片底色
+	if (sel === '.vp-descriptions-item__label-text--bordered') return '.vp-descriptions-item__label--bordered';
+	if (sel.startsWith('.vp-descriptions-item__')) return null;
 
 	return undefined;
 }

@@ -1,0 +1,72 @@
+/**
+ * vp-sidebar 侧边导航容器样式
+ *
+ * 反弧过渡原理（零伪元素纯视图）：
+ *   - 外层容器底色为激活项表面色（浅色 $vp-bg / 深色 $vp-fill-dark）；
+ *   - 非激活项与尾部占位区底色为侧栏轨道底色（浅色 $vp-fill / 深色 $vp-bg-dark）；
+ *   - 激活项前一项施加 border-bottom-right-radius、后一项施加 border-top-right-radius，
+ *     透过圆角自然露出底层表面色，跨端形成无锯齿凹弧视觉衔接。
+ */
+@import '../../theme.scss';
+
+.vp-sidebar {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	background-color: var(--vp-sidebar-bg, #{$vp-fill});
+	overflow: hidden;
+}
+
+.vp-sidebar__scroll {
+	flex: 1;
+	width: 100%;
+	height: 100%;
+	background-color: var(--vp-sidebar-bg, #{$vp-fill});
+}
+
+.vp-sidebar__flow {
+	width: 100%;
+	background-color: var(--vp-sidebar-bg, #{$vp-fill});
+}
+
+.vp-sidebar__list {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+	background-color: var(--vp-sidebar-active-bg, #{$vp-bg});
+}
+
+.vp-sidebar__tail {
+	width: 100%;
+	height: 0px;
+	background-color: var(--vp-sidebar-bg, #{$vp-fill});
+}
+
+.vp-sidebar__tail--rounded {
+	height: 12px;
+	border-top-right-radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-sidebar {
+		background-color: var(--vp-sidebar-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-sidebar__scroll {
+		background-color: var(--vp-sidebar-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-sidebar__flow {
+		background-color: var(--vp-sidebar-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-sidebar__list {
+		background-color: var(--vp-sidebar-active-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-sidebar__tail {
+		background-color: var(--vp-sidebar-bg-dark, #{$vp-bg-dark});
+	}
+}

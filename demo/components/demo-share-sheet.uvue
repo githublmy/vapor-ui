@@ -1,0 +1,125 @@
+<template>
+	<view class="demo-share-sheet">
+		<text class="dsh-title">{{ dt('面板模式', 'Panel Modes') }}</text>
+		<vp-cell-group>
+			<vp-cell :title="dt('单行常用渠道', 'Single Row Channels')" is-link hover @click="showBasic = true" />
+			<vp-cell :title="dt('多行分组与副说明', 'Multi-Row & Description')" is-link hover @click="showMulti = true" />
+			<vp-cell :title="dt('自定义项与禁用态', 'Custom Items & Disabled')" is-link hover @click="showCustom = true" />
+		</vp-cell-group>
+
+		<vp-share-sheet
+			v-model="showBasic"
+			:title="dt('分享给好友', 'Share')"
+			:options="basicOptions"
+			@select="onSelect"
+		/>
+
+		<vp-share-sheet
+			v-model="showMulti"
+			:title="dt('分享组件页面', 'Share Page')"
+			:description="dt('选择社交渠道转发，或保存为图片与链接', 'Send via social channels or export locally')"
+			:options="multiOptions"
+			@select="onSelect"
+		/>
+
+		<vp-share-sheet
+			v-model="showCustom"
+			:title="dt('更多操作', 'More Actions')"
+			:options="customOptions"
+			@select="onSelect"
+		/>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type { ShareSheetOption } from '../../uni_modules/vapor-ui/components/vp-share-sheet/types'
+
+	const showBasic = ref<boolean>(false)
+	const showMulti = ref<boolean>(false)
+	const showCustom = ref<boolean>(false)
+
+	const basicOptions = computed<ShareSheetOption[]>(() => [
+		{ name: dt('微信', 'WeChat'), value: 'wechat', icon: 'wechat', openType: 'share' },
+		{ name: dt('朋友圈', 'Moments'), value: 'moments', icon: 'moments' },
+		{ name: dt('QQ', 'QQ'), value: 'qq', icon: 'qq' },
+		{ name: dt('微博', 'Weibo'), value: 'weibo', icon: 'weibo' },
+		{ name: dt('复制链接', 'Copy Link'), value: 'link', icon: 'link' }
+	])
+
+	const multiOptions = computed<ShareSheetOption[][]>(() => [
+		[
+			{ name: dt('微信好友', 'WeChat'), value: 'wechat', icon: 'wechat', badge: dt('常用', 'Top'), openType: 'share' },
+			{ name: dt('朋友圈', 'Moments'), value: 'moments', icon: 'moments' },
+			{ name: dt('QQ', 'QQ'), value: 'qq', icon: 'qq' },
+			{ name: dt('微博', 'Weibo'), value: 'weibo', icon: 'weibo' },
+			{ name: dt('邮件', 'Email'), value: 'mail', icon: 'mail' }
+		],
+		[
+			{ name: dt('生成海报', 'Poster'), value: 'poster', icon: 'poster', description: dt('长图保存', 'Save HD') },
+			{ name: dt('二维码', 'QR Code'), value: 'qrcode', icon: 'qrcode' },
+			{ name: dt('复制链接', 'Copy Link'), value: 'link', icon: 'link' },
+			{ name: dt('保存本地', 'Download'), value: 'download', icon: 'download' },
+			{ name: dt('更多', 'More'), value: 'more', icon: 'more' }
+		]
+	])
+
+	const customOptions = computed<ShareSheetOption[]>(() => [
+		{
+			name: dt('加入收藏', 'Favorite'),
+			value: 'star',
+			icon: 'star',
+			iconColor: '#ffffff',
+			bgColor: '#2563eb'
+		},
+		{
+			name: dt('生成口令', 'Passcode'),
+			value: 'key',
+			icon: 'key'
+		},
+		{
+			name: dt('投屏展示', 'Cast'),
+			value: 'cast',
+			icon: 'desktop',
+			disabled: true,
+			description: dt('未连接设备', 'Offline')
+		},
+		{
+			name: dt('反馈问题', 'Report'),
+			value: 'report',
+			icon: 'flag',
+			iconColor: '#ffffff',
+			bgColor: '#d0271f'
+		}
+	])
+
+	function onSelect(option : ShareSheetOption, index : number, rowIndex : number) : void {
+		toast.show(`${dt('选择了：', 'Selected: ')}${option.name} (${rowIndex + 1}-${index + 1})`)
+	}
+</script>
+
+<style lang="scss">
+	.demo-share-sheet {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dsh-title {
+		margin-top: 20px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dsh-title {
+			color: #f1f5f9;
+		}
+	}
+</style>

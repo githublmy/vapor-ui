@@ -1,0 +1,304 @@
+/**
+ * vp-share-sheet 分享面板样式
+ * 基于 vp-popup 构建，支持单行与多行横向滚动图标宫格、徽标提醒、取消按钮与深浅色自适应。
+ */
+@import '../../theme.scss';
+
+.vp-share-sheet {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--vp-share-sheet-bg, #{$vp-bg});
+}
+
+/* ==================== 顶部标题区 ==================== */
+.vp-share-sheet__header {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-top: $vp-space-4;
+	padding-bottom: $vp-space-2;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+}
+
+.vp-share-sheet__title {
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	text-align: center;
+	color: var(--vp-share-sheet-title-color, #{$vp-text-primary});
+}
+
+.vp-share-sheet__desc {
+	font-size: 12px;
+	line-height: 18px;
+	text-align: center;
+	color: var(--vp-share-sheet-desc-color, #{$vp-text-secondary});
+}
+
+.vp-share-sheet__desc--gap {
+	margin-top: 4px;
+}
+
+/* ==================== 渠道分组行 ==================== */
+.vp-share-sheet__body {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-share-sheet__row-wrap {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-share-sheet__row-wrap--bordered {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-share-sheet-divider, #{$vp-divider});
+}
+
+.vp-share-sheet__scroll {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+	/* 微信小程序 enhanced 横向 scroll-view 必须声明显式高度，否则内容区会塌陷为 0px */
+	height: var(--vp-share-sheet-row-height, 106px);
+}
+
+.vp-share-sheet__scroll--with-desc {
+	height: var(--vp-share-sheet-row-desc-height, 124px);
+}
+
+.vp-share-sheet__track {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	flex-shrink: 0;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-4;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+}
+
+.vp-share-sheet__option {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	flex-shrink: 0;
+	width: 76px;
+	padding-left: 4px;
+	padding-right: 4px;
+	box-sizing: border-box;
+}
+
+/* #ifdef WEB */
+.vp-share-sheet__option--interactive {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-share-sheet__option--interactive:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 2px;
+	border-radius: $vp-radius-md;
+}
+/* #endif */
+
+.vp-share-sheet__option--pressing {
+	opacity: 0.72;
+}
+
+.vp-share-sheet__option--disabled {
+	opacity: 0.42;
+}
+
+/* 微信小程序透明转发按钮覆层（仅 openType 非空时渲染） */
+.vp-share-sheet__mp-btn {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	width: 100%;
+	height: 100%;
+	margin: 0px;
+	padding: 0px;
+	background-color: transparent;
+	border-width: 0px;
+	opacity: 0;
+}
+
+.vp-share-sheet__icon-area {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	justify-content: center;
+	width: 56px;
+	height: 52px;
+	overflow: visible;
+}
+
+.vp-share-sheet__icon-circle {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-share-sheet-icon-bg, #{$vp-fill});
+	overflow: hidden;
+}
+
+.vp-share-sheet__image {
+	width: 48px;
+	height: 48px;
+	border-radius: $vp-radius-full;
+}
+
+.vp-share-sheet__badge {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	height: 16px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-share-sheet-badge-bg, #{$vp-color-danger});
+}
+
+.vp-share-sheet__badge-text {
+	font-size: 10px;
+	line-height: 12px;
+	font-weight: 500;
+	color: #ffffff;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-share-sheet__name {
+	width: 100%;
+	margin-top: $vp-space-2;
+	font-size: 12px;
+	line-height: 18px;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--vp-share-sheet-name-color, #{$vp-text-regular});
+}
+
+.vp-share-sheet__option-desc {
+	width: 100%;
+	margin-top: 2px;
+	font-size: 11px;
+	line-height: 15px;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--vp-share-sheet-option-desc-color, #{$vp-text-secondary});
+}
+
+/* ==================== 底部取消按钮 ==================== */
+.vp-share-sheet__cancel-wrap {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.vp-share-sheet__gap {
+	width: 100%;
+	height: 8px;
+	background-color: var(--vp-share-sheet-gap-bg, #{$vp-fill});
+}
+
+.vp-share-sheet__cancel {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 48px;
+	background-color: var(--vp-share-sheet-bg, #{$vp-bg});
+}
+
+/* #ifdef WEB */
+.vp-share-sheet__cancel {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+/* #endif */
+
+.vp-share-sheet__cancel--pressing {
+	background-color: var(--vp-share-sheet-cancel-hover-bg, #{$vp-fill});
+}
+
+.vp-share-sheet__cancel-text {
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 500;
+	color: var(--vp-share-sheet-cancel-color, #{$vp-text-primary});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-share-sheet {
+		background-color: var(--vp-share-sheet-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-share-sheet__title {
+		color: var(--vp-share-sheet-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-share-sheet__desc {
+		color: var(--vp-share-sheet-desc-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-share-sheet__row-wrap--bordered {
+		border-top-color: var(--vp-share-sheet-divider-dark, #{$vp-divider-dark});
+	}
+
+	.vp-share-sheet__icon-circle {
+		background-color: var(--vp-share-sheet-icon-bg-dark, #{$vp-fill-3-dark});
+	}
+
+	.vp-share-sheet__name {
+		color: var(--vp-share-sheet-name-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-share-sheet__option-desc {
+		color: var(--vp-share-sheet-option-desc-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-share-sheet__gap {
+		background-color: var(--vp-share-sheet-gap-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-share-sheet__cancel {
+		background-color: var(--vp-share-sheet-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-share-sheet__cancel--pressing {
+		background-color: var(--vp-share-sheet-cancel-hover-bg-dark, #{$vp-fill-3-dark});
+	}
+
+	.vp-share-sheet__cancel-text {
+		color: var(--vp-share-sheet-cancel-color-dark, #{$vp-text-primary-dark});
+	}
+}
+
+/* App 蒸汽模式深色按压态 */
+.vp-share-sheet__cancel--pressing-dark {
+	background-color: var(--vp-share-sheet-cancel-hover-bg-dark, #{$vp-fill-3-dark});
+}

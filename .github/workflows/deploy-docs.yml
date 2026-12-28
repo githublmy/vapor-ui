@@ -177,6 +177,12 @@ jobs:
           node tools/verify-swiper.mjs
           node tools/verify-image-preview.mjs
           node tools/verify-index-bar.mjs
+          node tools/verify-space.mjs
+          node tools/verify-sidebar.mjs
+          node tools/verify-load-more.mjs
+          node tools/verify-alert.mjs
+          node tools/verify-share-sheet.mjs
+          node tools/verify-descriptions.mjs
           node tools/verify-number-keyboard.mjs
           node tools/verify-notify.mjs
           node tools/verify-toast.mjs

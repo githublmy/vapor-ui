@@ -1,0 +1,43 @@
+/**
+ * vp-space 间距容器样式
+ *
+ * 严格遵守 uni-app x 蒸汽模式约束：
+ *   - 仅独立 BEM class 选择器，显式声明 display: flex 与 flex-direction；
+ *   - 不依赖 App 端未支持的 CSS gap，由 vp-space-item 与内层补偿盒精确控制三端间距；
+ *   - 未嵌套 vp-space-item 时，Web 与小程序端自动启用原生 gap 兜底。
+ */
+@import '../../theme.scss';
+
+.vp-space {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	align-items: flex-start;
+}
+
+.vp-space--full {
+	width: 100%;
+	align-items: stretch;
+}
+
+.vp-space__inner {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: center;
+	justify-content: flex-start;
+	box-sizing: border-box;
+}
+
+.vp-space__inner--vertical {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.vp-space__inner--wrap {
+	flex-wrap: wrap;
+}
+
+.vp-space__inner--fill {
+	width: 100%;
+}

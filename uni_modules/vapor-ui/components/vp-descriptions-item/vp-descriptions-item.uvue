@@ -1,0 +1,289 @@
+<template>
+	<view class="vp-descriptions-item" :class="rootClass" :style="rootStyle">
+		<!-- 标签区 -->
+		<view
+			v-if="hasLabel"
+			class="vp-descriptions-item__label"
+			:class="labelWrapClass"
+			:style="labelWrapStyle"
+		>
+			<slot name="label">
+				<text class="vp-descriptions-item__label-text" :class="labelTextClass">{{ renderedLabel }}</text>
+			</slot>
+		</view>
+
+		<!-- 内容区（严格遵循前端空值规范：无值时自然留空，不兜底横线或占位文案） -->
+		<view class="vp-descriptions-item__content" :class="contentWrapClass">
+			<slot>
+				<text
+					v-if="displayValue != ''"
+					class="vp-descriptions-item__value"
+					:class="valueTextClass"
+				>{{ displayValue }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-descriptions-item 描述列表项
+	 * @description 配合 vp-descriptions 使用的单个键值对条目，支持自定义 span 跨列、
+	 * 独立标签宽度与对齐覆盖，以及 label / default 插槽。空值保持留空不自动兜底横线。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import {
+		computeDescriptionsBorderFlags,
+		formatDescriptionsValue,
+		resolveDescriptionsAlign,
+		resolveDescriptionsLabelWidth
+	} from '../vp-descriptions/descriptions-logic'
+	import { VAPOR_DESCRIPTIONS_KEY } from '../vp-descriptions/types'
+	import type {
+		DescriptionsAlign,
+		DescriptionsCellLayout,
+		DescriptionsContext,
+		DescriptionsDirection,
+		DescriptionsSize
+	} from '../vp-descriptions/types'
+
+	type Props = {
+		/**
+		 * @description 标签文案
+		 * @default ""
+		 */
+		label? : string
+		/**
+		 * @description 内容值（null / undefined / 空白串保持留空；0 与 false 正常展示）
+		 * @default null
+		 */
+		value? : string | number | boolean | null
+		/**
+		 * @description 占据的列数（1 ~ 4），超出当前行剩余列时自动换行
+		 * @default 1
+		 */
+		span? : number
+		/**
+		 * @description 单项覆盖水平模式标签宽度
+		 * @default ""
+		 */
+		labelWidth? : number | string
+		/**
+		 * @description 单项覆盖标签水平对齐
+		 * @default ""
+		 */
+		labelAlign? : DescriptionsAlign | ''
+		/**
+		 * @description 单项覆盖内容水平对齐
+		 * @default ""
+		 */
+		contentAlign? : DescriptionsAlign | ''
+		/**
+		 * @description 内部透传的顺序索引（items 模式重排同步使用）
+		 * @default -1
+		 */
+		orderIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		label: '',
+		value: null,
+		span: 1,
+		labelWidth: '',
+		labelAlign: '',
+		contentAlign: '',
+		orderIndex: -1,
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpDescriptionsItem',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义内容值区域（如标签、徽标、操作按钮等） */
+		default() : void
+		/** 自定义标签区域 */
+		label() : void
+	}>()
+
+	const slots = useSlots()
+	const parent = inject<DescriptionsContext | null>(VAPOR_DESCRIPTIONS_KEY, null)
+
+	const uid = parent != null ? parent.createUid() : 0
+	if (parent != null) {
+		parent.registerItem(uid, props.span, props.orderIndex)
+	}
+
+	watch(
+		() => [props.span, props.orderIndex] as [number, number],
+		([spanVal, orderVal]) => {
+			if (parent != null) {
+				parent.registerItem(uid, spanVal, orderVal)
+			}
+		}
+	)
+
+	onUnmounted(() => {
+		if (parent != null) {
+			parent.unregisterItem(uid)
+		}
+	})
+
+	const layout = computed<DescriptionsCellLayout>(() => {
+		if (parent != null) {
+			return parent.getItemLayout(uid)
+		}
+		return {
+			index: 0,
+			rowIndex: 0,
+			colStart: 0,
+			effectiveSpan: 1,
+			widthPercent: 100,
+			isRowEnd: true,
+			isLastRow: true
+		}
+	})
+
+	const direction = computed<DescriptionsDirection>(() => (parent != null ? parent.getDirection() : 'horizontal'))
+	const isVertical = computed<boolean>(() => direction.value == 'vertical')
+	const isBordered = computed<boolean>(() => (parent != null ? parent.getBorder() : false))
+	const size = computed<DescriptionsSize>(() => (parent != null ? parent.getSize() : 'medium'))
+	const showColon = computed<boolean>(() => (parent != null ? parent.getColon() : false) && !isBordered.value && !isVertical.value)
+
+	const effectiveLabelWidth = computed<string>(() => {
+		const own = resolveDescriptionsLabelWidth(props.labelWidth)
+		if (own != '') {
+			return own
+		}
+		const inherited = parent != null ? parent.getLabelWidth() : ''
+		if (inherited != '') {
+			return inherited
+		}
+		return isBordered.value && !isVertical.value ? '96px' : ''
+	})
+
+	const effectiveLabelAlign = computed<DescriptionsAlign>(() => {
+		const fallback = parent != null ? parent.getLabelAlign() : 'left'
+		if (props.labelAlign != '') {
+			return resolveDescriptionsAlign(props.labelAlign, fallback)
+		}
+		return fallback
+	})
+
+	const effectiveContentAlign = computed<DescriptionsAlign>(() => {
+		const fallback = parent != null ? parent.getContentAlign() : 'left'
+		if (props.contentAlign != '') {
+			return resolveDescriptionsAlign(props.contentAlign, fallback)
+		}
+		return fallback
+	})
+
+	const hasLabel = computed<boolean>(() => slots['label'] != null || props.label != '')
+	const renderedLabel = computed<string>(() => {
+		if (props.label == '') {
+			return ''
+		}
+		return showColon.value ? `${props.label}：` : props.label
+	})
+
+	const displayValue = computed<string>(() => formatDescriptionsValue(props.value))
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (isVertical.value) {
+			list.push('vp-descriptions-item--vertical')
+		}
+		if (isBordered.value) {
+			list.push('vp-descriptions-item--bordered')
+			const flags = computeDescriptionsBorderFlags(layout.value, true)
+			if (flags.showRight) {
+				list.push('vp-descriptions-item--border-right')
+			}
+			if (flags.showBottom) {
+				list.push('vp-descriptions-item--border-bottom')
+			}
+		} else {
+			list.push(`vp-descriptions-item--plain-${size.value}`)
+			if (layout.value.isRowEnd) {
+				list.push('vp-descriptions-item--plain-row-end')
+			}
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		return `width:${layout.value.widthPercent}%;`
+	})
+
+	const labelWrapClass = computed<string>(() => {
+		const list : string[] = [`vp-descriptions-item__label--align-${effectiveLabelAlign.value}`]
+		if (isBordered.value) {
+			list.push(isVertical.value ? 'vp-descriptions-item__label--bordered-vertical' : 'vp-descriptions-item__label--bordered')
+			list.push(`vp-descriptions-item__cell--${size.value}`)
+		} else if (isVertical.value) {
+			list.push('vp-descriptions-item__label--vertical')
+		}
+		return list.join(' ')
+	})
+
+	const labelWrapStyle = computed<string>(() => {
+		if (!isVertical.value && effectiveLabelWidth.value != '') {
+			return `width:${effectiveLabelWidth.value};`
+		}
+		return ''
+	})
+
+	const labelTextClass = computed<string>(() => {
+		const list : string[] = []
+		if (size.value != 'medium') {
+			list.push(`vp-descriptions-item__label-text--${size.value}`)
+		}
+		if (isBordered.value) {
+			list.push('vp-descriptions-item__label-text--bordered')
+		}
+		if (effectiveLabelAlign.value != 'left') {
+			list.push(`vp-descriptions-item__label-text--align-${effectiveLabelAlign.value}`)
+		}
+		return list.join(' ')
+	})
+
+	const contentWrapClass = computed<string>(() => {
+		const list : string[] = [`vp-descriptions-item__content--align-${effectiveContentAlign.value}`]
+		if (isBordered.value) {
+			list.push(`vp-descriptions-item__cell--${size.value}`)
+		}
+		return list.join(' ')
+	})
+
+	const valueTextClass = computed<string>(() => {
+		const list : string[] = []
+		if (size.value != 'medium') {
+			list.push(`vp-descriptions-item__value--${size.value}`)
+		}
+		if (effectiveContentAlign.value != 'left') {
+			list.push(`vp-descriptions-item__value--align-${effectiveContentAlign.value}`)
+		}
+		return list.join(' ')
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

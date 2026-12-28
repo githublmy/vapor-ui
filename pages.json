@@ -444,6 +444,42 @@
 			"style": {
 				"navigationBarTitleText": "vp-index-bar"
 			}
+		},
+		{
+			"path": "pages/component/space/space",
+			"style": {
+				"navigationBarTitleText": "vp-space"
+			}
+		},
+		{
+			"path": "pages/component/sidebar/sidebar",
+			"style": {
+				"navigationBarTitleText": "vp-sidebar"
+			}
+		},
+		{
+			"path": "pages/component/load-more/load-more",
+			"style": {
+				"navigationBarTitleText": "vp-load-more"
+			}
+		},
+		{
+			"path": "pages/component/alert/alert",
+			"style": {
+				"navigationBarTitleText": "vp-alert"
+			}
+		},
+		{
+			"path": "pages/component/share-sheet/share-sheet",
+			"style": {
+				"navigationBarTitleText": "vp-share-sheet"
+			}
+		},
+		{
+			"path": "pages/component/descriptions/descriptions",
+			"style": {
+				"navigationBarTitleText": "vp-descriptions"
+			}
 		}
 	],
 	// 小程序 AI 开发模式：SKILL 必须放在独立分包里

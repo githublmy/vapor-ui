@@ -379,6 +379,51 @@
 | `--vp-index-bar-tip-bg` / `-color`（含 `-dark`） | 居中大字母气泡底色与文字色 |
 | `--vp-index-bar-side-tip-bg` / `-color`（含 `-dark`） | 侧边跟随水滴气泡底色与文字色 |
 
+## 间距布局变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-space-split-color` / `--vp-space-split-color-dark` | 行内分隔符文字颜色 |
+
+## 侧边导航变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-sidebar-bg` / `-active-bg` / `-hover-bg`（含 `-dark`） | 未激活轨道底色、激活项表面色与按压态底色 |
+| `--vp-sidebar-text-color` / `-active-text-color` / `-disabled-text-color`（含 `-dark`） | 常态、激活态与禁用态文字颜色 |
+| `--vp-sidebar-indicator-color` / `-badge-bg`（含 `-dark`） | 左侧激活指示条颜色与右上角徽标底色 |
+
+## 加载更多变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-load-more-text-color` / `-action-color` / `-error-color`（含 `-dark`） | 常规文案、`loadmore` 操作文案与 `error` 重试文案颜色 |
+| `--vp-load-more-line-color` / `-dot-color`（含 `-dark`） | 两侧分割线与圆点收尾颜色 |
+
+## 警告提示变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-alert-{type}-bg` / `-border` / `-text`（含 `-dark`） | `soft` 变体五档语义底色、描边色与标题/操作文字色 |
+| `--vp-alert-{type}-solid-bg` / `--vp-alert-solid-text`（含 `-dark`） | `solid` 变体实心底色与反色文字 |
+| `--vp-alert-outline-bg` / `--vp-alert-{type}-outline-border` / `--vp-alert-desc-color`（含 `-dark`） | `outline` 变体底色、描边与辅助描述文字色 |
+
+## 分享面板变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-share-sheet-bg` / `-title-color` / `-desc-color` / `-divider`（含 `-dark`） | 面板底色、标题、副说明与多行分隔线色 |
+| `--vp-share-sheet-icon-bg` / `-name-color` / `-option-desc-color` / `-badge-bg`（含 `-dark`） | 渠道圆形底块、名称、副说明与徽标色 |
+| `--vp-share-sheet-gap-bg` / `-cancel-color` / `-cancel-hover-bg`（含 `-dark`） | 取消按钮分隔条、文字与按压底色 |
+| `--vp-share-sheet-row-height` / `--vp-share-sheet-row-desc-height` | 单行渠道区高度（默认 `106px`；含副说明行默认 `124px`） |
+
+## 描述列表变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-descriptions-bg` / `-card-border` / `-border-color` / `-label-bg`（含 `-dark`） | 容器底色、卡片外框、表格网格线与标签单元格浅底色 |
+| `--vp-descriptions-title-color` / `-extra-color` / `-label-color` / `-value-color`（含 `-dark`） | 标题、右侧附加文本、标签与内容文字颜色 |
+
 ## 拖拽单元格变量
 
 | 变量 | 用途 |

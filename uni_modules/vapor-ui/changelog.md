@@ -1,3 +1,10 @@
+## 1.39.0 (2026-12-28)
+- 新增 `vp-space` / `vp-space-item` 间距布局组件：支持水平单行、水平自动换行（`wrap`）、纵向堆叠（`direction="vertical"`）、预设档位与 `[列间距, 行间距]` 双间距（`size`）、主交叉轴对齐、等分铺满（`fill`）、单项弹性占比（`flex`）与行内分隔符（`split` / `#split`），规避跨端 CSS `gap` 差异，并新增 `--vp-space-split-color`（含 `-dark`）主题变量。
+- 新增 `vp-sidebar` / `vp-sidebar-item` 侧边导航组件：支持声明式子组件与 `items` 数据驱动双模式、左侧激活指示条、相邻项外圆角反弧过渡（`roundedCorner`）、传入 `height` 自动启用纵向滚动并居中激活项、前置图标/徽标/红点提醒、禁用态、同步/异步 `beforeChange` 切换拦截及 `scrollTo()` / `getActiveValue()` 实例方法，并新增 `sidebar.ariaLabel` 中英文词条与 `--vp-sidebar-*`（含 `-dark`）主题变量。
+- 新增 `vp-load-more` 加载更多状态条组件：独立支持 `loadmore` / `loading` / `nomore` / `error` 四态、旋转圆环与三点脉冲双加载指示器、两侧装饰分割线（实/虚/点线）、极简圆点收尾（`isDot`）、底部安全区占位（`safeAreaInsetBottom`）、点击加载与失败重试事件，并新增 `loadMore` 中英文词条与 `--vp-load-more-*`（含 `-dark`）主题变量。
+- 新增 `vp-alert` 页内警告提示框组件：支持 `info` / `primary` / `success` / `warning` / `danger`（兼容 `error`）五档语义色、`soft` / `solid` / `outline` 三种外观变体、标题与多行辅助描述、顶部通栏横幅（`banner`）、居中排布、右侧快捷操作按钮（`actionText`）、可关闭（`v-model:show` / `closable` / `closeText`）与五处插槽，并新增 `alert.close` 中英文词条与 `--vp-alert-*`（含 `-dark`）主题变量。
+- 新增 `vp-share-sheet` 分享面板组件：基于 `vp-popup` 支持一维单行与二维多行分组横向滚动、内置常用渠道图标与配色预设（`wechat` / `moments` / `qq` / `weibo` / `link` / `poster` / `qrcode` / `download` / `more`）、自定义图片与三参数渐变底块、角标与副说明、禁用项及微信小程序 `openType="share"` 原生转发透传，并新增 `shareSheet.cancel` 中英文词条与 `--vp-share-sheet-*`（含 `-dark`）主题变量。
+- 新增 `vp-descriptions` / `vp-descriptions-item` 描述列表组件：支持组合式与 `items` 数据驱动双模式、`1 ~ 4` 列网格排布、任意 `span` 跨列合并与行尾/末行自动补齐、水平与垂直标签方向、带边框表格式（`border`）、三档密度（`size`）及严格空值留空（`0` / `false` 正常展示），并新增 `--vp-descriptions-*`（含 `-dark`）主题变量。
 ## 1.38.1 (2026-12-28)
 - 修复微信小程序端 11 个复合组件（`vp-popup`、`vp-modal`、`vp-loading`、`vp-action-sheet`、`vp-picker`、`vp-datetime-picker`、`vp-calendar`、`vp-cascader`、`vp-table`、`vp-index-bar`、`vp-index-anchor`）在 `styleIsolationVersion: "2"` 下外部样式类（`externalClasses`）无法透传至内层子组件的问题，统一通过动态样式类绑定透传。
 - 修复微信小程序端节点测量与跨页切换偶发异常：为 `vp-read-more`、`vp-calendar` 网格点击坐标反算与 `vp-page-list` 补齐小程序测量标识与组件上下文，并在公共测量工具新增跨端 `afterNextTick` 调度，规避页面卸载残留导致 `vp-select` 下拉面板与 `vp-read-more` 溢出测量挂起的问题。

@@ -1,0 +1,322 @@
+/**
+ * vp-alert 页内警告提示框样式
+ *
+ * 三种变体 × 五档语义色：
+ *   - soft：浅色柔和底 + 细描边 + 语义标题色 + 中性高对比正文；
+ *   - solid：品牌实心底 + 反色文字（浅色白字 / 深色深墨字），全档位满足 WCAG AA ≥ 4.5:1；
+ *   - outline：卡片表面底 + 1px 语义描边 + 语义标题色 + 中性高对比正文。
+ */
+@import '../../theme.scss';
+
+/* soft 浅色色板：(浅底, 克制低饱和细描边, 标题语义色) */
+$vp-alert-soft: (
+	info: ($vp-color-info-light, $vp-border, $vp-color-info-text),
+	primary: ($vp-color-primary-light, mix($vp-color-primary, #ffffff, 24%), $vp-color-primary-text),
+	success: ($vp-color-success-light, mix($vp-color-success, #ffffff, 24%), $vp-color-success-text),
+	warning: ($vp-color-warning-light, mix($vp-color-warning, #ffffff, 26%), $vp-color-warning-text),
+	danger: ($vp-color-danger-light, mix($vp-color-danger, #ffffff, 24%), $vp-color-danger-text)
+);
+
+/* soft 深色色板：(亮色叠深底 14%, 亮色叠深底 28%, 亮色文字) */
+$vp-alert-soft-dark: (
+	info: (mix($vp-color-info-dark, $vp-bg-dark, 14%), mix($vp-color-info-dark, $vp-bg-dark, 28%), $vp-color-info-dark),
+	primary: (mix($vp-color-primary-dark, $vp-bg-dark, 14%), mix($vp-color-primary-dark, $vp-bg-dark, 28%), $vp-color-primary-dark),
+	success: (mix($vp-color-success-dark, $vp-bg-dark, 14%), mix($vp-color-success-dark, $vp-bg-dark, 28%), $vp-color-success-dark),
+	warning: (mix($vp-color-warning-dark, $vp-bg-dark, 14%), mix($vp-color-warning-dark, $vp-bg-dark, 28%), $vp-color-warning-dark),
+	danger: (mix($vp-color-danger-dark, $vp-bg-dark, 14%), mix($vp-color-danger-dark, $vp-bg-dark, 28%), $vp-color-danger-dark)
+);
+
+/* solid 与 outline 语义色映射：(浅色品牌色, 深色亮品牌色, 浅色文字色) */
+$vp-alert-solid: (
+	info: ($vp-color-info, $vp-color-info-dark, $vp-color-info-text),
+	primary: ($vp-color-primary, $vp-color-primary-dark, $vp-color-primary-text),
+	success: ($vp-color-success, $vp-color-success-dark, $vp-color-success-text),
+	warning: ($vp-color-warning, $vp-color-warning-dark, $vp-color-warning-text),
+	danger: ($vp-color-danger, $vp-color-danger-dark, $vp-color-danger-text)
+);
+
+.vp-alert {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	width: 100%;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	border-width: 0px;
+	border-style: solid;
+	border-color: transparent;
+	background-color: var(--vp-alert-info-bg, #{$vp-color-info-light});
+}
+
+.vp-alert--with-desc {
+	align-items: flex-start;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
+}
+
+.vp-alert--round {
+	border-radius: $vp-radius-md;
+}
+
+.vp-alert--bordered {
+	border-width: 1px;
+}
+
+.vp-alert--banner {
+	border-radius: 0px;
+	border-left-width: 0px;
+	border-right-width: 0px;
+	border-top-width: 1px;
+	border-bottom-width: 1px;
+}
+
+.vp-alert--center {
+	justify-content: center;
+}
+
+/* soft 变体：浅色 */
+@each $type, $cfg in $vp-alert-soft {
+	.vp-alert--soft-#{$type} {
+		background-color: var(--vp-alert-#{$type}-bg, #{nth($cfg, 1)});
+		border-color: var(--vp-alert-#{$type}-border, #{nth($cfg, 2)});
+	}
+}
+
+/* solid 变体：浅色 */
+@each $type, $cfg in $vp-alert-solid {
+	.vp-alert--solid-#{$type} {
+		background-color: var(--vp-alert-#{$type}-solid-bg, #{nth($cfg, 1)});
+		border-color: transparent;
+	}
+}
+
+/* outline 变体：浅色 */
+@each $type, $cfg in $vp-alert-solid {
+	.vp-alert--outline-#{$type} {
+		background-color: var(--vp-alert-outline-bg, #{$vp-bg});
+		border-color: var(--vp-alert-#{$type}-outline-border, #{nth($cfg, 1)});
+	}
+}
+
+.vp-alert__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	min-height: 20px;
+	margin-right: $vp-space-2;
+}
+
+.vp-alert__content {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0px;
+}
+
+.vp-alert__content--center {
+	align-items: center;
+	flex: 0 1 auto;
+}
+
+.vp-alert__title {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-alert-info-text, #{$vp-color-info-text});
+}
+
+.vp-alert__title--strong {
+	font-weight: 600;
+}
+
+.vp-alert__title--center {
+	text-align: center;
+}
+
+.vp-alert__desc {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+	color: var(--vp-alert-desc-color, #{$vp-text-regular});
+}
+
+.vp-alert__desc--gap {
+	margin-top: 4px;
+}
+
+.vp-alert__desc--center {
+	text-align: center;
+}
+
+.vp-alert__title--solid {
+	color: var(--vp-alert-solid-text, #ffffff);
+}
+
+.vp-alert__desc--solid {
+	color: var(--vp-alert-solid-text, #ffffff);
+}
+
+/* 语义标题色（soft / outline 共享） */
+@each $type, $cfg in $vp-alert-soft {
+	.vp-alert__title--#{$type} {
+		color: var(--vp-alert-#{$type}-text, #{nth($cfg, 3)});
+	}
+
+	.vp-alert__action-text--#{$type} {
+		color: var(--vp-alert-#{$type}-text, #{nth($cfg, 3)});
+	}
+
+	.vp-alert__close-text--#{$type} {
+		color: var(--vp-alert-#{$type}-text, #{nth($cfg, 3)});
+	}
+}
+
+.vp-alert__right {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-shrink: 0;
+	min-height: 20px;
+	margin-left: $vp-space-2;
+}
+
+.vp-alert__action {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-left: 4px;
+	padding-right: 4px;
+}
+
+.vp-alert__action--pressing {
+	opacity: 0.6;
+}
+
+.vp-alert__action-text {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-alert-info-text, #{$vp-color-info-text});
+}
+
+.vp-alert__action-text--solid {
+	color: var(--vp-alert-solid-text, #ffffff);
+}
+
+.vp-alert__close {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 24px;
+	min-height: 24px;
+	padding-left: 4px;
+	padding-right: 4px;
+}
+
+.vp-alert__close--gap {
+	margin-left: $vp-space-2;
+}
+
+.vp-alert__close--pressing {
+	opacity: 0.6;
+}
+
+.vp-alert__close-text {
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-alert-info-text, #{$vp-color-info-text});
+}
+
+.vp-alert__close-text--solid {
+	color: var(--vp-alert-solid-text, #ffffff);
+}
+
+/* #ifdef WEB */
+.vp-alert__interactive {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-alert__interactive:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: 2px;
+	border-radius: $vp-radius-xs;
+}
+/* #endif */
+
+@media (prefers-color-scheme: dark) {
+	.vp-alert {
+		background-color: var(--vp-alert-info-bg-dark, #{mix($vp-color-info-dark, $vp-bg-dark, 14%)});
+	}
+
+	.vp-alert__title {
+		color: var(--vp-alert-info-text-dark, #{$vp-color-info-dark});
+	}
+
+	.vp-alert__action-text {
+		color: var(--vp-alert-info-text-dark, #{$vp-color-info-dark});
+	}
+
+	.vp-alert__close-text {
+		color: var(--vp-alert-info-text-dark, #{$vp-color-info-dark});
+	}
+
+	@each $type, $cfg in $vp-alert-soft-dark {
+		.vp-alert--soft-#{$type} {
+			background-color: var(--vp-alert-#{$type}-bg-dark, #{nth($cfg, 1)});
+			border-color: var(--vp-alert-#{$type}-border-dark, #{nth($cfg, 2)});
+		}
+
+		.vp-alert__title--#{$type} {
+			color: var(--vp-alert-#{$type}-text-dark, #{nth($cfg, 3)});
+		}
+
+		.vp-alert__action-text--#{$type} {
+			color: var(--vp-alert-#{$type}-text-dark, #{nth($cfg, 3)});
+		}
+
+		.vp-alert__close-text--#{$type} {
+			color: var(--vp-alert-#{$type}-text-dark, #{nth($cfg, 3)});
+		}
+	}
+
+	@each $type, $cfg in $vp-alert-solid {
+		.vp-alert--solid-#{$type} {
+			background-color: var(--vp-alert-#{$type}-solid-bg-dark, #{nth($cfg, 2)});
+		}
+
+		.vp-alert--outline-#{$type} {
+			background-color: var(--vp-alert-outline-bg-dark, #{$vp-fill-dark});
+			border-color: var(--vp-alert-#{$type}-outline-border-dark, #{nth($cfg, 2)});
+		}
+	}
+
+	.vp-alert__desc {
+		color: var(--vp-alert-desc-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-alert__title--solid {
+		color: var(--vp-alert-solid-text-dark, #{$vp-bg-dark});
+	}
+
+	.vp-alert__desc--solid {
+		color: var(--vp-alert-solid-text-dark, #{$vp-bg-dark});
+	}
+
+	.vp-alert__action-text--solid {
+		color: var(--vp-alert-solid-text-dark, #{$vp-bg-dark});
+	}
+
+	.vp-alert__close-text--solid {
+		color: var(--vp-alert-solid-text-dark, #{$vp-bg-dark});
+	}
+}

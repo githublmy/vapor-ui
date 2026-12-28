@@ -1,0 +1,181 @@
+@import '../../theme.scss';
+
+.vp-sidebar-item {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	padding-top: $vp-space-3;
+	padding-bottom: $vp-space-3;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
+	background-color: var(--vp-sidebar-bg, #{$vp-fill});
+}
+
+/* #ifdef WEB */
+.vp-sidebar-item--interactive {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.vp-sidebar-item--interactive:focus-visible {
+	outline: 2px solid $vp-color-primary;
+	outline-offset: -2px;
+}
+/* #endif */
+
+.vp-sidebar-item--active {
+	background-color: var(--vp-sidebar-active-bg, #{$vp-bg});
+}
+
+.vp-sidebar-item--prev-active {
+	border-bottom-right-radius: 12px;
+}
+
+.vp-sidebar-item--next-active {
+	border-top-right-radius: 12px;
+}
+
+.vp-sidebar-item--pressing {
+	background-color: var(--vp-sidebar-hover-bg, #{$vp-fill-2});
+}
+
+.vp-sidebar-item--disabled {
+	opacity: 0.48;
+}
+
+.vp-sidebar-item__indicator {
+	position: absolute;
+	left: 0px;
+	width: 3px;
+	height: 16px;
+	border-top-right-radius: 2px;
+	border-bottom-right-radius: 2px;
+	background-color: var(--vp-sidebar-indicator-color, #{$vp-color-primary});
+}
+
+.vp-sidebar-item__body {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	min-width: 0px;
+}
+
+.vp-sidebar-item__icon {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin-right: 4px;
+}
+
+.vp-sidebar-item__title-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-sidebar-item__title {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+	text-align: center;
+	color: var(--vp-sidebar-text-color, #{$vp-text-regular});
+}
+
+.vp-sidebar-item__title--active {
+	font-weight: 600;
+	color: var(--vp-sidebar-active-text-color, #{$vp-color-primary-text});
+}
+
+.vp-sidebar-item__title--disabled {
+	color: var(--vp-sidebar-disabled-text-color, #{$vp-text-muted});
+}
+
+.vp-sidebar-item__badge {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	height: 16px;
+	padding-left: 4px;
+	padding-right: 4px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-sidebar-badge-bg, #{$vp-color-danger});
+}
+
+.vp-sidebar-item__badge-text {
+	font-size: 10px;
+	line-height: 12px;
+	font-weight: 500;
+	color: #ffffff;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-sidebar-item__dot {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 6px;
+	height: 6px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-sidebar-badge-bg, #{$vp-color-danger});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-sidebar-item {
+		background-color: var(--vp-sidebar-bg-dark, #{$vp-bg-dark});
+	}
+
+	.vp-sidebar-item--active {
+		background-color: var(--vp-sidebar-active-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-sidebar-item--pressing {
+		background-color: var(--vp-sidebar-hover-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-sidebar-item__indicator {
+		background-color: var(--vp-sidebar-indicator-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-sidebar-item__title {
+		color: var(--vp-sidebar-text-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-sidebar-item__title--active {
+		color: var(--vp-sidebar-active-text-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-sidebar-item__title--disabled {
+		color: var(--vp-sidebar-disabled-text-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-sidebar-item__badge {
+		background-color: var(--vp-sidebar-badge-bg-dark, #{$vp-color-danger});
+	}
+
+	.vp-sidebar-item__dot {
+		background-color: var(--vp-sidebar-badge-bg-dark, #{$vp-color-danger});
+	}
+}
+
+/* App 蒸汽模式深色按压态（置顶层且位于 @media 之后，规避动态 hover-class 闪浅色） */
+.vp-sidebar-item--pressing-dark {
+	background-color: var(--vp-sidebar-hover-bg-dark, #{$vp-fill-2-dark});
+}

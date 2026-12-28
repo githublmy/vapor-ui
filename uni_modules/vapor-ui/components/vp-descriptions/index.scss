@@ -1,0 +1,165 @@
+/**
+ * vp-descriptions 描述列表容器样式
+ */
+@import '../../theme.scss';
+
+.vp-descriptions {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-descriptions--card {
+	background-color: var(--vp-descriptions-bg, #{$vp-bg});
+	border-radius: $vp-radius-lg;
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-descriptions-card-border, #{$vp-border});
+	padding: $vp-space-4;
+}
+
+.vp-descriptions--card-small {
+	padding: $vp-space-3;
+}
+
+.vp-descriptions--card-large {
+	padding: $vp-space-5;
+}
+
+/* ==================== 顶部标题栏 ==================== */
+.vp-descriptions__header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: $vp-space-3;
+}
+
+.vp-descriptions__title {
+	flex: 1;
+	min-width: 0px;
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	color: var(--vp-descriptions-title-color, #{$vp-text-primary});
+}
+
+.vp-descriptions__extra {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-shrink: 0;
+	margin-left: $vp-space-3;
+}
+
+.vp-descriptions__extra-text {
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-descriptions-extra-color, #{$vp-text-secondary});
+}
+
+/* ==================== 描述项网格区 ==================== */
+.vp-descriptions__body {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: stretch;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-descriptions__body--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-descriptions-border-color, #{$vp-border});
+	border-radius: $vp-radius-md;
+	overflow: hidden;
+	background-color: var(--vp-descriptions-bg, #{$vp-bg});
+}
+
+.vp-descriptions__fallback-label {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+	color: var(--vp-descriptions-label-color, #{$vp-text-secondary});
+}
+
+.vp-descriptions__fallback-label--small {
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.vp-descriptions__fallback-label--large {
+	font-size: 14px;
+	line-height: 22px;
+}
+
+.vp-descriptions__fallback-label--bordered {
+	font-weight: 500;
+}
+
+.vp-descriptions__fallback-label--align-center {
+	text-align: center;
+}
+
+.vp-descriptions__fallback-label--align-right {
+	text-align: right;
+}
+
+.vp-descriptions__fallback-value {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+	color: var(--vp-descriptions-value-color, #{$vp-text-primary});
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-descriptions__fallback-value--small {
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.vp-descriptions__fallback-value--large {
+	font-size: 14px;
+	line-height: 22px;
+}
+
+.vp-descriptions__fallback-value--align-center {
+	text-align: center;
+}
+
+.vp-descriptions__fallback-value--align-right {
+	text-align: right;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-descriptions--card {
+		background-color: var(--vp-descriptions-bg-dark, #{$vp-fill-dark});
+		border-color: var(--vp-descriptions-card-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-descriptions__title {
+		color: var(--vp-descriptions-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-descriptions__extra-text {
+		color: var(--vp-descriptions-extra-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-descriptions__body--bordered {
+		border-color: var(--vp-descriptions-border-color-dark, #{$vp-border-dark});
+		background-color: var(--vp-descriptions-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-descriptions__fallback-label {
+		color: var(--vp-descriptions-label-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-descriptions__fallback-value {
+		color: var(--vp-descriptions-value-color-dark, #{$vp-text-primary-dark});
+	}
+}

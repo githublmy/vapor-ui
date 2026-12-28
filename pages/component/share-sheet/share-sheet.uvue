@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="share-sheet">
+		<demo-share-sheet></demo-share-sheet>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoShareSheet from '../../../demo/components/demo-share-sheet.uvue'
+</script>

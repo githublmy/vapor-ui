@@ -1,0 +1,244 @@
+<template>
+	<view class="vp-space" :class="rootClass">
+		<view class="vp-space__inner" :class="innerClass" :style="innerStyle">
+			<slot></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-space 间距布局容器
+	 * @description 通用弹性间距容器，配合 vp-space-item 实现跨端一致的水平、垂直与自动换行等距排布，
+	 * 规避 uni-app x App 端不支持 CSS gap 与关系选择器的限制；支持预设档位、行列双间距、填充铺满与行内分隔符。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { createChildRegistry } from '../../utils/child-registry'
+	import type { ChildRegistryPosition } from '../../utils/child-registry'
+	import { useWindowResize } from '../../utils/rect'
+	import { joinClasses } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		buildSpaceInnerCompensationStyle,
+		resolveSpaceAlignCss,
+		resolveSpaceDirection,
+		resolveSpaceGap,
+		resolveSpaceJustifyCss
+	} from './space-logic'
+	import { VAPOR_SPACE_KEY } from './types'
+	import type {
+		ResolvedSpaceGap,
+		SpaceAlign,
+		SpaceContext,
+		SpaceDirection,
+		SpaceJustify,
+		SpaceSize
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 排列方向：horizontal（水平）/ vertical（垂直）
+		 * @default "horizontal"
+		 */
+		direction? : SpaceDirection
+		/**
+		 * @description 间距大小：支持 mini(4) / small(8) / medium(12) / large(16)、数字(px)、带单位字符串，
+		 * 或 [水平间距, 垂直间距] 二元组
+		 * @default "small"
+		 */
+		size? : SpaceSize
+		/**
+		 * @description 水平排列时是否自动换行
+		 * @default false
+		 */
+		wrap? : boolean
+		/**
+		 * @description 交叉轴对齐方式：start / center / end / stretch / baseline（留空时水平默认 center、垂直默认 stretch）
+		 * @default ""
+		 */
+		align? : SpaceAlign | ''
+		/**
+		 * @description 主轴对齐方式：start / center / end / space-between / space-around / space-evenly
+		 * @default "start"
+		 */
+		justify? : SpaceJustify
+		/**
+		 * @description 是否铺满容器宽度（水平不换行时子项等分占满，纵向时整行撑满）
+		 * @default false
+		 */
+		fill? : boolean
+		/**
+		 * @description 水平不换行时的轻量文本分隔符（如 "|" / "/" / "·"），配合 vp-space-item 使用
+		 * @default ""
+		 */
+		split? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		direction: 'horizontal',
+		size: 'small',
+		wrap: false,
+		align: '',
+		justify: 'start',
+		fill: false,
+		split: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpSpace',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 放置一组 vp-space-item 子项（推荐三端完全一致） */
+		default() : void
+	}>()
+
+	const registry = createChildRegistry<boolean>()
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+
+	const initialWinInfo = readWindowInfoSafe()
+	const windowWidth = ref<number>(
+		initialWinInfo != null && typeof initialWinInfo.windowWidth == 'number' && initialWinInfo.windowWidth > 0
+			? initialWinInfo.windowWidth
+			: 375
+	)
+
+	useWindowResize(() => {
+		const info = readWindowInfoSafe()
+		if (info != null && typeof info.windowWidth == 'number' && info.windowWidth > 0) {
+			windowWidth.value = info.windowWidth
+		}
+	})
+
+	const resolvedDirection = computed<SpaceDirection>(() => resolveSpaceDirection(props.direction))
+	const effectiveWrap = computed<boolean>(() => resolvedDirection.value == 'horizontal' && props.wrap === true)
+	const resolvedGap = computed<ResolvedSpaceGap>(() => resolveSpaceGap(props.size, windowWidth.value))
+	const resolvedAlignCss = computed<string>(() => resolveSpaceAlignCss(props.align, resolvedDirection.value))
+	const resolvedJustifyCss = computed<string>(() => resolveSpaceJustifyCss(props.justify))
+	const cleanSplit = computed<string>(() => (typeof props.split == 'string' ? props.split.trim() : ''))
+
+	const registeredCount = computed<number>(() => {
+		void registryVersion.value
+		return registry.size()
+	})
+
+	const needsFullWidth = computed<boolean>(() => {
+		return props.fill === true ||
+			resolvedDirection.value == 'vertical' ||
+			effectiveWrap.value ||
+			resolvedJustifyCss.value != 'flex-start'
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (needsFullWidth.value) {
+			list.push('vp-space--full')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const innerClass = computed<string>(() => {
+		const list : string[] = []
+		if (resolvedDirection.value == 'vertical') {
+			list.push('vp-space__inner--vertical')
+		}
+		if (effectiveWrap.value) {
+			list.push('vp-space__inner--wrap')
+		}
+		// 注意：wrap 负边距补偿态下不可写 width: 100%，让 stretch 自然延展为 W + colGap
+		if (needsFullWidth.value && !(effectiveWrap.value && registeredCount.value > 0 && resolvedGap.value.columnPx > 0)) {
+			list.push('vp-space__inner--fill')
+		}
+		return list.join(' ')
+	})
+
+	const innerStyle = computed<string>(() => {
+		const parts : string[] = []
+		parts.push(`align-items:${resolvedAlignCss.value};`)
+		parts.push(`justify-content:${resolvedJustifyCss.value};`)
+
+		if (registeredCount.value > 0) {
+			const comp = buildSpaceInnerCompensationStyle(
+				resolvedDirection.value,
+				effectiveWrap.value,
+				registeredCount.value,
+				resolvedGap.value
+			)
+			if (comp != '') {
+				parts.push(comp)
+			}
+		} else {
+			// #ifndef APP
+			if (resolvedDirection.value == 'vertical') {
+				if (resolvedGap.value.rowPx > 0) {
+					parts.push(`row-gap:${resolvedGap.value.rowPx}px;`)
+				}
+			} else {
+				if (resolvedGap.value.columnPx > 0) {
+					parts.push(`column-gap:${resolvedGap.value.columnPx}px;`)
+				}
+				if (effectiveWrap.value && resolvedGap.value.rowPx > 0) {
+					parts.push(`row-gap:${resolvedGap.value.rowPx}px;`)
+				}
+			}
+			// #endif
+		}
+		return parts.join('')
+	})
+
+	const context : SpaceContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		registerItem(uid : number) : void {
+			registry.upsert(uid, true)
+			registryVersion.value++
+		},
+		unregisterItem(uid : number) : void {
+			registry.remove(uid)
+			registryVersion.value++
+		},
+		getItemPosition(uid : number) : ChildRegistryPosition {
+			void registryVersion.value
+			return registry.getPosition(uid)
+		},
+		getDirection() : SpaceDirection {
+			return resolvedDirection.value
+		},
+		getWrap() : boolean {
+			return effectiveWrap.value
+		},
+		getFill() : boolean {
+			return props.fill === true
+		},
+		getGap() : ResolvedSpaceGap {
+			return resolvedGap.value
+		},
+		getSplitText() : string {
+			return cleanSplit.value
+		}
+	}
+
+	provide(VAPOR_SPACE_KEY, context)
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

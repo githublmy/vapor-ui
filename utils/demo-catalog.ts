@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.38.1'
+export const DEMO_VERSION = '1.39.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -260,6 +260,32 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		keywords: 'index bar anchor alphabet city contact letter sidebar sticky',
 		componentCount: 2
 	},
+	{
+		key: 'space',
+		codeName: 'vp-space / vp-space-item',
+		zhName: '间距布局',
+		enName: 'Space',
+		zhDesc: '跨端水平/垂直/自动换行等距容器、行列双间距、填充铺满与行内分隔符',
+		enDesc: 'Cross-platform spacing container with wrap, dual gap, fill & inline split',
+		icon: 'column-width',
+		group: 'basic',
+		url: '/pages/component/space/space',
+		keywords: 'space gap margin flex wrap layout split stack',
+		componentCount: 2
+	},
+	{
+		key: 'sidebar',
+		codeName: 'vp-sidebar / vp-sidebar-item',
+		zhName: '侧边导航',
+		enName: 'Sidebar',
+		zhDesc: '竖向分类导航、左侧指示条、反弧过渡圆角、定高自动居中、徽标与异步拦截',
+		enDesc: 'Vertical sidebar navigation with rounded transition, badges & async guard',
+		icon: 'menu',
+		group: 'basic',
+		url: '/pages/component/sidebar/sidebar',
+		keywords: 'sidebar category menu vertical navigation tab badge',
+		componentCount: 2
+	},
 
 	// ========= 反馈组件 (7) =========
 	{
@@ -382,6 +408,42 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		url: '/pages/component/dropdown-menu/dropdown-menu',
 		keywords: 'dropdown menu item filter sort bar options sheet',
 		componentCount: 2
+	},
+	{
+		key: 'load-more',
+		codeName: 'vp-load-more',
+		zhName: '加载更多',
+		enName: 'LoadMore',
+		zhDesc: '独立列表底部四态状态条、双形态加载器、装饰分割线、圆点收尾与失败重试',
+		enDesc: 'Standalone 4-state list footer with spinner, divider lines, dot ending & retry',
+		icon: 'sync',
+		group: 'feedback',
+		url: '/pages/component/load-more/load-more',
+		keywords: 'loadmore loading nomore error footer list pagination retry'
+	},
+	{
+		key: 'alert',
+		codeName: 'vp-alert',
+		zhName: '警告提示',
+		enName: 'Alert',
+		zhDesc: '页内静态五档语义提示框、柔和/实心/描边三变体、多行描述、通栏横幅与可关闭',
+		enDesc: 'Inline semantic alert with soft/solid/outline variants, description, banner & close',
+		icon: 'info-circle',
+		group: 'feedback',
+		url: '/pages/component/alert/alert',
+		keywords: 'alert notice banner warning error info success tip closable'
+	},
+	{
+		key: 'share-sheet',
+		codeName: 'vp-share-sheet',
+		zhName: '分享面板',
+		enName: 'ShareSheet',
+		zhDesc: '底部多行横向分享面板、微信/朋友圈/海报等内置图标预设、角标与小程序转发',
+		enDesc: 'Bottom multi-row share sheet with channel presets, badges & native MP share',
+		icon: 'share',
+		group: 'feedback',
+		url: '/pages/component/share-sheet/share-sheet',
+		keywords: 'share sheet wechat moments poster qrcode social popup bottom'
 	},
 
 	// ========= 数据展示 (18) =========
@@ -665,6 +727,19 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/skeleton/skeleton',
 		keywords: 'skeleton placeholder loading shimmer pulse template',
+		componentCount: 2
+	},
+	{
+		key: 'descriptions',
+		codeName: 'vp-descriptions / vp-descriptions-item',
+		zhName: '描述列表',
+		enName: 'Descriptions',
+		zhDesc: '单/多列键值对详情展示、span 跨列合并、水平/垂直方向、表格式边框与数据驱动',
+		enDesc: 'Structured key-value details with multi-column span, bordered table & items mode',
+		icon: 'file-text',
+		group: 'display',
+		url: '/pages/component/descriptions/descriptions',
+		keywords: 'descriptions detail key value order profile table span border',
 		componentCount: 2
 	},
 

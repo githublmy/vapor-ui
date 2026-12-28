@@ -184,6 +184,21 @@ export type LocaleMessages = {
 	indexBar : {
 		ariaLabel : string
 	}
+	sidebar : {
+		ariaLabel : string
+	}
+	loadMore : {
+		loadmore : string
+		loading : string
+		nomore : string
+		error : string
+	}
+	alert : {
+		close : string
+	}
+	shareSheet : {
+		cancel : string
+	}
 	tree : {
 		loading : string
 		searchPlaceholder : string

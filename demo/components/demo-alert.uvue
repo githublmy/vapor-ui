@@ -1,0 +1,132 @@
+<template>
+	<view class="demo-alert">
+		<text class="da-title">{{ dt('语义类型', 'Semantic Types') }}</text>
+		<vp-space direction="vertical" :size="8" fill>
+			<vp-space-item>
+				<vp-alert type="info" :title="dt('数据每日 02:00 自动备份', 'Backups run daily at 02:00')" />
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert type="primary" :title="dt('组件支持系统深浅色与中英切换', 'Supports dark mode and i18n')" />
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert type="success" :title="dt('实名认证已通过', 'Identity verification approved')" />
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert type="warning" :title="dt('服务有效期剩余 3 天', 'Subscription expires in 3 days')" />
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert type="danger" :title="dt('检测到非常用设备登录', 'Sign-in from an unrecognized device')" />
+			</vp-space-item>
+		</vp-space>
+
+		<text class="da-title">{{ dt('多行描述与交互', 'Description & Actions') }}</text>
+		<vp-space direction="vertical" :size="12" fill>
+			<vp-space-item>
+				<vp-alert
+					v-if="showClosable"
+					v-model:show="showClosable"
+					type="warning"
+					:title="dt('实名资料审核驳回', 'Verification Rejected')"
+					:description="dt('营业执照扫描件边缘裁切不完整，请重新拍摄清晰照片后提交审核。', 'The submitted document edges are cropped. Please upload a complete photo and resubmit.')"
+					:action-text="dt('去修改', 'Fix')"
+					closable
+					@action="onAction"
+					@close="onClosed"
+				/>
+				<vp-button v-else size="small" variant="soft" @click="showClosable = true">{{ dt('重新显示告警提示', 'Restore Alert') }}</vp-button>
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert
+					type="primary"
+					:title="dt('文字关闭按钮', 'Custom Close Label')"
+					:description="dt('传入 close-text 可替代默认关闭图标，适合规则说明条。', 'Use close-text to replace the close icon for inline guidance.')"
+					closable
+					:close-text="dt('知道了', 'Got it')"
+				/>
+			</vp-space-item>
+		</vp-space>
+
+		<text class="da-title">{{ dt('外观变体', 'Variants') }}</text>
+		<vp-space direction="vertical" :size="12" fill>
+			<vp-space-item>
+				<vp-alert
+					type="primary"
+					variant="solid"
+					:title="dt('实心强调', 'Solid Alert')"
+					:description="dt('适用于首屏关键状态通知。', 'High-contrast emphasis for critical notices.')"
+					closable
+				/>
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert
+					type="success"
+					variant="solid"
+					:title="dt('订单支付成功', 'Payment Confirmed')"
+					center
+				/>
+			</vp-space-item>
+			<vp-space-item>
+				<vp-alert
+					type="danger"
+					variant="outline"
+					:title="dt('描边卡片', 'Outline Alert')"
+					:description="dt('在浅灰页面中通过语义细描边保持清晰层次。', 'Card surface with a restrained semantic border.')"
+				/>
+			</vp-space-item>
+		</vp-space>
+
+		<text class="da-title">{{ dt('通栏横幅', 'Banner Mode') }}</text>
+		<view class="da-banner-box">
+			<vp-alert
+				type="warning"
+				banner
+				:title="dt('当前为测试环境，提交数据不会写入生产库', 'Staging environment: changes are not written to production')"
+			/>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+
+	const showClosable = ref<boolean>(true)
+
+	function onAction() : void {
+		toast.show(dt('跳转至资料修改页', 'Navigate to edit page'))
+	}
+
+	function onClosed() : void {
+		toast.info(dt('提示已关闭', 'Alert dismissed'))
+	}
+</script>
+
+<style lang="scss">
+	.demo-alert {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.da-title {
+		margin-top: 20px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.da-banner-box {
+		margin-left: -16px;
+		margin-right: -16px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.da-title {
+			color: #f1f5f9;
+		}
+	}
+</style>

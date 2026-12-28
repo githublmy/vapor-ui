@@ -1,0 +1,294 @@
+<template>
+	<view
+		class="vp-sidebar-item"
+		:class="rootClass"
+		:hover-class="hoverClassName"
+		:hover-stay-time="60"
+		<!-- #ifdef WEB -->
+		role="tab"
+		:tabindex="props.disabled ? -1 : 0"
+		:aria-selected="isActive"
+		:aria-disabled="props.disabled"
+		@keydown.enter.prevent="onClick"
+		@keydown.space.prevent="onClick"
+		<!-- #endif -->
+		@click="onClick"
+	>
+		<!-- 左侧激活指示条 -->
+		<view v-if="isActive && showLine" class="vp-sidebar-item__indicator" :style="indicatorStyle"></view>
+
+		<!-- 项内容 -->
+		<view class="vp-sidebar-item__body">
+			<slot :active="isActive" :disabled="props.disabled">
+				<view v-if="cleanIcon != ''" class="vp-sidebar-item__icon">
+					<vp-icon
+						:name="cleanIcon"
+						:size="15"
+						:type="iconSemanticType"
+						:color="iconCustomColor"
+					/>
+				</view>
+				<view class="vp-sidebar-item__title-wrap">
+					<slot name="title" :active="isActive" :disabled="props.disabled">
+						<text
+							class="vp-sidebar-item__title"
+							:class="titleClass"
+							:style="titleStyle"
+							:max-lines="2"
+						>{{ props.title }}</text>
+					</slot>
+				</view>
+			</slot>
+		</view>
+
+		<!-- 右上角徽标 / 红点 -->
+		<view v-if="badgeText != ''" class="vp-sidebar-item__badge">
+			<text class="vp-sidebar-item__badge-text">{{ badgeText }}</text>
+		</view>
+		<view v-else-if="showDot" class="vp-sidebar-item__dot"></view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-sidebar-item 侧边导航项
+	 * @description 配合 vp-sidebar 使用的单个导航分类项，支持前置图标、数字/文本徽标、小红点、
+	 * 禁用态及默认/标题作用域插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import {
+		formatBadgeText,
+		joinClasses,
+		shouldShowBadgeDot
+	} from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import { resolveSidebarNeighborRole } from '../vp-sidebar/sidebar-logic'
+	import { VAPOR_SIDEBAR_KEY } from '../vp-sidebar/types'
+	import type { SidebarContext, SidebarItemOption, SidebarValue } from '../vp-sidebar/types'
+
+	type Props = {
+		/**
+		 * @description 导航项标题
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 唯一标识值，未传时默认采用顺序索引
+		 * @default null
+		 */
+		name? : SidebarValue | null
+		/**
+		 * @description 可选前置图标名（来自 vp-icon）
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 右上角徽标（数字超出 badgeMax 显示 max+；0 与空值默认隐藏）
+		 * @default ""
+		 */
+		badge? : string | number
+		/**
+		 * @description 数字徽标上限，传 0 不限
+		 * @default 99
+		 */
+		badgeMax? : number
+		/**
+		 * @description 是否展示右上角小红点（与 badge 共存时优先显示 badge）
+		 * @default false
+		 */
+		dot? : boolean
+		/**
+		 * @description 是否禁用该项
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 内部透传的顺序索引（items 模式重排同步使用）
+		 * @default -1
+		 */
+		orderIndex? : number
+		/**
+		 * @description 内部透传的原始数据项（items 模式使用）
+		 * @default null
+		 */
+		optionData? : SidebarItemOption | null
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		name: null,
+		icon: '',
+		badge: '',
+		badgeMax: 99,
+		dot: false,
+		disabled: false,
+		orderIndex: -1,
+		optionData: null,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		click : [value : SidebarValue, index : number]
+	}>()
+
+	defineOptions({
+		name: 'VpSidebarItem',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义整个导航项内容 */
+		default(props : { active : boolean; disabled : boolean }) : void
+		/** 自定义标题区域 */
+		title(props : { active : boolean; disabled : boolean }) : void
+	}>()
+
+	const sidebar = inject<SidebarContext | null>(VAPOR_SIDEBAR_KEY, null)
+	const isAppDark = useAppDarkMode()
+
+	const uid = sidebar != null ? sidebar.createUid() : 0
+
+	function syncRecord() : void {
+		if (sidebar == null) {
+			return
+		}
+		sidebar.registerItem({
+			uid,
+			name: props.name,
+			title: props.title,
+			disabled: props.disabled,
+			order: props.orderIndex,
+			option: props.optionData != null ? props.optionData : undefined
+		})
+	}
+
+	syncRecord()
+
+	watch(
+		() => [props.name, props.title, props.disabled, props.orderIndex, props.optionData],
+		() => {
+			syncRecord()
+		}
+	)
+
+	onUnmounted(() => {
+		if (sidebar != null) {
+			sidebar.unregisterItem(uid)
+		}
+	})
+
+	const itemIndex = computed<number>(() => (sidebar != null ? sidebar.getItemIndex(uid) : 0))
+	const activeIndex = computed<number>(() => (sidebar != null ? sidebar.getActiveIndex() : -1))
+	const neighborRole = computed(() => resolveSidebarNeighborRole(itemIndex.value, activeIndex.value))
+	const isActive = computed<boolean>(() => neighborRole.value == 'active')
+
+	const showLine = computed<boolean>(() => (sidebar != null ? sidebar.getShowLine() : true))
+	const activeColor = computed<string>(() => (sidebar != null ? sidebar.getActiveColor() : ''))
+	const roundedCorner = computed<boolean>(() => (sidebar != null ? sidebar.getRoundedCorner() : true))
+
+	const cleanIcon = computed<string>(() => (typeof props.icon == 'string' ? props.icon.trim() : ''))
+	const badgeText = computed<string>(() => formatBadgeText(props.badge, props.badgeMax, false))
+	const showDot = computed<boolean>(() => shouldShowBadgeDot(props.badge, props.dot, props.badgeMax))
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (!props.disabled) {
+			list.push('vp-sidebar-item--interactive')
+		} else {
+			list.push('vp-sidebar-item--disabled')
+		}
+		if (isActive.value) {
+			list.push('vp-sidebar-item--active')
+		} else if (roundedCorner.value) {
+			if (neighborRole.value == 'prev') {
+				list.push('vp-sidebar-item--prev-active')
+			} else if (neighborRole.value == 'next') {
+				list.push('vp-sidebar-item--next-active')
+			}
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const hoverClassName = computed<string>(() => {
+		if (props.disabled || isActive.value) {
+			return 'none'
+		}
+		return isAppDark.value ? 'vp-sidebar-item--pressing-dark' : 'vp-sidebar-item--pressing'
+	})
+
+	const indicatorStyle = computed<string>(() => {
+		const parts : string[] = []
+		if (sidebar != null) {
+			parts.push(`width:${sidebar.getLineWidth()};`)
+			parts.push(`height:${sidebar.getLineHeight()};`)
+		}
+		if (activeColor.value != '') {
+			parts.push(`background-color:${activeColor.value};`)
+		}
+		return parts.join('')
+	})
+
+	const titleClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.disabled) {
+			list.push('vp-sidebar-item__title--disabled')
+		} else if (isActive.value) {
+			list.push('vp-sidebar-item__title--active')
+		}
+		return list.join(' ')
+	})
+
+	const titleStyle = computed<string>(() => {
+		if (isActive.value && !props.disabled && activeColor.value != '') {
+			return `color:${activeColor.value};`
+		}
+		return ''
+	})
+
+	const iconSemanticType = computed<'default' | 'primary' | 'info'>(() => {
+		if (props.disabled) {
+			return 'info'
+		}
+		if (isActive.value && activeColor.value == '') {
+			return 'primary'
+		}
+		return 'default'
+	})
+
+	const iconCustomColor = computed<string>(() => {
+		if (isActive.value && !props.disabled && activeColor.value != '') {
+			return activeColor.value
+		}
+		return ''
+	})
+
+	function onClick() : void {
+		if (props.disabled) {
+			return
+		}
+		const val = sidebar != null ? sidebar.getItemValue(uid) : (props.name != null ? props.name : 0)
+		emit('click', val, itemIndex.value)
+		if (sidebar != null) {
+			sidebar.selectByUid(uid)
+		}
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

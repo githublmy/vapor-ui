@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="load-more">
+		<demo-load-more></demo-load-more>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoLoadMore from '../../../demo/components/demo-load-more.uvue'
+</script>

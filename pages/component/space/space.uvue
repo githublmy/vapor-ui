@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="space">
+		<demo-space></demo-space>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSpace from '../../../demo/components/demo-space.uvue'
+</script>

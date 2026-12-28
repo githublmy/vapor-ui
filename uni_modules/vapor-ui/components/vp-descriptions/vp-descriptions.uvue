@@ -1,0 +1,361 @@
+<template>
+	<view class="vp-descriptions" :class="rootClass">
+		<!-- 标题与右侧操作区 -->
+		<view v-if="hasHeader" class="vp-descriptions__header">
+			<slot name="title">
+				<text v-if="props.title != ''" class="vp-descriptions__title">{{ props.title }}</text>
+			</slot>
+			<view v-if="hasExtra" class="vp-descriptions__extra">
+				<slot name="extra">
+					<text v-if="props.extra != ''" class="vp-descriptions__extra-text">{{ props.extra }}</text>
+				</slot>
+			</view>
+		</view>
+
+		<!-- 描述项网格主体 -->
+		<view class="vp-descriptions__body" :class="bodyClass">
+			<template v-if="isItemsMode && !hasAnyItemSlot">
+				<vp-descriptions-item
+					v-for="(item, idx) in normalizedItems"
+					:key="item.key != null ? String(item.key) : String(idx)"
+					:label="item.label"
+					:value="item.value !== undefined ? item.value : null"
+					:span="item.span ?? 1"
+					:label-width="item.labelWidth ?? ''"
+					:label-align="item.labelAlign ?? ''"
+					:content-align="item.contentAlign ?? ''"
+					:order-index="idx"
+				/>
+			</template>
+			<template v-else-if="isItemsMode && hasAnyItemSlot">
+				<vp-descriptions-item
+					v-for="(item, idx) in normalizedItems"
+					:key="item.key != null ? String(item.key) : String(idx)"
+					:label="item.label"
+					:value="item.value !== undefined ? item.value : null"
+					:span="item.span ?? 1"
+					:label-width="item.labelWidth ?? ''"
+					:label-align="item.labelAlign ?? ''"
+					:content-align="item.contentAlign ?? ''"
+					:order-index="idx"
+				>
+					<template #label>
+						<slot v-if="hasLabelSlot" name="label" :item="item" :index="idx"></slot>
+						<text
+							v-else-if="formatItemLabel(item.label) != ''"
+							class="vp-descriptions__fallback-label"
+							:class="fallbackLabelClass(item)"
+						>{{ formatItemLabel(item.label) }}</text>
+					</template>
+					<template #default>
+						<slot v-if="hasValueSlot" name="value" :item="item" :index="idx" :value="item.value"></slot>
+						<text
+							v-else-if="formatItemValue(item.value) != ''"
+							class="vp-descriptions__fallback-value"
+							:class="fallbackValueClass(item)"
+						>{{ formatItemValue(item.value) }}</text>
+					</template>
+				</vp-descriptions-item>
+			</template>
+			<slot v-else></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-descriptions 描述列表容器
+	 * @description 用于订单详情、工单/审批明细、个人档案等键值对结构化展示，支持声明式 vp-descriptions-item
+	 * 与 items 数据驱动双模式、1~4 列自适应与 span 列合并、水平/垂直排布、带边框表格式与三档密度。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpDescriptionsItem from '../vp-descriptions-item/vp-descriptions-item.uvue'
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { joinClasses } from '../../utils/style'
+	import {
+		DEFAULT_DESCRIPTIONS_COLUMN,
+		computeDescriptionsGridLayout,
+		formatDescriptionsValue,
+		resolveDescriptionsAlign,
+		resolveDescriptionsColumn,
+		resolveDescriptionsDirection,
+		resolveDescriptionsLabelWidth,
+		resolveDescriptionsSize,
+		resolveDescriptionsSpan,
+		sortDescriptionsRecords
+	} from './descriptions-logic'
+	import { VAPOR_DESCRIPTIONS_KEY } from './types'
+	import type {
+		DescriptionsAlign,
+		DescriptionsCellLayout,
+		DescriptionsContext,
+		DescriptionsDirection,
+		DescriptionsItemOption,
+		DescriptionsItemRecord,
+		DescriptionsSize
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 列表标题，留空隐藏
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 标题栏右侧附加说明文案
+		 * @default ""
+		 */
+		extra? : string
+		/**
+		 * @description 数据驱动模式的描述项数组，传入非空数组时自动渲染
+		 * @default []
+		 */
+		items? : DescriptionsItemOption[]
+		/**
+		 * @description 每行列数（1 ~ 4）
+		 * @default 1
+		 */
+		column? : number
+		/**
+		 * @description 标签与值的排布方向：horizontal（水平左右）/ vertical（垂直上下）
+		 * @default "horizontal"
+		 */
+		direction? : DescriptionsDirection
+		/**
+		 * @description 是否展示表格式全边框与标签浅底
+		 * @default false
+		 */
+		border? : boolean
+		/**
+		 * @description 是否包裹圆角卡片容器表面
+		 * @default true
+		 */
+		card? : boolean
+		/**
+		 * @description 密度尺寸档位：small / medium / large
+		 * @default "medium"
+		 */
+		size? : DescriptionsSize
+		/**
+		 * @description 非边框水平模式下是否在标签末尾显示冒号
+		 * @default false
+		 */
+		colon? : boolean
+		/**
+		 * @description 水平模式下统一标签宽度（数字按 px，支持 % / rpx）
+		 * @default ""
+		 */
+		labelWidth? : number | string
+		/**
+		 * @description 标签文字水平对齐：left / center / right
+		 * @default "left"
+		 */
+		labelAlign? : DescriptionsAlign
+		/**
+		 * @description 内容文字水平对齐：left / center / right
+		 * @default "left"
+		 */
+		contentAlign? : DescriptionsAlign
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '',
+		extra: '',
+		items: () => [],
+		column: DEFAULT_DESCRIPTIONS_COLUMN,
+		direction: 'horizontal',
+		border: false,
+		card: true,
+		size: 'medium',
+		colon: false,
+		labelWidth: '',
+		labelAlign: 'left',
+		contentAlign: 'left',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpDescriptions',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 组合式子组件插槽，放置一组 vp-descriptions-item */
+		default() : void
+		/** 自定义顶部标题 */
+		title() : void
+		/** 自定义标题栏右侧扩展区 */
+		extra() : void
+		/** items 数据驱动模式下自定义标签 */
+		label(props : { item : DescriptionsItemOption; index : number }) : void
+		/** items 数据驱动模式下自定义内容值 */
+		value(props : { item : DescriptionsItemOption; index : number; value : any }) : void
+	}>()
+
+	const slots = useSlots()
+
+	const registry = createChildRegistry<DescriptionsItemRecord>()
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+
+	const normalizedItems = computed<DescriptionsItemOption[]>(() => {
+		return Array.isArray(props.items) ? props.items : []
+	})
+	const isItemsMode = computed<boolean>(() => normalizedItems.value.length > 0)
+	const hasLabelSlot = computed<boolean>(() => slots['label'] != null)
+	const hasValueSlot = computed<boolean>(() => slots['value'] != null)
+	const hasAnyItemSlot = computed<boolean>(() => hasLabelSlot.value || hasValueSlot.value)
+
+	function formatItemLabel(label : string) : string {
+		if (label == '') {
+			return ''
+		}
+		return props.colon && !props.border && resolvedDirection.value == 'horizontal' ? `${label}：` : label
+	}
+
+	function formatItemValue(val : string | number | boolean | null | undefined) : string {
+		return formatDescriptionsValue(val)
+	}
+
+	function fallbackLabelClass(item : DescriptionsItemOption) : string {
+		const list : string[] = []
+		if (resolvedSize.value != 'medium') {
+			list.push(`vp-descriptions__fallback-label--${resolvedSize.value}`)
+		}
+		if (props.border) {
+			list.push('vp-descriptions__fallback-label--bordered')
+		}
+		const align = item.labelAlign != null && item.labelAlign != ''
+			? resolveDescriptionsAlign(item.labelAlign, resolvedLabelAlign.value)
+			: resolvedLabelAlign.value
+		if (align != 'left') {
+			list.push(`vp-descriptions__fallback-label--align-${align}`)
+		}
+		return list.join(' ')
+	}
+
+	function fallbackValueClass(item : DescriptionsItemOption) : string {
+		const list : string[] = []
+		if (resolvedSize.value != 'medium') {
+			list.push(`vp-descriptions__fallback-value--${resolvedSize.value}`)
+		}
+		const align = item.contentAlign != null && item.contentAlign != ''
+			? resolveDescriptionsAlign(item.contentAlign, resolvedContentAlign.value)
+			: resolvedContentAlign.value
+		if (align != 'left') {
+			list.push(`vp-descriptions__fallback-value--align-${align}`)
+		}
+		return list.join(' ')
+	}
+
+	const safeColumn = computed<number>(() => resolveDescriptionsColumn(props.column))
+	const resolvedDirection = computed<DescriptionsDirection>(() => resolveDescriptionsDirection(props.direction))
+	const resolvedSize = computed<DescriptionsSize>(() => resolveDescriptionsSize(props.size))
+	const resolvedLabelWidth = computed<string>(() => resolveDescriptionsLabelWidth(props.labelWidth))
+	const resolvedLabelAlign = computed<DescriptionsAlign>(() => resolveDescriptionsAlign(props.labelAlign, 'left'))
+	const resolvedContentAlign = computed<DescriptionsAlign>(() => resolveDescriptionsAlign(props.contentAlign, 'left'))
+
+	const hasTitle = computed<boolean>(() => slots['title'] != null || props.title != '')
+	const hasExtra = computed<boolean>(() => slots['extra'] != null || props.extra != '')
+	const hasHeader = computed<boolean>(() => hasTitle.value || hasExtra.value)
+
+	const layoutMap = computed<Map<number, DescriptionsCellLayout>>(() => {
+		void registryVersion.value
+		const records = sortDescriptionsRecords(registry.list().map((entry) => entry.data))
+		const layouts = computeDescriptionsGridLayout(records, safeColumn.value)
+		const map = new Map<number, DescriptionsCellLayout>()
+		for (let i = 0; i < records.length; i++) {
+			map.set(records[i].uid, layouts[i])
+		}
+		return map
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.card) {
+			list.push('vp-descriptions--card')
+			if (resolvedSize.value == 'small') {
+				list.push('vp-descriptions--card-small')
+			} else if (resolvedSize.value == 'large') {
+				list.push('vp-descriptions--card-large')
+			}
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const bodyClass = computed<string>(() => {
+		return props.border ? 'vp-descriptions__body--bordered' : ''
+	})
+
+	const fallbackLayout : DescriptionsCellLayout = {
+		index: 0,
+		rowIndex: 0,
+		colStart: 0,
+		effectiveSpan: 1,
+		widthPercent: 100,
+		isRowEnd: true,
+		isLastRow: true
+	}
+
+	const context : DescriptionsContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		registerItem(uid : number, span : number, order : number = -1) : void {
+			registry.upsert(uid, { uid, span: resolveDescriptionsSpan(span), order })
+			registryVersion.value++
+		},
+		unregisterItem(uid : number) : void {
+			registry.remove(uid)
+			registryVersion.value++
+		},
+		getItemLayout(uid : number) : DescriptionsCellLayout {
+			const found = layoutMap.value.get(uid)
+			return found != null ? found : fallbackLayout
+		},
+		getColumn() : number {
+			return safeColumn.value
+		},
+		getDirection() : DescriptionsDirection {
+			return resolvedDirection.value
+		},
+		getBorder() : boolean {
+			return props.border === true
+		},
+		getSize() : DescriptionsSize {
+			return resolvedSize.value
+		},
+		getColon() : boolean {
+			return props.colon === true
+		},
+		getLabelWidth() : string {
+			return resolvedLabelWidth.value
+		},
+		getLabelAlign() : DescriptionsAlign {
+			return resolvedLabelAlign.value
+		},
+		getContentAlign() : DescriptionsAlign {
+			return resolvedContentAlign.value
+		}
+	}
+
+	provide(VAPOR_DESCRIPTIONS_KEY, context)
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

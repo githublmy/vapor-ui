@@ -1,0 +1,115 @@
+<template>
+	<view class="demo-descriptions">
+		<text class="dd-title">{{ dt('基础明细', 'Basic Details') }}</text>
+		<vp-descriptions
+			:title="dt('订单信息', 'Order Info')"
+			:extra="dt('已完成', 'Completed')"
+			:label-width="84"
+			content-align="right"
+		>
+			<vp-descriptions-item :label="dt('订单编号', 'Order No.')" value="VP202612280091" />
+			<vp-descriptions-item :label="dt('下单时间', 'Created At')" value="2026-12-28 14:32:08" />
+			<vp-descriptions-item :label="dt('支付金额', 'Amount')">
+				<vp-text type="danger" bold>¥299.00</vp-text>
+			</vp-descriptions-item>
+			<vp-descriptions-item :label="dt('实付运费', 'Shipping')" :value="0" />
+			<vp-descriptions-item :label="dt('订单状态', 'Status')">
+				<vp-tag type="success" size="small">{{ dt('已签收', 'Delivered') }}</vp-tag>
+			</vp-descriptions-item>
+			<vp-descriptions-item :label="dt('备注信息', 'Remark')" :value="null" />
+		</vp-descriptions>
+
+		<text class="dd-title">{{ dt('多列与跨列合并', 'Multi-Column & Span') }}</text>
+		<vp-descriptions
+			:title="dt('设备档案', 'Device Profile')"
+			:column="2"
+			direction="vertical"
+		>
+			<vp-descriptions-item :label="dt('设备型号', 'Model')" value="Vapor Pro X1" />
+			<vp-descriptions-item :label="dt('运行状态', 'Health')">
+				<vp-tag type="primary" size="small">{{ dt('在线运行', 'Online') }}</vp-tag>
+			</vp-descriptions-item>
+			<vp-descriptions-item :label="dt('责任人', 'Owner')" value="林清河" />
+			<vp-descriptions-item :label="dt('所属机房', 'Region')" value="华东可用区 B" />
+			<vp-descriptions-item :label="dt('部署地址', 'Address')" :span="2" value="上海市浦东新区张江科学城 88 号数据中心 3F-B12" />
+		</vp-descriptions>
+
+		<text class="dd-title">{{ dt('带边框表格与密度', 'Bordered Table & Density') }}</text>
+		<view class="dd-controls">
+			<vp-segmented v-model="tableSize" :options="sizeOptions" size="small" block />
+		</view>
+		<vp-descriptions
+			:title="dt('审批单据', 'Approval Sheet')"
+			border
+			:column="2"
+			:size="tableSize"
+			direction="vertical"
+		>
+			<vp-descriptions-item :label="dt('申请人', 'Applicant')" value="陈明轩" />
+			<vp-descriptions-item :label="dt('所属部门', 'Department')" value="基础架构组" />
+			<vp-descriptions-item :label="dt('预算金额', 'Budget')" value="¥12,800.00" />
+			<vp-descriptions-item :label="dt('紧急程度', 'Priority')">
+				<vp-tag type="warning" size="small">{{ dt('加急', 'Urgent') }}</vp-tag>
+			</vp-descriptions-item>
+			<vp-descriptions-item :label="dt('申请事由', 'Reason')" :span="2" :value="dt('用于多端真机自动化测试集群扩容与云构建节点采购。', 'Procurement for cross-platform device test farm expansion.')" />
+		</vp-descriptions>
+
+		<text class="dd-title">{{ dt('数据驱动', 'Data-Driven Items') }}</text>
+		<vp-descriptions
+			border
+			:column="1"
+			:label-width="92"
+			:items="serverItems"
+		/>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		DescriptionsItemOption,
+		DescriptionsSize
+	} from '../../uni_modules/vapor-ui/components/vp-descriptions/types'
+
+	const tableSize = ref<DescriptionsSize>('medium')
+
+	const sizeOptions = computed(() => [
+		{ label: dt('紧凑', 'Small'), value: 'small' },
+		{ label: dt('标准', 'Medium'), value: 'medium' },
+		{ label: dt('宽松', 'Large'), value: 'large' }
+	])
+
+	const serverItems = computed<DescriptionsItemOption[]>(() => [
+		{ label: dt('服务名称', 'Service'), value: 'vapor-gateway-prod' },
+		{ label: dt('实例版本', 'Version'), value: 'v1.39.0' },
+		{ label: dt('当前节点数', 'Replicas'), value: 6 },
+		{ label: dt('开启灰度', 'Canary'), value: false }
+	])
+</script>
+
+<style lang="scss">
+	.demo-descriptions {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dd-title {
+		margin-top: 20px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dd-controls {
+		margin-bottom: 8px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dd-title {
+			color: #f1f5f9;
+		}
+	}
+</style>

@@ -1,0 +1,333 @@
+<template>
+	<view class="vp-load-more" :class="rootClass" :style="rootStyle">
+		<view class="vp-load-more__row">
+			<view
+				v-if="showLines"
+				class="vp-load-more__line vp-load-more__line--left"
+				:style="lineInlineStyle"
+			></view>
+
+			<view
+				class="vp-load-more__body"
+				:class="bodyClass"
+				:hover-class="interactive ? 'vp-load-more__body--pressing' : 'none'"
+				:hover-stay-time="60"
+				<!-- #ifdef WEB -->
+				:role="interactive ? 'button' : 'status'"
+				:tabindex="interactive ? 0 : undefined"
+				@keydown.enter.prevent="onClick"
+				@keydown.space.prevent="onClick"
+				<!-- #endif -->
+				@click="onClick"
+			>
+				<slot :status="resolvedStatus" :text="displayText">
+					<!-- loading 加载中 -->
+					<template v-if="resolvedStatus == 'loading'">
+						<slot name="loading">
+							<view class="vp-load-more__indicator">
+								<vp-loading
+									:show="true"
+									:mode="resolvedLoadingMode"
+									:size="props.iconSize"
+									type="info"
+									:color="cleanIconColor"
+								/>
+							</view>
+							<text
+								v-if="displayText != ''"
+								class="vp-load-more__text"
+								:style="textInlineStyle"
+							>{{ displayText }}</text>
+						</slot>
+					</template>
+
+					<!-- nomore 没有更多 -->
+					<template v-else-if="resolvedStatus == 'nomore'">
+						<slot name="nomore">
+							<view v-if="props.isDot" class="vp-load-more__dot"></view>
+							<text
+								v-else-if="displayText != ''"
+								class="vp-load-more__text"
+								:style="textInlineStyle"
+							>{{ displayText }}</text>
+						</slot>
+					</template>
+
+					<!-- error 加载失败重试 -->
+					<template v-else-if="resolvedStatus == 'error'">
+						<slot name="error">
+							<view class="vp-load-more__indicator">
+								<vp-icon
+									name="reload"
+									:size="props.iconSize"
+									type="danger"
+									:color="cleanIconColor"
+								/>
+							</view>
+							<text
+								v-if="displayText != ''"
+								class="vp-load-more__text vp-load-more__text--error"
+								:style="textInlineStyle"
+							>{{ displayText }}</text>
+						</slot>
+					</template>
+
+					<!-- loadmore 点击/上滑加载更多 -->
+					<template v-else>
+						<slot name="loadmore">
+							<text
+								v-if="displayText != ''"
+								class="vp-load-more__text vp-load-more__text--action"
+								:style="textInlineStyle"
+							>{{ displayText }}</text>
+						</slot>
+					</template>
+				</slot>
+			</view>
+
+			<view
+				v-if="showLines"
+				class="vp-load-more__line vp-load-more__line--right"
+				:style="lineInlineStyle"
+			></view>
+		</view>
+
+		<vp-safe-area v-if="props.safeAreaInsetBottom" position="bottom" />
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-load-more 加载更多状态条
+	 * @description 独立的列表底部加载状态栏，适用于页面原生滚动、自定义列表与非 vp-page-list 场景；
+	 * 支持 loadmore / loading / nomore / error 四态、装饰分割线、圆点收尾、点击加载与失败重试。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import VpSafeArea from '../vp-safe-area/vp-safe-area.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses } from '../../utils/style'
+	import {
+		buildLoadMoreLineStyle,
+		buildLoadMoreRootStyle,
+		buildLoadMoreTextStyle,
+		isLoadMoreInteractive,
+		resolveLoadMoreLineStyle,
+		resolveLoadMoreLoadingMode,
+		resolveLoadMoreStatus,
+		resolveLoadMoreText,
+		shouldShowLoadMoreLines
+	} from './load-more-logic'
+	import type { LoadMoreLineStyle, LoadMoreLoadingMode, LoadMoreStatus } from './types'
+
+	type Props = {
+		/**
+		 * @description 当前状态：loadmore（加载更多）/ loading（加载中）/ nomore（没有更多）/ error（失败重试）
+		 * @default "loadmore"
+		 */
+		status? : LoadMoreStatus
+		/**
+		 * @description loadmore 态文案，未传时取内置语言包
+		 * @default null
+		 */
+		loadmoreText? : string | null
+		/**
+		 * @description loading 态文案，未传时取内置语言包
+		 * @default null
+		 */
+		loadingText? : string | null
+		/**
+		 * @description nomore 态文案，未传时取内置语言包
+		 * @default null
+		 */
+		nomoreText? : string | null
+		/**
+		 * @description error 态文案，未传时取内置语言包
+		 * @default null
+		 */
+		errorText? : string | null
+		/**
+		 * @description loading 指示器样式：circular / dots
+		 * @default "circular"
+		 */
+		loadingMode? : LoadMoreLoadingMode
+		/**
+		 * @description 是否展示两侧装饰分割线
+		 * @default true
+		 */
+		line? : boolean
+		/**
+		 * @description 两侧分割线线型：solid / dashed / dotted
+		 * @default "solid"
+		 */
+		lineStyle? : LoadMoreLineStyle
+		/**
+		 * @description nomore 状态下是否用极简圆点代替文字
+		 * @default false
+		 */
+		isDot? : boolean
+		/**
+		 * @description 加载器与重试图标尺寸
+		 * @default 15
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 自定义文字颜色
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 自定义加载器与图标颜色
+		 * @default ""
+		 */
+		iconColor? : string
+		/**
+		 * @description 自定义分割线颜色
+		 * @default ""
+		 */
+		lineColor? : string
+		/**
+		 * @description 自定义文字字号
+		 * @default ""
+		 */
+		fontSize? : number | string
+		/**
+		 * @description 上外边距（数字按 px）
+		 * @default ""
+		 */
+		marginTop? : number | string
+		/**
+		 * @description 下外边距（数字按 px）
+		 * @default ""
+		 */
+		marginBottom? : number | string
+		/**
+		 * @description 是否叠加底部全面屏安全区占位
+		 * @default false
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		status: 'loadmore',
+		loadmoreText: null,
+		loadingText: null,
+		nomoreText: null,
+		errorText: null,
+		loadingMode: 'circular',
+		line: true,
+		lineStyle: 'solid',
+		isDot: false,
+		iconSize: 15,
+		color: '',
+		iconColor: '',
+		lineColor: '',
+		fontSize: '',
+		marginTop: '',
+		marginBottom: '',
+		safeAreaInsetBottom: false,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		loadmore : []
+		retry : []
+		click : [status : LoadMoreStatus]
+	}>()
+
+	defineOptions({
+		name: 'VpLoadMore',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 完全自定义状态主体 */
+		default(props : { status : LoadMoreStatus; text : string }) : void
+		/** 自定义 loadmore 状态区 */
+		loadmore() : void
+		/** 自定义 loading 状态区 */
+		loading() : void
+		/** 自定义 nomore 状态区 */
+		nomore() : void
+		/** 自定义 error 状态区 */
+		error() : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+
+	const resolvedStatus = computed<LoadMoreStatus>(() => resolveLoadMoreStatus(props.status))
+	const resolvedLoadingMode = computed<LoadMoreLoadingMode>(() => resolveLoadMoreLoadingMode(props.loadingMode))
+	const resolvedLineStyle = computed<LoadMoreLineStyle>(() => resolveLoadMoreLineStyle(props.lineStyle))
+	const interactive = computed<boolean>(() => isLoadMoreInteractive(resolvedStatus.value))
+	const cleanIconColor = computed<string>(() => (typeof props.iconColor == 'string' ? props.iconColor.trim() : ''))
+
+	const displayText = computed<string>(() => {
+		return resolveLoadMoreText({
+			status: resolvedStatus.value,
+			loadmoreText: props.loadmoreText,
+			loadingText: props.loadingText,
+			nomoreText: props.nomoreText,
+			errorText: props.errorText,
+			defaults: {
+				loadmore: t('loadMore.loadmore'),
+				loading: t('loadMore.loading'),
+				nomore: t('loadMore.nomore'),
+				error: t('loadMore.error')
+			}
+		})
+	})
+
+	const hasContent = computed<boolean>(() => {
+		if (slots['default'] != null) {
+			return true
+		}
+		if (resolvedStatus.value == 'nomore' && props.isDot) {
+			return true
+		}
+		return displayText.value != '' || slots[resolvedStatus.value] != null
+	})
+
+	const showLines = computed<boolean>(() => {
+		return shouldShowLoadMoreLines(props.line, resolvedStatus.value, hasContent.value)
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+	const rootStyle = computed<string>(() => buildLoadMoreRootStyle(props.marginTop, props.marginBottom))
+
+	const bodyClass = computed<string>(() => {
+		return interactive.value ? 'vp-load-more__body--interactive' : ''
+	})
+
+	const textInlineStyle = computed<string>(() => buildLoadMoreTextStyle(props.fontSize, props.color))
+	const lineInlineStyle = computed<string>(() => buildLoadMoreLineStyle(resolvedLineStyle.value, props.lineColor))
+
+	function onClick() : void {
+		const status = resolvedStatus.value
+		emit('click', status)
+		if (status == 'loadmore') {
+			emit('loadmore')
+		} else if (status == 'error') {
+			emit('retry')
+		}
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/loading/notice-bar/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -66,6 +66,8 @@ license: MIT
 | `vp-sticky` | 粘性吸顶：跨端吸顶/吸底固定容器、`offsetTop` / `offsetBottom` 偏移、`containerSelector` / `containerHeight` 容器边缘推出、`scrollTop` 局部滚动驱动与 `shadow` |
 | `vp-back-top` | 回到顶部：页面滚动超阈（`offset`）自动淡入显现、平滑回顶（`targetTop` / `duration`）、`default`/`primary`/`dark` 三风格、圆/方形、短文案、左右停靠与底部安全区避让、受控 `scrollTop` + `autoScroll="false"` 联动局部 `scroll-view` |
 | `vp-index-bar` / `vp-index-anchor` | 索引栏与锚点：通讯录/城市字母检索，支持传入 `height` 内置 `<scroll-view>` 局部滚动与页面滚动双模式、吸顶分组平滑顶推、右侧连续滑动定位、`center`/`side` 双形态大字母气泡、自定义 `highlightColor`、轻震动与 `scrollTo`/`refresh` 方法 |
+| `vp-space` / `vp-space-item` | 间距布局：跨端弹性等距容器，支持 `direction`（horizontal/vertical）、`size`（预设档位、像素或 `[col, row]` 二元组）、`wrap` 自动换行、`align`/`justify`/`fill`、单项 `flex` 占比与行内 `split` 分隔符 |
+| `vp-sidebar` / `vp-sidebar-item` | 侧边导航：竖向分类导航栏，支持声明式子组件与 `items` 双模式、左侧指示条、无伪元素反弧圆角（`roundedCorner`）、定高滚动自动居中、前置图标/徽标/红点、禁用态、异步 `beforeChange` 与 `scrollTo`/`getActiveValue` 方法 |
 | `vp-cell` / `vp-cell-group` | 单元格与分组：标题 / 内容值 / 说明 / 箭头 / 组级边框联动 |
 | `vp-drag-cell` | 拖拽单元格：流式标签 / 单列列表 / 多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加插槽与底部删除栏 |
 | `vp-swipe-action` / `vp-swipe-action-group` | 滑动单元格与互斥组：左右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
@@ -97,8 +99,12 @@ license: MIT
 | `vp-notice-bar` | 通告栏：五档语义配色、横向自适应跑马灯、原地暂停恢复、多行折行、纵向多条无缝轮播与关闭/链接模式 |
 | `vp-popover` | 气泡弹出框：12 方位自动翻转气泡，集操作菜单（`actions`）、文字提示 Tooltip（`content`）与 `#content` 插槽于一体，支持 `light` / `dark` 主题 |
 | `vp-dropdown-menu` / `vp-dropdown-item` | 下拉筛选菜单：列表多维筛选条、单选选项列表、自定义筛选面板插槽、上下双方向展开、异步 `beforeToggle` 拦截与吸顶组合 |
+| `vp-load-more` | 加载更多：独立列表底部四态状态条（`loadmore` / `loading` / `nomore` / `error`）、`circular`/`dots` 双加载指示器、装饰分割线、圆点收尾（`isDot`）、底部安全区与 `loadmore`/`retry` 事件 |
+| `vp-alert` | 警告提示：页内静态五档语义提示框（`info`/`primary`/`success`/`warning`/`danger`）、`soft`/`solid`/`outline` 三变体、标题与多行描述、通栏 `banner`、操作按钮（`actionText`）与 `closable` |
+| `vp-share-sheet` | 分享面板：底部多行横向滚动分享面板，内置微信/朋友圈/QQ/微博/链接/海报/二维码/下载/更多预设、自定义图片与渐变底块、角标、禁用项及微信小程序 `openType="share"` 透传 |
 | `vp-empty` | 空状态：5 种场景预设（无数据 / 搜索无果 / 网络异常 / 加载失败 / 无权限），支持图片与快捷按钮 |
 | `vp-skeleton` / `vp-skeleton-item` | 骨架屏：paragraph / list / card / avatar-text 预设、repeat 多组重复、pulse 脉冲与 shimmer 扫光动画、loading 切真实内容与 `#template` 自由拼装 |
+| `vp-descriptions` / `vp-descriptions-item` | 描述列表：键值对结构化详情展示，支持组合式与 `items` 双模式、`1~4` 列网格、`span` 跨列合并、水平/垂直方向、表格式 `border`、`size` 三档密度与严格空值留空 |
 | `vp-search` | 搜索框：胶囊 / 方形搜索栏、清除按钮、只读跳转（`click-input`）、右侧操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单控件展开的浮层选择器，支持单选 / 多选折叠、本地与远程搜索分页重试、自动翻转并联动表单校验 |
 | `vp-cascader` | 级联选择器：多级步进树形选择、弹窗与内嵌双形态、末级值或完整路径数组（`emitPath`）、任意级确认（`checkStrictly`）与异步懒加载（`lazy` + `load`） |

@@ -1,0 +1,161 @@
+<template>
+	<view class="demo-space">
+		<text class="ds-title">{{ dt('基础间距', 'Horizontal Spacing') }}</text>
+		<view class="ds-card">
+			<vp-segmented v-model="presetSize" :options="sizeOptions" size="small" block />
+			<view class="ds-gap"></view>
+			<vp-space :size="presetSize">
+				<vp-space-item>
+					<vp-button size="small">{{ dt('主操作', 'Primary') }}</vp-button>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-button size="small" variant="soft">{{ dt('次操作', 'Secondary') }}</vp-button>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-button size="small" variant="plain" type="info">{{ dt('取消', 'Cancel') }}</vp-button>
+				</vp-space-item>
+			</vp-space>
+		</view>
+
+		<text class="ds-title">{{ dt('自动换行与双间距', 'Wrap & Dual Gap') }}</text>
+		<view class="ds-card">
+			<vp-space wrap :size="[8, 8]">
+				<vp-space-item v-for="(tag, idx) in tags" :key="tag">
+					<vp-tag :type="idx == 0 ? 'primary' : 'info'">{{ tag }}</vp-tag>
+				</vp-space-item>
+			</vp-space>
+		</view>
+
+		<text class="ds-title">{{ dt('纵向堆叠', 'Vertical Stack') }}</text>
+		<view class="ds-card">
+			<vp-space direction="vertical" :size="12" fill>
+				<vp-space-item>
+					<vp-button block>{{ dt('保存设置', 'Save Changes') }}</vp-button>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-button block variant="soft" type="info">{{ dt('恢复默认', 'Reset') }}</vp-button>
+				</vp-space-item>
+			</vp-space>
+		</view>
+
+		<text class="ds-title">{{ dt('等分填充与单项弹性', 'Fill & Item Flex') }}</text>
+		<view class="ds-card">
+			<vp-space :size="12" fill>
+				<vp-space-item>
+					<vp-button block variant="plain" type="info">{{ dt('取消', 'Cancel') }}</vp-button>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-button block>{{ dt('确认支付', 'Confirm') }}</vp-button>
+				</vp-space-item>
+			</vp-space>
+			<view class="ds-gap"></view>
+			<vp-space :size="8" fill>
+				<vp-space-item :flex="1">
+					<vp-input v-model="couponCode" size="small" :placeholder="dt('优惠码', 'Coupon code')" />
+				</vp-space-item>
+				<vp-space-item :flex="0">
+					<vp-button size="small" @click="onApply">{{ dt('兑换', 'Apply') }}</vp-button>
+				</vp-space-item>
+			</vp-space>
+		</view>
+
+		<text class="ds-title">{{ dt('行内分隔符', 'Inline Split') }}</text>
+		<view class="ds-card">
+			<vp-space :size="16" split="|" justify="center">
+				<vp-space-item>
+					<vp-text type="info" size="small" @click="onLink(dt('用户协议', 'Terms'))">{{ dt('用户协议', 'Terms') }}</vp-text>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-text type="info" size="small" @click="onLink(dt('隐私政策', 'Privacy'))">{{ dt('隐私政策', 'Privacy') }}</vp-text>
+				</vp-space-item>
+				<vp-space-item>
+					<vp-text type="info" size="small" @click="onLink(dt('帮助中心', 'Help'))">{{ dt('帮助中心', 'Help') }}</vp-text>
+				</vp-space-item>
+			</vp-space>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type { SpacePresetSize } from '../../uni_modules/vapor-ui/components/vp-space/types'
+
+	const presetSize = ref<SpacePresetSize>('medium')
+	const couponCode = ref<string>('')
+
+	const sizeOptions = computed(() => [
+		{ label: 'mini', value: 'mini' },
+		{ label: 'small', value: 'small' },
+		{ label: 'medium', value: 'medium' },
+		{ label: 'large', value: 'large' }
+	])
+
+	const tags = computed<string[]>(() => [
+		dt('极速退款', 'Fast Refund'),
+		dt('运费险', 'Shipping Insurance'),
+		dt('次日达', 'Next Day'),
+		dt('官方直营', 'Official Store'),
+		dt('7 天退换', '7-Day Return'),
+		dt('满减', 'Discount'),
+		dt('积分抵扣', 'Points'),
+		dt('电子发票', 'Invoice')
+	])
+
+	function onApply() : void {
+		if (couponCode.value.trim() == '') {
+			toast.show(dt('请输入优惠码', 'Enter a coupon code'))
+			return
+		}
+		toast.success(dt('已应用优惠码：', 'Applied: ') + couponCode.value.trim())
+	}
+
+	function onLink(name : string) : void {
+		toast.show(dt('打开：', 'Open: ') + name)
+	}
+</script>
+
+<style lang="scss">
+	.demo-space {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.ds-title {
+		margin-top: 20px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.ds-card {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.ds-gap {
+		height: 12px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.ds-title {
+			color: #f1f5f9;
+		}
+
+		.ds-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+	}
+</style>

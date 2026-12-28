@@ -1,5 +1,26 @@
 # 更新日志
 
+## 1.39.0 (2026-12-28)
+
+- **新增 `vp-space` / `vp-space-item` 间距布局组件**：
+  - 面向按钮组、标签云、输入操作条与纵向表单卡片堆叠场景，支持水平单行、水平自动换行（`wrap`）与纵向堆叠（`direction="vertical"`），跨端规避 CSS `gap` 支持差异。
+  - 支持 `mini` / `small` / `medium` / `large` 预设、数字/带单位长度及 `[列间距, 行间距]` 二元组配置，提供主/交叉轴对齐、`fill` 等分铺满、单项 `flex` 占比、行内文本/插槽分隔符（`split` / `#split`）与 `--vp-space-split-color`（含 `-dark`）主题变量。
+- **新增 `vp-sidebar` / `vp-sidebar-item` 侧边导航组件**：
+  - 适用于外卖点餐、电商全部分类与双栏设置页，支持声明式子组件与 `items` 数组数据驱动双模式，提供左侧激活指示条与相邻项外圆角反弧过渡效果（`roundedCorner`）。
+  - 传入 `height` 自动启用内置纵向滚动并将当前激活项平滑居中，支持前置图标、数字徽标与小红点、禁用态、同步/异步 `beforeChange` 切换拦截、`scrollTo()` / `getActiveValue()` 实例方法、`sidebar.ariaLabel` 中英文词条及 `--vp-sidebar-*`（含 `-dark`）主题变量。
+- **新增 `vp-load-more` 加载更多状态条组件**：
+  - 独立封装列表底部四态状态条（`loadmore` / `loading` / `nomore` / `error`），适用于页面原生滚动与非 `vp-page-list` 列表底部。
+  - 支持 `circular` / `dots` 双加载形态、两侧实/虚/点线装饰分割线、极简圆点收尾（`isDot`）、自定义配色字号、底部安全区占位（`safeAreaInsetBottom`）、点击加载与失败重试事件、`loadMore` 中英文词条及 `--vp-load-more-*`（含 `-dark`）主题变量。
+- **新增 `vp-alert` 页内警告提示框组件**：
+  - 嵌入页面内容流的静态语义提示框，支持 `info` / `primary` / `success` / `warning` / `danger`（兼容 `error`）五档语义配色与 `soft`（柔和浅底）/ `solid`（实心强调）/ `outline`（描边卡片）三种外观变体。
+  - 支持标题与多行辅助描述、顶部通栏横幅（`banner`）、居中排布、右侧快捷操作按钮（`actionText`）、可关闭控制（`v-model:show` / `closable` / `closeText`）、五处具名插槽、`alert.close` 中英文词条及 `--vp-alert-*`（含 `-dark`）主题变量。
+- **新增 `vp-share-sheet` 分享面板组件**：
+  - 基于 `vp-popup` 的底部多渠道分享面板，支持一维单行与二维多行分组横向滚动，内置微信、朋友圈、QQ、微博、复制链接、生成海报、二维码、下载与更多等渠道图标预设。
+  - 支持自定义图片与三参数线性渐变底块、角标与副说明、禁用项、微信小程序 `openType="share"` 原生转发透传、`header` / `title` / `description` / `option` / `footer` 插槽、`shareSheet.cancel` 中英文词条及 `--vp-share-sheet-*`（含 `-dark`）主题变量。
+- **新增 `vp-descriptions` / `vp-descriptions-item` 描述列表组件**：
+  - 面向订单明细、工单/审批单据与设备档案的结构化键值对展示容器，支持组合式子组件与 `items` 数据驱动双模式、`1 ~ 4` 列自适应网格排布及任意 `span` 跨列合并（行尾与末行自动补齐剩余列）。
+  - 支持水平与垂直排布方向、带边框表格式（`border`）、圆角卡片外框（`card`）、三档密度（`size`）、冒号开关、标签宽度与对齐覆盖及 `--vp-descriptions-*`（含 `-dark`）主题变量；空值默认留空不兜底横线，`0` 与 `false` 正常展示。
+
 ## 1.38.1 (2026-12-28)
 
 - **修复微信小程序端复合组件外部样式类穿透失效**：

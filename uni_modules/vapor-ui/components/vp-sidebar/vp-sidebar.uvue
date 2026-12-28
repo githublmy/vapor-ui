@@ -1,0 +1,597 @@
+<template>
+	<view
+		ref="rootRef"
+		:id="rootDomId"
+		class="vp-sidebar"
+		:class="rootClass"
+		:style="rootStyle"
+		<!-- #ifdef WEB -->
+		role="tablist"
+		aria-orientation="vertical"
+		:aria-label="t('sidebar.ariaLabel')"
+		<!-- #endif -->
+	>
+		<!-- #ifdef MP-WEIXIN -->
+		<!-- 微信小程序保持全模板唯一默认 <slot> 与 <slot name="item">，通过 direction 切换定高滚动与流式布局 -->
+		<scroll-view
+			:direction="hasFixedHeight ? 'vertical' : 'none'"
+			:class="hasFixedHeight ? 'vp-sidebar__scroll' : 'vp-sidebar__flow'"
+			:scroll-top="scrollTop"
+			:scroll-with-animation="props.scrollWithAnimation"
+			:show-scrollbar="false"
+			@scroll="onScroll"
+		>
+			<view class="vp-sidebar__list">
+				<template v-if="isItemsMode && !hasItemSlot">
+					<vp-sidebar-item
+						v-for="(item, idx) in normalizedItems"
+						:key="item.name != null ? String(item.name) : String(idx)"
+						:title="item.title"
+						:name="item.name != null ? item.name : null"
+						:icon="item.icon ?? ''"
+						:badge="item.badge ?? ''"
+						:badge-max="item.badgeMax ?? 99"
+						:dot="item.dot === true"
+						:disabled="item.disabled === true"
+						:order-index="idx"
+						:option-data="item"
+					/>
+				</template>
+				<template v-else-if="isItemsMode && hasItemSlot">
+					<vp-sidebar-item
+						v-for="(item, idx) in normalizedItems"
+						:key="item.name != null ? String(item.name) : String(idx)"
+						:title="item.title"
+						:name="item.name != null ? item.name : null"
+						:icon="item.icon ?? ''"
+						:badge="item.badge ?? ''"
+						:badge-max="item.badgeMax ?? 99"
+						:dot="item.dot === true"
+						:disabled="item.disabled === true"
+						:order-index="idx"
+						:option-data="item"
+					>
+						<template #default="{ active, disabled }">
+							<slot name="item" :item="item" :index="idx" :active="active" :disabled="disabled"></slot>
+						</template>
+					</vp-sidebar-item>
+				</template>
+				<slot v-else></slot>
+				<view class="vp-sidebar__tail" :class="tailClass"></view>
+			</view>
+		</scroll-view>
+		<!-- #endif -->
+
+		<!-- #ifndef MP-WEIXIN -->
+		<!-- 定高滚动模式 -->
+		<scroll-view
+			v-if="hasFixedHeight"
+			direction="vertical"
+			class="vp-sidebar__scroll"
+			:scroll-top="scrollTop"
+			:scroll-with-animation="props.scrollWithAnimation"
+			:show-scrollbar="false"
+			@scroll="onScroll"
+		>
+			<view class="vp-sidebar__list">
+				<template v-if="isItemsMode && !hasItemSlot">
+					<vp-sidebar-item
+						v-for="(item, idx) in normalizedItems"
+						:key="item.name != null ? String(item.name) : String(idx)"
+						:title="item.title"
+						:name="item.name != null ? item.name : null"
+						:icon="item.icon ?? ''"
+						:badge="item.badge ?? ''"
+						:badge-max="item.badgeMax ?? 99"
+						:dot="item.dot === true"
+						:disabled="item.disabled === true"
+						:order-index="idx"
+						:option-data="item"
+					/>
+				</template>
+				<template v-else-if="isItemsMode && hasItemSlot">
+					<vp-sidebar-item
+						v-for="(item, idx) in normalizedItems"
+						:key="item.name != null ? String(item.name) : String(idx)"
+						:title="item.title"
+						:name="item.name != null ? item.name : null"
+						:icon="item.icon ?? ''"
+						:badge="item.badge ?? ''"
+						:badge-max="item.badgeMax ?? 99"
+						:dot="item.dot === true"
+						:disabled="item.disabled === true"
+						:order-index="idx"
+						:option-data="item"
+					>
+						<template #default="{ active, disabled }">
+							<slot name="item" :item="item" :index="idx" :active="active" :disabled="disabled"></slot>
+						</template>
+					</vp-sidebar-item>
+				</template>
+				<slot v-else></slot>
+				<view class="vp-sidebar__tail" :class="tailClass"></view>
+			</view>
+		</scroll-view>
+
+		<!-- 流式自然高度模式 -->
+		<view v-else class="vp-sidebar__list">
+			<template v-if="isItemsMode && !hasItemSlot">
+				<vp-sidebar-item
+					v-for="(item, idx) in normalizedItems"
+					:key="item.name != null ? String(item.name) : String(idx)"
+					:title="item.title"
+					:name="item.name != null ? item.name : null"
+					:icon="item.icon ?? ''"
+					:badge="item.badge ?? ''"
+					:badge-max="item.badgeMax ?? 99"
+					:dot="item.dot === true"
+					:disabled="item.disabled === true"
+					:order-index="idx"
+					:option-data="item"
+				/>
+			</template>
+			<template v-else-if="isItemsMode && hasItemSlot">
+				<vp-sidebar-item
+					v-for="(item, idx) in normalizedItems"
+					:key="item.name != null ? String(item.name) : String(idx)"
+					:title="item.title"
+					:name="item.name != null ? item.name : null"
+					:icon="item.icon ?? ''"
+					:badge="item.badge ?? ''"
+					:badge-max="item.badgeMax ?? 99"
+					:dot="item.dot === true"
+					:disabled="item.disabled === true"
+					:order-index="idx"
+					:option-data="item"
+				>
+					<template #default="{ active, disabled }">
+						<slot name="item" :item="item" :index="idx" :active="active" :disabled="disabled"></slot>
+					</template>
+				</vp-sidebar-item>
+			</template>
+			<slot v-else></slot>
+			<view class="vp-sidebar__tail" :class="tailClass"></view>
+		</view>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-sidebar 侧边导航容器
+	 * @description 竖向分类导航栏，支持声明式 vp-sidebar-item 子组件与 items 数组数据驱动双模式；
+	 * 提供激活态左侧指示条、无伪元素相邻反弧圆角过渡、定高自动滚动居中、图标与徽标提醒、
+	 * 禁用态及同步/异步 beforeChange 切换拦截。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpSidebarItem from '../vp-sidebar-item/vp-sidebar-item.uvue'
+	import { useLocale } from '../../locale'
+	import { createChildRegistry } from '../../utils/child-registry'
+	import { createId } from '../../utils/id'
+	import { measureElementRect, readElementRectSync } from '../../utils/rect'
+	import { joinClasses, parseLengthToPx } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		DEFAULT_SIDEBAR_LINE_HEIGHT,
+		DEFAULT_SIDEBAR_LINE_WIDTH,
+		ESTIMATED_SIDEBAR_ITEM_HEIGHT,
+		computeSidebarCenterScrollTop,
+		isSidebarValueEqual,
+		resolveSidebarActiveIndex,
+		resolveSidebarHeight,
+		resolveSidebarItemValue,
+		resolveSidebarLineSize,
+		resolveSidebarWidth,
+		shouldRoundSidebarTail,
+		sortSidebarRecords
+	} from './sidebar-logic'
+	import { VAPOR_SIDEBAR_KEY } from './types'
+	import type {
+		SidebarBeforeChange,
+		SidebarChangePayload,
+		SidebarContext,
+		SidebarItemOption,
+		SidebarItemRecord,
+		SidebarValue
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 当前选中项标识（匹配子项 name，未传 name 时按索引匹配）
+		 * @default 0
+		 */
+		modelValue? : SidebarValue
+		/**
+		 * @description 数据驱动模式的菜单项数组，传入非空数组时自动渲染
+		 * @default []
+		 */
+		items? : SidebarItemOption[]
+		/**
+		 * @description 侧边栏宽度（数字按 px，支持带单位字符串）
+		 * @default 88
+		 */
+		width? : number | string
+		/**
+		 * @description 侧边栏高度；传入后自动启用内置纵向滚动并将当前选中项居中
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 选中项文字与指示条的自定义主题色，留空跟随组件库主色
+		 * @default ""
+		 */
+		activeColor? : string
+		/**
+		 * @description 是否显示左侧激活指示条
+		 * @default true
+		 */
+		showLine? : boolean
+		/**
+		 * @description 左侧指示条宽度
+		 * @default 3
+		 */
+		lineWidth? : number | string
+		/**
+		 * @description 左侧指示条高度
+		 * @default 16
+		 */
+		lineHeight? : number | string
+		/**
+		 * @description 是否启用相邻项外圆角反弧过渡视觉效果
+		 * @default true
+		 */
+		roundedCorner? : boolean
+		/**
+		 * @description 定高滚动自动居中时是否启用平滑滚动动画
+		 * @default true
+		 */
+		scrollWithAnimation? : boolean
+		/**
+		 * @description 切换前拦截钩子，返回 false 或 Promise<false> 可阻止切换
+		 * @default null
+		 */
+		beforeChange? : SidebarBeforeChange | null
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: 0,
+		items: () => [],
+		width: 88,
+		height: '',
+		activeColor: '',
+		showLine: true,
+		lineWidth: 3,
+		lineHeight: 16,
+		roundedCorner: true,
+		scrollWithAnimation: true,
+		beforeChange: null,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : SidebarValue]
+		change : [value : SidebarValue, payload : SidebarChangePayload]
+	}>()
+
+	defineOptions({
+		name: 'VpSidebar',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 组合式子组件插槽，放置一组 vp-sidebar-item */
+		default() : void
+		/** items 数据驱动模式下自定义每一项内容 */
+		item(props : { item : SidebarItemOption; index : number; active : boolean; disabled : boolean }) : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const { t } = useLocale()
+
+	const rootDomId = createId('vp-sidebar-')
+	const rootRef = ref<any>(null)
+	const scrollTop = ref<number>(0)
+	let realScrollTop = 0
+	const measuredHeightPx = ref<number>(0)
+
+	const registry = createChildRegistry<SidebarItemRecord>()
+	const registryVersion = ref<number>(0)
+	let nextUid = 1
+	let pendingSeq = 0
+	let unmounted = false
+	let initCenterTimer : ReturnType<typeof setTimeout> | null = null
+
+	const normalizedItems = computed<SidebarItemOption[]>(() => {
+		return Array.isArray(props.items) ? props.items : []
+	})
+	const isItemsMode = computed<boolean>(() => normalizedItems.value.length > 0)
+	const hasItemSlot = computed<boolean>(() => slots['item'] != null)
+
+	const resolvedWidth = computed<string>(() => resolveSidebarWidth(props.width))
+	const resolvedHeight = computed<string>(() => resolveSidebarHeight(props.height))
+	const hasFixedHeight = computed<boolean>(() => resolvedHeight.value != '')
+	const resolvedActiveColor = computed<string>(() => (typeof props.activeColor == 'string' ? props.activeColor.trim() : ''))
+	const resolvedLineWidth = computed<string>(() => resolveSidebarLineSize(props.lineWidth, DEFAULT_SIDEBAR_LINE_WIDTH))
+	const resolvedLineHeight = computed<string>(() => resolveSidebarLineSize(props.lineHeight, DEFAULT_SIDEBAR_LINE_HEIGHT))
+
+	const orderedRecords = computed<SidebarItemRecord[]>(() => {
+		void registryVersion.value
+		return sortSidebarRecords(registry.list().map((entry) => entry.data))
+	})
+
+	const activeIndex = computed<number>(() => {
+		return resolveSidebarActiveIndex(orderedRecords.value, props.modelValue)
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const rootStyle = computed<string>(() => {
+		const parts : string[] = [`width:${resolvedWidth.value};`]
+		if (hasFixedHeight.value) {
+			parts.push(`height:${resolvedHeight.value};`)
+		}
+		return parts.join('')
+	})
+
+	const tailClass = computed<string>(() => {
+		if (shouldRoundSidebarTail(activeIndex.value, orderedRecords.value.length, props.roundedCorner)) {
+			return 'vp-sidebar__tail--rounded'
+		}
+		return ''
+	})
+
+	async function readContainerHeightPx() : Promise<number> {
+		if (measuredHeightPx.value > 0) {
+			return measuredHeightPx.value
+		}
+		const info = readWindowInfoSafe()
+		const sw = info != null && info.windowWidth > 0 ? info.windowWidth : 375
+		const parsed = parseLengthToPx(props.height, sw, false, true)
+		if (parsed != null && parsed > 0) {
+			measuredHeightPx.value = parsed
+			return parsed
+		}
+		// #ifdef WEB
+		const sync = readElementRectSync(rootRef)
+		if (sync != null && sync.height > 0) {
+			measuredHeightPx.value = sync.height
+			return sync.height
+		}
+		// #endif
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(rootRef, rootDomId, proxy)
+		if (!unmounted && rect != null && rect.height > 0) {
+			measuredHeightPx.value = rect.height
+			return rect.height
+		}
+		return 0
+	}
+
+	function onScroll(e : any) : void {
+		const top = e != null && e.detail != null && typeof e.detail.scrollTop == 'number' ? e.detail.scrollTop : 0
+		if (isFinite(top) && top >= 0) {
+			realScrollTop = top
+		}
+	}
+
+	async function centerActiveItem(targetIndex : number) : Promise<void> {
+		if (!hasFixedHeight.value || targetIndex < 0 || unmounted) {
+			return
+		}
+		const containerH = await readContainerHeightPx()
+		if (unmounted || containerH <= 0) {
+			return
+		}
+		const nextTop = computeSidebarCenterScrollTop(
+			targetIndex,
+			orderedRecords.value.length,
+			containerH,
+			ESTIMATED_SIDEBAR_ITEM_HEIGHT
+		)
+		// 若用户手动滑动后目标值恰好与旧的 scrollTop 相等，先对齐当前实际位置再下一帧回写以可靠触发滚动
+		if (scrollTop.value == nextTop && Math.abs(realScrollTop - nextTop) > 1) {
+			scrollTop.value = realScrollTop
+			nextTick(() => {
+				if (!unmounted) {
+					scrollTop.value = nextTop
+				}
+			})
+			return
+		}
+		scrollTop.value = nextTop
+	}
+
+	watch(activeIndex, (idx : number) => {
+		if (hasFixedHeight.value && idx >= 0) {
+			centerActiveItem(idx)
+		}
+	})
+
+	watch(() => props.height, () => {
+		measuredHeightPx.value = 0
+		if (hasFixedHeight.value && activeIndex.value >= 0) {
+			nextTick(() => {
+				centerActiveItem(activeIndex.value)
+			})
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		if (hasFixedHeight.value && activeIndex.value >= 0) {
+			initCenterTimer = setTimeout(() => {
+				initCenterTimer = null
+				if (!unmounted) {
+					centerActiveItem(activeIndex.value)
+				}
+			}, 40)
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		pendingSeq++
+		if (initCenterTimer != null) {
+			clearTimeout(initCenterTimer)
+			initCenterTimer = null
+		}
+	})
+
+	function commitSelect(record : SidebarItemRecord, index : number) : void {
+		const targetValue = resolveSidebarItemValue(record, index)
+		const currentIdx = activeIndex.value
+		if (currentIdx >= 0) {
+			const currentVal = resolveSidebarItemValue(orderedRecords.value[currentIdx], currentIdx)
+			if (isSidebarValueEqual(currentVal, targetValue)) {
+				// 回到当前已激活项时立即作废仍在挂起的异步 beforeChange 切换，防止旧 Promise 延迟覆盖
+				pendingSeq++
+				return
+			}
+		}
+
+		const payload : SidebarChangePayload = {
+			value: targetValue,
+			index,
+			title: record.title,
+			item: record.option
+		}
+
+		const finish = () : void => {
+			if (unmounted) {
+				return
+			}
+			emit('update:modelValue', targetValue)
+			emit('change', targetValue, payload)
+		}
+
+		if (typeof props.beforeChange != 'function') {
+			finish()
+			return
+		}
+
+		const seq = ++pendingSeq
+		let result : any
+		try {
+			result = props.beforeChange(targetValue, payload)
+		} catch {
+			return
+		}
+
+		if (result != null && typeof result.then == 'function') {
+			result.then((allowed : any) => {
+				if (!unmounted && seq == pendingSeq && allowed !== false) {
+					finish()
+				}
+			}).catch(() => {})
+			return
+		}
+
+		if (result !== false) {
+			finish()
+		}
+	}
+
+	function selectByUid(uid : number) : void {
+		const list = orderedRecords.value
+		for (let i = 0; i < list.length; i++) {
+			if (list[i].uid == uid) {
+				if (!list[i].disabled) {
+					commitSelect(list[i], i)
+				}
+				return
+			}
+		}
+	}
+
+	function scrollTo(target : SidebarValue) : void {
+		const idx = resolveSidebarActiveIndex(orderedRecords.value, target)
+		if (idx >= 0) {
+			centerActiveItem(idx)
+		}
+	}
+
+	function getActiveValue() : SidebarValue {
+		const idx = activeIndex.value
+		if (idx >= 0 && idx < orderedRecords.value.length) {
+			return resolveSidebarItemValue(orderedRecords.value[idx], idx)
+		}
+		return props.modelValue
+	}
+
+	const context : SidebarContext = {
+		createUid() : number {
+			return nextUid++
+		},
+		registerItem(record : SidebarItemRecord) : void {
+			registry.upsert(record.uid, record)
+			registryVersion.value++
+		},
+		unregisterItem(uid : number) : void {
+			registry.remove(uid)
+			registryVersion.value++
+		},
+		getItemIndex(uid : number) : number {
+			const list = orderedRecords.value
+			for (let i = 0; i < list.length; i++) {
+				if (list[i].uid == uid) {
+					return i
+				}
+			}
+			return -1
+		},
+		getItemValue(uid : number) : SidebarValue {
+			const list = orderedRecords.value
+			for (let i = 0; i < list.length; i++) {
+				if (list[i].uid == uid) {
+					return resolveSidebarItemValue(list[i], i)
+				}
+			}
+			return 0
+		},
+		getActiveIndex() : number {
+			return activeIndex.value
+		},
+		getActiveColor() : string {
+			return resolvedActiveColor.value
+		},
+		getShowLine() : boolean {
+			return props.showLine === true
+		},
+		getLineWidth() : string {
+			return resolvedLineWidth.value
+		},
+		getLineHeight() : string {
+			return resolvedLineHeight.value
+		},
+		getRoundedCorner() : boolean {
+			return props.roundedCorner === true
+		},
+		selectByUid
+	}
+
+	provide(VAPOR_SIDEBAR_KEY, context)
+
+	defineExpose({
+		scrollTo,
+		getActiveValue
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

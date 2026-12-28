@@ -1495,3 +1495,103 @@ async function requestPage(page : number, size : number) {
 
 `vp-index-anchor` 属性：`index`（必填，`string|number`）、`title`（分组标题，默认展示 `String(index)`）、`customClass`；默认插槽透传 `{ index, title, active }`。
 `vp-index-bar` 事件：`select(index)`、`change(index)`、`scroll({ scrollTop, activeIndex })`、`scroll-to({ index, top })`。插槽：`default`、`sticky({ index, title })`、`tip({ index, title })`。方法（`ref`）：`scrollTo(index)`、`refresh()`、`getActiveIndex()`。主题变量：`--vp-index-bar-{anchor-bg|anchor-color|anchor-active-color|sticky-bg|sticky-border|sidebar-bg|sidebar-color|active-bg|active-color|tip-bg|tip-color|side-tip-bg|side-tip-color}`（含 `-dark`）。
+
+### vp-space / vp-space-item 间距布局
+
+跨端弹性间距容器，规避 uni-app x App 端不支持 CSS `gap` 的问题；推荐使用 `vp-space-item` 包裹子项以保证三端完全一致。
+
+`vp-space` 属性：
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `direction` | `'horizontal' \| 'vertical'` | `'horizontal'` | 排列方向 |
+| `size` | `'mini' \| 'small' \| 'medium' \| 'large' \| number \| string \| Array<number \| string>` | `'small'` | 间距大小（预设 4/8/12/16px，支持 `[col, row]` 二元组） |
+| `wrap` | `boolean` | `false` | 水平排列时是否自动换行 |
+| `align` | `'start' \| 'center' \| 'end' \| 'stretch' \| 'baseline' \| ''` | `''` | 交叉轴对齐 |
+| `justify` | `'start' \| 'center' \| 'end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | `'start'` | 主轴对齐 |
+| `fill` | `boolean` | `false` | 铺满容器宽度（水平不换行时子项等分占满） |
+| `split` | `string` | `''` | 水平不换行时的行内文本分隔符 |
+
+`vp-space-item` 属性：`flex?: number | string`（单项弹性占比）、`customClass`。插槽：`default`、`split`。主题变量：`--vp-space-split-color`（含 `-dark`）。
+
+### vp-sidebar / vp-sidebar-item 侧边导航
+
+竖向分类导航栏，支持声明式子组件与 `items` 数据驱动双模式、无伪元素反弧圆角与定高自动居中滚动。
+
+`vp-sidebar` 属性：
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `number \| string` | `0` | 当前激活项标识（匹配 `name`，未传回退索引） |
+| `items` | `SidebarItemOption[]` | `[]` | 数据驱动菜单项数组 |
+| `width` / `height` | `number \| string` | `88` / `''` | 宽与定高（传入 `height` 自动启用纵向滚动居中） |
+| `activeColor` | `string` | `''` | 自定义激活文字与指示条色 |
+| `showLine` / `lineWidth` / `lineHeight` | `boolean` / `number \| string` | `true` / `3` / `16` | 左侧激活指示条 |
+| `roundedCorner` | `boolean` | `true` | 相邻项外圆角反弧过渡效果 |
+| `beforeChange` | `(value, payload) => boolean \| Promise<boolean>` | `null` | 同步/异步切换拦截 |
+
+`vp-sidebar-item` 属性：`title`、`name`、`icon`、`badge`、`badgeMax`（99）、`dot`、`disabled`。事件：`change(value, payload)`。方法：`scrollTo(value)`、`getActiveValue()`。插槽：`default`、`item({ item, index, active, disabled })`、`title({ active, disabled })`。
+
+### vp-load-more 加载更多
+
+独立的列表底部四态状态条，适用于原生 `onReachBottom` 与非 `vp-page-list` 场景。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `status` | `'loadmore' \| 'loading' \| 'nomore' \| 'error'` | `'loadmore'` | 当前加载状态 |
+| `loadmoreText` / `loadingText` / `nomoreText` / `errorText` | `string \| null` | 语言包默认 | 四态自定义文案 |
+| `loadingMode` | `'circular' \| 'dots'` | `'circular'` | 加载指示器样式 |
+| `line` / `lineStyle` | `boolean` / `'solid' \| 'dashed' \| 'dotted'` | `true` / `'solid'` | 两侧装饰分割线 |
+| `isDot` | `boolean` | `false` | `nomore` 状态以圆点替代文字 |
+| `safeAreaInsetBottom` | `boolean` | `false` | 是否叠加底部安全区 |
+
+事件：`loadmore()`、`retry()`、`click(status)`。插槽：`default({ status, text })`、`loadmore`、`loading`、`nomore`、`error`。
+
+### vp-alert 警告提示
+
+页内静态语义提示框，支持五档语义色与三种外观变体。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `v-model:show` | `boolean` | `true` | 是否显示 |
+| `type` | `'info' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'error'` | `'info'` | 语义类型 |
+| `variant` | `'soft' \| 'solid' \| 'outline'` | `'soft'` | 外观变体 |
+| `title` / `description` | `string` | `''` | 标题与多行辅助描述 |
+| `showIcon` / `icon` | `boolean` / `string` | `true` / `''` | 左侧语义图标 |
+| `closable` / `closeText` | `boolean` / `string` | `false` / `''` | 关闭按钮与自定义关闭文案 |
+| `actionText` | `string` | `''` | 右侧快捷操作文字按钮 |
+| `center` / `round` / `bordered` / `banner` | `boolean` | `false`/`true`/`true`/`false` | 排版、圆角、描边与通栏横幅形态 |
+
+事件：`update:show`、`close`、`action`、`click`。插槽：`default`、`icon`、`title`、`action`、`close`。
+
+### vp-share-sheet 分享面板
+
+基于 `vp-popup` 的底部多渠道分享面板，支持一维单行与二维多行分组横向滚动。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `boolean` | `false` | 是否显示 |
+| `options` | `ShareSheetOption[] \| ShareSheetOption[][]` | `[]` | 渠道选项（内置 `wechat`/`moments`/`qq`/`weibo`/`link`/`poster`/`qrcode`/`download`/`more` 图标预设，支持 `image`/`bgColor`/`badge`/`disabled`/`openType`） |
+| `title` / `description` | `string` | `''` | 顶部标题与副说明 |
+| `cancelText` | `string \| null` | 语言包默认 | 取消文案，传 `""` 隐藏 |
+| `round` / `maskClosable` / `closeOnClickOption` / `safeAreaInsetBottom` | `boolean` | `true` | 弹层交互与安全区 |
+
+事件：`select(option, index, rowIndex)`、`cancel`、`close`。插槽：`header`、`title`、`description`、`option({ option, index, rowIndex })`、`footer`。
+
+### vp-descriptions / vp-descriptions-item 描述列表
+
+结构化键值对详情展示容器，空值自然留空，`0` / `false` 正常展示。
+
+`vp-descriptions` 属性：
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `title` / `extra` | `string` | `''` | 顶部标题与右侧附加说明 |
+| `items` | `DescriptionsItemOption[]` | `[]` | 数据驱动条目数组 |
+| `column` | `number` | `1` | 每行列数（1 ~ 4） |
+| `direction` | `'horizontal' \| 'vertical'` | `'horizontal'` | 标签与值排布方向 |
+| `border` / `card` / `colon` | `boolean` | `false` / `true` / `false` | 表格全边框、卡片外框与冒号 |
+| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | 密度档位 |
+| `labelWidth` / `labelAlign` / `contentAlign` | `number \| string` / `'left' \| 'center' \| 'right'` | `''` / `'left'` / `'left'` | 标签宽度与水平对齐 |
+
+`vp-descriptions-item` 属性：`label`、`value`、`span`（默认 1）、`labelWidth`、`labelAlign`、`contentAlign`。插槽：`default`、`title`、`extra`、`label`、`value`。

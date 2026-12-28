@@ -213,6 +213,30 @@
 
 `--vp-index-bar-anchor-bg`、`-anchor-color`、`-anchor-active-color`、`-sticky-bg`、`-sticky-border`、`-sidebar-bg`、`-sidebar-color`、`-active-bg`、`-active-color`、`-tip-bg`、`-tip-color`、`-side-tip-bg`、`-side-tip-color`，以及对应 `-dark` 版本。
 
+## 间距布局
+
+`--vp-space-split-color`，以及对应 `-dark` 版本。
+
+## 侧边导航
+
+`--vp-sidebar-bg`、`-active-bg`、`-hover-bg`、`-text-color`、`-active-text-color`、`-disabled-text-color`、`-indicator-color`、`-badge-bg`，以及对应 `-dark` 版本。
+
+## 加载更多
+
+`--vp-load-more-text-color`、`-action-color`、`-error-color`、`-line-color`、`-dot-color`，以及对应 `-dark` 版本。
+
+## 警告提示
+
+`--vp-alert-{info|primary|success|warning|danger}-{bg|border|text|solid-bg|outline-border}`、`--vp-alert-solid-text`、`--vp-alert-outline-bg`、`--vp-alert-desc-color`，以及对应 `-dark` 版本。
+
+## 分享面板
+
+`--vp-share-sheet-bg`、`-title-color`、`-desc-color`、`-divider`、`-icon-bg`、`-badge-bg`、`-name-color`、`-option-desc-color`、`-gap-bg`、`-cancel-color`、`-cancel-hover-bg`（及对应 `-dark` 版本），以及 `--vp-share-sheet-row-height`、`--vp-share-sheet-row-desc-height`。
+
+## 描述列表
+
+`--vp-descriptions-bg`、`-card-border`、`-border-color`、`-label-bg`、`-title-color`、`-extra-color`、`-label-color`、`-value-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

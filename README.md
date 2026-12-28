@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 78 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 87 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -75,6 +75,12 @@
 | `vp-sticky` | 粘性吸顶：跨端吸顶/吸底、自定义偏移量、指定容器边缘平滑推出与固定态回调 |
 | `vp-back-top` | 回到顶部：滚动超阈淡入显现、点击平滑回顶、三风格双形态、短文案、底部安全区避让与局部滚动联动 |
 | `vp-index-bar` + `vp-index-anchor` | 索引栏与锚点：通讯录与城市字母检索、内置定高与整页双滚动模式、吸顶分组平滑顶推、右侧连续滑动定位、居中/侧边跟随气泡与轻震动反馈 |
+| `vp-space` + `vp-space-item` | 间距布局：跨端水平/垂直/自动换行等距容器、行列双间距、等分铺满、单项弹性与行内分隔符 |
+| `vp-sidebar` + `vp-sidebar-item` | 侧边导航：竖向分类导航栏、左侧指示条、无伪元素相邻反弧圆角、定高自动居中、徽标提醒与异步切换拦截 |
+| `vp-load-more` | 加载更多：独立列表底部四态状态条（加载更多/加载中/没有更多/失败重试）、双加载指示器、装饰分割线、圆点收尾与安全区适配 |
+| `vp-alert` | 警告提示：页内静态五档语义提示框、柔和/实心/描边三变体、标题多行描述、顶部通栏横幅、操作按钮与可关闭 |
+| `vp-share-sheet` | 分享面板：底部多行横向分享面板、微信/朋友圈/QQ/微博/链接/海报/二维码等内置图标预设、自定义渐变底块、角标与微信小程序原生转发 |
+| `vp-descriptions` + `vp-descriptions-item` | 描述列表：键值对结构化详情展示、1–4 列网格、跨列合并、水平/垂直排布、带边框表格式、三档密度与 `items` 数据驱动 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 | `vp-table` | 数据表格：扁平列配置与 `flatten` 拍平渲染、表头吸顶、左列冻结、排序与汇总行 |
 
@@ -136,7 +142,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 78 个组件
+    ├── components/          # 87 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "78 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "87 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -369,6 +369,36 @@
 			"path": "pages/component/index-bar/index-bar",
 			"name": "vp-index-bar 索引栏",
 			"description": "城市选择、通讯录与品牌字母快速检索容器，支持局部/整页双滚动模式、吸顶顶推、滑动定位与居中/侧边大字母气泡"
+		},
+		{
+			"path": "pages/component/space/space",
+			"name": "vp-space 间距布局 / vp-space-item",
+			"description": "跨端水平/垂直/自动换行等距容器，支持行列双间距、等分铺满、单项弹性与行内分隔符"
+		},
+		{
+			"path": "pages/component/sidebar/sidebar",
+			"name": "vp-sidebar 侧边导航 / vp-sidebar-item",
+			"description": "竖向分类导航栏，支持声明式与 items 双模式、左侧指示条、反弧圆角、定高自动居中与异步拦截"
+		},
+		{
+			"path": "pages/component/load-more/load-more",
+			"name": "vp-load-more 加载更多",
+			"description": "独立列表底部四态状态条，支持 loadmore/loading/nomore/error、双加载形态、分割线、圆点收尾与安全区"
+		},
+		{
+			"path": "pages/component/alert/alert",
+			"name": "vp-alert 警告提示",
+			"description": "页内五档语义提示框，支持 soft/solid/outline 变体、标题与多行描述、通栏横幅、操作按钮与关闭"
+		},
+		{
+			"path": "pages/component/share-sheet/share-sheet",
+			"name": "vp-share-sheet 分享面板",
+			"description": "底部多行横向分享面板，内置微信/朋友圈/海报等渠道预设、角标提醒、自定义底块与小程序原生转发"
+		},
+		{
+			"path": "pages/component/descriptions/descriptions",
+			"name": "vp-descriptions 描述列表 / vp-descriptions-item",
+			"description": "结构化键值对详情容器，支持 1~4 列与 span 合并、水平/垂直排布、带边框表格式、三档密度与 items 数据驱动"
 		}
 	]
 }

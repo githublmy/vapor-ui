@@ -181,6 +181,21 @@ export const en : LocaleMessages = {
 	indexBar: {
 		ariaLabel: 'Index navigation bar'
 	},
+	sidebar: {
+		ariaLabel: 'Sidebar navigation'
+	},
+	loadMore: {
+		loadmore: 'Tap to load more',
+		loading: 'Loading...',
+		nomore: 'No more data',
+		error: 'Failed to load, tap to retry'
+	},
+	alert: {
+		close: 'Close alert'
+	},
+	shareSheet: {
+		cancel: 'Cancel'
+	},
 	tree: {
 		loading: 'Loading...',
 		searchPlaceholder: 'Search keywords',

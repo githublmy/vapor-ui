@@ -1,0 +1,374 @@
+<template>
+	<vp-popup
+		:model-value="props.modelValue"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="props.zIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		:custom-class="props.customClass"
+		@update:model-value="onPopupUpdate"
+		@click-mask="onMaskClick"
+		@close="onPopupClose"
+	>
+		<view class="vp-share-sheet">
+			<!-- 标题与描述区 -->
+			<view v-if="hasHeader" class="vp-share-sheet__header">
+				<slot name="header">
+					<slot name="title">
+						<text v-if="props.title != ''" class="vp-share-sheet__title">{{ props.title }}</text>
+					</slot>
+					<slot name="description">
+						<text
+							v-if="props.description != ''"
+							class="vp-share-sheet__desc"
+							:class="descGapClass"
+						>{{ props.description }}</text>
+					</slot>
+				</slot>
+			</view>
+
+			<!-- 渠道分组横向滚动行 -->
+			<view class="vp-share-sheet__body">
+				<view
+					v-for="(row, rowIndex) in normalizedRows"
+					:key="rowIndex"
+					class="vp-share-sheet__row-wrap"
+					:class="rowIndex > 0 ? 'vp-share-sheet__row-wrap--bordered' : ''"
+				>
+					<scroll-view
+						direction="horizontal"
+						class="vp-share-sheet__scroll"
+						:class="rowHasDescription(row) ? 'vp-share-sheet__scroll--with-desc' : ''"
+						:show-scrollbar="false"
+					>
+						<view class="vp-share-sheet__track">
+							<view
+								v-for="(option, colIndex) in row"
+								:key="option.value != null ? String(option.value) : `${rowIndex}-${colIndex}`"
+								class="vp-share-sheet__option"
+								:class="optionClass(option)"
+								:hover-class="isOptionClickable(option) ? 'vp-share-sheet__option--pressing' : 'none'"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								:role="isOptionClickable(option) ? 'button' : undefined"
+								:tabindex="isOptionClickable(option) ? 0 : -1"
+								:aria-disabled="option.disabled === true"
+								@keydown.enter.prevent="onSelect(option, colIndex, rowIndex)"
+								@keydown.space.prevent="onSelect(option, colIndex, rowIndex)"
+								<!-- #endif -->
+								@click="onSelect(option, colIndex, rowIndex)"
+							>
+								<slot name="option" :option="option" :index="colIndex" :row-index="rowIndex">
+									<view class="vp-share-sheet__icon-area">
+										<view class="vp-share-sheet__icon-circle" :style="circleStyleOf(option)">
+											<image
+												v-if="visualOf(option).image != ''"
+												class="vp-share-sheet__image"
+												:src="visualOf(option).image"
+												mode="aspectFill"
+											/>
+											<vp-icon
+												v-else
+												:name="visualOf(option).iconName"
+												:size="24"
+												type="default"
+												:color="visualOf(option).iconColor"
+											/>
+										</view>
+										<view v-if="badgeOf(option) != ''" class="vp-share-sheet__badge">
+											<text class="vp-share-sheet__badge-text">{{ badgeOf(option) }}</text>
+										</view>
+									</view>
+
+									<text class="vp-share-sheet__name" :max-lines="1">{{ option.name }}</text>
+									<text
+										v-if="option.description != null && option.description.trim() != ''"
+										class="vp-share-sheet__option-desc"
+										:max-lines="1"
+									>{{ option.description }}</text>
+								</slot>
+
+								<!-- #ifdef MP-WEIXIN -->
+								<button
+									v-if="isOptionClickable(option) && option.openType != null && option.openType != ''"
+									class="vp-share-sheet__mp-btn"
+									:open-type="option.openType"
+									@click.stop="onSelect(option, colIndex, rowIndex)"
+								></button>
+								<!-- #endif -->
+							</view>
+						</view>
+					</scroll-view>
+				</view>
+			</view>
+
+			<!-- 可选底部扩展插槽 -->
+			<slot name="footer"></slot>
+
+			<!-- 底部取消按钮 -->
+			<view v-if="resolvedCancelText != ''" class="vp-share-sheet__cancel-wrap">
+				<view class="vp-share-sheet__gap"></view>
+				<view
+					class="vp-share-sheet__cancel"
+					:hover-class="cancelHoverClass"
+					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					@keydown.enter.prevent="onCancel"
+					@keydown.space.prevent="onCancel"
+					<!-- #endif -->
+					@click="onCancel"
+				>
+					<text class="vp-share-sheet__cancel-text">{{ resolvedCancelText }}</text>
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-share-sheet 分享面板
+	 * @description 底部弹出的多渠道分享面板，基于 vp-popup 构建；支持单行与多行横向滚动、
+	 * 微信/朋友圈/QQ/微博/链接/海报/二维码/保存等内置图标预设、自定义图片与渐变底块、
+	 * 角标提醒、禁用项及微信小程序 open-type="share" 原生转发透传。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import {
+		VP_Z_INDEX,
+		buildBackgroundStyle,
+		formatBadgeText
+	} from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import {
+		hasShareSheetRowDescription,
+		isShareSheetOptionClickable,
+		normalizeShareSheetRows,
+		resolveShareSheetVisual
+	} from './share-sheet-logic'
+	import type {
+		ResolvedShareSheetVisual,
+		ShareSheetOption,
+		ShareSheetOptionsInput
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否显示，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 分享渠道配置（一维数组为单行，二维数组为多行分组）
+		 * @default []
+		 */
+		options? : ShareSheetOptionsInput
+		/**
+		 * @description 顶部标题文案
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 顶部辅助说明文案
+		 * @default ""
+		 */
+		description? : string
+		/**
+		 * @description 底部取消按钮文案，未传时跟随语言包；显式传 "" 隐藏取消按钮
+		 * @default null
+		 */
+		cancelText? : string | null
+		/**
+		 * @description 顶部是否圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 点击可用渠道后是否自动关闭面板
+		 * @default true
+		 */
+		closeOnClickOption? : boolean
+		/**
+		 * @description 是否适配全面屏底部安全区
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9200
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		options: () => [],
+		title: '',
+		description: '',
+		cancelText: null,
+		round: true,
+		maskClosable: true,
+		closeOnClickOption: true,
+		safeAreaInsetBottom: true,
+		zIndex: VP_Z_INDEX.popup,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value : boolean]
+		select : [option : ShareSheetOption, index : number, rowIndex : number]
+		cancel : []
+		close : []
+	}>()
+
+	defineOptions({
+		name: 'VpShareSheet',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义整个顶部标题区域 */
+		header() : void
+		/** 自定义主标题 */
+		title() : void
+		/** 自定义副说明 */
+		description() : void
+		/** 自定义单个渠道项 */
+		option(props : { option : ShareSheetOption; index : number; rowIndex : number }) : void
+		/** 渠道列表与取消按钮之间的扩展区 */
+		footer() : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+	const isAppDark = useAppDarkMode()
+	let closing = false
+
+	watch(() => props.modelValue, (visible : boolean) => {
+		if (visible) {
+			closing = false
+		}
+	})
+
+	const normalizedRows = computed<ShareSheetOption[][]>(() => normalizeShareSheetRows(props.options))
+
+	const hasHeader = computed<boolean>(() => {
+		return slots['header'] != null ||
+			slots['title'] != null ||
+			slots['description'] != null ||
+			props.title != '' ||
+			props.description != ''
+	})
+
+	const descGapClass = computed<string>(() => {
+		return props.title != '' || slots['title'] != null ? 'vp-share-sheet__desc--gap' : ''
+	})
+
+	const resolvedCancelText = computed<string>(() => {
+		return props.cancelText != null ? props.cancelText : t('shareSheet.cancel')
+	})
+
+	const cancelHoverClass = computed<string>(() => {
+		return isAppDark.value ? 'vp-share-sheet__cancel--pressing-dark' : 'vp-share-sheet__cancel--pressing'
+	})
+
+	function isOptionClickable(option : ShareSheetOption) : boolean {
+		return isShareSheetOptionClickable(option)
+	}
+
+	function rowHasDescription(row : ShareSheetOption[]) : boolean {
+		return hasShareSheetRowDescription(row)
+	}
+
+	function optionClass(option : ShareSheetOption) : string {
+		if (option.disabled === true) {
+			return 'vp-share-sheet__option--disabled'
+		}
+		return 'vp-share-sheet__option--interactive'
+	}
+
+	function visualOf(option : ShareSheetOption) : ResolvedShareSheetVisual {
+		return resolveShareSheetVisual(option)
+	}
+
+	function circleStyleOf(option : ShareSheetOption) : string {
+		const v = visualOf(option)
+		return buildBackgroundStyle(v.bgColor)
+	}
+
+	function badgeOf(option : ShareSheetOption) : string {
+		return formatBadgeText(option.badge, 99, false)
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:modelValue', val)
+	}
+
+	function onMaskClick() : void {
+		if (props.maskClosable && !closing) {
+			closing = true
+			emit('cancel')
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPopupClose() : void {
+		emit('close')
+	}
+
+	function onSelect(option : ShareSheetOption, colIndex : number, rowIndex : number) : void {
+		if (!props.modelValue || !isOptionClickable(option) || closing) {
+			return
+		}
+		if (props.closeOnClickOption) {
+			closing = true
+			emit('update:modelValue', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+		emit('select', option, colIndex, rowIndex)
+	}
+
+	function onCancel() : void {
+		if (!props.modelValue || closing) {
+			return
+		}
+		closing = true
+		emit('update:modelValue', false)
+		emit('cancel')
+		nextTick(() => {
+			closing = false
+		})
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

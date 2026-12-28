@@ -1,0 +1,50 @@
+@import '../../theme.scss';
+
+.vp-space-item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	flex-shrink: 0;
+}
+
+.vp-space-item--vertical {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.vp-space-item__content {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+}
+
+.vp-space-item__content--fill {
+	flex: 1;
+	min-width: 0px;
+	width: 100%;
+}
+
+.vp-space-item__content--vertical {
+	width: 100%;
+}
+
+.vp-space-item__split {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.vp-space-item__split-text {
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--vp-space-split-color, #{$vp-text-secondary});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-space-item__split-text {
+		color: var(--vp-space-split-color-dark, #{$vp-text-secondary-dark});
+	}
+}

@@ -1,0 +1,351 @@
+<template>
+	<view
+		v-if="visible"
+		class="vp-alert"
+		:class="rootClass"
+		<!-- #ifdef WEB -->
+		role="alert"
+		<!-- #endif -->
+		@click="onAlertClick"
+	>
+		<!-- 左侧语义图标 -->
+		<view v-if="hasIcon" class="vp-alert__icon">
+			<slot name="icon">
+				<vp-icon
+					:name="iconName"
+					:size="iconSize"
+					:type="resolvedType"
+					:on-bg="isSolid"
+				/>
+			</slot>
+		</view>
+
+		<!-- 中间标题与多行描述 -->
+		<view class="vp-alert__content" :class="contentClass">
+			<slot name="title">
+				<text
+					v-if="cleanTitle != ''"
+					class="vp-alert__title"
+					:class="titleClass"
+				>{{ cleanTitle }}</text>
+			</slot>
+
+			<view v-if="hasDefaultSlot" :class="descGapClass">
+				<slot></slot>
+			</view>
+			<text
+				v-else-if="cleanDescription != ''"
+				class="vp-alert__desc"
+				:class="descClass"
+			>{{ cleanDescription }}</text>
+		</view>
+
+		<!-- 右侧操作按钮与关闭按钮 -->
+		<view v-if="hasRightArea" class="vp-alert__right">
+			<slot name="action">
+				<view
+					v-if="cleanActionText != ''"
+					class="vp-alert__action vp-alert__interactive"
+					hover-class="vp-alert__action--pressing"
+					:hover-stay-time="60"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					@keydown.enter.stop.prevent="onActionClick"
+					@keydown.space.stop.prevent="onActionClick"
+					<!-- #endif -->
+					@click.stop="onActionClick"
+				>
+					<text class="vp-alert__action-text" :class="actionTextClass">{{ cleanActionText }}</text>
+				</view>
+			</slot>
+
+			<view
+				v-if="props.closable"
+				class="vp-alert__close vp-alert__interactive"
+				:class="closeWrapClass"
+				hover-class="vp-alert__close--pressing"
+				:hover-stay-time="60"
+				<!-- #ifdef WEB -->
+				role="button"
+				tabindex="0"
+				:aria-label="closeAriaLabel"
+				@keydown.enter.stop.prevent="onCloseClick"
+				@keydown.space.stop.prevent="onCloseClick"
+				<!-- #endif -->
+				@click.stop="onCloseClick"
+			>
+				<slot name="close">
+					<text
+						v-if="cleanCloseText != ''"
+						class="vp-alert__close-text"
+						:class="closeTextClass"
+					>{{ cleanCloseText }}</text>
+					<vp-icon
+						v-else
+						name="close"
+						:size="14"
+						:type="resolvedType"
+						:on-bg="isSolid"
+					/>
+				</slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-alert 页内警告提示框
+	 * @description 嵌入页面内容流的静态语义提示组件，适用于表单规则说明、风险告警、审核驳回原因等场景；
+	 * 支持 info / primary / success / warning / danger 五档语义配色、soft / solid / outline 三种变体、
+	 * 标题+多行描述、顶部通栏 banner 形态、快捷操作按钮及可关闭控制。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { joinClasses } from '../../utils/style'
+	import {
+		resolveAlertContainerClasses,
+		resolveAlertIconName,
+		resolveAlertIconSize,
+		resolveAlertTextModifierClass,
+		resolveAlertType,
+		resolveAlertVariant
+	} from './alert-logic'
+	import type { AlertType, AlertVariant, NormalizedAlertType } from './types'
+
+	type Props = {
+		/**
+		 * @description 是否显示（支持 v-model:show 双向控制；也可不绑定直接通过关闭按钮收起）
+		 * @default true
+		 */
+		show? : boolean
+		/**
+		 * @description 语义类型：info / primary / success / warning / danger（兼容 error）
+		 * @default "info"
+		 */
+		type? : AlertType
+		/**
+		 * @description 外观变体：soft（柔和浅底）/ solid（实心强调）/ outline（描边卡片）
+		 * @default "soft"
+		 */
+		variant? : AlertVariant
+		/**
+		 * @description 主标题文案
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 辅助详细说明文案（支持多行）
+		 * @default ""
+		 */
+		description? : string
+		/**
+		 * @description 是否展示左侧语义图标
+		 * @default true
+		 */
+		showIcon? : boolean
+		/**
+		 * @description 自定义左侧图标名称（来自 vp-icon），留空按 type 自动匹配
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 是否可关闭
+		 * @default false
+		 */
+		closable? : boolean
+		/**
+		 * @description 自定义关闭按钮文字，传入后替代默认叉号图标
+		 * @default ""
+		 */
+		closeText? : string
+		/**
+		 * @description 是否居中排布内容
+		 * @default false
+		 */
+		center? : boolean
+		/**
+		 * @description 是否开启圆角卡片外观
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description soft 变体下是否显示 1px 语义细描边
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 是否启用通栏横幅模式（去圆角与左右边框，适合贴页面顶部）
+		 * @default false
+		 */
+		banner? : boolean
+		/**
+		 * @description 右侧快捷操作文字按钮（如 "去处理" / "查看详情"）
+		 * @default ""
+		 */
+		actionText? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		show: true,
+		type: 'info',
+		variant: 'soft',
+		title: '',
+		description: '',
+		showIcon: true,
+		icon: '',
+		closable: false,
+		closeText: '',
+		center: false,
+		round: true,
+		bordered: true,
+		banner: false,
+		actionText: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:show' : [value : boolean]
+		close : []
+		click : [event : UniPointerEvent]
+		action : []
+	}>()
+
+	defineOptions({
+		name: 'VpAlert',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义描述内容区域 */
+		default() : void
+		/** 自定义左侧图标 */
+		icon() : void
+		/** 自定义标题区域 */
+		title() : void
+		/** 自定义右侧操作区 */
+		action() : void
+		/** 自定义关闭按钮 */
+		close() : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+
+	const innerVisible = ref<boolean>(props.show)
+
+	watch(() => props.show, (val : boolean) => {
+		innerVisible.value = val
+	})
+
+	const visible = computed<boolean>(() => props.show && innerVisible.value)
+
+	const resolvedType = computed<NormalizedAlertType>(() => resolveAlertType(props.type))
+	const resolvedVariant = computed<AlertVariant>(() => resolveAlertVariant(props.variant))
+	const isSolid = computed<boolean>(() => resolvedVariant.value == 'solid')
+
+	const cleanTitle = computed<string>(() => (typeof props.title == 'string' ? props.title : ''))
+	const cleanDescription = computed<string>(() => (typeof props.description == 'string' ? props.description : ''))
+	const cleanActionText = computed<string>(() => (typeof props.actionText == 'string' ? props.actionText.trim() : ''))
+	const cleanCloseText = computed<string>(() => (typeof props.closeText == 'string' ? props.closeText.trim() : ''))
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasTitle = computed<boolean>(() => slots['title'] != null || cleanTitle.value != '')
+	const hasDescription = computed<boolean>(() => hasDefaultSlot.value || cleanDescription.value != '')
+	const hasAction = computed<boolean>(() => slots['action'] != null || cleanActionText.value != '')
+	const hasRightArea = computed<boolean>(() => hasAction.value || props.closable)
+
+	const iconName = computed<string>(() => resolveAlertIconName(props.showIcon, props.icon, resolvedType.value))
+	const hasIcon = computed<boolean>(() => slots['icon'] != null || iconName.value != '')
+	const iconSize = computed<number>(() => resolveAlertIconSize(hasTitle.value, hasDescription.value))
+
+	const closeAriaLabel = computed<string>(() => (cleanCloseText.value != '' ? cleanCloseText.value : t('alert.close')))
+
+	const rootClass = computed<string>(() => {
+		const list = resolveAlertContainerClasses({
+			type: resolvedType.value,
+			variant: resolvedVariant.value,
+			round: props.round,
+			bordered: props.bordered,
+			banner: props.banner,
+			center: props.center,
+			hasDescription: hasDescription.value
+		})
+		return joinClasses(list, props.customClass)
+	})
+
+	const contentClass = computed<string>(() => (props.center ? 'vp-alert__content--center' : ''))
+
+	const titleClass = computed<string>(() => {
+		const list : string[] = [
+			resolveAlertTextModifierClass('vp-alert__title', resolvedVariant.value, resolvedType.value)
+		]
+		if (hasDescription.value) {
+			list.push('vp-alert__title--strong')
+		}
+		if (props.center) {
+			list.push('vp-alert__title--center')
+		}
+		return list.join(' ')
+	})
+
+	const descGapClass = computed<string>(() => (hasTitle.value ? 'vp-alert__desc--gap' : ''))
+
+	const descClass = computed<string>(() => {
+		const list : string[] = []
+		if (hasTitle.value) {
+			list.push('vp-alert__desc--gap')
+		}
+		if (isSolid.value) {
+			list.push('vp-alert__desc--solid')
+		}
+		if (props.center) {
+			list.push('vp-alert__desc--center')
+		}
+		return list.join(' ')
+	})
+
+	const actionTextClass = computed<string>(() => {
+		return resolveAlertTextModifierClass('vp-alert__action-text', resolvedVariant.value, resolvedType.value)
+	})
+
+	const closeWrapClass = computed<string>(() => (hasAction.value ? 'vp-alert__close--gap' : ''))
+
+	const closeTextClass = computed<string>(() => {
+		return resolveAlertTextModifierClass('vp-alert__close-text', resolvedVariant.value, resolvedType.value)
+	})
+
+	function onAlertClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
+
+	function onActionClick() : void {
+		emit('action')
+	}
+
+	function onCloseClick() : void {
+		innerVisible.value = false
+		emit('update:show', false)
+		emit('close')
+	}
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

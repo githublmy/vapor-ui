@@ -176,6 +176,21 @@ export const zhHans : LocaleMessages = {
 	indexBar: {
 		ariaLabel: '索引导航栏'
 	},
+	sidebar: {
+		ariaLabel: '侧边导航'
+	},
+	loadMore: {
+		loadmore: '点击加载更多',
+		loading: '正在加载…',
+		nomore: '没有更多了',
+		error: '加载失败，点击重试'
+	},
+	alert: {
+		close: '关闭提示'
+	},
+	shareSheet: {
+		cancel: '取消'
+	},
 	tree: {
 		loading: '加载中...',
 		searchPlaceholder: '输入关键字搜索',

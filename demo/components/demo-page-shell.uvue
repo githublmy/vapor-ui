@@ -4,7 +4,7 @@
 		<view class="dps-banner" v-if="meta != null">
 			<view class="dps-top">
 				<view class="dps-icon">
-					<vp-icon :name="meta.icon" :size="18" type="primary"></vp-icon>
+					<vp-icon :name="meta.icon" :size="18" type="info"></vp-icon>
 				</view>
 				<view class="dps-titles">
 					<view class="dps-name-row">
@@ -97,12 +97,12 @@
 	.dps-banner {
 		display: flex;
 		flex-direction: column;
-		margin-top: 12px;
+		margin-top: 16px;
 		margin-left: 16px;
 		margin-right: 16px;
 		margin-bottom: 4px;
 		padding: 16px;
-		border-radius: 16px;
+		border-radius: 12px;
 		border-width: 1px;
 		border-style: solid;
 		border-color: #dce2ec;
@@ -122,9 +122,9 @@
 		justify-content: center;
 		width: 40px;
 		height: 40px;
-		border-radius: 10px;
+		border-radius: 8px;
 		margin-right: 12px;
-		background-color: #ecf5ff;
+		background-color: #f1f5f9;
 	}
 
 	.dps-titles {
@@ -198,7 +198,7 @@
 		}
 
 		.dps-icon {
-			background-color: #17263f;
+			background-color: #1c2229;
 		}
 
 		.dps-code {

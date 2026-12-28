@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 78 个）
+## 组件清单（共 87 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -58,6 +58,8 @@
 | [vp-sticky](/components/sticky) | 粘性吸顶，跨端吸顶/吸底固定容器、自定义偏移量、指定容器边缘平滑推出与阴影回调 |
 | [vp-back-top](/components/back-top) | 回到顶部，滚动超阈自动淡入、点击平滑回顶、三风格双形态、短文案、底部安全区避让与局部滚动联动 |
 | [vp-index-bar / vp-index-anchor](/components/index-bar) | 索引栏与锚点，城市选择/通讯录字母检索、内置定高与整页双模式、吸顶顶推、滑动定位与居中/侧边跟随气泡 |
+| [vp-space / vp-space-item](/components/space) | 间距布局，跨端水平/垂直/自动换行等距容器、行列双间距、等分铺满、单项弹性与行内分隔符 |
+| [vp-sidebar / vp-sidebar-item](/components/sidebar) | 侧边导航，竖向分类导航栏、左侧指示条、反弧圆角过渡、定高滚动居中、徽标与异步切换拦截 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-swipe-action / vp-swipe-action-group](/components/swipe-action) | 滑动单元格与互斥组，左滑/右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |
@@ -81,8 +83,12 @@
 | [vp-notice-bar](/components/notice-bar) | 通告栏，五档语义配色、横向跑马灯、原地暂停恢复、多行折行、纵向多条轮播与关闭/链接模式 |
 | [vp-popover](/components/popover) | 气泡弹出框，12 方位自动翻转、操作菜单、文字提示 Tooltip 与自定义内容插槽 |
 | [vp-dropdown-menu / vp-dropdown-item](/components/dropdown-menu) | 下拉筛选菜单，多维筛选条、单选选项与自定义筛选面板、上下双方向展开与吸顶组合 |
+| [vp-load-more](/components/load-more) | 加载更多，独立列表底部四态状态条、双形态加载指示器、装饰分割线、圆点收尾与安全区适配 |
+| [vp-alert](/components/alert) | 警告提示，页内五档语义提示框、柔和/实心/描边三变体、标题多行描述、通栏横幅与可关闭 |
+| [vp-share-sheet](/components/share-sheet) | 分享面板，底部多行横向分享面板、微信/朋友圈/海报等内置图标预设、角标与小程序原生转发 |
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
 | [vp-skeleton / vp-skeleton-item](/components/skeleton) | 骨架屏与原子骨架块，段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及 `#template` 自定义拼装 |
+| [vp-descriptions / vp-descriptions-item](/components/descriptions) | 描述列表，键值对结构化详情展示、1–4 列网格、跨列合并、水平/垂直方向、表格式边框与数据驱动 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
 | [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及自定义键盘联动 |

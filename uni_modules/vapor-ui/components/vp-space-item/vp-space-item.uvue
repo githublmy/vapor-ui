@@ -1,0 +1,143 @@
+<template>
+	<view class="vp-space-item" :class="rootClass" :style="itemStyle">
+		<view class="vp-space-item__content" :class="contentClass">
+			<slot></slot>
+		</view>
+		<view v-if="showSplit" class="vp-space-item__split" :style="splitStyle">
+			<slot name="split">
+				<text class="vp-space-item__split-text">{{ splitText }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-space-item 间距子项
+	 * @description 配合 vp-space 使用的间距单元，自动接收父容器方向、行列间距、换行与填充配置，
+	 * 并支持单项弹性 flex 占比与行内分隔符插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import type { ChildRegistryPosition } from '../../utils/child-registry'
+	import { joinClasses } from '../../utils/style'
+	import { buildSpaceItemStyle, buildSpaceSplitStyle, resolveSpaceItemFlex } from '../vp-space/space-logic'
+	import { VAPOR_SPACE_KEY } from '../vp-space/types'
+	import type { ResolvedSpaceGap, SpaceContext, SpaceDirection } from '../vp-space/types'
+
+	type Props = {
+		/**
+		 * @description 单项自定义 flex 占比（如 :flex="1" 实现输入框自适应铺满）
+		 * @default ""
+		 */
+		flex? : number | string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		flex: '',
+		customClass: ''
+	})
+
+	defineOptions({
+		name: 'VpSpaceItem',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 子项主体内容 */
+		default() : void
+		/** 自定义行内分隔符（水平不换行且非末项生效） */
+		split() : void
+	}>()
+
+	const slots = useSlots()
+	const space = inject<SpaceContext | null>(VAPOR_SPACE_KEY, null)
+
+	const uid = space != null ? space.createUid() : 0
+	if (space != null) {
+		space.registerItem(uid)
+	}
+
+	onUnmounted(() => {
+		if (space != null) {
+			space.unregisterItem(uid)
+		}
+	})
+
+	const position = computed<ChildRegistryPosition>(() => {
+		if (space != null) {
+			return space.getItemPosition(uid)
+		}
+		return { index: 0, total: 1, isFirst: true, isLast: true }
+	})
+
+	const direction = computed<SpaceDirection>(() => (space != null ? space.getDirection() : 'horizontal'))
+	const wrap = computed<boolean>(() => (space != null ? space.getWrap() : false))
+	const fill = computed<boolean>(() => (space != null ? space.getFill() : false))
+	const gap = computed<ResolvedSpaceGap>(() => (space != null ? space.getGap() : { columnPx: 0, rowPx: 0 }))
+	const splitText = computed<string>(() => (space != null ? space.getSplitText() : ''))
+
+	const hasSplit = computed<boolean>(() => {
+		return direction.value == 'horizontal' && !wrap.value && (slots['split'] != null || splitText.value != '')
+	})
+
+	const showSplit = computed<boolean>(() => {
+		return hasSplit.value && !position.value.isLast
+	})
+
+	const resolvedFlex = computed(() => resolveSpaceItemFlex(props.flex))
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (direction.value == 'vertical') {
+			list.push('vp-space-item--vertical')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const contentClass = computed<string>(() => {
+		if (resolvedFlex.value.isFixedAuto) {
+			return ''
+		}
+		if (direction.value == 'vertical') {
+			return 'vp-space-item__content--vertical'
+		}
+		if (resolvedFlex.value.needsMinWidthZero || (fill.value && resolvedFlex.value.css == '')) {
+			return 'vp-space-item__content--fill'
+		}
+		return ''
+	})
+
+	const itemStyle = computed<string>(() => {
+		return buildSpaceItemStyle({
+			direction: direction.value,
+			wrap: wrap.value,
+			fill: fill.value,
+			gap: gap.value,
+			position: position.value,
+			hasSplit: hasSplit.value,
+			flex: props.flex
+		})
+	})
+
+	const splitStyle = computed<string>(() => {
+		return buildSpaceSplitStyle(gap.value.columnPx)
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -97,7 +97,9 @@ export default defineConfig({
             { text: 'Tabbar 底部标签栏', link: '/components/tabbar' },
             { text: 'Sticky 粘性吸顶', link: '/components/sticky' },
             { text: 'BackTop 回到顶部', link: '/components/back-top' },
-            { text: 'IndexBar 索引栏', link: '/components/index-bar' }
+            { text: 'IndexBar 索引栏', link: '/components/index-bar' },
+            { text: 'Space 间距布局', link: '/components/space' },
+            { text: 'Sidebar 侧边导航', link: '/components/sidebar' }
           ]
         },
         {
@@ -112,7 +114,10 @@ export default defineConfig({
             { text: 'Loading 加载指示器', link: '/components/loading' },
             { text: 'NoticeBar 通告栏', link: '/components/notice-bar' },
             { text: 'Popover 气泡弹出框', link: '/components/popover' },
-            { text: 'DropdownMenu 下拉筛选菜单', link: '/components/dropdown-menu' }
+            { text: 'DropdownMenu 下拉筛选菜单', link: '/components/dropdown-menu' },
+            { text: 'LoadMore 加载更多', link: '/components/load-more' },
+            { text: 'Alert 警告提示', link: '/components/alert' },
+            { text: 'ShareSheet 分享面板', link: '/components/share-sheet' }
           ]
         },
         {
@@ -140,7 +145,8 @@ export default defineConfig({
             { text: 'PageList 分页列表', link: '/components/page-list' },
             { text: 'Table 数据表格', link: '/components/table' },
             { text: 'Empty 空状态', link: '/components/empty' },
-            { text: 'Skeleton 骨架屏', link: '/components/skeleton' }
+            { text: 'Skeleton 骨架屏', link: '/components/skeleton' },
+            { text: 'Descriptions 描述列表', link: '/components/descriptions' }
           ]
         },
         {

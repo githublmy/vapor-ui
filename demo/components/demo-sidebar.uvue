@@ -1,0 +1,536 @@
+<template>
+	<view class="demo-sidebar">
+		<text class="dsb-title">{{ dt('左右双栏独立滚动与双向联动', 'Two-Way Scroll Sync') }}</text>
+		<view class="dsb-panel dsb-panel--split">
+			<vp-sidebar v-model="activeCategory" :width="92" :height="320" @change="onCategoryChange">
+				<vp-sidebar-item name="hot" :title="dt('热销推荐', 'Popular')" :badge="6" />
+				<vp-sidebar-item name="coffee" :title="dt('现磨咖啡', 'Coffee')" dot />
+				<vp-sidebar-item name="tea" :title="dt('鲜果茶饮', 'Fruit Tea')" />
+				<vp-sidebar-item name="milk" :title="dt('轻乳茶', 'Milk Tea')" />
+				<vp-sidebar-item name="coldbrew" :title="dt('冷萃特调', 'Cold Brew')" />
+				<vp-sidebar-item name="bakery" :title="dt('手工烘焙', 'Bakery')" :badge="120" />
+				<vp-sidebar-item name="dessert" :title="dt('法式甜点', 'Desserts')" />
+				<vp-sidebar-item name="light" :title="dt('轻食沙拉', 'Salad')" />
+				<vp-sidebar-item name="beans" :title="dt('精品豆包', 'Beans')" />
+				<vp-sidebar-item name="gift" :title="dt('周边礼盒', 'Gifts')" />
+				<vp-sidebar-item name="soldout" :title="dt('季节限定', 'Limited')" disabled />
+			</vp-sidebar>
+
+			<scroll-view
+				direction="vertical"
+				class="dsb-right-scroll"
+				:scroll-top="rightScrollTop"
+				:scroll-with-animation="true"
+				:show-scrollbar="false"
+				@scroll="onRightScroll"
+			>
+				<view class="dsb-right-inner">
+					<view
+						v-for="(group, gIdx) in categoryGroups"
+						:key="group.key"
+						:id="`dsb-sec-${group.key}`"
+						class="dsb-section"
+						:class="gIdx > 0 ? 'dsb-section--gap' : ''"
+					>
+						<view class="dsb-content-head">
+							<text class="dsb-content-title">{{ group.title }}</text>
+							<text class="dsb-content-sub">{{ group.desc }}</text>
+						</view>
+						<view class="dsb-goods-list">
+							<view v-for="(g, i) in group.goods" :key="i" class="dsb-goods">
+								<view class="dsb-goods-info">
+									<text class="dsb-goods-name">{{ g.name }}</text>
+									<text class="dsb-goods-spec">{{ g.spec }}</text>
+								</view>
+								<text class="dsb-goods-price">{{ g.price }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+
+		<text class="dsb-title">{{ dt('数据驱动与异步拦截', 'Items Mode & Async Guard') }}</text>
+		<view class="dsb-panel dsb-panel--compact">
+			<vp-sidebar
+				v-model="activeMenu"
+				:items="menuItems"
+				:width="92"
+				:rounded-corner="false"
+				:before-change="onBeforeMenuChange"
+			/>
+			<view class="dsb-content dsb-content--center">
+				<text class="dsb-state-label">{{ dt('当前分区', 'Active section') }}</text>
+				<text class="dsb-state-val">{{ activeMenuLabel }}</text>
+				<text class="dsb-tip">{{ dt('点击「需审批区」将触发异步拦截', 'Tap "Approval" to test async guard') }}</text>
+			</view>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		SidebarChangePayload,
+		SidebarItemOption,
+		SidebarValue
+	} from '../../uni_modules/vapor-ui/components/vp-sidebar/types'
+
+	type DemoGoodsItem = {
+		name : string
+		spec : string
+		price : string
+	}
+
+	type DemoCategoryGroup = {
+		key : string
+		title : string
+		desc : string
+		goods : DemoGoodsItem[]
+	}
+
+	const instance = getCurrentInstance()
+	const activeCategory = ref<SidebarValue>('hot')
+	const activeMenu = ref<SidebarValue>('overview')
+	const rightScrollTop = ref<number>(0)
+	let realRightScrollTop = 0
+	let syncLockTimer : ReturnType<typeof setTimeout> | null = null
+	let isProgrammaticScroll = false
+	const sectionTops = ref<Record<string, number>>({})
+
+	const categoryGroups = computed<DemoCategoryGroup[]>(() => [
+		{
+			key: 'hot',
+			title: dt('热销推荐', 'Popular Picks'),
+			desc: dt('本周门店点单前三', 'Top ordered this week'),
+			goods: [
+				{ name: dt('生椰拿铁', 'Coconut Latte'), spec: dt('标准杯 · 冰 / 热', 'Regular · Iced / Hot'), price: '¥18.00' },
+				{ name: dt('燕麦拿铁', 'Oat Latte'), spec: dt('燕麦奶 · 少糖', 'Oat milk · Less sugar'), price: '¥22.00' },
+				{ name: dt('焦糖玛奇朵', 'Caramel Macchiato'), spec: dt('意式浓缩 · 香草风味', 'Espresso · Vanilla'), price: '¥21.00' }
+			]
+		},
+		{
+			key: 'coffee',
+			title: dt('现磨咖啡', 'Fresh Coffee'),
+			desc: dt('中深烘单品豆现萃', 'Single-origin espresso'),
+			goods: [
+				{ name: dt('冰美式', 'Iced Americano'), spec: dt('双份浓缩 · 0 糖', 'Double shot · No sugar'), price: '¥14.00' },
+				{ name: dt('澳白', 'Flat White'), spec: dt('精萃浓缩 · 丝滑奶泡', 'Ristretto · Microfoam'), price: '¥20.00' }
+			]
+		},
+		{
+			key: 'tea',
+			title: dt('鲜果茶饮', 'Fruit Tea'),
+			desc: dt('当季鲜切果肉冷泡', 'Fresh seasonal fruits'),
+			goods: [
+				{ name: dt('多肉葡萄冻', 'Grape Jelly Tea'), spec: dt('茉莉茶底 · 去冰可选', 'Jasmine base'), price: '¥19.00' },
+				{ name: dt('满杯西柚', 'Grapefruit Tea'), spec: dt('绿研茶底 · 少糖', 'Green tea base'), price: '¥17.00' }
+			]
+		},
+		{
+			key: 'milk',
+			title: dt('轻乳茶', 'Milk Tea'),
+			desc: dt('原叶鲜萃配低脂鲜奶', 'Leaf tea with fresh milk'),
+			goods: [
+				{ name: dt('白兰轻乳茶', 'Orchid Milk Tea'), spec: dt('乌龙茶底 · 少糖', 'Oolong base'), price: '¥18.00' },
+				{ name: dt('茉莉雪芽', 'Jasmine Milk Tea'), spec: dt('现泡花茶 · 温热推荐', 'Jasmine leaf'), price: '¥17.00' }
+			]
+		},
+		{
+			key: 'coldbrew',
+			title: dt('冷萃特调', 'Cold Brew'),
+			desc: dt('14 小时低温慢萃', '14h slow extraction'),
+			goods: [
+				{ name: dt('柑橘冷萃', 'Citrus Cold Brew'), spec: dt('鲜橙皮 · 气泡水', 'Orange zest · Tonic'), price: '¥23.00' },
+				{ name: dt('原味冷萃', 'Classic Cold Brew'), spec: dt('肯尼亚水洗豆', 'Kenyan washed'), price: '¥19.00' }
+			]
+		},
+		{
+			key: 'bakery',
+			title: dt('手工烘焙', 'Artisan Bakery'),
+			desc: dt('每日上午现烤出炉', 'Baked fresh daily'),
+			goods: [
+				{ name: dt('黄油可颂', 'Butter Croissant'), spec: dt('发酵黄油 · 65g', 'Cultured butter · 65g'), price: '¥15.00' },
+				{ name: dt('海盐芝士贝果', 'Sea Salt Bagel'), spec: dt('低温发酵 · 90g', 'Cold proofed · 90g'), price: '¥16.00' }
+			]
+		},
+		{
+			key: 'dessert',
+			title: dt('法式甜点', 'Desserts'),
+			desc: dt('低糖动物奶油手工制作', 'Handcrafted pastries'),
+			goods: [
+				{ name: dt('巴斯克芝士蛋糕', 'Basque Cheesecake'), spec: dt('半熟流心 · 110g', 'Creamy center · 110g'), price: '¥26.00' }
+			]
+		},
+		{
+			key: 'light',
+			title: dt('轻食沙拉', 'Healthy Salad'),
+			desc: dt('低脂高蛋白搭配', 'Balanced daily bowls'),
+			goods: [
+				{ name: dt('鸡胸肉沙拉', 'Chicken Salad'), spec: dt('油醋汁 · 约 380 kcal', 'Vinaigrette · 380 kcal'), price: '¥28.00' }
+			]
+		},
+		{
+			key: 'beans',
+			title: dt('精品豆包', 'Coffee Beans'),
+			desc: dt('7 日内新鲜烘焙发货', 'Roasted within 7 days'),
+			goods: [
+				{ name: dt('耶加雪菲水洗', 'Yirgacheffe Washed'), spec: dt('浅烘 · 200g', 'Light roast · 200g'), price: '¥78.00' }
+			]
+		},
+		{
+			key: 'gift',
+			title: dt('周边礼盒', 'Gift Boxes'),
+			desc: dt('挂耳咖啡与随行器具', 'Drip bags & tumblers'),
+			goods: [
+				{ name: dt('挂耳 10 袋装', 'Drip Coffee Pack'), spec: dt('中烘拼配 · 10 × 10g', 'Medium roast · 10 packs'), price: '¥69.00' }
+			]
+		}
+	])
+
+	const estimatedSectionTops = computed<Record<string, number>>(() => {
+		const tops : Record<string, number> = {}
+		let acc = 0
+		const groups = categoryGroups.value
+		for (let i = 0; i < groups.length; i++) {
+			tops[groups[i].key] = acc
+			// 标题区 54px + 每件商品约 70px + 组间上外距 16px
+			acc += 54 + groups[i].goods.length * 70 + 16
+		}
+		return tops
+	})
+
+	function measureRightSections() : void {
+		try {
+			const proxy = instance != null ? instance.proxy : null
+			const query = proxy != null ? uni.createSelectorQuery().in(proxy) : uni.createSelectorQuery()
+			query.selectAll('.dsb-section').boundingClientRect((rects : any) => {
+				if (!Array.isArray(rects) || rects.length == 0) {
+					return
+				}
+				const baseTop = typeof rects[0].top == 'number' ? rects[0].top : 0
+				const map : Record<string, number> = {}
+				const groups = categoryGroups.value
+				for (let i = 0; i < groups.length && i < rects.length; i++) {
+					const topVal = typeof rects[i].top == 'number' ? Math.max(0, Math.round(rects[i].top - baseTop)) : 0
+					map[groups[i].key] = topVal
+				}
+				sectionTops.value = map
+			}).exec()
+		} catch {}
+	}
+
+	function getTargetTop(key : string) : number {
+		const measured = sectionTops.value
+		if (Object.prototype.hasOwnProperty.call(measured, key)) {
+			return measured[key]
+		}
+		return estimatedSectionTops.value[key] ?? 0
+	}
+
+	function onCategoryChange(val : SidebarValue, payload : SidebarChangePayload) : void {
+		const key = String(val)
+		const targetTop = getTargetTop(key)
+		isProgrammaticScroll = true
+		if (syncLockTimer != null) {
+			clearTimeout(syncLockTimer)
+		}
+		syncLockTimer = setTimeout(() => {
+			isProgrammaticScroll = false
+		}, 450)
+
+		if (rightScrollTop.value == targetTop && Math.abs(realRightScrollTop - targetTop) > 1) {
+			rightScrollTop.value = realRightScrollTop
+			nextTick(() => {
+				rightScrollTop.value = targetTop
+			})
+		} else {
+			rightScrollTop.value = targetTop
+		}
+		toast.show(dt('切换到：', 'Switched to: ') + payload.title)
+	}
+
+	function onRightScroll(e : any) : void {
+		const top = e != null && e.detail != null && typeof e.detail.scrollTop == 'number' ? e.detail.scrollTop : 0
+		if (!isFinite(top) || top < 0) {
+			return
+		}
+		realRightScrollTop = top
+		if (isProgrammaticScroll) {
+			return
+		}
+		const groups = categoryGroups.value
+		let matchedKey = groups[0].key
+		for (let i = groups.length - 1; i >= 0; i--) {
+			const secTop = getTargetTop(groups[i].key)
+			if (top + 24 >= secTop) {
+				matchedKey = groups[i].key
+				break
+			}
+		}
+		if (activeCategory.value != matchedKey) {
+			activeCategory.value = matchedKey
+		}
+	}
+
+	const menuItems = computed<SidebarItemOption[]>(() => [
+		{ name: 'overview', title: dt('数据概览', 'Overview') },
+		{ name: 'orders', title: dt('订单管理', 'Orders'), badge: 4 },
+		{ name: 'approval', title: dt('需审批区', 'Approval'), dot: true },
+		{ name: 'settings', title: dt('系统设置', 'Settings') }
+	])
+
+	const activeMenuLabel = computed<string>(() => {
+		const found = menuItems.value.find((item) => item.name == activeMenu.value)
+		return found != null ? found.title : String(activeMenu.value)
+	})
+
+	function onBeforeMenuChange(val : SidebarValue) : Promise<boolean> {
+		if (val == 'approval') {
+			toast.warning(dt('已由 beforeChange 异步拦截', 'Blocked by async beforeChange'))
+			return new Promise((resolve) => {
+				setTimeout(() => resolve(false), 300)
+			})
+		}
+		return Promise.resolve(true)
+	}
+
+	onMounted(() => {
+		setTimeout(() => {
+			measureRightSections()
+		}, 120)
+	})
+
+	onUnmounted(() => {
+		if (syncLockTimer != null) {
+			clearTimeout(syncLockTimer)
+		}
+	})
+</script>
+
+<style lang="scss">
+	.demo-sidebar {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dsb-title {
+		margin-top: 20px;
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dsb-panel {
+		display: flex;
+		flex-direction: row;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.dsb-panel--split {
+		height: 320px;
+	}
+
+	.dsb-panel--compact {
+		min-height: 176px;
+	}
+
+	.dsb-right-scroll {
+		flex: 1;
+		min-width: 0px;
+		height: 320px;
+		background-color: #ffffff;
+	}
+
+	.dsb-right-inner {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding-top: 16px;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 160px;
+		box-sizing: border-box;
+	}
+
+	.dsb-section {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.dsb-section--gap {
+		margin-top: 16px;
+	}
+
+	.dsb-content {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0px;
+		padding: 16px;
+		background-color: #ffffff;
+	}
+
+	.dsb-content--center {
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dsb-content-head {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 12px;
+	}
+
+	.dsb-content-title {
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dsb-content-sub {
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dsb-goods-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dsb-goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px;
+		margin-bottom: 8px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+	}
+
+	.dsb-goods-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0px;
+		margin-right: 8px;
+	}
+
+	.dsb-goods-name {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 500;
+		color: #111827;
+	}
+
+	.dsb-goods-spec {
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dsb-goods-price {
+		flex-shrink: 0;
+		font-size: 13px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+		/* #ifdef WEB */
+		font-variant-numeric: tabular-nums;
+		/* #endif */
+	}
+
+	.dsb-state-label {
+		font-size: 12px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dsb-state-val {
+		margin-top: 4px;
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dsb-tip {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		text-align: center;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dsb-title {
+			color: #f1f5f9;
+		}
+
+		.dsb-panel {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dsb-right-scroll {
+			background-color: #161b22;
+		}
+
+		.dsb-content {
+			background-color: #161b22;
+		}
+
+		.dsb-content-title {
+			color: #f1f5f9;
+		}
+
+		.dsb-content-sub {
+			color: #94a3b8;
+		}
+
+		.dsb-goods {
+			background-color: #1c2229;
+		}
+
+		.dsb-goods-name {
+			color: #f1f5f9;
+		}
+
+		.dsb-goods-spec {
+			color: #94a3b8;
+		}
+
+		.dsb-goods-price {
+			color: #f1f5f9;
+		}
+
+		.dsb-state-label {
+			color: #94a3b8;
+		}
+
+		.dsb-state-val {
+			color: #f1f5f9;
+		}
+
+		.dsb-tip {
+			color: #94a3b8;
+		}
+	}
+</style>
