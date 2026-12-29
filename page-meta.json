@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "88 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "90 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -84,6 +84,16 @@
 			"path": "pages/component/count-to/count-to",
 			"name": "vp-count-to 数字滚动",
 			"description": "数值插值计数、逐位纵向滚轮、数字色块与千分位小数格式化"
+		},
+		{
+			"path": "pages/component/qrcode/qrcode",
+			"name": "vp-qrcode 二维码",
+			"description": "标准二维码生成、码点与码眼定制、渐变配色、中心 Logo、状态遮罩与导出保存"
+		},
+		{
+			"path": "pages/component/barcode/barcode",
+			"name": "vp-barcode 条形码",
+			"description": "多码制一维条形码（CODE128/EAN13/EAN8/UPCA/CODE39/ITF14/CODABAR）与导出保存"
 		},
 		{
 			"path": "pages/component/card/card",

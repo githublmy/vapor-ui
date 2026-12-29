@@ -101,6 +101,18 @@ export const zhHans : LocaleMessages = {
 		loading: '加载中...',
 		error: '加载失败'
 	},
+	qrcode: {
+		loading: '加载中...',
+		expired: '二维码已过期',
+		refresh: '点击刷新',
+		scanned: '已扫描',
+		overflow: '内容超出二维码容量上限',
+		unavailable: '当前环境不支持画布渲染'
+	},
+	barcode: {
+		invalid: '条形码数据格式无效',
+		unavailable: '当前环境不支持画布渲染'
+	},
 	pageList: {
 		loading: '正在加载…',
 		more: '上滑加载更多',

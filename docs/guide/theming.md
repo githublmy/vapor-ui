@@ -127,6 +127,18 @@
 
 `{type}` 取值为 `default` / `primary` / `success` / `warning` / `danger` / `info`。
 
+## 二维码与条形码变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-qrcode-bg` / `--vp-qrcode-border` / `--vp-qrcode-radius` | 二维码容器底色、边框色与圆角 |
+| `--vp-qrcode-overlay-bg` / `--vp-qrcode-overlay-text` | 二维码状态遮罩底色与文字色 |
+| `--vp-qrcode-action-bg` / `--vp-qrcode-action-color` / `--vp-qrcode-scanned-bg` | 二维码过期刷新按钮与已扫描徽章配色 |
+| `--vp-qrcode-error-bg` / `--vp-qrcode-error-text` | 二维码异常提示底色与文字色 |
+| `--vp-barcode-bg` / `--vp-barcode-border` / `--vp-barcode-radius` | 条形码容器底色、边框色与圆角 |
+| `--vp-barcode-error-bg` / `--vp-barcode-error-text` | 条形码数据无效提示底色与文字色 |
+| 以上变量追加 `-dark` 后缀 | 深色模式配色 |
+
 ## 卡片变量
 
 | 变量 | 用途 |

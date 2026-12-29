@@ -199,6 +199,52 @@
 
 事件：`change(value, formatted)`、`finish(value, formatted)`、`click(event)`。方法（ref）：`start()` / `pause()` / `resume()` / `reset()` / `restart()` / `getCurrent()`。插槽：`default`（作用域 `value/formatted/text/sign/integer/decimal/decimalSymbol/prefix/suffix`）、`prefix`、`suffix`。内置全局共享帧时钟合批与 App 蒸汽模式 `list-view` 回收复用适配。
 
+## vp-qrcode
+
+二维码：零外部依赖 ISO/IEC 18004 编码（Version 1~40、L/M/Q/H 纠错、自动 Numeric/Alphanumeric/UTF-8 Byte），Canvas 2D 高清绘制，支持多种码点与码眼形态、渐变色、中心 Logo、状态遮罩刷新及导出保存。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | string | `''` | 二维码内容（支持 UTF-8 中文/URL） |
+| `size` | number \| string | `180` | 画布边长（px / rpx） |
+| `errorLevel` | `L \| M \| Q \| H` | `M` | 纠错等级（带 Logo 建议设 `H`） |
+| `color` | string \| string[] | `'#111827'` | 前景色或 2~5 色渐变数组 |
+| `backgroundColor` | string | `'#ffffff'` | 背景与静区底色 |
+| `margin` | number | `2` | 四周静区模块数（`0 ~ 10`） |
+| `dotStyle` | `square \| rounded \| dots` | `square` | 数据码点形状 |
+| `eyeStyle` | `square \| rounded \| circle` | `square` | 定位码眼形状 |
+| `eyeColor` | string | `''` | 定位码眼独立颜色 |
+| `icon` / `iconSize` | string / number \| string | `''` / `''` | 中心 Logo 图片与尺寸（自动限制遮挡上限） |
+| `iconBackgroundColor` / `iconPadding` / `iconBorderRadius` | string / number / number | `'#ffffff'` / `4` / `6` | 中心 Logo 底衬样式 |
+| `bordered` | boolean | `true` | 外层卡片边框 |
+| `status` | `active \| loading \| expired \| scanned` | `active` | 状态遮罩 |
+| `statusText` / `refreshText` | string | `''` | 覆盖遮罩提示与刷新按钮文案 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+事件：`ready({ size, version, moduleCount })`、`refresh()`、`error({ code, message })`、`click(event)`。方法（ref）：`redraw()` / `toDataURL(type?, quality?)` / `toTempFilePath()` / `save(fileName?)`。插槽：`status({ status })`。
+
+## vp-barcode
+
+条形码：零外部依赖一维条形码独立组件，Canvas 2D 高清绘制，支持 11 种国际标准码制、自动校验码、商品码保护条分组明文、窄屏等比自适应与导出保存。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `value` | string | `''` | 条形码数据内容 |
+| `format` | `CODE128 \| CODE128A \| CODE128B \| CODE128C \| EAN13 \| EAN8 \| UPCA \| CODE39 \| ITF14 \| ITF \| CODABAR` | `CODE128` | 条形码码制 |
+| `width` / `height` | number \| string | `''` / `80` | 宽度（留空自适应，支持 `'100%'`）/ 条纹区高度 |
+| `barWidth` | number | `2` | 单模块期望条宽（`1 ~ 6` px） |
+| `lineColor` / `backgroundColor` | string | `'#111827'` / `'#ffffff'` | 条纹色与画布底色 |
+| `margin` | number | `10` | 画布留白（px） |
+| `displayValue` / `text` | boolean / string | `true` / `''` | 显示明文 / 自定义覆盖明文（不影响编码） |
+| `textPosition` / `textAlign` | `bottom \| top` / `left \| center \| right` | `bottom` / `center` | 明文位置与对齐 |
+| `textMargin` / `fontSize` / `fontWeight` / `textColor` | number / number / `normal \| bold` / string | `6` / `14` / `normal` / `''` | 明文样式 |
+| `flat` | boolean | `false` | EAN / UPC 保护条是否等高平齐 |
+| `mod43` | boolean | `false` | `CODE39` 是否附加 Mod 43 校验字符 |
+| `bordered` | boolean | `true` | 外层卡片边框 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+事件：`ready({ format, width, height, displayText, checkDigit })`、`error({ code, message, format })`、`click(event)`。方法（ref）：`redraw()` / `toDataURL(type?, quality?)` / `toTempFilePath()` / `save(fileName?)`。插槽：`error({ code, message })`。
+
 ## vp-circle-progress
 
 环形进度：Canvas 2D 矢量一笔绘制（缺少 `uni-canvas` 模块时自动降级视图圆环），0-100，支持端点样式、逐帧插值动画与自定义中心内容。

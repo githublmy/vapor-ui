@@ -1,3 +1,6 @@
+## 1.41.0 (2026-12-29)
+- 新增 `vp-qrcode` 二维码独立组件：零外部依赖实现 ISO/IEC 18004 标准二维码编码（Version 1~40、L/M/Q/H 纠错、UTF-8 中文与纯数字自动压缩、8 掩码寻优），基于 Canvas 2D 高清绘制，支持方块/圆角/圆点码点、直角/圆角/圆形定位码眼、单色与渐变配色、中心 Logo 叠加、`active`/`loading`/`expired`/`scanned` 状态遮罩与刷新、`redraw()` / `toDataURL()` / `toTempFilePath()` / `save()` 实例方法、`qrcode` 中英文词条及 `--vp-qrcode-*`（含 `-dark`）主题变量。
+- 新增 `vp-barcode` 条形码独立组件：零外部依赖支持 `CODE128`（自动 A/B/C 切换）、`CODE128A/B/C`、`EAN13`、`EAN8`、`UPCA`、`CODE39`（可选 `mod43`）、`ITF14`、`ITF` 与 `CODABAR` 共 11 种码制，内置 GS1 校验码自动补算与合法性校验、保护条下探分组明文与 `flat` 平齐模式、自定义明文排版与脱敏覆盖、窄屏等比自适应、非法数据错误态、`redraw()` / `toDataURL()` / `toTempFilePath()` / `save()` 实例方法、`barcode` 中英文词条及 `--vp-barcode-*`（含 `-dark`）主题变量。
 ## 1.40.0 (2026-12-29)
 - 新增 `vp-count-to` 数字滚动组件：支持数值插值计数（`mode="count"`）与逐位纵向滚轮（`mode="roll"`）双动画模式、纯文本与数字色块（`variant="block"`）双展示形态、`startVal` / `endVal` 动态无缝衔接、正负数与 `-0` 归零防护、小数位数与千分位分隔符、前后缀与自定义 `formatter`、`easeOutExpo` / `easeOutCubic` / `easeOutQuad` / `linear` 四种缓动曲线、`default` / `prefix` / `suffix` 插槽、`start()` / `pause()` / `resume()` / `reset()` / `restart()` / `getCurrent()` 实例方法、全局共享帧时钟合批及 `--vp-count-to-*`（含 `-dark`）主题变量。
 ## 1.39.0 (2026-12-28)

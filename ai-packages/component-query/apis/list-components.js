@@ -31,6 +31,8 @@ const COMPONENTS = [
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
 	{ name: 'vp-count-to', title: '数字滚动', category: '数据展示', summary: '数字动态滚动展示，支持数值插值计数（count）与逐位纵向滚轮（roll）、纯文本与数字色块双形态、千分位小数、前后缀、多种缓动曲线、自定义格式化及启停控制' },
+	{ name: 'vp-qrcode', title: '二维码', category: '数据展示', summary: '零依赖标准二维码组件，支持 Version 1~40 与 L/M/Q/H 四档纠错、方块/圆角/圆点码点与码眼、渐变配色、中心 Logo、过期/加载/已扫描遮罩及导出保存' },
+	{ name: 'vp-barcode', title: '条形码', category: '数据展示', summary: '零依赖一维条形码独立组件，支持 CODE128/A/B/C、EAN13、EAN8、UPCA、CODE39（含 Mod43）、ITF14、ITF 与 CODABAR 共 11 种码制、自动校验码、保护条分组排版与导出保存' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
 	{ name: 'vp-swiper', title: '轮播图', category: '数据展示', summary: '跨端轮播视图容器，支持数据驱动与 #item 插槽、pill/dot/line/number 四形态指示器、露边卡片缩放、纵向轮播、渐变标题栏与左右切换箭头' },
 	{ name: 'vp-image-preview', title: '图片预览', category: '数据展示', summary: '全屏沉浸式图片查看器，支持声明式与 imagePreview 命令式调用、双指/双击缩放、放大平移边缘切图、90° 旋转、下拉关闭与保存下载' },

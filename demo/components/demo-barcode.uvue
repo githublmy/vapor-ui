@@ -1,0 +1,364 @@
+<template>
+	<view class="demo-barcode">
+		<text class="db-title">{{ dt('基础用法（CODE128 自动优化）', 'Basic Usage (Auto CODE128)') }}</text>
+		<view class="db-card">
+			<view class="db-center">
+				<vp-barcode
+					ref="basicRef"
+					:value="liveValue"
+					format="CODE128"
+					@ready="onBasicReady"
+				></vp-barcode>
+			</view>
+			<view class="db-input-wrap">
+				<vp-input
+					v-model="liveValue"
+					:placeholder="dt('输入订单号、物流单号或 ASCII 编码', 'Enter order no, tracking no or ASCII code')"
+					clearable
+				></vp-input>
+			</view>
+			<view class="db-actions-wrap">
+				<vp-button size="mini" variant="soft" custom-class="db-btn" @click="liveValue = 'VP202612290088'">{{ dt('业务单号', 'Order ID') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="db-btn" @click="liveValue = '6228480019283746'">{{ dt('纯数字 C 集压缩', 'Numeric C') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="db-btn" @click="liveValue = 'VAPOR-UI-1.41'">{{ dt('字符混排', 'Mixed ASCII') }}</vp-button>
+			</view>
+			<text v-if="readyMeta != ''" class="db-hint">{{ readyMeta }}</text>
+		</view>
+
+		<text class="db-title">{{ dt('国际商品条码（EAN-13 / EAN-8 / UPC-A）', 'Retail Barcodes (EAN-13 / EAN-8 / UPC-A)') }}</text>
+		<view class="db-card">
+			<view class="db-center">
+				<vp-barcode
+					:value="retailValue"
+					:format="retailFormat"
+					:flat="retailFlat"
+					@ready="onRetailReady"
+				></vp-barcode>
+			</view>
+			<view class="db-actions-wrap">
+				<vp-button
+					v-for="item in retailPresets"
+					:key="item.format"
+					size="mini"
+					:type="retailFormat == item.format ? 'primary' : 'info'"
+					:variant="retailFormat == item.format ? 'solid' : 'plain'"
+					custom-class="db-btn"
+					@click="selectRetail(item.format, item.value)"
+				>{{ item.label }}</vp-button>
+				<vp-button
+					size="mini"
+					:type="retailFlat ? 'warning' : 'info'"
+					:variant="retailFlat ? 'soft' : 'plain'"
+					custom-class="db-btn"
+					@click="retailFlat = !retailFlat"
+				>{{ retailFlat ? dt('平齐条纹：开', 'Flat: On') : dt('保护条下探', 'Guard Bars') }}</vp-button>
+			</view>
+			<text v-if="retailHint != ''" class="db-hint">{{ retailHint }}</text>
+		</view>
+
+		<text class="db-title">{{ dt('工业与物流码制（CODE39 / ITF-14 / CODABAR）', 'Industrial & Logistics Formats') }}</text>
+		<view class="db-card">
+			<view class="db-center">
+				<vp-barcode
+					:value="indValue"
+					:format="indFormat"
+					:mod43="indMod43"
+				></vp-barcode>
+			</view>
+			<view class="db-actions-wrap">
+				<vp-button
+					v-for="item in industrialPresets"
+					:key="item.key"
+					size="mini"
+					:type="indKey == item.key ? 'primary' : 'info'"
+					:variant="indKey == item.key ? 'solid' : 'plain'"
+					custom-class="db-btn"
+					@click="selectIndustrial(item.key, item.format, item.value, item.mod43)"
+				>{{ item.label }}</vp-button>
+			</view>
+			<text class="db-hint">{{ dt('CODE39 支持 Mod 43 校验位；ITF-14 传入 13 位自动补算第 14 位 GS1 校验码；CODABAR 自动补齐起止符', 'CODE39 supports Mod 43; ITF-14 auto-calculates check digit from 13 digits; CODABAR wraps start/stop symbols') }}</text>
+		</view>
+
+		<text class="db-title">{{ dt('自定义配色、明文排版与脱敏覆盖', 'Custom Colors, Label Layout & Masked Text') }}</text>
+		<view class="db-card">
+			<view class="db-stack">
+				<view class="db-item">
+					<text class="db-sub-label">{{ dt('品牌色条纹 + 明文置顶加粗', 'Brand Color + Top Bold Label') }}</text>
+					<vp-barcode
+						value="VP-8800-2026"
+						line-color="#1d4ed8"
+						text-position="top"
+						font-weight="bold"
+						:height="64"
+					></vp-barcode>
+				</view>
+				<view class="db-item">
+					<text class="db-sub-label">{{ dt('自定义脱敏展示文案（不影响扫码内容）', 'Custom Masked Text (Encoding Unchanged)') }}</text>
+					<vp-barcode
+						value="6228480019283746"
+						text="6228 **** **** 3746"
+						text-color="#0f703f"
+						:height="64"
+					></vp-barcode>
+				</view>
+				<view class="db-item">
+					<text class="db-sub-label">{{ dt('满宽自适应 width="100%"（窄屏等比防裁切）', 'Full-Width Responsive Fit') }}</text>
+					<vp-barcode
+						value="SF1628903456128"
+						width="100%"
+						:height="68"
+						:display-value="true"
+					></vp-barcode>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-title">{{ dt('数据合法性校验与错误态', 'Validation & Error State') }}</text>
+		<view class="db-card">
+			<view class="db-center">
+				<vp-barcode
+					:value="errorTestValue"
+					format="EAN13"
+					width="100%"
+					:height="68"
+				></vp-barcode>
+			</view>
+			<view class="db-actions-wrap">
+				<vp-button size="mini" type="danger" variant="plain" custom-class="db-btn" @click="errorTestValue = '6901234567899'">{{ dt('触发错误校验码', 'Bad Check Digit') }}</vp-button>
+				<vp-button size="mini" type="success" variant="soft" custom-class="db-btn" @click="errorTestValue = '6901234567892'">{{ dt('修复为合法 EAN13', 'Fix Valid EAN13') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="db-title">{{ dt('导出图片与保存相册', 'Export & Save Image') }}</text>
+		<view class="db-card">
+			<view class="db-actions-wrap">
+				<vp-button size="small" type="primary" custom-class="db-btn" @click="onExportPreview">{{ dt('导出 DataURL 预览', 'Export DataURL') }}</vp-button>
+				<vp-button size="small" type="primary" variant="plain" custom-class="db-btn" @click="onSaveBarcode">{{ dt('保存条形码图片', 'Save Image') }}</vp-button>
+			</view>
+			<view v-if="exportedUrl != ''" class="db-preview-box">
+				<text class="db-sub-label">{{ dt('已导出的 PNG 图像预览（含底部明文）', 'Exported PNG Preview') }}</text>
+				<image class="db-preview-img" :src="exportedUrl" mode="aspectFit"></image>
+			</view>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref, watch } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		BarcodeFormat,
+		BarcodeInstance,
+		BarcodeReadyPayload
+	} from '../../uni_modules/vapor-ui/components/vp-barcode/types'
+
+	const basicRef = ref<BarcodeInstance | null>(null)
+	const liveValue = ref<string>('VP202612290088')
+	const readyMeta = ref<string>('')
+
+	watch(liveValue, (val : string) : void => {
+		if (val == '') readyMeta.value = ''
+	})
+
+	const retailFormat = ref<BarcodeFormat>('EAN13')
+	const retailValue = ref<string>('690123456789')
+	const retailFlat = ref<boolean>(false)
+	const retailHint = ref<string>('')
+
+	const retailPresets : Array<{ format : BarcodeFormat; value : string; label : string }> = [
+		{ format: 'EAN13', value: '690123456789', label: 'EAN13 (12位自动补校验)' },
+		{ format: 'EAN8', value: '9638507', label: 'EAN8 (7位自动补校验)' },
+		{ format: 'UPCA', value: '03600029145', label: 'UPCA (11位自动补校验)' }
+	]
+
+	const indKey = ref<string>('CODE39')
+	const indFormat = ref<BarcodeFormat>('CODE39')
+	const indValue = ref<string>('VAPOR-39')
+	const indMod43 = ref<boolean>(false)
+
+	const industrialPresets : Array<{ key : string; format : BarcodeFormat; value : string; mod43 : boolean; label : string }> = [
+		{ key: 'CODE39', format: 'CODE39', value: 'VAPOR-39', mod43: false, label: 'CODE39' },
+		{ key: 'CODE39M', format: 'CODE39', value: 'VAPOR-39', mod43: true, label: 'CODE39 + Mod43' },
+		{ key: 'ITF14', format: 'ITF14', value: '1001234567890', mod43: false, label: 'ITF14' },
+		{ key: 'CODABAR', format: 'CODABAR', value: 'A40156-78B', mod43: false, label: 'CODABAR' }
+	]
+
+	const errorTestValue = ref<string>('6901234567899')
+	const exportedUrl = ref<string>('')
+
+	function onBasicReady(payload : BarcodeReadyPayload) : void {
+		readyMeta.value = dt(
+			`码制 ${payload.format} · 尺寸 ${payload.width}×${payload.height}px · 校验值 ${payload.checkDigit}`,
+			`Format ${payload.format} · ${payload.width}×${payload.height}px · Checksum ${payload.checkDigit}`
+		)
+	}
+
+	function selectRetail(format : BarcodeFormat, value : string) : void {
+		retailFormat.value = format
+		retailValue.value = value
+	}
+
+	function onRetailReady(payload : BarcodeReadyPayload) : void {
+		retailHint.value = dt(
+			`${payload.format} 完整编码：${payload.displayText}（自动校验位 ${payload.checkDigit}）`,
+			`${payload.format} full code: ${payload.displayText} (check digit ${payload.checkDigit})`
+		)
+	}
+
+	function selectIndustrial(key : string, format : BarcodeFormat, value : string, mod43 : boolean) : void {
+		indKey.value = key
+		indFormat.value = format
+		indValue.value = value
+		indMod43.value = mod43
+	}
+
+	function onExportPreview() : void {
+		if (basicRef.value == null) return
+		basicRef.value.toDataURL().then((url : string) => {
+			exportedUrl.value = url
+			toast.success(dt('已导出 PNG DataURL', 'Exported DataURL'))
+		}).catch(() => {
+			toast.error(dt('导出失败，请稍后重试', 'Export failed'))
+		})
+	}
+
+	function onSaveBarcode() : void {
+		if (basicRef.value == null) return
+		basicRef.value.save('vapor-barcode').then(() => {
+			toast.success(dt('条形码已保存', 'Barcode saved'))
+		}).catch(() => {
+			toast.error(dt('保存失败，请检查相册权限', 'Save failed'))
+		})
+	}
+</script>
+
+<style lang="scss">
+	.demo-barcode {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.db-title {
+		margin-top: 20px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-card {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.db-center {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+
+	.db-stack {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-item {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 14px;
+	}
+
+	.db-input-wrap {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+	}
+
+	.db-sub-label {
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-actions-wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 10px;
+	}
+
+	.db-btn {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.db-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-preview-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-top: 8px;
+		padding: 12px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+	}
+
+	.db-preview-img {
+		width: 240px;
+		height: 96px;
+		border-radius: 6px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-title {
+			color: #f1f5f9;
+		}
+
+		.db-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-sub-label {
+			color: #94a3b8;
+		}
+
+		.db-hint {
+			color: #94a3b8;
+		}
+
+		.db-preview-box {
+			background-color: #1c2229;
+		}
+
+		.db-preview-img {
+			border-color: #2b323b;
+		}
+	}
+</style>

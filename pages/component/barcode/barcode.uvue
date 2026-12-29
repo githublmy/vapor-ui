@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="barcode">
+		<demo-barcode></demo-barcode>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoBarcode from '../../../demo/components/demo-barcode.uvue'
+</script>

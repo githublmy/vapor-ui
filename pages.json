@@ -103,6 +103,18 @@
 			}
 		},
 		{
+			"path": "pages/component/qrcode/qrcode",
+			"style": {
+				"navigationBarTitleText": "vp-qrcode"
+			}
+		},
+		{
+			"path": "pages/component/barcode/barcode",
+			"style": {
+				"navigationBarTitleText": "vp-barcode"
+			}
+		},
+		{
 			"path": "pages/component/card/card",
 			"style": {
 				"navigationBarTitleText": "vp-card"

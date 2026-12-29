@@ -109,6 +109,18 @@ export type LocaleMessages = {
 		loading : string
 		error : string
 	}
+	qrcode : {
+		loading : string
+		expired : string
+		refresh : string
+		scanned : string
+		overflow : string
+		unavailable : string
+	}
+	barcode : {
+		invalid : string
+		unavailable : string
+	}
 	pageList : {
 		loading : string
 		more : string

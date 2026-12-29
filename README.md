@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 88 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 90 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -20,6 +20,8 @@
 | `vp-badge` | 徽标：`text` / `dot` / `max` / `show` / `type`，可包裹内容定位到右上角 |
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `autoStart` / `millisecond` / `variant` / `type` / `size`，支持 `start` / `pause` / `reset` 实例方法 |
 | `vp-count-to` | 数字滚动：`startVal` / `endVal` / `duration` / `decimals` / `separator` / `prefix` / `suffix` / `mode`（count / roll）/ `variant`（text / block）/ `easing` / `formatter`，支持动态衔接与 `start` / `pause` / `resume` / `reset` / `restart` 实例方法 |
+| `vp-qrcode` | 二维码：零依赖 ISO/IEC 18004 编码，支持 `errorLevel` / `dotStyle` / `eyeStyle` / `color`（单色与渐变）/ `icon` 中心 Logo / `status` 状态遮罩及 `toDataURL` / `toTempFilePath` / `save` 实例方法 |
+| `vp-barcode` | 条形码：零依赖 11 种码制（`CODE128` / `EAN13` / `EAN8` / `UPCA` / `CODE39` / `ITF14` / `ITF` / `CODABAR`），自动校验码、保护条分组排版、自定义明文与 `toDataURL` / `toTempFilePath` / `save` 实例方法 |
 | `vp-circle-progress` | 环形进度：Canvas 2D 矢量圆环，`percentage` / `size` / `strokeWidth` / `lineCap` / `duration` / `color` / `trackColor` / `showText`，支持逐帧平滑动画与自定义中心内容 |
 | `vp-line-progress` | 线性进度：`percentage` / `height` / `color` / `trackColor` / `showText` |
 | `vp-steps` + `vp-step` | 步骤条：横向向导、纵向快递轨迹与审批进程、圆点模式、`reverse` 倒序、三位置时间戳、`items` 数据驱动与多状态覆盖 |

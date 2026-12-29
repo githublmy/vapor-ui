@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="qrcode">
+		<demo-qrcode></demo-qrcode>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoQrcode from '../../../demo/components/demo-qrcode.uvue'
+</script>

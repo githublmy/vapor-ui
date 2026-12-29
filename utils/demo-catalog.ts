@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.40.0'
+export const DEMO_VERSION = '1.41.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -518,6 +518,30 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/count-to/count-to',
 		keywords: 'countto countup rolling number odometer money statistic animate'
+	},
+	{
+		key: 'qrcode',
+		codeName: 'vp-qrcode',
+		zhName: '二维码',
+		enName: 'Qrcode',
+		zhDesc: '零依赖标准 QR 编码、圆角/圆点码点与码眼、渐变配色、中心 Logo、状态遮罩与保存相册',
+		enDesc: 'Zero-dependency ISO QR code with custom dots, eyes, gradients, center logo & export',
+		icon: 'qrcode',
+		group: 'display',
+		url: '/pages/component/qrcode/qrcode',
+		keywords: 'qrcode qr code scan logo matrix canvas download save'
+	},
+	{
+		key: 'barcode',
+		codeName: 'vp-barcode',
+		zhName: '条形码',
+		enName: 'Barcode',
+		zhDesc: '支持 CODE128 / EAN13 / EAN8 / UPCA / CODE39 / ITF14 / CODABAR 11 种码制与导出保存',
+		enDesc: '1D barcode supporting CODE128, EAN13/8, UPCA, CODE39, ITF14 & CODABAR with export',
+		icon: 'barcode',
+		group: 'display',
+		url: '/pages/component/barcode/barcode',
+		keywords: 'barcode code128 ean13 ean8 upca code39 itf14 codabar scan'
 	},
 	{
 		key: 'circle-progress',

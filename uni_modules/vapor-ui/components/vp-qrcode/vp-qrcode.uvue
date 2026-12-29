@@ -1,0 +1,856 @@
+<template>
+	<view :id="rootId" :class="rootClass" :style="rootStyle" @click="onClick">
+		<view class="vp-qrcode__stage" :style="stageStyle">
+			<!-- Canvas 2D 高清矢量绘制层 -->
+			<!-- #ifdef MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-qrcode__canvas"
+				:style="stageStyle"
+				@ready="onCanvasReady"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifdef MP-WEIXIN -->
+			<!-- 微信小程序通过离屏 Canvas 2D 绘制并转为静态图片展示，根治原生 canvas 滚动漂移、遮罩层穿透，并原生支持长按识别二维码 -->
+			<image
+				v-if="!canvasFailed && mpImageSrc != ''"
+				class="vp-qrcode__image"
+				:style="stageStyle"
+				:src="mpImageSrc"
+				mode="scaleToFill"
+				show-menu-by-longpress
+			></image>
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-qrcode__canvas-offscreen"
+				:style="stageStyle"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				class="vp-qrcode__canvas"
+				:style="stageStyle"
+			></canvas>
+			<!-- #endif -->
+		</view>
+
+		<!-- 编码超限或环境缺少 Canvas 模块时的错误提示层（铺满整张卡片，避免深色模式露出内边距白框） -->
+		<view v-if="renderErrorMessage != ''" class="vp-qrcode__error">
+			<vp-icon name="warning-circle" :size="24" type="warning"></vp-icon>
+			<text class="vp-qrcode__error-text">{{ renderErrorMessage }}</text>
+		</view>
+
+		<!-- 非 active 状态遮罩层（loading / expired / scanned），铺满整张卡片并支持 #status 插槽覆盖 -->
+		<view v-if="resolvedStatus != 'active'" class="vp-qrcode__overlay" @click.stop>
+			<slot name="status" :status="resolvedStatus">
+				<template v-if="resolvedStatus == 'loading'">
+					<vp-loading size="small"></vp-loading>
+					<text class="vp-qrcode__overlay-text vp-qrcode__overlay-text--gap">{{ resolvedStatusText }}</text>
+				</template>
+				<template v-else-if="resolvedStatus == 'expired'">
+					<text class="vp-qrcode__overlay-text">{{ resolvedStatusText }}</text>
+					<view
+						class="vp-qrcode__refresh"
+						hover-class="vp-qrcode__refresh--hover"
+						:hover-stay-time="100"
+						@click="onRefresh"
+					>
+						<vp-icon name="reload" :size="13" type="primary"></vp-icon>
+						<text class="vp-qrcode__refresh-text">{{ resolvedRefreshText }}</text>
+					</view>
+				</template>
+				<template v-else-if="resolvedStatus == 'scanned'">
+					<view class="vp-qrcode__scanned-badge">
+						<vp-icon name="check" :size="16" type="success"></vp-icon>
+					</view>
+					<text class="vp-qrcode__overlay-text vp-qrcode__overlay-text--gap">{{ resolvedStatusText }}</text>
+				</template>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-qrcode 二维码
+	 * @description 零外部依赖的 ISO/IEC 18004 标准二维码生成组件，基于 Canvas 2D 高清绘制，
+	 * 支持 Version 1~40 与 L/M/Q/H 四档纠错等级、自动最优编码（Numeric/Alphanumeric/UTF-8 Byte）、
+	 * 方块/圆角/圆点码点、直角/圆角/圆形定位码眼、单色与渐变配色、中心 Logo 叠加、
+	 * 过期/加载/已扫描状态遮罩，以及导出 DataURL、临时文件路径与一键保存相册。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		exportCanvasToDataURL,
+		exportCanvasToTempFilePath,
+		saveCanvasToAlbum,
+		syncCanvasHiDpi,
+		type CanvasHiDpiState
+	} from '../../utils/canvas-export'
+	import { useLocale } from '../../locale'
+	import { encodeQrcode } from './qr-encoder'
+	import {
+		DEFAULT_QRCODE_BG,
+		DEFAULT_QRCODE_COLOR,
+		DEFAULT_QRCODE_MARGIN,
+		DEFAULT_QRCODE_SIZE,
+		drawQrcodeLogoImage,
+		normalizeQrcodeMargin,
+		normalizeQrcodeSizeCss,
+		renderQrcodeToCanvas,
+		resolveQrcodeBackground,
+		resolveQrcodeColors,
+		resolveQrcodeDotStyle,
+		resolveQrcodeErrorLevel,
+		resolveQrcodeEyeStyle,
+		resolveQrcodeLogoLayout,
+		resolveQrcodeSizePx,
+		resolveQrcodeStatus
+	} from './qrcode-logic'
+	import type {
+		QrcodeDotStyle,
+		QrcodeErrorLevel,
+		QrcodeErrorPayload,
+		QrcodeEyeStyle,
+		QrcodeInstance,
+		QrcodeLogoLayout,
+		QrcodeMatrix,
+		QrcodeReadyPayload,
+		QrcodeStatus
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 二维码编码内容（支持 URL、纯文本、中文及 UTF-8 字符）
+		 * @default ""
+		 */
+		value? : string
+		/**
+		 * @description 二维码画布边长，数字或纯数字字符串按 px 处理，支持带单位字符串（如 "360rpx"）
+		 * @default 180
+		 */
+		size? : number | string
+		/**
+		 * @description 纠错等级：L(7%) / M(15%) / Q(25%) / H(30%)；嵌入中心 Logo 时建议使用 "H"
+		 * @default "M"
+		 */
+		errorLevel? : QrcodeErrorLevel
+		/**
+		 * @description 前景色，支持单色字符串或 2~5 个颜色的渐变数组
+		 * @default "#111827"
+		 */
+		color? : string | string[]
+		/**
+		 * @description 背景色（含四周静区底色）
+		 * @default "#ffffff"
+		 */
+		backgroundColor? : string
+		/**
+		 * @description 四周安全静区宽度（模块数，范围 0 ~ 10）
+		 * @default 2
+		 */
+		margin? : number
+		/**
+		 * @description 数据码点形状：square 方块 / rounded 圆角块 / dots 圆点
+		 * @default "square"
+		 */
+		dotStyle? : QrcodeDotStyle
+		/**
+		 * @description 定位码眼形状：square 直角 / rounded 圆角 / circle 圆形
+		 * @default "square"
+		 */
+		eyeStyle? : QrcodeEyeStyle
+		/**
+		 * @description 定位码眼自定义颜色，留空跟随前景色 color
+		 * @default ""
+		 */
+		eyeColor? : string
+		/**
+		 * @description 中心 Logo 图片路径（本地静态资源或网络图片地址）
+		 * @default ""
+		 */
+		icon? : string
+		/**
+		 * @description 中心 Logo 尺寸，留空按二维码边长 21% 自动计算（上限 26% 保障扫码率）
+		 * @default ""
+		 */
+		iconSize? : number | string
+		/**
+		 * @description 中心 Logo 底衬背景色
+		 * @default "#ffffff"
+		 */
+		iconBackgroundColor? : string
+		/**
+		 * @description 中心 Logo 底衬留白内边距（px）
+		 * @default 4
+		 */
+		iconPadding? : number
+		/**
+		 * @description 中心 Logo 圆角半径（px）
+		 * @default 6
+		 */
+		iconBorderRadius? : number
+		/**
+		 * @description 是否展示卡片边框与留白容器
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 二维码覆盖状态：active 正常 / loading 加载中 / expired 已过期 / scanned 已扫描
+		 * @default "active"
+		 */
+		status? : QrcodeStatus
+		/**
+		 * @description 自定义非 active 状态提示文案，留空使用内置国际化词条
+		 * @default ""
+		 */
+		statusText? : string
+		/**
+		 * @description 自定义 expired 状态刷新按钮文案，留空使用内置国际化词条
+		 * @default ""
+		 */
+		refreshText? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		value: '',
+		size: DEFAULT_QRCODE_SIZE,
+		errorLevel: 'M',
+		color: DEFAULT_QRCODE_COLOR,
+		backgroundColor: DEFAULT_QRCODE_BG,
+		margin: DEFAULT_QRCODE_MARGIN,
+		dotStyle: 'square',
+		eyeStyle: 'square',
+		eyeColor: '',
+		icon: '',
+		iconSize: '',
+		iconBackgroundColor: DEFAULT_QRCODE_BG,
+		iconPadding: 4,
+		iconBorderRadius: 6,
+		bordered: true,
+		status: 'active',
+		statusText: '',
+		refreshText: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 二维码编码并绘制完成后触发 */
+		ready: [payload: QrcodeReadyPayload]
+		/** 在 expired 状态下点击刷新按钮时触发 */
+		refresh: []
+		/** 内容超限、Logo 加载失败或 Canvas 异常时触发 */
+		error: [payload: QrcodeErrorPayload]
+		/** 点击二维码容器时触发 */
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpQrcode',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 自定义非 active 状态下的覆盖层内容
+		 */
+		status(props : {
+			/** 当前二维码状态 */
+			status : QrcodeStatus
+		}) : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+	const rootId = createId('vp-qr-root-')
+	const canvasId = createId('vp-qr-canvas-')
+
+	const resolvedErrorLevel = computed<QrcodeErrorLevel>(() => resolveQrcodeErrorLevel(props.errorLevel))
+	const resolvedStatus = computed<QrcodeStatus>(() => resolveQrcodeStatus(props.status))
+	const resolvedDotStyle = computed<QrcodeDotStyle>(() => resolveQrcodeDotStyle(props.dotStyle))
+	const resolvedEyeStyle = computed<QrcodeEyeStyle>(() => resolveQrcodeEyeStyle(props.eyeStyle))
+	const resolvedMargin = computed<number>(() => normalizeQrcodeMargin(props.margin))
+	const resolvedColors = computed<string[]>(() => resolveQrcodeColors(props.color))
+	const resolvedBgColor = computed<string>(() => resolveQrcodeBackground(props.backgroundColor))
+	const resolvedEyeColor = computed<string>(() => props.eyeColor != null ? String(props.eyeColor).trim() : '')
+	const resolvedIcon = computed<string>(() => props.icon != null ? String(props.icon).trim() : '')
+	const resolvedIconBg = computed<string>(() => {
+		const raw = props.iconBackgroundColor != null ? String(props.iconBackgroundColor).trim() : ''
+		return raw != '' ? raw : resolvedBgColor.value
+	})
+	const sizeCss = computed<string>(() => normalizeQrcodeSizeCss(props.size))
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = ['vp-qrcode']
+		if (props.bordered) {
+			list.push('vp-qrcode--bordered')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		if (!props.bordered) {
+			return `background-color:${resolvedBgColor.value};`
+		}
+		return ''
+	})
+
+	const stageStyle = computed<string>(() => {
+		return `width:${sizeCss.value};height:${sizeCss.value};`
+	})
+
+	const resolvedStatusText = computed<string>(() => {
+		const custom = props.statusText != null ? String(props.statusText).trim() : ''
+		if (custom != '') return custom
+		if (resolvedStatus.value == 'loading') return t('qrcode.loading')
+		if (resolvedStatus.value == 'expired') return t('qrcode.expired')
+		if (resolvedStatus.value == 'scanned') return t('qrcode.scanned')
+		return ''
+	})
+
+	const resolvedRefreshText = computed<string>(() => {
+		const custom = props.refreshText != null ? String(props.refreshText).trim() : ''
+		return custom != '' ? custom : t('qrcode.refresh')
+	})
+
+	/** 编码产物缓存（仅当 value / errorLevel 变化时重新编码） */
+	const encodeState = computed<{ matrix : QrcodeMatrix | null; errorCode : '' | 'EMPTY' | 'OVERFLOW' }>(() => {
+		const text = props.value != null ? String(props.value) : ''
+		if (text == '') {
+			return { matrix: null, errorCode: 'EMPTY' }
+		}
+		const matrix = encodeQrcode(text, resolvedErrorLevel.value)
+		if (matrix == null) {
+			return { matrix: null, errorCode: 'OVERFLOW' }
+		}
+		return { matrix, errorCode: '' }
+	})
+
+	const canvasFailed = ref<boolean>(false)
+	const mpImageSrc = ref<string>('')
+
+	const renderErrorMessage = computed<string>(() => {
+		if (canvasFailed.value) {
+			return t('qrcode.unavailable')
+		}
+		if (encodeState.value.errorCode == 'OVERFLOW') {
+			return t('qrcode.overflow')
+		}
+		return ''
+	})
+
+	// ==================== Canvas 2D 生命周期与 Logo 图片缓存 ====================
+
+	let unmounted = false
+	let canvasCtx : any = null
+	let renderingCtx : any = null
+	let canvasEl : any = null
+	let initInFlight = false
+	let initTimeoutId : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let alipayLayoutSize = 0
+	let hiDpiState : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+	let cachedLogoSrc = ''
+	let cachedLogoImg : any = null
+	let logoLoadSeq = 0
+
+	function clearLayoutVerifyTimers() : void {
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function clearInitTimers() : void {
+		if (initTimeoutId != 0) {
+			clearTimeout(initTimeoutId)
+			initTimeoutId = 0
+		}
+		clearLayoutVerifyTimers()
+	}
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	function resolveLogicalSize() : number {
+		const sw = readScreenWidth()
+		let layoutSize = 0
+		// #ifdef MP-ALIPAY
+		if (alipayLayoutSize > 0) {
+			layoutSize = alipayLayoutSize
+		}
+		// #endif
+		// #ifndef MP-ALIPAY
+		if (canvasEl != null) {
+			try {
+				const ow = canvasEl.offsetWidth
+				if (typeof ow == 'number' && isFinite(ow) && ow > 0) {
+					layoutSize = ow
+				}
+			} catch {}
+		}
+		// #endif
+		return resolveQrcodeSizePx(props.size, sw, layoutSize)
+	}
+
+	function syncMpImage() : void {
+		// #ifdef MP-WEIXIN
+		if (unmounted || canvasEl == null) return
+		try {
+			if (typeof canvasEl.toDataURL == 'function') {
+				const url = canvasEl.toDataURL('image/png')
+				if (typeof url == 'string' && url.startsWith('data:image')) {
+					mpImageSrc.value = url
+					return
+				}
+			}
+		} catch {}
+		if (typeof uni != 'undefined' && typeof uni.canvasToTempFilePath == 'function') {
+			try {
+				uni.canvasToTempFilePath({
+					canvas: canvasEl,
+					fileType: 'png',
+					quality: 1,
+					success: (res : any) => {
+						if (!unmounted && res != null && typeof res.tempFilePath == 'string' && res.tempFilePath != '') {
+							mpImageSrc.value = res.tempFilePath
+						}
+					}
+				})
+			} catch {}
+		}
+		// #endif
+	}
+
+	function loadAndDrawLogo(src : string, layout : QrcodeLogoLayout, logoBg : string) : void {
+		if (src == '' || canvasCtx == null || renderingCtx == null) {
+			return
+		}
+		if (cachedLogoSrc == src && cachedLogoImg != null) {
+			try {
+				drawQrcodeLogoImage(renderingCtx, cachedLogoImg, layout, logoBg)
+				syncMpImage()
+			} catch {}
+			return
+		}
+		if (typeof canvasCtx.createImage != 'function') {
+			return
+		}
+
+		const seq = ++logoLoadSeq
+		const attemptLoad = (useCors : boolean) : void => {
+			if (unmounted || seq != logoLoadSeq || canvasCtx == null) return
+			let img : any = null
+			try {
+				img = canvasCtx.createImage()
+			} catch {
+				return
+			}
+			if (img == null) return
+
+			// #ifdef WEB
+			if (useCors && /^https?:\/\//i.test(src)) {
+				try {
+					img.crossOrigin = 'anonymous'
+				} catch {}
+			}
+			// #endif
+
+			img.onload = () => {
+				if (unmounted || seq != logoLoadSeq || renderingCtx == null) return
+				cachedLogoSrc = src
+				cachedLogoImg = img
+				// 走整帧重绘以自动同步最新 layout 与 DPR 矩阵，避免异步期间尺寸变更或原生 onSizeChanged 导致错位
+				drawQrcode(false)
+			}
+			img.onerror = () => {
+				if (unmounted || seq != logoLoadSeq) return
+				// #ifdef WEB
+				if (useCors && /^https?:\/\//i.test(src)) {
+					attemptLoad(false)
+					return
+				}
+				// #endif
+				emit('error', {
+					code: 'ICON_LOAD_FAILED',
+					message: 'Failed to load QR code center logo: ' + src
+				})
+			}
+			img.src = src
+		}
+
+		attemptLoad(true)
+	}
+
+	function drawQrcode(emitEvents : boolean = true) : void {
+		if (unmounted || canvasFailed.value) {
+			return
+		}
+		if (renderingCtx == null || canvasEl == null) {
+			if (!initInFlight) {
+				initCanvas(true)
+			}
+			return
+		}
+
+		const logicalSize = resolveLogicalSize()
+		if (logicalSize <= 0) return
+
+		hiDpiState = syncCanvasHiDpi(canvasEl, renderingCtx, logicalSize, logicalSize, hiDpiState)
+
+		const state = encodeState.value
+		if (state.matrix == null) {
+			renderingCtx.clearRect(0, 0, logicalSize, logicalSize)
+			renderingCtx.fillStyle = resolvedBgColor.value
+			renderingCtx.fillRect(0, 0, logicalSize, logicalSize)
+			syncMpImage()
+			if (emitEvents && state.errorCode == 'OVERFLOW') {
+				emit('error', {
+					code: 'OVERFLOW',
+					message: t('qrcode.overflow')
+				})
+			}
+			return
+		}
+
+		const hasLogo = resolvedIcon.value != ''
+		const logoLayout = hasLogo
+			? resolveQrcodeLogoLayout(
+				logicalSize,
+				props.iconSize,
+				props.iconPadding,
+				props.iconBorderRadius,
+				readScreenWidth()
+			)
+			: null
+
+		renderQrcodeToCanvas(renderingCtx, {
+			matrix: state.matrix,
+			canvasSize: logicalSize,
+			margin: resolvedMargin.value,
+			colors: resolvedColors.value,
+			backgroundColor: resolvedBgColor.value,
+			dotStyle: resolvedDotStyle.value,
+			eyeStyle: resolvedEyeStyle.value,
+			eyeColor: resolvedEyeColor.value,
+			hasLogo,
+			logoLayout,
+			logoBgColor: resolvedIconBg.value
+		})
+
+		syncMpImage()
+
+		if (hasLogo && logoLayout != null) {
+			loadAndDrawLogo(resolvedIcon.value, logoLayout, resolvedIconBg.value)
+		} else {
+			logoLoadSeq += 1
+		}
+
+		if (emitEvents) {
+			emit('ready', {
+				size: logicalSize,
+				version: state.matrix.version,
+				moduleCount: state.matrix.size
+			})
+		}
+	}
+
+	function markCanvasUnavailable(reason : string, err? : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (!canvasFailed.value) {
+			canvasFailed.value = true
+			console.warn('[vp-qrcode] ' + reason, err != null ? err : '')
+			emit('error', {
+				code: 'CANVAS_UNAVAILABLE',
+				message: reason
+			})
+		}
+	}
+
+	function scheduleLayoutVerify() : void {
+		clearLayoutVerifyTimers()
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawQrcode(false)
+		}, 60)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawQrcode(false)
+		}, 200)
+	}
+
+	function handleContextReady(context : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (unmounted || context == null) return
+
+		let ctx2d : any = null
+		try {
+			ctx2d = context.getContext('2d')
+		} catch (e) {
+			markCanvasUnavailable('获取 2D 绘图上下文异常', e)
+			return
+		}
+		if (ctx2d == null || ctx2d.canvas == null) {
+			markCanvasUnavailable('Canvas 2D 上下文不可用')
+			return
+		}
+
+		canvasCtx = context
+		renderingCtx = ctx2d
+		canvasEl = ctx2d.canvas
+		canvasFailed.value = false
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+
+		// #ifdef MP-ALIPAY
+		try {
+			uni.createSelectorQuery().select('#' + canvasId).boundingClientRect().exec((ret : any) => {
+				if (unmounted) return
+				const rect = Array.isArray(ret) && ret.length > 0 ? ret[0] : null
+				if (rect != null && typeof rect.width == 'number' && rect.width > 0) {
+					alipayLayoutSize = rect.width
+					hiDpiState = { width: 0, height: 0, dpr: 0 }
+				}
+				drawQrcode(true)
+			})
+			return
+		} catch {}
+		// #endif
+
+		drawQrcode(true)
+		scheduleLayoutVerify()
+	}
+
+	function retryInitCanvas() : void {
+		// #ifdef MP-WEIXIN
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null || canvasFailed.value) return
+			initCanvas(true, true)
+		}, 80)
+		// #endif
+		// #ifndef MP-WEIXIN
+		initCanvas(false, true)
+		// #endif
+	}
+
+	function initCanvas(withComponent : boolean, isRetry : boolean = false) : void {
+		if (unmounted || initInFlight || renderingCtx != null || canvasFailed.value) {
+			return
+		}
+		if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+			markCanvasUnavailable('当前环境缺少 uni.createCanvasContextAsync')
+			return
+		}
+		initInFlight = true
+		const proxy = withComponent && instance != null ? instance.proxy : null
+
+		clearInitTimers()
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null) return
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 响应超时')
+			}
+		}, 600)
+
+		const options : any = {
+			id: canvasId,
+			success: (context : any) => {
+				handleContextReady(context)
+			},
+			fail: (err : any) => {
+				clearInitTimers()
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					retryInitCanvas()
+				} else {
+					markCanvasUnavailable('createCanvasContextAsync 调用失败', err)
+				}
+			}
+		}
+		// #ifdef MP-WEIXIN
+		if (proxy != null) {
+			const scope : any = (proxy as any).$scope
+			options.component = scope != null ? scope : proxy
+		}
+		// #endif
+		// #ifndef MP-ALIPAY || MP-WEIXIN
+		if (proxy != null) {
+			options.component = proxy
+		}
+		// #endif
+
+		try {
+			uni.createCanvasContextAsync(options)
+		} catch (e) {
+			clearInitTimers()
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 抛出异常', e)
+			}
+		}
+	}
+
+	function onCanvasReady() : void {
+		// #ifdef MP-ALIPAY
+		initCanvas(false)
+		// #endif
+	}
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
+
+	function onRefresh() : void {
+		emit('refresh')
+	}
+
+	// ==================== 对外暴露实例方法 ====================
+
+	function redraw() : void {
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		drawQrcode(true)
+	}
+
+	function toDataURL(type : string = 'image/png', quality : number = 1) : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('QR code canvas is not ready'))
+		}
+		return exportCanvasToDataURL(canvasCtx, canvasEl, type, quality)
+	}
+
+	function toTempFilePath() : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('QR code canvas is not ready'))
+		}
+		return exportCanvasToTempFilePath(canvasCtx, canvasEl, 'vp_qrcode')
+	}
+
+	function save(fileName : string = 'qrcode') : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('QR code canvas is not ready'))
+		}
+		return saveCanvasToAlbum(canvasCtx, canvasEl, 'vp_qrcode', fileName)
+	}
+
+	defineExpose<QrcodeInstance>({
+		redraw,
+		toDataURL,
+		toTempFilePath,
+		save
+	})
+
+	// ==================== 响应式重绘联动 ====================
+
+	watch(
+		() => [
+			props.value,
+			resolvedErrorLevel.value,
+			resolvedMargin.value,
+			resolvedColors.value.join(','),
+			resolvedBgColor.value,
+			resolvedDotStyle.value,
+			resolvedEyeStyle.value,
+			resolvedEyeColor.value,
+			resolvedIcon.value,
+			props.iconSize,
+			resolvedIconBg.value,
+			props.iconPadding,
+			props.iconBorderRadius
+		],
+		() : void => {
+			if (resolvedIcon.value != cachedLogoSrc) {
+				logoLoadSeq += 1
+				cachedLogoSrc = ''
+				cachedLogoImg = null
+			}
+			drawQrcode(true)
+		}
+	)
+
+	watch(sizeCss, () : void => {
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		nextTick(() => {
+			if (!unmounted) {
+				drawQrcode(true)
+				scheduleLayoutVerify()
+			}
+		})
+	})
+
+	useWindowResize(() => {
+		if (unmounted) return
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		nextTick(() => {
+			if (!unmounted) {
+				drawQrcode(false)
+				scheduleLayoutVerify()
+			}
+		})
+	})
+
+	onMounted(() => {
+		unmounted = false
+		// #ifndef MP-ALIPAY
+		nextTick(() => {
+			initCanvas(true)
+		})
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearInitTimers()
+		logoLoadSeq += 1
+		canvasCtx = null
+		renderingCtx = null
+		canvasEl = null
+		cachedLogoImg = null
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

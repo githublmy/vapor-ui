@@ -1,0 +1,888 @@
+<template>
+	<view :id="rootId" :class="rootClass" :style="rootStyle" @click="onClick">
+		<view :class="stageClass" :style="stageStyle">
+			<!-- Canvas 2D 高清条纹绘制层 -->
+			<!-- #ifdef MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-barcode__canvas"
+				:style="canvasStyle"
+				@ready="onCanvasReady"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifdef MP-WEIXIN -->
+			<!-- 微信小程序通过离屏 Canvas 2D 绘制并转为静态图片展示，根治原生 canvas 滚动漂移与错误遮罩穿透 -->
+			<image
+				v-if="!canvasFailed && mpImageSrc != ''"
+				class="vp-barcode__image"
+				:style="canvasStyle"
+				:src="mpImageSrc"
+				mode="scaleToFill"
+			></image>
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-barcode__canvas-offscreen"
+				:style="offscreenCanvasStyle"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				class="vp-barcode__canvas"
+				:style="canvasStyle"
+			></canvas>
+			<!-- #endif -->
+		</view>
+
+		<!-- 数据格式不合法或环境缺少 Canvas 模块时的错误反馈层（铺满整张卡片，避免深色模式露出内边距白框） -->
+		<view v-if="showErrorOverlay" class="vp-barcode__error">
+			<slot name="error" :code="activeErrorCode" :message="activeErrorMessage">
+				<vp-icon name="warning-circle" :size="18" type="warning"></vp-icon>
+				<text class="vp-barcode__error-text">{{ activeErrorMessage }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-barcode 条形码
+	 * @description 零外部依赖的国际标准一维条形码独立组件，基于 Canvas 2D 高清绘制，
+	 * 支持 CODE128（自动最优 A/B/C 切换）、CODE128A/B/C、EAN13、EAN8、UPCA、CODE39（含 Mod43）、
+	 * ITF14、ITF 与 CODABAR 共 11 种码制；自动计算与校验 GS1 校验码，支持保护条下探与经典分组明文排版、
+	 * 窄屏自动等比缩放防裁切，以及导出 DataURL、临时文件路径与一键保存相册。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		exportCanvasToDataURL,
+		exportCanvasToTempFilePath,
+		saveCanvasToAlbum,
+		syncCanvasHiDpi,
+		type CanvasHiDpiState
+	} from '../../utils/canvas-export'
+	import { useLocale } from '../../locale'
+	import { encodeBarcode } from './barcode-encoder'
+	import {
+		DEFAULT_BARCODE_BG,
+		DEFAULT_BARCODE_FONT_SIZE,
+		DEFAULT_BARCODE_HEIGHT,
+		DEFAULT_BARCODE_LINE_COLOR,
+		DEFAULT_BARCODE_MARGIN,
+		DEFAULT_BARCODE_TEXT_MARGIN,
+		DEFAULT_BAR_WIDTH,
+		computeBarcodeLayout,
+		normalizeBarWidth,
+		normalizeBarcodeFontSize,
+		normalizeBarcodeMargin,
+		normalizeBarcodeTextMargin,
+		renderBarcodeToCanvas,
+		resolveBarcodeColor,
+		resolveBarcodeFontWeight,
+		resolveBarcodeFormat,
+		resolveBarcodeHeightPx,
+		resolveBarcodeTextAlign,
+		resolveBarcodeTextPosition,
+		resolveBarcodeWidthSpec,
+		type BarcodeLayoutMetrics
+	} from './barcode-logic'
+	import type {
+		BarcodeEncodingResult,
+		BarcodeErrorPayload,
+		BarcodeFontWeight,
+		BarcodeFormat,
+		BarcodeInstance,
+		BarcodeReadyPayload,
+		BarcodeTextAlign,
+		BarcodeTextPosition
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 条形码数据内容
+		 * @default ""
+		 */
+		value? : string
+		/**
+		 * @description 码制标准
+		 * @default "CODE128"
+		 */
+		format? : BarcodeFormat
+		/**
+		 * @description 画布宽度；留空按编码模块数与 barWidth 自适应（超出容器时自动等比收缩），支持 px / rpx / %
+		 * @default ""
+		 */
+		width? : number | string
+		/**
+		 * @description 条纹区域高度（不含明文与上下留白），数字按 px 处理
+		 * @default 80
+		 */
+		height? : number | string
+		/**
+		 * @description 单模块期望条宽（px，范围 1 ~ 6）
+		 * @default 2
+		 */
+		barWidth? : number
+		/**
+		 * @description 条纹颜色
+		 * @default "#111827"
+		 */
+		lineColor? : string
+		/**
+		 * @description 画布背景颜色
+		 * @default "#ffffff"
+		 */
+		backgroundColor? : string
+		/**
+		 * @description 画布四周留白（px，范围 0 ~ 48）
+		 * @default 10
+		 */
+		margin? : number
+		/**
+		 * @description 是否展示条码明文
+		 * @default true
+		 */
+		displayValue? : boolean
+		/**
+		 * @description 自定义覆盖展示明文（不影响编码数据）
+		 * @default ""
+		 */
+		text? : string
+		/**
+		 * @description 明文显示位置：bottom 下方 / top 上方
+		 * @default "bottom"
+		 */
+		textPosition? : BarcodeTextPosition
+		/**
+		 * @description 明文水平对齐方式（非分组保护条模式下生效）
+		 * @default "center"
+		 */
+		textAlign? : BarcodeTextAlign
+		/**
+		 * @description 明文与条纹间距（px）
+		 * @default 6
+		 */
+		textMargin? : number
+		/**
+		 * @description 明文字号（px，范围 10 ~ 28）
+		 * @default 14
+		 */
+		fontSize? : number
+		/**
+		 * @description 明文字重：normal / bold
+		 * @default "normal"
+		 */
+		fontWeight? : BarcodeFontWeight
+		/**
+		 * @description 明文颜色，留空跟随 lineColor
+		 * @default ""
+		 */
+		textColor? : string
+		/**
+		 * @description EAN / UPC 保护条是否与数据条等高平齐
+		 * @default false
+		 */
+		flat? : boolean
+		/**
+		 * @description CODE39 是否附加 Mod 43 校验字符
+		 * @default false
+		 */
+		mod43? : boolean
+		/**
+		 * @description 是否显示外层边框卡片与圆角衬底
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		value: '',
+		format: 'CODE128',
+		width: '',
+		height: DEFAULT_BARCODE_HEIGHT,
+		barWidth: DEFAULT_BAR_WIDTH,
+		lineColor: DEFAULT_BARCODE_LINE_COLOR,
+		backgroundColor: DEFAULT_BARCODE_BG,
+		margin: DEFAULT_BARCODE_MARGIN,
+		displayValue: true,
+		text: '',
+		textPosition: 'bottom',
+		textAlign: 'center',
+		textMargin: DEFAULT_BARCODE_TEXT_MARGIN,
+		fontSize: DEFAULT_BARCODE_FONT_SIZE,
+		fontWeight: 'normal',
+		textColor: '',
+		flat: false,
+		mod43: false,
+		bordered: true,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 条形码编码并绘制完成后触发 */
+		ready: [payload: BarcodeReadyPayload]
+		/** 数据格式不合法或 Canvas 异常时触发 */
+		error: [payload: BarcodeErrorPayload]
+		/** 点击条形码容器时触发 */
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpBarcode',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 自定义编码错误或画布异常时的展示内容
+		 */
+		error(props : {
+			code : string
+			message : string
+		}) : void
+	}>()
+
+	const { t } = useLocale()
+	const instance = getCurrentInstance()
+	const rootId = createId('vp-bc-root-')
+	const canvasId = createId('vp-bc-canvas-')
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	const screenWidth = ref<number>(readScreenWidth())
+	const measuredWidth = ref<number>(0)
+	const parentMaxWidth = ref<number>(0)
+	const canvasFailed = ref<boolean>(false)
+	const mpImageSrc = ref<string>('')
+
+	const resolvedFormat = computed<BarcodeFormat>(() => resolveBarcodeFormat(props.format))
+	const resolvedBarWidth = computed<number>(() => normalizeBarWidth(props.barWidth))
+	const resolvedHeightPx = computed<number>(() => resolveBarcodeHeightPx(props.height, screenWidth.value))
+	const resolvedMargin = computed<number>(() => normalizeBarcodeMargin(props.margin))
+	const resolvedFontSize = computed<number>(() => normalizeBarcodeFontSize(props.fontSize))
+	const resolvedTextMargin = computed<number>(() => normalizeBarcodeTextMargin(props.textMargin))
+	const resolvedTextAlign = computed<BarcodeTextAlign>(() => resolveBarcodeTextAlign(props.textAlign))
+	const resolvedTextPosition = computed<BarcodeTextPosition>(() => resolveBarcodeTextPosition(props.textPosition))
+	const resolvedFontWeight = computed<BarcodeFontWeight>(() => resolveBarcodeFontWeight(props.fontWeight))
+	const resolvedLineColor = computed<string>(() => resolveBarcodeColor(props.lineColor, DEFAULT_BARCODE_LINE_COLOR))
+	const resolvedBgColor = computed<string>(() => resolveBarcodeColor(props.backgroundColor, DEFAULT_BARCODE_BG))
+	const resolvedTextColor = computed<string>(() => props.textColor != null ? String(props.textColor).trim() : '')
+	const customText = computed<string>(() => props.text != null ? String(props.text) : '')
+	const widthSpec = computed(() => resolveBarcodeWidthSpec(props.width, screenWidth.value))
+
+	/** 编码结果（仅当 value / format / mod43 变化时重新编码） */
+	const encoded = computed<BarcodeEncodingResult>(() => {
+		const val = props.value != null ? String(props.value) : ''
+		return encodeBarcode(val, {
+			format: resolvedFormat.value,
+			mod43: props.mod43
+		})
+	})
+
+	/** 自然与受限布局尺寸（用于模板尺寸绑定与 Canvas 绘制对齐） */
+	const layout = computed<BarcodeLayoutMetrics>(() => {
+		const spec = widthSpec.value
+		let targetWidth = 0
+		if (spec.mode == 'fixed') {
+			targetWidth = spec.px
+		} else if (spec.mode == 'percent') {
+			targetWidth = measuredWidth.value > 0 ? measuredWidth.value : Math.max(200, screenWidth.value - 64)
+		} else {
+			// auto 模式：优先自然宽，同时严格约束在真实父容器（或安全视口卡片）宽度内不溢出边框
+			const fallbackMaxWidth = Math.max(160, screenWidth.value - (props.bordered ? 104 : 64))
+			const maxAutoWidth = parentMaxWidth.value >= 120 ? parentMaxWidth.value : fallbackMaxWidth
+			if (!encoded.value.valid && encoded.value.errorCode == 'EMPTY') {
+				targetWidth = Math.min(240, maxAutoWidth)
+			} else {
+				const natural = computeBarcodeLayout({
+					encoded: encoded.value,
+					barWidth: resolvedBarWidth.value,
+					barHeight: resolvedHeightPx.value,
+					margin: resolvedMargin.value,
+					displayValue: props.displayValue,
+					customText: customText.value,
+					textPosition: resolvedTextPosition.value,
+					textMargin: resolvedTextMargin.value,
+					fontSize: resolvedFontSize.value,
+					flat: props.flat,
+					targetWidth: 0
+				})
+				targetWidth = natural.canvasWidth > maxAutoWidth ? maxAutoWidth : natural.canvasWidth
+			}
+		}
+
+		return computeBarcodeLayout({
+			encoded: encoded.value,
+			barWidth: resolvedBarWidth.value,
+			barHeight: resolvedHeightPx.value,
+			margin: resolvedMargin.value,
+			displayValue: props.displayValue,
+			customText: customText.value,
+			textPosition: resolvedTextPosition.value,
+			textMargin: resolvedTextMargin.value,
+			fontSize: resolvedFontSize.value,
+			flat: props.flat,
+			targetWidth
+		})
+	})
+
+	const isBlockWidth = computed<boolean>(() => widthSpec.value.mode == 'percent')
+	const isFullStretch = computed<boolean>(() => widthSpec.value.mode == 'percent' && widthSpec.value.css == '100%')
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = ['vp-barcode']
+		if (props.bordered) {
+			list.push('vp-barcode--bordered')
+		}
+		if (isFullStretch.value) {
+			list.push('vp-barcode--block')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		let style = ''
+		if (!props.bordered) {
+			style += `background-color:${resolvedBgColor.value};`
+		}
+		if (widthSpec.value.mode == 'percent' && widthSpec.value.css != '100%') {
+			style += `width:${widthSpec.value.css};`
+		}
+		return style
+	})
+
+	const stageClass = computed<string>(() => {
+		return isBlockWidth.value ? 'vp-barcode__stage vp-barcode__stage--block' : 'vp-barcode__stage'
+	})
+
+	const stageStyle = computed<string>(() => {
+		const h = `${layout.value.canvasHeight}px`
+		if (isBlockWidth.value) {
+			return `width:100%;height:${h};`
+		}
+		return `width:${layout.value.canvasWidth}px;height:${h};`
+	})
+
+	const canvasStyle = computed<string>(() => {
+		const h = `${layout.value.canvasHeight}px`
+		if (isBlockWidth.value) {
+			return `width:100%;height:${h};`
+		}
+		return `width:${layout.value.canvasWidth}px;height:${h};`
+	})
+
+	const offscreenCanvasStyle = computed<string>(() => {
+		return `width:${layout.value.canvasWidth}px;height:${layout.value.canvasHeight}px;`
+	})
+
+	const activeErrorCode = computed<string>(() => {
+		if (canvasFailed.value) return 'CANVAS_UNAVAILABLE'
+		if (!encoded.value.valid && encoded.value.errorCode == 'INVALID_VALUE') return 'INVALID_VALUE'
+		return ''
+	})
+
+	const activeErrorMessage = computed<string>(() => {
+		if (canvasFailed.value) return t('barcode.unavailable')
+		if (!encoded.value.valid && encoded.value.errorCode == 'INVALID_VALUE') {
+			return encoded.value.errorMessage != '' ? encoded.value.errorMessage : t('barcode.invalid')
+		}
+		return ''
+	})
+
+	const showErrorOverlay = computed<boolean>(() => activeErrorCode.value != '')
+
+	// ==================== Canvas 2D 运行时与绘制调度 ====================
+
+	let unmounted = false
+	let canvasCtx : any = null
+	let renderingCtx : any = null
+	let canvasEl : any = null
+	let initInFlight = false
+	let initTimeoutId : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let hiDpiState : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+
+	function clearLayoutVerifyTimers() : void {
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function clearInitTimers() : void {
+		if (initTimeoutId != 0) {
+			clearTimeout(initTimeoutId)
+			initTimeoutId = 0
+		}
+		clearLayoutVerifyTimers()
+	}
+
+	function syncParentMaxWidth() : void {
+		if (widthSpec.value.mode != 'auto') return
+		// #ifndef MP
+		try {
+			if (typeof uni != 'undefined' && typeof uni.getElementById == 'function') {
+				const rootEl : any = uni.getElementById(rootId)
+				const parentEl : any = rootEl != null ? rootEl.parentElement : null
+				if (parentEl != null && typeof parentEl.getBoundingClientRectAsync == 'function') {
+					parentEl.getBoundingClientRectAsync().then((rect : any) => {
+						if (unmounted || rect == null) return
+						const pw = typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0
+						if (pw >= 140) {
+							const chrome = props.bordered ? 26 : 0
+							const avail = Math.floor(pw - chrome)
+							if (avail >= 120 && Math.abs(avail - parentMaxWidth.value) >= 2) {
+								parentMaxWidth.value = avail
+								hiDpiState = { width: 0, height: 0, dpr: 0 }
+								nextTick(() => {
+									if (!unmounted) {
+										drawBarcode(false)
+										scheduleLayoutVerify()
+									}
+								})
+							}
+						}
+					}).catch(() => {})
+				}
+			}
+		} catch {}
+		// #endif
+	}
+
+	function syncMpImage() : void {
+		// #ifdef MP-WEIXIN
+		if (unmounted || canvasEl == null) return
+		try {
+			if (typeof canvasEl.toDataURL == 'function') {
+				const url = canvasEl.toDataURL('image/png')
+				if (typeof url == 'string' && url.startsWith('data:image')) {
+					mpImageSrc.value = url
+					return
+				}
+			}
+		} catch {}
+		if (typeof uni != 'undefined' && typeof uni.canvasToTempFilePath == 'function') {
+			try {
+				uni.canvasToTempFilePath({
+					canvas: canvasEl,
+					fileType: 'png',
+					quality: 1,
+					success: (res : any) => {
+						if (!unmounted && res != null && typeof res.tempFilePath == 'string' && res.tempFilePath != '') {
+							mpImageSrc.value = res.tempFilePath
+						}
+					}
+				})
+			} catch {}
+		}
+		// #endif
+	}
+
+	function syncMpStageWidth() : void {
+		// #ifdef MP-WEIXIN
+		if (!isBlockWidth.value || unmounted) return
+		try {
+			const proxy = instance != null ? instance.proxy : null
+			const scope : any = proxy != null ? ((proxy as any).$scope || proxy) : null
+			if (scope != null && typeof uni != 'undefined' && typeof uni.createSelectorQuery == 'function') {
+				uni.createSelectorQuery().in(scope).select('#' + rootId).boundingClientRect((rect : any) => {
+					if (unmounted || rect == null) return
+					const rw = typeof rect.width == 'number' && isFinite(rect.width) ? rect.width : 0
+					const chrome = props.bordered ? 26 : 0
+					const avail = Math.floor(rw - chrome)
+					if (avail >= 80 && Math.abs(avail - measuredWidth.value) >= 2) {
+						measuredWidth.value = avail
+						hiDpiState = { width: 0, height: 0, dpr: 0 }
+						nextTick(() => {
+							if (!unmounted) drawBarcode(false)
+						})
+					}
+				}).exec()
+			}
+		} catch {}
+		// #endif
+	}
+
+	function syncMeasuredWidth() : boolean {
+		if (!isBlockWidth.value) return false
+		// #ifndef MP-ALIPAY || MP-WEIXIN
+		if (canvasEl != null) {
+			try {
+				const ow = canvasEl.offsetWidth
+				if (typeof ow == 'number' && isFinite(ow) && ow >= 80 && Math.abs(ow - measuredWidth.value) >= 1) {
+					measuredWidth.value = Math.round(ow)
+					return true
+				}
+			} catch {}
+		}
+		// #endif
+		return false
+	}
+
+	function drawBarcode(emitEvents : boolean = true) : void {
+		if (unmounted || canvasFailed.value) {
+			return
+		}
+		if (renderingCtx == null || canvasEl == null) {
+			if (!initInFlight) {
+				initCanvas(true)
+			}
+			return
+		}
+
+		syncMeasuredWidth()
+		const curLayout = layout.value
+		if (curLayout.canvasWidth <= 0 || curLayout.canvasHeight <= 0) {
+			return
+		}
+
+		hiDpiState = syncCanvasHiDpi(
+			canvasEl,
+			renderingCtx,
+			curLayout.canvasWidth,
+			curLayout.canvasHeight,
+			hiDpiState
+		)
+
+		const curEncoded = encoded.value
+		if (!curEncoded.valid) {
+			renderingCtx.clearRect(0, 0, curLayout.canvasWidth, curLayout.canvasHeight)
+			renderingCtx.fillStyle = resolvedBgColor.value
+			renderingCtx.fillRect(0, 0, curLayout.canvasWidth, curLayout.canvasHeight)
+			syncMpImage()
+			if (emitEvents && curEncoded.errorCode == 'INVALID_VALUE') {
+				emit('error', {
+					code: 'INVALID_VALUE',
+					message: curEncoded.errorMessage,
+					format: resolvedFormat.value
+				})
+			}
+			return
+		}
+
+		renderBarcodeToCanvas(renderingCtx, {
+			encoded: curEncoded,
+			layout: curLayout,
+			lineColor: resolvedLineColor.value,
+			backgroundColor: resolvedBgColor.value,
+			displayValue: props.displayValue,
+			customText: customText.value,
+			textAlign: resolvedTextAlign.value,
+			fontSize: resolvedFontSize.value,
+			fontWeight: resolvedFontWeight.value,
+			textColor: resolvedTextColor.value
+		})
+		syncMpImage()
+
+		if (emitEvents) {
+			emit('ready', {
+				format: curEncoded.format,
+				width: curLayout.canvasWidth,
+				height: curLayout.canvasHeight,
+				displayText: customText.value.trim() != '' ? customText.value.trim() : curEncoded.displayText,
+				checkDigit: curEncoded.checkDigit
+			})
+		}
+	}
+
+	function markCanvasUnavailable(reason : string, err? : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (!canvasFailed.value) {
+			canvasFailed.value = true
+			console.warn('[vp-barcode] ' + reason, err != null ? err : '')
+			emit('error', {
+				code: 'CANVAS_UNAVAILABLE',
+				message: reason,
+				format: resolvedFormat.value
+			})
+		}
+	}
+
+	function scheduleLayoutVerify() : void {
+		clearLayoutVerifyTimers()
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawBarcode(false)
+		}, 60)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawBarcode(false)
+		}, 200)
+	}
+
+	function handleContextReady(context : any) : void {
+		clearInitTimers()
+		initInFlight = false
+		if (unmounted || context == null) return
+
+		let ctx2d : any = null
+		try {
+			ctx2d = context.getContext('2d')
+		} catch (e) {
+			markCanvasUnavailable('获取 2D 绘图上下文异常', e)
+			return
+		}
+		if (ctx2d == null || ctx2d.canvas == null) {
+			markCanvasUnavailable('Canvas 2D 上下文不可用')
+			return
+		}
+
+		canvasCtx = context
+		renderingCtx = ctx2d
+		canvasEl = ctx2d.canvas
+		canvasFailed.value = false
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+
+		// #ifdef MP-ALIPAY
+		if (isBlockWidth.value) {
+			try {
+				uni.createSelectorQuery().select('#' + canvasId).boundingClientRect().exec((ret : any) => {
+					if (unmounted) return
+					const rect = Array.isArray(ret) && ret.length > 0 ? ret[0] : null
+					if (rect != null && typeof rect.width == 'number' && rect.width >= 80) {
+						measuredWidth.value = Math.round(rect.width)
+						hiDpiState = { width: 0, height: 0, dpr: 0 }
+					}
+					drawBarcode(true)
+				})
+				return
+			} catch {}
+		}
+		// #endif
+
+		drawBarcode(true)
+		syncParentMaxWidth()
+		syncMpStageWidth()
+		scheduleLayoutVerify()
+	}
+
+	function retryInitCanvas() : void {
+		// #ifdef MP-WEIXIN
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null || canvasFailed.value) return
+			initCanvas(true, true)
+		}, 80)
+		// #endif
+		// #ifndef MP-WEIXIN
+		initCanvas(false, true)
+		// #endif
+	}
+
+	function initCanvas(withComponent : boolean, isRetry : boolean = false) : void {
+		if (unmounted || initInFlight || renderingCtx != null || canvasFailed.value) {
+			return
+		}
+		if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+			markCanvasUnavailable('当前环境缺少 uni.createCanvasContextAsync')
+			return
+		}
+		initInFlight = true
+		const proxy = withComponent && instance != null ? instance.proxy : null
+
+		clearInitTimers()
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null) return
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 响应超时')
+			}
+		}, 600)
+
+		const options : any = {
+			id: canvasId,
+			success: (context : any) => {
+				handleContextReady(context)
+			},
+			fail: (err : any) => {
+				clearInitTimers()
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					retryInitCanvas()
+				} else {
+					markCanvasUnavailable('createCanvasContextAsync 调用失败', err)
+				}
+			}
+		}
+		// #ifdef MP-WEIXIN
+		if (proxy != null) {
+			const scope : any = (proxy as any).$scope
+			options.component = scope != null ? scope : proxy
+		}
+		// #endif
+		// #ifndef MP-ALIPAY || MP-WEIXIN
+		if (proxy != null) {
+			options.component = proxy
+		}
+		// #endif
+
+		try {
+			uni.createCanvasContextAsync(options)
+		} catch (e) {
+			clearInitTimers()
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 抛出异常', e)
+			}
+		}
+	}
+
+	function onCanvasReady() : void {
+		// #ifdef MP-ALIPAY
+		initCanvas(false)
+		// #endif
+	}
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
+
+	// ==================== 对外暴露实例方法 ====================
+
+	function redraw() : void {
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		drawBarcode(true)
+	}
+
+	function toDataURL(type : string = 'image/png', quality : number = 1) : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('Barcode canvas is not ready'))
+		}
+		return exportCanvasToDataURL(canvasCtx, canvasEl, type, quality)
+	}
+
+	function toTempFilePath() : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('Barcode canvas is not ready'))
+		}
+		return exportCanvasToTempFilePath(canvasCtx, canvasEl, 'vp_barcode')
+	}
+
+	function save(fileName : string = 'barcode') : Promise<string> {
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('Barcode canvas is not ready'))
+		}
+		return saveCanvasToAlbum(canvasCtx, canvasEl, 'vp_barcode', fileName)
+	}
+
+	defineExpose<BarcodeInstance>({
+		redraw,
+		toDataURL,
+		toTempFilePath,
+		save
+	})
+
+	// ==================== 响应式重绘联动 ====================
+
+	watch(
+		() => [
+			props.value,
+			resolvedFormat.value,
+			props.mod43,
+			props.width,
+			resolvedHeightPx.value,
+			resolvedBarWidth.value,
+			resolvedLineColor.value,
+			resolvedBgColor.value,
+			resolvedMargin.value,
+			props.displayValue,
+			customText.value,
+			resolvedTextPosition.value,
+			resolvedTextAlign.value,
+			resolvedTextMargin.value,
+			resolvedFontSize.value,
+			resolvedFontWeight.value,
+			resolvedTextColor.value,
+			props.flat,
+			props.bordered
+		],
+		() : void => {
+			hiDpiState = { width: 0, height: 0, dpr: 0 }
+			nextTick(() => {
+				if (!unmounted) {
+					syncParentMaxWidth()
+					syncMpStageWidth()
+					drawBarcode(true)
+					scheduleLayoutVerify()
+				}
+			})
+		}
+	)
+
+	useWindowResize(() => {
+		if (unmounted) return
+		screenWidth.value = readScreenWidth()
+		measuredWidth.value = 0
+		parentMaxWidth.value = 0
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		nextTick(() => {
+			if (!unmounted) {
+				syncParentMaxWidth()
+				syncMpStageWidth()
+				drawBarcode(false)
+				scheduleLayoutVerify()
+			}
+		})
+	})
+
+	onMounted(() => {
+		unmounted = false
+		// #ifndef MP-ALIPAY
+		nextTick(() => {
+			initCanvas(true)
+		})
+		// #endif
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearInitTimers()
+		canvasCtx = null
+		renderingCtx = null
+		canvasEl = null
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

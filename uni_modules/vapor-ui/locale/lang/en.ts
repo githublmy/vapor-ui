@@ -106,6 +106,18 @@ export const en : LocaleMessages = {
 		loading: 'Loading...',
 		error: 'Failed to load'
 	},
+	qrcode: {
+		loading: 'Loading...',
+		expired: 'QR code expired',
+		refresh: 'Refresh',
+		scanned: 'Scanned',
+		overflow: 'Content exceeds QR code capacity',
+		unavailable: 'Canvas rendering is unavailable'
+	},
+	barcode: {
+		invalid: 'Invalid barcode value',
+		unavailable: 'Canvas rendering is unavailable'
+	},
 	pageList: {
 		loading: 'Loading...',
 		more: 'Pull up to load more',

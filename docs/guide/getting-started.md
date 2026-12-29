@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 88 个）
+## 组件清单（共 90 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -45,6 +45,8 @@
 | [vp-badge](/components/badge) | 徽标，数字 / 文字 / 圆点角标，支持最大值截断与包裹内容 |
 | [vp-count-down](/components/count-down) | 倒计时，格式模板 / 毫秒级渲染 / 截止时间戳 / 数字色块，支持开始、暂停与重置 |
 | [vp-count-to](/components/count-to) | 数字滚动，数值插值计数与逐位纵向滚轮、数字色块、千分位小数、前后缀、多种缓动与启停控制 |
+| [vp-qrcode](/components/qrcode) | 二维码，零依赖标准 ISO/IEC 18004 编码、方块/圆角/圆点码点与定位码眼、渐变配色、中心 Logo、状态遮罩刷新及导出保存 |
+| [vp-barcode](/components/barcode) | 条形码，零依赖支持 CODE128 / EAN13 / EAN8 / UPCA / CODE39 / ITF14 / ITF / CODABAR 共 11 种码制、自动校验码、保护条分组排版与导出保存 |
 | [vp-circle-progress](/components/circle-progress) | 环形进度，Canvas 2D 矢量圆环、端点样式、逐帧平滑动画与中心自定义插槽 |
 | [vp-line-progress](/components/line-progress) | 线性进度，条形填充与右侧百分比展示 |
 | [vp-steps / vp-step](/components/steps) | 步骤条，横向向导、纵向快递物流时间轴、审批多状态流转、`reverse` 倒序与 `items` 数据驱动 |

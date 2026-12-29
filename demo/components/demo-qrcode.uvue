@@ -1,0 +1,384 @@
+<template>
+	<view class="demo-qrcode">
+		<text class="dq-title">{{ dt('基础用法与实时生成', 'Basic Usage & Live Encoding') }}</text>
+		<view class="dq-card">
+			<view class="dq-center">
+				<vp-qrcode
+					ref="basicRef"
+					:value="liveValue"
+					:size="180"
+					@ready="onBasicReady"
+				></vp-qrcode>
+			</view>
+			<view class="dq-input-wrap">
+				<vp-input
+					v-model="liveValue"
+					:placeholder="dt('输入任意网址、中文或文本内容', 'Enter URL, text or UTF-8 string')"
+					clearable
+				></vp-input>
+			</view>
+			<view class="dq-actions-wrap">
+				<vp-button size="mini" variant="soft" custom-class="dq-btn" @click="liveValue = 'https://github.com/githublmy/vapor-ui'">{{ dt('官网链接', 'Repo URL') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="dq-btn" @click="liveValue = 'vapor-ui 蒸汽模式二维码组件'">{{ dt('中文 UTF-8', 'Chinese UTF-8') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="dq-btn" @click="liveValue = '13800138000'">{{ dt('纯数字压缩', 'Numeric') }}</vp-button>
+			</view>
+			<text v-if="readyMeta != ''" class="dq-hint">{{ readyMeta }}</text>
+		</view>
+
+		<text class="dq-title">{{ dt('码点、码眼样式与渐变配色', 'Dot Styles, Eye Shapes & Gradients') }}</text>
+		<view class="dq-card">
+			<view class="dq-center">
+				<vp-qrcode
+					:value="styleValue"
+					:size="184"
+					:dot-style="dotStyle"
+					:eye-style="eyeStyle"
+					:color="activePalette.color"
+					:eye-color="activePalette.eyeColor"
+					error-level="Q"
+				></vp-qrcode>
+			</view>
+			<text class="dq-sub-label">{{ dt('数据码点 dotStyle', 'Dot Style') }}</text>
+			<view class="dq-actions-wrap">
+				<vp-button
+					v-for="item in dotOptions"
+					:key="item.value"
+					size="mini"
+					:type="dotStyle == item.value ? 'primary' : 'info'"
+					:variant="dotStyle == item.value ? 'solid' : 'plain'"
+					custom-class="dq-btn"
+					@click="dotStyle = item.value"
+				>{{ item.label }}</vp-button>
+			</view>
+			<text class="dq-sub-label">{{ dt('定位码眼 eyeStyle', 'Eye Style') }}</text>
+			<view class="dq-actions-wrap">
+				<vp-button
+					v-for="item in eyeOptions"
+					:key="item.value"
+					size="mini"
+					:type="eyeStyle == item.value ? 'primary' : 'info'"
+					:variant="eyeStyle == item.value ? 'solid' : 'plain'"
+					custom-class="dq-btn"
+					@click="eyeStyle = item.value"
+				>{{ item.label }}</vp-button>
+			</view>
+			<text class="dq-sub-label">{{ dt('配色方案 color / eyeColor', 'Color Palette') }}</text>
+			<view class="dq-actions-wrap">
+				<vp-button
+					v-for="(p, idx) in palettes"
+					:key="idx"
+					size="mini"
+					:type="paletteIdx == idx ? 'primary' : 'info'"
+					:variant="paletteIdx == idx ? 'solid' : 'plain'"
+					custom-class="dq-btn"
+					@click="paletteIdx = idx"
+				>{{ p.label }}</vp-button>
+			</view>
+		</view>
+
+		<text class="dq-title">{{ dt('中心 Logo 与高纠错等级（H）', 'Center Logo & High ECC (H)') }}</text>
+		<view class="dq-card">
+			<view class="dq-center">
+				<vp-qrcode
+					value="https://github.com/githublmy/vapor-ui"
+					:size="184"
+					error-level="H"
+					dot-style="rounded"
+					eye-style="rounded"
+					icon="/static/logo.png"
+					:icon-size="40"
+					:icon-padding="4"
+					:icon-border-radius="8"
+				></vp-qrcode>
+			</view>
+			<text class="dq-hint">{{ dt('叠加中心 Logo 时自动预留圆角白底并限制遮挡比例，配合 H 级（30%）纠错保障扫码成功率', 'Center logo reserves a rounded white badge within safe occlusion bounds; pair with H (30%) error correction') }}</text>
+		</view>
+
+		<text class="dq-title">{{ dt('纠错等级对比 errorLevel', 'Error Correction Levels') }}</text>
+		<view class="dq-card">
+			<view class="dq-center">
+				<vp-qrcode
+					value="https://github.com/githublmy/vapor-ui"
+					:size="168"
+					:error-level="eccLevel"
+					@ready="onEccReady"
+				></vp-qrcode>
+			</view>
+			<view class="dq-actions-wrap">
+				<vp-button
+					v-for="lv in eccLevels"
+					:key="lv"
+					size="mini"
+					:type="eccLevel == lv ? 'primary' : 'info'"
+					:variant="eccLevel == lv ? 'solid' : 'plain'"
+					custom-class="dq-btn"
+					@click="eccLevel = lv"
+				>{{ lv }}</vp-button>
+			</view>
+			<text v-if="eccMeta != ''" class="dq-hint">{{ eccMeta }}</text>
+		</view>
+
+		<text class="dq-title">{{ dt('状态遮罩 status 与点击刷新', 'Status Overlay & Refresh') }}</text>
+		<view class="dq-card">
+			<view class="dq-center">
+				<vp-qrcode
+					:value="statusQrValue"
+					:size="176"
+					:status="qrStatus"
+					@refresh="onRefreshQr"
+				></vp-qrcode>
+			</view>
+			<view class="dq-actions-wrap">
+				<vp-button
+					v-for="st in statusOptions"
+					:key="st.value"
+					size="mini"
+					:type="qrStatus == st.value ? 'primary' : 'info'"
+					:variant="qrStatus == st.value ? 'solid' : 'plain'"
+					custom-class="dq-btn"
+					@click="qrStatus = st.value"
+				>{{ st.label }}</vp-button>
+			</view>
+			<text class="dq-hint">{{ dt('切换至「已过期」后点击遮罩上的刷新按钮可触发 refresh 事件重新生成', 'Switch to Expired and tap the refresh action on the overlay to trigger refresh') }}</text>
+		</view>
+
+		<text class="dq-title">{{ dt('导出图片与保存相册', 'Export & Save Image') }}</text>
+		<view class="dq-card">
+			<view class="dq-actions-wrap">
+				<vp-button size="small" type="primary" custom-class="dq-btn" @click="onExportPreview">{{ dt('导出 DataURL 预览', 'Export DataURL') }}</vp-button>
+				<vp-button size="small" type="primary" variant="plain" custom-class="dq-btn" @click="onSaveQrcode">{{ dt('保存二维码图片', 'Save Image') }}</vp-button>
+			</view>
+			<view v-if="exportedUrl != ''" class="dq-preview-box">
+				<text class="dq-sub-label">{{ dt('已导出的 PNG 图像预览', 'Exported PNG Preview') }}</text>
+				<image class="dq-preview-img" :src="exportedUrl" mode="aspectFit"></image>
+			</view>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref, watch } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		QrcodeDotStyle,
+		QrcodeErrorLevel,
+		QrcodeEyeStyle,
+		QrcodeInstance,
+		QrcodeReadyPayload,
+		QrcodeStatus
+	} from '../../uni_modules/vapor-ui/components/vp-qrcode/types'
+
+	const basicRef = ref<QrcodeInstance | null>(null)
+	const liveValue = ref<string>('https://github.com/githublmy/vapor-ui')
+	const readyMeta = ref<string>('')
+
+	watch(liveValue, (val : string) : void => {
+		if (val == '') readyMeta.value = ''
+	})
+
+	const styleValue = ref<string>('https://github.com/githublmy/vapor-ui')
+	const dotStyle = ref<QrcodeDotStyle>('rounded')
+	const eyeStyle = ref<QrcodeEyeStyle>('rounded')
+	const paletteIdx = ref<number>(1)
+
+	const dotOptions : Array<{ value : QrcodeDotStyle; label : string }> = [
+		{ value: 'square', label: 'square' },
+		{ value: 'rounded', label: 'rounded' },
+		{ value: 'dots', label: 'dots' }
+	]
+
+	const eyeOptions : Array<{ value : QrcodeEyeStyle; label : string }> = [
+		{ value: 'square', label: 'square' },
+		{ value: 'rounded', label: 'rounded' },
+		{ value: 'circle', label: 'circle' }
+	]
+
+	const palettes = computed<Array<{ label : string; color : string | string[]; eyeColor : string }>>(() => [
+		{ label: dt('经典墨黑', 'Classic'), color: '#111827', eyeColor: '' },
+		{ label: dt('品牌蓝渐变', 'Blue Grad'), color: ['#1d4ed8', '#0284c7'], eyeColor: '#1e3a8a' },
+		{ label: dt('翡翠绿渐变', 'Green Grad'), color: ['#047857', '#10b981'], eyeColor: '#065f46' },
+		{ label: dt('紫靛渐变', 'Indigo Grad'), color: ['#4f46e5', '#7c3aed'], eyeColor: '#3730a3' }
+	])
+
+	const activePalette = computed(() => palettes.value[paletteIdx.value] || palettes.value[0])
+
+	const eccLevels : QrcodeErrorLevel[] = ['L', 'M', 'Q', 'H']
+	const eccLevel = ref<QrcodeErrorLevel>('M')
+	const eccMeta = ref<string>('')
+
+	const qrStatus = ref<QrcodeStatus>('expired')
+	const refreshCount = ref<number>(1)
+	const statusQrValue = computed<string>(() => `https://vapor-ui.demo/ticket?seq=${refreshCount.value}`)
+
+	const statusOptions = computed<Array<{ value : QrcodeStatus; label : string }>>(() => [
+		{ value: 'active', label: dt('正常', 'Active') },
+		{ value: 'loading', label: dt('加载中', 'Loading') },
+		{ value: 'expired', label: dt('已过期', 'Expired') },
+		{ value: 'scanned', label: dt('已扫描', 'Scanned') }
+	])
+
+	const exportedUrl = ref<string>('')
+
+	function onBasicReady(payload : QrcodeReadyPayload) : void {
+		readyMeta.value = dt(
+			`QR Version ${payload.version} · ${payload.moduleCount}×${payload.moduleCount} 模块 · ${payload.size}px`,
+			`Version ${payload.version} · ${payload.moduleCount}×${payload.moduleCount} modules · ${payload.size}px`
+		)
+	}
+
+	function onEccReady(payload : QrcodeReadyPayload) : void {
+		eccMeta.value = dt(
+			`纠错等级 ${eccLevel.value}：Version ${payload.version}（${payload.moduleCount}×${payload.moduleCount} 模块）`,
+			`Level ${eccLevel.value}: Version ${payload.version} (${payload.moduleCount}×${payload.moduleCount} modules)`
+		)
+	}
+
+	function onRefreshQr() : void {
+		qrStatus.value = 'loading'
+		setTimeout(() => {
+			refreshCount.value += 1
+			qrStatus.value = 'active'
+			toast.success(dt('二维码已刷新', 'QR code refreshed'))
+		}, 600)
+	}
+
+	function onExportPreview() : void {
+		if (basicRef.value == null) return
+		basicRef.value.toDataURL().then((url : string) => {
+			exportedUrl.value = url
+			toast.success(dt('已导出 PNG DataURL', 'Exported DataURL'))
+		}).catch(() => {
+			toast.error(dt('导出失败，请稍后重试', 'Export failed'))
+		})
+	}
+
+	function onSaveQrcode() : void {
+		if (basicRef.value == null) return
+		basicRef.value.save('vapor-qrcode').then(() => {
+			toast.success(dt('二维码已保存', 'QR code saved'))
+		}).catch(() => {
+			toast.error(dt('保存失败，请检查相册权限', 'Save failed'))
+		})
+	}
+</script>
+
+<style lang="scss">
+	.demo-qrcode {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dq-title {
+		margin-top: 20px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dq-card {
+		display: flex;
+		flex-direction: column;
+		padding: 16px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.dq-center {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+
+	.dq-input-wrap {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+	}
+
+	.dq-sub-label {
+		margin-top: 12px;
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dq-actions-wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 8px;
+	}
+
+	.dq-btn {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.dq-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dq-preview-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-top: 8px;
+		padding: 12px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+	}
+
+	.dq-preview-img {
+		width: 120px;
+		height: 120px;
+		border-radius: 6px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dq-title {
+			color: #f1f5f9;
+		}
+
+		.dq-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dq-sub-label {
+			color: #94a3b8;
+		}
+
+		.dq-hint {
+			color: #94a3b8;
+		}
+
+		.dq-preview-box {
+			background-color: #1c2229;
+		}
+
+		.dq-preview-img {
+			border-color: #2b323b;
+		}
+	}
+</style>

@@ -73,6 +73,11 @@
 
 `{type}`：`default` / `primary` / `success` / `warning` / `danger` / `info`。
 
+## 二维码与条形码
+
+- `--vp-qrcode-bg`、`-border`、`-radius`、`-overlay-bg`、`-overlay-text`、`-action-bg`、`-action-color`、`-scanned-bg`、`-error-bg`、`-error-text`，以及对应 `-dark` 版本。
+- `--vp-barcode-bg`、`-border`、`-radius`、`-error-bg`、`-error-text`，以及对应 `-dark` 版本。
+
 ## 环形进度
 
 `--vp-circle-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。

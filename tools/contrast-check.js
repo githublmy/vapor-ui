@@ -308,6 +308,14 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-table__empty-text') return '.vp-table__empty';
 	if (sel.startsWith('.vp-table__cell-text')) return '.vp-table__row';
 
+	// vp-qrcode：状态遮罩文字位于 __overlay，刷新按钮文字位于 __refresh，错误文字位于 __error
+	if (sel === '.vp-qrcode__overlay-text') return '.vp-qrcode__overlay';
+	if (sel === '.vp-qrcode__refresh-text') return '.vp-qrcode__refresh';
+	if (sel === '.vp-qrcode__error-text') return '.vp-qrcode__error';
+
+	// vp-barcode：错误提示文字位于 __error
+	if (sel === '.vp-barcode__error-text') return '.vp-barcode__error';
+
 	// vp-space / vp-space-item：行内分隔符直接透出页面底色
 	if (sel === '.vp-space__split-text' || sel === '.vp-space-item__split-text') return null;
 

@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.41.0 (2026-12-29)
+
+- **新增 `vp-qrcode` 二维码独立组件**：
+  - 零外部依赖实现 ISO/IEC 18004 标准二维码编码，支持 Version 1~40 与 `L` / `M` / `Q` / `H` 四档纠错等级、Numeric / Alphanumeric / UTF-8 Byte 自动最优编码（完整支持中文与 Emoji）及 8 掩码最优惩罚分选择。
+  - 基于 Canvas 2D 高清绘制，支持 `square` / `rounded` / `dots` 数据码点形态、`square` / `rounded` / `circle` 定位码眼形态、单色与 2~5 色线性渐变及独立码眼配色；支持叠加中心 Logo（自动限制安全遮挡比例并预留圆角白底）。
+  - 内置 `active` / `loading` / `expired` / `scanned` 状态遮罩、点击刷新事件、`#status` 插槽、`qrcode` 中英文语言包词条、`--vp-qrcode-*`（含 `-dark`）主题变量，以及 `redraw()` / `toDataURL()` / `toTempFilePath()` / `save()` 实例方法。
+- **新增 `vp-barcode` 条形码独立组件**：
+  - 零外部依赖支持 `CODE128`（自动最优 A/B/C 子集切换）、`CODE128A`、`CODE128B`、`CODE128C`、`EAN13`、`EAN8`、`UPCA`、`CODE39`（可选 `mod43` 校验位）、`ITF14`、`ITF` 与 `CODABAR` 共 11 种国际标准码制。
+  - 支持 EAN / UPC / ITF-14 缺校验位自动计算补齐与完整位数合法性校验、经典保护条下探与分组明文排版（及 `flat` 平齐模式）、明文置顶/置底/脱敏覆盖文案、`width="100%"` 窄屏等比防裁切自适应、非法数据错误态与 `#error` 插槽，新增 `barcode` 中英文词条、`--vp-barcode-*`（含 `-dark`）主题变量及 `redraw()` / `toDataURL()` / `toTempFilePath()` / `save()` 实例方法。
+
 ## 1.40.0 (2026-12-29)
 
 - **新增 `vp-count-to` 数字滚动组件**：
