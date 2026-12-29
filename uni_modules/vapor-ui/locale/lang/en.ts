@@ -93,6 +93,20 @@ export const en : LocaleMessages = {
 		delete: 'Delete',
 		close: 'Hide keyboard'
 	},
+	plateKeyboard: {
+		title: 'Plate Keyboard',
+		confirm: 'Done',
+		clear: 'Clear',
+		delete: 'Delete',
+		close: 'Hide keyboard',
+		provinceTab: 'Prov',
+		alnumTab: 'ABC',
+		newEnergy: 'EV',
+		newEnergyShort: 'EV',
+		ordinary: 'Standard',
+		special: 'Special',
+		invalid: 'Incomplete or invalid plate number'
+	},
 	rate: {
 		ariaLabel: 'Rating'
 	},

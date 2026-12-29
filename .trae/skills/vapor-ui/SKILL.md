@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/transition/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/signature/image-cropper/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/watermark/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/transition/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/plate-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/signature/image-cropper/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/watermark/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -85,6 +85,7 @@ license: MIT
 | `vp-input` | 单行输入：标签、前后缀、密码、清除 |
 | `vp-code-input` | 验证码输入：box / underline / filled 外观、连体支付密码掩码、字符过滤大写、闪烁光标、`customKeyboard` / `focused` 联动与 `finish` 事件 |
 | `vp-number-keyboard` | 安全数字键盘：3 列经典与 4 列支付双主题、金额小数/身份证模式、随机防窥乱序、长按连续退格与 `vp-code-input` 联动 |
+| `vp-plate-keyboard` | 车牌号键盘：31 省简称对称键位、普通 7 位与新能源 8 位切换（`v-model:newEnergy`）、内置实时槽位栏定点改字、按位防误触（屏蔽 `I`/`O`）、特种尾字、长按退格与 `requireValid` 国标校验 |
 | `vp-number-box` | 数字输入：加减按钮、范围 / 步长 / 精度 / 宽度、无上限可选 |
 | `vp-textarea` | 多行输入：字数统计、自动增高 |
 | `vp-checkbox` / `vp-checkbox-group` | 多选：数组值、按模板顺序输出，支持右侧选框（`placement="right"`）、纯对勾形态（`type="check-only"`）与组级 `themeColor` |

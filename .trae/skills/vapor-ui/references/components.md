@@ -1757,3 +1757,23 @@ async function requestPage(page : number, size : number) {
 | `leaveClass` / `leaveActiveClass` / `leaveToClass` | `string` | `''` | 退场起始帧 / 过程 / 目标态外部类名 |
 
 事件：`before-enter`、`enter`、`after-enter`、`before-leave`、`leave`、`after-leave`、`mounted-change(mounted)`、`click`。插槽：`default({ mounted, phase, display })`。方法：`getPhase()`。微信小程序如需严格懒挂载与关闭销毁，可在父模板子节点结合 `@mounted-change` + `v-if` 使用。
+
+## vp-plate-keyboard
+
+中国大陆机动车辆号牌专用虚拟键盘（GA 36-2018），支持 31 省简称对称键位、普通 7 位/特种 7 位与新能源 8 位切换、按位防误触禁用（自动屏蔽 `I` / `O`）、自动省↔字母切页、内置可点选改字的实时槽位预览栏与国标合法性校验。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` / `v-model:show` | `string` / `boolean` | `''` / `false` | 车牌号字符串（自动转大写去空格中点）与键盘显隐 |
+| `v-model:newEnergy` | `boolean \| null` | `null` | 是否启用 8 位新能源模式；`null` 为非受控自适应，传入布尔值时受控同步 |
+| `allowNewEnergy` / `allowSpecial` | `boolean` | `true` / `true` | 允许 8 位新能源车牌 / 允许普通 7 位末位特种字（`港澳学警挂领使`） |
+| `smartDisabled` | `boolean` | `true` | 按光标位防误触禁用（第 1 位仅省、第 2 位仅字母、屏蔽 `I`/`O`、特种字仅限 7 位末位）；非标/园区号牌可设为 `false` |
+| `showHeader` / `showPlateBar` | `boolean` | `true` / `true` | 顶栏与内置实时车牌槽位预览栏显隐 |
+| `title` / `confirmText` / `deleteButtonText` | `string` | `''` | 自定义标题、确认文案与删除键文案（留空跟随语言包/图标） |
+| `showConfirm` / `showClear` / `confirmColor` | `boolean` / `string` | `true` / `true` / `''` | 确认/清空按钮显隐与确认按钮自定义背景色 |
+| `confirmDisabled` / `requireValid` | `boolean` | `false` / `false` | 手动禁用确认 / 未满足完整合法国标号牌格式时自动禁用确认 |
+| `closeOnConfirm` / `autoFinish` | `boolean` | `true` / `true` | 确认后自动收起 / 输满目标位数自动派发 `finish` |
+| `mask` / `maskClosable` / `vibrate` | `boolean` | `false` / `true` / `false` | 半透明遮罩、点击遮罩关闭与按键轻震动 |
+| `safeAreaInsetBottom` / `zIndex` / `customClass` | `boolean` / `number` / `string` | `true` / `9250` / `''` | 底部安全区适配、层级（高于 `vp-popup` 9200、低于 `vp-modal` 9300）与外部样式类 |
+
+事件：`input(key)`、`delete`、`clear`、`change(value)`、`finish(value, detail)`、`confirm(value, detail)`、`tab-change(tab)`、`cursor-change(cursor)`、`show`、`hide`、`close`。插槽：`header-left`、`title`、`header-right`。方法：`open()`、`close()`、`clear()`、`switchTab(tab)`、`focusSlot(index)`、`validate()`。

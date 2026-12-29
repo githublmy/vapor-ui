@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 94 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 95 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -41,6 +41,7 @@
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-code-input` | 验证码输入：`v-model` / `length` / `mode`（box / underline / filled）/ `gap="0"` 连体 / `mask` 密码掩码 / 字符过滤与自动大写 / `customKeyboard` 联动 / `finish` 事件 |
 | `vp-number-keyboard` | 安全数字键盘：经典 3 列与支付 4 列双主题、金额小数/身份证模式、随机防窥乱序、长按连续退格与 `vp-code-input` 无缝联动 |
+| `vp-plate-keyboard` | 车牌号键盘：31 省简称对称键位、普通 7 位与新能源 8 位切换、内置可点选改字实时槽位栏、国标按位防误触禁用（屏蔽 `I`/`O`）、特种尾字与合规校验 |
 | `vp-number-box` | 数字输入框：`v-model` / `min` / `max` / `step` / `precision` / `size`，带加减按钮 |
 | `vp-textarea` | 文本域：`v-model` / `maxlength` / `showCount` / `autoHeight` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-checkbox` + `vp-checkbox-group` | 多选框：单项以 `value` 标识，组 `v-model` 绑定已选项的值数组；方形 / 圆形、`direction` / `wrap` 排列、组级禁用 |
@@ -149,7 +150,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 94 个组件
+    ├── components/          # 95 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

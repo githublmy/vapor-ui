@@ -1,0 +1,485 @@
+/**
+ * vp-plate-keyboard 车牌号专用键盘样式
+ * 蒸汽模式硬约束：显式 flex-direction、仅独立类选择器、文本样式写在 <text> 上、
+ * 禁用 row-gap/column-gap 与 min/max 百分比、深色 hover-class 拆顶层类并置于 @media 之后。
+ * 所有文字对比度均 ≥ 4.5:1（WCAG AA）。
+ */
+@import '../../theme.scss';
+
+.vp-plate-keyboard {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 9250;
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-plate-keyboard--with-mask {
+	top: 0;
+	justify-content: flex-end;
+}
+
+.vp-plate-keyboard--leaving {
+	pointer-events: none;
+}
+
+.vp-plate-keyboard--hidden {
+	display: none;
+	pointer-events: none;
+}
+
+/* 半透明遮罩层（起始态声明在 transition-property 之前） */
+.vp-plate-keyboard__mask {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: rgba(15, 23, 42, 0.36);
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: 240ms;
+	transition-timing-function: $vp-ease;
+}
+
+/* 键盘主体抽屉 */
+.vp-plate-keyboard__sheet {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--vp-plate-keyboard-bg, #{$vp-fill-2});
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-plate-keyboard-border-color, #{$vp-border});
+	box-shadow: var(--vp-plate-keyboard-shadow, #{$vp-shadow-md-up});
+	transform: translateY(100%);
+	transition-property: transform;
+	transition-duration: 240ms;
+	transition-timing-function: $vp-ease;
+}
+
+/* 顶栏：清空 / 标题 / 完成 */
+.vp-plate-keyboard__header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 44px;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	background-color: var(--vp-plate-keyboard-header-bg, #{$vp-bg});
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-plate-keyboard-border-color, #{$vp-border-lighter});
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__header-side {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	min-width: 64px;
+}
+
+.vp-plate-keyboard__header-side--right {
+	justify-content: flex-end;
+}
+
+.vp-plate-keyboard__title-wrap {
+	flex: 1;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	padding-left: $vp-space-2;
+	padding-right: $vp-space-2;
+}
+
+.vp-plate-keyboard__title {
+	font-size: map-get($vp-size-font, small);
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-plate-keyboard-title-color, #{$vp-text-secondary});
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vp-plate-keyboard__clear-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	padding-left: 8px;
+	padding-right: 8px;
+	border-radius: $vp-radius-sm;
+}
+
+.vp-plate-keyboard__clear-btn--pressing {
+	background-color: var(--vp-plate-keyboard-key-muted-bg, #{$vp-fill});
+}
+
+.vp-plate-keyboard__clear-text {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-plate-keyboard-clear-color, #{$vp-text-secondary});
+}
+
+.vp-plate-keyboard__confirm-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	padding-left: 12px;
+	padding-right: 12px;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-plate-keyboard-confirm-bg, #{$vp-color-primary});
+}
+
+.vp-plate-keyboard__confirm-btn--pressing {
+	background-color: var(--vp-plate-keyboard-confirm-active-bg, #{$vp-color-primary-active});
+}
+
+.vp-plate-keyboard__confirm-btn--disabled {
+	opacity: 0.45;
+}
+
+.vp-plate-keyboard__confirm-text {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	color: var(--vp-plate-keyboard-confirm-color, #ffffff);
+}
+
+/* 内置实时车牌预览与点选槽位栏 */
+.vp-plate-keyboard__plate-bar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	padding-left: 12px;
+	padding-right: 12px;
+	background-color: var(--vp-plate-keyboard-header-bg, #{$vp-bg});
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-plate-keyboard-border-color, #{$vp-border-lighter});
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__slot {
+	flex: 1;
+	min-width: 0;
+	height: 38px;
+	margin-left: 2px;
+	margin-right: 2px;
+	border-radius: $vp-radius-sm;
+	border-width: 1.5px;
+	border-style: solid;
+	border-color: var(--vp-plate-keyboard-slot-border, #{$vp-border});
+	background-color: var(--vp-plate-keyboard-slot-bg, #{$vp-bg});
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__slot--active {
+	border-color: var(--vp-plate-keyboard-slot-active-border, #{$vp-color-primary});
+	background-color: var(--vp-plate-keyboard-slot-active-bg, #{$vp-color-primary-light});
+}
+
+.vp-plate-keyboard__slot--ev-idle {
+	border-style: dashed;
+	border-color: var(--vp-plate-keyboard-ev-border, #{$vp-color-success-disabled});
+	background-color: var(--vp-plate-keyboard-ev-bg, #{$vp-color-success-light});
+}
+
+.vp-plate-keyboard__slot--ev-ready {
+	border-style: solid;
+	border-color: var(--vp-plate-keyboard-ev-border, #{$vp-color-success-disabled});
+	background-color: var(--vp-plate-keyboard-ev-bg, #{$vp-color-success-light});
+}
+
+.vp-plate-keyboard__slot--ev-active {
+	border-style: solid;
+	border-color: var(--vp-plate-keyboard-ev-active-border, #{$vp-color-success});
+	background-color: var(--vp-plate-keyboard-ev-bg, #{$vp-color-success-light});
+}
+
+.vp-plate-keyboard__slot-text {
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 700;
+	color: var(--vp-plate-keyboard-key-color, #{$vp-text-primary});
+}
+
+.vp-plate-keyboard__slot-text--active {
+	color: var(--vp-plate-keyboard-slot-active-color, #{$vp-color-primary-text});
+}
+
+.vp-plate-keyboard__slot-ev-text {
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 600;
+	color: var(--vp-plate-keyboard-ev-color, #{$vp-color-success-text});
+}
+
+.vp-plate-keyboard__slot-text--ev {
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 700;
+	color: var(--vp-plate-keyboard-ev-color, #{$vp-color-success-text});
+}
+
+.vp-plate-keyboard__dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 3px;
+	margin-left: 3px;
+	margin-right: 3px;
+	background-color: var(--vp-plate-keyboard-dot-color, #{$vp-text-muted});
+	flex-shrink: 0;
+}
+
+/* 键盘按键主体 */
+.vp-plate-keyboard__body {
+	display: flex;
+	flex-direction: column;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	padding-left: 4px;
+	padding-right: 4px;
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-plate-keyboard__row--mt {
+	margin-top: 6px;
+}
+
+/* 居中微缩进行：省份第 3 行（8/9 键）与字母第 3 行（9/10 键）与上下行保持等宽对齐 */
+.vp-plate-keyboard__row--inset-prov {
+	padding-left: 5.5%;
+	padding-right: 5.5%;
+}
+
+.vp-plate-keyboard__row--inset-alnum {
+	padding-left: 5%;
+	padding-right: 5%;
+}
+
+.vp-plate-keyboard__cell {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: row;
+	padding-left: 2px;
+	padding-right: 2px;
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__cell--span-15 {
+	flex: 1.5;
+}
+
+.vp-plate-keyboard__cell--span-2 {
+	flex: 2;
+}
+
+/* 键帽 */
+.vp-plate-keyboard__key {
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-plate-keyboard-key-bg, #{$vp-bg});
+	box-shadow: var(--vp-plate-keyboard-key-shadow, #{$vp-shadow-xs});
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+}
+
+.vp-plate-keyboard__key--prov {
+	height: 46px;
+}
+
+.vp-plate-keyboard__key--special {
+	height: 38px;
+}
+
+.vp-plate-keyboard__key--muted {
+	background-color: var(--vp-plate-keyboard-key-muted-bg, #{$vp-fill});
+}
+
+.vp-plate-keyboard__key--pressing {
+	background-color: var(--vp-plate-keyboard-key-active-bg, #{$vp-fill});
+}
+
+.vp-plate-keyboard__key--muted-pressing {
+	background-color: var(--vp-plate-keyboard-key-muted-active-bg, #{$vp-border});
+}
+
+.vp-plate-keyboard__key--disabled {
+	opacity: 0.34;
+}
+
+.vp-plate-keyboard__key-text {
+	font-size: 17px;
+	line-height: 22px;
+	font-weight: 600;
+	color: var(--vp-plate-keyboard-key-color, #{$vp-text-primary});
+}
+
+.vp-plate-keyboard__key-text--special {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+	color: var(--vp-plate-keyboard-key-color, #{$vp-text-primary});
+}
+
+.vp-plate-keyboard__key-text--action {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+	color: var(--vp-plate-keyboard-key-color, #{$vp-text-primary});
+}
+
+.vp-plate-keyboard__key-text--disabled {
+	color: var(--vp-plate-keyboard-key-disabled-color, #{$vp-text-muted});
+}
+
+/* 底部安全区 */
+.vp-plate-keyboard__safe-bottom {
+	width: 100%;
+	height: env(safe-area-inset-bottom);
+	background-color: var(--vp-plate-keyboard-bg, #{$vp-fill-2});
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-plate-keyboard__mask {
+		background-color: rgba(0, 0, 0, 0.56);
+	}
+
+	.vp-plate-keyboard__sheet {
+		background-color: var(--vp-plate-keyboard-bg-dark, #{$vp-bg-dark});
+		border-top-color: var(--vp-plate-keyboard-border-color-dark, #{$vp-border-dark});
+		box-shadow: var(--vp-plate-keyboard-shadow-dark, #{$vp-shadow-md-up-dark});
+	}
+
+	.vp-plate-keyboard__header,
+	.vp-plate-keyboard__plate-bar {
+		background-color: var(--vp-plate-keyboard-header-bg-dark, #{$vp-fill-dark});
+		border-bottom-color: var(--vp-plate-keyboard-border-color-dark, #{$vp-border-dark});
+	}
+
+	.vp-plate-keyboard__title {
+		color: var(--vp-plate-keyboard-title-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-plate-keyboard__clear-text {
+		color: var(--vp-plate-keyboard-clear-color-dark, #{$vp-text-regular-dark});
+	}
+
+	.vp-plate-keyboard__confirm-btn {
+		background-color: var(--vp-plate-keyboard-confirm-bg-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-plate-keyboard__confirm-text {
+		color: var(--vp-plate-keyboard-confirm-color-dark, #{$vp-bg-dark});
+	}
+
+	.vp-plate-keyboard__slot {
+		border-color: var(--vp-plate-keyboard-slot-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-plate-keyboard-slot-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-plate-keyboard__slot--active {
+		border-color: var(--vp-plate-keyboard-slot-active-border-dark, #{$vp-color-primary-dark});
+		background-color: var(--vp-plate-keyboard-slot-active-bg-dark, #{$vp-color-primary-soft-dark});
+	}
+
+	.vp-plate-keyboard__slot--ev-idle,
+	.vp-plate-keyboard__slot--ev-ready {
+		border-color: var(--vp-plate-keyboard-ev-border-dark, #2a6e46);
+		background-color: var(--vp-plate-keyboard-ev-bg-dark, #132a1e);
+	}
+
+	.vp-plate-keyboard__slot--ev-active {
+		border-color: var(--vp-plate-keyboard-ev-active-border-dark, #{$vp-color-success-dark});
+		background-color: var(--vp-plate-keyboard-ev-bg-dark, #132a1e);
+	}
+
+	.vp-plate-keyboard__slot-text {
+		color: var(--vp-plate-keyboard-key-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-plate-keyboard__slot-text--active {
+		color: var(--vp-plate-keyboard-slot-active-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-plate-keyboard__slot-ev-text,
+	.vp-plate-keyboard__slot-text--ev {
+		color: var(--vp-plate-keyboard-ev-color-dark, #{$vp-color-success-dark});
+	}
+
+	.vp-plate-keyboard__dot {
+		background-color: var(--vp-plate-keyboard-dot-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-plate-keyboard__key {
+		background-color: var(--vp-plate-keyboard-key-bg-dark, #{$vp-fill-2-dark});
+		box-shadow: none;
+	}
+
+	.vp-plate-keyboard__key--muted {
+		background-color: var(--vp-plate-keyboard-key-muted-bg-dark, #{$vp-fill-3-dark});
+	}
+
+	.vp-plate-keyboard__key-text,
+	.vp-plate-keyboard__key-text--special,
+	.vp-plate-keyboard__key-text--action {
+		color: var(--vp-plate-keyboard-key-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-plate-keyboard__key-text--disabled {
+		color: var(--vp-plate-keyboard-key-disabled-color-dark, #{$vp-text-muted-dark});
+	}
+
+	.vp-plate-keyboard__safe-bottom {
+		background-color: var(--vp-plate-keyboard-bg-dark, #{$vp-bg-dark});
+	}
+}
+
+/* App 蒸汽模式深色按压态：必须置于顶层且位于 @media 之后，按当前主题动态绑定 hover-class */
+.vp-plate-keyboard__clear-btn--pressing-dark {
+	background-color: var(--vp-plate-keyboard-key-muted-bg-dark, #{$vp-fill-3-dark});
+}
+
+.vp-plate-keyboard__confirm-btn--pressing-dark {
+	background-color: var(--vp-plate-keyboard-confirm-active-bg-dark, #{$vp-color-primary});
+}
+
+.vp-plate-keyboard__key--pressing-dark {
+	background-color: var(--vp-plate-keyboard-key-active-bg-dark, #{$vp-fill-3-dark});
+}
+
+.vp-plate-keyboard__key--muted-pressing-dark {
+	background-color: var(--vp-plate-keyboard-key-muted-active-bg-dark, #{$vp-border-dark});
+}

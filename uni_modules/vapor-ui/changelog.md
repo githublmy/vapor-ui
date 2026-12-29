@@ -1,3 +1,5 @@
+## 1.46.0 (2026-12-29)
+- 新增 `vp-plate-keyboard` 车牌号专用键盘组件：面向中国大陆机动车辆号牌（GA 36-2018），内置 31 个省级行政区简称 4 行对称键盘、数字与标准 QWERTY 字母键位及 7 位特种号牌尾字（`港 / 澳 / 学 / 警 / 挂 / 领 / 使`）；支持普通 7 位与新能源 8 位车牌一键切换（含非受控自适应与 `v-model:newEnergy` 受控同步）、内置可点选定点改字的实时车牌槽位预览栏（区分未开启虚线、已开启未聚焦实线与聚焦高亮三态并支持未满 7 位或空第 8 格再次点击退出新能源）、按光标位自动省份↔字母切页与国标按位防误触禁用（自动屏蔽 `I` / `O` 及非合法位按键，可通过 `smartDisabled="false"` 解锁非标/园区号牌输入）、长按连续退格、`requireValid` 严格合规确认、半透明遮罩与底部安全区适配；提供 `open()` / `close()` / `clear()` / `switchTab()` / `focusSlot()` / `validate()` 实例方法、`validatePlateNumber` / `formatPlateDisplay` 纯函数、`plateKeyboard` 中英文词条与 `--vp-plate-keyboard-*`（含 `-dark`）主题变量。
 ## 1.45.1 (2026-12-29)
 - 修复 `vp-transition` 过渡动画容器在 `name="custom"` 自定义类名模式下传入 `enterActiveClass` / `leaveActiveClass` 时，App（Android）蒸汽模式因非活跃阶段内联 `transition-duration: 0ms` 残留覆盖外部自定义类而导致旋转/缩放等过渡动效失效的问题；并将退场首帧延迟统一调整为 `30ms`，避免高刷合并首帧跳过退场动画。
 ## 1.45.0 (2026-12-29)

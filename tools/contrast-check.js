@@ -57,6 +57,7 @@ function isBrandFillRule(rule) {
 		/\.vp-toast__body--/.test(rule.sel) ||
 		/\.vp-notify__bar--/.test(rule.sel) ||
 		rule.sel === '.vp-number-keyboard__key--confirm' ||
+		rule.sel === '.vp-plate-keyboard__confirm-btn' ||
 		rule.sel === '.vp-grid-item__badge' ||
 		rule.sel === '.vp-sidebar-item__badge' ||
 		rule.sel === '.vp-share-sheet__badge' ||
@@ -315,6 +316,15 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-number-keyboard__key-text--confirm' || sel === '.vp-number-keyboard__loading') return '.vp-number-keyboard__key--confirm';
 	if (sel === '.vp-number-keyboard__key-text--action') return '.vp-number-keyboard__key--muted';
 	if (sel.startsWith('.vp-number-keyboard__key-text')) return '.vp-number-keyboard__key';
+
+	// vp-plate-keyboard：顶栏标题/清空位于 __header，确认键白字位于 __confirm-btn，槽位文字按普通/激活/新能源映射，按键文字位于 __key 或 __key--muted
+	if (sel === '.vp-plate-keyboard__title' || sel === '.vp-plate-keyboard__clear-text') return '.vp-plate-keyboard__header';
+	if (sel === '.vp-plate-keyboard__confirm-text') return '.vp-plate-keyboard__confirm-btn';
+	if (sel === '.vp-plate-keyboard__slot-text--active') return '.vp-plate-keyboard__slot--active';
+	if (sel === '.vp-plate-keyboard__slot-ev-text' || sel === '.vp-plate-keyboard__slot-text--ev') return '.vp-plate-keyboard__slot--ev-idle';
+	if (sel === '.vp-plate-keyboard__slot-text') return '.vp-plate-keyboard__slot';
+	if (sel === '.vp-plate-keyboard__key-text--action') return '.vp-plate-keyboard__key--muted';
+	if (sel.startsWith('.vp-plate-keyboard__key-text')) return '.vp-plate-keyboard__key';
 
 	// vp-table：表头文案位于 __header，汇总文案位于 __summary，空态位于 __empty，其余正文位于 __row
 	if (sel.startsWith('.vp-table__th-text')) return '.vp-table__header';

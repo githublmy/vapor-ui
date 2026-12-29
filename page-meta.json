@@ -434,6 +434,11 @@
 			"path": "pages/component/transition/transition",
 			"name": "vp-transition 过渡动画",
 			"description": "12 种进出场预设与数组组合、差异化入退场时长与延迟、缓动曲线、变换原点、自定义过渡类名、懒渲染与关闭销毁"
+		},
+		{
+			"path": "pages/component/plate-keyboard/plate-keyboard",
+			"name": "vp-plate-keyboard 车牌号键盘",
+			"description": "普通 7 位与新能源 8 位车牌切换、31 省简称对称键位、按位防误触禁用、可点选预览槽位与合规校验"
 		}
 	]
 }

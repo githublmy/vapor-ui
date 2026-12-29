@@ -526,6 +526,18 @@
 | `--vp-image-cropper-mask-color` | 裁剪框外部默认暗色遮罩颜色（默认 `rgba(0, 0, 0, 0.62)`） |
 | `--vp-image-cropper-text-color` / `-subtext-color` | 标题/主文案颜色与次级工具文字颜色 |
 
+## 车牌号键盘变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-plate-keyboard-bg` / `-header-bg` / `-border-color` / `-shadow` | 键盘底盘背景、顶栏/槽位栏背景、边框与上浮投影 |
+| `--vp-plate-keyboard-title-color` / `-clear-color` | 顶栏标题与清空按钮文字颜色 |
+| `--vp-plate-keyboard-confirm-bg` / `-confirm-active-bg` / `-confirm-color` | 确认按钮背景、按压态背景与文字颜色 |
+| `--vp-plate-keyboard-slot-bg` / `-slot-border` / `-slot-active-bg` / `-slot-active-border` / `-slot-active-color` | 车牌槽位默认态与聚焦态底色、边框及文字颜色 |
+| `--vp-plate-keyboard-ev-bg` / `-ev-border` / `-ev-active-border` / `-ev-color` | 新能源第 8 格底色、待机/就绪边框、聚焦边框与文字颜色 |
+| `--vp-plate-keyboard-key-bg` / `-key-active-bg` / `-key-muted-bg` / `-key-muted-active-bg` / `-key-color` / `-key-disabled-color` | 普通键与功能键底色、按压色、文字色及禁用文字色 |
+| `--vp-plate-keyboard-*-dark` | 上述车牌号键盘变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

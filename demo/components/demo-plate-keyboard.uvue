@@ -1,0 +1,572 @@
+<template>
+	<view class="demo-plate-keyboard">
+		<!-- 1. 智慧停车标准场景：仿真车牌方格 + 键盘双向联动 -->
+		<text class="dpk-title">{{ dt('智慧停车车牌输入（普通 7 位 / 新能源 8 位切换）', 'Smart Parking Plate Input (7 / 8 Digits)') }}</text>
+		<view class="dpk-card">
+			<view class="dpk-plate-boxes">
+				<template v-for="(ch, idx) in parkingSlots" :key="'pk-demo-' + idx">
+					<view v-if="idx == 2" class="dpk-dot"></view>
+					<view
+						class="dpk-box"
+						:class="parkingBoxClass(idx)"
+						@click="openParkingAt(idx)"
+					>
+						<text
+							v-if="ch != ''"
+							class="dpk-box-text"
+							:class="idx == 7 && parkingNewEnergy ? 'dpk-box-text--ev' : ''"
+						>{{ ch }}</text>
+						<text
+							v-else-if="idx == 7 && parkingNewEnergy"
+							class="dpk-box-ev-tip"
+						>新</text>
+					</view>
+				</template>
+
+				<view
+					v-if="!parkingNewEnergy"
+					class="dpk-box dpk-box--ev-idle"
+					@click="enableParkingEv"
+				>
+					<text class="dpk-box-ev-tip">新</text>
+				</view>
+			</view>
+
+			<view class="dpk-meta-row">
+				<view class="dpk-tags">
+					<view v-if="parkingValidation.plateType != 'invalid'" class="dpk-tag-wrap">
+						<vp-tag
+							size="small"
+							:type="parkingValidation.isNewEnergy ? 'success' : (parkingValidation.plateType == 'special' ? 'warning' : 'primary')"
+						>{{ parkingTypeLabel }}</vp-tag>
+					</view>
+					<view v-if="parkingPlate != ''" class="dpk-tag-wrap">
+						<vp-tag size="small" :type="parkingValidation.valid ? 'success' : 'danger'">
+							{{ parkingValidation.valid ? dt('格式有效', 'Valid') : dt('待补全/格式有误', 'Incomplete') }}
+						</vp-tag>
+					</view>
+				</view>
+				<view class="dpk-actions">
+					<view class="dpk-btn-gap">
+						<vp-button size="mini" variant="soft" @click="toggleParkingEv">
+							{{ parkingNewEnergy ? dt('切回 7 位', '7-Char') : dt('切换新能源', 'EV 8-Char') }}
+						</vp-button>
+					</view>
+					<vp-button v-if="parkingPlate != ''" size="mini" variant="plain" @click="clearParking">
+						{{ dt('清空', 'Clear') }}
+					</vp-button>
+				</view>
+			</view>
+
+			<view class="dpk-preset-row">
+				<text class="dpk-preset-lbl">{{ dt('快捷填入：', 'Presets:') }}</text>
+				<view v-for="sample in samplePlates" :key="sample.value" class="dpk-preset-item">
+					<vp-button size="mini" variant="plain" @click="fillSample(sample.value, sample.ev)">
+						{{ sample.label }}
+					</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 2. 严格校验模式（require-valid + 半透明遮罩 + 隐藏内置预览栏） -->
+		<text class="dpk-title">{{ dt('严格校验与隐藏内置预览栏（require-valid + mask）', 'Strict Validation & Pure Keyboard') }}</text>
+		<view class="dpk-card" @click="openBoard('strict')">
+			<view class="dpk-field-row">
+				<view class="dpk-field-left">
+					<vp-icon name="car" :size="18" type="primary" />
+					<text v-if="strictPlate != ''" class="dpk-field-val">{{ formatPlateDisplay(strictPlate) }}</text>
+					<text v-else class="dpk-field-ph">{{ dt('点击绑定车辆（输满合法车牌才可确认）', 'Tap to bind plate (strict confirm)') }}</text>
+				</view>
+				<vp-button size="mini" type="primary">{{ dt('输入', 'Input') }}</vp-button>
+			</view>
+			<text class="dpk-hint">{{ dt('关闭 show-plate-bar 与 allow-special，仅输满合法车牌后「绑定」按钮亮起', 'Hides built-in preview bar & special chars; confirm enables only when valid') }}</text>
+		</view>
+
+		<!-- 3. 自由输入模式（关闭按位防误触 smart-disabled="false"） -->
+		<text class="dpk-title">{{ dt('自由输入模式（非标/园区车牌，smart-disabled="false"）', 'Free Mode (smart-disabled="false")') }}</text>
+		<view class="dpk-card">
+			<view class="dpk-field-row">
+				<text v-if="freePlate != ''" class="dpk-field-val">{{ freePlate }}</text>
+				<text v-else class="dpk-field-ph">{{ dt('关闭按位禁用，可自由输入 I / O 或任意字母数字组合', 'All keys unlocked including I / O for custom park plates') }}</text>
+				<vp-button size="mini" variant="soft" @click="openBoard('free')">{{ dt('呼出键盘', 'Open') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 4. 最近事件日志 -->
+		<text class="dpk-title">{{ dt('交互事件', 'Events') }}</text>
+		<view class="dpk-log-card">
+			<text class="dpk-log-tip">{{ dt('操作键盘可实时观测 input / finish / confirm 等事件', 'Tap keyboard to observe input / finish / confirm events') }}</text>
+			<view v-for="(item, i) in eventLogs" :key="i" class="dpk-log-row">
+				<text class="dpk-log-text">{{ item }}</text>
+			</view>
+		</view>
+
+		<!-- 键盘 1：标准完整键盘（带内置预览栏、特种尾字、按位防误触、新能源切换） -->
+		<vp-plate-keyboard
+			ref="parkingKbRef"
+			v-model="parkingPlate"
+			v-model:new-energy="parkingNewEnergy"
+			:show="activeBoard == 'parking'"
+			:title="dt('请输入车牌号', 'Enter License Plate')"
+			@update:show="onShowChange('parking', $event)"
+			@cursor-change="parkingCursor = $event"
+			@finish="onParkingFinish"
+			@confirm="onParkingConfirm"
+		/>
+
+		<!-- 键盘 2：纯键盘 + 遮罩 + 严格校验 confirm -->
+		<vp-plate-keyboard
+			v-model="strictPlate"
+			:show="activeBoard == 'strict'"
+			:show-plate-bar="false"
+			:allow-special="false"
+			require-valid
+			mask
+			:title="dt('绑定车牌（需有效格式）', 'Bind Valid Plate')"
+			:confirm-text="dt('绑定', 'Bind')"
+			@update:show="onShowChange('strict', $event)"
+			@confirm="onStrictConfirm"
+		/>
+
+		<!-- 键盘 3：关闭按位防误触，全键位开放 -->
+		<vp-plate-keyboard
+			v-model="freePlate"
+			:show="activeBoard == 'free'"
+			:smart-disabled="false"
+			:title="dt('园区非标车牌键盘', 'Free Plate Keyboard')"
+			@update:show="onShowChange('free', $event)"
+			@confirm="onFreeConfirm"
+		/>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import {
+		formatPlateDisplay,
+		splitPlateToSlots,
+		validatePlateNumber
+	} from '../../uni_modules/vapor-ui/components/vp-plate-keyboard/plate-keyboard-logic'
+	import type {
+		PlateConfirmDetail,
+		PlateKeyboardExpose,
+		PlateValidationResult
+	} from '../../uni_modules/vapor-ui/components/vp-plate-keyboard/types'
+
+	type BoardKey = '' | 'parking' | 'strict' | 'free'
+
+	const activeBoard = ref<BoardKey>('')
+	const parkingKbRef = ref<PlateKeyboardExpose | null>(null)
+	const parkingPlate = ref<string>('粤B88888')
+	const parkingNewEnergy = ref<boolean>(false)
+	const parkingCursor = ref<number>(6)
+
+	const strictPlate = ref<string>('')
+	const freePlate = ref<string>('')
+	const eventLogs = ref<string[]>([])
+
+	const samplePlates = [
+		{ label: '粤B·88888', value: '粤B88888', ev: false },
+		{ label: '京A·D12345', value: '京AD12345', ev: true },
+		{ label: '粤Z·1234港', value: '粤Z1234港', ev: false },
+		{ label: '沪A·1234警', value: '沪A1234警', ev: false }
+	]
+
+	const parkingSlots = computed<string[]>(() =>
+		splitPlateToSlots(parkingPlate.value, parkingNewEnergy.value ? 8 : 7)
+	)
+
+	const parkingValidation = computed<PlateValidationResult>(() =>
+		validatePlateNumber(parkingPlate.value, { allowSpecial: true, allowNewEnergy: true, strict: true })
+	)
+
+	const parkingTypeLabel = computed<string>(() => {
+		const tp = parkingValidation.value.plateType
+		if (tp == 'new-energy') return dt('新能源 8 位', 'EV 8-Char')
+		if (tp == 'special') return dt('特种号牌', 'Special')
+		if (tp == 'ordinary') return dt('普通蓝牌', 'Standard')
+		return ''
+	})
+
+	function pushLog(msg : string) : void {
+		eventLogs.value = [msg, ...eventLogs.value].slice(0, 6)
+	}
+
+	function openBoard(key : BoardKey) : void {
+		activeBoard.value = key
+	}
+
+	function onShowChange(key : BoardKey, visible : boolean) : void {
+		if (!visible && activeBoard.value == key) {
+			activeBoard.value = ''
+		}
+	}
+
+	function openParkingAt(idx : number) : void {
+		activeBoard.value = 'parking'
+		nextTick(() => {
+			if (parkingKbRef.value != null) {
+				parkingKbRef.value.focusSlot(idx)
+			}
+		})
+	}
+
+	function enableParkingEv() : void {
+		parkingNewEnergy.value = true
+		openParkingAt(7)
+	}
+
+	function toggleParkingEv() : void {
+		const next = !parkingNewEnergy.value
+		parkingNewEnergy.value = next
+		if (!next && parkingPlate.value.length > 7) {
+			parkingPlate.value = parkingPlate.value.slice(0, 7)
+		}
+	}
+
+	function clearParking() : void {
+		parkingPlate.value = ''
+		parkingCursor.value = 0
+		if (parkingKbRef.value != null) {
+			parkingKbRef.value.clear()
+		}
+		pushLog('parking · clear')
+	}
+
+	function fillSample(val : string, ev : boolean) : void {
+		parkingNewEnergy.value = ev
+		parkingPlate.value = val
+		pushLog(`preset · ${formatPlateDisplay(val)}`)
+	}
+
+	function parkingBoxClass(idx : number) : string {
+		const list : string[] = []
+		const focused = activeBoard.value == 'parking' && idx == parkingCursor.value
+		if (idx == 7 && parkingNewEnergy.value) {
+			list.push(focused ? 'dpk-box--ev-active' : 'dpk-box--ev-ready')
+		} else if (focused) {
+			list.push('dpk-box--active')
+		}
+		return list.join(' ')
+	}
+
+	function onParkingFinish(val : string, detail : PlateConfirmDetail) : void {
+		pushLog(`finish · ${detail.formatted} (${detail.valid ? '有效' : '无效'})`)
+	}
+
+	function onParkingConfirm(val : string, detail : PlateConfirmDetail) : void {
+		pushLog(`confirm · ${detail.formatted || '(空)'} [${detail.plateType}]`)
+		if (detail.valid) {
+			toast.success(dt('已确认车牌：', 'Confirmed: ') + detail.formatted)
+		} else if (val != '') {
+			toast.warning(dt('车牌号未完整或格式有误', 'Incomplete or invalid plate'))
+		}
+	}
+
+	function onStrictConfirm(val : string, detail : PlateConfirmDetail) : void {
+		pushLog(`strict confirm · ${detail.formatted}`)
+		toast.success(dt('绑定成功：', 'Bound: ') + detail.formatted)
+	}
+
+	function onFreeConfirm(val : string) : void {
+		pushLog(`free confirm · ${val || '(空)'}`)
+		if (val != '') {
+			toast.show(dt('园区编号：', 'Plate: ') + val)
+		}
+	}
+</script>
+
+<style lang="scss">
+	.demo-plate-keyboard {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 340px;
+	}
+
+	.dpk-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dpk-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dpk-plate-boxes {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dpk-box {
+		flex: 1;
+		min-width: 0;
+		height: 42px;
+		margin-left: 2px;
+		margin-right: 2px;
+		border-radius: 6px;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #f8fafc;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+	}
+
+	.dpk-box--active {
+		border-color: #2563eb;
+		background-color: #ecf5ff;
+	}
+
+	.dpk-box--ev-idle {
+		border-style: dashed;
+		border-color: #67c295;
+		background-color: #e2f5e9;
+	}
+
+	.dpk-box--ev-ready {
+		border-style: solid;
+		border-color: #67c295;
+		background-color: #e2f5e9;
+	}
+
+	.dpk-box--ev-active {
+		border-style: solid;
+		border-color: #107a45;
+		background-color: #e2f5e9;
+	}
+
+	.dpk-box-text {
+		font-size: 17px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #111827;
+	}
+
+	.dpk-box-text--ev {
+		color: #0f703f;
+	}
+
+	.dpk-box-ev-tip {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #0f703f;
+	}
+
+	.dpk-dot {
+		width: 5px;
+		height: 5px;
+		border-radius: 3px;
+		margin-left: 3px;
+		margin-right: 3px;
+		background-color: #8893a4;
+		flex-shrink: 0;
+	}
+
+	.dpk-meta-row {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+	}
+
+	.dpk-tags {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.dpk-tag-wrap {
+		margin-right: 6px;
+		margin-bottom: 4px;
+	}
+
+	.dpk-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 4px;
+	}
+
+	.dpk-btn-gap {
+		margin-right: 6px;
+	}
+
+	.dpk-preset-row {
+		margin-top: 10px;
+		padding-top: 10px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #f1f5f9;
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.dpk-preset-lbl {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-right: 6px;
+		margin-bottom: 6px;
+	}
+
+	.dpk-preset-item {
+		margin-right: 6px;
+		margin-bottom: 6px;
+	}
+
+	.dpk-field-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dpk-field-left {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 10px;
+	}
+
+	.dpk-field-val {
+		margin-left: 8px;
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #111827;
+	}
+
+	.dpk-field-ph {
+		flex: 1;
+		margin-left: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dpk-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dpk-log-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dpk-log-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-bottom: 4px;
+	}
+
+	.dpk-log-row {
+		padding-top: 4px;
+		padding-bottom: 4px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #f1f5f9;
+	}
+
+	.dpk-log-text {
+		font-size: 12px;
+		line-height: 18px;
+		color: #374151;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dpk-title {
+			color: #f1f5f9;
+		}
+
+		.dpk-card,
+		.dpk-log-card {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dpk-box {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.dpk-box--active {
+			border-color: #5b9bff;
+			background-color: #17263f;
+		}
+
+		.dpk-box--ev-idle,
+		.dpk-box--ev-ready {
+			border-color: #2a6e46;
+			background-color: #132a1e;
+		}
+
+		.dpk-box--ev-active {
+			border-color: #4ade80;
+			background-color: #132a1e;
+		}
+
+		.dpk-box-text,
+		.dpk-field-val {
+			color: #f1f5f9;
+		}
+
+		.dpk-box-text--ev,
+		.dpk-box-ev-tip {
+			color: #4ade80;
+		}
+
+		.dpk-preset-row,
+		.dpk-log-row {
+			border-top-color: #252d38;
+		}
+
+		.dpk-preset-lbl,
+		.dpk-field-ph,
+		.dpk-hint,
+		.dpk-log-tip {
+			color: #94a3b8;
+		}
+
+		.dpk-log-text {
+			color: #cbd5e1;
+		}
+	}
+</style>

@@ -1,0 +1,941 @@
+<template>
+	<view
+		class="vp-plate-keyboard"
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<view
+			v-if="props.mask"
+			class="vp-plate-keyboard__mask"
+			:style="maskStyle"
+			@click="onMaskClick"
+		></view>
+
+		<view
+			class="vp-plate-keyboard__sheet"
+			:style="sheetStyle"
+			@click.stop
+		>
+			<!-- 顶栏：清空 / 标题 / 完成确认 -->
+			<view v-if="props.showHeader" class="vp-plate-keyboard__header">
+				<view class="vp-plate-keyboard__header-side">
+					<slot name="header-left">
+						<view
+							v-if="props.showClear && normalizedValue.length > 0"
+							class="vp-plate-keyboard__clear-btn"
+							:hover-class="isDark ? 'vp-plate-keyboard__clear-btn--pressing-dark' : 'vp-plate-keyboard__clear-btn--pressing'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							:aria-label="t('plateKeyboard.clear')"
+							<!-- #endif -->
+							@click="onClearClick"
+						>
+							<text class="vp-plate-keyboard__clear-text">{{ t('plateKeyboard.clear') }}</text>
+						</view>
+					</slot>
+				</view>
+
+				<view class="vp-plate-keyboard__title-wrap">
+					<slot name="title">
+						<text class="vp-plate-keyboard__title" :max-lines="1">{{ resolvedTitle }}</text>
+					</slot>
+				</view>
+
+				<view class="vp-plate-keyboard__header-side vp-plate-keyboard__header-side--right">
+					<slot name="header-right">
+						<view
+							v-if="props.showConfirm"
+							class="vp-plate-keyboard__confirm-btn"
+							:class="confirmLocked ? 'vp-plate-keyboard__confirm-btn--disabled' : ''"
+							:style="confirmBtnStyle"
+							:hover-class="confirmLocked ? 'none' : (isDark ? 'vp-plate-keyboard__confirm-btn--pressing-dark' : 'vp-plate-keyboard__confirm-btn--pressing')"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:tabindex="confirmLocked ? -1 : 0"
+							:aria-disabled="confirmLocked"
+							:aria-label="resolvedConfirmText"
+							<!-- #endif -->
+							@click="onConfirmClick"
+						>
+							<text class="vp-plate-keyboard__confirm-text">{{ resolvedConfirmText }}</text>
+						</view>
+					</slot>
+				</view>
+			</view>
+
+			<!-- 内置实时车牌预览与点选槽位栏（7 位常规 + 第 8 位新能源一键切换） -->
+			<view v-if="props.showPlateBar" class="vp-plate-keyboard__plate-bar">
+				<template v-for="(ch, idx) in plateSlots" :key="'pk-slot-' + idx">
+					<view v-if="idx == 2" class="vp-plate-keyboard__dot"></view>
+					<view
+						class="vp-plate-keyboard__slot"
+						:class="slotBoxClass(idx)"
+						<!-- #ifdef WEB -->
+						role="button"
+						tabindex="0"
+						<!-- #endif -->
+						@click="onSlotClick(idx)"
+					>
+						<text
+							v-if="ch != ''"
+							class="vp-plate-keyboard__slot-text"
+							:class="slotTextClass(idx)"
+						>{{ ch }}</text>
+						<text
+							v-else-if="idx == 7 && isNewEnergyActive"
+							class="vp-plate-keyboard__slot-ev-text"
+						>{{ t('plateKeyboard.newEnergyShort') }}</text>
+					</view>
+				</template>
+
+				<!-- 未激活新能源时显示第 8 位虚线新能源入口 -->
+				<view
+					v-if="props.allowNewEnergy && !isNewEnergyActive"
+					class="vp-plate-keyboard__slot vp-plate-keyboard__slot--ev-idle"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					:aria-label="t('plateKeyboard.newEnergy')"
+					<!-- #endif -->
+					@click="onToggleNewEnergy"
+				>
+					<text class="vp-plate-keyboard__slot-ev-text">{{ t('plateKeyboard.newEnergyShort') }}</text>
+				</view>
+			</view>
+
+			<!-- 主键区：省份简称页 / 数字字母页 -->
+			<view class="vp-plate-keyboard__body">
+				<view
+					v-for="(row, rowIdx) in currentRows"
+					:key="activeTab + '-r-' + rowIdx"
+					class="vp-plate-keyboard__row"
+					:class="rowExtraClass(rowIdx)"
+				>
+					<view
+						v-for="(keyItem, colIdx) in row"
+						:key="activeTab + '-k-' + rowIdx + '-' + colIdx + '-' + keyItem.value"
+						class="vp-plate-keyboard__cell"
+						:class="cellSpanClass(keyItem.span)"
+					>
+						<!-- 退格键（支持长按连续删除） -->
+						<view
+							v-if="keyItem.kind == 'delete'"
+							class="vp-plate-keyboard__key vp-plate-keyboard__key--muted"
+							:class="activeTab == 'province' ? 'vp-plate-keyboard__key--prov' : ''"
+							:hover-class="isDark ? 'vp-plate-keyboard__key--muted-pressing-dark' : 'vp-plate-keyboard__key--muted-pressing'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							:aria-label="resolvedDeleteAriaLabel"
+							<!-- #endif -->
+							@touchstart="onDeleteTouchStart"
+							@touchend="onDeleteTouchEnd"
+							@touchcancel="onDeleteTouchEnd"
+							@click="onDeleteClick"
+						>
+							<text v-if="props.deleteButtonText != ''" class="vp-plate-keyboard__key-text--action">{{ props.deleteButtonText }}</text>
+							<vp-icon v-else name="rollback" :size="20" type="default" />
+						</view>
+
+						<!-- 省份 / ABC 切换键 -->
+						<view
+							v-else-if="keyItem.kind == 'switch'"
+							class="vp-plate-keyboard__key vp-plate-keyboard__key--muted"
+							:class="activeTab == 'province' ? 'vp-plate-keyboard__key--prov' : ''"
+							:hover-class="isDark ? 'vp-plate-keyboard__key--muted-pressing-dark' : 'vp-plate-keyboard__key--muted-pressing'"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							:aria-label="keyItem.text"
+							<!-- #endif -->
+							@click="onSwitchTabClick(keyItem.value)"
+						>
+							<text class="vp-plate-keyboard__key-text--action">{{ keyItem.text }}</text>
+						</view>
+
+						<!-- 字符键（省份 / 数字 / 字母 / 特种汉字） -->
+						<view
+							v-else
+							class="vp-plate-keyboard__key"
+							:class="charKeyClass(keyItem)"
+							:hover-class="keyItem.disabled ? 'none' : (isDark ? 'vp-plate-keyboard__key--pressing-dark' : 'vp-plate-keyboard__key--pressing')"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:tabindex="keyItem.disabled ? -1 : 0"
+							:aria-disabled="keyItem.disabled"
+							:aria-label="keyItem.text"
+							<!-- #endif -->
+							@click="onCharKeyClick(keyItem)"
+						>
+							<text
+								class="vp-plate-keyboard__key-text"
+								:class="charKeyTextClass(keyItem)"
+							>{{ keyItem.text }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="props.safeAreaInsetBottom" class="vp-plate-keyboard__safe-bottom"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-plate-keyboard 车牌号专用键盘
+	 * @description 面向中国大陆机动车辆号牌的专用虚拟键盘，完整支持 7 位普通/特种车牌与 8 位新能源车牌切换、
+	 * 31 省简称对称键盘、自动省份↔数字字母切页、按位国标防误触禁用（自动屏蔽 I/O 及非法位按键）、
+	 * 内置可点选编辑的实时车牌槽位预览栏、长按连续退格、安全区避让与合规性校验
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { useLocale } from '../../locale'
+	import { useDarkMode } from '../../utils/theme-state'
+	import { buildBackgroundStyle, joinClasses } from '../../utils/style'
+	import {
+		DEFAULT_PLATE_KEYBOARD_Z_INDEX,
+		PLATE_KEYBOARD_TRANSITION_DURATION,
+		applyPlateDeleteAtCursor,
+		applyPlateInputAtCursor,
+		buildAlnumKeyRows,
+		buildProvinceKeyRows,
+		normalizePlateValue,
+		resolveDefaultPlateCursor,
+		resolvePlateKeyboardZIndex,
+		resolveTabForPlateCursor,
+		splitPlateToSlots,
+		validatePlateNumber
+	} from './plate-keyboard-logic'
+	import type {
+		PlateConfirmDetail,
+		PlateKeyItem,
+		PlateKeyboardExpose,
+		PlateKeyboardTab,
+		PlateValidationResult
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否展示键盘，配合 v-model:show 使用
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 当前车牌号字符串，配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue? : string
+		/**
+		 * @description 是否启用 8 位新能源车牌模式；留空（null）为非受控自适应，传入 boolean 可配合 v-model:newEnergy 受控同步
+		 * @default null
+		 */
+		newEnergy? : boolean | null
+		/**
+		 * @description 是否允许输入 8 位新能源车牌
+		 * @default true
+		 */
+		allowNewEnergy? : boolean
+		/**
+		 * @description 是否允许 7 位特种号牌末位汉字（港 / 澳 / 学 / 警 / 挂 / 领 / 使）
+		 * @default true
+		 */
+		allowSpecial? : boolean
+		/**
+		 * @description 是否开启按位防误触禁用（第 1 位仅省、第 2 位仅字母、禁用 I/O、特种字仅限 7 位末位）
+		 * @default true
+		 */
+		smartDisabled? : boolean
+		/**
+		 * @description 是否展示键盘顶栏（清空 / 标题 / 完成）
+		 * @default true
+		 */
+		showHeader? : boolean
+		/**
+		 * @description 是否展示内置实时车牌槽位预览栏（支持点击任意槽位定点改字与一键切新能源）
+		 * @default true
+		 */
+		showPlateBar? : boolean
+		/**
+		 * @description 顶栏标题文案，留空跟随语言包
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 顶栏完成确认按钮文案，留空跟随语言包
+		 * @default ""
+		 */
+		confirmText? : string
+		/**
+		 * @description 顶栏是否展示确认按钮
+		 * @default true
+		 */
+		showConfirm? : boolean
+		/**
+		 * @description 顶栏有值时是否展示清空按钮
+		 * @default true
+		 */
+		showClear? : boolean
+		/**
+		 * @description 删除键文字，留空默认展示退格图标
+		 * @default ""
+		 */
+		deleteButtonText? : string
+		/**
+		 * @description 确认按钮自定义背景色
+		 * @default ""
+		 */
+		confirmColor? : string
+		/**
+		 * @description 是否禁用确认按钮
+		 * @default false
+		 */
+		confirmDisabled? : boolean
+		/**
+		 * @description 未满足完整合法车牌格式时是否自动禁用确认按钮
+		 * @default false
+		 */
+		requireValid? : boolean
+		/**
+		 * @description 点击确认按钮后是否自动收起键盘
+		 * @default true
+		 */
+		closeOnConfirm? : boolean
+		/**
+		 * @description 输满目标位数（7 位或 8 位）后是否自动触发 finish 事件
+		 * @default true
+		 */
+		autoFinish? : boolean
+		/**
+		 * @description 是否展示半透明背景遮罩
+		 * @default false
+		 */
+		mask? : boolean
+		/**
+		 * @description 开启遮罩时点击遮罩是否自动收起键盘
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 按键时是否触发轻震动反馈
+		 * @default false
+		 */
+		vibrate? : boolean
+		/**
+		 * @description 是否自动适配底部安全区手势条
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 键盘层级，默认 9250（高于 vp-popup 9200、低于 vp-modal 9300）
+		 * @default 9250
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		show: false,
+		modelValue: '',
+		newEnergy: null,
+		allowNewEnergy: true,
+		allowSpecial: true,
+		smartDisabled: true,
+		showHeader: true,
+		showPlateBar: true,
+		title: '',
+		confirmText: '',
+		showConfirm: true,
+		showClear: true,
+		deleteButtonText: '',
+		confirmColor: '',
+		confirmDisabled: false,
+		requireValid: false,
+		closeOnConfirm: true,
+		autoFinish: true,
+		mask: false,
+		maskClosable: true,
+		vibrate: false,
+		safeAreaInsetBottom: true,
+		zIndex: DEFAULT_PLATE_KEYBOARD_Z_INDEX,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:show' : [value : boolean]
+		'update:modelValue' : [value : string]
+		'update:newEnergy' : [value : boolean]
+		input : [key : string]
+		delete : []
+		clear : []
+		change : [value : string]
+		finish : [value : string, detail : PlateConfirmDetail]
+		confirm : [value : string, detail : PlateConfirmDetail]
+		'tab-change' : [tab : PlateKeyboardTab]
+		'cursor-change' : [cursor : number]
+		close : []
+		show : []
+		hide : []
+	}>()
+
+	defineOptions({
+		name: 'VpPlateKeyboard',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义顶栏左侧扩展区 */
+		'header-left'() : void
+		/** 自定义顶栏标题区 */
+		title() : void
+		/** 自定义顶栏右侧扩展区 */
+		'header-right'() : void
+	}>()
+
+	const { t } = useLocale()
+	const isDark = useDarkMode()
+
+	const ENTER_DELAY = 36
+	const LEAVE_BUFFER = 30
+
+	const internalNewEnergy = ref<boolean>(
+		props.allowNewEnergy && (props.newEnergy === true || normalizePlateValue(props.modelValue, 8).length == 8)
+	)
+
+	const isNewEnergyActive = computed<boolean>(() => {
+		if (!props.allowNewEnergy) {
+			return false
+		}
+		if (props.newEnergy !== null) {
+			return props.newEnergy === true
+		}
+		return internalNewEnergy.value
+	})
+
+	const maxLength = computed<number>(() => (isNewEnergyActive.value ? 8 : 7))
+
+	const normalizedValue = computed<string>(() =>
+		normalizePlateValue(props.modelValue, maxLength.value)
+	)
+
+	const plateSlots = computed<string[]>(() =>
+		splitPlateToSlots(normalizedValue.value, maxLength.value)
+	)
+
+	const cursor = ref<number>(resolveDefaultPlateCursor(props.modelValue, maxLength.value))
+	const activeTab = ref<PlateKeyboardTab>(resolveTabForPlateCursor(cursor.value))
+
+	const rendered = ref<boolean>(false)
+	const active = ref<boolean>(false)
+	const leaving = ref<boolean>(false)
+
+	let animSeq = 0
+	let enterTimer : ReturnType<typeof setTimeout> | null = null
+	let leaveTimer : ReturnType<typeof setTimeout> | null = null
+	let longPressStartTimer : ReturnType<typeof setTimeout> | null = null
+	let longPressRepeatTimer : ReturnType<typeof setInterval> | null = null
+	let longPressTriggered = false
+	let unmounted = false
+
+	const validation = computed<PlateValidationResult>(() =>
+		validatePlateNumber(normalizedValue.value, {
+			allowSpecial: props.allowSpecial,
+			allowNewEnergy: props.allowNewEnergy,
+			strict: props.smartDisabled
+		})
+	)
+
+	const confirmLocked = computed<boolean>(() => {
+		if (props.confirmDisabled) {
+			return true
+		}
+		if (props.requireValid) {
+			return !validation.value.valid || normalizedValue.value.length != maxLength.value
+		}
+		return false
+	})
+
+	const resolvedZIndex = computed<number>(() => resolvePlateKeyboardZIndex(props.zIndex))
+
+	const resolvedTitle = computed<string>(() => {
+		const raw = typeof props.title == 'string' ? props.title.trim() : ''
+		return raw != '' ? raw : t('plateKeyboard.title')
+	})
+
+	const resolvedConfirmText = computed<string>(() => {
+		const raw = typeof props.confirmText == 'string' ? props.confirmText.trim() : ''
+		return raw != '' ? raw : t('plateKeyboard.confirm')
+	})
+
+	const resolvedDeleteAriaLabel = computed<string>(() => {
+		const raw = typeof props.deleteButtonText == 'string' ? props.deleteButtonText.trim() : ''
+		return raw != '' ? raw : t('plateKeyboard.delete')
+	})
+
+	const currentRows = computed<PlateKeyItem[][]>(() => {
+		const opts = {
+			cursor: cursor.value,
+			isNewEnergy: isNewEnergyActive.value,
+			smartDisabled: props.smartDisabled,
+			allowSpecial: props.allowSpecial,
+			provinceTabText: t('plateKeyboard.provinceTab'),
+			alnumTabText: t('plateKeyboard.alnumTab'),
+			deleteText: resolvedDeleteAriaLabel.value
+		}
+		return activeTab.value == 'province' ? buildProvinceKeyRows(opts) : buildAlnumKeyRows(opts)
+	})
+
+	function setCursor(next : number, autoSyncTab : boolean = true, overrideMaxLen? : number) : void {
+		const effectiveMax = overrideMaxLen != null ? overrideMaxLen : maxLength.value
+		const clamped = Math.max(0, Math.min(effectiveMax - 1, Math.floor(next)))
+		if (cursor.value != clamped) {
+			cursor.value = clamped
+			emit('cursor-change', clamped)
+		}
+		if (autoSyncTab) {
+			const targetTab = resolveTabForPlateCursor(clamped)
+			if (activeTab.value != targetTab) {
+				activeTab.value = targetTab
+				emit('tab-change', targetTab)
+			}
+		}
+	}
+
+	function setNewEnergyMode(next : boolean) : void {
+		if (!props.allowNewEnergy && next) {
+			return
+		}
+		if (props.newEnergy === null) {
+			internalNewEnergy.value = next
+		}
+		emit('update:newEnergy', next)
+		const targetLen = next ? 8 : 7
+		if (!next && normalizedValue.value.length > 7) {
+			const trimmed = normalizedValue.value.slice(0, 7)
+			emit('update:modelValue', trimmed)
+			emit('change', trimmed)
+		}
+		const targetCursor = next
+			? (normalizedValue.value.length >= 7 ? 7 : normalizedValue.value.length)
+			: Math.min(6, cursor.value)
+		setCursor(Math.min(targetLen - 1, targetCursor), true, targetLen)
+	}
+
+	function clearTransitionTimers() : void {
+		if (enterTimer != null) {
+			clearTimeout(enterTimer)
+			enterTimer = null
+		}
+		if (leaveTimer != null) {
+			clearTimeout(leaveTimer)
+			leaveTimer = null
+		}
+	}
+
+	function stopLongPressDelete() : void {
+		if (longPressStartTimer != null) {
+			clearTimeout(longPressStartTimer)
+			longPressStartTimer = null
+		}
+		if (longPressRepeatTimer != null) {
+			clearInterval(longPressRepeatTimer)
+			longPressRepeatTimer = null
+		}
+	}
+
+	function openSheet() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		const nextCursor = resolveDefaultPlateCursor(normalizedValue.value, maxLength.value)
+		setCursor(nextCursor, true)
+		if (rendered.value) {
+			leaving.value = false
+			active.value = true
+			return
+		}
+		leaving.value = false
+		active.value = false
+		rendered.value = true
+
+		const scheduleEnter = () : void => {
+			if (unmounted || seq != animSeq) return
+			enterTimer = setTimeout(() => {
+				enterTimer = null
+				if (!unmounted && seq == animSeq && props.show) {
+					active.value = true
+					emit('show')
+				}
+			}, ENTER_DELAY)
+		}
+
+		// #ifdef MP
+		scheduleEnter()
+		// #endif
+		// #ifndef MP
+		nextTick(scheduleEnter)
+		// #endif
+	}
+
+	function closeSheet() : void {
+		const seq = ++animSeq
+		clearTransitionTimers()
+		stopLongPressDelete()
+		if (!rendered.value) {
+			active.value = false
+			leaving.value = false
+			return
+		}
+		leaving.value = true
+		active.value = false
+		leaveTimer = setTimeout(() => {
+			leaveTimer = null
+			if (!unmounted && seq == animSeq && !props.show) {
+				rendered.value = false
+				leaving.value = false
+				emit('hide')
+			}
+		}, PLATE_KEYBOARD_TRANSITION_DURATION + LEAVE_BUFFER)
+	}
+
+	watch(
+		() => props.show,
+		(visible) => {
+			if (visible) {
+				openSheet()
+			} else {
+				closeSheet()
+			}
+		},
+		{ immediate: true }
+	)
+
+	watch(
+		() => props.modelValue,
+		(val) => {
+			const clean = normalizePlateValue(val, 8)
+			if (props.allowNewEnergy && props.newEnergy === null && clean.length == 8 && !internalNewEnergy.value) {
+				internalNewEnergy.value = true
+			}
+			const maxLen = isNewEnergyActive.value ? 8 : 7
+			if (cursor.value > clean.length) {
+				setCursor(Math.min(maxLen - 1, clean.length), true)
+			}
+		}
+	)
+
+	watch(
+		() => props.newEnergy,
+		(flag) => {
+			if (flag !== null) {
+				internalNewEnergy.value = props.allowNewEnergy && flag === true
+				const maxLen = internalNewEnergy.value ? 8 : 7
+				if (cursor.value >= maxLen) {
+					setCursor(maxLen - 1, true)
+				}
+			}
+		}
+	)
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.mask) {
+			list.push('vp-plate-keyboard--with-mask')
+		}
+		const merged = joinClasses(list, props.customClass)
+		const statusList : string[] = merged != '' ? [merged] : []
+		if (!rendered.value) {
+			statusList.push('vp-plate-keyboard--hidden')
+		} else if (leaving.value || !active.value) {
+			statusList.push('vp-plate-keyboard--leaving')
+		}
+		return statusList.join(' ')
+	})
+
+	const rootStyle = computed<string>(() => `z-index:${resolvedZIndex.value};`)
+	const maskStyle = computed<string>(() => `opacity:${active.value ? 1 : 0};`)
+	const sheetStyle = computed<string>(() =>
+		active.value ? 'transform:translateY(0);' : 'transform:translateY(100%);'
+	)
+	const confirmBtnStyle = computed<string>(() => buildBackgroundStyle(props.confirmColor))
+
+	function slotBoxClass(idx : number) : string {
+		const list : string[] = []
+		const isActive = idx == cursor.value
+		if (idx == 7 && isNewEnergyActive.value) {
+			list.push(isActive ? 'vp-plate-keyboard__slot--ev-active' : 'vp-plate-keyboard__slot--ev-ready')
+		} else if (isActive) {
+			list.push('vp-plate-keyboard__slot--active')
+		}
+		return list.join(' ')
+	}
+
+	function slotTextClass(idx : number) : string {
+		if (idx == 7 && isNewEnergyActive.value) {
+			return 'vp-plate-keyboard__slot-text--ev'
+		}
+		if (idx == cursor.value) {
+			return 'vp-plate-keyboard__slot-text--active'
+		}
+		return ''
+	}
+
+	function rowExtraClass(rowIdx : number) : string {
+		const list : string[] = []
+		if (rowIdx > 0) {
+			list.push('vp-plate-keyboard__row--mt')
+		}
+		if (activeTab.value == 'province' && rowIdx == 2) {
+			list.push('vp-plate-keyboard__row--inset-prov')
+		} else if (activeTab.value == 'alnum' && rowIdx == 2) {
+			list.push('vp-plate-keyboard__row--inset-alnum')
+		}
+		return list.join(' ')
+	}
+
+	function cellSpanClass(span : number) : string {
+		if (span == 2) return 'vp-plate-keyboard__cell--span-2'
+		if (span == 1.5) return 'vp-plate-keyboard__cell--span-15'
+		return ''
+	}
+
+	function charKeyClass(item : PlateKeyItem) : string {
+		const list : string[] = []
+		if (activeTab.value == 'province') {
+			list.push('vp-plate-keyboard__key--prov')
+		} else if (item.kind == 'special') {
+			list.push('vp-plate-keyboard__key--special')
+		}
+		if (item.disabled) {
+			list.push('vp-plate-keyboard__key--disabled')
+		}
+		return list.join(' ')
+	}
+
+	function charKeyTextClass(item : PlateKeyItem) : string {
+		const list : string[] = []
+		if (item.kind == 'special') {
+			list.push('vp-plate-keyboard__key-text--special')
+		}
+		if (item.disabled) {
+			list.push('vp-plate-keyboard__key-text--disabled')
+		}
+		return list.join(' ')
+	}
+
+	function triggerVibrate() : void {
+		if (!props.vibrate) {
+			return
+		}
+		try {
+			if (typeof uni != 'undefined' && typeof (uni as any).vibrateShort == 'function') {
+				;(uni as any).vibrateShort({ type: 'light' })
+			}
+		} catch {}
+	}
+
+	function onSlotClick(idx : number) : void {
+		triggerVibrate()
+		// 新能源第 8 格为空时：若尚未填满前 7 位（光标无法到达第 8 格）或已聚焦第 8 格，再次点击即切回普通 7 位车牌
+		if (
+			idx == 7 &&
+			isNewEnergyActive.value &&
+			normalizedValue.value.length <= 7 &&
+			(normalizedValue.value.length < 7 || cursor.value == 7)
+		) {
+			setNewEnergyMode(false)
+			return
+		}
+		// 不允许跳越未填的前置空位（例如空串时直接点第 5 格会落回首位），保证车牌连续填充
+		const target = Math.min(idx, normalizedValue.value.length, maxLength.value - 1)
+		setCursor(target, true)
+	}
+
+	function onToggleNewEnergy() : void {
+		triggerVibrate()
+		setNewEnergyMode(!isNewEnergyActive.value)
+	}
+
+	function onSwitchTabClick(target : string) : void {
+		triggerVibrate()
+		const nextTab : PlateKeyboardTab = target == 'province' ? 'province' : 'alnum'
+		if (activeTab.value != nextTab) {
+			activeTab.value = nextTab
+			emit('tab-change', nextTab)
+		}
+	}
+
+	function onCharKeyClick(item : PlateKeyItem) : void {
+		if (item.disabled) {
+			return
+		}
+		triggerVibrate()
+		const res = applyPlateInputAtCursor(normalizedValue.value, cursor.value, item.value, maxLength.value)
+		emit('input', item.value)
+		if (res.changed) {
+			emit('update:modelValue', res.nextValue)
+			emit('change', res.nextValue)
+		}
+		setCursor(res.nextCursor, true)
+
+		if (props.autoFinish && res.changed && res.nextValue.length == maxLength.value) {
+			const detail = validatePlateNumber(res.nextValue, {
+				allowSpecial: props.allowSpecial,
+				allowNewEnergy: props.allowNewEnergy,
+				strict: props.smartDisabled
+			})
+			emit('finish', res.nextValue, detail)
+		}
+	}
+
+	function performDelete() : void {
+		triggerVibrate()
+		const res = applyPlateDeleteAtCursor(normalizedValue.value, cursor.value, maxLength.value)
+		if (res.changed) {
+			emit('update:modelValue', res.nextValue)
+			emit('change', res.nextValue)
+		}
+		setCursor(res.nextCursor, true)
+		emit('delete')
+	}
+
+	function onDeleteTouchStart() : void {
+		stopLongPressDelete()
+		longPressTriggered = false
+		longPressStartTimer = setTimeout(() => {
+			longPressStartTimer = null
+			if (unmounted || !props.show) return
+			longPressTriggered = true
+			performDelete()
+			longPressRepeatTimer = setInterval(() => {
+				if (unmounted || !props.show || normalizedValue.value.length == 0) {
+					stopLongPressDelete()
+					return
+				}
+				performDelete()
+			}, 85)
+		}, 450)
+	}
+
+	function onDeleteTouchEnd() : void {
+		stopLongPressDelete()
+	}
+
+	function onDeleteClick() : void {
+		if (longPressTriggered) {
+			longPressTriggered = false
+			return
+		}
+		performDelete()
+	}
+
+	function clearValue() : void {
+		triggerVibrate()
+		if (normalizedValue.value != '') {
+			emit('update:modelValue', '')
+			emit('change', '')
+		}
+		setCursor(0, true)
+		emit('clear')
+	}
+
+	function onClearClick() : void {
+		clearValue()
+	}
+
+	function requestOpen() : void {
+		if (!props.show) {
+			emit('update:show', true)
+		}
+	}
+
+	function requestClose() : void {
+		stopLongPressDelete()
+		if (props.show) {
+			emit('update:show', false)
+		}
+		emit('close')
+	}
+
+	function onConfirmClick() : void {
+		if (confirmLocked.value) {
+			return
+		}
+		triggerVibrate()
+		const detail = validatePlateNumber(normalizedValue.value, {
+			allowSpecial: props.allowSpecial,
+			allowNewEnergy: props.allowNewEnergy,
+			strict: props.smartDisabled
+		})
+		emit('confirm', detail.value, detail)
+		if (props.closeOnConfirm) {
+			requestClose()
+		}
+	}
+
+	function onMaskClick() : void {
+		if (!props.maskClosable) {
+			return
+		}
+		requestClose()
+	}
+
+	function switchTab(tab : PlateKeyboardTab) : void {
+		activeTab.value = tab == 'province' ? 'province' : 'alnum'
+		emit('tab-change', activeTab.value)
+	}
+
+	function focusSlot(index : number) : void {
+		if (index == 7 && props.allowNewEnergy && !isNewEnergyActive.value) {
+			setNewEnergyMode(true)
+			return
+		}
+		const target = Math.max(0, Math.min(index, normalizedValue.value.length, maxLength.value - 1))
+		setCursor(target, true)
+	}
+
+	function validate() : PlateValidationResult {
+		return validatePlateNumber(normalizedValue.value, {
+			allowSpecial: props.allowSpecial,
+			allowNewEnergy: props.allowNewEnergy,
+			strict: props.smartDisabled
+		})
+	}
+
+	onUnmounted(() => {
+		unmounted = true
+		clearTransitionTimers()
+		stopLongPressDelete()
+	})
+
+	defineExpose<PlateKeyboardExpose>({
+		open: requestOpen,
+		close: requestClose,
+		clear: clearValue,
+		switchTab,
+		focusSlot,
+		validate
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -96,6 +96,20 @@ export type LocaleMessages = {
 		delete : string
 		close : string
 	}
+	plateKeyboard : {
+		title : string
+		confirm : string
+		clear : string
+		delete : string
+		close : string
+		provinceTab : string
+		alnumTab : string
+		newEnergy : string
+		newEnergyShort : string
+		ordinary : string
+		special : string
+		invalid : string
+	}
 	rate : {
 		ariaLabel : string
 	}

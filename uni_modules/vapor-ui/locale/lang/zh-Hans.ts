@@ -88,6 +88,20 @@ export const zhHans : LocaleMessages = {
 		delete: '删除',
 		close: '收起键盘'
 	},
+	plateKeyboard: {
+		title: '车牌号键盘',
+		confirm: '完成',
+		clear: '清空',
+		delete: '删除',
+		close: '收起键盘',
+		provinceTab: '省',
+		alnumTab: 'ABC',
+		newEnergy: '新能源',
+		newEnergyShort: '新',
+		ordinary: '普通车牌',
+		special: '特种车牌',
+		invalid: '车牌号格式不完整或有误'
+	},
 	rate: {
 		ariaLabel: '评分'
 	},

@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="plate-keyboard">
+		<demo-plate-keyboard></demo-plate-keyboard>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoPlateKeyboard from '../../../demo/components/demo-plate-keyboard.uvue'
+</script>

@@ -191,6 +191,7 @@ jobs:
           node tools/verify-share-sheet.mjs
           node tools/verify-descriptions.mjs
           node tools/verify-number-keyboard.mjs
+          node tools/verify-plate-keyboard.mjs
           node tools/verify-notify.mjs
           node tools/verify-toast.mjs
           node tools/verify-table.mjs

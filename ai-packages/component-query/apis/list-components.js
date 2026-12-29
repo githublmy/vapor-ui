@@ -79,6 +79,7 @@ const COMPONENTS = [
 	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },
 	{ name: 'vp-code-input', title: '验证码输入', category: '表单组件', summary: '分格验证码与支付密码输入框，支持方框/底线/浅底、连体模式、圆点/字符掩码、字符过滤大写、闪烁光标与自定义虚拟键盘联动' },
 	{ name: 'vp-number-keyboard', title: '安全数字键盘', category: '表单组件', summary: '虚拟数字键盘，支持 3 列经典与 4 列右侧确认双主题、金额小数与身份证模式、随机乱序防窥、长按退格及 vp-code-input 联动' },
+	{ name: 'vp-plate-keyboard', title: '车牌号键盘', category: '表单组件', summary: '中国大陆车牌号专用虚拟键盘，支持 7 位普通/特种与 8 位新能源车牌切换、31 省简称对称键位、自动省↔字母切页、按位国标防误触禁用（屏蔽 I/O）、内置点选预览槽位、长按连续退格与合规性校验' },
 	{ name: 'vp-number-box', title: '数字输入框', category: '表单组件', summary: '加减按钮、范围 / 步长 / 精度与宽度' },
 	{ name: 'vp-textarea', title: '文本域', category: '表单组件', summary: '多行输入、字数统计与自动增高' },
 	{ name: 'vp-checkbox', title: '多选框', category: '表单组件', summary: '多项选择、方形 / 圆形与禁用' },

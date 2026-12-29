@@ -256,6 +256,10 @@
 
 `--vp-image-cropper-bg`、`-bar-bg`、`-pill-bg`、`-mask-color`、`-text-color`、`-subtext-color`。
 
+## 车牌号键盘
+
+`--vp-plate-keyboard-bg`、`-header-bg`、`-border-color`、`-shadow`、`-title-color`、`-clear-color`、`-confirm-bg`、`-confirm-active-bg`、`-confirm-color`、`-slot-bg`、`-slot-border`、`-slot-active-bg`、`-slot-active-border`、`-slot-active-color`、`-ev-bg`、`-ev-border`、`-ev-active-border`、`-ev-color`、`-dot-color`、`-key-bg`、`-key-active-bg`、`-key-muted-bg`、`-key-muted-active-bg`、`-key-color`、`-key-disabled-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

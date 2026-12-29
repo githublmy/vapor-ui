@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 94 个）
+## 组件清单（共 95 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -98,6 +98,7 @@
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
 | [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及自定义键盘联动 |
 | [vp-number-keyboard](/components/number-keyboard) | 安全数字键盘，3 列经典与 4 列右侧确认双主题、打开随机乱序、小数位控制与验证码联动 |
+| [vp-plate-keyboard](/components/plate-keyboard) | 车牌号键盘，31 省简称对称键位、普通 7 位与新能源 8 位切换、实时槽位预览栏、按位防误触（屏蔽 `I`/`O`）、特种尾字与合规校验 |
 | [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |
 | [vp-textarea](/components/textarea) | 文本域，多行输入 / 字数统计 / 长度限制 / 自动增高 / 4 外观 × 4 尺寸 |
 | [vp-checkbox / vp-checkbox-group](/components/checkbox) | 多选框与组，方形 / 圆形 / 组内多选值数组 / 禁用 / 4 尺寸 |

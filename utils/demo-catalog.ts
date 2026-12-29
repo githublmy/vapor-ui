@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.45.1'
+export const DEMO_VERSION = '1.46.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -852,6 +852,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/number-keyboard/number-keyboard',
 		keywords: 'keyboard number keypad pin pay digit idcard security'
+	},
+	{
+		key: 'plate-keyboard',
+		codeName: 'vp-plate-keyboard',
+		zhName: '车牌号键盘',
+		enName: 'PlateKeyboard',
+		zhDesc: '普通 7 位与新能源 8 位切换、31 省简称对称键位、按位防误触禁用与合规校验',
+		enDesc: 'License plate keypad supporting 7/8-digit EV toggle, 31 provinces, smart key lock & validation',
+		icon: 'car',
+		group: 'form',
+		url: '/pages/component/plate-keyboard/plate-keyboard',
+		keywords: 'plate license car keyboard vehicle parking ev new energy province'
 	},
 	{
 		key: 'number-box',

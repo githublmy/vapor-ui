@@ -161,6 +161,7 @@ export default defineConfig({
             { text: 'Input 输入框', link: '/components/input' },
             { text: 'CodeInput 验证码输入', link: '/components/code-input' },
             { text: 'NumberKeyboard 安全数字键盘', link: '/components/number-keyboard' },
+            { text: 'PlateKeyboard 车牌号键盘', link: '/components/plate-keyboard' },
             { text: 'NumberBox 数字输入框', link: '/components/number-box' },
             { text: 'Textarea 文本域', link: '/components/textarea' },
             { text: 'Checkbox 多选框', link: '/components/checkbox' },
