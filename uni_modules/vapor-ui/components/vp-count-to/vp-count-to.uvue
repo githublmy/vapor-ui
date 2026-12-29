@@ -1,0 +1,895 @@
+<template>
+	<!-- 自定义作用域插槽：透传实时数值与拆分后的正负号 / 整数 / 小数片段 -->
+	<view v-if="hasDefaultSlot" class="vp-count-to vp-count-to--slot" :class="rootClass" @click="onClick">
+		<slot
+			:value="parts.value"
+			:formatted="parts.formatted"
+			:text="parts.text"
+			:sign="parts.sign"
+			:integer="parts.integer"
+			:decimal="parts.decimal"
+			:decimal-symbol="parts.decimalSymbol"
+			:prefix="props.prefix"
+			:suffix="props.suffix"
+		></slot>
+	</view>
+
+	<!-- 逐位纵向滚轮模式（支持 text 纯文本与 block 数字色块两种形态） -->
+	<view v-else-if="resolvedMode == 'roll'" class="vp-count-to vp-count-to--row" :class="rootClass" @click="onClick">
+		<slot v-if="hasPrefixSlot" name="prefix"></slot>
+		<text v-else-if="props.prefix != ''" :class="affixPrefixClass" :style="affixStyle">{{ props.prefix }}</text>
+
+		<template v-for="(slotItem, index) in rollSlots" :key="index">
+			<view
+				v-if="slotItem.kind == 'digit' && resolvedVariant == 'block'"
+				:class="blockClass"
+				:style="blockStyle"
+			>
+				<view class="vp-count-to__wheel vp-count-to__wheel--block" :style="blockWheelStyle">
+					<view class="vp-count-to__track" :style="rollTrackStyles[index]">
+						<text
+							v-for="(d, di) in ROLL_DIGITS"
+							:key="di"
+							flatten
+							:class="blockDigitClass"
+							:style="digitTextStyle"
+						>{{ d }}</text>
+					</view>
+				</view>
+			</view>
+			<view
+				v-else-if="slotItem.kind == 'digit'"
+				class="vp-count-to__wheel"
+				:style="textWheelStyle"
+			>
+				<view class="vp-count-to__track" :style="rollTrackStyles[index]">
+					<text
+						v-for="(d, di) in ROLL_DIGITS"
+						:key="di"
+						flatten
+						:class="rollTextDigitClass"
+						:style="digitTextStyle"
+					>{{ d }}</text>
+				</view>
+			</view>
+			<text
+				v-else
+				:class="resolvedVariant == 'block' ? blockSepClass : textSepClass"
+				:style="sepStyle"
+			>{{ slotItem.text }}</text>
+		</template>
+
+		<slot v-if="hasSuffixSlot" name="suffix"></slot>
+		<text v-else-if="props.suffix != ''" :class="affixSuffixClass" :style="affixStyle">{{ props.suffix }}</text>
+	</view>
+
+	<!-- 数值插值 + 数字色块形态 -->
+	<view v-else-if="resolvedVariant == 'block'" class="vp-count-to vp-count-to--row" :class="rootClass" @click="onClick">
+		<slot v-if="hasPrefixSlot" name="prefix"></slot>
+		<text v-else-if="props.prefix != ''" :class="affixPrefixClass" :style="affixStyle">{{ props.prefix }}</text>
+
+		<template v-for="(seg, index) in countSegments" :key="index">
+			<view v-if="seg.kind == 'digit'" :class="blockClass" :style="blockStyle">
+				<text :class="blockDigitClass" :style="digitTextStyle">{{ seg.text }}</text>
+			</view>
+			<text v-else :class="blockSepClass" :style="sepStyle">{{ seg.text }}</text>
+		</template>
+
+		<slot v-if="hasSuffixSlot" name="suffix"></slot>
+		<text v-else-if="props.suffix != ''" :class="affixSuffixClass" :style="affixStyle">{{ props.suffix }}</text>
+	</view>
+
+	<!-- 数值插值 + 纯文本形态（含前后缀或插槽） -->
+	<view v-else-if="hasAffix" class="vp-count-to vp-count-to--row" :class="rootClass" @click="onClick">
+		<slot v-if="hasPrefixSlot" name="prefix"></slot>
+		<text v-else-if="props.prefix != ''" :class="affixPrefixClass" :style="affixStyle">{{ props.prefix }}</text>
+
+		<text class="vp-count-to__text" :class="textClass" :style="textStyle">{{ parts.text }}</text>
+
+		<slot v-if="hasSuffixSlot" name="suffix"></slot>
+		<text v-else-if="props.suffix != ''" :class="affixSuffixClass" :style="affixStyle">{{ props.suffix }}</text>
+	</view>
+
+	<!-- 数值插值 + 纯文本极简单节点形态 -->
+	<text v-else class="vp-count-to vp-count-to__text" :class="singleTextClass" :style="textStyle" @click="onClick">{{ parts.text }}</text>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-count-to 数字滚动
+	 * @description 跨端数字动态滚动展示组件，支持数值插值计数（count）与逐位纵向滚轮（roll）双动画模式、
+	 * 纯文本（text）与数字色块（block）双展示形态，内置千分位、小数精度、正负数、前后缀、自定义格式化、
+	 * 多种缓动曲线、动态目标值无缝衔接、全局共享帧时钟合批与开始 / 暂停 / 继续 / 重置 / 重播控制。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import { useWindowResize } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import {
+		ROLL_DIGITS,
+		DEFAULT_DURATION,
+		applyEasing,
+		buildRollPlan,
+		computeRollPosition,
+		computeRollTranslateY,
+		formatCountParts,
+		interpolateCountValue,
+		normalizeCountNumber,
+		normalizeDuration,
+		resolveCountMetrics,
+		resolveCountToEasing,
+		resolveCountToMode,
+		resolveCountToSize,
+		resolveCountToType,
+		resolveCountToVariant,
+		tokenizeCountSegments
+	} from './count-to-logic'
+	import { sharedCountToTicker } from './count-to-ticker'
+	import type { CountToTickTask } from './count-to-ticker'
+	import type {
+		CountToEasing,
+		CountToFormatter,
+		CountToInstance,
+		CountToMetrics,
+		CountToMode,
+		CountToParts,
+		CountToRollSlot,
+		CountToSegment,
+		CountToSize,
+		CountToType,
+		CountToVariant
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 起始数值
+		 * @default 0
+		 */
+		startVal? : number
+		/**
+		 * @description 目标数值；变化时从当前显示值平滑过渡到新目标值
+		 * @default 0
+		 */
+		endVal? : number
+		/**
+		 * @description 滚动动画时长（ms），传 0 关闭动画直接到位
+		 * @default 1500
+		 */
+		duration? : number
+		/**
+		 * @description 挂载或重置时是否自动开始滚动
+		 * @default true
+		 */
+		autoStart? : boolean
+		/**
+		 * @description 保留小数位数（0 ~ 10）
+		 * @default 0
+		 */
+		decimals? : number
+		/**
+		 * @description 小数点字符
+		 * @default "."
+		 */
+		decimal? : string
+		/**
+		 * @description 千分位分隔符，如 ","，留空不分组
+		 * @default ""
+		 */
+		separator? : string
+		/**
+		 * @description 前缀文本（如 "¥"）
+		 * @default ""
+		 */
+		prefix? : string
+		/**
+		 * @description 后缀文本（如 "%" / "人"）
+		 * @default ""
+		 */
+		suffix? : string
+		/**
+		 * @description 滚动动画模式：count 数值插值计数 / roll 逐位纵向滚轮
+		 * @default "count"
+		 */
+		mode? : CountToMode
+		/**
+		 * @description 展示形态：text 纯文本 / block 数字色块
+		 * @default "text"
+		 */
+		variant? : CountToVariant
+		/**
+		 * @description 语义配色
+		 * @default "default"
+		 */
+		type? : CountToType
+		/**
+		 * @description 尺寸档位
+		 * @default "medium"
+		 */
+		size? : CountToSize
+		/**
+		 * @description 是否加粗字体
+		 * @default false
+		 */
+		bold? : boolean
+		/**
+		 * @description 自定义文字颜色，优先级高于 type 配色（block 形态作用于色块文字）
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 自定义字号，数字按 px 处理，支持带单位字符串（如 "32px" / "56rpx"），优先级高于 size
+		 * @default ""
+		 */
+		fontSize? : number | string
+		/**
+		 * @description 缓动曲线
+		 * @default "easeOutExpo"
+		 */
+		easing? : CountToEasing
+		/**
+		 * @description 自定义数值格式化函数，覆盖内置小数与千分位格式
+		 */
+		formatter? : CountToFormatter
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 数字文字或数字色块外部样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+		/**
+		 * @description 前缀与后缀外部样式类
+		 * @default ""
+		 */
+		customAffixClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		startVal: 0,
+		endVal: 0,
+		duration: DEFAULT_DURATION,
+		autoStart: true,
+		decimals: 0,
+		decimal: '.',
+		separator: '',
+		prefix: '',
+		suffix: '',
+		mode: 'count',
+		variant: 'text',
+		type: 'default',
+		size: 'medium',
+		bold: false,
+		color: '',
+		fontSize: '',
+		easing: 'easeOutExpo',
+		customClass: '',
+		customTextClass: '',
+		customAffixClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 展示值发生变化时触发，回传实时数值与格式化文本 */
+		change: [value: number, formatted: string]
+		/** 滚动到达目标值时触发，回传最终数值与格式化文本 */
+		finish: [value: number, formatted: string]
+		/** 点击组件时触发 */
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpCountTo',
+		externalClasses: ['custom-class', 'custom-text-class', 'custom-affix-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 默认插槽，自定义完整数字排版
+		 */
+		default(props : {
+			/** 当前实时数值 */
+			value : number
+			/** 含前后缀的完整格式化文本 */
+			formatted : string
+			/** 仅数值本体格式化文本 */
+			text : string
+			/** 负号 '-' 或空串 */
+			sign : string
+			/** 整数部分（不含负号，含千分位） */
+			integer : string
+			/** 小数部分（不含小数点） */
+			decimal : string
+			/** 小数点符号（存在小数时有效） */
+			decimalSymbol : string
+			/** 前缀文案 */
+			prefix : string
+			/** 后缀文案 */
+			suffix : string
+		}) : void
+		/**
+		 * @description 自定义前缀插槽
+		 */
+		prefix() : void
+		/**
+		 * @description 自定义后缀插槽
+		 */
+		suffix() : void
+	}>()
+
+	const slots = useSlots()
+
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasPrefixSlot = computed<boolean>(() => slots['prefix'] != null)
+	const hasSuffixSlot = computed<boolean>(() => slots['suffix'] != null)
+	const hasAffix = computed<boolean>(() => {
+		return hasPrefixSlot.value || hasSuffixSlot.value || props.prefix != '' || props.suffix != ''
+	})
+
+	const resolvedMode = computed<CountToMode>(() => resolveCountToMode(props.mode))
+	const resolvedVariant = computed<CountToVariant>(() => resolveCountToVariant(props.variant))
+	const resolvedType = computed<CountToType>(() => resolveCountToType(props.type))
+	const resolvedSize = computed<CountToSize>(() => resolveCountToSize(props.size))
+	const resolvedEasing = computed<CountToEasing>(() => resolveCountToEasing(props.easing))
+
+	const normalizedColor = computed<string>(() => (props.color != null ? String(props.color).trim() : ''))
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	const screenWidth = ref<number>(readScreenWidth())
+
+	const metrics = computed<CountToMetrics>(() => {
+		return resolveCountMetrics(resolvedSize.value, props.fontSize, props.bold, screenWidth.value)
+	})
+
+	/** 视图绑定的当前数值 */
+	const displayValue = ref<number>(0)
+	/** 滚轮当前槽位计划 */
+	const rollSlots = ref<CountToRollSlot[]>([])
+	/** 滚轮缓动进度 [0, 1] */
+	const rollEased = ref<number>(1)
+
+	/** 非响应式动画运行状态，避免高频写 ref */
+	let currentVal = 0
+	let fromVal = 0
+	let targetVal = 0
+	let running = false
+	let paused = false
+	let animStartedAt = 0
+	let pausedElapsed = 0
+	let animDuration = 0
+	let lastEmittedText = ''
+	let recycled = false
+	let destroyed = false
+
+	function formatValue(val : number) : CountToParts {
+		return formatCountParts(val, {
+			decimals: props.decimals,
+			decimal: props.decimal,
+			separator: props.separator,
+			prefix: props.prefix,
+			suffix: props.suffix,
+			formatter: props.formatter
+		})
+	}
+
+	const parts = computed<CountToParts>(() => formatValue(displayValue.value))
+
+	const countSegments = computed<CountToSegment[]>(() => tokenizeCountSegments(parts.value.text))
+
+	const rollTrackStyles = computed<string[]>(() => {
+		const list = rollSlots.value
+		const cellH = metrics.value.wheelHeightPx
+		const eased = rollEased.value
+		const styles : string[] = []
+		for (let i = 0; i < list.length; i++) {
+			const slot = list[i]
+			if (slot.kind != 'digit') {
+				styles.push('')
+				continue
+			}
+			const pos = computeRollPosition(slot, eased)
+			const ty = computeRollTranslateY(pos, cellH)
+			styles.push(`transform:translateY(${ty}px);`)
+		}
+		return styles
+	})
+
+	// ==================== 样式类与自定义字号/配色 ====================
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const textClass = computed<string>(() => {
+		const list : string[] = [
+			`vp-count-to__text--${resolvedType.value}`,
+			`vp-count-to__text--${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__text--bold')
+		}
+		return joinClasses(list, props.customTextClass)
+	})
+
+	const singleTextClass = computed<string>(() => {
+		return joinClasses([textClass.value], props.customClass)
+	})
+
+	const rollTextDigitClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__digit',
+			`vp-count-to__digit--${resolvedType.value}`,
+			`vp-count-to__digit--${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__digit--bold')
+		}
+		return joinClasses(list, props.customTextClass)
+	})
+
+	const blockClass = computed<string>(() => {
+		return joinClasses([
+			'vp-count-to__block',
+			`vp-count-to__block--${resolvedType.value}`,
+			`vp-count-to__block--${resolvedSize.value}`
+		], props.customTextClass)
+	})
+
+	const blockDigitClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__block-digit',
+			`vp-count-to__block-digit--${resolvedType.value}`,
+			`vp-count-to__block-digit--${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__block-digit--bold')
+		}
+		return joinClasses(list)
+	})
+
+	const textSepClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__sep',
+			`vp-count-to__sep--${resolvedType.value}`,
+			`vp-count-to__sep--${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__sep--bold')
+		}
+		return joinClasses(list)
+	})
+
+	const blockSepClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__sep',
+			'vp-count-to__sep--block',
+			`vp-count-to__sep--${resolvedType.value}`,
+			`vp-count-to__sep--${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__sep--bold')
+		}
+		return joinClasses(list)
+	})
+
+	const affixPrefixClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__affix',
+			'vp-count-to__affix--prefix',
+			`vp-count-to__affix--${resolvedType.value}`,
+			`vp-count-to__affix--${resolvedSize.value}`,
+			`vp-count-to__affix--prefix-${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__affix--bold')
+		}
+		return joinClasses(list, props.customAffixClass)
+	})
+
+	const affixSuffixClass = computed<string>(() => {
+		const list : string[] = [
+			'vp-count-to__affix',
+			'vp-count-to__affix--suffix',
+			`vp-count-to__affix--${resolvedType.value}`,
+			`vp-count-to__affix--${resolvedSize.value}`,
+			`vp-count-to__affix--suffix-${resolvedSize.value}`
+		]
+		if (props.bold) {
+			list.push('vp-count-to__affix--bold')
+		}
+		return joinClasses(list, props.customAffixClass)
+	})
+
+	const textStyle = computed<string>(() => {
+		let style = ''
+		if (normalizedColor.value != '') {
+			style += `color:${normalizedColor.value};`
+		}
+		if (metrics.value.hasCustomFontSize) {
+			style += `font-size:${metrics.value.fontSizePx}px;line-height:${metrics.value.lineHeightPx}px;`
+		}
+		return style
+	})
+
+	const digitTextStyle = computed<string>(() => {
+		const m = metrics.value
+		let style = `height:${m.wheelHeightPx}px;line-height:${m.wheelHeightPx}px;`
+		if (normalizedColor.value != '') {
+			style += `color:${normalizedColor.value};`
+		}
+		if (m.hasCustomFontSize) {
+			style += `font-size:${m.fontSizePx}px;`
+		}
+		return style
+	})
+
+	const sepStyle = computed<string>(() => {
+		let style = ''
+		if (normalizedColor.value != '') {
+			style += `color:${normalizedColor.value};`
+		}
+		if (metrics.value.hasCustomFontSize) {
+			style += `font-size:${metrics.value.fontSizePx}px;line-height:${metrics.value.lineHeightPx}px;`
+		}
+		return style
+	})
+
+	const affixStyle = computed<string>(() => {
+		let style = ''
+		if (normalizedColor.value != '') {
+			style += `color:${normalizedColor.value};`
+		}
+		if (metrics.value.hasCustomFontSize) {
+			style += `font-size:${metrics.value.affixFontSizePx}px;line-height:${metrics.value.affixLineHeightPx}px;`
+		}
+		return style
+	})
+
+	const blockStyle = computed<string>(() => {
+		if (!metrics.value.hasCustomFontSize) {
+			return ''
+		}
+		return `width:${metrics.value.blockWidthPx}px;height:${metrics.value.blockHeightPx}px;`
+	})
+
+	const textWheelStyle = computed<string>(() => {
+		const m = metrics.value
+		return `width:${m.wheelWidthPx}px;height:${m.wheelHeightPx}px;`
+	})
+
+	const blockWheelStyle = computed<string>(() => {
+		return `height:${metrics.value.wheelHeightPx}px;`
+	})
+
+	// ==================== 帧动画核心调度 ====================
+
+	function readReducedMotion() : boolean {
+		// #ifdef WEB
+		try {
+			if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
+				if (window.matchMedia('(prefers-reduced-motion: reduce)').matches === true) {
+					return true
+				}
+			}
+		} catch {}
+		// #endif
+		return false
+	}
+
+	function resolveAnimDuration() : number {
+		return normalizeDuration(props.duration, readReducedMotion())
+	}
+
+	function syncStaticRoll(val : number) : void {
+		const formatted = formatValue(val).text
+		rollSlots.value = buildRollPlan(formatted, formatted, val, val)
+		rollEased.value = 1
+	}
+
+	function stopTicking() : void {
+		running = false
+		sharedCountToTicker.unsubscribe(tickTask)
+	}
+
+	function commitDisplay(nextVal : number, emitChange : boolean) : CountToParts {
+		currentVal = nextVal
+		const nextParts = formatValue(nextVal)
+		// 数值插值模式仅在格式化文本变化（或已到达终点）时写入 displayValue，减少无效重渲染
+		if (nextParts.formatted != lastEmittedText || nextVal == targetVal) {
+			displayValue.value = nextVal
+		}
+		if (emitChange && nextParts.formatted != lastEmittedText) {
+			lastEmittedText = nextParts.formatted
+			emit('change', nextParts.value, nextParts.formatted)
+		} else if (!emitChange) {
+			lastEmittedText = nextParts.formatted
+		}
+		return nextParts
+	}
+
+	function handleFrame(now : number) : void {
+		if (!running || destroyed || recycled) {
+			return
+		}
+		const elapsed = now - animStartedAt
+		const dur = animDuration
+		const rawProgress = dur > 0 ? elapsed / dur : 1
+		const clampedProgress = rawProgress >= 1 ? 1 : (rawProgress <= 0 ? 0 : rawProgress)
+		const eased = applyEasing(clampedProgress, resolvedEasing.value)
+		const nextVal = interpolateCountValue(fromVal, targetVal, elapsed, dur, resolvedEasing.value)
+
+		if (resolvedMode.value == 'roll') {
+			rollEased.value = eased
+		}
+
+		const nextParts = commitDisplay(nextVal, true)
+
+		if (clampedProgress >= 1) {
+			stopTicking()
+			paused = false
+			pausedElapsed = 0
+			if (resolvedMode.value == 'roll') {
+				rollEased.value = 1
+			}
+			emit('finish', nextParts.value, nextParts.formatted)
+		}
+	}
+
+	const tickTask : CountToTickTask = {
+		onFrame: handleFrame
+	}
+
+	/** 从指定起点平滑滚动到指定终点 */
+	function runTransition(from : number, to : number, notifyFinishIfImmediate : boolean = true) : void {
+		stopTicking()
+		paused = false
+		pausedElapsed = 0
+		fromVal = from
+		targetVal = to
+		animDuration = resolveAnimDuration()
+
+		if (from == to || animDuration <= 0 || destroyed || recycled) {
+			const nextParts = commitDisplay(to, from != to && !destroyed && !recycled)
+			syncStaticRoll(to)
+			if (notifyFinishIfImmediate && from != to && !destroyed && !recycled) {
+				emit('finish', nextParts.value, nextParts.formatted)
+			}
+			return
+		}
+
+		if (resolvedMode.value == 'roll') {
+			const fromText = formatValue(from).text
+			const toText = formatValue(to).text
+			rollSlots.value = buildRollPlan(fromText, toText, from, to)
+			rollEased.value = 0
+		}
+
+		commitDisplay(from, false)
+		running = true
+		animStartedAt = Date.now()
+		sharedCountToTicker.subscribe(tickTask)
+	}
+
+	/** 开始滚动；若暂停中则恢复；若已在终点则从 startVal 重新滚动 */
+	function start() : void {
+		if (destroyed || recycled) {
+			return
+		}
+		if (running) {
+			return
+		}
+		if (paused) {
+			resume()
+			return
+		}
+		const sVal = normalizeCountNumber(props.startVal, 0)
+		const eVal = normalizeCountNumber(props.endVal, 0)
+		const startFrom = currentVal == eVal ? sVal : currentVal
+		if (startFrom == eVal) {
+			return
+		}
+		runTransition(startFrom, eVal, true)
+	}
+
+	/** 暂停滚动，保留当前精确进度 */
+	function pause() : void {
+		if (!running) {
+			return
+		}
+		const now = Date.now()
+		const elapsed = Math.max(now - animStartedAt, 0)
+		pausedElapsed = Math.min(elapsed, animDuration)
+		const eased = animDuration > 0 ? applyEasing(pausedElapsed / animDuration, resolvedEasing.value) : 1
+		const snapVal = interpolateCountValue(fromVal, targetVal, pausedElapsed, animDuration, resolvedEasing.value)
+		stopTicking()
+		paused = true
+		if (resolvedMode.value == 'roll') {
+			rollEased.value = eased
+		}
+		commitDisplay(snapVal, true)
+	}
+
+	/** 从暂停态继续滚动 */
+	function resume() : void {
+		if (!paused || running || destroyed || recycled) {
+			return
+		}
+		if (animDuration <= 0 || pausedElapsed >= animDuration) {
+			paused = false
+			pausedElapsed = 0
+			const nextParts = commitDisplay(targetVal, true)
+			if (resolvedMode.value == 'roll') {
+				rollEased.value = 1
+			}
+			emit('finish', nextParts.value, nextParts.formatted)
+			return
+		}
+		paused = false
+		running = true
+		animStartedAt = Date.now() - pausedElapsed
+		sharedCountToTicker.subscribe(tickTask)
+	}
+
+	/** 重置为 startVal；autoStart 为 true 时立即开始滚动 */
+	function reset() : void {
+		stopTicking()
+		paused = false
+		pausedElapsed = 0
+		const sVal = normalizeCountNumber(props.startVal, 0)
+		const eVal = normalizeCountNumber(props.endVal, 0)
+		fromVal = sVal
+		targetVal = eVal
+		commitDisplay(sVal, false)
+		syncStaticRoll(sVal)
+		if (props.autoStart && !destroyed && !recycled && sVal != eVal) {
+			runTransition(sVal, eVal, true)
+		}
+	}
+
+	/** 强制从 startVal 重新开始滚动（忽略 autoStart） */
+	function restart() : void {
+		if (destroyed || recycled) {
+			return
+		}
+		const sVal = normalizeCountNumber(props.startVal, 0)
+		const eVal = normalizeCountNumber(props.endVal, 0)
+		runTransition(sVal, eVal, true)
+	}
+
+	function getCurrent() : number {
+		if (running) {
+			const elapsed = Date.now() - animStartedAt
+			return interpolateCountValue(fromVal, targetVal, elapsed, animDuration, resolvedEasing.value)
+		}
+		return currentVal
+	}
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+	}
+
+	// ==================== 初始化与响应式联动 ====================
+
+	// 首帧即展示初始值（关闭动画且 autoStart 直接呈现目标值；滚轮模式预建槽位避免首帧位数跳变）
+	const initStart = normalizeCountNumber(props.startVal, 0)
+	const initEnd = normalizeCountNumber(props.endVal, 0)
+	const initDuration = resolveAnimDuration()
+	const initImmediate = props.autoStart && initDuration <= 0
+	const initDisplay = initImmediate ? initEnd : initStart
+	fromVal = initStart
+	targetVal = initEnd
+	currentVal = initDisplay
+	displayValue.value = initDisplay
+	lastEmittedText = formatValue(initDisplay).formatted
+	if (props.autoStart && resolvedMode.value == 'roll' && initDuration > 0 && initStart != initEnd) {
+		rollSlots.value = buildRollPlan(formatValue(initStart).text, formatValue(initEnd).text, initStart, initEnd)
+		rollEased.value = 0
+	} else {
+		syncStaticRoll(initDisplay)
+	}
+
+	// endVal 变化：从当前显示值平滑衔接至新目标值（autoStart=false 且未启动时仅更新目标值）
+	watch(() => props.endVal, () => {
+		const nextEnd = normalizeCountNumber(props.endVal, 0)
+		if (nextEnd == targetVal && !running && currentVal == nextEnd) {
+			return
+		}
+		const liveVal = getCurrent()
+		if (props.autoStart || running) {
+			runTransition(liveVal, nextEnd, true)
+		} else {
+			paused = false
+			pausedElapsed = 0
+			targetVal = nextEnd
+		}
+	})
+
+	// startVal 变化：重置起点
+	watch(() => props.startVal, () => {
+		reset()
+	})
+
+	// 格式化或模式变化时同步滚轮静态槽位（不打断非滚轮展示）
+	watch(
+		() => [props.decimals, props.decimal, props.separator, props.mode, props.formatter],
+		() => {
+			if (!running) {
+				syncStaticRoll(currentVal)
+				lastEmittedText = formatValue(currentVal).formatted
+			} else if (resolvedMode.value == 'roll') {
+				const liveVal = getCurrent()
+				runTransition(liveVal, targetVal, true)
+			}
+		}
+	)
+
+	useWindowResize(() => {
+		if (!destroyed) {
+			screenWidth.value = readScreenWidth()
+		}
+	})
+
+	onMounted(() => {
+		const sVal = normalizeCountNumber(props.startVal, 0)
+		const eVal = normalizeCountNumber(props.endVal, 0)
+		if (props.autoStart && !recycled && !destroyed) {
+			if (sVal != eVal && resolveAnimDuration() > 0) {
+				runTransition(sVal, eVal, true)
+			} else {
+				commitDisplay(eVal, false)
+				syncStaticRoll(eVal)
+			}
+		}
+	})
+
+	// 切回前台时立即按当前时间戳校准进度
+	onPageShow(() => {
+		if (running && !recycled && !destroyed) {
+			handleFrame(Date.now())
+		}
+	})
+
+	// #ifdef APP && VUE3-VAPOR
+	// App 蒸汽模式 list-view（如 vp-page-list）回收进缓存池时立即退订时钟避免后台空转
+	onRecycle(() => {
+		recycled = true
+		stopTicking()
+	})
+
+	// 从 list-view 缓存池复用给新条目时，按当前新 props 重新校准
+	onReuse(() => {
+		recycled = false
+		reset()
+	})
+	// #endif
+
+	onUnmounted(() => {
+		destroyed = true
+		stopTicking()
+	})
+
+	defineExpose<CountToInstance>({
+		start,
+		pause,
+		resume,
+		reset,
+		restart,
+		getCurrent
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

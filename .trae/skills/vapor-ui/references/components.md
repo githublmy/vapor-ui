@@ -172,6 +172,33 @@
 
 事件：`change(current: CountDownTimeData)`、`finish()`。方法（ref）：`start()`（归零后可直接重新开始）/ `pause()` / `reset()` / `getRemain()`。插槽：`default`，作用域 `current`（`total/days/hours/minutes/seconds/milliseconds`）与 `formatted`。内置全局共享时钟合批与 App 蒸汽模式 `list-view` 回收复用适配（长列表建议传 `endTime`、不开 `millisecond`）。
 
+## vp-count-to
+
+数字滚动：支持数值插值计数（`mode="count"`）与逐位纵向滚轮（`mode="roll"`）、纯文本与数字色块（`variant="block"`）、千分位与小数精度、正负数、前后缀、自定义 `formatter`、动态 `endVal` 无缝衔接及启停控制。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `startVal` | number | `0` | 起始数值 |
+| `endVal` | number | `0` | 目标数值；变化时从当前显示值平滑过渡到新目标值 |
+| `duration` | number | `1500` | 动画时长（ms），`0` 关闭动画直接到位 |
+| `autoStart` | boolean | `true` | 挂载或重置时是否自动开始滚动 |
+| `decimals` | number | `0` | 保留小数位数（`0 ~ 10`） |
+| `decimal` | string | `'.'` | 小数点字符 |
+| `separator` | string | `''` | 千分位分隔符，如 `','` |
+| `prefix` / `suffix` | string | `''` | 前缀 / 后缀文案 |
+| `mode` | `count \| roll` | `count` | 数值插值计数 / 逐位纵向滚轮 |
+| `variant` | `text \| block` | `text` | 纯文本 / 数字色块 |
+| `type` | `default \| primary \| success \| warning \| danger \| info` | `default` | 语义配色（兼容 `error`） |
+| `size` | `small \| medium \| large \| xlarge` | `medium` | 尺寸档位 |
+| `bold` | boolean | `false` | 是否加粗 |
+| `color` | string | `''` | 自定义文字颜色（优先于 `type`） |
+| `fontSize` | number \| string | `''` | 自定义字号，数字按 px，支持带单位字符串（`roll` 模式下改字号优先用此属性） |
+| `easing` | `easeOutExpo \| easeOutCubic \| easeOutQuad \| linear` | `easeOutExpo` | 缓动曲线 |
+| `formatter` | `(value: number) => string` | — | 自定义格式化函数，覆盖内置小数与千分位格式 |
+| `customClass` / `customTextClass` / `customAffixClass` | string | `''` | 根节点 / 数字（色块） / 前后缀样式类 |
+
+事件：`change(value, formatted)`、`finish(value, formatted)`、`click(event)`。方法（ref）：`start()` / `pause()` / `resume()` / `reset()` / `restart()` / `getCurrent()`。插槽：`default`（作用域 `value/formatted/text/sign/integer/decimal/decimalSymbol/prefix/suffix`）、`prefix`、`suffix`。内置全局共享帧时钟合批与 App 蒸汽模式 `list-view` 回收复用适配。
+
 ## vp-circle-progress
 
 环形进度：Canvas 2D 矢量一笔绘制（缺少 `uni-canvas` 模块时自动降级视图圆环），0-100，支持端点样式、逐帧插值动画与自定义中心内容。

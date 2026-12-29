@@ -97,6 +97,12 @@
 			}
 		},
 		{
+			"path": "pages/component/count-to/count-to",
+			"style": {
+				"navigationBarTitleText": "vp-count-to"
+			}
+		},
+		{
 			"path": "pages/component/card/card",
 			"style": {
 				"navigationBarTitleText": "vp-card"

@@ -1,3 +1,5 @@
+## 1.40.0 (2026-12-29)
+- 新增 `vp-count-to` 数字滚动组件：支持数值插值计数（`mode="count"`）与逐位纵向滚轮（`mode="roll"`）双动画模式、纯文本与数字色块（`variant="block"`）双展示形态、`startVal` / `endVal` 动态无缝衔接、正负数与 `-0` 归零防护、小数位数与千分位分隔符、前后缀与自定义 `formatter`、`easeOutExpo` / `easeOutCubic` / `easeOutQuad` / `linear` 四种缓动曲线、`default` / `prefix` / `suffix` 插槽、`start()` / `pause()` / `resume()` / `reset()` / `restart()` / `getCurrent()` 实例方法、全局共享帧时钟合批及 `--vp-count-to-*`（含 `-dark`）主题变量。
 ## 1.39.0 (2026-12-28)
 - 新增 `vp-space` / `vp-space-item` 间距布局组件：支持水平单行、水平自动换行（`wrap`）、纵向堆叠（`direction="vertical"`）、预设档位与 `[列间距, 行间距]` 双间距（`size`）、主交叉轴对齐、等分铺满（`fill`）、单项弹性占比（`flex`）与行内分隔符（`split` / `#split`），规避跨端 CSS `gap` 差异，并新增 `--vp-space-split-color`（含 `-dark`）主题变量。
 - 新增 `vp-sidebar` / `vp-sidebar-item` 侧边导航组件：支持声明式子组件与 `items` 数据驱动双模式、左侧激活指示条、相邻项外圆角反弧过渡（`roundedCorner`）、传入 `height` 自动启用纵向滚动并居中激活项、前置图标/徽标/红点提醒、禁用态、同步/异步 `beforeChange` 切换拦截及 `scrollTo()` / `getActiveValue()` 实例方法，并新增 `sidebar.ariaLabel` 中英文词条与 `--vp-sidebar-*`（含 `-dark`）主题变量。

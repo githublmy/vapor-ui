@@ -67,6 +67,12 @@
 
 `{type}`：`default` / `primary` / `success` / `warning` / `danger`。
 
+## 数字滚动
+
+`--vp-count-to-{type}-text`、`-block-bg`、`-block-text`、`-block-border`，以及对应 `-dark` 版本。
+
+`{type}`：`default` / `primary` / `success` / `warning` / `danger` / `info`。
+
 ## 环形进度
 
 `--vp-circle-progress-color`、`-track`、`-text`，以及对应 `-dark` 版本。

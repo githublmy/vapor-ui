@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="count-to">
+		<demo-count-to></demo-count-to>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoCountTo from '../../../demo/components/demo-count-to.uvue'
+</script>

@@ -128,6 +128,7 @@ export default defineConfig({
             { text: 'Tag 标签', link: '/components/tag' },
             { text: 'Badge 徽标', link: '/components/badge' },
             { text: 'CountDown 倒计时', link: '/components/count-down' },
+            { text: 'CountTo 数字滚动', link: '/components/count-to' },
             { text: 'CircleProgress 环形进度', link: '/components/circle-progress' },
             { text: 'LineProgress 线性进度', link: '/components/line-progress' },
             { text: 'Steps 步骤条', link: '/components/steps' },

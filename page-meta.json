@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "87 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "88 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -79,6 +79,11 @@
 			"path": "pages/component/count-down/count-down",
 			"name": "vp-count-down 倒计时",
 			"description": "格式模板、毫秒级与启停控制"
+		},
+		{
+			"path": "pages/component/count-to/count-to",
+			"name": "vp-count-to 数字滚动",
+			"description": "数值插值计数、逐位纵向滚轮、数字色块与千分位小数格式化"
 		},
 		{
 			"path": "pages/component/card/card",

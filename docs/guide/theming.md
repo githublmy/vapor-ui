@@ -115,6 +115,18 @@
 
 `{type}` 取值为 `default` / `primary` / `success` / `warning` / `danger`。
 
+## 数字滚动变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `--vp-count-to-{type}-text` | 文本、前后缀与色块分隔符颜色 |
+| `--vp-count-to-{type}-block-bg` | 数字色块底色 |
+| `--vp-count-to-{type}-block-text` | 数字色块文字色 |
+| `--vp-count-to-{type}-block-border` | 数字色块描边色 |
+| `--vp-count-to-{type}-text-dark` / `-block-bg-dark` / `-block-text-dark` / `-block-border-dark` | 深色模式配色 |
+
+`{type}` 取值为 `default` / `primary` / `success` / `warning` / `danger` / `info`。
+
 ## 卡片变量
 
 | 变量 | 用途 |

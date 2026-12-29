@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.39.0'
+export const DEMO_VERSION = '1.40.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -506,6 +506,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/count-down/count-down',
 		keywords: 'countdown timer clock deadline flash sale'
+	},
+	{
+		key: 'count-to',
+		codeName: 'vp-count-to',
+		zhName: '数字滚动',
+		enName: 'CountTo',
+		zhDesc: '数值插值计数与逐位纵向滚轮、数字色块、千分位小数、前后缀与启停控制',
+		enDesc: 'Animated number counter & odometer roller with block style, separator & controls',
+		icon: 'rise',
+		group: 'display',
+		url: '/pages/component/count-to/count-to',
+		keywords: 'countto countup rolling number odometer money statistic animate'
 	},
 	{
 		key: 'circle-progress',

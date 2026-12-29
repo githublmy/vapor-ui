@@ -30,6 +30,7 @@ const COMPONENTS = [
 	{ name: 'vp-tag', title: '标签', category: '数据展示', summary: '多色状态标记、朴素/实心样式、前置图标、可关闭（closable）与可选中（checkable）芯片' },
 	{ name: 'vp-badge', title: '徽标', category: '数据展示', summary: '数字、文字与圆点角标提醒' },
 	{ name: 'vp-count-down', title: '倒计时', category: '数据展示', summary: '倒计时展示，支持格式模板、毫秒级渲染、截止时间戳、数字色块形态与开始 / 暂停 / 重置控制' },
+	{ name: 'vp-count-to', title: '数字滚动', category: '数据展示', summary: '数字动态滚动展示，支持数值插值计数（count）与逐位纵向滚轮（roll）、纯文本与数字色块双形态、千分位小数、前后缀、多种缓动曲线、自定义格式化及启停控制' },
 	{ name: 'vp-image', title: '图片', category: '数据展示', summary: '加载中 / 失败重试占位与预设圆角' },
 	{ name: 'vp-swiper', title: '轮播图', category: '数据展示', summary: '跨端轮播视图容器，支持数据驱动与 #item 插槽、pill/dot/line/number 四形态指示器、露边卡片缩放、纵向轮播、渐变标题栏与左右切换箭头' },
 	{ name: 'vp-image-preview', title: '图片预览', category: '数据展示', summary: '全屏沉浸式图片查看器，支持声明式与 imagePreview 命令式调用、双指/双击缩放、放大平移边缘切图、90° 旋转、下拉关闭与保存下载' },

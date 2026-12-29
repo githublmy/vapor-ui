@@ -1,0 +1,589 @@
+<template>
+	<view class="demo-count-to">
+		<text class="dct-title">{{ dt('基础用法', 'Basic Usage') }}</text>
+		<view class="dct-card">
+			<view class="dct-row-between">
+				<vp-count-to ref="basicRef" :end-val="2026" bold></vp-count-to>
+				<vp-button size="mini" variant="soft" @click="basicRef?.restart()">{{ dt('重播', 'Replay') }}</vp-button>
+			</view>
+			<text class="dct-hint">{{ dt('默认 1500ms 从 startVal 平滑滚动至 endVal', 'Animates from startVal to endVal over 1500ms by default') }}</text>
+		</view>
+
+		<text class="dct-title">{{ dt('金额、小数与千分位', 'Currency, Decimals & Separator') }}</text>
+		<view class="dct-card">
+			<view class="dct-stack">
+				<view class="dct-metric">
+					<text class="dct-metric-label">{{ dt('累计成交额', 'Total GMV') }}</text>
+					<vp-count-to
+						ref="moneyRef"
+						:end-val="128640.85"
+						:decimals="2"
+						separator=","
+						prefix="¥"
+						type="primary"
+						size="large"
+						bold
+					></vp-count-to>
+				</view>
+				<view class="dct-metric">
+					<text class="dct-metric-label">{{ dt('同比增长率', 'YoY Growth') }}</text>
+					<vp-count-to
+						ref="rateRef"
+						:end-val="38.6"
+						:decimals="1"
+						prefix="+"
+						suffix="%"
+						type="success"
+						size="large"
+						bold
+					></vp-count-to>
+				</view>
+				<view class="dct-metric">
+					<text class="dct-metric-label">{{ dt('反向递减与负数', 'Decreasing & Negative') }}</text>
+					<vp-count-to
+						ref="negRef"
+						:start-val="120"
+						:end-val="-45.25"
+						:decimals="2"
+						type="danger"
+						size="medium"
+						bold
+					></vp-count-to>
+				</view>
+			</view>
+			<view class="dct-actions">
+				<vp-button size="mini" variant="soft" @click="replayFormatGroup">{{ dt('全部重播', 'Replay All') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="dct-title">{{ dt('逐位纵向滚轮 mode="roll"', 'Odometer Roll Mode') }}</text>
+		<view class="dct-card">
+			<view class="dct-row-between">
+				<vp-count-to
+					ref="rollTextRef"
+					:end-val="rollTarget"
+					:decimals="2"
+					separator=","
+					prefix="¥"
+					mode="roll"
+					size="xlarge"
+					type="primary"
+					bold
+				></vp-count-to>
+			</view>
+			<view class="dct-actions">
+				<vp-button size="small" type="primary" custom-class="dct-btn" @click="bumpRoll(135.42)">+135.42</vp-button>
+				<vp-button size="small" type="primary" variant="plain" custom-class="dct-btn" @click="bumpRoll(-88.15)">-88.15</vp-button>
+				<vp-button size="small" type="info" variant="plain" custom-class="dct-btn" @click="randomizeRoll">{{ dt('随机数值', 'Random') }}</vp-button>
+			</view>
+			<text class="dct-hint">{{ dt('仅变化数位随增减方向上下无缝滚动，未变化高位保持静止', 'Only changed digits roll smoothly up or down; unchanged leading digits stay steady') }}</text>
+		</view>
+
+		<text class="dct-title">{{ dt('数字色块 variant="block"', 'Block Variant') }}</text>
+		<view class="dct-card">
+			<view class="dct-block-row">
+				<text class="dct-sub-label">{{ dt('中性卡片 + 逐位滚轮', 'Neutral Card + Roll') }}</text>
+				<vp-count-to
+					ref="blockRollRef"
+					:end-val="blockTarget"
+					separator=","
+					mode="roll"
+					variant="block"
+					size="large"
+					:suffix="dt('单', '')"
+				></vp-count-to>
+			</view>
+			<view class="dct-block-row">
+				<text class="dct-sub-label">{{ dt('品牌强调色块', 'Primary Accent Block') }}</text>
+				<vp-count-to
+					ref="blockPrimaryRef"
+					:end-val="9580"
+					separator=","
+					variant="block"
+					type="primary"
+					size="medium"
+				></vp-count-to>
+			</view>
+			<view class="dct-block-row">
+				<text class="dct-sub-label">{{ dt('危险高亮 + 滚轮', 'Danger Highlight + Roll') }}</text>
+				<vp-count-to
+					ref="blockDangerRef"
+					:end-val="blockDangerVal"
+					:decimals="1"
+					mode="roll"
+					variant="block"
+					type="danger"
+					size="small"
+					suffix="%"
+				></vp-count-to>
+			</view>
+			<view class="dct-actions">
+				<vp-button size="mini" variant="soft" custom-class="dct-btn" @click="updateBlocks">{{ dt('刷新色块数据', 'Update Blocks') }}</vp-button>
+				<vp-button size="mini" type="info" variant="plain" @click="replayBlocks">{{ dt('从 0 重播', 'Restart') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="dct-title">{{ dt('语义配色与尺寸', 'Semantic Types & Sizes') }}</text>
+		<view class="dct-card">
+			<view class="dct-wrap-row">
+				<vp-count-to :end-val="880" type="default" custom-class="dct-chip"></vp-count-to>
+				<vp-count-to :end-val="1280" type="primary" custom-class="dct-chip"></vp-count-to>
+				<vp-count-to :end-val="99.5" :decimals="1" suffix="%" type="success" custom-class="dct-chip"></vp-count-to>
+				<vp-count-to :end-val="320" type="warning" custom-class="dct-chip"></vp-count-to>
+				<vp-count-to :end-val="16" type="danger" custom-class="dct-chip"></vp-count-to>
+				<vp-count-to :end-val="404" type="info" custom-class="dct-chip"></vp-count-to>
+			</view>
+			<view class="dct-divider"></view>
+			<view class="dct-col-list">
+				<vp-count-to :end-val="1234" size="small" separator="," prefix="small: "></vp-count-to>
+				<vp-count-to :end-val="1234" size="medium" separator="," prefix="medium: "></vp-count-to>
+				<vp-count-to :end-val="1234" size="large" separator="," prefix="large: "></vp-count-to>
+				<vp-count-to :end-val="1234" size="xlarge" separator="," bold prefix="xlarge: "></vp-count-to>
+				<vp-count-to :end-val="8888" :font-size="30" color="#7c3aed" bold separator="," prefix="custom: "></vp-count-to>
+			</view>
+		</view>
+
+		<text class="dct-title">{{ dt('缓动曲线对比 easing', 'Easing Curves Comparison') }}</text>
+		<view class="dct-card">
+			<view class="dct-ease-row">
+				<text class="dct-ease-name">easeOutExpo</text>
+				<vp-count-to ref="easeExpoRef" :end-val="10000" :duration="2200" separator="," easing="easeOutExpo" type="primary" bold></vp-count-to>
+			</view>
+			<view class="dct-ease-row">
+				<text class="dct-ease-name">easeOutCubic</text>
+				<vp-count-to ref="easeCubicRef" :end-val="10000" :duration="2200" separator="," easing="easeOutCubic" type="success" bold></vp-count-to>
+			</view>
+			<view class="dct-ease-row">
+				<text class="dct-ease-name">easeOutQuad</text>
+				<vp-count-to ref="easeQuadRef" :end-val="10000" :duration="2200" separator="," easing="easeOutQuad" type="warning" bold></vp-count-to>
+			</view>
+			<view class="dct-ease-row">
+				<text class="dct-ease-name">linear</text>
+				<vp-count-to ref="easeLinearRef" :end-val="10000" :duration="2200" separator="," easing="linear" type="info" bold></vp-count-to>
+			</view>
+			<view class="dct-actions">
+				<vp-button size="mini" variant="soft" @click="replayEasings">{{ dt('同步重播对比', 'Compare Again') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="dct-title">{{ dt('动态目标值与自定义格式化', 'Live Updates & Custom Formatter') }}</text>
+		<view class="dct-card">
+			<view class="dct-row-between">
+				<view class="dct-live-col">
+					<text class="dct-metric-label">{{ dt('在线并发连接（动态衔接）', 'Live Connections') }}</text>
+					<vp-count-to :end-val="liveCount" :duration="800" separator="," size="large" type="primary" bold></vp-count-to>
+				</view>
+				<view class="dct-live-btns">
+					<vp-button size="mini" type="primary" custom-class="dct-btn" @click="liveCount += 265">+265</vp-button>
+					<vp-button size="mini" type="danger" variant="plain" @click="liveCount = Math.max(0, liveCount - 190)">-190</vp-button>
+				</view>
+			</view>
+			<view class="dct-divider"></view>
+			<view class="dct-row-between">
+				<view class="dct-live-col">
+					<text class="dct-metric-label">{{ dt('自定义 formatter（大数单位）', 'Custom Formatter') }}</text>
+					<vp-count-to ref="fmtRef" :end-val="128500" :duration="1600" :formatter="formatWan" size="large" type="success" bold></vp-count-to>
+				</view>
+				<vp-button size="mini" variant="soft" @click="fmtRef?.restart()">{{ dt('重播', 'Replay') }}</vp-button>
+			</view>
+		</view>
+
+		<text class="dct-title">{{ dt('手动控制与事件', 'Manual Control & Events') }}</text>
+		<view class="dct-card">
+			<vp-count-to
+				ref="manualRef"
+				:start-val="0"
+				:end-val="5000"
+				:duration="3000"
+				:auto-start="false"
+				:decimals="2"
+				separator=","
+				prefix="¥"
+				size="xlarge"
+				type="primary"
+				bold
+				@change="onManualChange"
+				@finish="onManualFinish"
+			></vp-count-to>
+			<view class="dct-actions-wrap">
+				<vp-button size="small" type="primary" custom-class="dct-btn-wrap" @click="onManualStart">{{ dt('开始', 'Start') }}</vp-button>
+				<vp-button size="small" type="primary" variant="plain" custom-class="dct-btn-wrap" @click="onManualPause">{{ dt('暂停', 'Pause') }}</vp-button>
+				<vp-button size="small" type="success" variant="plain" custom-class="dct-btn-wrap" @click="onManualResume">{{ dt('继续', 'Resume') }}</vp-button>
+				<vp-button size="small" type="info" variant="plain" custom-class="dct-btn-wrap" @click="onManualReset">{{ dt('重置', 'Reset') }}</vp-button>
+				<vp-button size="small" type="warning" variant="soft" custom-class="dct-btn-wrap" @click="onManualRestart">{{ dt('重播', 'Restart') }}</vp-button>
+			</view>
+			<text v-if="eventLog != ''" class="dct-hint">{{ dt('最近事件：', 'Last event: ') }}{{ eventLog }}</text>
+			<text v-if="changeText != ''" class="dct-hint">change：{{ changeText }}</text>
+		</view>
+
+		<text class="dct-title">{{ dt('自定义插槽（金融大小字与图标）', 'Custom Slots') }}</text>
+		<view class="dct-card">
+			<view class="dct-row-between">
+				<vp-count-to ref="slotRef" :end-val="86420.58" :decimals="2" separator=",">
+					<template #default="{ sign, integer, decimal, decimalSymbol }">
+						<view class="dct-custom-amount">
+							<text class="dct-custom-currency">¥</text>
+							<text v-if="sign != ''" class="dct-custom-int">{{ sign }}</text>
+							<text class="dct-custom-int">{{ integer }}</text>
+							<text class="dct-custom-dec">{{ decimalSymbol }}{{ decimal }}</text>
+						</view>
+					</template>
+				</vp-count-to>
+				<vp-button size="mini" variant="soft" @click="slotRef?.restart()">{{ dt('重播', 'Replay') }}</vp-button>
+			</view>
+			<view class="dct-divider"></view>
+			<vp-count-to :end-val="24.8" :decimals="1" type="success" size="large" bold>
+				<template #prefix>
+					<view class="dct-slot-icon">
+						<vp-icon name="rise" :size="18" type="success"></vp-icon>
+					</view>
+				</template>
+				<template #suffix>
+					<vp-tag text="%" type="success" size="mini" custom-class="dct-slot-tag"></vp-tag>
+				</template>
+			</vp-count-to>
+		</view>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type { CountToInstance } from '../../uni_modules/vapor-ui/components/vp-count-to/types'
+
+	const basicRef = ref<CountToInstance | null>(null)
+	const moneyRef = ref<CountToInstance | null>(null)
+	const rateRef = ref<CountToInstance | null>(null)
+	const negRef = ref<CountToInstance | null>(null)
+
+	const rollTextRef = ref<CountToInstance | null>(null)
+	const rollTarget = ref<number>(12680.5)
+
+	const blockRollRef = ref<CountToInstance | null>(null)
+	const blockPrimaryRef = ref<CountToInstance | null>(null)
+	const blockDangerRef = ref<CountToInstance | null>(null)
+	const blockTarget = ref<number>(36420)
+	const blockDangerVal = ref<number>(98.6)
+
+	const easeExpoRef = ref<CountToInstance | null>(null)
+	const easeCubicRef = ref<CountToInstance | null>(null)
+	const easeQuadRef = ref<CountToInstance | null>(null)
+	const easeLinearRef = ref<CountToInstance | null>(null)
+
+	const liveCount = ref<number>(4280)
+	const fmtRef = ref<CountToInstance | null>(null)
+	const slotRef = ref<CountToInstance | null>(null)
+
+	const manualRef = ref<CountToInstance | null>(null)
+	const eventLog = ref<string>('')
+	const changeText = ref<string>('')
+
+	function replayFormatGroup() : void {
+		moneyRef.value?.restart()
+		rateRef.value?.restart()
+		negRef.value?.restart()
+	}
+
+	function bumpRoll(delta : number) : void {
+		rollTarget.value = Math.max(0, Math.round((rollTarget.value + delta) * 100) / 100)
+	}
+
+	function randomizeRoll() : void {
+		rollTarget.value = Math.round((1000 + Math.random() * 88000) * 100) / 100
+	}
+
+	function updateBlocks() : void {
+		blockTarget.value = blockTarget.value + 128
+		blockDangerVal.value = blockDangerVal.value >= 99.5 ? 72.4 : Math.round((blockDangerVal.value + 3.7) * 10) / 10
+	}
+
+	function replayBlocks() : void {
+		blockRollRef.value?.restart()
+		blockPrimaryRef.value?.restart()
+		blockDangerRef.value?.restart()
+	}
+
+	function replayEasings() : void {
+		easeExpoRef.value?.restart()
+		easeCubicRef.value?.restart()
+		easeQuadRef.value?.restart()
+		easeLinearRef.value?.restart()
+	}
+
+	function formatWan(val : number) : string {
+		if (Math.abs(val) >= 10000) {
+			return (val / 10000).toFixed(2) + dt(' 万', 'w')
+		}
+		return String(Math.round(val))
+	}
+
+	function onManualStart() : void {
+		manualRef.value?.start()
+		eventLog.value = dt('开始滚动（start）', 'start')
+	}
+
+	function onManualPause() : void {
+		manualRef.value?.pause()
+		const cur = manualRef.value != null ? manualRef.value.getCurrent().toFixed(2) : '0.00'
+		eventLog.value = dt(`已暂停于 ${cur}`, `paused at ${cur}`)
+	}
+
+	function onManualResume() : void {
+		manualRef.value?.resume()
+		eventLog.value = dt('继续滚动（resume）', 'resume')
+	}
+
+	function onManualReset() : void {
+		manualRef.value?.reset()
+		eventLog.value = dt('已重置（reset）', 'reset')
+		changeText.value = ''
+	}
+
+	function onManualRestart() : void {
+		manualRef.value?.restart()
+		eventLog.value = dt('重新滚动（restart）', 'restart')
+	}
+
+	function onManualChange(_val : number, formatted : string) : void {
+		changeText.value = formatted
+	}
+
+	function onManualFinish(_val : number, formatted : string) : void {
+		eventLog.value = dt(`滚动完成：${formatted}`, `finished: ${formatted}`)
+		toast.success(dt('滚动完成', 'Finished'))
+	}
+</script>
+
+<style lang="scss">
+	.demo-count-to {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dct-title {
+		margin-top: 20px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dct-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.dct-row-between {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dct-stack {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dct-metric {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 12px;
+	}
+
+	.dct-metric-label {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-bottom: 4px;
+	}
+
+	.dct-sub-label {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-bottom: 6px;
+	}
+
+	.dct-block-row {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 14px;
+	}
+
+	.dct-hint {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dct-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.dct-actions-wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.dct-btn {
+		margin-right: 8px;
+	}
+
+	.dct-btn-wrap {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.dct-wrap-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.dct-chip {
+		margin-right: 16px;
+		margin-bottom: 6px;
+	}
+
+	.dct-divider {
+		height: 1px;
+		background-color: #e2e8f0;
+		margin-top: 12px;
+		margin-bottom: 12px;
+	}
+
+	.dct-col-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dct-ease-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 6px;
+		padding-bottom: 6px;
+	}
+
+	.dct-ease-name {
+		font-size: 13px;
+		line-height: 20px;
+		color: #374151;
+	}
+
+	.dct-live-col {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: 12px;
+	}
+
+	.dct-live-btns {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dct-custom-amount {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+	}
+
+	.dct-custom-currency {
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+		color: #d0271f;
+		margin-right: 2px;
+	}
+
+	.dct-custom-int {
+		font-size: 30px;
+		line-height: 36px;
+		font-weight: 700;
+		color: #d0271f;
+	}
+
+	.dct-custom-dec {
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+		color: #d0271f;
+	}
+
+	.dct-slot-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 4px;
+	}
+
+	.dct-slot-tag {
+		margin-left: 6px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dct-title {
+			color: #f1f5f9;
+		}
+
+		.dct-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dct-metric-label {
+			color: #94a3b8;
+		}
+
+		.dct-sub-label {
+			color: #94a3b8;
+		}
+
+		.dct-hint {
+			color: #94a3b8;
+		}
+
+		.dct-divider {
+			background-color: #2b323b;
+		}
+
+		.dct-ease-name {
+			color: #cbd5e1;
+		}
+
+		.dct-custom-currency {
+			color: #f87171;
+		}
+
+		.dct-custom-int {
+			color: #f87171;
+		}
+
+		.dct-custom-dec {
+			color: #f87171;
+		}
+	}
+</style>

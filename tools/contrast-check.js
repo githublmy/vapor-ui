@@ -53,6 +53,7 @@ function isBrandFillRule(rule) {
 		rule.sel.includes('--button--checked') ||
 		/\.vp-badge__bubble--/.test(rule.sel) ||
 		/\.vp-count-down__block--/.test(rule.sel) ||
+		/\.vp-count-to__block--(primary|success|warning|danger|info)/.test(rule.sel) ||
 		/\.vp-toast__body--/.test(rule.sel) ||
 		/\.vp-notify__bar--/.test(rule.sel) ||
 		rule.sel === '.vp-number-keyboard__key--confirm' ||
@@ -180,6 +181,19 @@ function explicitHostSelector(sel) {
 
 	// vp-count-down：纯文本与色块分隔符位于页面底色上，而非数字色块 .vp-count-down__block 内
 	if (sel.startsWith('.vp-count-down__text') || sel.startsWith('.vp-count-down__sep')) return null;
+
+	// vp-count-to：色块数字位于同修饰符 .vp-count-to__block 内；纯文本、滚轮纯文本、分隔符与前后缀直接透出页面底色
+	if (sel === '.vp-count-to__block-digit') return '.vp-count-to__block';
+	const countToBlockMatch = sel.match(/^\.vp-count-to__block-digit--([a-z-]+)$/);
+	if (countToBlockMatch) return `.vp-count-to__block--${countToBlockMatch[1]}`;
+	if (
+		sel.startsWith('.vp-count-to__text') ||
+		sel.startsWith('.vp-count-to__digit') ||
+		sel.startsWith('.vp-count-to__sep') ||
+		sel.startsWith('.vp-count-to__affix')
+	) {
+		return null;
+	}
 
 	// vp-navbar：标题、副标题与左右操作文案位于背景层 .vp-navbar__bg 之上
 	if (sel.startsWith('.vp-navbar__')) return '.vp-navbar__bg';

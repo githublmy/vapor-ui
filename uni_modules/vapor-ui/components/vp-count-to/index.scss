@@ -1,0 +1,336 @@
+/**
+ * vp-count-to 样式
+ * 说明：严格遵循蒸汽模式 CSS 约束——仅独立类与复合类选择器、无伪类/伪元素，
+ * 文字样式独立落在 text 节点上。配色统一来自 ../../theme.scss，
+ * 并开放 --vp-count-to-* CSS 变量覆写。
+ */
+@import '../../theme.scss';
+
+/* 配色：(文字色, 色块底色, 色块文字色, 色块描边色) */
+$vp-count-to-colors: (
+	default: ($vp-text-primary, $vp-fill, $vp-text-primary, $vp-border),
+	primary: ($vp-color-primary-text, $vp-color-primary, #ffffff, $vp-color-primary),
+	success: ($vp-color-success-text, $vp-color-success, #ffffff, $vp-color-success),
+	warning: ($vp-color-warning-text, $vp-color-warning, #ffffff, $vp-color-warning),
+	danger: ($vp-color-danger-text, $vp-color-danger, #ffffff, $vp-color-danger),
+	info: ($vp-color-info-text, $vp-color-info, #ffffff, $vp-color-info)
+);
+
+/* 配色（深色模式）：default 用深色卡片层级底 + 亮字；品牌语义色用亮底 + 深字保证 AA 对比度 */
+$vp-count-to-colors-dark: (
+	default: ($vp-text-primary-dark, $vp-fill-2-dark, $vp-text-primary-dark, $vp-border-dark),
+	primary: ($vp-color-primary-dark, $vp-color-primary-dark, $vp-bg-dark, $vp-color-primary-dark),
+	success: ($vp-color-success-dark, $vp-color-success-dark, $vp-bg-dark, $vp-color-success-dark),
+	warning: ($vp-color-warning-dark, $vp-color-warning-dark, $vp-bg-dark, $vp-color-warning-dark),
+	danger: ($vp-color-danger-dark, $vp-color-danger-dark, $vp-bg-dark, $vp-color-danger-dark),
+	info: ($vp-color-info-dark, $vp-color-info-dark, $vp-bg-dark, $vp-color-info-dark)
+);
+
+/* 尺寸：(字号, 行高, 前后缀字号, 前后缀行高, 色块宽, 色块高, 色块圆角, 色块左右间距, 前后缀外距) */
+$vp-count-to-sizes: (
+	small: (14px, 20px, 12px, 18px, 20px, 26px, 4px, 2px, 2px),
+	medium: (20px, 28px, 14px, 20px, 26px, 34px, 6px, 3px, 3px),
+	large: (28px, 36px, 16px, 24px, 34px, 44px, 8px, 4px, 4px),
+	xlarge: (36px, 44px, 18px, 26px, 42px, 54px, 8px, 4px, 4px)
+);
+
+/* 根节点按内容宽度收缩，避免在纵向 flex 容器中被拉满 */
+.vp-count-to {
+	align-self: flex-start;
+}
+
+.vp-count-to--row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-count-to--slot {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+/* 纯文本主体（默认 medium 档） */
+.vp-count-to__text {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 500;
+	color: $vp-text-primary;
+	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-count-to__text--bold {
+	font-weight: 700;
+}
+
+/* 前缀 / 后缀 */
+.vp-count-to__affix {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: $vp-text-primary;
+	white-space: nowrap;
+}
+
+.vp-count-to__affix--prefix {
+	margin-right: 3px;
+}
+
+.vp-count-to__affix--suffix {
+	margin-left: 3px;
+}
+
+.vp-count-to__affix--bold {
+	font-weight: 700;
+}
+
+/* 滚轮视口与轨道 */
+.vp-count-to__wheel {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+.vp-count-to__wheel--block {
+	width: 100%;
+}
+
+.vp-count-to__track {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	flex-shrink: 0;
+	width: 100%;
+}
+
+/* 单个数字（滚轮文本态与色块内数字共用基础排版） */
+.vp-count-to__digit {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 500;
+	text-align: center;
+	white-space: nowrap;
+	flex-shrink: 0;
+	width: 100%;
+	color: $vp-text-primary;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-count-to__digit--bold {
+	font-weight: 700;
+}
+
+/* 数字色块容器（variant="block"） */
+.vp-count-to__block {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	overflow: hidden;
+	flex-shrink: 0;
+	width: 26px;
+	height: 34px;
+	border-radius: $vp-radius-sm;
+	border-width: 1px;
+	border-style: solid;
+	border-color: $vp-border;
+	background-color: $vp-fill;
+	margin-left: 1.5px;
+	margin-right: 1.5px;
+}
+
+.vp-count-to__block-digit {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 600;
+	text-align: center;
+	white-space: nowrap;
+	flex-shrink: 0;
+	width: 100%;
+	color: $vp-text-primary;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+.vp-count-to__block-digit--bold {
+	font-weight: 700;
+}
+
+/* 非数字字符（千分位逗号、小数点、负号） */
+.vp-count-to__sep {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 500;
+	white-space: nowrap;
+	flex-shrink: 0;
+	color: $vp-text-primary;
+}
+
+.vp-count-to__sep--block {
+	margin-left: 1px;
+	margin-right: 1px;
+	font-weight: 600;
+}
+
+.vp-count-to__sep--bold {
+	font-weight: 700;
+}
+
+/* 尺寸修饰类 */
+@each $size, $cfg in $vp-count-to-sizes {
+	$font-size: nth($cfg, 1);
+	$line-height: nth($cfg, 2);
+	$affix-font: nth($cfg, 3);
+	$affix-lh: nth($cfg, 4);
+	$block-w: nth($cfg, 5);
+	$block-h: nth($cfg, 6);
+	$radius: nth($cfg, 7);
+	$block-gap: nth($cfg, 8);
+	$affix-gap: nth($cfg, 9);
+
+	.vp-count-to__text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-count-to__digit--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-count-to__block--#{$size} {
+		width: $block-w;
+		height: $block-h;
+		border-radius: $radius;
+		margin-left: $block-gap * 0.5;
+		margin-right: $block-gap * 0.5;
+	}
+
+	.vp-count-to__block-digit--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-count-to__sep--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+
+	.vp-count-to__affix--#{$size} {
+		font-size: $affix-font;
+		line-height: $affix-lh;
+	}
+
+	.vp-count-to__affix--prefix-#{$size} {
+		margin-right: $affix-gap;
+	}
+
+	.vp-count-to__affix--suffix-#{$size} {
+		margin-left: $affix-gap;
+	}
+}
+
+/* 语义配色 */
+@each $type, $cfg in $vp-count-to-colors {
+	$fg: nth($cfg, 1);
+	$block-bg: nth($cfg, 2);
+	$block-fg: nth($cfg, 3);
+	$block-border: nth($cfg, 4);
+
+	.vp-count-to__text--#{$type} {
+		color: var(--vp-count-to-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-to__digit--#{$type} {
+		color: var(--vp-count-to-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-to__sep--#{$type} {
+		color: var(--vp-count-to-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-to__affix--#{$type} {
+		color: var(--vp-count-to-#{$type}-text, #{$fg});
+	}
+
+	.vp-count-to__block--#{$type} {
+		background-color: var(--vp-count-to-#{$type}-block-bg, #{$block-bg});
+		border-color: var(--vp-count-to-#{$type}-block-border, #{$block-border});
+	}
+
+	.vp-count-to__block-digit--#{$type} {
+		color: var(--vp-count-to-#{$type}-block-text, #{$block-fg});
+	}
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+	.vp-count-to__text {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-count-to__digit {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-count-to__sep {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-count-to__affix {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-count-to__block {
+		background-color: $vp-fill-2-dark;
+		border-color: $vp-border-dark;
+	}
+
+	.vp-count-to__block-digit {
+		color: $vp-text-primary-dark;
+	}
+
+	@each $type, $cfg in $vp-count-to-colors-dark {
+		$fg: nth($cfg, 1);
+		$block-bg: nth($cfg, 2);
+		$block-fg: nth($cfg, 3);
+		$block-border: nth($cfg, 4);
+
+		.vp-count-to__text--#{$type} {
+			color: var(--vp-count-to-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-to__digit--#{$type} {
+			color: var(--vp-count-to-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-to__sep--#{$type} {
+			color: var(--vp-count-to-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-to__affix--#{$type} {
+			color: var(--vp-count-to-#{$type}-text-dark, #{$fg});
+		}
+
+		.vp-count-to__block--#{$type} {
+			background-color: var(--vp-count-to-#{$type}-block-bg-dark, #{$block-bg});
+			border-color: var(--vp-count-to-#{$type}-block-border-dark, #{$block-border});
+		}
+
+		.vp-count-to__block-digit--#{$type} {
+			color: var(--vp-count-to-#{$type}-block-text-dark, #{$block-fg});
+		}
+	}
+}

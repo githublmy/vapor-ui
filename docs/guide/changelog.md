@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.40.0 (2026-12-29)
+
+- **新增 `vp-count-to` 数字滚动组件**：
+  - 面向成交额、指标看板、收益统计与大屏计数等场景，同时提供数值插值计数（`mode="count"`）与机械里程表式逐位纵向滚轮（`mode="roll"`）两种滚动模式，以及纯文本（`variant="text"`）与数字色块（`variant="block"`）两种展示形态。
+  - 支持 `startVal` / `endVal` 正向递增、反向递减与正负数滚动，动态修改 `endVal` 时从当前展示值无缝衔接至新目标值；内置 `decimals` 小数位数（含 `-0` 归零防护）、`decimal` 小数点、`separator` 千分位分隔符、`prefix` / `suffix` 前后缀与自定义 `formatter` 函数。
+  - 提供 `easeOutExpo` / `easeOutCubic` / `easeOutQuad` / `linear` 四种缓动曲线、6 档语义配色、4 档预设尺寸与 `fontSize` / `color` / `bold` 定制、`change` / `finish` / `click` 事件、`default`（透传 `value` / `formatted` / `text` / `sign` / `integer` / `decimal` / `decimalSymbol`）与 `prefix` / `suffix` 插槽，以及 `start()` / `pause()` / `resume()` / `reset()` / `restart()` / `getCurrent()` 实例方法。
+  - 内置全局共享帧时钟合批驱动、App 蒸汽模式 `list-view` 回收复用适配与 `--vp-count-to-*`（含 `-dark`）深浅色主题变量。
+
 ## 1.39.0 (2026-12-28)
 
 - **新增 `vp-space` / `vp-space-item` 间距布局组件**：

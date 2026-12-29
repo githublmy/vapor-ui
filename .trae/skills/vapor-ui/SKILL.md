@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -52,6 +52,7 @@ license: MIT
 | `vp-tag` | 标签：朴素 / 实心，胶囊圆角，4 档尺寸，前置图标、可关闭（`closable`）与可选中（`checkable`） |
 | `vp-badge` | 徽标：数字 / 文字 / 圆点，可包裹内容定位右上角 |
 | `vp-count-down` | 倒计时：`time` / `endTime` / `format` / `millisecond` / `variant`（text / block 色块），ref 方法 `start` / `pause` / `reset` |
+| `vp-count-to` | 数字滚动：`startVal` / `endVal` / `duration` / `decimals` / `separator` / `prefix` / `suffix` / `mode`（count / roll 逐位滚轮）/ `variant`（text / block）/ `easing` / `formatter`，动态无缝衔接，ref 方法 `start` / `pause` / `resume` / `reset` / `restart` / `getCurrent` |
 | `vp-circle-progress` | 环形进度：Canvas 2D 矢量圆环（0-100），支持 `lineCap` 端点、`duration` 逐帧平滑动画与中心自定义插槽 |
 | `vp-line-progress` | 线性进度：条形填充 + 右侧百分比 |
 | `vp-steps` / `vp-step` | 步骤条：横向向导 / 纵向快递物流与审批进程，`dot` 圆点 / `reverse` 倒序 / `timePosition`（bottom/right/left）/ `lineStyle`（solid/dashed）/ 多状态与 `items` 数据驱动 |
