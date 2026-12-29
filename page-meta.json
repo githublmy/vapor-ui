@@ -211,6 +211,11 @@
 			"description": "图片视频文件、宫格列表与重试"
 		},
 		{
+			"path": "pages/component/signature/signature",
+			"name": "vp-signature 手写签名",
+			"description": "贝塞尔速度笔锋、撤销重做、透明裁剪、防伪水印与横签旋正"
+		},
+		{
 			"path": "pages/component/toast/toast",
 			"name": "vp-toast 轻提示",
 			"description": "语义图标、位置与时长"

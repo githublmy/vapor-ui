@@ -118,6 +118,15 @@ export const en : LocaleMessages = {
 		invalid: 'Invalid barcode value',
 		unavailable: 'Canvas rendering is unavailable'
 	},
+	signature: {
+		placeholder: 'Sign here',
+		landscapePlaceholder: 'Sign horizontally',
+		undo: 'Undo',
+		redo: 'Redo',
+		clear: 'Clear',
+		confirm: 'Confirm',
+		unavailable: 'Canvas rendering is unavailable'
+	},
 	pageList: {
 		loading: 'Loading...',
 		more: 'Pull up to load more',

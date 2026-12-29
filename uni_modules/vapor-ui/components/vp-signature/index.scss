@@ -1,0 +1,418 @@
+@import '../../theme.scss';
+
+.vp-signature {
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	overflow: hidden;
+	box-sizing: border-box;
+	background-color: var(--vp-signature-bg, $vp-bg);
+	border-radius: var(--vp-signature-radius, $vp-radius-lg);
+}
+
+.vp-signature--landscape {
+	flex-direction: row-reverse;
+}
+
+.vp-signature--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-signature-border, $vp-border);
+}
+
+.vp-signature--disabled {
+	opacity: 0.6;
+}
+
+/* ==================== 画布书写舞台 ==================== */
+
+.vp-signature__board {
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	background-color: var(--vp-signature-board-bg, $vp-bg);
+}
+
+.vp-signature__board--landscape {
+	flex: 1;
+	width: auto;
+	height: 100%;
+}
+
+.vp-signature__canvas {
+	width: 100%;
+	height: 100%;
+}
+
+.vp-signature__export-canvas {
+	position: fixed;
+	left: 0px;
+	top: 0px;
+	opacity: 0.001;
+	pointer-events: none;
+	z-index: -1;
+}
+
+/* 空白态居中引导文案层（不拦截手指触摸） */
+.vp-signature__placeholder {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: $vp-space-4;
+	pointer-events: none;
+	z-index: 1;
+}
+
+.vp-signature__placeholder-inner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.68;
+}
+
+.vp-signature__placeholder-inner--landscape {
+	transform: rotate(90deg);
+}
+
+.vp-signature__placeholder-text {
+	margin-left: 6px;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-signature-placeholder, $vp-text-secondary);
+	text-align: center;
+}
+
+/* 画布不可用降级错误遮罩 */
+.vp-signature__error {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: $vp-space-4;
+	background-color: var(--vp-signature-error-bg, $vp-fill-light);
+	z-index: 3;
+}
+
+.vp-signature__error-text {
+	margin-top: $vp-space-2;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-signature-error-text, $vp-text-secondary);
+	text-align: center;
+}
+
+/* ==================== 画笔颜色与粗细控制条 ==================== */
+
+.vp-signature__pen-bar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: $vp-space-2 $vp-space-3;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-signature-divider, $vp-divider);
+	background-color: var(--vp-signature-toolbar-bg, $vp-fill-light);
+}
+
+.vp-signature__pen-bar--landscape {
+	flex-direction: column;
+	justify-content: space-between;
+	width: 44px;
+	height: 100%;
+	padding: $vp-space-3 $vp-space-1;
+	border-top-width: 0px;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-signature-divider, $vp-divider);
+}
+
+.vp-signature__pen-group {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-signature__pen-group--landscape {
+	flex-direction: column;
+}
+
+.vp-signature__swatch {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin-right: 6px;
+	border-radius: $vp-radius-full;
+	border-width: 2px;
+	border-style: solid;
+	border-color: transparent;
+	box-sizing: border-box;
+}
+
+.vp-signature__swatch--landscape {
+	margin-right: 0px;
+	margin-bottom: 6px;
+}
+
+.vp-signature__swatch--active {
+	border-color: var(--vp-signature-active-ring, $vp-color-primary);
+}
+
+.vp-signature__swatch-dot {
+	width: 16px;
+	height: 16px;
+	border-radius: $vp-radius-full;
+	border-width: 1px;
+	border-style: solid;
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+.vp-signature__width-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 26px;
+	margin-left: 6px;
+	border-radius: $vp-radius-sm;
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	background-color: var(--vp-signature-chip-bg, $vp-fill);
+	box-sizing: border-box;
+}
+
+.vp-signature__width-btn--landscape {
+	margin-left: 0px;
+	margin-top: 6px;
+}
+
+.vp-signature__width-btn--active {
+	border-color: var(--vp-signature-active-ring, $vp-color-primary);
+	background-color: var(--vp-signature-chip-active-bg, $vp-color-primary-light);
+}
+
+.vp-signature__width-dot {
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-signature-dot-color, $vp-text-primary);
+}
+
+/* ==================== 底部 / 侧边操作栏 ==================== */
+
+.vp-signature__toolbar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: $vp-space-2 $vp-space-3;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-signature-divider, $vp-divider);
+	background-color: var(--vp-signature-toolbar-bg, $vp-fill-light);
+}
+
+.vp-signature__toolbar--landscape {
+	flex-direction: column;
+	justify-content: space-between;
+	width: 60px;
+	height: 100%;
+	padding: $vp-space-3 0px;
+	border-top-width: 0px;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: var(--vp-signature-divider, $vp-divider);
+}
+
+.vp-signature__actions {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.vp-signature__actions--landscape {
+	flex-direction: column;
+	align-items: center;
+	flex-wrap: nowrap;
+}
+
+.vp-signature__action-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	padding: 0px $vp-space-2;
+	margin-right: 6px;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-signature-action-bg, $vp-bg);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-signature-action-border, $vp-border);
+	box-sizing: border-box;
+}
+
+.vp-signature__action-btn--landscape {
+	width: 56px;
+	height: 30px;
+	padding: 0px 4px;
+	margin-right: 0px;
+	margin-top: 16px;
+	margin-bottom: 16px;
+	transform: rotate(90deg);
+}
+
+.vp-signature__action-btn--disabled {
+	opacity: 0.42;
+}
+
+.vp-signature__action-text {
+	margin-left: 4px;
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-signature-action-color, $vp-text-regular);
+}
+
+.vp-signature__action-text--disabled {
+	color: var(--vp-signature-action-disabled, $vp-text-muted);
+}
+
+.vp-signature__confirm-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	padding: 0px $vp-space-3;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-signature-confirm-bg, $vp-color-primary);
+	box-sizing: border-box;
+}
+
+.vp-signature__confirm-btn--landscape {
+	width: 60px;
+	height: 32px;
+	padding: 0px 4px;
+	margin-top: 18px;
+	margin-bottom: 18px;
+	transform: rotate(90deg);
+}
+
+.vp-signature__confirm-btn--disabled {
+	opacity: 0.45;
+}
+
+.vp-signature__confirm-text {
+	margin-left: 4px;
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: #ffffff;
+}
+
+/* ==================== 深色模式适配 ==================== */
+
+@media (prefers-color-scheme: dark) {
+	.vp-signature {
+		background-color: var(--vp-signature-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-signature--bordered {
+		border-color: var(--vp-signature-border-dark, $vp-border-dark);
+	}
+
+	.vp-signature__board {
+		background-color: var(--vp-signature-board-bg-dark, $vp-bg);
+	}
+
+	.vp-signature__error {
+		background-color: var(--vp-signature-error-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-signature__error-text {
+		color: var(--vp-signature-error-text-dark, $vp-text-secondary-dark);
+	}
+
+	.vp-signature__pen-bar {
+		border-top-color: var(--vp-signature-divider-dark, $vp-divider-dark);
+		border-right-color: var(--vp-signature-divider-dark, $vp-divider-dark);
+		background-color: var(--vp-signature-toolbar-bg-dark, $vp-fill-2-dark);
+	}
+
+	.vp-signature__swatch--active {
+		border-color: var(--vp-signature-active-ring-dark, $vp-color-primary-dark);
+	}
+
+	.vp-signature__swatch-dot {
+		border-color: rgba(255, 255, 255, 0.22);
+	}
+
+	.vp-signature__width-btn {
+		background-color: var(--vp-signature-chip-bg-dark, $vp-fill-3-dark);
+	}
+
+	.vp-signature__width-btn--active {
+		border-color: var(--vp-signature-active-ring-dark, $vp-color-primary-dark);
+		background-color: var(--vp-signature-chip-active-bg-dark, $vp-color-primary-soft-dark);
+	}
+
+	.vp-signature__width-dot {
+		background-color: var(--vp-signature-dot-color-dark, $vp-text-primary-dark);
+	}
+
+	.vp-signature__toolbar {
+		border-top-color: var(--vp-signature-divider-dark, $vp-divider-dark);
+		border-right-color: var(--vp-signature-divider-dark, $vp-divider-dark);
+		background-color: var(--vp-signature-toolbar-bg-dark, $vp-fill-dark);
+	}
+
+	.vp-signature__action-btn {
+		background-color: var(--vp-signature-action-bg-dark, $vp-fill-2-dark);
+		border-color: var(--vp-signature-action-border-dark, $vp-border-dark);
+	}
+
+	.vp-signature__action-text {
+		color: var(--vp-signature-action-color-dark, $vp-text-regular-dark);
+	}
+
+	.vp-signature__action-text--disabled {
+		color: var(--vp-signature-action-disabled-dark, $vp-text-muted-dark);
+	}
+
+	.vp-signature__confirm-btn {
+		background-color: var(--vp-signature-confirm-bg-dark, $vp-color-primary);
+	}
+}
+
+/* 按压态顶层定义（置于 @media 之后，确保 App 蒸汽模式深色 hover-class 稳定命中） */
+.vp-signature__action-btn--hover {
+	background-color: $vp-fill;
+}
+
+.vp-signature__action-btn--hover-dark {
+	background-color: $vp-fill-3-dark;
+}
+
+.vp-signature__confirm-btn--hover {
+	background-color: $vp-color-primary-active;
+}

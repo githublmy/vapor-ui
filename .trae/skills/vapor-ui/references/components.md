@@ -1668,3 +1668,24 @@ async function requestPage(page : number, size : number) {
 | `labelWidth` / `labelAlign` / `contentAlign` | `number \| string` / `'left' \| 'center' \| 'right'` | `''` / `'left'` / `'left'` | 标签宽度与水平对齐 |
 
 `vp-descriptions-item` 属性：`label`、`value`、`span`（默认 1）、`labelWidth`、`labelAlign`、`contentAlign`。插槽：`default`、`title`、`extra`、`label`、`value`。
+
+### vp-signature 手写签名
+
+零外部依赖的跨端 Canvas 2D 手写电子签名组件，支持二次贝塞尔平滑曲线与速度感应笔锋、多步撤销/重做、透明底与矢量去白边自动裁剪、防伪水印及横签模式自动 270° 旋正。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `width` / `height` | `number \| string` | `'100%'` / `''` | 整体宽与画布高（留空时常规 `220px`，横签 `420px`） |
+| `penColor` / `lineWidth` | `string` / `number` | `'#111827'` / `3` | 画笔颜色与基础粗细（`1 ~ 24px`） |
+| `pressure` / `minWidth` / `maxWidth` | `boolean` / `number` | `true` / `0` / `0` | 速度感应动态笔锋与线宽上下限 |
+| `backgroundColor` / `exportBackgroundColor` | `string` | `'#ffffff'` / `''` | 展示与导出背景色（支持 `'transparent'`） |
+| `exportType` / `exportQuality` | `'png' \| 'jpeg'` / `number` | `'png'` / `1` | 导出格式与质量 |
+| `exportTrim` / `trimPadding` | `boolean` / `number` | `false` / `12` | 基于矢量包围盒自动去白边裁剪与四周留白 |
+| `landscape` / `exportRotate` | `boolean` / `0\|90\|180\|270` | `false` / 自动 | 横签模式（工具栏侧置旋转 90°，默认导出 270° 旋正） |
+| `guideLine` / `placeholder` | `'none'\|'baseline'\|'grid'` / `string` | `'baseline'` / `''` | 书写参考线与空白引导提示（不写入导出图） |
+| `watermark` / `watermarkColor` / `exportWatermark` | `string` / `string` / `boolean` | `''` / `'rgba(15, 23, 42, 0.08)'` / `false` | 斜向平铺防伪水印与是否随导出写入 |
+| `showToolbar` / `showPenPicker` | `boolean` | `true` / `false` | 操作栏与画笔颜色/粗细切换条显隐 |
+| `penColors` / `penWidths` | `string[]` / `number[]` | 4 色 / `[2, 3.5, 6]` | 快捷色板与粗细档位 |
+| `bordered` / `disabled` / `readonly` / `maxHistory` | `boolean` / `number` | `true`/`false`/`false`/`50` | 外框、禁用、只读与最大撤销深度 |
+
+事件：`ready`、`start`、`drawing`、`end`、`change`、`undo`、`redo`、`clear`、`confirm`、`empty`、`error`。插槽：`placeholder`、`toolbar`。方法：`undo()`、`redo()`、`clear()`、`isEmpty()`、`redraw()`、`getStrokes()`、`setStrokes(strokes)`、`setPenColor(color)`、`setLineWidth(width)`、`toDataURL(opts?)`、`toTempFilePath(opts?)`、`save(fileName?, opts?)`、`confirm(opts?)`。

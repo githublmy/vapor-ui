@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 90 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 91 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -49,6 +49,7 @@
 | `vp-slider` | 滑块：单值 / 区间双滑块（`range`）、水平 / 垂直（`vertical`）、小数步长、间断点（`showStops`）、可点击刻度标注（`marks`）与气泡提示 |
 | `vp-rate` | 评分：整数与半星（`allowHalf`）、触摸/鼠标滑动连续评分、再次点击清零、自定义图标/字符、分级配色文案与只读小数 |
 | `vp-upload` | 上传：`v-model` / `action` / `fileType` / `limit` / `mode` / `autoUpload`，图片 / 视频 / 文件选择、进度、中断与失败重试 |
+| `vp-signature` | 手写签名：零依赖 Canvas 2D 二次贝塞尔速度笔锋、撤销重做、笔色粗细切换、参考基线/方格、防伪水印、透明底与去白边裁剪、横签自动旋正及 `getStrokes` / `setStrokes` / `toDataURL` / `save` 实例方法 |
 | `vp-toast` | 轻提示：配合 `utils/toast.ts` 使用，`type` 决定图标与主题底色，支持 `position` / `duration` / `icon` / `iconSize` |
 | `vp-notify` | 消息通知：顶/底部滑入语义横幅与浮卡，支持 `notify` 命令式调用、状态栏避让、常驻可关闭与自定义插槽 |
 | `vp-modal` | 模态框：`v-model` 控制显隐，标题 / 内容 / 确定取消按钮，支持页头、内容、页脚插槽 |

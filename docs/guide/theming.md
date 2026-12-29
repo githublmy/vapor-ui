@@ -505,6 +505,17 @@
 | `--vp-code-input-color` / `-disabled-bg` / `-disabled-border` / `-disabled-color` | 格内字符与圆点色、禁用态各色 |
 | `--vp-code-input-*-dark` | 上述验证码输入变量的深色模式版本 |
 
+## 手写签名变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-signature-bg` / `-border` / `-radius` / `-board-bg` | 签名板容器底色、描边、圆角与画布底色 |
+| `--vp-signature-toolbar-bg` / `-divider` / `-placeholder` | 工具栏底色、分隔线与自定义占位文字色 |
+| `--vp-signature-active-ring` / `-chip-bg` / `-chip-active-bg` / `-dot-color` | 色板高亮环、笔粗档位底色与圆点色 |
+| `--vp-signature-action-bg` / `-action-border` / `-action-color` / `-action-disabled` | 撤销/重做/清空按钮背景、边框与文字色 |
+| `--vp-signature-confirm-bg` / `-error-bg` / `-error-text` | 确认按钮背景色与错误层底色/文字色 |
+| `--vp-signature-*-dark` | 上述手写签名变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

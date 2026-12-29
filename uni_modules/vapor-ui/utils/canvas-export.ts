@@ -121,6 +121,14 @@ export function extractBase64Payload(dataUrl : string) : string {
 	return commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl
 }
 
+/** 校验是否为携带有效图像载荷的 Base64 DataURL（拦截 Android CanvasView 未就绪返回的 "data:image/png;base64,"） */
+export function isValidImageDataUrl(url : any) : boolean {
+	if (typeof url != 'string' || !/^data:image\/[a-z0-9.+-]+;base64,/i.test(url)) {
+		return false
+	}
+	return extractBase64Payload(url).length >= 32
+}
+
 /** 从 Canvas 上下文导出 Base64 DataURL */
 export function exportCanvasToDataURL(
 	canvasCtx : any,
@@ -137,16 +145,16 @@ export function exportCanvasToDataURL(
 			if (isDefaultPng) {
 				try {
 					const url = target.toDataURL()
-					if (typeof url == 'string' && url != '') return url
+					if (isValidImageDataUrl(url)) return url
 				} catch {}
 			}
 			try {
 				const url = target.toDataURL(type, quality)
-				if (typeof url == 'string' && url != '') return url
+				if (isValidImageDataUrl(url)) return url
 			} catch {}
 			try {
 				const url = target.toDataURL()
-				if (typeof url == 'string' && url != '') return url
+				if (isValidImageDataUrl(url)) return url
 			} catch {}
 			return ''
 		}
@@ -160,8 +168,21 @@ export function exportCanvasToDataURL(
 	})
 }
 
+/** 根据 MIME 或扩展名推导安全文件后缀（png / jpg） */
+function resolveImageExtension(typeOrExt : string = 'png') : string {
+	const lower = String(typeOrExt).toLowerCase()
+	if (lower.includes('jpeg') || lower.includes('jpg')) {
+		return 'jpg'
+	}
+	return 'png'
+}
+
 /** 将 DataURL 写入本地沙盒缓存目录并返回路径（App / 小程序） */
-function writeDataUrlToTempFile(dataUrl : string, filePrefix : string) : Promise<string> {
+export function writeDataUrlToTempFile(
+	dataUrl : string,
+	filePrefix : string = 'vp_canvas',
+	fileExt : string = 'png'
+) : Promise<string> {
 	return new Promise<string>((resolve, reject) => {
 		if (typeof uni == 'undefined' || typeof uni.getFileSystemManager != 'function') {
 			reject(new Error('FileSystemManager is unavailable'))
@@ -183,7 +204,8 @@ function writeDataUrlToTempFile(dataUrl : string, filePrefix : string) : Promise
 		tempFileSeq += 1
 		// 避免使用 DCloud- / uni- 等保留前缀
 		const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_') || 'vp_canvas'
-		const filePath = joinSafeDir(baseDir, `${safePrefix}_${Date.now()}_${tempFileSeq}.png`)
+		const ext = resolveImageExtension(fileExt)
+		const filePath = joinSafeDir(baseDir, `${safePrefix}_${Date.now()}_${tempFileSeq}.${ext}`)
 		const base64Data = extractBase64Payload(dataUrl)
 		try {
 			fsm.writeFile({
@@ -197,6 +219,72 @@ function writeDataUrlToTempFile(dataUrl : string, filePrefix : string) : Promise
 			reject(e)
 		}
 	})
+}
+
+/**
+ * 将已生成的 Base64 DataURL 转为跨端可用临时路径：
+ * - Web：直接返回 DataURL
+ * - App / 小程序：写入沙盒缓存目录返回本地路径
+ */
+export function dataUrlToTempFilePath(
+	dataUrl : string,
+	filePrefix : string = 'vp_canvas',
+	fileExt : string = 'png'
+) : Promise<string> {
+	if (typeof dataUrl != 'string' || dataUrl == '') {
+		return Promise.reject(new Error('Empty dataUrl'))
+	}
+	// #ifdef WEB
+	return Promise.resolve(dataUrl)
+	// #endif
+	// #ifndef WEB
+	return writeDataUrlToTempFile(dataUrl, filePrefix, fileExt)
+	// #endif
+}
+
+/**
+ * 将已生成的 Base64 DataURL 保存到相册（Web 端触发下载）
+ */
+export function saveDataUrlToAlbum(
+	dataUrl : string,
+	filePrefix : string = 'vp_canvas',
+	fileName : string = '',
+	fileExt : string = 'png'
+) : Promise<string> {
+	if (typeof dataUrl != 'string' || dataUrl == '') {
+		return Promise.reject(new Error('Empty dataUrl'))
+	}
+	const ext = resolveImageExtension(fileExt)
+	const safeName = (fileName != '' ? fileName : filePrefix).replace(/[^a-zA-Z0-9._-]/g, '_')
+	const downloadName = /\.(png|jpe?g)$/i.test(safeName) ? safeName : `${safeName}.${ext}`
+
+	// #ifdef WEB
+	if (typeof document != 'undefined') {
+		const link = document.createElement('a')
+		link.href = dataUrl
+		link.download = downloadName
+		document.body.appendChild(link)
+		link.click()
+		document.body.removeChild(link)
+	}
+	return Promise.resolve(dataUrl)
+	// #endif
+
+	// #ifndef WEB
+	return writeDataUrlToTempFile(dataUrl, filePrefix, ext).then((filePath) => {
+		return new Promise<string>((resolve, reject) => {
+			if (typeof uni == 'undefined' || typeof uni.saveImageToPhotosAlbum != 'function') {
+				reject(new Error('saveImageToPhotosAlbum is unavailable'))
+				return
+			}
+			uni.saveImageToPhotosAlbum({
+				filePath,
+				success: () => resolve(filePath),
+				fail: (err : any) => reject(err || new Error('saveImageToPhotosAlbum failed'))
+			})
+		})
+	})
+	// #endif
 }
 
 /**

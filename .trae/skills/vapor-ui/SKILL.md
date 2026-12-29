@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/signature/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -116,6 +116,7 @@ license: MIT
 | `vp-calendar` | 日历选择器：单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、左右滑切月、年月速选、浅色月份水印、农历与节气节日、范围禁用与日期标注，支持弹窗与 `inline` 内嵌 |
 | `vp-tabs` | 标签栏：等宽标签 + 下划线指示器，`items` 传数组，`v-model` 绑定选中标签的 `value`（未传则索引） |
 | `vp-upload` | 上传：图片 / 视频 / 任意文件选择（`file-type` 决定系统面板），宫格 / 列表，进度、中断、失败重试 |
+| `vp-signature` | 手写签名：零依赖 Canvas 2D 二次贝塞尔平滑与速度笔锋、撤销重做、笔色粗细（`showPenPicker`）、参考线（`guideLine`）、防伪水印（`watermark`）、透明去白边裁剪（`exportTrim`）、横签自动旋正（`landscape`）及 `getStrokes`/`setStrokes`/`toDataURL`/`save`/`confirm` 方法 |
 | `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽 `{ item, index }` 直接写行内容（组件内置 `list-item`，勿手写 `list-item`） |
 | `vp-table` | 数据表格：扁平 `columns`/`data` 拍平用法与内置 `flatten` 渲染优化，支持左列冻结、表头吸顶、排序、汇总行与按列 `customCell: true` 隔离 `#cell` 插槽 |
 

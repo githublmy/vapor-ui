@@ -1,0 +1,566 @@
+<template>
+	<view class="demo-signature">
+		<!-- 1. 基础用法与笔锋、辅助线切换 -->
+		<text class="ds-title">{{ dt('基础用法与速度笔锋', 'Basic Usage & Velocity Pressure') }}</text>
+		<view class="ds-card">
+			<vp-signature
+				ref="basicRef"
+				:height="200"
+				:pressure="basicPressure"
+				:guide-line="basicGuideLine"
+				@confirm="onBasicConfirm"
+				@clear="onBasicClear"
+				@change="onBasicChange"
+			></vp-signature>
+			<view class="ds-control-row">
+				<text class="ds-sub-label">{{ dt('笔锋效果', 'Stroke Style') }}</text>
+				<view class="ds-actions-wrap">
+					<vp-button
+						size="mini"
+						:type="basicPressure ? 'primary' : 'info'"
+						:variant="basicPressure ? 'solid' : 'plain'"
+						custom-class="ds-btn"
+						@click="basicPressure = true"
+					>{{ dt('速度笔锋', 'Pressure') }}</vp-button>
+					<vp-button
+						size="mini"
+						:type="!basicPressure ? 'primary' : 'info'"
+						:variant="!basicPressure ? 'solid' : 'plain'"
+						custom-class="ds-btn"
+						@click="basicPressure = false"
+					>{{ dt('等宽圆笔', 'Uniform') }}</vp-button>
+				</view>
+			</view>
+			<view class="ds-control-row">
+				<text class="ds-sub-label">{{ dt('参考辅助线', 'Guide Line') }}</text>
+				<view class="ds-actions-wrap">
+					<vp-button
+						v-for="item in guideOptions"
+						:key="item.value"
+						size="mini"
+						:type="basicGuideLine == item.value ? 'primary' : 'info'"
+						:variant="basicGuideLine == item.value ? 'solid' : 'plain'"
+						custom-class="ds-btn"
+						@click="basicGuideLine = item.value"
+					>{{ item.label }}</vp-button>
+				</view>
+			</view>
+			<view class="ds-actions-wrap">
+				<vp-button size="mini" variant="soft" custom-class="ds-btn" @click="fillSampleStroke('basic')">{{ dt('写入示例笔迹', 'Fill Sample') }}</vp-button>
+				<vp-button
+					v-if="basicResult != null"
+					size="mini"
+					type="primary"
+					variant="plain"
+					custom-class="ds-btn"
+					@click="onSaveBasic"
+				>{{ dt('保存签名图片', 'Save Image') }}</vp-button>
+			</view>
+			<text v-if="basicStatusText != ''" class="ds-hint">{{ basicStatusText }}</text>
+			<view v-if="basicPreviewSrc != ''" class="ds-preview-box">
+				<text class="ds-preview-label">{{ basicPreviewMeta }}</text>
+				<image class="ds-preview-img" :src="basicPreviewSrc" mode="aspectFit"></image>
+			</view>
+		</view>
+
+		<!-- 2. 多色画笔与粗细选择器 -->
+		<text class="ds-title">{{ dt('画笔色板与粗细切换', 'Pen Color & Line Width Picker') }}</text>
+		<view class="ds-card">
+			<vp-signature
+				ref="penRef"
+				:height="190"
+				show-pen-picker
+				guide-line="grid"
+				@confirm="onPenConfirm"
+				@clear="penPreviewSrc = ''"
+			></vp-signature>
+			<text class="ds-hint">{{ dt('开启 showPenPicker 可在面板中直接切换墨水颜色与笔触粗细，适合审阅批注与多人签字', 'Enable showPenPicker to switch ink color and stroke weight inline') }}</text>
+			<view v-if="penPreviewSrc != ''" class="ds-preview-box">
+				<image class="ds-preview-img" :src="penPreviewSrc" mode="aspectFit"></image>
+			</view>
+		</view>
+
+		<!-- 3. 透明底导出、去白边自动裁剪与防伪水印 -->
+		<text class="ds-title">{{ dt('透明底、去白边裁剪与防伪水印', 'Transparent, Auto Trim & Watermark') }}</text>
+		<view class="ds-card">
+			<vp-signature
+				ref="exportRef"
+				:height="190"
+				:background-color="transparentCanvas ? 'transparent' : '#ffffff'"
+				:export-background-color="exportTransparent ? 'transparent' : '#ffffff'"
+				:export-trim="exportTrim"
+				:trim-padding="10"
+				watermark="仅用于本合同签署 · vapor-ui"
+				:export-watermark="exportWithWatermark"
+				@confirm="onExportConfirm"
+				@clear="onExportClear"
+			></vp-signature>
+			<view class="ds-actions-wrap">
+				<vp-button
+					size="mini"
+					:type="exportTransparent ? 'primary' : 'info'"
+					:variant="exportTransparent ? 'solid' : 'plain'"
+					custom-class="ds-btn"
+					@click="exportTransparent = !exportTransparent"
+				>{{ dt('透明底导出', 'Transparent PNG') }}</vp-button>
+				<vp-button
+					size="mini"
+					:type="exportTrim ? 'primary' : 'info'"
+					:variant="exportTrim ? 'solid' : 'plain'"
+					custom-class="ds-btn"
+					@click="exportTrim = !exportTrim"
+				>{{ dt('去白边裁剪', 'Auto Trim') }}</vp-button>
+				<vp-button
+					size="mini"
+					:type="exportWithWatermark ? 'primary' : 'info'"
+					:variant="exportWithWatermark ? 'solid' : 'plain'"
+					custom-class="ds-btn"
+					@click="exportWithWatermark = !exportWithWatermark"
+				>{{ dt('导出含水印', 'Export Watermark') }}</vp-button>
+				<vp-button
+					size="mini"
+					:type="transparentCanvas ? 'primary' : 'info'"
+					:variant="transparentCanvas ? 'solid' : 'plain'"
+					custom-class="ds-btn"
+					@click="transparentCanvas = !transparentCanvas"
+				>{{ dt('棋盘格画布', 'Checkerboard') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="ds-btn" @click="fillSampleStroke('export')">{{ dt('写入示例笔迹', 'Fill Sample') }}</vp-button>
+			</view>
+			<view v-if="exportPreviewSrc != ''" class="ds-contract-box">
+				<text class="ds-contract-title">{{ dt('合同落款叠加预览（柔和底色验证透明穿透）', 'Contract Stamp Preview (Tinted Surface)') }}</text>
+				<image class="ds-preview-img ds-preview-img--transparent" :src="exportPreviewSrc" mode="aspectFit"></image>
+				<text v-if="exportPreviewMeta != ''" class="ds-hint">{{ exportPreviewMeta }}</text>
+			</view>
+		</view>
+
+		<!-- 4. 横屏大画板签字模式（配合 vp-popup） -->
+		<text class="ds-title">{{ dt('横屏签字模式与自动旋正', 'Landscape Fullscreen & Auto-Rotate') }}</text>
+		<view class="ds-card">
+			<view class="ds-actions-wrap">
+				<vp-button size="small" type="primary" custom-class="ds-btn" @click="openLandscape">{{ dt('打开横屏签字板', 'Open Landscape Pad') }}</vp-button>
+			</view>
+			<text class="ds-hint">{{ dt('landscape 模式将工具栏侧置并旋转 90° 贴合横握手机手感，确认后自动逆时针旋正为正向横向签名图', 'Landscape mode rotates the side toolbar 90° for horizontal signing and auto-rotates exports upright') }}</text>
+			<view v-if="landscapePreviewSrc != ''" class="ds-preview-box">
+				<text class="ds-preview-label">{{ landscapePreviewMeta }}</text>
+				<image class="ds-preview-img" :src="landscapePreviewSrc" mode="aspectFit"></image>
+			</view>
+		</view>
+
+		<!-- 5. 矢量笔迹回显与只读态 -->
+		<text class="ds-title">{{ dt('矢量草稿回显与只读态', 'Stroke Replay & Readonly') }}</text>
+		<view class="ds-card">
+			<vp-signature
+				ref="readonlyRef"
+				:height="150"
+				readonly
+				:show-toolbar="false"
+				guide-line="none"
+				:placeholder="dt('暂无回显签名，请点击下方同步按钮', 'No replayed strokes yet')"
+			></vp-signature>
+			<view class="ds-actions-wrap">
+				<vp-button size="mini" type="primary" variant="plain" custom-class="ds-btn" @click="syncBasicToReadonly">{{ dt('从基础画板同步矢量笔迹', 'Sync from Basic Pad') }}</vp-button>
+				<vp-button size="mini" variant="soft" custom-class="ds-btn" @click="fillSampleStroke('readonly')">{{ dt('载入示例矢量签名', 'Load Sample Strokes') }}</vp-button>
+				<vp-button size="mini" type="info" variant="plain" custom-class="ds-btn" @click="clearReadonly">{{ dt('清空回显', 'Clear') }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 横屏全屏签字弹层 -->
+		<vp-popup
+			v-model="showLandscapePopup"
+			position="right"
+			width="100%"
+			:title="dt('横屏手写签名', 'Landscape Signature')"
+			closeable
+			safe-area-inset-top
+			safe-area-inset-bottom
+			@closed="landscapeMounted = false"
+		>
+			<view v-if="landscapeMounted" class="ds-landscape-wrap" :style="landscapeWrapStyle">
+				<vp-signature
+					ref="landscapeRef"
+					landscape
+					show-pen-picker
+					export-trim
+					:height="landscapeInnerHeight"
+					@confirm="onLandscapeConfirm"
+				></vp-signature>
+			</view>
+		</vp-popup>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import { readWindowInfoSafe } from '../../uni_modules/vapor-ui/utils/viewport'
+	import type {
+		SignatureChangePayload,
+		SignatureExportResult,
+		SignatureGuideLine,
+		SignatureInstance,
+		SignatureStroke
+	} from '../../uni_modules/vapor-ui/components/vp-signature/types'
+
+	const basicRef = ref<SignatureInstance | null>(null)
+	const penRef = ref<SignatureInstance | null>(null)
+	const exportRef = ref<SignatureInstance | null>(null)
+	const landscapeRef = ref<SignatureInstance | null>(null)
+	const readonlyRef = ref<SignatureInstance | null>(null)
+
+	const basicPressure = ref<boolean>(true)
+	const basicGuideLine = ref<SignatureGuideLine>('baseline')
+	const basicStatusText = ref<string>('')
+	const basicResult = ref<SignatureExportResult | null>(null)
+	const basicPreviewSrc = ref<string>('')
+	const basicPreviewMeta = ref<string>('')
+
+	const penPreviewSrc = ref<string>('')
+
+	const exportTransparent = ref<boolean>(true)
+	const exportTrim = ref<boolean>(true)
+	const exportWithWatermark = ref<boolean>(false)
+	const transparentCanvas = ref<boolean>(false)
+	const exportPreviewSrc = ref<string>('')
+	const exportPreviewMeta = ref<string>('')
+
+	const showLandscapePopup = ref<boolean>(false)
+	const landscapeMounted = ref<boolean>(false)
+	const landscapePadHeight = ref<number>(480)
+	const landscapePreviewSrc = ref<string>('')
+	const landscapePreviewMeta = ref<string>('')
+
+	const landscapeWrapStyle = computed<string>(() => {
+		return `height:${landscapePadHeight.value}px;`
+	})
+	const landscapeInnerHeight = computed<number>(() => {
+		return Math.max(320, landscapePadHeight.value - 24)
+	})
+
+	const guideOptions = computed(() => [
+		{ value: 'baseline' as SignatureGuideLine, label: dt('签字基线', 'Baseline') },
+		{ value: 'grid' as SignatureGuideLine, label: dt('方格辅助', 'Grid') },
+		{ value: 'none' as SignatureGuideLine, label: dt('无参考线', 'None') }
+	])
+
+	/** 构造一组自然流畅的示例矢量签名，便于快速体验撤销、裁剪、透明底与回显 */
+	function createSampleStrokes() : SignatureStroke[] {
+		return [
+			{
+				color: '#111827',
+				lineWidth: 3.5,
+				pressure: true,
+				minWidth: 1.6,
+				maxWidth: 5.2,
+				points: [
+					{ x: 46, y: 88, t: 0, w: 3.6 },
+					{ x: 64, y: 66, t: 20, w: 4.4 },
+					{ x: 88, y: 54, t: 42, w: 4.2 },
+					{ x: 102, y: 72, t: 60, w: 3.4 },
+					{ x: 84, y: 104, t: 82, w: 3.0 },
+					{ x: 68, y: 126, t: 104, w: 3.8 },
+					{ x: 96, y: 118, t: 128, w: 4.3 },
+					{ x: 128, y: 96, t: 150, w: 3.5 },
+					{ x: 148, y: 74, t: 170, w: 2.6 },
+					{ x: 142, y: 112, t: 192, w: 3.2 },
+					{ x: 162, y: 118, t: 214, w: 3.8 },
+					{ x: 188, y: 98, t: 236, w: 3.1 },
+					{ x: 214, y: 86, t: 258, w: 2.4 },
+					{ x: 244, y: 82, t: 280, w: 1.8 }
+				]
+			},
+			{
+				color: '#111827',
+				lineWidth: 3,
+				pressure: true,
+				minWidth: 1.4,
+				maxWidth: 4.4,
+				points: [
+					{ x: 54, y: 140, t: 320, w: 3.2 },
+					{ x: 106, y: 136, t: 344, w: 3.8 },
+					{ x: 168, y: 131, t: 368, w: 3.1 },
+					{ x: 226, y: 126, t: 392, w: 2.2 },
+					{ x: 256, y: 124, t: 410, w: 1.6 }
+				]
+			}
+		]
+	}
+
+	function resolvePreviewUrl(res : SignatureExportResult) : string {
+		// #ifdef MP-WEIXIN
+		return res.tempFilePath != '' ? res.tempFilePath : res.dataUrl
+		// #endif
+		// #ifndef MP-WEIXIN
+		return res.dataUrl != '' ? res.dataUrl : res.tempFilePath
+		// #endif
+	}
+
+	function fillSampleStroke(target : 'basic' | 'export' | 'readonly') : void {
+		const sample = createSampleStrokes()
+		if (target == 'basic') {
+			basicRef.value?.setStrokes(sample)
+		} else if (target == 'export') {
+			exportRef.value?.setStrokes(sample)
+		} else {
+			readonlyRef.value?.setStrokes(sample)
+		}
+	}
+
+	function onBasicChange(payload : SignatureChangePayload) : void {
+		if (payload.isEmpty) {
+			basicStatusText.value = ''
+			return
+		}
+		basicStatusText.value = dt(
+			`当前 ${payload.strokeCount} 笔 · ${payload.canUndo ? '可撤销' : '不可撤销'} · ${payload.canRedo ? '可重做' : '不可重做'}`,
+			`${payload.strokeCount} stroke(s) · Undo: ${payload.canUndo ? 'Yes' : 'No'} · Redo: ${payload.canRedo ? 'Yes' : 'No'}`
+		)
+	}
+
+	function onBasicConfirm(res : SignatureExportResult) : void {
+		basicResult.value = res
+		basicPreviewSrc.value = resolvePreviewUrl(res)
+		basicPreviewMeta.value = dt(
+			`已生成签名（${res.width}×${res.height}px，${res.strokeCount} 笔）`,
+			`Exported (${res.width}×${res.height}px, ${res.strokeCount} stroke(s))`
+		)
+		toast.success(dt('签名已确认', 'Signature confirmed'))
+	}
+
+	function onBasicClear() : void {
+		basicResult.value = null
+		basicPreviewSrc.value = ''
+		basicPreviewMeta.value = ''
+		basicStatusText.value = ''
+	}
+
+	function onSaveBasic() : void {
+		const inst = basicRef.value
+		if (inst == null || inst.isEmpty()) return
+		inst.save('vapor-signature')
+			.then(() => {
+				toast.success(dt('已保存签名图片', 'Signature saved'))
+			})
+			.catch((err : any) => {
+				toast.error(err?.errMsg || err?.message || dt('保存失败', 'Save failed'))
+			})
+	}
+
+	function onPenConfirm(res : SignatureExportResult) : void {
+		penPreviewSrc.value = resolvePreviewUrl(res)
+		toast.success(dt('已导出多色签名', 'Multi-color signature exported'))
+	}
+
+	function onExportConfirm(res : SignatureExportResult) : void {
+		exportPreviewSrc.value = resolvePreviewUrl(res)
+		exportPreviewMeta.value = dt(
+			`输出尺寸 ${res.width}×${res.height}px · ${exportTransparent.value ? '透明 PNG' : '白底 PNG'}${exportTrim.value ? ' · 已去白边' : ''}`,
+			`Output ${res.width}×${res.height}px · ${exportTransparent.value ? 'Transparent PNG' : 'White PNG'}${exportTrim.value ? ' · Trimmed' : ''}`
+		)
+		toast.success(dt('导出预览已更新', 'Export preview updated'))
+	}
+
+	function onExportClear() : void {
+		exportPreviewSrc.value = ''
+		exportPreviewMeta.value = ''
+	}
+
+	function openLandscape() : void {
+		const win = readWindowInfoSafe()
+		const wh = win != null && typeof win.windowHeight == 'number' && win.windowHeight > 320 ? win.windowHeight : 660
+		const safeTop = win != null && typeof win.statusBarHeight == 'number' ? win.statusBarHeight : 0
+		const safeBottom = win != null && win.safeAreaInsets != null && typeof win.safeAreaInsets.bottom == 'number'
+			? win.safeAreaInsets.bottom
+			: 0
+		landscapePadHeight.value = Math.max(360, Math.round(wh - safeTop - safeBottom - 120))
+		landscapeMounted.value = true
+		showLandscapePopup.value = true
+	}
+
+	function onLandscapeConfirm(res : SignatureExportResult) : void {
+		landscapePreviewSrc.value = resolvePreviewUrl(res)
+		landscapePreviewMeta.value = dt(
+			`横签已自动旋正（${res.width}×${res.height}px，${res.strokeCount} 笔）`,
+			`Auto-rotated upright (${res.width}×${res.height}px, ${res.strokeCount} stroke(s))`
+		)
+		showLandscapePopup.value = false
+		toast.success(dt('横屏签名已完成', 'Landscape signature saved'))
+	}
+
+	function syncBasicToReadonly() : void {
+		const strokes = basicRef.value?.getStrokes() ?? []
+		if (strokes.length == 0) {
+			toast.info(dt('基础画板为空，请先手写或写入示例笔迹', 'Basic pad is empty'))
+			return
+		}
+		readonlyRef.value?.setStrokes(strokes)
+		toast.success(dt(`已同步 ${strokes.length} 笔矢量数据`, `Synced ${strokes.length} stroke(s)`))
+	}
+
+	function clearReadonly() : void {
+		readonlyRef.value?.clear()
+	}
+</script>
+
+<style lang="scss">
+	.demo-signature {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.ds-title {
+		margin-top: 20px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.ds-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.ds-control-row {
+		display: flex;
+		flex-direction: column;
+		margin-top: 10px;
+	}
+
+	.ds-sub-label {
+		margin-bottom: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.ds-actions-wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 8px;
+	}
+
+	.ds-btn {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.ds-hint {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.ds-preview-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-top: 10px;
+		padding: 12px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+	}
+
+	.ds-preview-label {
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.ds-preview-img {
+		width: 100%;
+		height: 110px;
+		border-radius: 6px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.ds-preview-img--transparent {
+		background-color: transparent;
+		border-color: #bfdbfe;
+	}
+
+	.ds-contract-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-top: 10px;
+		padding: 12px;
+		border-radius: 8px;
+		background-color: #eff6ff;
+		border-width: 1px;
+		border-style: dashed;
+		border-color: #93c5fd;
+	}
+
+	.ds-contract-title {
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #1d4ed8;
+	}
+
+	.ds-landscape-wrap {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		box-sizing: border-box;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.ds-title {
+			color: #f1f5f9;
+		}
+
+		.ds-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.ds-sub-label {
+			color: #94a3b8;
+		}
+
+		.ds-hint {
+			color: #94a3b8;
+		}
+
+		.ds-preview-box {
+			background-color: #1c2229;
+		}
+
+		.ds-preview-label {
+			color: #94a3b8;
+		}
+
+		.ds-preview-img {
+			border-color: #2b323b;
+		}
+
+		.ds-contract-box {
+			background-color: #e0ecff;
+			border-color: #60a5fa;
+		}
+
+		.ds-contract-title {
+			color: #1d4ed8;
+		}
+	}
+</style>

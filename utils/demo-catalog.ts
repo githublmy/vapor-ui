@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.41.0'
+export const DEMO_VERSION = '1.42.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -998,6 +998,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/upload/upload',
 		keywords: 'file image video media'
+	},
+	{
+		key: 'signature',
+		codeName: 'vp-signature',
+		zhName: '手写签名',
+		enName: 'Signature',
+		zhDesc: '贝塞尔顺滑笔迹与速度笔锋、撤销重做、笔色粗细、透明裁剪、水印与横签自动旋正',
+		enDesc: 'Handwritten signature pad with smooth pressure strokes, undo/redo, trim, watermark & landscape rotate',
+		icon: 'edit',
+		group: 'form',
+		url: '/pages/component/signature/signature',
+		keywords: 'signature sign draw canvas handwrite contract pen stroke undo redo landscape'
 	}
 ]
 

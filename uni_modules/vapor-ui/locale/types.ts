@@ -121,6 +121,15 @@ export type LocaleMessages = {
 		invalid : string
 		unavailable : string
 	}
+	signature : {
+		placeholder : string
+		landscapePlaceholder : string
+		undo : string
+		redo : string
+		clear : string
+		confirm : string
+		unavailable : string
+	}
 	pageList : {
 		loading : string
 		more : string

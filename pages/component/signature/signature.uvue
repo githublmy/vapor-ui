@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="signature">
+		<demo-signature></demo-signature>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSignature from '../../../demo/components/demo-signature.uvue'
+</script>

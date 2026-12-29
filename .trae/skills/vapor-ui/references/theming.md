@@ -248,6 +248,10 @@
 
 `--vp-descriptions-bg`、`-card-border`、`-border-color`、`-label-bg`、`-title-color`、`-extra-color`、`-label-color`、`-value-color`，以及对应 `-dark` 版本。
 
+## 手写签名
+
+`--vp-signature-bg`、`-border`、`-radius`、`-board-bg`、`-placeholder`、`-toolbar-bg`、`-divider`、`-active-ring`、`-chip-bg`、`-chip-active-bg`、`-dot-color`、`-action-bg`、`-action-border`、`-action-color`、`-action-disabled`、`-confirm-bg`、`-error-bg`、`-error-text`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

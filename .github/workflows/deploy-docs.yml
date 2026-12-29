@@ -162,6 +162,7 @@ jobs:
           node tools/verify-count-to.mjs
           node tools/verify-qrcode.mjs
           node tools/verify-barcode.mjs
+          node tools/verify-signature.mjs
           node tools/verify-fab.mjs
           node tools/verify-drag-cell.mjs
           node tools/verify-steps.mjs

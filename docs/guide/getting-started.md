@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 90 个）
+## 组件清单（共 91 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -110,6 +110,7 @@
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
 | [vp-calendar](/components/calendar) | 日历选择器，单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、农历与节气节日、日期标注，支持弹窗与内嵌 |
 | [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
+| [vp-signature](/components/signature) | 手写签名，二次贝塞尔平滑笔迹与速度笔锋、撤销重做、笔色粗细切换、透明底与去白边裁剪、防伪水印、横签自动旋正与导出保存 |
 
 ## 运行演示
 

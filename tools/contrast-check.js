@@ -69,6 +69,7 @@ function isBrandFillRule(rule) {
 		rule.sel === '.vp-step__node--process' ||
 		rule.sel === '.vp-step__node--warning' ||
 		rule.sel === '.vp-step__node--error' ||
+		rule.sel === '.vp-signature__confirm-btn' ||
 		/\.vp-swipe-action__btn--/.test(rule.sel)
 	);
 }
@@ -315,6 +316,12 @@ function explicitHostSelector(sel) {
 
 	// vp-barcode：错误提示文字位于 __error
 	if (sel === '.vp-barcode__error-text') return '.vp-barcode__error';
+
+	// vp-signature：空白引导文字在 __board，错误在 __error，轻量操作文字在 __action-btn，确认白字在 __confirm-btn
+	if (sel === '.vp-signature__placeholder-text') return '.vp-signature__board';
+	if (sel === '.vp-signature__error-text') return '.vp-signature__error';
+	if (sel === '.vp-signature__action-text' || sel === '.vp-signature__action-text--disabled') return '.vp-signature__action-btn';
+	if (sel === '.vp-signature__confirm-text') return '.vp-signature__confirm-btn';
 
 	// vp-space / vp-space-item：行内分隔符直接透出页面底色
 	if (sel === '.vp-space__split-text' || sel === '.vp-space-item__split-text') return null;

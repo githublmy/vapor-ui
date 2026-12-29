@@ -1,0 +1,1918 @@
+<template>
+	<!-- 通过 column / row-reverse 切换常规与横签排布，全模板保持唯一 <canvas> 与唯一 <slot name="toolbar"> 兼容微信小程序 -->
+	<view :id="rootId" :class="rootClass" :style="rootStyle">
+		<!-- 画布书写区域 -->
+		<view
+			ref="boardRef"
+			:id="boardId"
+			class="vp-signature__board"
+			:class="props.landscape ? 'vp-signature__board--landscape' : ''"
+			:style="boardStyle"
+		>
+			<!-- #ifdef MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				:disable-scroll="true"
+				class="vp-signature__canvas"
+				:style="canvasStyle"
+				@ready="onCanvasReady"
+				@touchstart="onTouchStart"
+				@touchmove.stop.prevent="onTouchMove"
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifdef MP-WEIXIN -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				:disable-scroll="true"
+				class="vp-signature__canvas"
+				:style="canvasStyle"
+				@touchstart="onTouchStart"
+				@touchmove.stop.prevent="onTouchMove"
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifdef WEB -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				class="vp-signature__canvas"
+				:style="canvasStyle"
+				@touchstart="onTouchStart"
+				@touchmove.stop.prevent="onTouchMove"
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+				@mousedown.prevent="onMouseDown"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifndef WEB || MP-WEIXIN || MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				class="vp-signature__canvas"
+				:style="canvasStyle"
+				@touchstart="onTouchStart"
+				@touchmove.stop.prevent="onTouchMove"
+				@touchend="onTouchEnd"
+				@touchcancel="onTouchCancel"
+			></canvas>
+			<!-- #endif -->
+
+			<!-- 自定义空白态插槽层（默认引导提示由 Canvas 2D 直接绘制，彻底避免小程序原生 canvas 遮挡） -->
+			<view v-if="showCustomPlaceholderLayer" class="vp-signature__placeholder">
+				<slot name="placeholder"></slot>
+			</view>
+
+			<!-- 画布不可用错误层 -->
+			<view v-if="canvasFailed" class="vp-signature__error">
+				<vp-icon name="warning-circle" :size="24" type="warning"></vp-icon>
+				<text class="vp-signature__error-text">{{ t('signature.unavailable') }}</text>
+			</view>
+		</view>
+
+		<!-- 可选画笔颜色与粗细控制条 -->
+		<view
+			v-if="props.showPenPicker"
+			class="vp-signature__pen-bar"
+			:class="props.landscape ? 'vp-signature__pen-bar--landscape' : ''"
+		>
+			<view
+				class="vp-signature__pen-group"
+				:class="props.landscape ? 'vp-signature__pen-group--landscape' : ''"
+			>
+				<view
+					v-for="c in resolvedPenColors"
+					:key="c"
+					class="vp-signature__swatch"
+					:class="swatchClass(c)"
+					@click="onSelectPenColor(c)"
+				>
+					<view class="vp-signature__swatch-dot" :style="'background-color:' + c + ';'"></view>
+				</view>
+			</view>
+			<view
+				class="vp-signature__pen-group"
+				:class="props.landscape ? 'vp-signature__pen-group--landscape' : ''"
+			>
+				<view
+					v-for="w in resolvedPenWidths"
+					:key="w"
+					class="vp-signature__width-btn"
+					:class="widthBtnClass(w)"
+					@click="onSelectLineWidth(w)"
+				>
+					<view class="vp-signature__width-dot" :style="widthDotStyle(w)"></view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 操作栏（常规位于画布下方；横签经 row-reverse 位于最左侧，手机逆时针横握时在最底部） -->
+		<view
+			v-if="props.showToolbar"
+			class="vp-signature__toolbar"
+			:class="props.landscape ? 'vp-signature__toolbar--landscape' : ''"
+		>
+			<slot
+				name="toolbar"
+				:is-empty="isEmptyState"
+				:can-undo="canUndoState"
+				:can-redo="canRedoState"
+				:stroke-count="strokeCount"
+				:pen-color="activePenColor"
+				:line-width="activeLineWidth"
+				:undo="undo"
+				:redo="redo"
+				:clear="clear"
+				:confirm="confirm"
+				:set-pen-color="setPenColor"
+				:set-line-width="setLineWidth"
+			>
+				<view
+					class="vp-signature__actions"
+					:class="props.landscape ? 'vp-signature__actions--landscape' : ''"
+				>
+					<view
+						v-if="props.showUndo"
+						class="vp-signature__action-btn"
+						:class="actionBtnClass(!canUndoState || isInteractiveDisabled)"
+						:hover-class="!canUndoState || isInteractiveDisabled ? 'none' : actionHoverClass"
+						:hover-stay-time="100"
+						@click="onToolbarUndo"
+					>
+						<vp-icon name="undo" :size="13" :color="actionIconColor(!canUndoState || isInteractiveDisabled)"></vp-icon>
+						<text
+							class="vp-signature__action-text"
+							:class="!canUndoState || isInteractiveDisabled ? 'vp-signature__action-text--disabled' : ''"
+						>{{ resolvedUndoText }}</text>
+					</view>
+					<view
+						v-if="props.showRedo"
+						class="vp-signature__action-btn"
+						:class="actionBtnClass(!canRedoState || isInteractiveDisabled)"
+						:hover-class="!canRedoState || isInteractiveDisabled ? 'none' : actionHoverClass"
+						:hover-stay-time="100"
+						@click="onToolbarRedo"
+					>
+						<vp-icon name="redo" :size="13" :color="actionIconColor(!canRedoState || isInteractiveDisabled)"></vp-icon>
+						<text
+							class="vp-signature__action-text"
+							:class="!canRedoState || isInteractiveDisabled ? 'vp-signature__action-text--disabled' : ''"
+						>{{ resolvedRedoText }}</text>
+					</view>
+					<view
+						v-if="props.showClear"
+						class="vp-signature__action-btn"
+						:class="actionBtnClass(isEmptyState || isInteractiveDisabled)"
+						:hover-class="isEmptyState || isInteractiveDisabled ? 'none' : actionHoverClass"
+						:hover-stay-time="100"
+						@click="onToolbarClear"
+					>
+						<vp-icon name="delete" :size="13" :color="actionIconColor(isEmptyState || isInteractiveDisabled)"></vp-icon>
+						<text
+							class="vp-signature__action-text"
+							:class="isEmptyState || isInteractiveDisabled ? 'vp-signature__action-text--disabled' : ''"
+						>{{ resolvedClearText }}</text>
+					</view>
+				</view>
+				<view
+					v-if="props.showConfirm"
+					class="vp-signature__confirm-btn"
+					:class="confirmBtnClass"
+					:hover-class="isEmptyState || isInteractiveDisabled ? 'none' : 'vp-signature__confirm-btn--hover'"
+					:hover-stay-time="100"
+					@click="onToolbarConfirm"
+				>
+					<vp-icon name="check" :size="13" color="#ffffff"></vp-icon>
+					<text class="vp-signature__confirm-text">{{ resolvedConfirmText }}</text>
+				</view>
+			</slot>
+		</view>
+
+		<!-- 非 Web 端异尺寸导出（去白边裁剪 / 90°·270° 旋正）按需懒挂载一次性离屏画布，导出完毕立即销毁 -->
+		<!-- #ifdef MP-WEIXIN || MP-ALIPAY -->
+		<canvas
+			v-if="offscreenExportId != ''"
+			:id="offscreenExportId"
+			type="2d"
+			class="vp-signature__export-canvas"
+			:style="offscreenExportStyle"
+		></canvas>
+		<!-- #endif -->
+		<!-- #ifndef WEB || MP-WEIXIN || MP-ALIPAY -->
+		<canvas
+			v-if="offscreenExportId != ''"
+			:id="offscreenExportId"
+			class="vp-signature__export-canvas"
+			:style="offscreenExportStyle"
+		></canvas>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-signature 手写电子签名
+	 * @description 零外部依赖的跨端 Canvas 2D 手写电子签名组件，支持二次贝塞尔曲线平滑、
+	 * 速度感应动态笔锋、多步撤销/重做、笔色与粗细快捷切换、辅助签字基线/网格、防伪水印、
+	 * 透明底与去白边自动裁剪导出、横签模式自动旋正以及一键保存相册。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { useSlots } from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses } from '../../utils/style'
+	import { afterNextTick, measureElementRect, readElementRectSync, useWindowResize, type ElementRect } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import { createTouchMouseGuard, findTouchById, readPointerPoint, useWebMouseDrag } from '../../utils/pointer-drag'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		dataUrlToTempFilePath,
+		exportCanvasToDataURL,
+		isValidImageDataUrl,
+		readCanvasDpr,
+		saveDataUrlToAlbum,
+		syncCanvasHiDpi,
+		type CanvasHiDpiState
+	} from '../../utils/canvas-export'
+	import { useLocale } from '../../locale'
+	import {
+		DEFAULT_SIGNATURE_BG,
+		DEFAULT_SIGNATURE_HEIGHT,
+		DEFAULT_SIGNATURE_LINE_WIDTH,
+		DEFAULT_SIGNATURE_MAX_HISTORY,
+		DEFAULT_SIGNATURE_MIN_DISTANCE,
+		DEFAULT_SIGNATURE_PEN_COLOR,
+		DEFAULT_SIGNATURE_PEN_COLORS,
+		DEFAULT_SIGNATURE_PEN_WIDTHS,
+		DEFAULT_SIGNATURE_TRIM_PADDING,
+		DEFAULT_SIGNATURE_WATERMARK_COLOR,
+		DEFAULT_SIGNATURE_WIDTH,
+		cloneStrokes,
+		computeNextStrokePoint,
+		computeSignatureExportGeometry,
+		createInitialStrokePoint,
+		drawSignatureDot,
+		drawSignatureLineSegment,
+		drawSignatureQuadraticSegment,
+		isTransparentColor,
+		normalizeSignatureHeightCss,
+		normalizeSignatureLineWidth,
+		normalizeSignatureMaxHistory,
+		normalizeSignatureMinDistance,
+		normalizeSignatureQuality,
+		normalizeSignatureTrimPadding,
+		normalizeSignatureWidthCss,
+		pushStrokeHistory,
+		redoStrokeHistory,
+		renderSignatureDisplayScene,
+		renderSignatureExportScene,
+		resolvePressureWidthRange,
+		resolveSignatureBackground,
+		resolveSignatureColor,
+		resolveSignatureExportType,
+		resolveSignatureGuideLine,
+		resolveSignatureLogicalSize,
+		resolveSignatureMimeType,
+		resolveSignaturePenColors,
+		resolveSignaturePenWidths,
+		resolveSignatureRotate,
+		sanitizeImportedStrokes,
+		undoStrokeHistory,
+		type SignatureHistoryState,
+		type StrokeSamplerState
+	} from './signature-logic'
+	import type {
+		SignatureChangePayload,
+		SignatureErrorPayload,
+		SignatureExportOptions,
+		SignatureExportResult,
+		SignatureExportType,
+		SignatureGuideLine,
+		SignatureInstance,
+		SignatureReadyPayload,
+		SignatureRotate,
+		SignatureStroke,
+		SignatureStrokeEvent,
+		SignatureToolbarSlotProps
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 组件整体宽度，数字按 px 处理，支持百分比与 rpx
+		 * @default "100%"
+		 */
+		width? : number | string
+		/**
+		 * @description 画布书写区域高度（横签模式下为组件整体高度），留空时常规默认 220px、横签默认 420px
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 默认画笔颜色
+		 * @default "#111827"
+		 */
+		penColor? : string
+		/**
+		 * @description 画笔基础粗细（px，范围 1 ~ 24）
+		 * @default 3
+		 */
+		lineWidth? : number
+		/**
+		 * @description 是否开启速度感应动态笔锋（慢写粗、快写细）
+		 * @default true
+		 */
+		pressure? : boolean
+		/**
+		 * @description 笔锋最小线宽（px），<= 0 时按 lineWidth * 0.45 自动计算
+		 * @default 0
+		 */
+		minWidth? : number
+		/**
+		 * @description 笔锋最大线宽（px），<= 0 时按 lineWidth * 1.45 自动计算
+		 * @default 0
+		 */
+		maxWidth? : number
+		/**
+		 * @description 最小采样点间距（px，范围 0.5 ~ 16），用于过滤手抖冗余点
+		 * @default 2
+		 */
+		minDistance? : number
+		/**
+		 * @description 画布展示背景色；传 "transparent" 将以柔和棋盘格呈现透明底
+		 * @default "#ffffff"
+		 */
+		backgroundColor? : string
+		/**
+		 * @description 导出图片背景色；留空跟随 backgroundColor，传 "transparent" 可导出透明底 PNG
+		 * @default ""
+		 */
+		exportBackgroundColor? : string
+		/**
+		 * @description 导出图片格式：png / jpeg
+		 * @default "png"
+		 */
+		exportType? : SignatureExportType
+		/**
+		 * @description 导出压缩质量（0.1 ~ 1，主要用于 jpeg）
+		 * @default 1
+		 */
+		exportQuality? : number
+		/**
+		 * @description 导出时是否自动裁剪四周空白，仅保留墨迹区域
+		 * @default false
+		 */
+		exportTrim? : boolean
+		/**
+		 * @description 自动裁剪四周留白内边距（px，范围 0 ~ 80）
+		 * @default 12
+		 */
+		trimPadding? : number
+		/**
+		 * @description 导出图片顺时针旋转角度（0 / 90 / 180 / 270）；未传入时在横签模式下默认 270° 自动旋正
+		 */
+		exportRotate? : SignatureRotate
+		/**
+		 * @description 画布空白时的居中引导提示文案，留空使用内置国际化词条
+		 * @default ""
+		 */
+		placeholder? : string
+		/**
+		 * @description 书写参考辅助线：none 无 / baseline 签字基线 / grid 方格线（不写入导出图）
+		 * @default "baseline"
+		 */
+		guideLine? : SignatureGuideLine
+		/**
+		 * @description 画布平铺防伪水印文案（如签署人、日期或用途说明）
+		 * @default ""
+		 */
+		watermark? : string
+		/**
+		 * @description 防伪水印文字颜色
+		 * @default "rgba(15, 23, 42, 0.08)"
+		 */
+		watermarkColor? : string
+		/**
+		 * @description 导出图片时是否一并写入防伪水印
+		 * @default false
+		 */
+		exportWatermark? : boolean
+		/**
+		 * @description 横签模式（竖屏大画板供横握手机签名，工具栏侧置旋转且默认 270° 旋正导出）
+		 * @default false
+		 */
+		landscape? : boolean
+		/**
+		 * @description 是否展示外层边框与圆角容器
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 是否禁用书写与工具栏操作
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读（保持已有笔迹展示，禁止手写与修改）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 最大撤销历史深度（1 ~ 200）
+		 * @default 50
+		 */
+		maxHistory? : number
+		/**
+		 * @description 是否显示内置操作栏
+		 * @default true
+		 */
+		showToolbar? : boolean
+		/**
+		 * @description 是否显示画笔颜色与粗细快捷切换条
+		 * @default false
+		 */
+		showPenPicker? : boolean
+		/**
+		 * @description 快捷画笔颜色列表（showPenPicker 为 true 时显示）
+		 */
+		penColors? : string[]
+		/**
+		 * @description 快捷画笔粗细列表（showPenPicker 为 true 时显示）
+		 */
+		penWidths? : number[]
+		/**
+		 * @description 操作栏是否显示撤销按钮
+		 * @default true
+		 */
+		showUndo? : boolean
+		/**
+		 * @description 操作栏是否显示重做按钮
+		 * @default true
+		 */
+		showRedo? : boolean
+		/**
+		 * @description 操作栏是否显示清空按钮
+		 * @default true
+		 */
+		showClear? : boolean
+		/**
+		 * @description 操作栏是否显示确认按钮
+		 * @default true
+		 */
+		showConfirm? : boolean
+		/**
+		 * @description 自定义确认按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		confirmText? : string
+		/**
+		 * @description 自定义清空按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		clearText? : string
+		/**
+		 * @description 自定义撤销按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		undoText? : string
+		/**
+		 * @description 自定义重做按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		redoText? : string
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		width: DEFAULT_SIGNATURE_WIDTH,
+		height: '',
+		penColor: DEFAULT_SIGNATURE_PEN_COLOR,
+		lineWidth: DEFAULT_SIGNATURE_LINE_WIDTH,
+		pressure: true,
+		minWidth: 0,
+		maxWidth: 0,
+		minDistance: DEFAULT_SIGNATURE_MIN_DISTANCE,
+		backgroundColor: DEFAULT_SIGNATURE_BG,
+		exportBackgroundColor: '',
+		exportType: 'png',
+		exportQuality: 1,
+		exportTrim: false,
+		trimPadding: DEFAULT_SIGNATURE_TRIM_PADDING,
+		exportRotate: undefined,
+		placeholder: '',
+		guideLine: 'baseline',
+		watermark: '',
+		watermarkColor: DEFAULT_SIGNATURE_WATERMARK_COLOR,
+		exportWatermark: false,
+		landscape: false,
+		bordered: true,
+		disabled: false,
+		readonly: false,
+		maxHistory: DEFAULT_SIGNATURE_MAX_HISTORY,
+		showToolbar: true,
+		showPenPicker: false,
+		penColors: () => DEFAULT_SIGNATURE_PEN_COLORS.slice(),
+		penWidths: () => DEFAULT_SIGNATURE_PEN_WIDTHS.slice(),
+		showUndo: true,
+		showRedo: true,
+		showClear: true,
+		showConfirm: true,
+		confirmText: '',
+		clearText: '',
+		undoText: '',
+		redoText: '',
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 画布初始化完成并完成首帧绘制后触发 */
+		ready: [payload: SignatureReadyPayload]
+		/** 落笔开始新笔画时触发 */
+		start: [payload: SignatureStrokeEvent]
+		/** 手写移动采集新点时触发 */
+		drawing: [payload: SignatureStrokeEvent]
+		/** 抬笔结束当前笔画时触发 */
+		end: [payload: SignatureStrokeEvent]
+		/** 笔画历史增删变更（落笔 / 撤销 / 重做 / 清空 / 导入）时触发 */
+		change: [payload: SignatureChangePayload]
+		/** 执行撤销后触发 */
+		undo: [payload: SignatureChangePayload]
+		/** 执行重做后触发 */
+		redo: [payload: SignatureChangePayload]
+		/** 清空画布后触发 */
+		clear: []
+		/** 点击确认或调用 confirm() 完成导出后触发 */
+		confirm: [payload: SignatureExportResult]
+		/** 调用 confirm() 但画布为空时触发 */
+		empty: []
+		/** 画布不可用或导出异常时触发 */
+		error: [payload: SignatureErrorPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpSignature',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 自定义空白画布居中引导提示内容 */
+		placeholder() : void
+		/** 完全自定义操作工具栏 */
+		toolbar(props : SignatureToolbarSlotProps) : void
+	}>()
+
+	const { t } = useLocale()
+	const slots = useSlots()
+	const isDark = useDarkMode()
+	const instance = getCurrentInstance()
+	const rootId = createId('vp-sig-root-')
+	const boardId = createId('vp-sig-board-')
+	const canvasId = createId('vp-sig-canvas-')
+	const boardRef = ref<any>(null)
+	const offscreenExportId = ref<string>('')
+	const offscreenExportStyle = ref<string>('')
+
+	// ==================== 响应式配置与工具栏状态 ====================
+
+	const activePenColor = ref<string>(resolveSignatureColor(props.penColor))
+	const activeLineWidth = ref<number>(normalizeSignatureLineWidth(props.lineWidth))
+
+	watch(() => props.penColor, (val) => {
+		activePenColor.value = resolveSignatureColor(val)
+	})
+	watch(() => props.lineWidth, (val) => {
+		activeLineWidth.value = normalizeSignatureLineWidth(val)
+	})
+
+	const resolvedBgColor = computed<string>(() => resolveSignatureBackground(props.backgroundColor))
+	const resolvedGuideLine = computed<SignatureGuideLine>(() => resolveSignatureGuideLine(props.guideLine))
+	const resolvedMinDistance = computed<number>(() => normalizeSignatureMinDistance(props.minDistance))
+	const resolvedMaxHistory = computed<number>(() => normalizeSignatureMaxHistory(props.maxHistory))
+	const resolvedWatermark = computed<string>(() => props.watermark != null ? String(props.watermark).trim() : '')
+	const resolvedWatermarkColor = computed<string>(() => {
+		const c = props.watermarkColor != null ? String(props.watermarkColor).trim() : ''
+		return c != '' ? c : DEFAULT_SIGNATURE_WATERMARK_COLOR
+	})
+	const resolvedPenColors = computed<string[]>(() => resolveSignaturePenColors(props.penColors))
+	const resolvedPenWidths = computed<number[]>(() => resolveSignaturePenWidths(props.penWidths))
+	const resolvedExportRotate = computed<SignatureRotate>(() => resolveSignatureRotate(props.exportRotate, props.landscape))
+	const isInteractiveDisabled = computed<boolean>(() => props.disabled === true || props.readonly === true)
+
+	const widthCss = computed<string>(() => normalizeSignatureWidthCss(props.width))
+	const resolvedDefaultHeight = computed<number>(() => (props.landscape ? 420 : DEFAULT_SIGNATURE_HEIGHT))
+	const heightCss = computed<string>(() => {
+		const raw = props.height
+		if (raw == null || raw === '') {
+			return `${resolvedDefaultHeight.value}px`
+		}
+		return normalizeSignatureHeightCss(raw)
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = ['vp-signature']
+		if (props.landscape) list.push('vp-signature--landscape')
+		if (props.bordered) list.push('vp-signature--bordered')
+		if (props.disabled) list.push('vp-signature--disabled')
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		if (props.landscape) {
+			return `width:${widthCss.value};height:${heightCss.value};`
+		}
+		return `width:${widthCss.value};`
+	})
+
+	const boardStyle = computed<string>(() => {
+		const bgPart = isTransparentColor(resolvedBgColor.value) ? '' : `background-color:${resolvedBgColor.value};`
+		if (props.landscape) {
+			return bgPart
+		}
+		return `height:${heightCss.value};${bgPart}`
+	})
+
+	const canvasStyle = computed<string>(() => {
+		if (props.landscape) {
+			return 'width:100%;height:100%;'
+		}
+		return `width:100%;height:${heightCss.value};`
+	})
+
+	const resolvedPlaceholder = computed<string>(() => {
+		const custom = props.placeholder != null ? String(props.placeholder).trim() : ''
+		if (custom != '') return custom
+		return props.landscape ? t('signature.landscapePlaceholder') : t('signature.placeholder')
+	})
+	const resolvedUndoText = computed<string>(() => {
+		const c = props.undoText != null ? String(props.undoText).trim() : ''
+		return c != '' ? c : t('signature.undo')
+	})
+	const resolvedRedoText = computed<string>(() => {
+		const c = props.redoText != null ? String(props.redoText).trim() : ''
+		return c != '' ? c : t('signature.redo')
+	})
+	const resolvedClearText = computed<string>(() => {
+		const c = props.clearText != null ? String(props.clearText).trim() : ''
+		return c != '' ? c : t('signature.clear')
+	})
+	const resolvedConfirmText = computed<string>(() => {
+		const c = props.confirmText != null ? String(props.confirmText).trim() : ''
+		return c != '' ? c : t('signature.confirm')
+	})
+
+	const actionHoverClass = computed<string>(() => {
+		return isDark.value ? 'vp-signature__action-btn--hover-dark' : 'vp-signature__action-btn--hover'
+	})
+
+	function actionIconColor(disabled : boolean) : string {
+		if (disabled) {
+			return isDark.value ? '#7a8699' : '#8893a4'
+		}
+		return isDark.value ? '#cbd5e1' : '#374151'
+	}
+
+	function widthDotStyle(w : number) : string {
+		const d = Math.max(4, Math.min(14, Math.round(w * 2)))
+		return `width:${d}px;height:${d}px;`
+	}
+
+	function swatchClass(color : string) : string {
+		const list : string[] = []
+		if (props.landscape) list.push('vp-signature__swatch--landscape')
+		if (activePenColor.value == color) list.push('vp-signature__swatch--active')
+		return list.join(' ')
+	}
+
+	function widthBtnClass(w : number) : string {
+		const list : string[] = []
+		if (props.landscape) list.push('vp-signature__width-btn--landscape')
+		if (activeLineWidth.value == w) list.push('vp-signature__width-btn--active')
+		return list.join(' ')
+	}
+
+	function actionBtnClass(disabled : boolean) : string {
+		const list : string[] = []
+		if (props.landscape) list.push('vp-signature__action-btn--landscape')
+		if (disabled) list.push('vp-signature__action-btn--disabled')
+		return list.join(' ')
+	}
+
+	const confirmBtnClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.landscape) list.push('vp-signature__confirm-btn--landscape')
+		if (isEmptyState.value || isInteractiveDisabled.value) list.push('vp-signature__confirm-btn--disabled')
+		return list.join(' ')
+	})
+
+	// ==================== 矢量历史栈与绘制态 ====================
+
+	let historyState : SignatureHistoryState = { strokes: [], redoStack: [] }
+	const strokeCount = ref<number>(0)
+	const redoCount = ref<number>(0)
+	const isDrawing = ref<boolean>(false)
+	const canvasFailed = ref<boolean>(false)
+
+	const hasCustomPlaceholderSlot = computed<boolean>(() => slots.placeholder != null)
+	const isEmptyState = computed<boolean>(() => strokeCount.value == 0 && !isDrawing.value)
+	const canUndoState = computed<boolean>(() => strokeCount.value > 0 && redoCount.value < resolvedMaxHistory.value)
+	const canRedoState = computed<boolean>(() => redoCount.value > 0)
+	const showCustomPlaceholderLayer = computed<boolean>(() => !canvasFailed.value && isEmptyState.value && hasCustomPlaceholderSlot.value)
+
+	function syncHistoryRefs() : void {
+		strokeCount.value = historyState.strokes.length
+		redoCount.value = historyState.redoStack.length
+	}
+
+	function buildChangePayload() : SignatureChangePayload {
+		return {
+			isEmpty: historyState.strokes.length == 0,
+			strokeCount: historyState.strokes.length,
+			canUndo: historyState.strokes.length > 0 && historyState.redoStack.length < resolvedMaxHistory.value,
+			canRedo: historyState.redoStack.length > 0
+		}
+	}
+
+	// ==================== Canvas 2D 上下文管理 ====================
+
+	let unmounted = false
+	let canvasCtx : any = null
+	let renderingCtx : any = null
+	let canvasEl : any = null
+	let initInFlight = false
+	let initTimeoutId : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let hiDpiState : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+	let logicalWidth = 300
+	let logicalHeight = DEFAULT_SIGNATURE_HEIGHT
+	let measuredBoardWidth = 0
+	let measuredBoardHeight = 0
+
+	function clearLayoutVerifyTimers() : void {
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function clearAllTimers() : void {
+		if (initTimeoutId != 0) {
+			clearTimeout(initTimeoutId)
+			initTimeoutId = 0
+		}
+		clearLayoutVerifyTimers()
+	}
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	function measureBoardRect() : Promise<ElementRect | null> {
+		const proxy = instance != null ? instance.proxy : null
+		// #ifdef MP-WEIXIN
+		const targetProxy = proxy != null && (proxy as any).$scope != null ? (proxy as any).$scope : proxy
+		return measureElementRect(boardRef, boardId, targetProxy)
+		// #endif
+		// #ifndef MP-WEIXIN
+		return measureElementRect(boardRef, boardId, proxy)
+		// #endif
+	}
+
+	function ensureDrawingTransform() : void {
+		if (renderingCtx == null || canvasEl == null) return
+		const dpr = hiDpiState.dpr > 0 ? hiDpiState.dpr : readCanvasDpr()
+		if (typeof renderingCtx.setTransform == 'function') {
+			try {
+				renderingCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+			} catch {}
+		}
+	}
+
+	function redrawDisplayCanvas(emitReady : boolean = false) : void {
+		if (unmounted || canvasFailed.value || renderingCtx == null || canvasEl == null) {
+			return
+		}
+		const size = resolveSignatureLogicalSize(
+			props.width,
+			props.height !== '' ? props.height : resolvedDefaultHeight.value,
+			measuredBoardWidth,
+			measuredBoardHeight,
+			readScreenWidth()
+		)
+		logicalWidth = size.width
+		logicalHeight = size.height
+		hiDpiState = syncCanvasHiDpi(canvasEl, renderingCtx, logicalWidth, logicalHeight, hiDpiState)
+
+		const strokesToRender = activeStroke != null
+			? historyState.strokes.concat([activeStroke])
+			: historyState.strokes
+		const canvasPlaceholder = strokesToRender.length == 0 && !hasCustomPlaceholderSlot.value
+			? resolvedPlaceholder.value
+			: ''
+
+		renderSignatureDisplayScene(renderingCtx, {
+			width: logicalWidth,
+			height: logicalHeight,
+			backgroundColor: resolvedBgColor.value,
+			guideLine: resolvedGuideLine.value,
+			landscape: props.landscape === true,
+			watermark: resolvedWatermark.value,
+			watermarkColor: resolvedWatermarkColor.value,
+			placeholder: canvasPlaceholder,
+			strokes: strokesToRender
+		})
+
+		if (emitReady) {
+			emit('ready', { width: logicalWidth, height: logicalHeight })
+		}
+	}
+
+	function syncBoardSizeAndRedraw(emitReady : boolean = false) : void {
+		measureBoardRect().then((rect) => {
+			if (unmounted) return
+			if (rect != null && rect.width >= 32 && rect.height >= 32) {
+				const changed = Math.abs(rect.width - measuredBoardWidth) > 0.5 || Math.abs(rect.height - measuredBoardHeight) > 0.5
+				measuredBoardWidth = rect.width
+				measuredBoardHeight = rect.height
+				if (changed || emitReady) {
+					redrawDisplayCanvas(emitReady)
+				}
+			} else if (emitReady) {
+				redrawDisplayCanvas(true)
+			}
+		})
+	}
+
+	function scheduleLayoutVerify() : void {
+		clearLayoutVerifyTimers()
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null || isDrawing.value) return
+			syncBoardSizeAndRedraw(false)
+		}, 80)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null || isDrawing.value) return
+			syncBoardSizeAndRedraw(false)
+		}, 240)
+	}
+
+	function markCanvasUnavailable(reason : string, err? : any) : void {
+		clearAllTimers()
+		initInFlight = false
+		if (!canvasFailed.value) {
+			canvasFailed.value = true
+			console.warn('[vp-signature] ' + reason, err != null ? err : '')
+			emit('error', {
+				code: 'CANVAS_UNAVAILABLE',
+				message: reason
+			})
+		}
+	}
+
+	function handleContextReady(context : any) : void {
+		clearAllTimers()
+		initInFlight = false
+		if (unmounted || context == null) return
+
+		let ctx2d : any = null
+		try {
+			ctx2d = context.getContext('2d')
+		} catch (e) {
+			markCanvasUnavailable('获取 2D 绘图上下文异常', e)
+			return
+		}
+		if (ctx2d == null || ctx2d.canvas == null) {
+			markCanvasUnavailable('Canvas 2D 上下文不可用')
+			return
+		}
+
+		canvasCtx = context
+		renderingCtx = ctx2d
+		canvasEl = ctx2d.canvas
+		canvasFailed.value = false
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+
+		const syncRect = readElementRectSync(boardRef)
+		if (syncRect != null && syncRect.width >= 32 && syncRect.height >= 32) {
+			measuredBoardWidth = syncRect.width
+			measuredBoardHeight = syncRect.height
+			redrawDisplayCanvas(true)
+		} else {
+			syncBoardSizeAndRedraw(true)
+		}
+		scheduleLayoutVerify()
+	}
+
+	function retryInitCanvas() : void {
+		// #ifdef MP-WEIXIN
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null || canvasFailed.value) return
+			initCanvas(true, true)
+		}, 80)
+		// #endif
+		// #ifndef MP-WEIXIN
+		initCanvas(false, true)
+		// #endif
+	}
+
+	function initCanvas(withComponent : boolean, isRetry : boolean = false) : void {
+		if (unmounted || initInFlight || renderingCtx != null || canvasFailed.value) {
+			return
+		}
+		if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+			markCanvasUnavailable('当前环境缺少 uni.createCanvasContextAsync')
+			return
+		}
+		initInFlight = true
+		const proxy = withComponent && instance != null ? instance.proxy : null
+
+		clearAllTimers()
+		initTimeoutId = setTimeout(() => {
+			initTimeoutId = 0
+			if (unmounted || renderingCtx != null) return
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 响应超时')
+			}
+		}, 600)
+
+		const options : any = {
+			id: canvasId,
+			success: (context : any) => {
+				handleContextReady(context)
+			},
+			fail: (err : any) => {
+				clearAllTimers()
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					retryInitCanvas()
+				} else {
+					markCanvasUnavailable('createCanvasContextAsync 调用失败', err)
+				}
+			}
+		}
+		// #ifdef MP-WEIXIN
+		if (proxy != null) {
+			const scope : any = (proxy as any).$scope
+			options.component = scope != null ? scope : proxy
+		}
+		// #endif
+		// #ifndef MP-ALIPAY || MP-WEIXIN
+		if (proxy != null) {
+			options.component = proxy
+		}
+		// #endif
+
+		try {
+			uni.createCanvasContextAsync(options)
+		} catch (e) {
+			clearAllTimers()
+			initInFlight = false
+			if (!isRetry) {
+				retryInitCanvas()
+			} else {
+				markCanvasUnavailable('createCanvasContextAsync 抛出异常', e)
+			}
+		}
+	}
+
+	function onCanvasReady() : void {
+		// #ifdef MP-ALIPAY
+		initCanvas(false)
+		// #endif
+	}
+
+	// ==================== 手写实时增量绘制与多端触摸坐标 ====================
+
+	const touchMouseGuard = createTouchMouseGuard(500)
+	let activeTouchId : number | null = null
+	let activeStroke : SignatureStroke | null = null
+	let samplerState : StrokeSamplerState = { lastVelocity: 0 }
+	let activeBoardRect : ElementRect | null = null
+	let strokeSessionSeq = 0
+	let pendingEndAfterRect = false
+	let pendingClientPoints : { clientX : number; clientY : number; t : number }[] = []
+	let webTouchMoveBound = false
+
+	function onWebPreventTouchScroll(e : any) : void {
+		if (isDrawing.value && e != null && typeof e.preventDefault == 'function') {
+			e.preventDefault()
+		}
+	}
+
+	function bindWebTouchScrollLock() : void {
+		// #ifdef WEB
+		if (!webTouchMoveBound && typeof window != 'undefined') {
+			webTouchMoveBound = true
+			window.addEventListener('touchmove', onWebPreventTouchScroll, { passive: false })
+		}
+		// #endif
+	}
+
+	function unbindWebTouchScrollLock() : void {
+		// #ifdef WEB
+		if (webTouchMoveBound && typeof window != 'undefined') {
+			webTouchMoveBound = false
+			window.removeEventListener('touchmove', onWebPreventTouchScroll)
+		}
+		// #endif
+	}
+
+	function startStrokeAtCanvasPoint(x : number, y : number, t : number) : void {
+		if (renderingCtx == null || canvasFailed.value) return
+		ensureDrawingTransform()
+		// 空白画布起笔第一笔前先同步清除 Canvas 内置引导提示文字，避免叠加在墨迹下方
+		if (historyState.strokes.length == 0 && !hasCustomPlaceholderSlot.value && resolvedPlaceholder.value != '') {
+			renderSignatureDisplayScene(renderingCtx, {
+				width: logicalWidth,
+				height: logicalHeight,
+				backgroundColor: resolvedBgColor.value,
+				guideLine: resolvedGuideLine.value,
+				landscape: props.landscape === true,
+				watermark: resolvedWatermark.value,
+				watermarkColor: resolvedWatermarkColor.value,
+				placeholder: '',
+				strokes: []
+			})
+		}
+		const baseW = activeLineWidth.value
+		const usePressure = props.pressure === true
+		const range = resolvePressureWidthRange(baseW, props.minWidth, props.maxWidth)
+		const p0 = createInitialStrokePoint(x, y, t, baseW, usePressure, range.minWidth, range.maxWidth)
+
+		samplerState = { lastVelocity: 0 }
+		activeStroke = {
+			color: activePenColor.value,
+			lineWidth: baseW,
+			pressure: usePressure,
+			minWidth: range.minWidth,
+			maxWidth: range.maxWidth,
+			points: [p0]
+		}
+		isDrawing.value = true
+
+		// 起笔立刻绘制实心圆点，给予零延迟落墨视觉反馈
+		drawSignatureDot(renderingCtx, p0.x, p0.y, p0.w, activeStroke.color)
+		emit('start', {
+			strokeCount: historyState.strokes.length + 1,
+			pointCount: 1
+		})
+	}
+
+	function appendStrokeCanvasPoint(x : number, y : number, t : number) : void {
+		if (activeStroke == null || renderingCtx == null) return
+		const pts = activeStroke.points
+		const prev = pts[pts.length - 1]
+		const nextPt = computeNextStrokePoint(
+			prev,
+			x,
+			y,
+			t,
+			activeStroke.lineWidth,
+			activeStroke.pressure,
+			activeStroke.minWidth,
+			activeStroke.maxWidth,
+			resolvedMinDistance.value,
+			samplerState
+		)
+		if (nextPt == null) return
+
+		ensureDrawingTransform()
+		if (pts.length == 1) {
+			// 第 2 个点：先绘制起笔半段 P0 -> mid(P0, P1)
+			const mx = (prev.x + nextPt.x) * 0.5
+			const my = (prev.y + nextPt.y) * 0.5
+			const mw = (prev.w + nextPt.w) * 0.5
+			drawSignatureLineSegment(
+				renderingCtx,
+				prev.x,
+				prev.y,
+				mx,
+				my,
+				prev.w,
+				mw,
+				activeStroke.color,
+				activeStroke.pressure
+			)
+		} else {
+			// 第 3+ 个点：增量绘制二次贝塞尔曲线 mid(P[n-2], P[n-1]) ~ P[n-1] ~ mid(P[n-1], P[n])
+			const pPrev2 = pts[pts.length - 2]
+			const pPrev1 = prev
+			const startX = (pPrev2.x + pPrev1.x) * 0.5
+			const startY = (pPrev2.y + pPrev1.y) * 0.5
+			const startW = (pPrev2.w + pPrev1.w) * 0.5
+			const endX = (pPrev1.x + nextPt.x) * 0.5
+			const endY = (pPrev1.y + nextPt.y) * 0.5
+			const endW = (pPrev1.w + nextPt.w) * 0.5
+			drawSignatureQuadraticSegment(
+				renderingCtx,
+				startX,
+				startY,
+				pPrev1.x,
+				pPrev1.y,
+				endX,
+				endY,
+				startW,
+				endW,
+				activeStroke.color,
+				activeStroke.pressure
+			)
+		}
+
+		pts.push(nextPt)
+		emit('drawing', {
+			strokeCount: historyState.strokes.length + 1,
+			pointCount: pts.length
+		})
+	}
+
+	function finishActiveStroke() : void {
+		const finished = activeStroke
+		activeStroke = null
+		activeTouchId = null
+		activeBoardRect = null
+		pendingClientPoints = []
+		pendingEndAfterRect = false
+		isDrawing.value = false
+		unbindWebTouchScrollLock()
+		webMouseDrag.unbind()
+
+		if (finished == null || finished.points.length == 0) {
+			return
+		}
+
+		// 补齐最后收笔半段 mid(P[n-2], P[n-1]) -> P[n-1]
+		const pts = finished.points
+		if (pts.length >= 2 && renderingCtx != null) {
+			ensureDrawingTransform()
+			const pPrev = pts[pts.length - 2]
+			const pLast = pts[pts.length - 1]
+			const mx = (pPrev.x + pLast.x) * 0.5
+			const my = (pPrev.y + pLast.y) * 0.5
+			const mw = (pPrev.w + pLast.w) * 0.5
+			drawSignatureLineSegment(
+				renderingCtx,
+				mx,
+				my,
+				pLast.x,
+				pLast.y,
+				mw,
+				pLast.w,
+				finished.color,
+				finished.pressure
+			)
+		}
+
+		historyState = pushStrokeHistory(historyState, finished, resolvedMaxHistory.value)
+		syncHistoryRefs()
+		emit('end', {
+			strokeCount: historyState.strokes.length,
+			pointCount: pts.length
+		})
+		emit('change', buildChangePayload())
+	}
+
+	function beginClientStroke(clientX : number, clientY : number) : void {
+		const session = ++strokeSessionSeq
+		const now = Date.now()
+		pendingEndAfterRect = false
+		pendingClientPoints = []
+
+		const syncRect = readElementRectSync(boardRef)
+		if (syncRect != null && syncRect.width > 0 && syncRect.height > 0) {
+			activeBoardRect = syncRect
+			startStrokeAtCanvasPoint(clientX - syncRect.left, clientY - syncRect.top, now)
+			return
+		}
+
+		// App / 非同步测量端：暂存起笔点并异步测量精确矩形，收到后 0 丢点批量补绘
+		activeBoardRect = null
+		isDrawing.value = true
+		pendingClientPoints.push({ clientX, clientY, t: now })
+
+		measureBoardRect().then((rect) => {
+			if (unmounted || session != strokeSessionSeq) return
+			if (rect == null || rect.width <= 0 || rect.height <= 0) {
+				finishActiveStroke()
+				return
+			}
+			activeBoardRect = rect
+			const queued = pendingClientPoints.slice()
+			pendingClientPoints = []
+			for (let i = 0; i < queued.length; i++) {
+				const q = queued[i]
+				const cx = q.clientX - rect.left
+				const cy = q.clientY - rect.top
+				if (i == 0) {
+					startStrokeAtCanvasPoint(cx, cy, q.t)
+				} else {
+					appendStrokeCanvasPoint(cx, cy, q.t)
+				}
+			}
+			if (pendingEndAfterRect) {
+				finishActiveStroke()
+			}
+		})
+	}
+
+	function moveClientStroke(clientX : number, clientY : number) : void {
+		const now = Date.now()
+		if (activeBoardRect != null) {
+			appendStrokeCanvasPoint(clientX - activeBoardRect.left, clientY - activeBoardRect.top, now)
+		} else if (isDrawing.value) {
+			pendingClientPoints.push({ clientX, clientY, t: now })
+		}
+	}
+
+	function endClientStroke() : void {
+		if (!isDrawing.value && activeStroke == null) return
+		if (activeBoardRect == null && pendingClientPoints.length > 0 && activeStroke == null) {
+			pendingEndAfterRect = true
+			return
+		}
+		finishActiveStroke()
+	}
+
+	/** 提取小程序原生 canvas 触点相对画布的 x / y 坐标（零滚动漂移、零延迟） */
+	function readMpLocalPoint(touch : any) : { x : number; y : number } | null {
+		// #ifdef MP
+		if (
+			touch != null &&
+			typeof touch.x == 'number' &&
+			typeof touch.y == 'number' &&
+			isFinite(touch.x) &&
+			isFinite(touch.y)
+		) {
+			return { x: touch.x, y: touch.y }
+		}
+		// #endif
+		return null
+	}
+
+	function onTouchStart(e : UniTouchEvent) : void {
+		if (isInteractiveDisabled.value || canvasFailed.value || renderingCtx == null) {
+			return
+		}
+		touchMouseGuard.markTouch()
+		if (isDrawing.value && activeTouchId != null) {
+			return
+		}
+		const changed = e.changedTouches
+		const touches = e.touches
+		const touch : any = (changed != null && changed.length > 0)
+			? changed[0]
+			: (touches != null && touches.length > 0 ? touches[0] : null)
+		if (touch == null) return
+
+		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : 0
+		bindWebTouchScrollLock()
+
+		const localPt = readMpLocalPoint(touch)
+		if (localPt != null) {
+			startStrokeAtCanvasPoint(localPt.x, localPt.y, Date.now())
+			return
+		}
+
+		const clientPt = readPointerPoint(touch)
+		if (clientPt != null) {
+			beginClientStroke(clientPt.clientX, clientPt.clientY)
+		}
+	}
+
+	function onTouchMove(e : UniTouchEvent) : void {
+		if (!isDrawing.value || isInteractiveDisabled.value) return
+		let touch : any = null
+		if (activeTouchId != null) {
+			touch = findTouchById(e.changedTouches, activeTouchId)
+			if (touch == null) {
+				touch = findTouchById(e.touches, activeTouchId)
+			}
+		}
+		if (touch == null && e.touches != null && e.touches.length > 0) {
+			touch = e.touches[0]
+		}
+		if (touch == null) return
+
+		const localPt = readMpLocalPoint(touch)
+		if (localPt != null) {
+			appendStrokeCanvasPoint(localPt.x, localPt.y, Date.now())
+			return
+		}
+
+		const clientPt = readPointerPoint(touch)
+		if (clientPt != null) {
+			moveClientStroke(clientPt.clientX, clientPt.clientY)
+		}
+	}
+
+	function onTouchEnd(e : UniTouchEvent) : void {
+		if (!isDrawing.value && activeStroke == null) return
+		if (activeTouchId != null && e != null && e.changedTouches != null) {
+			const matched = findTouchById(e.changedTouches, activeTouchId)
+			if (matched == null && e.touches != null && findTouchById(e.touches, activeTouchId) != null) {
+				return
+			}
+		}
+		endClientStroke()
+	}
+
+	function onTouchCancel() : void {
+		endClientStroke()
+	}
+
+	const webMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			if (!isDrawing.value) return
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				moveClientStroke(pt.clientX, pt.clientY)
+			}
+		},
+		() => {
+			endClientStroke()
+		}
+	)
+
+	function onMouseDown(e : any) : void {
+		// #ifdef WEB
+		if (isInteractiveDisabled.value || canvasFailed.value || renderingCtx == null) return
+		if (touchMouseGuard.shouldIgnoreMouse()) return
+		if (e != null && typeof e.button == 'number' && e.button != 0) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		webMouseDrag.bind()
+		beginClientStroke(pt.clientX, pt.clientY)
+		// #endif
+	}
+
+	// ==================== 工具栏操作与笔刷切换 ====================
+
+	function onSelectPenColor(color : string) : void {
+		if (isInteractiveDisabled.value) return
+		setPenColor(color)
+	}
+
+	function onSelectLineWidth(width : number) : void {
+		if (isInteractiveDisabled.value) return
+		setLineWidth(width)
+	}
+
+	function onToolbarUndo() : void {
+		if (isInteractiveDisabled.value || !canUndoState.value) return
+		undo()
+	}
+
+	function onToolbarRedo() : void {
+		if (isInteractiveDisabled.value || !canRedoState.value) return
+		redo()
+	}
+
+	function onToolbarClear() : void {
+		if (isInteractiveDisabled.value || isEmptyState.value) return
+		clear()
+	}
+
+	function onToolbarConfirm() : void {
+		if (isInteractiveDisabled.value || isEmptyState.value) return
+		confirm().catch(() => {})
+	}
+
+	// ==================== 跨端纯净导出引擎（裁剪 / 旋正 / 透明底 / JPEG） ====================
+
+	function resolveExportParams(options? : SignatureExportOptions) {
+		const type : SignatureExportType = resolveSignatureExportType(
+			options != null && options.type !== undefined ? options.type : props.exportType
+		)
+		const mime = resolveSignatureMimeType(type)
+		const quality = normalizeSignatureQuality(
+			options != null && options.quality !== undefined ? options.quality : props.exportQuality
+		)
+		const rawBg = options != null && options.backgroundColor !== undefined
+			? options.backgroundColor
+			: (props.exportBackgroundColor != '' ? props.exportBackgroundColor : resolvedBgColor.value)
+		let exportBg = resolveSignatureBackground(rawBg, resolvedBgColor.value)
+		// JPEG 不支持透明通道，自动补白底防止导出黑底
+		if (type == 'jpeg' && isTransparentColor(exportBg)) {
+			exportBg = DEFAULT_SIGNATURE_BG
+		}
+		const trim = options != null && options.trim !== undefined
+			? options.trim === true
+			: props.exportTrim === true
+		const trimPadding = normalizeSignatureTrimPadding(
+			options != null && options.trimPadding !== undefined ? options.trimPadding : props.trimPadding
+		)
+		const rotate : SignatureRotate = options != null && options.rotate !== undefined
+			? resolveSignatureRotate(options.rotate, props.landscape)
+			: resolvedExportRotate.value
+		const includeWatermark = options != null && options.includeWatermark !== undefined
+			? options.includeWatermark === true
+			: props.exportWatermark === true
+
+		return { type, mime, quality, exportBg, trim, trimPadding, rotate, includeWatermark }
+	}
+
+	/** 非 Web 端异尺寸导出：按精确 outW×outH 临时挂载一次性离屏 <canvas>，绘制并导出后立即销毁 */
+	function exportViaDynamicOffscreenCanvas(
+		exportScene : any,
+		outW : number,
+		outH : number,
+		mime : string,
+		quality : number,
+		ext : SignatureExportType
+	) : Promise<{ dataUrl : string; width : number; height : number; ext : SignatureExportType }> {
+		const targetId = createId('vp-sig-exp-')
+		offscreenExportStyle.value = `width:${outW}px;height:${outH}px;`
+		offscreenExportId.value = targetId
+
+		const cleanup = () : void => {
+			if (offscreenExportId.value == targetId) {
+				offscreenExportId.value = ''
+				offscreenExportStyle.value = ''
+			}
+		}
+
+		return afterNextTick().then(() => {
+			return new Promise<{ dataUrl : string; width : number; height : number; ext : SignatureExportType }>((resolve, reject) => {
+				if (unmounted || typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+					cleanup()
+					reject(new Error('Offscreen export canvas is unavailable'))
+					return
+				}
+				const proxy = instance != null ? instance.proxy : null
+				const runCreate = () : void => {
+					if (unmounted) {
+						cleanup()
+						reject(new Error('Component unmounted'))
+						return
+					}
+					const opts : any = {
+						id: targetId,
+						success: (ctxObj : any) => {
+							if (unmounted || ctxObj == null) {
+								cleanup()
+								reject(new Error('Offscreen export context unavailable'))
+								return
+							}
+							let ctx2d : any = null
+							try {
+								ctx2d = ctxObj.getContext('2d')
+							} catch (e) {
+								cleanup()
+								reject(e)
+								return
+							}
+							if (ctx2d == null || ctx2d.canvas == null) {
+								cleanup()
+								reject(new Error('Offscreen 2D context unavailable'))
+								return
+							}
+							const offEl = ctx2d.canvas
+							try {
+								syncCanvasHiDpi(offEl, ctx2d, outW, outH, { width: 0, height: 0, dpr: 0 })
+								renderSignatureExportScene(ctx2d, exportScene)
+							} catch (e) {
+								cleanup()
+								reject(e)
+								return
+							}
+							// 留出一帧缓冲窗口，确保原生 CanvasView 已完成首次绘制提交再读取 toDataURL
+							setTimeout(() => {
+								if (unmounted) {
+									cleanup()
+									reject(new Error('Component unmounted'))
+									return
+								}
+								exportCanvasToDataURL(ctxObj, offEl, mime, quality)
+									.then((url) => {
+										cleanup()
+										resolve({ dataUrl: url, width: outW, height: outH, ext })
+									})
+									.catch((err) => {
+										cleanup()
+										reject(err)
+									})
+							}, 40)
+						},
+						fail: (err : any) => {
+							cleanup()
+							reject(err || new Error('Failed to create offscreen export canvas'))
+						}
+					}
+					// #ifdef MP-WEIXIN
+					if (proxy != null) {
+						const scope : any = (proxy as any).$scope
+						opts.component = scope != null ? scope : proxy
+					}
+					// #endif
+					// #ifndef MP-ALIPAY || MP-WEIXIN
+					if (proxy != null) {
+						opts.component = proxy
+					}
+					// #endif
+					try {
+						uni.createCanvasContextAsync(opts)
+					} catch (e) {
+						cleanup()
+						reject(e)
+					}
+				}
+				// 等待原生 CanvasView 完成目标宽高布局再绘制导出，避免 Android 刚挂载瞬间 toDataURL 为空
+				setTimeout(runCreate, 80)
+			})
+		})
+	}
+
+	function renderExportDataUrl(options? : SignatureExportOptions) : Promise<{ dataUrl : string; width : number; height : number; ext : SignatureExportType }> {
+		if (canvasFailed.value || renderingCtx == null || canvasEl == null) {
+			return Promise.reject(new Error('Signature canvas is not ready'))
+		}
+		const params = resolveExportParams(options)
+		const allStrokes = activeStroke != null
+			? historyState.strokes.concat([activeStroke])
+			: historyState.strokes
+		const geometry = computeSignatureExportGeometry(
+			logicalWidth,
+			logicalHeight,
+			allStrokes,
+			params.trim,
+			params.trimPadding,
+			params.rotate
+		)
+		const dpr = readCanvasDpr()
+		const physW = Math.max(1, Math.round(geometry.outW * dpr))
+		const physH = Math.max(1, Math.round(geometry.outH * dpr))
+		const exportScene = {
+			geometry,
+			backgroundColor: params.exportBg,
+			watermark: resolvedWatermark.value,
+			watermarkColor: resolvedWatermarkColor.value,
+			includeWatermark: params.includeWatermark,
+			strokes: allStrokes
+		}
+
+		// 1. Web 端：独立离屏 DOM Canvas 渲染导出（零闪烁、精确裁剪与旋正）
+		// #ifdef WEB
+		if (typeof document != 'undefined') {
+			try {
+				const offCanvas = document.createElement('canvas')
+				offCanvas.width = physW
+				offCanvas.height = physH
+				const offCtx = offCanvas.getContext('2d')
+				if (offCtx != null) {
+					offCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+					renderSignatureExportScene(offCtx, exportScene)
+					const url = offCanvas.toDataURL(params.mime, params.quality)
+					if (isValidImageDataUrl(url)) {
+						return Promise.resolve({
+							dataUrl: url,
+							width: geometry.outW,
+							height: geometry.outH,
+							ext: params.type
+						})
+					}
+				}
+			} catch {}
+		}
+		// #endif
+
+		// 2. 微信小程序端：优先使用原生 OffscreenCanvas 2D，零闪烁输出精确裁剪与旋正图像
+		// #ifdef MP-WEIXIN
+		try {
+			const creator : any =
+				typeof uni != 'undefined' && typeof (uni as any).createOffscreenCanvas == 'function'
+					? (uni as any).createOffscreenCanvas
+					: (typeof wx != 'undefined' && typeof (wx as any).createOffscreenCanvas == 'function'
+						? (wx as any).createOffscreenCanvas
+						: null)
+			if (creator != null) {
+				const offCanvas : any = creator({ type: '2d', width: physW, height: physH })
+				if (offCanvas != null && typeof offCanvas.getContext == 'function') {
+					const offCtx : any = offCanvas.getContext('2d')
+					if (offCtx != null) {
+						if (typeof offCtx.setTransform == 'function') {
+							offCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+						} else if (typeof offCtx.scale == 'function') {
+							offCtx.scale(dpr, dpr)
+						}
+						renderSignatureExportScene(offCtx, exportScene)
+						if (typeof offCanvas.toDataURL == 'function') {
+							const url = offCanvas.toDataURL(params.mime, params.quality)
+							if (isValidImageDataUrl(url)) {
+								return Promise.resolve({
+									dataUrl: url,
+									width: geometry.outW,
+									height: geometry.outH,
+									ext: params.type
+								})
+							}
+						}
+					}
+				}
+			}
+		} catch {}
+		// #endif
+
+		const exportViaMainCanvasFallback = () : Promise<{ dataUrl : string; width : number; height : number; ext : SignatureExportType }> => {
+			const restoreDisplay = () : void => {
+				if (unmounted) return
+				redrawDisplayCanvas(false)
+			}
+			// 若异尺寸离屏导出降级到主画布：先彻底清空整张主画布杜绝残影，并等比居中绘制导出帧
+			const fitScale = Math.min(1, logicalWidth / Math.max(1, geometry.outW), logicalHeight / Math.max(1, geometry.outH))
+			const offsetX = Math.max(0, (logicalWidth - geometry.outW * fitScale) * 0.5)
+			const offsetY = Math.max(0, (logicalHeight - geometry.outH * fitScale) * 0.5)
+
+			try {
+				ensureDrawingTransform()
+				renderingCtx.clearRect(0, 0, logicalWidth + 2, logicalHeight + 2)
+				if (!isTransparentColor(params.exportBg)) {
+					renderingCtx.fillStyle = params.exportBg
+					renderingCtx.fillRect(0, 0, logicalWidth, logicalHeight)
+				}
+				renderingCtx.save()
+				renderingCtx.translate(offsetX, offsetY)
+				if (fitScale < 0.999) {
+					renderingCtx.scale(fitScale, fitScale)
+				}
+				renderSignatureExportScene(renderingCtx, exportScene)
+				renderingCtx.restore()
+			} catch (e) {
+				restoreDisplay()
+				return Promise.reject(e)
+			}
+
+			return exportCanvasToDataURL(canvasCtx, canvasEl, params.mime, params.quality)
+				.then((url) => {
+					restoreDisplay()
+					return {
+						dataUrl: url,
+						width: Math.ceil(logicalWidth),
+						height: Math.ceil(logicalHeight),
+						ext: params.type
+					}
+				})
+				.catch((err) => {
+					restoreDisplay()
+					return Promise.reject(err)
+				})
+		}
+
+		// 3. 非 Web 端异尺寸导出（去白边裁剪或 90°/270° 旋转）：挂载精确尺寸的一次性离屏 Canvas，
+		// 彻底规避 App 端原生 CanvasView.toDataURL 忽略临时 width/height 修改导致的残影与未裁剪问题；
+		// 若极端设备离屏上下文异常，自动平滑降级到主画布全清居中导出
+		const needResize = Math.abs(geometry.outW - Math.ceil(logicalWidth)) > 1 || Math.abs(geometry.outH - Math.ceil(logicalHeight)) > 1
+		// #ifndef WEB
+		if (needResize) {
+			return exportViaDynamicOffscreenCanvas(
+				exportScene,
+				geometry.outW,
+				geometry.outH,
+				params.mime,
+				params.quality,
+				params.type
+			).catch(() => exportViaMainCanvasFallback())
+		}
+		// #endif
+
+		// 4. 同尺寸快速通道：先全幅清屏杜绝残影 → 渲染纯净导出帧 → 导出 DataURL → 同步还原交互帧
+		return exportViaMainCanvasFallback()
+	}
+
+	// ==================== 对外暴露实例方法 ====================
+
+	function undo() : boolean {
+		const res = undoStrokeHistory(historyState, resolvedMaxHistory.value)
+		if (!res.changed) return false
+		historyState = res.state
+		syncHistoryRefs()
+		redrawDisplayCanvas(false)
+		const payload = buildChangePayload()
+		emit('undo', payload)
+		emit('change', payload)
+		return true
+	}
+
+	function redo() : boolean {
+		const res = redoStrokeHistory(historyState)
+		if (!res.changed) return false
+		historyState = res.state
+		syncHistoryRefs()
+		redrawDisplayCanvas(false)
+		const payload = buildChangePayload()
+		emit('redo', payload)
+		emit('change', payload)
+		return true
+	}
+
+	function clear() : void {
+		const hadAny = historyState.strokes.length > 0 || historyState.redoStack.length > 0 || activeStroke != null
+		activeStroke = null
+		activeTouchId = null
+		activeBoardRect = null
+		pendingClientPoints = []
+		pendingEndAfterRect = false
+		isDrawing.value = false
+		unbindWebTouchScrollLock()
+		webMouseDrag.unbind()
+
+		historyState = { strokes: [], redoStack: [] }
+		syncHistoryRefs()
+		redrawDisplayCanvas(false)
+		if (hadAny) {
+			emit('clear')
+			emit('change', buildChangePayload())
+		}
+	}
+
+	function isEmpty() : boolean {
+		return historyState.strokes.length == 0 && activeStroke == null
+	}
+
+	function redraw() : void {
+		hiDpiState = { width: 0, height: 0, dpr: 0 }
+		syncBoardSizeAndRedraw(false)
+	}
+
+	function getStrokes() : SignatureStroke[] {
+		return cloneStrokes(historyState.strokes)
+	}
+
+	function setStrokes(strokes : SignatureStroke[]) : void {
+		const clean = sanitizeImportedStrokes(strokes)
+		activeStroke = null
+		isDrawing.value = false
+		historyState = { strokes: clean, redoStack: [] }
+		syncHistoryRefs()
+		redrawDisplayCanvas(false)
+		emit('change', buildChangePayload())
+	}
+
+	function setPenColor(color : string) : void {
+		activePenColor.value = resolveSignatureColor(color, activePenColor.value)
+	}
+
+	function setLineWidth(width : number) : void {
+		activeLineWidth.value = normalizeSignatureLineWidth(width)
+	}
+
+	function toDataURL(options? : SignatureExportOptions) : Promise<string> {
+		return renderExportDataUrl(options).then((res) => res.dataUrl)
+	}
+
+	function toTempFilePath(options? : SignatureExportOptions) : Promise<string> {
+		return renderExportDataUrl(options).then((res) =>
+			dataUrlToTempFilePath(res.dataUrl, 'vp_signature', res.ext)
+		)
+	}
+
+	function save(fileName : string = 'signature', options? : SignatureExportOptions) : Promise<string> {
+		return renderExportDataUrl(options).then((res) =>
+			saveDataUrlToAlbum(res.dataUrl, 'vp_signature', fileName, res.ext)
+		)
+	}
+
+	function confirm(options? : SignatureExportOptions) : Promise<SignatureExportResult> {
+		if (isEmpty()) {
+			emit('empty')
+			return Promise.resolve({
+				isEmpty: true,
+				dataUrl: '',
+				tempFilePath: '',
+				width: 0,
+				height: 0,
+				strokeCount: 0
+			})
+		}
+
+		return renderExportDataUrl(options)
+			.then((exported) => {
+				return dataUrlToTempFilePath(exported.dataUrl, 'vp_signature', exported.ext)
+					.catch(() => '')
+					.then((tempFilePath) => {
+						const result : SignatureExportResult = {
+							isEmpty: false,
+							dataUrl: exported.dataUrl,
+							tempFilePath,
+							width: exported.width,
+							height: exported.height,
+							strokeCount: historyState.strokes.length
+						}
+						emit('confirm', result)
+						return result
+					})
+			})
+			.catch((err : any) => {
+				const message = err != null && err.message ? String(err.message) : 'Signature export failed'
+				emit('error', { code: 'EXPORT_FAILED', message })
+				return Promise.reject(err)
+			})
+	}
+
+	defineExpose<SignatureInstance>({
+		undo,
+		redo,
+		clear,
+		isEmpty,
+		redraw,
+		getStrokes,
+		setStrokes,
+		setPenColor,
+		setLineWidth,
+		toDataURL,
+		toTempFilePath,
+		save,
+		confirm
+	})
+
+	// ==================== 响应式监听与生命周期 ====================
+
+	watch(
+		() => [
+			resolvedBgColor.value,
+			resolvedGuideLine.value,
+			resolvedWatermark.value,
+			resolvedWatermarkColor.value,
+			resolvedPlaceholder.value,
+			hasCustomPlaceholderSlot.value,
+			props.landscape
+		],
+		() => {
+			if (renderingCtx != null) {
+				redrawDisplayCanvas(false)
+			}
+		}
+	)
+
+	watch(
+		() => [widthCss.value, heightCss.value, props.landscape, props.showToolbar, props.showPenPicker],
+		() => {
+			if (renderingCtx != null) {
+				afterNextTick(() => {
+					if (unmounted) return
+					hiDpiState = { width: 0, height: 0, dpr: 0 }
+					syncBoardSizeAndRedraw(false)
+					scheduleLayoutVerify()
+				})
+			}
+		}
+	)
+
+	useWindowResize(() => {
+		if (renderingCtx != null && !canvasFailed.value) {
+			hiDpiState = { width: 0, height: 0, dpr: 0 }
+			syncBoardSizeAndRedraw(false)
+			scheduleLayoutVerify()
+		}
+	})
+
+	onMounted(() => {
+		afterNextTick(() => {
+			if (unmounted) return
+			// #ifndef MP-ALIPAY
+			initCanvas(true)
+			// #endif
+		})
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearAllTimers()
+		unbindWebTouchScrollLock()
+		webMouseDrag.unbind()
+		canvasCtx = null
+		renderingCtx = null
+		canvasEl = null
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

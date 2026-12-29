@@ -113,6 +113,15 @@ export const zhHans : LocaleMessages = {
 		invalid: '条形码数据格式无效',
 		unavailable: '当前环境不支持画布渲染'
 	},
+	signature: {
+		placeholder: '请在此处签名',
+		landscapePlaceholder: '请横向手写签名',
+		undo: '撤销',
+		redo: '重做',
+		clear: '清空',
+		confirm: '确认',
+		unavailable: '当前环境不支持画布渲染'
+	},
 	pageList: {
 		loading: '正在加载…',
 		more: '上滑加载更多',

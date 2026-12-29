@@ -254,6 +254,12 @@
 			}
 		},
 		{
+			"path": "pages/component/signature/signature",
+			"style": {
+				"navigationBarTitleText": "vp-signature"
+			}
+		},
+		{
 			"path": "pages/component/toast/toast",
 			"style": {
 				"navigationBarTitleText": "vp-toast"

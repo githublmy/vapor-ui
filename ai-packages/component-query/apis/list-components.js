@@ -92,7 +92,8 @@ const COMPONENTS = [
 	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
 	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },
 	{ name: 'vp-calendar', title: '日历选择器', category: '表单组件', summary: '单选 / 区间（range）/ 多选（multiple）月历、内置与自定义快捷选择、年月速选、农历节气、范围禁用与日期标注，支持弹窗与内嵌' },
-	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' }
+	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' },
+	{ name: 'vp-signature', title: '手写签名', category: '表单组件', summary: '跨端 Canvas 2D 手写电子签名组件，支持二次贝塞尔平滑笔迹、速度感应笔锋、多步撤销/重做、笔色与粗细切换、参考基线/网格、防伪水印、透明底与去白边自动裁剪、横签自动旋正及导出保存' }
 ]
 
 async function listComponents({ keyword } = {}) {

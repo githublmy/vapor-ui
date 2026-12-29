@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.42.0 (2026-12-29)
+
+- **新增 `vp-signature` 手写电子签名组件**：
+  - 零外部依赖基于跨端 Canvas 2D 实现，采用二次贝塞尔中点插值平滑曲线与速度感应动态笔锋（`pressure` / `minWidth` / `maxWidth`），支持单点落墨、桌面端鼠标拖拽与移动端防滚屏锁止，默认空白引导提示由 Canvas 2D 原生绘制，三端一致无遮挡。
+  - 支持多步撤销 / 重做（`maxHistory`）、画笔色板与粗细快捷切换（`showPenPicker` / `penColors` / `penWidths`）、底部签字基线与方格辅助线（`guideLine`）、透明棋盘格底纹预览及斜向平铺防伪水印（`watermark` / `exportWatermark`）。
+  - 支持纯净导出 PNG / JPEG，内置 `exportBackgroundColor="transparent"` 透明底导出、基于矢量墨迹包围盒的自动去白边裁剪（`exportTrim` / `trimPadding`），以及 `landscape` 横签模式（工具栏侧置旋转 90°，默认按 `270°` 自动旋正为正向横向签名图）。
+  - 提供 `#placeholder` / `#toolbar` 插槽、`readonly` / `disabled` 状态控制、`getStrokes()` / `setStrokes()` 矢量笔迹序列化回显、`undo()` / `redo()` / `clear()` / `redraw()` / `toDataURL()` / `toTempFilePath()` / `save()` / `confirm()` 实例方法，并新增 `signature` 中英文词条与 `--vp-signature-*`（含 `-dark`）主题变量。
+
 ## 1.41.0 (2026-12-29)
 
 - **新增 `vp-qrcode` 二维码独立组件**：
