@@ -280,6 +280,7 @@ export const VP_Z_INDEX = {
 	modal: 9300,
 	dropdown: 9400,
 	loading: 9500,
+	imageCropper: 9540,
 	imagePreview: 9550,
 	toast: 9600,
 	notify: 9650

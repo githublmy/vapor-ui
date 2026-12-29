@@ -70,6 +70,7 @@ function isBrandFillRule(rule) {
 		rule.sel === '.vp-step__node--warning' ||
 		rule.sel === '.vp-step__node--error' ||
 		rule.sel === '.vp-signature__confirm-btn' ||
+		rule.sel === '.vp-image-cropper__confirm-btn' ||
 		/\.vp-swipe-action__btn--/.test(rule.sel)
 	);
 }
@@ -286,6 +287,18 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-image-preview__title' || sel === '.vp-image-preview__desc') return '.vp-image-preview__caption';
 	if (sel === '.vp-image-preview__scale-text') return '.vp-image-preview__toolbar';
 	if (sel === '.vp-image-preview__error-text' || sel === '.vp-image-preview__retry-text') return '.vp-image-preview__error-box';
+
+	// vp-image-cropper：暗房深墨面板与确认按钮各对应其真实宿主容器
+	if (sel === '.vp-image-cropper__title') return '.vp-image-cropper__header';
+	if (sel === '.vp-image-cropper__size-text') return '.vp-image-cropper__size-pill';
+	if (sel === '.vp-image-cropper__status-text') return '.vp-image-cropper__status-card';
+	if (sel === '.vp-image-cropper__retry-text') return '.vp-image-cropper__retry-btn';
+	if (sel === '.vp-image-cropper__angle-text' || sel === '.vp-image-cropper__angle-text--active') return '.vp-image-cropper__angle-badge';
+	if (sel === '.vp-image-cropper__ratio-text--active') return '.vp-image-cropper__ratio-pill--active';
+	if (sel === '.vp-image-cropper__ratio-text') return '.vp-image-cropper__ratio-pill';
+	if (sel === '.vp-image-cropper__tool-label') return '.vp-image-cropper__panel';
+	if (sel === '.vp-image-cropper__cancel-text') return '.vp-image-cropper__cancel-btn';
+	if (sel === '.vp-image-cropper__confirm-text') return '.vp-image-cropper__confirm-btn';
 
 	// vp-index-bar：吸顶标题、右侧索引栏常态/激活圆点及居中/侧边提示气泡各对应其真实底色容器
 	if (sel === '.vp-index-bar__sticky-text') return '.vp-index-bar__sticky';

@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "92 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "93 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -424,6 +424,11 @@
 			"path": "pages/component/watermark/watermark",
 			"name": "vp-watermark 水印",
 			"description": "全屏与局部容器防泄密水印，支持单/多行文字、图片与图文混排、砖墙交错、深浅色自适应与防篡改守护"
+		},
+		{
+			"path": "pages/component/image-cropper/image-cropper",
+			"name": "vp-image-cropper 图片裁剪",
+			"description": "全屏暗房弹窗与内嵌面板双形态图片裁剪，支持矩形/圆形透明裁切、多比例预设、8 向拖拽框、-45°~+45° 微调角度、90° 旋转与翻转导出"
 		}
 	]
 }

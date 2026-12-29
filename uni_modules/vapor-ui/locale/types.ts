@@ -202,6 +202,24 @@ export type LocaleMessages = {
 		saveSuccess : string
 		saveFailed : string
 	}
+	imageCropper : {
+		title : string
+		cancel : string
+		confirm : string
+		reset : string
+		rotateLeft : string
+		rotateRight : string
+		flipX : string
+		flipY : string
+		chooseImage : string
+		ratioFree : string
+		ratioCircle : string
+		loading : string
+		cropping : string
+		loadError : string
+		retry : string
+		unavailable : string
+	}
 	indexBar : {
 		ariaLabel : string
 	}

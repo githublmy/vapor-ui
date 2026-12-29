@@ -14,7 +14,7 @@
 
 中性色：浅色文字 `#111827` / `#374151` / `#5f6b7c`，边框 `#dce2ec`，分割线 `#e2e8f0`，浅底 `#f1f5f9`，页底 `#f4f6fa`；深色三层阶面页底 `#0f1216` → 卡片 `#161b22` → 浮层 `#1c2229`（芯片 `#252d38`）。
 
-基础 token：`$vp-size-*` 派生 `mini` / `small` / `medium` / `large`（高度 `24 / 32 / 36 / 44px`），`$vp-space-*`（4px 栅格）、`$vp-radius-*`、`$vp-shadow-*`、`$vp-ease` 与 `$vp-z-*`（`850 / 880 / 900 / 920 / 9100 / 9200 / 9300 / 9400 / 9500 / 9600`）跨组件一致。
+基础 token：`$vp-size-*` 派生 `mini` / `small` / `medium` / `large`（高度 `24 / 32 / 36 / 44px`），`$vp-space-*`（4px 栅格）、`$vp-radius-*`、`$vp-shadow-*`、`$vp-ease` 与 `$vp-z-*`（`850 / 880 / 900 / 920 / 9100 / 9200 / 9300 / 9400 / 9500 / 9540 / 9550 / 9600 / 9650`）跨组件一致。
 
 ## 覆盖 CSS 变量
 
@@ -251,6 +251,10 @@
 ## 手写签名
 
 `--vp-signature-bg`、`-border`、`-radius`、`-board-bg`、`-placeholder`、`-toolbar-bg`、`-divider`、`-active-ring`、`-chip-bg`、`-chip-active-bg`、`-dot-color`、`-action-bg`、`-action-border`、`-action-color`、`-action-disabled`、`-confirm-bg`、`-error-bg`、`-error-text`，以及对应 `-dark` 版本。
+
+## 图片裁剪
+
+`--vp-image-cropper-bg`、`-bar-bg`、`-pill-bg`、`-mask-color`、`-text-color`、`-subtext-color`。
 
 ## 宿主深色模式配置
 

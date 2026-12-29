@@ -1,0 +1,835 @@
+/**
+ * vp-image-cropper 图片裁剪样式
+ *
+ * 规范说明：
+ *   - 严格遵循 uni-app x 蒸汽模式 CSS 约束：仅独立/复合 BEM class 选择器、
+ *     无后代或关系选择器、无伪类/伪元素、不使用 calc()、无百分比用于 min/max-width/height、
+ *     全部容器显式声明 display: flex 与 flex-direction；
+ *   - 全屏暗房模式采用深邃炭黑画布与高对比度控件（全部文本对比度 ≥ 4.5:1 AA）；
+ *   - 矩形与圆形镂空均采用纯容器拼接（零 box-shadow 大扩散），三端 60fps 硬件合成无锯齿。
+ */
+@import '../../theme.scss';
+
+.vp-image-cropper {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background-color: var(--vp-image-cropper-bg, #0b0d11);
+	/* #ifdef WEB */
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	/* #endif */
+}
+
+.vp-image-cropper--popup {
+	position: fixed;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: $vp-z-image-cropper;
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: $vp-duration-enter;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-image-cropper--active {
+	opacity: 1;
+}
+
+.vp-image-cropper--leaving {
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-image-cropper--hidden {
+	display: none;
+}
+
+.vp-image-cropper--inline {
+	position: relative;
+	width: 100%;
+	border-radius: $vp-radius-lg;
+}
+
+/* ===================== 顶部标题与尺寸栏 ===================== */
+.vp-image-cropper__header {
+	position: relative;
+	z-index: 6;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding-right: 14px;
+	padding-bottom: 10px;
+	padding-left: 14px;
+	background-color: var(--vp-image-cropper-bar-bg, #141820);
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: rgba(255, 255, 255, 0.08);
+	flex-shrink: 0;
+}
+
+.vp-image-cropper__header-left {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	min-width: 40px;
+}
+
+.vp-image-cropper__header-center {
+	flex: 1;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.vp-image-cropper__header-right {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 40px;
+}
+
+.vp-image-cropper__title {
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	color: var(--vp-image-cropper-text-color, #ffffff);
+}
+
+.vp-image-cropper__size-pill {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+	margin-left: 8px;
+	padding-right: 8px;
+	padding-left: 8px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-image-cropper-pill-bg, #1f2633);
+}
+
+.vp-image-cropper__size-text {
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 500;
+	color: var(--vp-image-cropper-subtext-color, #cbd5e1);
+}
+
+.vp-image-cropper__close-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: $vp-radius-full;
+	background-color: rgba(255, 255, 255, 0.1);
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+/* ===================== 主裁剪舞台 ===================== */
+.vp-image-cropper__stage {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden;
+	background-color: var(--vp-image-cropper-bg, #0b0d11);
+	/* #ifdef WEB */
+	touch-action: none;
+	cursor: grab;
+	/* #endif */
+}
+
+.vp-image-cropper__stage--dragging {
+	/* #ifdef WEB */
+	cursor: grabbing;
+	/* #endif */
+}
+
+/* 待裁剪图片层：绝对定位按数学模型精确变换 */
+.vp-image-cropper__image-wrap {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	transform-origin: center center;
+	pointer-events: none;
+}
+
+.vp-image-cropper__image-wrap--animating {
+	transition-property: transform;
+	transition-duration: 220ms;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-image-cropper__img {
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.vp-image-cropper__img--hidden {
+	opacity: 0;
+}
+
+/* 四块纯色外围遮罩：零 box-shadow 扩散，跨三端原生硬件合成 */
+.vp-image-cropper__mask-layer {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.vp-image-cropper__mask-piece {
+	position: absolute;
+	background-color: var(--vp-image-cropper-mask-color, rgba(0, 0, 0, 0.62));
+	pointer-events: none;
+}
+
+.vp-image-cropper__mask-piece--animating {
+	transition-property: top, left, width, height;
+	transition-duration: 220ms;
+	transition-timing-function: $vp-ease;
+}
+
+/* 圆形镂空角部遮罩（利用父级 overflow:hidden + 超厚圆环精准遮住外接正方形四角） */
+.vp-image-cropper__circle-mask-host {
+	position: absolute;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.vp-image-cropper__circle-mask-ring {
+	position: absolute;
+	box-sizing: border-box;
+	border-style: solid;
+	background-color: transparent;
+	pointer-events: none;
+}
+
+/* ===================== 裁剪框主体与参考线 ===================== */
+.vp-image-cropper__box {
+	position: absolute;
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	pointer-events: none;
+}
+
+.vp-image-cropper__box--animating {
+	transition-property: top, left, width, height;
+	transition-duration: 220ms;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-image-cropper__box-border {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	box-sizing: border-box;
+	border-width: 1px;
+	border-style: solid;
+	border-color: rgba(255, 255, 255, 0.92);
+	pointer-events: none;
+}
+
+.vp-image-cropper__box-border--circle {
+	border-radius: 9999px;
+}
+
+/* 三分九宫格参考线 */
+.vp-image-cropper__grid {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	opacity: 0;
+	transition-property: opacity;
+	transition-duration: $vp-duration-fast;
+	transition-timing-function: $vp-ease;
+	pointer-events: none;
+}
+
+.vp-image-cropper__grid--visible {
+	opacity: 1;
+}
+
+.vp-image-cropper__grid--circle {
+	border-radius: 9999px;
+}
+
+.vp-image-cropper__grid-line-h {
+	position: absolute;
+	left: 0px;
+	right: 0px;
+	height: 1px;
+	background-color: rgba(255, 255, 255, 0.36);
+}
+
+.vp-image-cropper__grid-line-h1 {
+	top: 33.33%;
+}
+
+.vp-image-cropper__grid-line-h2 {
+	top: 66.66%;
+}
+
+.vp-image-cropper__grid-line-v {
+	position: absolute;
+	top: 0px;
+	bottom: 0px;
+	width: 1px;
+	background-color: rgba(255, 255, 255, 0.36);
+}
+
+.vp-image-cropper__grid-line-v1 {
+	left: 33.33%;
+}
+
+.vp-image-cropper__grid-line-v2 {
+	left: 66.66%;
+}
+
+/* ===================== 8 向可拖拽手柄（大触摸热区 + 精致 L 型角标） ===================== */
+.vp-image-cropper__handles {
+	position: absolute;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	pointer-events: none;
+}
+
+.vp-image-cropper__handles--animating {
+	transition-property: top, left, width, height;
+	transition-duration: 220ms;
+	transition-timing-function: $vp-ease;
+}
+
+.vp-image-cropper__handle {
+	position: absolute;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	pointer-events: auto;
+}
+
+.vp-image-cropper__handle--tl {
+	top: -16px;
+	left: -16px;
+	width: 36px;
+	height: 36px;
+	/* #ifdef WEB */
+	cursor: nwse-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--tr {
+	top: -16px;
+	right: -16px;
+	width: 36px;
+	height: 36px;
+	/* #ifdef WEB */
+	cursor: nesw-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--bl {
+	bottom: -16px;
+	left: -16px;
+	width: 36px;
+	height: 36px;
+	/* #ifdef WEB */
+	cursor: nesw-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--br {
+	bottom: -16px;
+	right: -16px;
+	width: 36px;
+	height: 36px;
+	/* #ifdef WEB */
+	cursor: nwse-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--t {
+	top: -14px;
+	left: 50%;
+	width: 44px;
+	height: 28px;
+	margin-left: -22px;
+	/* #ifdef WEB */
+	cursor: ns-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--b {
+	bottom: -14px;
+	left: 50%;
+	width: 44px;
+	height: 28px;
+	margin-left: -22px;
+	/* #ifdef WEB */
+	cursor: ns-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--l {
+	top: 50%;
+	left: -14px;
+	width: 28px;
+	height: 44px;
+	margin-top: -22px;
+	/* #ifdef WEB */
+	cursor: ew-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__handle--r {
+	top: 50%;
+	right: -14px;
+	width: 28px;
+	height: 44px;
+	margin-top: -22px;
+	/* #ifdef WEB */
+	cursor: ew-resize;
+	/* #endif */
+}
+
+/* 角标视觉绘制：两条相交 3px 白色粗条 */
+.vp-image-cropper__corner {
+	position: absolute;
+	width: 18px;
+	height: 18px;
+	box-sizing: border-box;
+	border-color: #ffffff;
+	border-style: solid;
+	border-width: 0px;
+	pointer-events: none;
+}
+
+.vp-image-cropper__corner--tl {
+	top: 15px;
+	left: 15px;
+	border-top-width: 3px;
+	border-left-width: 3px;
+}
+
+.vp-image-cropper__corner--tr {
+	top: 15px;
+	right: 15px;
+	border-top-width: 3px;
+	border-right-width: 3px;
+}
+
+.vp-image-cropper__corner--bl {
+	bottom: 15px;
+	left: 15px;
+	border-bottom-width: 3px;
+	border-left-width: 3px;
+}
+
+.vp-image-cropper__corner--br {
+	bottom: 15px;
+	right: 15px;
+	border-bottom-width: 3px;
+	border-right-width: 3px;
+}
+
+.vp-image-cropper__edge-bar-h {
+	width: 24px;
+	height: 4px;
+	border-radius: 2px;
+	background-color: #ffffff;
+	pointer-events: none;
+}
+
+.vp-image-cropper__edge-bar-v {
+	width: 4px;
+	height: 24px;
+	border-radius: 2px;
+	background-color: #ffffff;
+	pointer-events: none;
+}
+
+/* 加载中 / 错误 / 导出中覆盖层 */
+.vp-image-cropper__status {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(11, 13, 17, 0.56);
+}
+
+.vp-image-cropper__status-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding-top: 16px;
+	padding-right: 22px;
+	padding-bottom: 16px;
+	padding-left: 22px;
+	border-radius: $vp-radius-lg;
+	background-color: var(--vp-image-cropper-bar-bg, #141820);
+}
+
+.vp-image-cropper__status-text {
+	margin-top: 8px;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-image-cropper-text-color, #ffffff);
+}
+
+.vp-image-cropper__retry-btn {
+	margin-top: 10px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	padding-right: 14px;
+	padding-left: 14px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-image-cropper-pill-bg, #1f2633);
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__retry-text {
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-image-cropper-text-color, #ffffff);
+}
+
+/* ===================== 底部专业操作面板 ===================== */
+.vp-image-cropper__panel {
+	position: relative;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-image-cropper-bar-bg, #141820);
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: rgba(255, 255, 255, 0.08);
+	flex-shrink: 0;
+}
+
+/* 1. 精细旋转角度刻尺 */
+.vp-image-cropper__angle-row {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-top: 8px;
+	padding-right: 16px;
+	padding-bottom: 6px;
+	padding-left: 16px;
+}
+
+.vp-image-cropper__angle-badge {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 22px;
+	padding-right: 8px;
+	padding-left: 8px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-image-cropper-pill-bg, #1f2633);
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__angle-text {
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 600;
+	color: var(--vp-image-cropper-text-color, #ffffff);
+}
+
+.vp-image-cropper__angle-text--active {
+	color: #93c5fd;
+}
+
+.vp-image-cropper__ruler {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 30px;
+	margin-top: 4px;
+	overflow: hidden;
+	/* #ifdef WEB */
+	touch-action: none;
+	cursor: ew-resize;
+	/* #endif */
+}
+
+.vp-image-cropper__ruler-ticks {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	justify-content: center;
+	height: 22px;
+	pointer-events: none;
+}
+
+.vp-image-cropper__ruler-tick {
+	width: 2px;
+	height: 8px;
+	margin-right: 5px;
+	margin-left: 5px;
+	border-radius: 1px;
+	background-color: rgba(255, 255, 255, 0.32);
+}
+
+.vp-image-cropper__ruler-tick--major {
+	height: 14px;
+	background-color: rgba(255, 255, 255, 0.68);
+}
+
+.vp-image-cropper__ruler-tick--zero {
+	height: 16px;
+	background-color: #60a5fa;
+}
+
+.vp-image-cropper__ruler-pointer {
+	position: absolute;
+	top: 3px;
+	left: 50%;
+	width: 2px;
+	height: 22px;
+	margin-left: -1px;
+	border-radius: 1px;
+	background-color: #ffffff;
+	pointer-events: none;
+}
+
+/* 2. 比例预设切换条 */
+.vp-image-cropper__ratios-scroll {
+	width: 100%;
+	height: 40px;
+}
+
+.vp-image-cropper__ratios {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 6px;
+	padding-right: 12px;
+	padding-bottom: 6px;
+	padding-left: 12px;
+}
+
+.vp-image-cropper__ratio-pill {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	margin-right: 4px;
+	margin-left: 4px;
+	padding-right: 12px;
+	padding-left: 12px;
+	border-radius: $vp-radius-full;
+	background-color: var(--vp-image-cropper-pill-bg, #1f2633);
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	flex-shrink: 0;
+	transition-property: background-color, border-color;
+	transition-duration: $vp-duration-fast;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__ratio-pill--active {
+	background-color: $vp-color-primary-soft-dark;
+	border-color: $vp-color-primary-dark;
+}
+
+.vp-image-cropper__ratio-text {
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vp-image-cropper-subtext-color, #cbd5e1);
+}
+
+.vp-image-cropper__ratio-text--active {
+	color: #93c5fd;
+	font-weight: 600;
+}
+
+/* 3. 快捷工具图标栏（旋转 / 翻转 / 换图 / 重置） */
+.vp-image-cropper__tools {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 8px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 6px;
+}
+
+.vp-image-cropper__tool-btn {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 0px;
+	padding-top: 5px;
+	padding-right: 2px;
+	padding-bottom: 5px;
+	padding-left: 2px;
+	border-radius: $vp-radius-md;
+	transition-property: background-color, opacity;
+	transition-duration: $vp-duration-fast;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__tool-btn--disabled {
+	opacity: 0.38;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-image-cropper__tool-label {
+	margin-top: 3px;
+	font-size: 10px;
+	line-height: 14px;
+	color: var(--vp-image-cropper-subtext-color, #cbd5e1);
+}
+
+/* 4. 底部取消 / 确认主操作栏 */
+.vp-image-cropper__actions {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 8px;
+	padding-right: 16px;
+	padding-left: 16px;
+}
+
+.vp-image-cropper__cancel-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	min-width: 76px;
+	padding-right: 16px;
+	padding-left: 16px;
+	border-radius: $vp-radius-md;
+	background-color: var(--vp-image-cropper-pill-bg, #1f2633);
+	transition-property: background-color, opacity;
+	transition-duration: $vp-duration-fast;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__cancel-text {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-image-cropper-text-color, #ffffff);
+}
+
+.vp-image-cropper__confirm-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	min-width: 96px;
+	padding-right: 18px;
+	padding-left: 18px;
+	border-radius: $vp-radius-md;
+	background-color: var(--vp-color-primary, $vp-color-primary);
+	transition-property: background-color, opacity;
+	transition-duration: $vp-duration-fast;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-image-cropper__confirm-btn--disabled {
+	opacity: 0.45;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-image-cropper__confirm-text {
+	margin-left: 5px;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+	color: #ffffff;
+}
+
+/* 一次性按需挂载离屏导出画布（屏外不可见，导出结束立即销毁） */
+.vp-image-cropper__export-canvas {
+	position: fixed;
+	top: -9999px;
+	left: -9999px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* ===================== 顶层按压反馈类 ===================== */
+.vp-image-cropper__btn--hover {
+	background-color: rgba(255, 255, 255, 0.16);
+}
+
+.vp-image-cropper__confirm-btn--hover {
+	background-color: $vp-color-primary-active;
+}

@@ -1,0 +1,549 @@
+<template>
+	<view class="demo-crop">
+		<!-- 1. 圆形头像裁剪（全屏弹窗 + 透明正圆输出） -->
+		<text class="dc-title">{{ dt('圆形头像裁剪（透明正圆输出）', 'Circular Avatar Crop (Transparent PNG)') }}</text>
+		<view class="dc-card">
+			<text class="dc-desc">
+				{{ dt('shape="circle" 自动锁定 1:1 比例，导出 PNG 时支持透明圆形遮罩（round-output），适合用户头像与社群徽标。', 'shape="circle" locks 1:1 ratio and exports transparent circular PNG via round-output.') }}
+			</text>
+			<view class="dc-avatar-row">
+				<view class="dc-checker dc-checker--circle">
+					<image
+						v-if="avatarResult != null"
+						class="dc-avatar-img"
+						:src="avatarResult.tempFilePath"
+						mode="aspectFit"
+					></image>
+					<image
+						v-else
+						class="dc-avatar-img dc-avatar-img--round"
+						:src="DEFAULT_SAMPLE_SRC"
+						mode="aspectFill"
+					></image>
+				</view>
+				<view class="dc-avatar-info">
+					<text class="dc-avatar-name">{{ dt('个人头像预览', 'Avatar Preview') }}</text>
+					<text v-if="avatarResult != null" class="dc-avatar-meta">
+						{{ `${avatarResult.width} × ${avatarResult.height} · ${avatarResult.type.toUpperCase()} · ${avatarResult.rotate}°` }}
+					</text>
+					<text v-else class="dc-avatar-meta">
+						{{ dt('点击下方按钮开启圆形裁剪弹窗', 'Tap below to crop circular avatar') }}
+					</text>
+					<view class="dc-btn-row">
+						<vp-button size="small" @click="openAvatarCropper">
+							{{ dt('裁剪示例图', 'Crop Sample') }}
+						</vp-button>
+						<view class="dc-hgap"></view>
+						<vp-button size="small" variant="soft" @click="pickAndCropAvatar">
+							{{ dt('选图裁剪', 'Pick Photo') }}
+						</vp-button>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 2. 多比例预设 + 自由微调角度 + 翻转 -->
+		<text class="dc-title">{{ dt('多比例预设与自由微调（全屏工作台）', 'Aspect Presets & Fine Straighten') }}</text>
+		<view class="dc-card">
+			<text class="dc-desc">
+				{{ dt('支持 8 向拖拽裁剪框、松手自动回中放大、多档比例切换、-45°~+45° 微调刻尺、90° 旋转、水平/垂直翻转与重新选图。', '8-handle resize with auto-center, ratio presets, -45°~+45° straighten ruler, 90° rotation, flip & replace.') }}
+			</text>
+			<view class="dc-btn-row">
+				<vp-button size="small" @click="openStudioCropper">
+					{{ dt('打开专业裁剪台', 'Open Crop Studio') }}
+				</vp-button>
+				<view class="dc-hgap"></view>
+				<vp-button size="small" variant="plain" @click="openIdPhotoCropper">
+					{{ dt('1寸证件照 (JPEG)', 'ID Photo (JPEG)') }}
+				</vp-button>
+			</view>
+
+			<view v-if="studioResult != null" class="dc-result-box">
+				<view class="dc-checker dc-result-preview">
+					<image
+						class="dc-result-img"
+						:src="studioResult.tempFilePath"
+						mode="aspectFit"
+					></image>
+				</view>
+				<view class="dc-result-meta">
+					<text class="dc-result-line">
+						{{ dt('导出分辨率', 'Resolution') }}: {{ studioResult.width }} × {{ studioResult.height }} ({{ studioResult.type.toUpperCase() }})
+					</text>
+					<text class="dc-result-line">
+						{{ dt('变换参数', 'Transform') }}: {{ dt(`缩放 ${studioResult.scale}x · 旋转 ${studioResult.rotate}°`, `Scale ${studioResult.scale}x · Rotate ${studioResult.rotate}°`) }}{{ studioResult.flipX ? dt(' · 水平翻转', ' · FlipH') : '' }}{{ studioResult.flipY ? dt(' · 垂直翻转', ' · FlipV') : '' }}
+					</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 3. 内嵌裁剪面板（popup="false" + 实例方法） -->
+		<text class="dc-title">{{ dt('内嵌模式与实例方法（popup="false"）', 'Inline Mode & Ref Methods') }}</text>
+		<view class="dc-card">
+			<text class="dc-desc">
+				{{ dt('可直接嵌入页面或卡片内部，配合 ref 方法实现外部控制旋转、翻转、比例切换与命令式 crop() 导出。', 'Embed directly inside pages and drive rotate, flip, ratio or crop() imperatively via ref.') }}
+			</text>
+
+			<vp-image-cropper
+				ref="inlineCropperRef"
+				:popup="false"
+				:src="inlineSrc"
+				height="380px"
+				:aspect-ratio="16 / 9"
+				:aspect-ratios="['free', '1:1', '4:3', '16:9']"
+				:show-toolbar="false"
+				:show-size-badge="true"
+				:title="dt('内嵌画布', 'Inline Canvas')"
+				@change="onInlineChange"
+				@error="onCropperError"
+			></vp-image-cropper>
+
+			<view class="dc-inline-controls">
+				<view class="dc-ctrl-item">
+					<vp-button size="mini" variant="soft" @click="onInlineRotateLeft">{{ dt('左旋90°', 'Rot -90°') }}</vp-button>
+				</view>
+				<view class="dc-ctrl-item">
+					<vp-button size="mini" variant="soft" @click="onInlineRotateRight">{{ dt('右旋90°', 'Rot +90°') }}</vp-button>
+				</view>
+				<view class="dc-ctrl-item">
+					<vp-button size="mini" variant="soft" @click="onInlineFlipX">{{ dt('水平翻转', 'Flip H') }}</vp-button>
+				</view>
+				<view class="dc-ctrl-item">
+					<vp-button size="mini" variant="soft" @click="onInlineToggleRatio">{{ dt('切 1:1 / 16:9', 'Toggle Ratio') }}</vp-button>
+				</view>
+				<view class="dc-ctrl-item">
+					<vp-button size="mini" variant="plain" @click="onInlineReset">{{ dt('重置', 'Reset') }}</vp-button>
+				</view>
+			</view>
+
+			<view class="dc-inline-footer">
+				<text v-if="inlineMeta != ''" class="dc-inline-meta">{{ inlineMeta }}</text>
+				<vp-button size="small" type="primary" @click="onInlineExport">
+					{{ dt('命令式导出 crop()', 'Export via crop()') }}
+				</vp-button>
+			</view>
+
+			<view v-if="inlineResult != null" class="dc-result-box">
+				<view class="dc-checker dc-result-preview">
+					<image
+						class="dc-result-img"
+						:src="inlineResult.tempFilePath"
+						mode="aspectFit"
+					></image>
+				</view>
+				<view class="dc-result-meta">
+					<text class="dc-result-line">
+						{{ dt('内嵌导出成功', 'Inline Exported') }}: {{ inlineResult.width }} × {{ inlineResult.height }} · {{ inlineResult.rotate }}°
+					</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 弹窗实例 1：圆形头像裁剪 -->
+		<vp-image-cropper
+			v-model="avatarVisible"
+			:src="avatarSrc"
+			shape="circle"
+			:resizable="false"
+			:round-output="true"
+			:output-width="400"
+			:output-height="400"
+			:show-choose-image="true"
+			:title="dt('裁剪头像', 'Crop Avatar')"
+			@confirm="onAvatarConfirm"
+			@cancel="onCropperCancel"
+			@error="onCropperError"
+		></vp-image-cropper>
+
+		<!-- 弹窗实例 2：全功能多比例工作台 -->
+		<vp-image-cropper
+			v-model="studioVisible"
+			:src="studioSrc"
+			:aspect-ratios="studioPresets"
+			:show-angle-slider="true"
+			:show-choose-image="true"
+			:title="dt('专业裁剪', 'Crop Studio')"
+			@confirm="onStudioConfirm"
+			@cancel="onCropperCancel"
+			@error="onCropperError"
+		></vp-image-cropper>
+
+		<!-- 弹窗实例 3：1寸证件照定尺 JPEG 导出 -->
+		<vp-image-cropper
+			v-model="idPhotoVisible"
+			:src="DEFAULT_SAMPLE_SRC"
+			:aspect-ratio="295 / 413"
+			:resizable="false"
+			:output-width="295"
+			:output-height="413"
+			export-type="jpeg"
+			:export-quality="0.9"
+			background-color="#ffffff"
+			:title="dt('1寸证件照 (295×413)', 'ID Photo (295×413)')"
+			@confirm="onStudioConfirm"
+			@cancel="onCropperCancel"
+			@error="onCropperError"
+		></vp-image-cropper>
+
+		<vp-toast></vp-toast>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { computed, ref } from 'vue'
+	import { useLocale, toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		CropperAspectPresetInput,
+		CropperChangePayload,
+		CropperErrorPayload,
+		CropperResult,
+		ImageCropperInstance
+	} from '../../uni_modules/vapor-ui/components/vp-image-cropper/types'
+
+	const { locale } = useLocale()
+	const isEn = computed<boolean>(() => locale.value == 'en')
+	function dt(zh : string, en : string) : string {
+		return isEn.value ? en : zh
+	}
+
+	const DEFAULT_SAMPLE_SRC = '/static/cropper-sample.png'
+
+	// 1. 圆形头像
+	const avatarVisible = ref<boolean>(false)
+	const avatarSrc = ref<string>(DEFAULT_SAMPLE_SRC)
+	const avatarResult = ref<CropperResult | null>(null)
+
+	function openAvatarCropper() : void {
+		avatarSrc.value = DEFAULT_SAMPLE_SRC
+		avatarVisible.value = true
+	}
+
+	function pickAndCropAvatar() : void {
+		uni.chooseImage({
+			count: 1,
+			sizeType: ['original', 'compressed'],
+			sourceType: ['album', 'camera'],
+			success: (res : any) => {
+				const paths = res != null ? res.tempFilePaths : null
+				if (Array.isArray(paths) && paths.length > 0 && typeof paths[0] == 'string') {
+					avatarSrc.value = paths[0]
+					avatarVisible.value = true
+				}
+			},
+			fail: () => {
+				toast.show(dt('未选择图片', 'No photo selected'))
+			}
+		})
+	}
+
+	function onAvatarConfirm(res : CropperResult) : void {
+		avatarResult.value = res
+		toast.show({
+			type: 'success',
+			message: dt(`头像裁剪完成 (${res.width}×${res.height})`, `Avatar cropped (${res.width}×${res.height})`)
+		})
+	}
+
+	// 2. 专业多比例工作台 + 证件照
+	const studioVisible = ref<boolean>(false)
+	const idPhotoVisible = ref<boolean>(false)
+	const studioSrc = ref<string>(DEFAULT_SAMPLE_SRC)
+	const studioResult = ref<CropperResult | null>(null)
+
+	const studioPresets = computed<CropperAspectPresetInput[]>(() => [
+		'free',
+		'1:1',
+		'4:3',
+		'16:9',
+		'3:4',
+		'circle'
+	])
+
+	function openStudioCropper() : void {
+		studioSrc.value = DEFAULT_SAMPLE_SRC
+		studioVisible.value = true
+	}
+
+	function openIdPhotoCropper() : void {
+		idPhotoVisible.value = true
+	}
+
+	function onStudioConfirm(res : CropperResult) : void {
+		studioResult.value = res
+		toast.show({
+			type: 'success',
+			message: dt(`已导出 ${res.width}×${res.height} ${res.type.toUpperCase()}`, `Exported ${res.width}×${res.height} ${res.type.toUpperCase()}`)
+		})
+	}
+
+	// 3. 内嵌模式 + ref 控制
+	const inlineCropperRef = ref<ImageCropperInstance | null>(null)
+	const inlineSrc = ref<string>(DEFAULT_SAMPLE_SRC)
+	const inlineResult = ref<CropperResult | null>(null)
+	const inlineMeta = ref<string>('')
+	const inlineSquareMode = ref<boolean>(false)
+
+	function onInlineChange(payload : CropperChangePayload) : void {
+		inlineMeta.value = `${payload.outputWidth} × ${payload.outputHeight} · ${payload.scale}x · ${payload.rotate}°`
+	}
+
+	function onInlineRotateLeft() : void {
+		inlineCropperRef.value?.rotateLeft()
+	}
+
+	function onInlineRotateRight() : void {
+		inlineCropperRef.value?.rotateRight()
+	}
+
+	function onInlineFlipX() : void {
+		inlineCropperRef.value?.flipX()
+	}
+
+	function onInlineToggleRatio() : void {
+		inlineSquareMode.value = !inlineSquareMode.value
+		inlineCropperRef.value?.setAspectRatio(inlineSquareMode.value ? 1 : 16 / 9, 'rect')
+	}
+
+	function onInlineReset() : void {
+		inlineSquareMode.value = false
+		inlineCropperRef.value?.reset()
+	}
+
+	function onInlineExport() : void {
+		const inst = inlineCropperRef.value
+		if (inst == null) return
+		inst.crop()
+			.then((res) => {
+				inlineResult.value = res
+				toast.show({
+					type: 'success',
+					message: dt(`内嵌裁剪完成 (${res.width}×${res.height})`, `Inline cropped (${res.width}×${res.height})`)
+				})
+			})
+			.catch((err : any) => {
+				toast.show({
+					type: 'error',
+					message: err != null && err.message ? String(err.message) : dt('裁剪失败', 'Crop failed')
+				})
+			})
+	}
+
+	function onCropperCancel() : void {
+		toast.show(dt('已取消裁剪', 'Crop cancelled'))
+	}
+
+	function onCropperError(err : CropperErrorPayload) : void {
+		toast.show({
+			type: 'error',
+			message: `${err.code}: ${err.message}`
+		})
+	}
+</script>
+
+<style lang="scss">
+	@import '../../uni_modules/vapor-ui/theme.scss';
+
+	.demo-crop {
+		display: flex;
+		flex-direction: column;
+		padding-right: 16px;
+		padding-bottom: 40px;
+		padding-left: 16px;
+	}
+
+	.dc-title {
+		margin-top: 16px;
+		margin-bottom: 8px;
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: $vp-text-secondary;
+	}
+
+	.dc-card {
+		display: flex;
+		flex-direction: column;
+		padding-top: 14px;
+		padding-right: 14px;
+		padding-bottom: 14px;
+		padding-left: 14px;
+		border-radius: $vp-radius-lg;
+		background-color: $vp-bg;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+	}
+
+	.dc-desc {
+		margin-bottom: 12px;
+		font-size: 12px;
+		line-height: 19px;
+		color: $vp-text-secondary;
+	}
+
+	.dc-avatar-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.dc-checker {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		background-color: $vp-fill;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border;
+		overflow: hidden;
+	}
+
+	.dc-checker--circle {
+		width: 84px;
+		height: 84px;
+		border-radius: 42px;
+		flex-shrink: 0;
+	}
+
+	.dc-avatar-img {
+		width: 82px;
+		height: 82px;
+	}
+
+	.dc-avatar-img--round {
+		border-radius: 41px;
+	}
+
+	.dc-avatar-info {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		margin-left: 14px;
+	}
+
+	.dc-avatar-name {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: $vp-text-primary;
+	}
+
+	.dc-avatar-meta {
+		margin-top: 3px;
+		margin-bottom: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	.dc-btn-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.dc-hgap {
+		width: 10px;
+		height: 1px;
+	}
+
+	.dc-ctrl-item {
+		margin-right: 6px;
+		margin-bottom: 6px;
+	}
+
+	.dc-result-box {
+		margin-top: 14px;
+		display: flex;
+		flex-direction: column;
+		padding-top: 10px;
+		padding-right: 10px;
+		padding-bottom: 10px;
+		padding-left: 10px;
+		border-radius: $vp-radius-md;
+		background-color: $vp-fill-light;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $vp-border-lighter;
+	}
+
+	.dc-result-preview {
+		width: 100%;
+		height: 180px;
+		border-radius: $vp-radius-sm;
+	}
+
+	.dc-result-img {
+		width: 100%;
+		height: 180px;
+	}
+
+	.dc-result-meta {
+		margin-top: 8px;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dc-result-line {
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-regular;
+	}
+
+	.dc-inline-controls {
+		margin-top: 10px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.dc-inline-footer {
+		margin-top: 10px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dc-inline-meta {
+		font-size: 12px;
+		line-height: 18px;
+		color: $vp-text-secondary;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dc-title {
+			color: $vp-text-secondary-dark;
+		}
+		.dc-card {
+			background-color: $vp-fill-dark;
+			border-color: $vp-border-dark;
+		}
+		.dc-desc {
+			color: $vp-text-secondary-dark;
+		}
+		.dc-checker {
+			background-color: $vp-fill-2-dark;
+			border-color: $vp-border-dark;
+		}
+		.dc-avatar-name {
+			color: $vp-text-primary-dark;
+		}
+		.dc-avatar-meta {
+			color: $vp-text-secondary-dark;
+		}
+		.dc-result-box {
+			background-color: $vp-fill-2-dark;
+			border-color: $vp-border-dark;
+		}
+		.dc-result-line {
+			color: $vp-text-regular-dark;
+		}
+		.dc-inline-meta {
+			color: $vp-text-secondary-dark;
+		}
+	}
+</style>

@@ -199,6 +199,24 @@ export const en : LocaleMessages = {
 		saveSuccess: 'Saved to album',
 		saveFailed: 'Save failed'
 	},
+	imageCropper: {
+		title: 'Crop Image',
+		cancel: 'Cancel',
+		confirm: 'Done',
+		reset: 'Reset',
+		rotateLeft: 'Rotate Left',
+		rotateRight: 'Rotate Right',
+		flipX: 'Flip H',
+		flipY: 'Flip V',
+		chooseImage: 'Replace',
+		ratioFree: 'Free',
+		ratioCircle: 'Circle',
+		loading: 'Loading image...',
+		cropping: 'Cropping...',
+		loadError: 'Failed to load image',
+		retry: 'Tap to retry',
+		unavailable: 'Canvas cropping is unavailable'
+	},
 	indexBar: {
 		ariaLabel: 'Index navigation bar'
 	},

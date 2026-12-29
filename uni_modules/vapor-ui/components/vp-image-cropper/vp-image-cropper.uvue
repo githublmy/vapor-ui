@@ -1,0 +1,2826 @@
+<template>
+	<view
+		:id="rootId"
+		:class="rootClass"
+		:style="rootStyle"
+		<!-- #ifdef WEB -->
+		:role="props.popup ? 'dialog' : undefined"
+		:aria-modal="props.popup ? 'true' : undefined"
+		<!-- #endif -->
+	>
+		<template v-if="shouldRenderContent">
+			<!-- 顶部标题与实时输出尺寸栏 -->
+			<view
+				v-if="showHeaderBar"
+				class="vp-image-cropper__header"
+				:style="headerStyle"
+				@touchstart.stop
+			>
+				<slot name="header" :scope="slotScope">
+					<view class="vp-image-cropper__header-left"></view>
+					<view class="vp-image-cropper__header-center">
+						<text class="vp-image-cropper__title">{{ resolvedTitle }}</text>
+						<view v-if="props.showSizeBadge && isReady" class="vp-image-cropper__size-pill">
+							<text class="vp-image-cropper__size-text">{{ sizeBadgeText }}</text>
+						</view>
+					</view>
+					<view class="vp-image-cropper__header-right">
+						<view
+							v-if="props.popup"
+							class="vp-image-cropper__close-btn"
+							hover-class="vp-image-cropper__btn--hover"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							:aria-label="resolvedCancelText"
+							<!-- #endif -->
+							@click="onCancelClick"
+						>
+							<vp-icon name="close" :size="16" color="#ffffff"></vp-icon>
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<!-- 主裁剪交互舞台 -->
+			<view
+				ref="stageRef"
+				:id="stageId"
+				class="vp-image-cropper__stage"
+				:class="isStageDragging ? 'vp-image-cropper__stage--dragging' : ''"
+				@touchstart="onStageTouchStart"
+				@touchmove.stop.prevent="onStageTouchMove"
+				@touchend="onStageTouchEnd"
+				@touchcancel="onStageTouchCancel"
+				<!-- #ifdef WEB -->
+				@mousedown="onStageMouseDown"
+				@wheel.prevent="onStageWheel"
+				<!-- #endif -->
+			>
+				<!-- 待裁剪原图变换层 -->
+				<view
+					v-if="displaySrc != ''"
+					class="vp-image-cropper__image-wrap"
+					:class="isAnimating ? 'vp-image-cropper__image-wrap--animating' : ''"
+					:style="imageWrapStyle"
+				>
+					<image
+						:key="imageLoadKey"
+						class="vp-image-cropper__img"
+						:class="imageStatus == 'loaded' && isReady ? '' : 'vp-image-cropper__img--hidden'"
+						:src="displaySrc"
+						mode="scaleToFill"
+						<!-- #ifdef WEB -->
+						:draggable="false"
+						<!-- #endif -->
+						@load="onImageLoad"
+						@error="onImageError"
+					></image>
+				</view>
+
+				<!-- 四周半透明暗色遮罩（4 块纯色矩形 + 圆形模式角部圆环） -->
+				<view v-if="isReady" class="vp-image-cropper__mask-layer">
+					<view
+						class="vp-image-cropper__mask-piece"
+						:class="isAnimating ? 'vp-image-cropper__mask-piece--animating' : ''"
+						:style="maskTopStyle"
+					></view>
+					<view
+						class="vp-image-cropper__mask-piece"
+						:class="isAnimating ? 'vp-image-cropper__mask-piece--animating' : ''"
+						:style="maskBottomStyle"
+					></view>
+					<view
+						class="vp-image-cropper__mask-piece"
+						:class="isAnimating ? 'vp-image-cropper__mask-piece--animating' : ''"
+						:style="maskLeftStyle"
+					></view>
+					<view
+						class="vp-image-cropper__mask-piece"
+						:class="isAnimating ? 'vp-image-cropper__mask-piece--animating' : ''"
+						:style="maskRightStyle"
+					></view>
+					<view
+						v-if="activeShape == 'circle'"
+						class="vp-image-cropper__circle-mask-host"
+						:class="isAnimating ? 'vp-image-cropper__mask-piece--animating' : ''"
+						:style="cropBoxStyle"
+					>
+						<view class="vp-image-cropper__circle-mask-ring" :style="circleMaskRingStyle"></view>
+					</view>
+				</view>
+
+				<!-- 裁剪边框与三分九宫格参考线 -->
+				<view
+					v-if="isReady"
+					class="vp-image-cropper__box"
+					:class="isAnimating ? 'vp-image-cropper__box--animating' : ''"
+					:style="cropBoxStyle"
+				>
+					<view
+						class="vp-image-cropper__grid"
+						:class="gridLineClass"
+					>
+						<view class="vp-image-cropper__grid-line-h vp-image-cropper__grid-line-h1"></view>
+						<view class="vp-image-cropper__grid-line-h vp-image-cropper__grid-line-h2"></view>
+						<view class="vp-image-cropper__grid-line-v vp-image-cropper__grid-line-v1"></view>
+						<view class="vp-image-cropper__grid-line-v vp-image-cropper__grid-line-v2"></view>
+					</view>
+					<view
+						class="vp-image-cropper__box-border"
+						:class="activeShape == 'circle' ? 'vp-image-cropper__box-border--circle' : ''"
+					></view>
+				</view>
+
+				<!-- 8 向可拖拽缩放手柄（resizable 开启时生效） -->
+				<view
+					v-if="isReady && props.resizable"
+					class="vp-image-cropper__handles"
+					:class="isAnimating ? 'vp-image-cropper__handles--animating' : ''"
+					:style="cropBoxStyle"
+				>
+					<!-- 四角 L 型手柄 -->
+					<view
+						class="vp-image-cropper__handle vp-image-cropper__handle--tl"
+						@touchstart.stop="onHandleTouchStart('tl', $event)"
+						@touchmove.stop.prevent="onHandleTouchMove"
+						@touchend.stop="onHandleTouchEnd"
+						@touchcancel.stop="onHandleTouchCancel"
+						<!-- #ifdef WEB -->
+						@mousedown.stop.prevent="onHandleMouseDown('tl', $event)"
+						<!-- #endif -->
+					>
+						<view class="vp-image-cropper__corner vp-image-cropper__corner--tl"></view>
+					</view>
+					<view
+						class="vp-image-cropper__handle vp-image-cropper__handle--tr"
+						@touchstart.stop="onHandleTouchStart('tr', $event)"
+						@touchmove.stop.prevent="onHandleTouchMove"
+						@touchend.stop="onHandleTouchEnd"
+						@touchcancel.stop="onHandleTouchCancel"
+						<!-- #ifdef WEB -->
+						@mousedown.stop.prevent="onHandleMouseDown('tr', $event)"
+						<!-- #endif -->
+					>
+						<view class="vp-image-cropper__corner vp-image-cropper__corner--tr"></view>
+					</view>
+					<view
+						class="vp-image-cropper__handle vp-image-cropper__handle--bl"
+						@touchstart.stop="onHandleTouchStart('bl', $event)"
+						@touchmove.stop.prevent="onHandleTouchMove"
+						@touchend.stop="onHandleTouchEnd"
+						@touchcancel.stop="onHandleTouchCancel"
+						<!-- #ifdef WEB -->
+						@mousedown.stop.prevent="onHandleMouseDown('bl', $event)"
+						<!-- #endif -->
+					>
+						<view class="vp-image-cropper__corner vp-image-cropper__corner--bl"></view>
+					</view>
+					<view
+						class="vp-image-cropper__handle vp-image-cropper__handle--br"
+						@touchstart.stop="onHandleTouchStart('br', $event)"
+						@touchmove.stop.prevent="onHandleTouchMove"
+						@touchend.stop="onHandleTouchEnd"
+						@touchcancel.stop="onHandleTouchCancel"
+						<!-- #ifdef WEB -->
+						@mousedown.stop.prevent="onHandleMouseDown('br', $event)"
+						<!-- #endif -->
+					>
+						<view class="vp-image-cropper__corner vp-image-cropper__corner--br"></view>
+					</view>
+
+					<!-- 四边中点握把（非圆形时展示，圆形仅用四角更协调） -->
+					<template v-if="activeShape != 'circle'">
+						<view
+							class="vp-image-cropper__handle vp-image-cropper__handle--t"
+							@touchstart.stop="onHandleTouchStart('t', $event)"
+							@touchmove.stop.prevent="onHandleTouchMove"
+							@touchend.stop="onHandleTouchEnd"
+							@touchcancel.stop="onHandleTouchCancel"
+							<!-- #ifdef WEB -->
+							@mousedown.stop.prevent="onHandleMouseDown('t', $event)"
+							<!-- #endif -->
+						>
+							<view class="vp-image-cropper__edge-bar-h"></view>
+						</view>
+						<view
+							class="vp-image-cropper__handle vp-image-cropper__handle--b"
+							@touchstart.stop="onHandleTouchStart('b', $event)"
+							@touchmove.stop.prevent="onHandleTouchMove"
+							@touchend.stop="onHandleTouchEnd"
+							@touchcancel.stop="onHandleTouchCancel"
+							<!-- #ifdef WEB -->
+							@mousedown.stop.prevent="onHandleMouseDown('b', $event)"
+							<!-- #endif -->
+						>
+							<view class="vp-image-cropper__edge-bar-h"></view>
+						</view>
+						<view
+							class="vp-image-cropper__handle vp-image-cropper__handle--l"
+							@touchstart.stop="onHandleTouchStart('l', $event)"
+							@touchmove.stop.prevent="onHandleTouchMove"
+							@touchend.stop="onHandleTouchEnd"
+							@touchcancel.stop="onHandleTouchCancel"
+							<!-- #ifdef WEB -->
+							@mousedown.stop.prevent="onHandleMouseDown('l', $event)"
+							<!-- #endif -->
+						>
+							<view class="vp-image-cropper__edge-bar-v"></view>
+						</view>
+						<view
+							class="vp-image-cropper__handle vp-image-cropper__handle--r"
+							@touchstart.stop="onHandleTouchStart('r', $event)"
+							@touchmove.stop.prevent="onHandleTouchMove"
+							@touchend.stop="onHandleTouchEnd"
+							@touchcancel.stop="onHandleTouchCancel"
+							<!-- #ifdef WEB -->
+							@mousedown.stop.prevent="onHandleMouseDown('r', $event)"
+							<!-- #endif -->
+						>
+							<view class="vp-image-cropper__edge-bar-v"></view>
+						</view>
+					</template>
+				</view>
+
+				<!-- 图片加载中 / 裁剪导出中状态覆盖 -->
+				<view v-if="showLoadingOverlay" class="vp-image-cropper__status">
+					<view class="vp-image-cropper__status-card">
+						<vp-loading type="circular" :size="26" color="#ffffff"></vp-loading>
+						<text class="vp-image-cropper__status-text">
+							{{ isCropping ? t('imageCropper.cropping') : t('imageCropper.loading') }}
+						</text>
+					</view>
+				</view>
+
+				<!-- 图片加载失败重试提示 -->
+				<view v-if="imageStatus == 'error' && !isCropping" class="vp-image-cropper__status">
+					<view class="vp-image-cropper__status-card" @touchstart.stop @click.stop>
+						<vp-icon name="image" :size="28" color="#ffffff"></vp-icon>
+						<text class="vp-image-cropper__status-text">{{ t('imageCropper.loadError') }}</text>
+						<view
+							class="vp-image-cropper__retry-btn"
+							hover-class="vp-image-cropper__btn--hover"
+							:hover-stay-time="60"
+							@click.stop="retryLoadImage"
+						>
+							<text class="vp-image-cropper__retry-text">{{ t('imageCropper.retry') }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<!-- 底部专业控制面板 -->
+			<view
+				v-if="props.showToolbar || hasFooterSlot"
+				class="vp-image-cropper__panel"
+				:style="panelStyle"
+				@touchstart.stop
+			>
+				<slot name="footer" :scope="slotScope">
+					<!-- 1. -45° ~ +45° 自由微调角度刻尺 -->
+					<view v-if="props.showAngleSlider" class="vp-image-cropper__angle-row">
+						<view
+							class="vp-image-cropper__angle-badge"
+							hover-class="vp-image-cropper__btn--hover"
+							:hover-stay-time="60"
+							@click="onResetFineRotate"
+						>
+							<text
+								class="vp-image-cropper__angle-text"
+								:class="fineRotate != 0 ? 'vp-image-cropper__angle-text--active' : ''"
+							>{{ fineRotateLabel }}</text>
+						</view>
+						<view
+							class="vp-image-cropper__ruler"
+							@touchstart.stop="onRulerTouchStart"
+							@touchmove.stop.prevent="onRulerTouchMove"
+							@touchend.stop="onRulerTouchEnd"
+							@touchcancel.stop="onRulerTouchEnd"
+							<!-- #ifdef WEB -->
+							@mousedown.stop.prevent="onRulerMouseDown"
+							<!-- #endif -->
+						>
+							<view class="vp-image-cropper__ruler-ticks" :style="rulerTicksStyle">
+								<view
+									v-for="tick in rulerTicks"
+									:key="tick.deg"
+									class="vp-image-cropper__ruler-tick"
+									:class="tick.cls"
+								></view>
+							</view>
+							<view class="vp-image-cropper__ruler-pointer"></view>
+						</view>
+					</view>
+
+					<!-- 2. 比例预设切换条 -->
+					<scroll-view
+						v-if="resolvedPresets.length > 0"
+						class="vp-image-cropper__ratios-scroll"
+						direction="horizontal"
+						:show-scrollbar="false"
+					>
+						<view class="vp-image-cropper__ratios">
+							<view
+								v-for="preset in resolvedPresets"
+								:key="preset.key"
+								class="vp-image-cropper__ratio-pill"
+								:class="isPresetActive(preset) ? 'vp-image-cropper__ratio-pill--active' : ''"
+								hover-class="vp-image-cropper__btn--hover"
+								:hover-stay-time="60"
+								@click="onSelectPreset(preset)"
+							>
+								<text
+									class="vp-image-cropper__ratio-text"
+									:class="isPresetActive(preset) ? 'vp-image-cropper__ratio-text--active' : ''"
+								>{{ preset.label }}</text>
+							</view>
+						</view>
+					</scroll-view>
+
+					<!-- 3. 旋转 / 翻转 / 换图 / 重置快捷工具行 -->
+					<view v-if="showToolIconsRow" class="vp-image-cropper__tools">
+						<view
+							v-if="props.rotatable"
+							class="vp-image-cropper__tool-btn"
+							:class="isReady && !isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="isReady && !isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolRotateLeft"
+						>
+							<vp-icon name="rotate-left" :size="18" color="#ffffff"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.rotateLeft') }}</text>
+						</view>
+						<view
+							v-if="props.rotatable"
+							class="vp-image-cropper__tool-btn"
+							:class="isReady && !isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="isReady && !isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolRotateRight"
+						>
+							<vp-icon name="rotate-right" :size="18" color="#ffffff"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.rotateRight') }}</text>
+						</view>
+						<view
+							v-if="props.flippable"
+							class="vp-image-cropper__tool-btn"
+							:class="isReady && !isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="isReady && !isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolFlipX"
+						>
+							<vp-icon name="swap" :size="18" :color="isFlipX ? '#60a5fa' : '#ffffff'"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.flipX') }}</text>
+						</view>
+						<view
+							v-if="props.flippable"
+							class="vp-image-cropper__tool-btn"
+							:class="isReady && !isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="isReady && !isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolFlipY"
+						>
+							<vp-icon name="colum-height" :size="18" :color="isFlipY ? '#60a5fa' : '#ffffff'"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.flipY') }}</text>
+						</view>
+						<view
+							v-if="props.showChooseImage"
+							class="vp-image-cropper__tool-btn"
+							:class="!isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="!isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolChooseImage"
+						>
+							<vp-icon name="image" :size="18" color="#ffffff"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.chooseImage') }}</text>
+						</view>
+						<view
+							v-if="props.showReset"
+							class="vp-image-cropper__tool-btn"
+							:class="isReady && !isCropping ? '' : 'vp-image-cropper__tool-btn--disabled'"
+							:hover-class="isReady && !isCropping ? 'vp-image-cropper__btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onToolReset"
+						>
+							<vp-icon name="reload" :size="18" color="#ffffff"></vp-icon>
+							<text class="vp-image-cropper__tool-label">{{ t('imageCropper.reset') }}</text>
+						</view>
+					</view>
+
+					<!-- 4. 主操作栏（取消 / 确认裁剪） -->
+					<view class="vp-image-cropper__actions">
+						<view
+							class="vp-image-cropper__cancel-btn"
+							hover-class="vp-image-cropper__btn--hover"
+							:hover-stay-time="60"
+							@click="onCancelClick"
+						>
+							<text class="vp-image-cropper__cancel-text">{{ resolvedCancelText }}</text>
+						</view>
+						<view
+							class="vp-image-cropper__confirm-btn"
+							:class="canConfirm ? '' : 'vp-image-cropper__confirm-btn--disabled'"
+							:hover-class="canConfirm ? 'vp-image-cropper__confirm-btn--hover' : 'none'"
+							:hover-stay-time="60"
+							@click="onConfirmClick"
+						>
+							<vp-loading v-if="isCropping" type="circular" :size="14" color="#ffffff"></vp-loading>
+							<vp-icon v-else name="check" :size="15" color="#ffffff"></vp-icon>
+							<text class="vp-image-cropper__confirm-text">{{ resolvedConfirmText }}</text>
+						</view>
+					</view>
+				</slot>
+			</view>
+		</template>
+
+		<!-- 非 Web 端按需懒挂载一次性离屏导出画布，导出结束立即销毁 -->
+		<!-- #ifdef MP-WEIXIN || MP-ALIPAY -->
+		<canvas
+			v-if="exportCanvasId != ''"
+			:id="exportCanvasId"
+			type="2d"
+			class="vp-image-cropper__export-canvas"
+			:style="exportCanvasStyle"
+		></canvas>
+		<!-- #endif -->
+		<!-- #ifndef WEB || MP-WEIXIN || MP-ALIPAY -->
+		<canvas
+			v-if="exportCanvasId != ''"
+			:id="exportCanvasId"
+			class="vp-image-cropper__export-canvas"
+			:style="exportCanvasStyle"
+		></canvas>
+		<!-- #endif -->
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-image-cropper 图片裁剪
+	 * @description 零外部依赖的跨端专业图片裁剪组件，支持全屏暗房弹窗与内嵌面板双形态；
+	 * 提供矩形与正圆双裁剪形状、自由/锁定多档比例预设、8 向可拖拽裁剪框与松手自动回中、
+	 * 单指拖拽与双指捏合焦点缩放、90° 旋转、-45°~+45° 自由微调刻尺、水平/垂直镜像翻转，
+	 * 以及与屏幕所见 100% 同构的高清 Canvas 导出（PNG 透明圆裁 / JPEG 压缩）。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { useSlots } from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { useLocale } from '../../locale'
+	import { createId } from '../../utils/id'
+	import { joinClasses, roundPx } from '../../utils/style'
+	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { afterNextTick, measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { createTouchMouseGuard, findTouchById, readPointerPoint, useWebMouseDrag } from '../../utils/pointer-drag'
+	import {
+		dataUrlToTempFilePath,
+		exportCanvasToDataURL,
+		isValidImageDataUrl,
+		readCanvasDpr,
+		writeDataUrlToTempFile
+	} from '../../utils/canvas-export'
+	import {
+		DEFAULT_CROPPER_DOUBLE_TAP_SCALE,
+		DEFAULT_CROPPER_INLINE_HEIGHT,
+		DEFAULT_CROPPER_MASK_COLOR,
+		DEFAULT_CROPPER_MAX_OUTPUT_SIZE,
+		DEFAULT_CROPPER_MAX_SCALE,
+		DEFAULT_CROPPER_MIN_CROP_SIZE,
+		DEFAULT_CROPPER_MIN_SCALE,
+		DEFAULT_CROPPER_PADDING,
+		DEFAULT_CROPPER_QUALITY,
+		DEFAULT_CROPPER_Z_INDEX,
+		MAX_FINE_ROTATE_DEG,
+		applyCropperRubberBand,
+		clampImageCenterLoose,
+		clampImageCenterToCover,
+		computeCenteredCropAndImage,
+		computeCoverMinScale,
+		computeCropExportPlan,
+		computeCropperFocalZoom,
+		computeInitialCropLayout,
+		computeResizedCropRect,
+		fitCropRectToStage,
+		normalizeCropperInlineHeight,
+		normalizeCropperMaxOutputSize,
+		normalizeCropperMinCropSize,
+		normalizeCropperPadding,
+		normalizeCropperQuality,
+		normalizeCropperScaleBounds,
+		normalizeFineRotate,
+		renderCroppedImageToCanvas,
+		resolveCropperAspectPresets,
+		resolveCropperBackground,
+		resolveCropperExportType,
+		resolveCropperGridMode,
+		resolveCropperShape,
+		resolveCropperWebImageUrl,
+		resolveCropperZIndex,
+		resolveEffectiveAspectRatio,
+		type CropperDrawPlan
+	} from './cropper-logic'
+	import type {
+		CropperAspectPresetInput,
+		CropperChangePayload,
+		CropperErrorPayload,
+		CropperExportOptions,
+		CropperExportType,
+		CropperGridMode,
+		CropperReadyPayload,
+		CropperRect,
+		CropperResizeHandle,
+		CropperResult,
+		CropperShape,
+		CropperSlotScope,
+		ImageCropperInstance,
+		NormalizedCropperAspectPreset
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 弹窗模式下控制裁剪器显隐，配合 v-model 使用
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 待裁剪图片地址（本地静态图、相册临时路径、Base64 或支持 CORS 的网络图）
+		 * @default ""
+		 */
+		src? : string
+		/**
+		 * @description 是否以全屏弹窗形态打开；false 时作为内嵌裁剪面板直接渲染
+		 * @default true
+		 */
+		popup? : boolean
+		/**
+		 * @description 内嵌模式（popup=false）下的容器高度
+		 * @default "460px"
+		 */
+		height? : number | string
+		/**
+		 * @description 裁剪框形状：rect 矩形 / circle 正圆（正圆自动锁定 1:1 比例）
+		 * @default "rect"
+		 */
+		shape? : CropperShape
+		/**
+		 * @description 固定裁剪宽高比（width / height），<= 0 表示自由比例；shape="circle" 时强制为 1
+		 * @default 0
+		 */
+		aspectRatio? : number
+		/**
+		 * @description 底部比例预设快捷选项列表（如 ['free', '1:1', '4:3', '16:9', 'circle']），传空隐藏
+		 * @default []
+		 */
+		aspectRatios? : CropperAspectPresetInput[]
+		/**
+		 * @description 是否允许拖拽裁剪框角/边手柄自由缩放尺寸
+		 * @default true
+		 */
+		resizable? : boolean
+		/**
+		 * @description 拖拽缩放裁剪框松手后是否平滑等比放大并居中回舞台最佳视区
+		 * @default true
+		 */
+		autoCenter? : boolean
+		/**
+		 * @description 是否强制图片始终铺满裁剪框（松手自动回弹不留黑边）
+		 * @default true
+		 */
+		autoCover? : boolean
+		/**
+		 * @description 最小缩放倍率
+		 * @default 1
+		 */
+		minScale? : number
+		/**
+		 * @description 最大缩放倍率
+		 * @default 5
+		 */
+		maxScale? : number
+		/**
+		 * @description 是否支持双击图片切换放大/还原
+		 * @default true
+		 */
+		doubleTapZoom? : boolean
+		/**
+		 * @description 工具栏是否显示左旋/右旋 90° 按钮
+		 * @default true
+		 */
+		rotatable? : boolean
+		/**
+		 * @description 是否显示 -45° ~ +45° 自由微调旋转刻尺
+		 * @default false
+		 */
+		showAngleSlider? : boolean
+		/**
+		 * @description 工具栏是否显示水平/垂直镜像翻转按钮
+		 * @default true
+		 */
+		flippable? : boolean
+		/**
+		 * @description 工具栏是否显示重置按钮
+		 * @default true
+		 */
+		showReset? : boolean
+		/**
+		 * @description 工具栏是否显示重新选图按钮
+		 * @default false
+		 */
+		showChooseImage? : boolean
+		/**
+		 * @description 三分九宫格参考线显示时机：always 始终 / dragging 仅操作时 / none 关闭
+		 * @default "always"
+		 */
+		gridLines? : CropperGridMode
+		/**
+		 * @description 是否在顶部标题旁展示当前预计输出像素尺寸与角度徽标
+		 * @default true
+		 */
+		showSizeBadge? : boolean
+		/**
+		 * @description 强制指定导出宽度（px），<= 0 时自动按原图裁剪区域分辨率推算
+		 * @default 0
+		 */
+		outputWidth? : number
+		/**
+		 * @description 强制指定导出高度（px），<= 0 时按比例推算
+		 * @default 0
+		 */
+		outputHeight? : number
+		/**
+		 * @description 自动推算导出分辨率时的最大单边像素限制（防止超大原图溢出显存）
+		 * @default 2048
+		 */
+		maxOutputSize? : number
+		/**
+		 * @description 导出图片格式：png / jpeg
+		 * @default "png"
+		 */
+		exportType? : CropperExportType
+		/**
+		 * @description 导出压缩质量（0.1 ~ 1，主要用于 jpeg）
+		 * @default 0.92
+		 */
+		exportQuality? : number
+		/**
+		 * @description 导出画布背景填充色；jpeg 透明色自动回退 "#ffffff"
+		 * @default "transparent"
+		 */
+		backgroundColor? : string
+		/**
+		 * @description shape="circle" 且 exportType="png" 时是否将输出图片裁为透明正圆
+		 * @default true
+		 */
+		roundOutput? : boolean
+		/**
+		 * @description 裁剪框外暗色遮罩颜色
+		 * @default "rgba(0, 0, 0, 0.62)"
+		 */
+		maskColor? : string
+		/**
+		 * @description 裁剪框最小允许边长（px）
+		 * @default 80
+		 */
+		minCropSize? : number
+		/**
+		 * @description 裁剪框距舞台边缘的最小安全内边距（px）
+		 * @default 24
+		 */
+		padding? : number
+		/**
+		 * @description 是否显示底部内置控制面板
+		 * @default true
+		 */
+		showToolbar? : boolean
+		/**
+		 * @description 弹窗模式下确认裁剪成功后是否自动关闭
+		 * @default true
+		 */
+		closeOnConfirm? : boolean
+		/**
+		 * @description 弹窗模式下点击取消是否自动关闭
+		 * @default true
+		 */
+		closeOnCancel? : boolean
+		/**
+		 * @description Web 端弹窗模式按 Esc 键是否取消关闭
+		 * @default true
+		 */
+		closeOnEsc? : boolean
+		/**
+		 * @description 顶部标题文案，留空走国际化词条
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 取消按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		cancelText? : string
+		/**
+		 * @description 确认按钮文案，留空走国际化词条
+		 * @default ""
+		 */
+		confirmText? : string
+		/**
+		 * @description 全屏弹窗层叠顺序 z-index
+		 * @default 9540
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		src: '',
+		popup: true,
+		height: DEFAULT_CROPPER_INLINE_HEIGHT,
+		shape: 'rect',
+		aspectRatio: 0,
+		aspectRatios: () => [],
+		resizable: true,
+		autoCenter: true,
+		autoCover: true,
+		minScale: DEFAULT_CROPPER_MIN_SCALE,
+		maxScale: DEFAULT_CROPPER_MAX_SCALE,
+		doubleTapZoom: true,
+		rotatable: true,
+		showAngleSlider: false,
+		flippable: true,
+		showReset: true,
+		showChooseImage: false,
+		gridLines: 'always',
+		showSizeBadge: true,
+		outputWidth: 0,
+		outputHeight: 0,
+		maxOutputSize: DEFAULT_CROPPER_MAX_OUTPUT_SIZE,
+		exportType: 'png',
+		exportQuality: DEFAULT_CROPPER_QUALITY,
+		backgroundColor: 'transparent',
+		roundOutput: true,
+		maskColor: DEFAULT_CROPPER_MASK_COLOR,
+		minCropSize: DEFAULT_CROPPER_MIN_CROP_SIZE,
+		padding: DEFAULT_CROPPER_PADDING,
+		showToolbar: true,
+		closeOnConfirm: true,
+		closeOnCancel: true,
+		closeOnEsc: true,
+		title: '',
+		cancelText: '',
+		confirmText: '',
+		zIndex: DEFAULT_CROPPER_Z_INDEX,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [visible: boolean]
+		ready: [payload: CropperReadyPayload]
+		change: [payload: CropperChangePayload]
+		confirm: [payload: CropperResult]
+		cancel: []
+		'choose-image': [payload: { path : string }]
+		error: [payload: CropperErrorPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpImageCropper',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		header(props : { scope : CropperSlotScope }) : void
+		footer(props : { scope : CropperSlotScope }) : void
+	}>()
+
+	const { t } = useLocale()
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const rootId = createId('vp-crop-root-')
+	const stageId = createId('vp-crop-stage-')
+	const stageRef = ref<any>(null)
+
+	// 一次性按需挂载的隐藏导出 Canvas（非 Web 端用）
+	const exportCanvasId = ref<string>('')
+	const exportCanvasStyle = ref<string>('')
+
+	const hasFooterSlot = computed<boolean>(() => slots.footer != null)
+	const hasHeaderSlot = computed<boolean>(() => slots.header != null)
+
+	// ==================== 视口与弹窗显现动画状态 ====================
+
+	const ENTER_DELAY = 28
+	const LEAVE_DURATION = 220
+
+	const viewport = ref(readViewportInfo(instance?.proxy, true))
+	const rendered = ref<boolean>(!props.popup || props.modelValue === true)
+	const active = ref<boolean>(!props.popup || props.modelValue === true)
+	let enterTimer : any = 0
+	let leaveTimer : any = 0
+	let stageVerifyTimer1 : any = 0
+	let stageVerifyTimer2 : any = 0
+	let unmounted = false
+
+	// #ifdef WEB
+	let scrollLocked = false
+	function releaseScrollLock() : void {
+		if (scrollLocked) {
+			scrollLocked = false
+			unlockPageScroll()
+		}
+	}
+	// #endif
+
+	const shouldRenderContent = computed<boolean>(() => (!props.popup ? true : rendered.value))
+
+	// ==================== 裁剪参数与图片/舞台核心状态 ====================
+
+	const innerSrc = ref<string>(typeof props.src == 'string' ? props.src.trim() : '')
+	const activeShape = ref<CropperShape>(resolveCropperShape(props.shape))
+	const activeAspectRatio = ref<number>(resolveEffectiveAspectRatio(props.aspectRatio, activeShape.value))
+	const imageLoadKey = ref<number>(0)
+	const imageStatus = ref<'idle' | 'loading' | 'loaded' | 'error'>(innerSrc.value != '' ? 'loading' : 'idle')
+	const isCropping = ref<boolean>(false)
+
+	const stageW = ref<number>(0)
+	const stageH = ref<number>(0)
+	const natW = ref<number>(0)
+	const natH = ref<number>(0)
+	const baseW = ref<number>(0)
+	const baseH = ref<number>(0)
+
+	const cropRect = ref<CropperRect>({ x: 0, y: 0, width: 0, height: 0 })
+	const imgCx = ref<number>(0)
+	const imgCy = ref<number>(0)
+	const scale = ref<number>(1)
+	const baseRotate = ref<number>(0)
+	const fineRotate = ref<number>(0)
+	const isFlipX = ref<boolean>(false)
+	const isFlipY = ref<boolean>(false)
+
+	const isReady = ref<boolean>(false)
+	const isAnimating = ref<boolean>(false)
+	const isInteracting = ref<boolean>(false)
+	const isStageDragging = ref<boolean>(false)
+	let userInteracted = false
+	let fineRotateAnchorScale = 1
+
+	const totalRotate = computed<number>(() => roundPx(baseRotate.value + fineRotate.value))
+	const resolvedPadding = computed<number>(() => normalizeCropperPadding(props.padding))
+	const resolvedMinCropSize = computed<number>(() => normalizeCropperMinCropSize(props.minCropSize))
+	const scaleBounds = computed(() => normalizeCropperScaleBounds(props.minScale, props.maxScale))
+	const resolvedGridMode = computed<CropperGridMode>(() => resolveCropperGridMode(props.gridLines))
+	const resolvedZIndex = computed<number>(() => resolveCropperZIndex(props.zIndex))
+	const resolvedMaskColor = computed<string>(() => {
+		const raw = typeof props.maskColor == 'string' ? props.maskColor.trim() : ''
+		return raw != '' ? raw : DEFAULT_CROPPER_MASK_COLOR
+	})
+
+	const resolvedPresets = computed<NormalizedCropperAspectPreset[]>(() => {
+		return resolveCropperAspectPresets(
+			props.aspectRatios,
+			t('imageCropper.ratioFree'),
+			t('imageCropper.ratioCircle')
+		)
+	})
+
+	const resolvedTitle = computed<string>(() => {
+		const c = typeof props.title == 'string' ? props.title.trim() : ''
+		return c != '' ? c : t('imageCropper.title')
+	})
+	const resolvedCancelText = computed<string>(() => {
+		const c = typeof props.cancelText == 'string' ? props.cancelText.trim() : ''
+		return c != '' ? c : t('imageCropper.cancel')
+	})
+	const resolvedConfirmText = computed<string>(() => {
+		const c = typeof props.confirmText == 'string' ? props.confirmText.trim() : ''
+		return c != '' ? c : t('imageCropper.confirm')
+	})
+
+	function readWebBaseUrl() : string {
+		// #ifdef WEB
+		try {
+			const envBase : any = (import.meta as any) != null && (import.meta as any).env != null
+				? (import.meta as any).env.BASE_URL
+				: ''
+			if (typeof envBase == 'string' && envBase.trim() != '' && envBase.trim() != './') {
+				return envBase.trim()
+			}
+		} catch {}
+		try {
+			if (typeof window != 'undefined' && window.location != null && typeof window.location.pathname == 'string') {
+				const pathname = window.location.pathname
+				const lastSlash = pathname.lastIndexOf('/')
+				if (lastSlash > 0) {
+					return pathname.slice(0, lastSlash + 1)
+				}
+			}
+		} catch {}
+		// #endif
+		return '/'
+	}
+
+	const displaySrc = computed<string>(() => {
+		const raw = innerSrc.value
+		if (raw == '') return ''
+		// #ifdef WEB
+		return resolveCropperWebImageUrl(raw, readWebBaseUrl())
+		// #endif
+		// #ifndef WEB
+		return raw
+		// #endif
+	})
+
+	const currentExportPlan = computed<CropperDrawPlan>(() => {
+		return computeCropExportPlan({
+			cropRect: cropRect.value,
+			imgCx: imgCx.value,
+			imgCy: imgCy.value,
+			baseW: baseW.value,
+			baseH: baseH.value,
+			natW: natW.value,
+			natH: natH.value,
+			scale: scale.value,
+			totalRotateDeg: totalRotate.value,
+			flipX: isFlipX.value,
+			flipY: isFlipY.value,
+			shape: activeShape.value,
+			roundOutput: props.roundOutput === true,
+			exportType: resolveCropperExportType(props.exportType),
+			quality: normalizeCropperQuality(props.exportQuality),
+			backgroundColor: props.backgroundColor,
+			outputWidth: props.outputWidth,
+			outputHeight: props.outputHeight,
+			maxOutputSize: normalizeCropperMaxOutputSize(props.maxOutputSize)
+		})
+	})
+
+	const sizeBadgeText = computed<string>(() => {
+		const p = currentExportPlan.value
+		const deg = Math.round(totalRotate.value)
+		return deg != 0 ? `${p.outW} × ${p.outH} · ${deg}°` : `${p.outW} × ${p.outH}`
+	})
+
+	const fineRotateLabel = computed<string>(() => {
+		const v = Math.round(fineRotate.value * 10) / 10
+		if (v > 0) return `+${v}°`
+		return `${v}°`
+	})
+
+	const showHeaderBar = computed<boolean>(() => {
+		return props.popup || hasHeaderSlot.value || props.title != '' || props.showSizeBadge
+	})
+
+	const showToolIconsRow = computed<boolean>(() => {
+		return props.rotatable || props.flippable || props.showChooseImage || props.showReset
+	})
+
+	const showLoadingOverlay = computed<boolean>(() => {
+		return isCropping.value || (innerSrc.value != '' && imageStatus.value == 'loading')
+	})
+
+	const canConfirm = computed<boolean>(() => {
+		return isReady.value && imageStatus.value == 'loaded' && !isCropping.value && innerSrc.value != ''
+	})
+
+	// ==================== 样式计算 ====================
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = ['vp-image-cropper']
+		if (props.popup) {
+			list.push('vp-image-cropper--popup')
+			if (!rendered.value) {
+				list.push('vp-image-cropper--hidden')
+			} else if (active.value) {
+				list.push('vp-image-cropper--active')
+			} else {
+				list.push('vp-image-cropper--leaving')
+			}
+		} else {
+			list.push('vp-image-cropper--inline')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		if (props.popup) {
+			return `z-index:${resolvedZIndex.value};`
+		}
+		return `height:${normalizeCropperInlineHeight(props.height)};`
+	})
+
+	const headerStyle = computed<string>(() => {
+		if (!props.popup) {
+			return 'padding-top:10px;'
+		}
+		let topInset = viewport.value.safeAreaInsets.top
+		// #ifdef WEB
+		if (viewport.value.windowTop > 0) {
+			topInset = 0
+		}
+		// #endif
+		// #ifdef MP
+		const navDelta = viewport.value.screenHeight - viewport.value.height
+		const minNavHeight = Math.max(20, viewport.value.statusBarHeight + 20)
+		if (navDelta >= minNavHeight) {
+			topInset = 0
+		}
+		// #endif
+		return `padding-top:${roundPx(topInset + 10)}px;`
+	})
+
+	const panelStyle = computed<string>(() => {
+		if (!props.popup) {
+			return 'padding-bottom:12px;'
+		}
+		const bottomInset = viewport.value.safeAreaInsets.bottom
+		return `padding-bottom:${roundPx(Math.max(12, bottomInset + 10))}px;`
+	})
+
+	const imageWrapStyle = computed<string>(() => {
+		if (!isReady.value || baseW.value <= 0 || baseH.value <= 0) {
+			// 未就绪阶段保持铺满舞台尺寸，避免 Android 蒸汽模式按 1px×1px 对原图降采样导致放大模糊
+			return 'width:100%;height:100%;opacity:0;'
+		}
+		const tx = roundPx(imgCx.value - baseW.value / 2)
+		const ty = roundPx(imgCy.value - baseH.value / 2)
+		const sx = roundPx(scale.value * (isFlipX.value ? -1 : 1))
+		const sy = roundPx(scale.value * (isFlipY.value ? -1 : 1))
+		return (
+			`width:${baseW.value}px;` +
+			`height:${baseH.value}px;` +
+			`transform:translate(${tx}px, ${ty}px) rotate(${totalRotate.value}deg) scale(${sx}, ${sy});`
+		)
+	})
+
+	const cropBoxStyle = computed<string>(() => {
+		const r = cropRect.value
+		return `left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`
+	})
+
+	const maskTopStyle = computed<string>(() => {
+		const r = cropRect.value
+		return `top:0px;left:0px;width:${stageW.value}px;height:${Math.max(0, r.y)}px;background-color:${resolvedMaskColor.value};`
+	})
+
+	const maskBottomStyle = computed<string>(() => {
+		const r = cropRect.value
+		const top = roundPx(r.y + r.height)
+		const h = Math.max(0, roundPx(stageH.value - top))
+		return `top:${top}px;left:0px;width:${stageW.value}px;height:${h}px;background-color:${resolvedMaskColor.value};`
+	})
+
+	const maskLeftStyle = computed<string>(() => {
+		const r = cropRect.value
+		return `top:${r.y}px;left:0px;width:${Math.max(0, r.x)}px;height:${r.height}px;background-color:${resolvedMaskColor.value};`
+	})
+
+	const maskRightStyle = computed<string>(() => {
+		const r = cropRect.value
+		const left = roundPx(r.x + r.width)
+		const w = Math.max(0, roundPx(stageW.value - left))
+		return `top:${r.y}px;left:${left}px;width:${w}px;height:${r.height}px;background-color:${resolvedMaskColor.value};`
+	})
+
+	// 圆形镂空角部圆环：border-box 下内径精确等于正方形边长，外径 ≥ 0.75 * S 完整遮盖四角
+	const circleMaskRingStyle = computed<string>(() => {
+		const s = Math.max(1, Math.min(cropRect.value.width, cropRect.value.height))
+		const borderW = Math.ceil(s * 0.28)
+		const totalSize = roundPx(s + borderW * 2)
+		const radius = Math.ceil(totalSize / 2)
+		return (
+			`top:${-borderW}px;` +
+			`left:${-borderW}px;` +
+			`width:${totalSize}px;` +
+			`height:${totalSize}px;` +
+			`border-width:${borderW}px;` +
+			`border-color:${resolvedMaskColor.value};` +
+			`border-radius:${radius}px;`
+		)
+	})
+
+	const gridLineClass = computed<string>(() => {
+		const list : string[] = []
+		const mode = resolvedGridMode.value
+		if (mode == 'always' || (mode == 'dragging' && isInteracting.value)) {
+			list.push('vp-image-cropper__grid--visible')
+		}
+		if (activeShape.value == 'circle') {
+			list.push('vp-image-cropper__grid--circle')
+		}
+		return list.join(' ')
+	})
+
+	// 角度刻尺：每 3° 一条刻度（-45° ~ +45°，共 31 条），每 15° 加长
+	const RULER_STEP_DEG = 3
+	const RULER_TICK_SPACING = 12 // 2px width + 10px margins
+	const rulerTicks = computed(() => {
+		const list : { deg : number; cls : string }[] = []
+		for (let d = -MAX_FINE_ROTATE_DEG; d <= MAX_FINE_ROTATE_DEG; d += RULER_STEP_DEG) {
+			let cls = ''
+			if (d == 0) {
+				cls = 'vp-image-cropper__ruler-tick--zero'
+			} else if (d % 15 == 0) {
+				cls = 'vp-image-cropper__ruler-tick--major'
+			}
+			list.push({ deg: d, cls })
+		}
+		return list
+	})
+
+	const rulerTicksStyle = computed<string>(() => {
+		const shiftPx = roundPx((-fineRotate.value / RULER_STEP_DEG) * RULER_TICK_SPACING)
+		return `transform:translateX(${shiftPx}px);`
+	})
+
+	// ==================== 舞台尺寸测量与布局初始化 ====================
+
+	function clearStageVerifyTimers() : void {
+		if (stageVerifyTimer1 != 0) {
+			clearTimeout(stageVerifyTimer1)
+			stageVerifyTimer1 = 0
+		}
+		if (stageVerifyTimer2 != 0) {
+			clearTimeout(stageVerifyTimer2)
+			stageVerifyTimer2 = 0
+		}
+	}
+
+	function measureStageRect() : Promise<{ width : number; height : number; left : number; top : number } | null> {
+		const proxy = instance != null ? instance.proxy : null
+		// #ifdef MP-WEIXIN
+		const targetProxy = proxy != null && (proxy as any).$scope != null ? (proxy as any).$scope : proxy
+		return measureElementRect(stageRef, stageId, targetProxy)
+		// #endif
+		// #ifndef MP-WEIXIN
+		return measureElementRect(stageRef, stageId, proxy)
+		// #endif
+	}
+
+	function buildChangePayload() : CropperChangePayload {
+		const plan = currentExportPlan.value
+		return {
+			scale: roundPx(scale.value),
+			rotate: totalRotate.value,
+			baseRotate: baseRotate.value,
+			fineRotate: fineRotate.value,
+			flipX: isFlipX.value,
+			flipY: isFlipY.value,
+			shape: activeShape.value,
+			cropRect: {
+				x: cropRect.value.x,
+				y: cropRect.value.y,
+				width: cropRect.value.width,
+				height: cropRect.value.height
+			},
+			outputWidth: plan.outW,
+			outputHeight: plan.outH
+		}
+	}
+
+	function emitChange() : void {
+		if (!isReady.value) return
+		emit('change', buildChangePayload())
+	}
+
+	function getEffectiveMinScale(targetCrop? : CropperRect, targetRotate? : number) : number {
+		const rect = targetCrop != null ? targetCrop : cropRect.value
+		const rot = targetRotate !== undefined ? targetRotate : totalRotate.value
+		const baseMin = scaleBounds.value.minScale
+		if (!props.autoCover) {
+			return baseMin
+		}
+		const coverMin = computeCoverMinScale(rect.width, rect.height, baseW.value, baseH.value, rot)
+		return Math.max(baseMin, coverMin)
+	}
+
+	function getEffectiveMaxScale(minRequired : number) : number {
+		return Math.max(scaleBounds.value.maxScale, minRequired + 0.5)
+	}
+
+	function enforceImageBounds(animate : boolean = true) : void {
+		if (!isReady.value) return
+		isAnimating.value = animate
+		const effMin = getEffectiveMinScale()
+		const effMax = getEffectiveMaxScale(effMin)
+		let nextScale = scale.value
+		if (nextScale < effMin) nextScale = effMin
+		if (nextScale > effMax) nextScale = effMax
+		scale.value = Math.round(nextScale * 1000) / 1000
+
+		if (props.autoCover) {
+			const clamped = clampImageCenterToCover({
+				imgCx: imgCx.value,
+				imgCy: imgCy.value,
+				scale: scale.value,
+				totalRotateDeg: totalRotate.value,
+				baseW: baseW.value,
+				baseH: baseH.value,
+				cropRect: cropRect.value
+			})
+			imgCx.value = clamped.imgCx
+			imgCy.value = clamped.imgCy
+		} else {
+			const loose = clampImageCenterLoose({
+				imgCx: imgCx.value,
+				imgCy: imgCy.value,
+				scale: scale.value,
+				totalRotateDeg: totalRotate.value,
+				baseW: baseW.value,
+				baseH: baseH.value,
+				cropRect: cropRect.value
+			})
+			imgCx.value = loose.imgCx
+			imgCy.value = loose.imgCy
+		}
+	}
+
+	function initializeLayout(emitReadyEvent : boolean = true) : void {
+		if (stageW.value < 40 || stageH.value < 40 || natW.value <= 0 || natH.value <= 0) {
+			return
+		}
+		const layout = computeInitialCropLayout({
+			stageW: stageW.value,
+			stageH: stageH.value,
+			natW: natW.value,
+			natH: natH.value,
+			aspectRatio: activeAspectRatio.value,
+			shape: activeShape.value,
+			padding: resolvedPadding.value,
+			minCropSize: resolvedMinCropSize.value
+		})
+		isAnimating.value = false
+		cropRect.value = layout.cropRect
+		baseW.value = layout.baseW
+		baseH.value = layout.baseH
+		imgCx.value = layout.imgCx
+		imgCy.value = layout.imgCy
+		scale.value = layout.scale
+		baseRotate.value = 0
+		fineRotate.value = 0
+		fineRotateAnchorScale = 1
+		isFlipX.value = false
+		isFlipY.value = false
+		isReady.value = true
+		userInteracted = false
+
+		if (emitReadyEvent) {
+			emit('ready', {
+				naturalWidth: natW.value,
+				naturalHeight: natH.value,
+				stageWidth: stageW.value,
+				stageHeight: stageH.value,
+				cropRect: { ...layout.cropRect }
+			})
+		}
+		emitChange()
+	}
+
+	function syncStageSize(scheduleRetry : boolean = false) : void {
+		if (unmounted || !shouldRenderContent.value) return
+		const applyRect = (w : number, h : number) : void => {
+			if (w < 40 || h < 40) return
+			const changed = Math.abs(w - stageW.value) > 1 || Math.abs(h - stageH.value) > 1
+			if (!changed && isReady.value) return
+			const prevStageW = stageW.value
+			const prevStageH = stageH.value
+			stageW.value = roundPx(w)
+			stageH.value = roundPx(h)
+			if (natW.value > 0 && natH.value > 0) {
+				if (!isReady.value || !userInteracted) {
+					initializeLayout(!isReady.value)
+				} else if (prevStageW > 0 && prevStageH > 0) {
+					// 用户已操作后发生窗口旋转/缩放：居中保持并重新钳制边界
+					const dx = (stageW.value - prevStageW) / 2
+					const dy = (stageH.value - prevStageH) / 2
+					cropRect.value = {
+						x: roundPx(cropRect.value.x + dx),
+						y: roundPx(cropRect.value.y + dy),
+						width: cropRect.value.width,
+						height: cropRect.value.height
+					}
+					imgCx.value = roundPx(imgCx.value + dx)
+					imgCy.value = roundPx(imgCy.value + dy)
+					enforceImageBounds(false)
+				}
+			}
+		}
+
+		const syncRect = readElementRectSync(stageRef)
+		if (syncRect != null && syncRect.width >= 40 && syncRect.height >= 40) {
+			applyRect(syncRect.width, syncRect.height)
+		} else {
+			measureStageRect().then((rect) => {
+				if (unmounted || rect == null) return
+				applyRect(rect.width, rect.height)
+			})
+		}
+
+		if (scheduleRetry) {
+			clearStageVerifyTimers()
+			stageVerifyTimer1 = setTimeout(() => {
+				stageVerifyTimer1 = 0
+				if (unmounted || !shouldRenderContent.value) return
+				measureStageRect().then((rect) => {
+					if (unmounted || rect == null) return
+					applyRect(rect.width, rect.height)
+				})
+			}, 90)
+			stageVerifyTimer2 = setTimeout(() => {
+				stageVerifyTimer2 = 0
+				if (unmounted || !shouldRenderContent.value) return
+				measureStageRect().then((rect) => {
+					if (unmounted || rect == null) return
+					applyRect(rect.width, rect.height)
+				})
+			}, 260)
+		}
+	}
+
+	// ==================== 图片加载事件 ====================
+
+	function onImageLoad(e : any) : void {
+		if (unmounted) return
+		const detail = e != null ? e.detail : null
+		const w = detail != null && typeof detail.width == 'number' ? detail.width : 0
+		const h = detail != null && typeof detail.height == 'number' ? detail.height : 0
+		if (w > 0 && h > 0) {
+			natW.value = w
+			natH.value = h
+			imageStatus.value = 'loaded'
+			if (stageW.value >= 40 && stageH.value >= 40) {
+				initializeLayout(true)
+			} else {
+				syncStageSize(true)
+			}
+			return
+		}
+		// 少数平台 event.detail 未携带宽高时通过 uni.getImageInfo 补查
+		const src = displaySrc.value
+		if (src != '' && typeof uni != 'undefined' && typeof uni.getImageInfo == 'function') {
+			uni.getImageInfo({
+				src,
+				success: (info : any) => {
+					if (unmounted) return
+					natW.value = info != null && info.width > 0 ? info.width : 600
+					natH.value = info != null && info.height > 0 ? info.height : 600
+					imageStatus.value = 'loaded'
+					if (stageW.value >= 40 && stageH.value >= 40) {
+						initializeLayout(true)
+					} else {
+						syncStageSize(true)
+					}
+				},
+				fail: () => {
+					onImageError()
+				}
+			})
+		}
+	}
+
+	function onImageError() : void {
+		if (unmounted) return
+		imageStatus.value = 'error'
+		isReady.value = false
+		emit('error', {
+			code: 'IMAGE_LOAD_FAILED',
+			message: 'Failed to load source image: ' + innerSrc.value
+		})
+	}
+
+	function retryLoadImage() : void {
+		if (innerSrc.value == '') return
+		imageStatus.value = 'loading'
+		isReady.value = false
+		imageLoadKey.value += 1
+	}
+
+	// ==================== 舞台图片拖拽 / 双指捏合 / 双击 / 滚轮 ====================
+
+	const touchGuard = createTouchMouseGuard(500)
+	type StageGesture = 'idle' | 'pan' | 'pinch'
+	let stageGesture : StageGesture = 'idle'
+	let activeTouchId : number | null = null
+	let stageOriginLeft = 0
+	let stageOriginTop = 0
+	let panStartX = 0
+	let panStartY = 0
+	let panStartImgCx = 0
+	let panStartImgCy = 0
+	let panMovedDist = 0
+	let panStartTime = 0
+	let lastTapTime = 0
+	let lastTapX = 0
+	let lastTapY = 0
+
+	// 双指缩放基态
+	let pinchStartDist = 1
+	let pinchStartMidX = 0
+	let pinchStartMidY = 0
+	let pinchStartScale = 1
+	let pinchStartImgCx = 0
+	let pinchStartImgCy = 0
+
+	function refreshStageOriginSync() : void {
+		const rect = readElementRectSync(stageRef)
+		if (rect != null) {
+			stageOriginLeft = rect.left
+			stageOriginTop = rect.top
+		} else {
+			measureStageRect().then((r) => {
+				if (r != null) {
+					stageOriginLeft = r.left
+					stageOriginTop = r.top
+				}
+			})
+		}
+	}
+
+	function clientToStage(clientX : number, clientY : number) : { x : number; y : number } {
+		return {
+			x: clientX - stageOriginLeft,
+			y: clientY - stageOriginTop
+		}
+	}
+
+	function beginStagePinch(p1 : { clientX : number; clientY : number }, p2 : { clientX : number; clientY : number }) : void {
+		refreshStageOriginSync()
+		stageGesture = 'pinch'
+		isInteracting.value = true
+		isStageDragging.value = true
+		isAnimating.value = false
+		userInteracted = true
+		const dx = p2.clientX - p1.clientX
+		const dy = p2.clientY - p1.clientY
+		pinchStartDist = Math.max(10, Math.sqrt(dx * dx + dy * dy))
+		const mid = clientToStage((p1.clientX + p2.clientX) / 2, (p1.clientY + p2.clientY) / 2)
+		pinchStartMidX = mid.x
+		pinchStartMidY = mid.y
+		pinchStartScale = scale.value
+		pinchStartImgCx = imgCx.value
+		pinchStartImgCy = imgCy.value
+	}
+
+	function beginStagePan(clientX : number, clientY : number, touchId : number | null) : void {
+		refreshStageOriginSync()
+		stageGesture = 'pan'
+		activeTouchId = touchId
+		isInteracting.value = true
+		isStageDragging.value = true
+		isAnimating.value = false
+		panStartX = clientX
+		panStartY = clientY
+		panStartImgCx = imgCx.value
+		panStartImgCy = imgCy.value
+		panMovedDist = 0
+		panStartTime = Date.now()
+	}
+
+	function moveStagePan(clientX : number, clientY : number) : void {
+		if (stageGesture != 'pan') return
+		const dx = clientX - panStartX
+		const dy = clientY - panStartY
+		panMovedDist = Math.max(panMovedDist, Math.sqrt(dx * dx + dy * dy))
+		if (panMovedDist > 3) {
+			userInteracted = true
+		}
+		const rawCx = panStartImgCx + dx
+		const rawCy = panStartImgCy + dy
+		if (props.autoCover) {
+			const damped = applyCropperRubberBand(
+				rawCx,
+				rawCy,
+				scale.value,
+				totalRotate.value,
+				baseW.value,
+				baseH.value,
+				cropRect.value,
+				0.28
+			)
+			imgCx.value = damped.imgCx
+			imgCy.value = damped.imgCy
+		} else {
+			imgCx.value = roundPx(rawCx)
+			imgCy.value = roundPx(rawCy)
+		}
+	}
+
+	function handleDoubleTapAt(clientX : number, clientY : number) : void {
+		if (!props.doubleTapZoom || !isReady.value) return
+		const now = Date.now()
+		const isDouble =
+			lastTapTime > 0 &&
+			now - lastTapTime < 280 &&
+			Math.sqrt((clientX - lastTapX) * (clientX - lastTapX) + (clientY - lastTapY) * (clientY - lastTapY)) < 28
+		if (!isDouble) {
+			lastTapTime = now
+			lastTapX = clientX
+			lastTapY = clientY
+			return
+		}
+		lastTapTime = 0
+		userInteracted = true
+		const effMin = getEffectiveMinScale()
+		const effMax = getEffectiveMaxScale(effMin)
+		const target = scale.value > effMin + 0.15
+			? effMin
+			: Math.min(effMax, Math.max(effMin * 1.6, DEFAULT_CROPPER_DOUBLE_TAP_SCALE))
+		const focal = clientToStage(clientX, clientY)
+		const zoomed = computeCropperFocalZoom({
+			currentScale: scale.value,
+			targetScale: target,
+			imgCx: imgCx.value,
+			imgCy: imgCy.value,
+			focalX: focal.x,
+			focalY: focal.y
+		})
+		scale.value = zoomed.scale
+		imgCx.value = zoomed.imgCx
+		imgCy.value = zoomed.imgCy
+		fineRotateAnchorScale = scale.value
+		enforceImageBounds(true)
+		emitChange()
+	}
+
+	function endStageGesture(endClientX : number, endClientY : number) : void {
+		const prevMode = stageGesture
+		stageGesture = 'idle'
+		activeTouchId = null
+		isInteracting.value = false
+		isStageDragging.value = false
+
+		if (prevMode == 'idle') return
+		if (prevMode == 'pan' && panMovedDist < 8 && Date.now() - panStartTime < 300) {
+			handleDoubleTapAt(endClientX, endClientY)
+			return
+		}
+		fineRotateAnchorScale = scale.value
+		enforceImageBounds(true)
+		emitChange()
+	}
+
+	function onStageTouchStart(e : any) : void {
+		if (!isReady.value || isCropping.value || activeHandle != null) return
+		touchGuard.markTouch()
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+
+		if (touches.length >= 2) {
+			const p1 = readPointerPoint(touches[0])
+			const p2 = readPointerPoint(touches[1])
+			if (p1 != null && p2 != null) {
+				beginStagePinch(p1, p2)
+			}
+			return
+		}
+
+		const first = touches[0]
+		const pt = readPointerPoint(first)
+		if (pt != null) {
+			const id = typeof first.identifier == 'number' ? first.identifier : null
+			beginStagePan(pt.clientX, pt.clientY, id)
+		}
+	}
+
+	function onStageTouchMove(e : any) : void {
+		if (activeHandle != null) {
+			onHandleTouchMove(e)
+			return
+		}
+		if (stageGesture == 'idle' || !isReady.value) return
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+
+		if (touches.length >= 2) {
+			const p1 = readPointerPoint(touches[0])
+			const p2 = readPointerPoint(touches[1])
+			if (p1 == null || p2 == null) return
+			if (stageGesture != 'pinch') {
+				beginStagePinch(p1, p2)
+				return
+			}
+			const dx = p2.clientX - p1.clientX
+			const dy = p2.clientY - p1.clientY
+			const dist = Math.max(10, Math.sqrt(dx * dx + dy * dy))
+			const effMin = getEffectiveMinScale()
+			const effMax = getEffectiveMaxScale(effMin)
+			const softMin = effMin * 0.72
+			const softMax = effMax * 1.25
+			const rawScale = pinchStartScale * (dist / pinchStartDist)
+			const nextScale = Math.max(softMin, Math.min(softMax, rawScale))
+
+			const curMid = clientToStage((p1.clientX + p2.clientX) / 2, (p1.clientY + p2.clientY) / 2)
+			const zoomed = computeCropperFocalZoom({
+				currentScale: pinchStartScale,
+				targetScale: nextScale,
+				imgCx: pinchStartImgCx,
+				imgCy: pinchStartImgCy,
+				focalX: pinchStartMidX,
+				focalY: pinchStartMidY
+			})
+			scale.value = zoomed.scale
+			imgCx.value = roundPx(zoomed.imgCx + (curMid.x - pinchStartMidX))
+			imgCy.value = roundPx(zoomed.imgCy + (curMid.y - pinchStartMidY))
+			return
+		}
+
+		const target = findTouchById(touches, activeTouchId)
+		const pt = readPointerPoint(target)
+		if (pt != null) {
+			moveStagePan(pt.clientX, pt.clientY)
+		}
+	}
+
+	function onStageTouchEnd(e : any) : void {
+		if (activeHandle != null) {
+			onHandleTouchEnd()
+			return
+		}
+		const remaining = e != null ? e.touches : null
+		if (remaining != null && remaining.length > 0 && stageGesture == 'pinch') {
+			const first = remaining[0]
+			const pt = readPointerPoint(first)
+			if (pt != null) {
+				const id = typeof first.identifier == 'number' ? first.identifier : null
+				beginStagePan(pt.clientX, pt.clientY, id)
+			}
+			return
+		}
+		const changed = e != null ? e.changedTouches : null
+		const lastT = findTouchById(changed, activeTouchId)
+		const pt = readPointerPoint(lastT)
+		endStageGesture(pt != null ? pt.clientX : panStartX, pt != null ? pt.clientY : panStartY)
+	}
+
+	function onStageTouchCancel() : void {
+		if (activeHandle != null) {
+			onHandleTouchCancel()
+			return
+		}
+		endStageGesture(panStartX, panStartY)
+	}
+
+	const stageMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				moveStagePan(pt.clientX, pt.clientY)
+			}
+		},
+		(e? : any) => {
+			stageMouseDrag.unbind()
+			const pt = readPointerPoint(e)
+			endStageGesture(pt != null ? pt.clientX : panStartX, pt != null ? pt.clientY : panStartY)
+		}
+	)
+
+	function onStageMouseDown(e : any) : void {
+		// #ifdef WEB
+		if (!isReady.value || isCropping.value || activeHandle != null) return
+		if (touchGuard.shouldIgnoreMouse()) return
+		if (e != null && typeof e.button == 'number' && e.button != 0) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		beginStagePan(pt.clientX, pt.clientY, null)
+		stageMouseDrag.bind()
+		// #endif
+	}
+
+	function onStageWheel(e : any) : void {
+		// #ifdef WEB
+		if (!isReady.value || isCropping.value || e == null) return
+		const dy = typeof e.deltaY == 'number' ? e.deltaY : 0
+		if (dy == 0) return
+		refreshStageOriginSync()
+		userInteracted = true
+		const step = dy < 0 ? 0.16 : -0.16
+		const effMin = getEffectiveMinScale()
+		const effMax = getEffectiveMaxScale(effMin)
+		const target = Math.max(effMin, Math.min(effMax, scale.value + step))
+		const focal = clientToStage(
+			typeof e.clientX == 'number' ? e.clientX : stageOriginLeft + stageW.value / 2,
+			typeof e.clientY == 'number' ? e.clientY : stageOriginTop + stageH.value / 2
+		)
+		const zoomed = computeCropperFocalZoom({
+			currentScale: scale.value,
+			targetScale: target,
+			imgCx: imgCx.value,
+			imgCy: imgCy.value,
+			focalX: focal.x,
+			focalY: focal.y
+		})
+		scale.value = zoomed.scale
+		imgCx.value = zoomed.imgCx
+		imgCy.value = zoomed.imgCy
+		fineRotateAnchorScale = scale.value
+		enforceImageBounds(false)
+		emitChange()
+		// #endif
+	}
+
+	// ==================== 裁剪框 8 向手柄拖拽 ====================
+
+	let activeHandle : CropperResizeHandle | null = null
+	let handleTouchId : number | null = null
+	let handleStartX = 0
+	let handleStartY = 0
+	let handleStartRect : CropperRect = { x: 0, y: 0, width: 0, height: 0 }
+
+	function beginHandleResize(handle : CropperResizeHandle, clientX : number, clientY : number, touchId : number | null) : void {
+		if (!isReady.value || !props.resizable || isCropping.value) return
+		activeHandle = handle
+		handleTouchId = touchId
+		handleStartX = clientX
+		handleStartY = clientY
+		handleStartRect = { ...cropRect.value }
+		isInteracting.value = true
+		isAnimating.value = false
+		userInteracted = true
+	}
+
+	function moveHandleResize(clientX : number, clientY : number) : void {
+		if (activeHandle == null) return
+		const dx = clientX - handleStartX
+		const dy = clientY - handleStartY
+		const lockedRatio = resolveEffectiveAspectRatio(activeAspectRatio.value, activeShape.value)
+		const nextRect = computeResizedCropRect({
+			startRect: handleStartRect,
+			handle: activeHandle,
+			dx,
+			dy,
+			stageW: stageW.value,
+			stageH: stageH.value,
+			padding: resolvedPadding.value,
+			minCropSize: resolvedMinCropSize.value,
+			aspectRatio: lockedRatio
+		})
+		cropRect.value = nextRect
+		if (props.autoCover) {
+			enforceImageBounds(false)
+		}
+	}
+
+	function finishHandleResize() : void {
+		if (activeHandle == null) return
+		activeHandle = null
+		handleTouchId = null
+		isInteracting.value = false
+
+		if (props.autoCenter) {
+			const effMin = getEffectiveMinScale()
+			const effMax = getEffectiveMaxScale(effMin)
+			const centered = computeCenteredCropAndImage({
+				cropRect: cropRect.value,
+				imgCx: imgCx.value,
+				imgCy: imgCy.value,
+				scale: scale.value,
+				maxScale: effMax,
+				stageW: stageW.value,
+				stageH: stageH.value,
+				padding: resolvedPadding.value,
+				minCropSize: resolvedMinCropSize.value
+			})
+			isAnimating.value = true
+			cropRect.value = centered.cropRect
+			imgCx.value = centered.imgCx
+			imgCy.value = centered.imgCy
+			scale.value = centered.scale
+		}
+		fineRotateAnchorScale = scale.value
+		enforceImageBounds(true)
+		emitChange()
+	}
+
+	function onHandleTouchStart(handle : CropperResizeHandle, e : any) : void {
+		touchGuard.markTouch()
+		const touches = e != null ? e.touches : null
+		if (touches == null || touches.length == 0) return
+		const first = touches[0]
+		const pt = readPointerPoint(first)
+		if (pt == null) return
+		const id = typeof first.identifier == 'number' ? first.identifier : null
+		beginHandleResize(handle, pt.clientX, pt.clientY, id)
+	}
+
+	function onHandleTouchMove(e : any) : void {
+		if (activeHandle == null) return
+		const touches = e != null ? e.touches : null
+		const target = findTouchById(touches, handleTouchId)
+		const pt = readPointerPoint(target)
+		if (pt != null) {
+			moveHandleResize(pt.clientX, pt.clientY)
+		}
+	}
+
+	function onHandleTouchEnd() : void {
+		finishHandleResize()
+	}
+
+	function onHandleTouchCancel() : void {
+		finishHandleResize()
+	}
+
+	const handleMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				moveHandleResize(pt.clientX, pt.clientY)
+			}
+		},
+		() => {
+			handleMouseDrag.unbind()
+			finishHandleResize()
+		}
+	)
+
+	function onHandleMouseDown(handle : CropperResizeHandle, e : any) : void {
+		// #ifdef WEB
+		if (touchGuard.shouldIgnoreMouse()) return
+		if (e != null && typeof e.button == 'number' && e.button != 0) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		beginHandleResize(handle, pt.clientX, pt.clientY, null)
+		handleMouseDrag.bind()
+		// #endif
+	}
+
+	// ==================== 自由角度微调刻尺交互（-45° ~ +45°） ====================
+
+	let rulerDragging = false
+	let rulerStartX = 0
+	let rulerStartDeg = 0
+
+	function applyFineRotate(nextDeg : number, animate : boolean = false) : void {
+		if (!isReady.value) return
+		userInteracted = true
+		const clamped = normalizeFineRotate(nextDeg)
+		if (clamped == fineRotate.value) return
+		fineRotate.value = clamped
+		isAnimating.value = animate
+		if (props.autoCover) {
+			// 拉斜时自动微放大覆盖边角，拨回 0° 时自然回落到操作前基准倍率
+			const minNeeded = computeCoverMinScale(
+				cropRect.value.width,
+				cropRect.value.height,
+				baseW.value,
+				baseH.value,
+				totalRotate.value
+			)
+			const targetScale = Math.max(fineRotateAnchorScale, minNeeded)
+			const effMax = getEffectiveMaxScale(minNeeded)
+			scale.value = Math.round(Math.min(effMax, targetScale) * 1000) / 1000
+		}
+		enforceImageBounds(animate)
+		emitChange()
+	}
+
+	function onResetFineRotate() : void {
+		if (!isReady.value || isCropping.value) return
+		applyFineRotate(0, true)
+	}
+
+	function onRulerTouchStart(e : any) : void {
+		if (!isReady.value || isCropping.value) return
+		touchGuard.markTouch()
+		const touches = e != null ? e.touches : null
+		const pt = touches != null && touches.length > 0 ? readPointerPoint(touches[0]) : null
+		if (pt == null) return
+		rulerDragging = true
+		isInteracting.value = true
+		rulerStartX = pt.clientX
+		rulerStartDeg = fineRotate.value
+		fineRotateAnchorScale = scale.value
+	}
+
+	function onRulerTouchMove(e : any) : void {
+		if (!rulerDragging) return
+		const touches = e != null ? e.touches : null
+		const pt = touches != null && touches.length > 0 ? readPointerPoint(touches[0]) : null
+		if (pt == null) return
+		const dx = pt.clientX - rulerStartX
+		const degDelta = (-dx / RULER_TICK_SPACING) * RULER_STEP_DEG
+		applyFineRotate(Math.round((rulerStartDeg + degDelta) * 2) / 2, false)
+	}
+
+	function onRulerTouchEnd() : void {
+		if (!rulerDragging) return
+		rulerDragging = false
+		isInteracting.value = false
+	}
+
+	const rulerMouseDrag = useWebMouseDrag(
+		(e : any) => {
+			if (!rulerDragging) return
+			const pt = readPointerPoint(e)
+			if (pt == null) return
+			const dx = pt.clientX - rulerStartX
+			const degDelta = (-dx / RULER_TICK_SPACING) * RULER_STEP_DEG
+			applyFineRotate(Math.round((rulerStartDeg + degDelta) * 2) / 2, false)
+		},
+		() => {
+			rulerMouseDrag.unbind()
+			onRulerTouchEnd()
+		}
+	)
+
+	function onRulerMouseDown(e : any) : void {
+		// #ifdef WEB
+		if (!isReady.value || isCropping.value) return
+		if (touchGuard.shouldIgnoreMouse()) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		rulerDragging = true
+		isInteracting.value = true
+		rulerStartX = pt.clientX
+		rulerStartDeg = fineRotate.value
+		fineRotateAnchorScale = scale.value
+		rulerMouseDrag.bind()
+		// #endif
+	}
+
+	// ==================== 旋转 / 翻转 / 比例预设 / 重置 / 换图 ====================
+
+	function isPresetActive(preset : NormalizedCropperAspectPreset) : boolean {
+		if (preset.shape != activeShape.value) return false
+		if (preset.shape == 'circle') return true
+		if (preset.ratio <= 0 && activeAspectRatio.value <= 0) return true
+		return Math.abs(preset.ratio - activeAspectRatio.value) < 0.01
+	}
+
+	function setAspectRatio(ratio : number, shape? : CropperShape) : void {
+		const nextShape = shape !== undefined ? resolveCropperShape(shape) : activeShape.value
+		const nextRatio = resolveEffectiveAspectRatio(ratio, nextShape)
+		activeShape.value = nextShape
+		activeAspectRatio.value = nextRatio
+		if (!isReady.value) return
+
+		userInteracted = true
+		const targetRatio = nextRatio > 0 ? nextRatio : (natW.value > 0 && natH.value > 0 ? natW.value / natH.value : 1)
+		const fillFactor = nextRatio > 0 ? 0.94 : 0.88
+		const nextRect = fitCropRectToStage(
+			stageW.value,
+			stageH.value,
+			targetRatio,
+			resolvedPadding.value,
+			resolvedMinCropSize.value,
+			fillFactor
+		)
+		isAnimating.value = true
+		cropRect.value = nextRect
+		enforceImageBounds(true)
+		fineRotateAnchorScale = scale.value
+		emitChange()
+	}
+
+	function onSelectPreset(preset : NormalizedCropperAspectPreset) : void {
+		if (isCropping.value) return
+		setAspectRatio(preset.ratio, preset.shape)
+	}
+
+	function stepRotate90(delta : -90 | 90) : void {
+		if (!isReady.value || isCropping.value) return
+		userInteracted = true
+		baseRotate.value = ((baseRotate.value + delta) % 360 + 360) % 360
+		// 旋转 90° 后按新方向重新确保完整覆盖裁剪框
+		enforceImageBounds(true)
+		fineRotateAnchorScale = scale.value
+		emitChange()
+	}
+
+	function rotateLeft() : void {
+		stepRotate90(-90)
+	}
+
+	function rotateRight() : void {
+		stepRotate90(90)
+	}
+
+	function setFineRotate(deg : number) : void {
+		fineRotateAnchorScale = scale.value
+		applyFineRotate(deg, true)
+	}
+
+	function flipX() : void {
+		if (!isReady.value || isCropping.value) return
+		userInteracted = true
+		isAnimating.value = true
+		isFlipX.value = !isFlipX.value
+		emitChange()
+	}
+
+	function flipY() : void {
+		if (!isReady.value || isCropping.value) return
+		userInteracted = true
+		isAnimating.value = true
+		isFlipY.value = !isFlipY.value
+		emitChange()
+	}
+
+	function zoomBy(delta : number) : void {
+		if (!isReady.value || isCropping.value) return
+		userInteracted = true
+		const effMin = getEffectiveMinScale()
+		const effMax = getEffectiveMaxScale(effMin)
+		const target = Math.max(effMin, Math.min(effMax, roundPx(scale.value + delta)))
+		const cropCx = cropRect.value.x + cropRect.value.width / 2
+		const cropCy = cropRect.value.y + cropRect.value.height / 2
+		const zoomed = computeCropperFocalZoom({
+			currentScale: scale.value,
+			targetScale: target,
+			imgCx: imgCx.value,
+			imgCy: imgCy.value,
+			focalX: cropCx,
+			focalY: cropCy
+		})
+		scale.value = zoomed.scale
+		imgCx.value = zoomed.imgCx
+		imgCy.value = zoomed.imgCy
+		fineRotateAnchorScale = scale.value
+		enforceImageBounds(true)
+		emitChange()
+	}
+
+	function zoomIn(step : number = 0.25) : void {
+		zoomBy(Math.abs(step))
+	}
+
+	function zoomOut(step : number = 0.25) : void {
+		zoomBy(-Math.abs(step))
+	}
+
+	function reset() : void {
+		if (!isReady.value || isCropping.value) return
+		activeShape.value = resolveCropperShape(props.shape)
+		activeAspectRatio.value = resolveEffectiveAspectRatio(props.aspectRatio, activeShape.value)
+		const layout = computeInitialCropLayout({
+			stageW: stageW.value,
+			stageH: stageH.value,
+			natW: natW.value,
+			natH: natH.value,
+			aspectRatio: activeAspectRatio.value,
+			shape: activeShape.value,
+			padding: resolvedPadding.value,
+			minCropSize: resolvedMinCropSize.value
+		})
+		isAnimating.value = true
+		cropRect.value = layout.cropRect
+		baseW.value = layout.baseW
+		baseH.value = layout.baseH
+		imgCx.value = layout.imgCx
+		imgCy.value = layout.imgCy
+		scale.value = layout.scale
+		baseRotate.value = 0
+		fineRotate.value = 0
+		fineRotateAnchorScale = 1
+		isFlipX.value = false
+		isFlipY.value = false
+		userInteracted = false
+		emitChange()
+	}
+
+	function chooseImage() : Promise<string> {
+		return new Promise<string>((resolve, reject) => {
+			if (typeof uni == 'undefined' || typeof uni.chooseImage != 'function') {
+				reject(new Error('uni.chooseImage is unavailable'))
+				return
+			}
+			uni.chooseImage({
+				count: 1,
+				sizeType: ['original', 'compressed'],
+				sourceType: ['album', 'camera'],
+				success: (res : any) => {
+					const paths = res != null ? res.tempFilePaths : null
+					const picked = Array.isArray(paths) && paths.length > 0 && typeof paths[0] == 'string' ? paths[0] : ''
+					if (picked != '') {
+						innerSrc.value = picked
+						imageStatus.value = 'loading'
+						isReady.value = false
+						natW.value = 0
+						natH.value = 0
+						imageLoadKey.value += 1
+						emit('choose-image', { path: picked })
+						resolve(picked)
+					} else {
+						reject(new Error('No image selected'))
+					}
+				},
+				fail: (err : any) => {
+					reject(err || new Error('chooseImage cancelled'))
+				}
+			})
+		})
+	}
+
+	function onToolRotateLeft() : void { rotateLeft() }
+	function onToolRotateRight() : void { rotateRight() }
+	function onToolFlipX() : void { flipX() }
+	function onToolFlipY() : void { flipY() }
+	function onToolReset() : void { reset() }
+	function onToolChooseImage() : void {
+		if (isCropping.value) return
+		chooseImage().catch(() => {})
+	}
+
+	// ==================== 高清三端 Canvas 裁剪导出引擎 ====================
+
+	function resolveExportPlanWithOverrides(options? : CropperExportOptions) : CropperDrawPlan {
+		const exportType = resolveCropperExportType(
+			options != null && options.type !== undefined ? options.type : props.exportType
+		)
+		const quality = normalizeCropperQuality(
+			options != null && options.quality !== undefined ? options.quality : props.exportQuality
+		)
+		const bg = options != null && options.backgroundColor !== undefined
+			? options.backgroundColor
+			: props.backgroundColor
+		const roundOutput = options != null && options.roundOutput !== undefined
+			? options.roundOutput === true
+			: props.roundOutput === true
+		const outW = options != null && options.outputWidth !== undefined ? options.outputWidth : props.outputWidth
+		const outH = options != null && options.outputHeight !== undefined ? options.outputHeight : props.outputHeight
+		const maxOut = options != null && options.maxOutputSize !== undefined
+			? options.maxOutputSize
+			: props.maxOutputSize
+
+		return computeCropExportPlan({
+			cropRect: cropRect.value,
+			imgCx: imgCx.value,
+			imgCy: imgCy.value,
+			baseW: baseW.value,
+			baseH: baseH.value,
+			natW: natW.value,
+			natH: natH.value,
+			scale: scale.value,
+			totalRotateDeg: totalRotate.value,
+			flipX: isFlipX.value,
+			flipY: isFlipY.value,
+			shape: activeShape.value,
+			roundOutput,
+			exportType,
+			quality,
+			backgroundColor: resolveCropperBackground(bg, exportType),
+			outputWidth: outW,
+			outputHeight: outH,
+			maxOutputSize: normalizeCropperMaxOutputSize(maxOut)
+		})
+	}
+
+	/** 供非 Web 端将远程图或 Base64 预处理为原生 Canvas.createImage 稳定可读的路径 */
+	function resolveNativeDrawablePath(src : string) : Promise<string> {
+		const raw = typeof src == 'string' ? src.trim() : ''
+		if (raw == '') return Promise.resolve('')
+		if (/^data:image\//i.test(raw)) {
+			// #ifdef APP
+			return writeDataUrlToTempFile(raw, 'vp_crop_src', raw.includes('jpeg') ? 'jpg' : 'png').catch(() => raw)
+			// #endif
+			// #ifndef APP
+			return Promise.resolve(raw)
+			// #endif
+		}
+		// #ifdef MP
+		// 小程序包内静态资源（/static/...）与本地临时路径（wxfile://、http(s)://tmp/）直接供 createImage 使用；
+		// 避免对包内路径调用 uni.getImageInfo 后丢失前导斜杠导致 OffscreenCanvas.createImage 报错
+		if (
+			raw.startsWith('/') ||
+			/^wxfile:\/\//i.test(raw) ||
+			/^https?:\/\/tmp\//i.test(raw) ||
+			/^file:\/\//i.test(raw)
+		) {
+			return Promise.resolve(raw)
+		}
+		// #endif
+		// 仅远程网络图片或 App 端需要借由 uni.getImageInfo 转为本地缓存路径
+		if (typeof uni != 'undefined' && typeof uni.getImageInfo == 'function') {
+			return new Promise<string>((resolve) => {
+				uni.getImageInfo({
+					src: raw,
+					success: (res : any) => {
+						const p = res != null && typeof res.path == 'string' ? res.path.trim() : ''
+						if (p != '') {
+							// 兜底：若原路径以 / 开头且返回相对包路径（无协议无前导 /），补齐前导 /
+							if (raw.startsWith('/') && !p.startsWith('/') && !/^[a-z][a-z0-9+.-]*:/i.test(p)) {
+								resolve('/' + p)
+							} else {
+								resolve(p)
+							}
+						} else {
+							resolve(raw)
+						}
+					},
+					fail: () => resolve(raw)
+				})
+			})
+		}
+		return Promise.resolve(raw)
+	}
+
+	/** Web 端离屏 DOM Canvas 高清裁剪导出 */
+	function exportWebCrop(plan : CropperDrawPlan) : Promise<string> {
+		// #ifdef WEB
+		return new Promise<string>((resolve, reject) => {
+			if (typeof document == 'undefined') {
+				reject({ code: 'CANVAS_UNAVAILABLE', message: 'Document is unavailable' })
+				return
+			}
+			const primaryUrl = displaySrc.value
+			const fallbackUrl = primaryUrl != innerSrc.value ? innerSrc.value : ''
+
+			const loadAndDraw = (targetUrl : string, useCors : boolean, allowFallback : boolean) : void => {
+				const img = new Image()
+				if (useCors && /^https?:\/\//i.test(targetUrl)) {
+					img.crossOrigin = 'anonymous'
+				}
+				img.onload = () => {
+					try {
+						const canvas = document.createElement('canvas')
+						canvas.width = plan.outW
+						canvas.height = plan.outH
+						const ctx = canvas.getContext('2d')
+						if (ctx == null) {
+							reject({ code: 'CANVAS_UNAVAILABLE', message: 'Web 2D context is unavailable' })
+							return
+						}
+						renderCroppedImageToCanvas(ctx, img, plan)
+						const dataUrl = canvas.toDataURL(plan.mime, plan.quality)
+						if (isValidImageDataUrl(dataUrl)) {
+							resolve(dataUrl)
+						} else {
+							reject({ code: 'EXPORT_FAILED', message: 'Canvas toDataURL returned empty payload' })
+						}
+					} catch (err : any) {
+						const msg = err != null && err.message ? String(err.message) : 'Canvas export failed'
+						if (/tainted|security|cross-origin/i.test(msg)) {
+							reject({ code: 'CORS_TAINTED', message: 'Cross-origin image cannot be exported without CORS headers' })
+						} else {
+							reject({ code: 'EXPORT_FAILED', message: msg })
+						}
+					}
+				}
+				img.onerror = () => {
+					if (useCors && /^https?:\/\//i.test(targetUrl)) {
+						loadAndDraw(targetUrl, false, allowFallback)
+						return
+					}
+					if (allowFallback && fallbackUrl != '') {
+						loadAndDraw(fallbackUrl, true, false)
+						return
+					}
+					reject({ code: 'IMAGE_LOAD_FAILED', message: 'Failed to load image for export: ' + innerSrc.value })
+				}
+				img.src = targetUrl
+			}
+
+			loadAndDraw(primaryUrl, true, true)
+		})
+		// #endif
+		// #ifndef WEB
+		return Promise.reject({ code: 'CANVAS_UNAVAILABLE', message: 'Not web runtime' })
+		// #endif
+	}
+
+	/** 微信小程序优先离屏 OffscreenCanvas 导出 */
+	function exportMpOffscreenCrop(plan : CropperDrawPlan) : Promise<string> {
+		// #ifdef MP
+		const createOffscreen =
+			typeof wx != 'undefined' && typeof (wx as any).createOffscreenCanvas == 'function'
+				? (wx as any).createOffscreenCanvas
+				: (typeof uni != 'undefined' && typeof (uni as any).createOffscreenCanvas == 'function'
+					? (uni as any).createOffscreenCanvas
+					: null)
+		if (createOffscreen == null) {
+			return exportViaHiddenCanvas(plan)
+		}
+
+		return resolveNativeDrawablePath(innerSrc.value).then((drawablePath) => {
+			return new Promise<string>((resolve, reject) => {
+				let offscreen : any = null
+				let ctx : any = null
+				try {
+					offscreen = createOffscreen({ type: '2d', width: plan.outW, height: plan.outH })
+					ctx = offscreen != null ? offscreen.getContext('2d') : null
+				} catch {
+					exportViaHiddenCanvas(plan).then(resolve).catch(reject)
+					return
+				}
+				if (offscreen == null || ctx == null || typeof offscreen.createImage != 'function') {
+					exportViaHiddenCanvas(plan).then(resolve).catch(reject)
+					return
+				}
+
+				const drawWithPath = (targetPath : string, allowFallback : boolean) : void => {
+					try {
+						const img = offscreen.createImage()
+						img.onload = () => {
+							try {
+								renderCroppedImageToCanvas(ctx, img, plan)
+								const url = typeof offscreen.toDataURL == 'function'
+									? offscreen.toDataURL(plan.mime, plan.quality)
+									: ''
+								if (isValidImageDataUrl(url)) {
+									resolve(url)
+								} else {
+									exportViaHiddenCanvas(plan).then(resolve).catch(reject)
+								}
+							} catch (e : any) {
+								reject({ code: 'EXPORT_FAILED', message: e != null && e.message ? String(e.message) : 'Offscreen draw failed' })
+							}
+						}
+						img.onerror = () => {
+							if (allowFallback && /^data:image\//i.test(targetPath)) {
+								writeDataUrlToTempFile(targetPath, 'vp_crop_src', targetPath.includes('jpeg') ? 'jpg' : 'png')
+									.then((filePath) => drawWithPath(filePath, false))
+									.catch(() => reject({ code: 'IMAGE_LOAD_FAILED', message: 'Failed to load image in offscreen canvas' }))
+								return
+							}
+							if (allowFallback && innerSrc.value != '' && targetPath != innerSrc.value) {
+								drawWithPath(innerSrc.value, false)
+								return
+							}
+							reject({ code: 'IMAGE_LOAD_FAILED', message: 'Failed to load image in offscreen canvas: ' + targetPath })
+						}
+						img.src = targetPath
+					} catch (e : any) {
+						reject({ code: 'EXPORT_FAILED', message: e != null && e.message ? String(e.message) : 'Offscreen createImage failed' })
+					}
+				}
+
+				drawWithPath(drawablePath, true)
+			})
+		})
+		// #endif
+		// #ifndef MP
+		return Promise.reject({ code: 'CANVAS_UNAVAILABLE', message: 'Not mini-program runtime' })
+		// #endif
+	}
+
+	/** App 蒸汽模式与小程序兜底：按需挂载一次性隐藏 <canvas> 执行目标分辨率渲染并导出 */
+	function exportViaHiddenCanvas(plan : CropperDrawPlan) : Promise<string> {
+		return resolveNativeDrawablePath(innerSrc.value).then((drawablePath) => {
+			const targetId = createId('vp-crop-exp-')
+			const dpr = readCanvasDpr()
+			// App 原生 CanvasView 内部物理尺寸常由 CSS 尺寸 × DPR 初始化，这里反向缩放 CSS 尺寸使内存可控且像素精确匹配 outW × outH
+			const cssW = Math.max(1, roundPx(plan.outW / dpr))
+			const cssH = Math.max(1, roundPx(plan.outH / dpr))
+			exportCanvasStyle.value = `width:${cssW}px;height:${cssH}px;`
+			exportCanvasId.value = targetId
+
+			const cleanup = () : void => {
+				if (exportCanvasId.value == targetId) {
+					exportCanvasId.value = ''
+					exportCanvasStyle.value = ''
+				}
+			}
+
+			return afterNextTick().then(() => {
+				return new Promise<string>((resolve, reject) => {
+					if (unmounted || typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+						cleanup()
+						reject({ code: 'CANVAS_UNAVAILABLE', message: 'createCanvasContextAsync is unavailable' })
+						return
+					}
+					const proxy = instance != null ? instance.proxy : null
+					const runCreate = () : void => {
+						if (unmounted) {
+							cleanup()
+							reject({ code: 'EXPORT_FAILED', message: 'Component unmounted' })
+							return
+						}
+						const opts : any = {
+							id: targetId,
+							success: (ctxObj : any) => {
+								if (unmounted || ctxObj == null) {
+									cleanup()
+									reject({ code: 'CANVAS_UNAVAILABLE', message: 'Hidden canvas context unavailable' })
+									return
+								}
+								let ctx2d : any = null
+								try {
+									ctx2d = ctxObj.getContext('2d')
+								} catch (e : any) {
+									cleanup()
+									reject({ code: 'CANVAS_UNAVAILABLE', message: e != null && e.message ? String(e.message) : 'getContext(2d) failed' })
+									return
+								}
+								if (ctx2d == null || ctx2d.canvas == null || typeof ctxObj.createImage != 'function') {
+									cleanup()
+									reject({ code: 'CANVAS_UNAVAILABLE', message: 'Canvas 2D or createImage unavailable' })
+									return
+								}
+
+								const offEl = ctx2d.canvas
+								try {
+									offEl.width = plan.outW
+									offEl.height = plan.outH
+									if (typeof ctx2d.setTransform == 'function') {
+										ctx2d.setTransform(1, 0, 0, 1, 0, 0)
+									}
+								} catch {}
+
+								let img : any = null
+								try {
+									img = ctxObj.createImage()
+								} catch (e : any) {
+									cleanup()
+									reject({ code: 'EXPORT_FAILED', message: e != null && e.message ? String(e.message) : 'createImage failed' })
+									return
+								}
+
+								img.onload = () => {
+									if (unmounted) {
+										cleanup()
+										reject({ code: 'EXPORT_FAILED', message: 'Component unmounted' })
+										return
+									}
+									try {
+										// 再次锁定物理像素与单位矩阵，防原生 View 期间重布局重置矩阵
+										offEl.width = plan.outW
+										offEl.height = plan.outH
+										if (typeof ctx2d.setTransform == 'function') {
+											ctx2d.setTransform(1, 0, 0, 1, 0, 0)
+										}
+										renderCroppedImageToCanvas(ctx2d, img, plan)
+									} catch (e : any) {
+										cleanup()
+										reject({ code: 'EXPORT_FAILED', message: e != null && e.message ? String(e.message) : 'drawImage failed' })
+										return
+									}
+
+									// 留一帧窗口等待原生 CanvasView 提交绘制缓冲
+									setTimeout(() => {
+										if (unmounted) {
+											cleanup()
+											reject({ code: 'EXPORT_FAILED', message: 'Component unmounted' })
+											return
+										}
+										exportCanvasToDataURL(ctxObj, offEl, plan.mime, plan.quality)
+											.then((url) => {
+												cleanup()
+												resolve(url)
+											})
+											.catch((err : any) => {
+												cleanup()
+												reject({
+													code: 'EXPORT_FAILED',
+													message: err != null && err.message ? String(err.message) : 'Hidden canvas toDataURL failed'
+												})
+											})
+									}, 56)
+								}
+								img.onerror = () => {
+									cleanup()
+									reject({ code: 'IMAGE_LOAD_FAILED', message: 'Native canvas failed to load image: ' + drawablePath })
+								}
+								img.src = drawablePath
+							},
+							fail: (err : any) => {
+								cleanup()
+								reject({
+									code: 'CANVAS_UNAVAILABLE',
+									message: err != null && err.errMsg ? String(err.errMsg) : 'createCanvasContextAsync failed'
+								})
+							}
+						}
+						// #ifdef MP-WEIXIN
+						if (proxy != null) {
+							const scope : any = (proxy as any).$scope
+							opts.component = scope != null ? scope : proxy
+						}
+						// #endif
+						// #ifndef MP-ALIPAY || MP-WEIXIN
+						if (proxy != null) {
+							opts.component = proxy
+						}
+						// #endif
+						try {
+							uni.createCanvasContextAsync(opts)
+						} catch (e : any) {
+							cleanup()
+							reject({ code: 'CANVAS_UNAVAILABLE', message: e != null && e.message ? String(e.message) : 'createCanvasContextAsync threw' })
+						}
+					}
+					setTimeout(runCreate, 80)
+				})
+			})
+		})
+	}
+
+	function crop(options? : CropperExportOptions) : Promise<CropperResult> {
+		if (innerSrc.value == '') {
+			const payload : CropperErrorPayload = { code: 'EMPTY_SOURCE', message: 'Source image is empty' }
+			emit('error', payload)
+			return Promise.reject(new Error(payload.message))
+		}
+		if (!isReady.value || imageStatus.value != 'loaded') {
+			const payload : CropperErrorPayload = { code: 'EXPORT_FAILED', message: 'Cropper is not ready yet' }
+			emit('error', payload)
+			return Promise.reject(new Error(payload.message))
+		}
+		if (isCropping.value) {
+			return Promise.reject(new Error('Cropping is already in progress'))
+		}
+
+		isCropping.value = true
+		const plan = resolveExportPlanWithOverrides(options)
+
+		let exportPromise : Promise<string>
+		// #ifdef WEB
+		exportPromise = exportWebCrop(plan)
+		// #endif
+		// #ifdef MP
+		exportPromise = exportMpOffscreenCrop(plan)
+		// #endif
+		// #ifndef WEB || MP
+		exportPromise = exportViaHiddenCanvas(plan)
+		// #endif
+
+		return exportPromise
+			.then((dataUrl) => {
+				return dataUrlToTempFilePath(dataUrl, 'vp_cropper', plan.exportType).then((tempFilePath) => {
+					isCropping.value = false
+					const result : CropperResult = {
+						tempFilePath,
+						dataUrl,
+						width: plan.outW,
+						height: plan.outH,
+						type: plan.exportType,
+						scale: roundPx(scale.value),
+						rotate: totalRotate.value,
+						flipX: isFlipX.value,
+						flipY: isFlipY.value,
+						cropRect: { ...cropRect.value }
+					}
+					return result
+				})
+			})
+			.catch((err : any) => {
+				isCropping.value = false
+				const code : CropperErrorPayload['code'] =
+					err != null && typeof err.code == 'string' ? err.code : 'EXPORT_FAILED'
+				const message = err != null && typeof err.message == 'string'
+					? err.message
+					: (err != null ? String(err) : 'Crop export failed')
+				emit('error', { code, message })
+				return Promise.reject(new Error(message))
+			})
+	}
+
+	function onCancelClick() : void {
+		if (isCropping.value) return
+		emit('cancel')
+		if (props.popup && props.closeOnCancel) {
+			emit('update:modelValue', false)
+		}
+	}
+
+	function onConfirmClick() : Promise<CropperResult | null> {
+		if (!canConfirm.value) return Promise.resolve(null)
+		return crop()
+			.then((res) => {
+				emit('confirm', res)
+				if (props.popup && props.closeOnConfirm) {
+					emit('update:modelValue', false)
+				}
+				return res
+			})
+			.catch(() => null)
+	}
+
+	const slotScope = computed<CropperSlotScope>(() => {
+		const p = currentExportPlan.value
+		return {
+			loading: imageStatus.value == 'loading',
+			cropping: isCropping.value,
+			ready: isReady.value,
+			scale: roundPx(scale.value),
+			rotate: totalRotate.value,
+			fineRotate: fineRotate.value,
+			flipX: isFlipX.value,
+			flipY: isFlipY.value,
+			shape: activeShape.value,
+			outputWidth: p.outW,
+			outputHeight: p.outH,
+			rotateLeft,
+			rotateRight,
+			setFineRotate,
+			toggleFlipX: flipX,
+			toggleFlipY: flipY,
+			zoomIn,
+			zoomOut,
+			reset,
+			chooseImage,
+			cancel: onCancelClick,
+			confirm: onConfirmClick
+		}
+	})
+
+	// ==================== Web 快捷键支持 ====================
+
+	// #ifdef WEB
+	let keydownBound = false
+	function onKeyDown(e : KeyboardEvent) : void {
+		if (props.popup && !active.value) return
+		if (e.ctrlKey || e.metaKey || e.altKey) return
+		const key = e.key
+		if (key == 'Escape' && props.popup && props.closeOnEsc) {
+			e.preventDefault()
+			onCancelClick()
+		} else if (key == 'Enter' && props.popup && canConfirm.value) {
+			e.preventDefault()
+			onConfirmClick()
+		} else if ((key == 'r' || key == 'R') && props.rotatable && isReady.value) {
+			e.preventDefault()
+			rotateRight()
+		} else if ((key == '+' || key == '=') && isReady.value) {
+			e.preventDefault()
+			zoomIn()
+		} else if (key == '-' && isReady.value) {
+			e.preventDefault()
+			zoomOut()
+		} else if (key == '0' && isReady.value) {
+			e.preventDefault()
+			reset()
+		}
+	}
+
+	function bindWebKeydown() : void {
+		if (keydownBound || typeof window == 'undefined') return
+		keydownBound = true
+		window.addEventListener('keydown', onKeyDown)
+	}
+
+	function unbindWebKeydown() : void {
+		if (!keydownBound || typeof window == 'undefined') return
+		keydownBound = false
+		window.removeEventListener('keydown', onKeyDown)
+	}
+	// #endif
+
+	// ==================== 响应式属性联动与弹窗生命周期 ====================
+
+	function openPopup() : void {
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+			leaveTimer = 0
+		}
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		viewport.value = readViewportInfo(instance?.proxy, true)
+		rendered.value = true
+		// #ifdef WEB
+		if (!scrollLocked) {
+			scrollLocked = true
+			lockPageScroll()
+		}
+		bindWebKeydown()
+		// #endif
+		enterTimer = setTimeout(() => {
+			enterTimer = 0
+			if (unmounted) return
+			active.value = true
+			afterNextTick(() => {
+				syncStageSize(true)
+			})
+		}, ENTER_DELAY)
+	}
+
+	function closePopup() : void {
+		if (enterTimer != 0) {
+			clearTimeout(enterTimer)
+			enterTimer = 0
+		}
+		active.value = false
+		// #ifdef WEB
+		unbindWebKeydown()
+		releaseScrollLock()
+		// #endif
+		if (leaveTimer != 0) {
+			clearTimeout(leaveTimer)
+		}
+		leaveTimer = setTimeout(() => {
+			leaveTimer = 0
+			if (unmounted) return
+			if (!props.modelValue) {
+				rendered.value = false
+				isReady.value = false
+				stageW.value = 0
+				stageH.value = 0
+			}
+		}, LEAVE_DURATION)
+	}
+
+	watch(
+		() => props.modelValue,
+		(visible) => {
+			if (!props.popup) return
+			if (visible) {
+				// 重新打开时同步最新外部 src / shape / aspectRatio
+				const nextSrc = typeof props.src == 'string' ? props.src.trim() : ''
+				if (nextSrc != innerSrc.value) {
+					innerSrc.value = nextSrc
+					natW.value = 0
+					natH.value = 0
+					imageStatus.value = nextSrc != '' ? 'loading' : 'idle'
+					imageLoadKey.value += 1
+				} else if (nextSrc != '' && imageStatus.value == 'error') {
+					imageStatus.value = 'loading'
+					imageLoadKey.value += 1
+				}
+				activeShape.value = resolveCropperShape(props.shape)
+				activeAspectRatio.value = resolveEffectiveAspectRatio(props.aspectRatio, activeShape.value)
+				openPopup()
+			} else {
+				closePopup()
+			}
+		}
+	)
+
+	watch(
+		() => props.src,
+		(val) => {
+			const next = typeof val == 'string' ? val.trim() : ''
+			if (next == innerSrc.value) return
+			innerSrc.value = next
+			natW.value = 0
+			natH.value = 0
+			isReady.value = false
+			imageStatus.value = next != '' ? 'loading' : 'idle'
+			imageLoadKey.value += 1
+		}
+	)
+
+	watch(
+		() => [props.shape, props.aspectRatio] as const,
+		([nextShape, nextRatio]) => {
+			const s = resolveCropperShape(nextShape)
+			const r = resolveEffectiveAspectRatio(nextRatio, s)
+			if (s != activeShape.value || Math.abs(r - activeAspectRatio.value) > 0.001) {
+				setAspectRatio(r, s)
+			}
+		}
+	)
+
+	useWindowResize(() => {
+		if (unmounted) return
+		viewport.value = readViewportInfo(instance?.proxy, true)
+		if (shouldRenderContent.value) {
+			syncStageSize(false)
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		if (!props.popup) {
+			afterNextTick(() => syncStageSize(true))
+		} else if (props.modelValue) {
+			openPopup()
+		}
+	})
+
+	onBeforeUnmount(() => {
+		unmounted = true
+		if (enterTimer != 0) clearTimeout(enterTimer)
+		if (leaveTimer != 0) clearTimeout(leaveTimer)
+		clearStageVerifyTimers()
+		stageMouseDrag.unbind()
+		handleMouseDrag.unbind()
+		rulerMouseDrag.unbind()
+		// #ifdef WEB
+		unbindWebKeydown()
+		releaseScrollLock()
+		// #endif
+	})
+
+	defineExpose<ImageCropperInstance>({
+		crop,
+		rotateLeft,
+		rotateRight,
+		setFineRotate,
+		flipX,
+		flipY,
+		zoomIn,
+		zoomOut,
+		setAspectRatio,
+		reset,
+		chooseImage,
+		getCropData: buildChangePayload
+	})
+</script>
+
+<style lang="scss">
+	@use './index.scss' as *;
+</style>

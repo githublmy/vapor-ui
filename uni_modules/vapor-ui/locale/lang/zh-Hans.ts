@@ -194,6 +194,24 @@ export const zhHans : LocaleMessages = {
 		saveSuccess: '已保存到相册',
 		saveFailed: '保存失败'
 	},
+	imageCropper: {
+		title: '裁剪图片',
+		cancel: '取消',
+		confirm: '完成',
+		reset: '重置',
+		rotateLeft: '左旋',
+		rotateRight: '右旋',
+		flipX: '水平翻转',
+		flipY: '垂直翻转',
+		chooseImage: '换图',
+		ratioFree: '自由',
+		ratioCircle: '圆形',
+		loading: '图片加载中...',
+		cropping: '裁剪中...',
+		loadError: '图片加载失败',
+		retry: '点击重试',
+		unavailable: '当前环境不支持画布裁剪'
+	},
 	indexBar: {
 		ariaLabel: '索引导航栏'
 	},

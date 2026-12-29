@@ -1716,3 +1716,26 @@ async function requestPage(page : number, size : number) {
 | `customClass` | `string` | `''` | 根节点外部样式类 |
 
 事件：`ready`、`tamper`、`error`。插槽：`default`。方法：`refresh()`、`getDataURL()`。
+
+## vp-image-cropper
+
+零依赖跨端图片裁剪组件，支持全屏弹窗与内嵌面板双形态、矩形/圆形透明裁切、多比例预设、8 向拖拽缩放与松手自动回中、双指/滚轮焦点缩放、90° 旋转、`-45°~+45°` 自由微调刻尺及镜像翻转导出。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `boolean` | `false` | 弹窗模式控制显隐 |
+| `src` | `string` | `''` | 待裁剪图片地址 |
+| `popup` / `height` | `boolean` / `number \| string` | `true` / `'460px'` | 全屏弹窗模式与内嵌面板高度 |
+| `shape` / `aspectRatio` | `'rect' \| 'circle'` / `number` | `'rect'` / `0` | 裁剪形状与固定宽高比（`circle` 强制 `1:1`，`<= 0` 为自由比例） |
+| `aspectRatios` | `CropperAspectPresetInput[]` | `[]` | 快捷比例预设（`'free'`/`'1:1'`/`'4:3'`/`'3:4'`/`'16:9'`/`'9:16'`/`'3:2'`/`'2:3'`/`'circle'` 或自定义对象） |
+| `resizable` / `autoCenter` / `autoCover` | `boolean` | `true` | 8 向手柄缩放、松手等比回中、无黑边覆盖边界约束 |
+| `minScale` / `maxScale` / `doubleTapZoom` | `number` / `boolean` | `1` / `5` / `true` | 缩放上下限与双击缩放 |
+| `rotatable` / `showAngleSlider` / `flippable` / `showReset` / `showChooseImage` | `boolean` | `true`/`false`/`true`/`true`/`false` | 工具栏功能与 `-45°~+45°` 微调刻尺开关 |
+| `gridLines` / `showSizeBadge` | `'always'\|'dragging'\|'none'` / `boolean` | `'always'` / `true` | 九宫格参考线与顶栏实时输出分辨率胶囊 |
+| `outputWidth` / `outputHeight` / `maxOutputSize` | `number` | `0` / `0` / `2048` | 指定输出分辨率或最大单边像素限制 |
+| `exportType` / `exportQuality` / `backgroundColor` / `roundOutput` | `'png'\|'jpeg'` / `number` / `string` / `boolean` | `'png'` / `0.92` / `'transparent'` / `true` | 导出格式、质量、背景色（JPEG 自动补白底）与 PNG 透明正圆裁切 |
+| `maskColor` / `minCropSize` / `padding` / `zIndex` | `string` / `number` | `'rgba(0,0,0,0.62)'` / `80` / `24` / `9540` | 遮罩色、最小框边长、安全内边距与弹窗层级 |
+| `showToolbar` / `closeOnConfirm` / `closeOnCancel` / `closeOnEsc` | `boolean` | `true` | 底部工具栏与弹窗关闭控制 |
+| `title` / `cancelText` / `confirmText` / `customClass` | `string` | `''` | 文案覆写与外部样式类 |
+
+事件：`update:modelValue`、`ready`、`change`、`confirm`、`cancel`、`choose-image`、`error`。插槽：`header({ scope })`、`footer({ scope })`。方法：`crop(opts?)`、`rotateLeft()`、`rotateRight()`、`setFineRotate(deg)`、`flipX()`、`flipY()`、`zoomIn(step?)`、`zoomOut(step?)`、`setAspectRatio(ratio, shape?)`、`reset()`、`chooseImage()`、`getCropData()`。

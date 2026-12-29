@@ -19,7 +19,7 @@
 
 - **尺寸**（`$vp-size-*`）：`mini` / `small` / `medium` / `large` 高度按 4px 栅格对齐（`24 / 32 / 36 / 44px`），配套中文舒适行高（`16 / 18 / 22 / 24 / 28px`），`button` / `input` / `select` / `tag` / `text` 由此统一派生。
 - **间距、圆角与阴影**：`$vp-space-1` ~ `$vp-space-12`（4px 步进）、`$vp-radius-xs` ~ `$vp-radius-full` 与浅深色中性阴影 `$vp-shadow-*`（深色卡片默认无阴影，依赖表面阶差与细描边区分层级）。
-- **动效与层级**：统一单条缓动曲线 `$vp-ease: cubic-bezier(0.22, 1, 0.36, 1)` 与三档时长 `$vp-duration-fast/base/enter`（`150 / 180 / 220ms`）；层叠顺序由 `$vp-z-*` 与 `utils/style.ts` 的 `VP_Z_INDEX` 同源维护：吸顶 `850` → 水印 `880` → 常驻导航 `900` → 悬浮按钮/拖拽代理 `920 / 930` → 遮罩 `9100` → 弹层 `9200` → 模态框 `9300` → 下拉面板 `9400` → 全屏加载 `9500` → 轻提示 `9600`。
+- **动效与层级**：统一单条缓动曲线 `$vp-ease: cubic-bezier(0.22, 1, 0.36, 1)` 与三档时长 `$vp-duration-fast/base/enter`（`150 / 180 / 220ms`）；层叠顺序由 `$vp-z-*` 与 `utils/style.ts` 的 `VP_Z_INDEX` 同源维护：吸顶 `850` → 水印 `880` → 常驻导航 `900` → 悬浮按钮/拖拽代理 `920 / 930` → 遮罩 `9100` → 弹层 `9200` → 模态框 `9300` → 下拉面板 `9400` → 全屏加载 `9500` → 图片裁剪 `9540` → 图片预览 `9550` → 轻提示 `9600` → 消息通知 `9650`。
 
 ## 对比度
 
@@ -515,6 +515,16 @@
 | `--vp-signature-action-bg` / `-action-border` / `-action-color` / `-action-disabled` | 撤销/重做/清空按钮背景、边框与文字色 |
 | `--vp-signature-confirm-bg` / `-error-bg` / `-error-text` | 确认按钮背景色与错误层底色/文字色 |
 | `--vp-signature-*-dark` | 上述手写签名变量的深色模式版本 |
+
+## 图片裁剪变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-image-cropper-bg` | 暗房舞台画布背景色（默认 `#0b0d11`） |
+| `--vp-image-cropper-bar-bg` | 顶部栏、底部控制面板与状态浮卡背景色（默认 `#141820`） |
+| `--vp-image-cropper-pill-bg` | 尺寸徽标、角度胶囊、比例选项与取消按钮背景色（默认 `#1f2633`） |
+| `--vp-image-cropper-mask-color` | 裁剪框外部默认暗色遮罩颜色（默认 `rgba(0, 0, 0, 0.62)`） |
+| `--vp-image-cropper-text-color` / `-subtext-color` | 标题/主文案颜色与次级工具文字颜色 |
 
 ## 宿主工程的深色模式
 

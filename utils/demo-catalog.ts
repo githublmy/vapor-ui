@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.43.0'
+export const DEMO_VERSION = '1.44.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -1022,6 +1022,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/signature/signature',
 		keywords: 'signature sign draw canvas handwrite contract pen stroke undo redo landscape'
+	},
+	{
+		key: 'image-cropper',
+		codeName: 'vp-image-cropper',
+		zhName: '图片裁剪',
+		enName: 'ImageCropper',
+		zhDesc: '全屏与内嵌双形态、矩形/圆形透明裁切、多比例预设、8向拖拽框、微调角度与翻转',
+		enDesc: 'Popup & inline image cropper with rect/circle mask, ratio presets, 8-handle resize, angle ruler & flip',
+		icon: 'scissor',
+		group: 'form',
+		url: '/pages/component/image-cropper/image-cropper',
+		keywords: 'crop cropper image avatar cut resize rotate flip circle aspect ratio canvas'
 	}
 ]
 

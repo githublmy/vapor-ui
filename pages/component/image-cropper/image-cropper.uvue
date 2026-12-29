@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="image-cropper">
+		<demo-image-cropper></demo-image-cropper>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoImageCropper from '../../../demo/components/demo-image-cropper.uvue'
+</script>

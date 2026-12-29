@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.44.0 (2026-12-29)
+
+- **新增 `vp-image-cropper` 图片裁剪组件**：
+  - 零外部依赖跨端支持全屏暗房弹窗（`popup="true"` + `v-model`）与内嵌面板（`popup="false"`）双形态，内置全面屏顶部/底部安全区自适应、关闭态懒挂载与 Web 端键盘快捷键（`Esc` / `Enter` / `R` / `+` / `-` / `0`）。
+  - 支持矩形（`rect`）与自动锁定 1:1 的正圆（`circle`）两种裁剪框，采用纯容器拼接与圆环镂空遮罩实现三端无锯齿 60fps 渲染；PNG 导出支持 `roundOutput` 透明正圆蒙版，JPEG 导出自动补白底防黑边。
+  - 支持自由比例与固定宽高比（`aspectRatio`），并可通过 `aspectRatios` 开启底部快捷比例切换条（内置 `free` / `1:1` / `4:3` / `3:4` / `16:9` / `9:16` / `3:2` / `2:3` / `circle` 及自定义比例对象）；提供 8 向可拖拽缩放手柄与松手等比放大自动回中（`resizable` / `autoCenter`）。
+  - 支持单指跟手拖拽平移（带阻尼回弹）、双指中心捏合与 Web 滚轮定点焦点缩放、双击切换放大/还原、90° 快捷左/右旋、`-45° ~ +45°` 自由微调角度刻尺（`showAngleSlider`）以及水平/垂直镜像翻转，任意角度下基于旋转局部轴精确约束无黑边覆盖（`autoCover`）。
+  - 屏幕预览变换与跨端 Canvas 2D 导出完全同构（Web 离屏 Canvas、微信小程序优先 `OffscreenCanvas`、App 蒸汽模式按需一次性离屏 `<canvas>` 落盘），支持指定输出尺寸与 `maxOutputSize` 防爆显存保护；提供 `#header` / `#footer` 作用域插槽、`crop()` / `rotateLeft()` / `rotateRight()` / `setFineRotate()` / `flipX()` / `flipY()` / `setAspectRatio()` / `reset()` / `chooseImage()` / `getCropData()` 等实例方法，并新增 `$vp-z-image-cropper`（`9540`）层级令牌、`imageCropper` 中英文词条与 `--vp-image-cropper-*` 主题变量。
+
 ## 1.43.0 (2026-12-29)
 
 - **新增 `vp-watermark` 防泄密水印组件**：
