@@ -1,3 +1,5 @@
+## 1.45.1 (2026-12-29)
+- 修复 `vp-transition` 过渡动画容器在 `name="custom"` 自定义类名模式下传入 `enterActiveClass` / `leaveActiveClass` 时，App（Android）蒸汽模式因非活跃阶段内联 `transition-duration: 0ms` 残留覆盖外部自定义类而导致旋转/缩放等过渡动效失效的问题；并将退场首帧延迟统一调整为 `30ms`，避免高刷合并首帧跳过退场动画。
 ## 1.45.0 (2026-12-29)
 - 新增 `vp-transition` 过渡动画容器组件：内置 12 种跨端进出场预设（`fade`、`fade-up` / `fade-down` / `fade-left` / `fade-right`、`slide-up` / `slide-down` / `slide-left` / `slide-right`、`zoom`、`zoom-out`、`bounce`）与预设名数组自由组合（自动构建同构 `transform` 插值序列），支持单值或 `{ enter, leave }` 差异化入/退场时长（`duration`）与延迟（`delay`，适配列表错峰交错入场）、内置缓动别名（`spring` / `snappy` 等）与自定义 `cubic-bezier(...)`、位移距离（`distance`）、变换原点（`origin`，清空自动复位）、`name="custom"` 与 6 阶段外部过渡类名（`enterClass` / `enterActiveClass` / `enterToClass` / `leaveClass` / `leaveActiveClass` / `leaveToClass`）、首屏 `appear` 入场、懒渲染（`lazyRender`）与退场销毁（`destroyOnClose`）、高频切换中途无缝打断回弹、稳态清除 `transform` 不干扰内部 `fixed` 定位、完整 6 阶段生命周期回调与 `mounted-change` 事件、默认插槽作用域透传及 `getPhase()` 实例方法。
 ## 1.44.0 (2026-12-29)

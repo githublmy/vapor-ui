@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.45.1 (2026-12-29)
+
+- **修复 `vp-transition` 自定义类名模式在 Android 蒸汽模式下的过渡失效问题**：
+  - 使用 `name="custom"` 并传入 `enter-active-class` / `leave-active-class` 时，非活跃阶段不再写入内联 `transition-duration: 0ms` 与 `transition-delay: 0ms`，避免 Android 蒸汽模式残留内联时长覆盖外部自定义类的过渡配置。
+  - 将退场首帧延迟统一调整为 `30ms`（与入场首帧对齐），避免刷新周期内合并首帧导致跳过退场过渡。
+
 ## 1.45.0 (2026-12-29)
 
 - **新增 `vp-transition` 过渡动画容器组件**：

@@ -199,10 +199,10 @@
 	}>()
 
 	// 跨端首帧落位与收尾缓冲，与 vp-overlay 同源验证策略：
-	// display: none -> flex 后留出 30ms 让原生/小程序/浏览器提交首帧，避免跳过动画；
-	// 退场 leave-from -> leave-active 留出 16ms，确保从 transform: none 恢复恒等矩阵后稳定插值。
+	// display: none -> flex 及 leave-from -> leave-active 均留出 30ms 跨越完整 VSync 帧，
+	// 防止原生/小程序/浏览器合并首帧提交而跳过动画。
 	const ENTER_FRAME_DELAY = 30
-	const LEAVE_FRAME_DELAY = 16
+	const LEAVE_FRAME_DELAY = 30
 	const FINISH_BUFFER = 20
 
 	const inited = ref<boolean>(props.show || !props.lazyRender)

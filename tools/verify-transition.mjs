@@ -287,22 +287,35 @@ async function run() {
 		assert(sLeaveActive.includes('transition-duration:180ms;'))
 		assert(sLeaveActive.includes('transition-delay:20ms;'))
 
-		// custom 模式：不覆盖 opacity/transform；传了 enterActiveClass 时不覆盖用户 transition-*
+		// custom 模式：不覆盖 opacity/transform；传了 enterActiveClass/leaveActiveClass 时各阶段均不得写内联 0ms 覆盖外部类名
 		const customSpec = logic.resolveTransitionSpec('custom')
 		const sCustomWithClass = logic.buildTransitionStyle({
 			...common,
 			spec: customSpec,
 			phase: 'enter-active',
-			hasCustomEnterActive: true
+			hasCustomEnterActive: true,
+			hasCustomLeaveActive: true
 		})
 		assert(!sCustomWithClass.includes('opacity:') && !sCustomWithClass.includes('transform:'), 'custom 模式不得内联覆盖 opacity/transform')
 		assert(!sCustomWithClass.includes('transition-duration:300ms'), '存在 enterActiveClass 时不得内联覆盖其时长')
+
+		for (const idlePhase of ['hidden', 'enter-from', 'entered', 'leave-from']) {
+			const sIdle = logic.buildTransitionStyle({
+				...common,
+				spec: customSpec,
+				phase: idlePhase,
+				hasCustomEnterActive: true,
+				hasCustomLeaveActive: true
+			})
+			assert(!sIdle.includes('transition-duration:'), `custom 使用外部 active 类时 ${idlePhase} 阶段不得写内联 transition-duration:0ms`)
+		}
 
 		const sCustomNoActiveClass = logic.buildTransitionStyle({
 			...common,
 			spec: customSpec,
 			phase: 'enter-active',
-			hasCustomEnterActive: false
+			hasCustomEnterActive: false,
+			hasCustomLeaveActive: false
 		})
 		assert(sCustomNoActiveClass.includes('transition-duration:300ms;'), '未传 enterActiveClass 时应自动补全过渡时长')
 	})

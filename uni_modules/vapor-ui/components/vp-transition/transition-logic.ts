@@ -516,6 +516,10 @@ export function buildTransitionStyle(options : TransitionStyleOptions) : string 
 	const { phase, spec } = options
 
 	if (spec.isCustom) {
+		// 当用户通过 enterActiveClass / leaveActiveClass 自行声明过渡参数时，
+		// 非活跃阶段切勿写入内联 transition-duration:0ms，避免 App 蒸汽模式移除空串时
+		// 残留内联 0ms 覆盖外部自定义类的 transition-duration。
+		const useClassTransition = options.hasCustomEnterActive || options.hasCustomLeaveActive
 		if (phase == 'enter-active') {
 			if (!options.hasCustomEnterActive) {
 				parts.push(`transition-property:${spec.properties};`)
@@ -534,7 +538,7 @@ export function buildTransitionStyle(options : TransitionStyleOptions) : string 
 			} else if (options.leaveDuration == 0) {
 				parts.push('transition-duration:0ms;transition-delay:0ms;')
 			}
-		} else {
+		} else if (!useClassTransition) {
 			parts.push('transition-duration:0ms;transition-delay:0ms;')
 		}
 		return parts.join('')
