@@ -1,0 +1,877 @@
+<template>
+	<view class="demo-transition">
+		<!-- 1. 12 种内置预设交互舞台 -->
+		<text class="dt-title">{{ dt('12 种内置过渡预设', '12 Built-in Transition Presets') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage">
+				<vp-transition
+					ref="stageRef"
+					:show="stageShow"
+					:name="activePreset"
+					:duration="stageDuration"
+					@before-enter="onStageEvent('before-enter')"
+					@enter="onStageEvent('enter')"
+					@after-enter="onStageEvent('after-enter')"
+					@before-leave="onStageEvent('before-leave')"
+					@leave="onStageEvent('leave')"
+					@after-leave="onStageEvent('after-leave')"
+				>
+					<view class="dt-preview-box">
+						<view class="dt-preview-icon">
+							<vp-icon name="rocket" :size="22" color="#ffffff" />
+						</view>
+						<text class="dt-preview-name">{{ activePreset }}</text>
+						<text class="dt-preview-desc">{{ activePresetDesc }}</text>
+					</view>
+				</vp-transition>
+			</view>
+
+			<view class="dt-stage-bar">
+				<view class="dt-btn-wrap">
+					<vp-button size="small" @click="toggleStage">
+						{{ stageShow ? dt('隐藏元素', 'Hide') : dt('显示元素', 'Show') }}
+					</vp-button>
+				</view>
+				<view class="dt-btn-wrap">
+					<vp-button size="small" variant="soft" @click="replayStage">
+						{{ dt('重播一次', 'Replay') }}
+					</vp-button>
+				</view>
+				<view class="dt-phase-chip">
+					<text class="dt-phase-text">{{ stagePhase }}</text>
+				</view>
+			</view>
+
+			<text class="dt-group-label">{{ dt('淡入与微移', 'Fade & Subtle Move') }}</text>
+			<view class="dt-chip-row">
+				<view v-for="item in fadePresets" :key="item.name" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activePreset == item.name ? 'solid' : 'soft'"
+						@click="selectPreset(item.name)"
+					>{{ item.name }}</vp-button>
+				</view>
+			</view>
+
+			<text class="dt-group-label">{{ dt('全幅滑入滑出', 'Full Slide') }}</text>
+			<view class="dt-chip-row">
+				<view v-for="item in slidePresets" :key="item.name" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activePreset == item.name ? 'solid' : 'soft'"
+						@click="selectPreset(item.name)"
+					>{{ item.name }}</vp-button>
+				</view>
+			</view>
+
+			<text class="dt-group-label">{{ dt('缩放与弹性', 'Zoom & Bounce') }}</text>
+			<view class="dt-chip-row">
+				<view v-for="item in zoomPresets" :key="item.name" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activePreset == item.name ? 'solid' : 'soft'"
+						@click="selectPreset(item.name)"
+					>{{ item.name }}</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 2. 数组组合动画与位移距离 -->
+		<text class="dt-title">{{ dt('数组组合动画与自定义距离', 'Combined Presets & Distance') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage dt-stage--compact">
+				<vp-transition
+					:show="comboShow"
+					:name="activeCombo"
+					:distance="comboDistance"
+					:duration="300"
+				>
+					<view class="dt-preview-box dt-preview-box--indigo">
+						<text class="dt-preview-name">{{ activeComboLabel }}</text>
+						<text class="dt-preview-desc">distance = {{ comboDistance }}px</text>
+					</view>
+				</vp-transition>
+			</view>
+
+			<view class="dt-chip-row">
+				<view v-for="item in comboList" :key="item.label" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activeComboLabel == item.label ? 'solid' : 'soft'"
+						@click="selectCombo(item)"
+					>{{ item.label }}</vp-button>
+				</view>
+			</view>
+
+			<view class="dt-stage-bar">
+				<view class="dt-btn-wrap">
+					<vp-button size="mini" variant="plain" @click="comboShow = !comboShow">
+						{{ comboShow ? dt('收起', 'Hide') : dt('展开', 'Show') }}
+					</vp-button>
+				</view>
+				<view v-for="d in distanceOptions" :key="d" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:type="comboDistance == d ? 'primary' : 'info'"
+						:variant="comboDistance == d ? 'soft' : 'plain'"
+						@click="changeDistance(d)"
+					>{{ d }}px</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 3. 差异化时长、缓动曲线与变换原点 -->
+		<text class="dt-title">{{ dt('非对称时长、缓动曲线与变换原点', 'Asymmetric Duration, Easing & Origin') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage dt-stage--compact">
+				<vp-transition
+					:show="originShow"
+					name="zoom"
+					:duration="{ enter: 420, leave: 160 }"
+					:timing-function="activeTiming"
+					:origin="activeOrigin"
+				>
+					<view class="dt-preview-box dt-preview-box--emerald">
+						<text class="dt-preview-name">{{ activeOrigin }}</text>
+						<text class="dt-preview-desc">{{ activeTimingLabel }} · 420ms / 160ms</text>
+					</view>
+				</vp-transition>
+			</view>
+
+			<text class="dt-group-label">{{ dt('变换原点（transform-origin）', 'Transform Origin') }}</text>
+			<view class="dt-chip-row">
+				<view v-for="orig in originOptions" :key="orig" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activeOrigin == orig ? 'solid' : 'soft'"
+						@click="selectOrigin(orig)"
+					>{{ orig }}</vp-button>
+				</view>
+			</view>
+
+			<text class="dt-group-label">{{ dt('缓动曲线（timing-function）', 'Timing Function') }}</text>
+			<view class="dt-chip-row">
+				<view v-for="t in timingOptions" :key="t.value" class="dt-chip-item">
+					<vp-button
+						size="mini"
+						:variant="activeTiming == t.value ? 'solid' : 'soft'"
+						@click="selectTiming(t.value)"
+					>{{ t.label }}</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 4. 错峰交错入场（delay + appear） -->
+		<text class="dt-title">{{ dt('错峰交错入场（delay + appear）', 'Staggered Entrance (delay + appear)') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage-bar dt-stage-bar--top">
+				<view class="dt-btn-wrap">
+					<vp-button size="small" @click="staggerShow = !staggerShow">
+						{{ staggerShow ? dt('全部收起', 'Collapse All') : dt('交错展开', 'Stagger Show') }}
+					</vp-button>
+				</view>
+				<view class="dt-btn-wrap">
+					<vp-button size="small" variant="soft" @click="replayStagger">
+						{{ dt('重播波浪入场', 'Replay Wave') }}
+					</vp-button>
+				</view>
+			</view>
+
+			<view class="dt-stagger-list">
+				<view v-for="(card, idx) in staggerItems" :key="card.title" class="dt-stagger-slot">
+					<vp-transition
+						:show="staggerShow"
+						name="fade-up"
+						appear
+						:distance="16"
+						:duration="{ enter: 260, leave: 180 }"
+						:delay="{ enter: idx * 70, leave: (staggerItems.length - 1 - idx) * 40 }"
+					>
+						<view class="dt-stagger-card">
+							<view class="dt-stagger-dot" :class="'dt-stagger-dot--' + card.tone"></view>
+							<view class="dt-stagger-body">
+								<text class="dt-stagger-title">{{ card.title }}</text>
+								<text class="dt-stagger-sub">enter delay: {{ idx * 70 }}ms</text>
+							</view>
+						</view>
+					</vp-transition>
+				</view>
+			</view>
+		</view>
+
+		<!-- 5. 自定义过渡类名（name="custom"） -->
+		<text class="dt-title">{{ dt('自定义过渡类名（name="custom"）', 'Custom Transition Classes') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage dt-stage--compact">
+				<vp-transition
+					:show="customShow"
+					name="custom"
+					:duration="340"
+					enter-class="dt-custom-enter"
+					enter-active-class="dt-custom-active"
+					enter-to-class="dt-custom-enter-to"
+					leave-class="dt-custom-leave"
+					leave-active-class="dt-custom-active"
+					leave-to-class="dt-custom-leave-to"
+				>
+					<view class="dt-preview-box dt-preview-box--amber">
+						<text class="dt-preview-name">Rotate + Scale</text>
+						<text class="dt-preview-desc">自定义 6 阶段外部类名</text>
+					</view>
+				</vp-transition>
+			</view>
+			<view class="dt-stage-bar">
+				<view class="dt-btn-wrap">
+					<vp-button size="small" @click="customShow = !customShow">
+						{{ customShow ? dt('旋转退场', 'Rotate Out') : dt('旋转入场', 'Rotate In') }}
+					</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 6. 懒渲染与关闭销毁（lazyRender / destroyOnClose） -->
+		<text class="dt-title">{{ dt('懒渲染与关闭销毁（destroy-on-close）', 'Lazy Render & Destroy On Close') }}</text>
+		<view class="dt-card">
+			<view class="dt-stage-bar dt-stage-bar--top">
+				<view class="dt-btn-wrap">
+					<vp-button size="small" @click="mountShow = !mountShow">
+						{{ mountShow ? dt('同时隐藏两块', 'Hide Both') : dt('同时显示两块', 'Show Both') }}
+					</vp-button>
+				</view>
+				<text class="dt-mount-stat">销毁重建：{{ destroyMountCount }} 次</text>
+			</view>
+
+			<view class="dt-probe-slot">
+				<vp-transition :show="mountShow" name="fade-up" :duration="220">
+					<demo-transition-probe
+						title="默认复用（保留计数）"
+						:mount-seq="keepMountCount"
+						@mounted="keepMountCount++"
+					/>
+				</vp-transition>
+			</view>
+
+			<view class="dt-probe-slot">
+				<vp-transition
+					:show="mountShow"
+					name="fade-up"
+					:duration="220"
+					destroy-on-close
+					@mounted-change="destroyMounted = $event"
+					@after-leave="onDestroyAfterLeave"
+				>
+					<!-- #ifdef MP -->
+					<demo-transition-probe
+						v-if="destroyMounted"
+						title="destroy-on-close（关闭销毁）"
+						:mount-seq="destroyMountCount"
+						@mounted="destroyMountCount++"
+					/>
+					<!-- #endif -->
+					<!-- #ifndef MP -->
+					<demo-transition-probe
+						title="destroy-on-close（关闭销毁）"
+						:mount-seq="destroyMountCount"
+						@mounted="destroyMountCount++"
+					/>
+					<!-- #endif -->
+				</vp-transition>
+			</view>
+		</view>
+
+		<!-- 7. 生命周期事件日志 -->
+		<text class="dt-title">{{ dt('生命周期事件日志', 'Lifecycle Event Log') }}</text>
+		<view class="dt-log-card">
+			<view class="dt-log-head">
+				<text class="dt-log-tip">操作主舞台按钮可观测完整 6 阶段回调</text>
+				<vp-button v-if="eventLogs.length > 0" size="mini" variant="plain" @click="eventLogs = []">清空</vp-button>
+			</view>
+			<view v-for="(log, idx) in eventLogs" :key="idx" class="dt-log-row">
+				<text class="dt-log-text">{{ log }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import DemoTransitionProbe from './demo-transition-probe.uvue'
+	import type {
+		TransitionExpose,
+		TransitionPhase,
+		TransitionPresetName
+	} from '../../uni_modules/vapor-ui/components/vp-transition/types'
+
+	type PresetMeta = {
+		name : TransitionPresetName
+		desc : string
+	}
+
+	type ComboItem = {
+		label : string
+		names : TransitionPresetName[]
+	}
+
+	const fadePresets : PresetMeta[] = [
+		{ name: 'fade', desc: '纯透明度柔和淡入淡出' },
+		{ name: 'fade-up', desc: '由下向上微移并淡入' },
+		{ name: 'fade-down', desc: '由上向下微移并淡入' },
+		{ name: 'fade-left', desc: '由左向右微移并淡入' },
+		{ name: 'fade-right', desc: '由右向左微移并淡入' }
+	]
+
+	const slidePresets : PresetMeta[] = [
+		{ name: 'slide-up', desc: '从底部 100% 滑入容器' },
+		{ name: 'slide-down', desc: '从顶部 -100% 滑入容器' },
+		{ name: 'slide-left', desc: '从左侧 -100% 滑入容器' },
+		{ name: 'slide-right', desc: '从右侧 100% 滑入容器' }
+	]
+
+	const zoomPresets : PresetMeta[] = [
+		{ name: 'zoom', desc: '0.86 → 1 轻盈放大淡入' },
+		{ name: 'zoom-out', desc: '1.16 → 1 聚焦缩回淡入' },
+		{ name: 'bounce', desc: '0.8 → 1 弹性贝塞尔弹出' }
+	]
+
+	const allPresets : PresetMeta[] = [...fadePresets, ...slidePresets, ...zoomPresets]
+
+	const stageRef = ref<TransitionExpose | null>(null)
+	const stageShow = ref<boolean>(true)
+	const activePreset = ref<TransitionPresetName>('fade-up')
+	const stageDuration = ref<number>(280)
+	const stagePhase = ref<TransitionPhase>('entered')
+	const eventLogs = ref<string[]>([])
+	let replayTimer : number = 0
+
+	const activePresetDesc = computed<string>(() => {
+		for (let i = 0; i < allPresets.length; i++) {
+			if (allPresets[i].name == activePreset.value) {
+				return allPresets[i].desc
+			}
+		}
+		return ''
+	})
+
+	function pushLog(text : string) : void {
+		const next = [text, ...eventLogs.value]
+		eventLogs.value = next.slice(0, 8)
+	}
+
+	function syncPhase() : void {
+		if (stageRef.value != null && typeof stageRef.value.getPhase == 'function') {
+			stagePhase.value = stageRef.value.getPhase()
+		}
+	}
+
+	function onStageEvent(name : string) : void {
+		syncPhase()
+		pushLog(`[${activePreset.value}] ${name} (phase=${stagePhase.value})`)
+	}
+
+	function clearReplayTimer() : void {
+		if (replayTimer != 0) {
+			clearTimeout(replayTimer)
+			replayTimer = 0
+		}
+	}
+
+	function toggleStage() : void {
+		clearReplayTimer()
+		stageShow.value = !stageShow.value
+	}
+
+	function replayStage() : void {
+		clearReplayTimer()
+		if (stageShow.value) {
+			stageShow.value = false
+			replayTimer = setTimeout(() => {
+				replayTimer = 0
+				stageShow.value = true
+			}, stageDuration.value + 70)
+		} else {
+			stageShow.value = true
+		}
+	}
+
+	function selectPreset(preset : TransitionPresetName) : void {
+		activePreset.value = preset
+		replayStage()
+	}
+
+	// 2. 数组组合动画
+	const comboList : ComboItem[] = [
+		{ label: 'fade + slide-up', names: ['fade', 'slide-up'] },
+		{ label: 'fade + slide-right', names: ['fade', 'slide-right'] },
+		{ label: 'slide-up + zoom', names: ['slide-up', 'zoom'] },
+		{ label: 'fade-left + bounce', names: ['fade-left', 'bounce'] }
+	]
+	const distanceOptions : number[] = [12, 24, 48]
+	const comboShow = ref<boolean>(true)
+	const activeCombo = ref<TransitionPresetName[]>(comboList[0].names)
+	const activeComboLabel = ref<string>(comboList[0].label)
+	const comboDistance = ref<number>(24)
+	let comboTimer : number = 0
+
+	function replayCombo() : void {
+		if (comboTimer != 0) {
+			clearTimeout(comboTimer)
+			comboTimer = 0
+		}
+		if (comboShow.value) {
+			comboShow.value = false
+			comboTimer = setTimeout(() => {
+				comboTimer = 0
+				comboShow.value = true
+			}, 340)
+		} else {
+			comboShow.value = true
+		}
+	}
+
+	function selectCombo(item : ComboItem) : void {
+		activeCombo.value = item.names
+		activeComboLabel.value = item.label
+		replayCombo()
+	}
+
+	function changeDistance(d : number) : void {
+		comboDistance.value = d
+		replayCombo()
+	}
+
+	// 3. 缓动与原点
+	const originOptions : string[] = ['center', 'top left', 'top right', 'bottom left', 'bottom right']
+	const timingOptions = [
+		{ label: '默认', value: '' },
+		{ label: 'spring', value: 'spring' },
+		{ label: 'snappy', value: 'snappy' },
+		{ label: 'linear', value: 'linear' }
+	]
+	const originShow = ref<boolean>(true)
+	const activeOrigin = ref<string>('top left')
+	const activeTiming = ref<string>('spring')
+	let originTimer : number = 0
+
+	const activeTimingLabel = computed<string>(() => {
+		for (let i = 0; i < timingOptions.length; i++) {
+			if (timingOptions[i].value == activeTiming.value) {
+				return timingOptions[i].label
+			}
+		}
+		return '默认'
+	})
+
+	function replayOrigin() : void {
+		if (originTimer != 0) {
+			clearTimeout(originTimer)
+			originTimer = 0
+		}
+		if (originShow.value) {
+			originShow.value = false
+			originTimer = setTimeout(() => {
+				originTimer = 0
+				originShow.value = true
+			}, 220)
+		} else {
+			originShow.value = true
+		}
+	}
+
+	function selectOrigin(orig : string) : void {
+		activeOrigin.value = orig
+		replayOrigin()
+	}
+
+	function selectTiming(val : string) : void {
+		activeTiming.value = val
+		replayOrigin()
+	}
+
+	// 4. 错峰入场
+	const staggerShow = ref<boolean>(true)
+	const staggerItems = [
+		{ title: '订单已确认并分配仓库', tone: 'primary' },
+		{ title: '智能质检完成，等待揽收', tone: 'success' },
+		{ title: '干线航班预计 2 小时后起飞', tone: 'warning' },
+		{ title: '预计明日 14:00 前送达', tone: 'info' }
+	]
+	let staggerTimer : number = 0
+
+	function replayStagger() : void {
+		if (staggerTimer != 0) {
+			clearTimeout(staggerTimer)
+			staggerTimer = 0
+		}
+		if (staggerShow.value) {
+			staggerShow.value = false
+			staggerTimer = setTimeout(() => {
+				staggerTimer = 0
+				staggerShow.value = true
+			}, 340)
+		} else {
+			staggerShow.value = true
+		}
+	}
+
+	// 5. 自定义类名
+	const customShow = ref<boolean>(true)
+
+	// 6. 懒渲染与关闭销毁
+	const mountShow = ref<boolean>(false)
+	const keepMountCount = ref<number>(0)
+	const destroyMountCount = ref<number>(0)
+	const destroyMounted = ref<boolean>(false)
+
+	function onDestroyAfterLeave() : void {
+		pushLog('[destroy-on-close] 退场完成，内部节点已卸载')
+	}
+
+	onUnmounted(() => {
+		clearReplayTimer()
+		if (comboTimer != 0) clearTimeout(comboTimer)
+		if (originTimer != 0) clearTimeout(originTimer)
+		if (staggerTimer != 0) clearTimeout(staggerTimer)
+	})
+</script>
+
+<style lang="scss">
+	.demo-transition {
+		display: flex;
+		flex-direction: column;
+		padding-left: 16px;
+		padding-right: 16px;
+		padding-bottom: 40px;
+	}
+
+	.dt-title {
+		margin-top: 18px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dt-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dt-stage {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 148px;
+		border-radius: 10px;
+		background-color: #f4f6fa;
+		overflow: hidden;
+		margin-bottom: 12px;
+	}
+
+	.dt-stage--compact {
+		height: 124px;
+	}
+
+	.dt-preview-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 216px;
+		padding: 14px 16px;
+		border-radius: 12px;
+		background-color: #2563eb;
+		box-shadow: 0px 6px 18px rgba(15, 23, 42, 0.14);
+	}
+
+	.dt-preview-box--indigo {
+		background-color: #3730a3;
+	}
+
+	.dt-preview-box--emerald {
+		background-color: #107a45;
+	}
+
+	.dt-preview-box--amber {
+		background-color: #b45309;
+	}
+
+	.dt-preview-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 18px;
+		background-color: rgba(255, 255, 255, 0.2);
+		margin-bottom: 6px;
+	}
+
+	.dt-preview-name {
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	.dt-preview-desc {
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 18px;
+		color: rgba(255, 255, 255, 0.92);
+		text-align: center;
+	}
+
+	.dt-stage-bar {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-bottom: 6px;
+	}
+
+	.dt-stage-bar--top {
+		margin-bottom: 10px;
+	}
+
+	.dt-btn-wrap {
+		margin-right: 8px;
+		margin-bottom: 6px;
+	}
+
+	.dt-phase-chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background-color: #ecf5ff;
+		margin-bottom: 6px;
+	}
+
+	.dt-phase-text {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #1d4ed8;
+	}
+
+	.dt-group-label {
+		margin-top: 8px;
+		margin-bottom: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #5f6b7c;
+	}
+
+	.dt-chip-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.dt-chip-item {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.dt-stagger-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dt-stagger-slot {
+		margin-bottom: 8px;
+	}
+
+	.dt-stagger-card {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 10px 12px;
+		border-radius: 10px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dt-stagger-dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 5px;
+		margin-right: 10px;
+		flex-shrink: 0;
+	}
+
+	.dt-stagger-dot--primary {
+		background-color: #2563eb;
+	}
+
+	.dt-stagger-dot--success {
+		background-color: #107a45;
+	}
+
+	.dt-stagger-dot--warning {
+		background-color: #b45309;
+	}
+
+	.dt-stagger-dot--info {
+		background-color: #64748b;
+	}
+
+	.dt-stagger-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.dt-stagger-title {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dt-stagger-sub {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dt-mount-stat {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+		margin-bottom: 6px;
+	}
+
+	.dt-probe-slot {
+		margin-top: 8px;
+	}
+
+	.dt-log-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dt-log-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 6px;
+	}
+
+	.dt-log-tip {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dt-log-row {
+		padding-top: 4px;
+		padding-bottom: 4px;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: #f1f5f9;
+	}
+
+	.dt-log-text {
+		font-size: 12px;
+		line-height: 18px;
+		color: #374151;
+	}
+
+	/* 自定义过渡类名（供 name="custom" 演示） */
+	.dt-custom-enter {
+		opacity: 0;
+		transform: rotate(-14deg) scale(0.76);
+	}
+
+	.dt-custom-active {
+		transition-property: opacity, transform;
+		transition-duration: 340ms;
+		transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.dt-custom-enter-to {
+		opacity: 1;
+		transform: rotate(0deg) scale(1);
+	}
+
+	.dt-custom-leave {
+		opacity: 1;
+		transform: rotate(0deg) scale(1);
+	}
+
+	.dt-custom-leave-to {
+		opacity: 0;
+		transform: rotate(14deg) scale(0.76);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dt-title {
+			color: #f1f5f9;
+		}
+
+		.dt-card,
+		.dt-log-card {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dt-stage {
+			background-color: #0f1216;
+		}
+
+		.dt-phase-chip {
+			background-color: #17263f;
+		}
+
+		.dt-phase-text {
+			color: #5b9bff;
+		}
+
+		.dt-group-label,
+		.dt-stagger-sub,
+		.dt-mount-stat,
+		.dt-log-tip {
+			color: #94a3b8;
+		}
+
+		.dt-stagger-card {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.dt-stagger-title {
+			color: #f1f5f9;
+		}
+
+		.dt-log-row {
+			border-top-color: #252d38;
+		}
+
+		.dt-log-text {
+			color: #cbd5e1;
+		}
+	}
+</style>

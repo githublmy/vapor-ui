@@ -1,0 +1,527 @@
+<template>
+	<view
+		class="vp-transition"
+		:class="rootClass"
+		:style="rootStyle"
+		@click="onClick"
+	>
+		<slot v-if="inited" :mounted="inited" :phase="phase" :display="display"></slot>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-transition 过渡动画容器
+	 * @description 跨端统一的进出场过渡动画包装器，内置 12 种常用动效预设与数组组合模式，
+	 * 支持分别配置入/退场时长、延迟（错峰交错入场）、缓动曲线、位移距离、变换原点、
+	 * 自定义过渡类名、首屏 appear 动效、懒渲染（lazyRender）与关闭销毁（destroyOnClose）
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { joinClasses } from '../../utils/style'
+	import {
+		DEFAULT_TRANSITION_DISTANCE,
+		DEFAULT_TRANSITION_DURATION,
+		buildTransitionClasses,
+		buildTransitionStyle,
+		resolveTransitionDelay,
+		resolveTransitionDuration,
+		resolveTransitionOrigin,
+		resolveTransitionSpec,
+		resolveTransitionTimingPair
+	} from './transition-logic'
+	import type {
+		TransitionDelay,
+		TransitionDuration,
+		TransitionExpose,
+		TransitionName,
+		TransitionPhase,
+		TransitionTimingFunction
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否展示内容并触发进出场过渡
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 过渡预设名或预设名数组（如 ['fade', 'slide-up']）；传 'custom' 时由自定义类名控制
+		 * @default "fade"
+		 */
+		name? : TransitionName | TransitionName[]
+		/**
+		 * @description 过渡时长（ms），支持传 { enter, leave } 分别配置入/退场时长，传 0 禁用动画
+		 * @default 220
+		 */
+		duration? : TransitionDuration
+		/**
+		 * @description 过渡延迟（ms），支持传 { enter, leave }，常用于列表错峰交错入场
+		 * @default 0
+		 */
+		delay? : TransitionDelay
+		/**
+		 * @description 缓动曲线，留空使用默认曲线；支持 ease / ease-in / ease-out / ease-in-out / linear / spring / snappy、自定义 cubic-bezier(...) 或 { enter, leave }
+		 * @default ""
+		 */
+		timingFunction? : TransitionTimingFunction
+		/**
+		 * @description fade-up / fade-down / fade-left / fade-right 的位移距离，数字按 px 处理，支持 px / rpx / %
+		 * @default 20
+		 */
+		distance? : number | string
+		/**
+		 * @description 变换原点（transform-origin，如 "top left"、"bottom right"、"50% 0%"），常配合缩放动画使用
+		 * @default ""
+		 */
+		origin? : string
+		/**
+		 * @description 初始渲染时若 show 为 true，是否播放入场动画
+		 * @default false
+		 */
+		appear? : boolean
+		/**
+		 * @description 初始 show 为 false 时是否延迟挂载插槽内容，首次显示时再渲染
+		 * @default true
+		 */
+		lazyRender? : boolean
+		/**
+		 * @description 退场动画结束后是否销毁插槽内容，下次显示时重新挂载
+		 * @default false
+		 */
+		destroyOnClose? : boolean
+		/**
+		 * @description 根节点自定义样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 根节点附加内联样式（如定位、宽高或层级），不会覆盖核心过渡属性
+		 * @default ""
+		 */
+		customStyle? : string
+		/**
+		 * @description 自定义入场起始帧样式类
+		 * @default ""
+		 */
+		enterClass? : string.ClassString
+		/**
+		 * @description 自定义入场过渡过程样式类
+		 * @default ""
+		 */
+		enterActiveClass? : string.ClassString
+		/**
+		 * @description 自定义入场目标状态样式类
+		 * @default ""
+		 */
+		enterToClass? : string.ClassString
+		/**
+		 * @description 自定义退场起始帧样式类
+		 * @default ""
+		 */
+		leaveClass? : string.ClassString
+		/**
+		 * @description 自定义退场过渡过程样式类
+		 * @default ""
+		 */
+		leaveActiveClass? : string.ClassString
+		/**
+		 * @description 自定义退场目标状态样式类
+		 * @default ""
+		 */
+		leaveToClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		show: false,
+		name: 'fade',
+		duration: DEFAULT_TRANSITION_DURATION,
+		delay: 0,
+		timingFunction: '',
+		distance: DEFAULT_TRANSITION_DISTANCE,
+		origin: '',
+		appear: false,
+		lazyRender: true,
+		destroyOnClose: false,
+		customClass: '',
+		customStyle: '',
+		enterClass: '',
+		enterActiveClass: '',
+		enterToClass: '',
+		leaveClass: '',
+		leaveActiveClass: '',
+		leaveToClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 进入过渡开始前触发 */
+		'before-enter': []
+		/** 进入过渡开始执行时触发 */
+		enter: []
+		/** 进入过渡完全结束后触发 */
+		'after-enter': []
+		/** 离开过渡开始前触发 */
+		'before-leave': []
+		/** 离开过渡开始执行时触发 */
+		leave: []
+		/** 离开过渡完全结束后触发 */
+		'after-leave': []
+		/** 插槽挂载状态变化时触发（配合微信小程序在父模板 v-if 实现严格懒挂载与关闭销毁） */
+		'mounted-change': [mounted: boolean]
+		/** 点击过渡容器时触发 */
+		click: []
+	}>()
+
+	defineOptions({
+		name: 'VpTransition',
+		externalClasses: [
+			'custom-class',
+			'enter-class',
+			'enter-active-class',
+			'enter-to-class',
+			'leave-class',
+			'leave-active-class',
+			'leave-to-class'
+		]
+	})
+
+	defineSlots<{
+		/** 需要执行过渡动效的内容 */
+		default(props : { mounted : boolean; phase : TransitionPhase; display : boolean }) : void
+	}>()
+
+	// 跨端首帧落位与收尾缓冲，与 vp-overlay 同源验证策略：
+	// display: none -> flex 后留出 30ms 让原生/小程序/浏览器提交首帧，避免跳过动画；
+	// 退场 leave-from -> leave-active 留出 16ms，确保从 transform: none 恢复恒等矩阵后稳定插值。
+	const ENTER_FRAME_DELAY = 30
+	const LEAVE_FRAME_DELAY = 16
+	const FINISH_BUFFER = 20
+
+	const inited = ref<boolean>(props.show || !props.lazyRender)
+	const display = ref<boolean>(props.show)
+	const phase = ref<TransitionPhase>(
+		props.show ? (props.appear ? 'enter-from' : 'entered') : 'hidden'
+	)
+
+	let mounted : boolean = false
+	let pendingAppear : boolean = props.show && props.appear
+	let frameTimer : number = 0
+	let finishTimer : number = 0
+	let animSeq : number = 0
+	let originUsed : boolean = false
+
+	const spec = computed(() => {
+		return resolveTransitionSpec(props.name, props.distance)
+	})
+
+	const durations = computed(() => {
+		return resolveTransitionDuration(props.duration, DEFAULT_TRANSITION_DURATION)
+	})
+
+	const delays = computed(() => {
+		return resolveTransitionDelay(props.delay)
+	})
+
+	const timings = computed(() => {
+		return resolveTransitionTimingPair(props.timingFunction, spec.value.isBounce)
+	})
+
+	const resolvedOrigin = computed<string>(() => {
+		const val = resolveTransitionOrigin(props.origin)
+		if (val != '') {
+			originUsed = true
+		}
+		return val
+	})
+
+	const hasCustomEnterActive = computed<boolean>(() => {
+		return joinClasses([], props.enterActiveClass) != ''
+	})
+
+	const hasCustomLeaveActive = computed<boolean>(() => {
+		return joinClasses([], props.leaveActiveClass) != ''
+	})
+
+	const hasCustomLeaveFrom = computed<boolean>(() => {
+		return joinClasses([], props.leaveClass) != ''
+	})
+
+	function clearAnimTimers() : void {
+		if (frameTimer != 0) {
+			clearTimeout(frameTimer)
+			frameTimer = 0
+		}
+		if (finishTimer != 0) {
+			clearTimeout(finishTimer)
+			finishTimer = 0
+		}
+	}
+
+	/** 跨端异步下一帧调度（小程序端规避全局 nextTick 挂起风险，直接使用定时器） */
+	function scheduleFrame(delayMs : number, seq : number, task : () => void) : void {
+		const run = () : void => {
+			if (seq != animSeq) return
+			frameTimer = setTimeout(() => {
+				frameTimer = 0
+				if (seq != animSeq) return
+				task()
+			}, delayMs)
+		}
+		// #ifdef MP
+		run()
+		// #endif
+		// #ifndef MP
+		nextTick(run)
+		// #endif
+	}
+
+	function finishEnter(seq : number) : void {
+		if (seq != animSeq) return
+		phase.value = 'entered'
+		emit('after-enter')
+	}
+
+	function setInited(next : boolean) : void {
+		if (inited.value == next) {
+			return
+		}
+		inited.value = next
+		emit('mounted-change', next)
+	}
+
+	function finishLeave(seq : number) : void {
+		if (seq != animSeq) return
+		phase.value = 'hidden'
+		display.value = false
+		if (props.destroyOnClose) {
+			setInited(false)
+		}
+		emit('after-leave')
+	}
+
+	function runEnter() : void {
+		animSeq++
+		const seq = animSeq
+		clearAnimTimers()
+
+		const enterDur = durations.value.enter
+		const enterDelay = delays.value.enter
+		const totalMs = enterDur + enterDelay
+		const current = phase.value
+
+		setInited(true)
+		display.value = true
+
+		// 无动画时长：若无延迟直接同步完成，有延迟则保持首帧并在延迟结束后显现
+		if (enterDur == 0) {
+			emit('before-enter')
+			if (enterDelay == 0) {
+				phase.value = 'entered'
+				emit('enter')
+				emit('after-enter')
+				return
+			}
+			phase.value = 'enter-from'
+			emit('enter')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishEnter(seq)
+			}, enterDelay)
+			return
+		}
+
+		// 正在 leave-from（尚未开始退场位移）时被重新打开：直接无缝回到稳态，零闪烁
+		if (current == 'leave-from') {
+			emit('before-enter')
+			phase.value = 'entered'
+			emit('enter')
+			emit('after-enter')
+			return
+		}
+
+		// 正在退场动画中途被重新打开：保留实时渲染状态，直接切 enter-active 平滑拉回
+		if (current == 'leave-active') {
+			emit('before-enter')
+			phase.value = 'enter-active'
+			emit('enter')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishEnter(seq)
+			}, totalMs + FINISH_BUFFER)
+			return
+		}
+
+		// 常规冷启动入场（含 appear 首屏入场）
+		phase.value = 'enter-from'
+		emit('before-enter')
+
+		scheduleFrame(ENTER_FRAME_DELAY, seq, () => {
+			phase.value = 'enter-active'
+			emit('enter')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishEnter(seq)
+			}, totalMs + FINISH_BUFFER)
+		})
+	}
+
+	function runLeave() : void {
+		animSeq++
+		const seq = animSeq
+		clearAnimTimers()
+
+		const current = phase.value
+		if (current == 'hidden' && !display.value) {
+			return
+		}
+
+		const leaveDur = durations.value.leave
+		const leaveDelay = delays.value.leave
+		const totalMs = leaveDur + leaveDelay
+
+		// 若还停留在首帧未正式进场，或无退场动画时长
+		if (current == 'enter-from' || leaveDur == 0) {
+			emit('before-leave')
+			if (current == 'enter-from' || leaveDelay == 0) {
+				emit('leave')
+				finishLeave(seq)
+				return
+			}
+			emit('leave')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishLeave(seq)
+			}, leaveDelay)
+			return
+		}
+
+		// 正在入场动画中途被打断：直接切 leave-active 从当前插值帧平滑倒回
+		if (current == 'enter-active') {
+			emit('before-leave')
+			phase.value = 'leave-active'
+			emit('leave')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishLeave(seq)
+			}, totalMs + FINISH_BUFFER)
+			return
+		}
+
+		// 稳态（entered）退场：需要恢复同构恒等矩阵或挂载自定义 leaveClass 时先走一帧 leave-from
+		const needLeaveFrom = spec.value.hasTransform || (spec.value.isCustom && hasCustomLeaveFrom.value)
+		emit('before-leave')
+
+		if (!needLeaveFrom) {
+			phase.value = 'leave-active'
+			emit('leave')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishLeave(seq)
+			}, totalMs + FINISH_BUFFER)
+			return
+		}
+
+		phase.value = 'leave-from'
+		scheduleFrame(LEAVE_FRAME_DELAY, seq, () => {
+			phase.value = 'leave-active'
+			emit('leave')
+			finishTimer = setTimeout(() => {
+				finishTimer = 0
+				finishLeave(seq)
+			}, totalMs + FINISH_BUFFER)
+		})
+	}
+
+	watch(() => props.show, (visible : boolean, oldVisible : boolean | undefined) => {
+		// 首次触发（仅当显式非 immediate，此处不设 immediate，故只响应真实变更）
+		if (visible === oldVisible) {
+			return
+		}
+		pendingAppear = false
+		if (visible) {
+			runEnter()
+		} else {
+			runLeave()
+		}
+	})
+
+	watch(() => props.lazyRender, (lazy : boolean) => {
+		if (!lazy && !inited.value) {
+			setInited(true)
+		}
+	})
+
+	onMounted(() => {
+		mounted = true
+		if (pendingAppear && props.show) {
+			pendingAppear = false
+			runEnter()
+		}
+	})
+
+	onUnmounted(() => {
+		mounted = false
+		pendingAppear = false
+		animSeq++
+		clearAnimTimers()
+	})
+
+	const rootClass = computed<string>(() => {
+		return buildTransitionClasses({
+			phase: phase.value,
+			display: display.value,
+			customClass: props.customClass,
+			enterClass: props.enterClass,
+			enterActiveClass: props.enterActiveClass,
+			enterToClass: props.enterToClass,
+			leaveClass: props.leaveClass,
+			leaveActiveClass: props.leaveActiveClass,
+			leaveToClass: props.leaveToClass
+		})
+	})
+
+	const rootStyle = computed<string>(() => {
+		return buildTransitionStyle({
+			phase: phase.value,
+			spec: spec.value,
+			enterDuration: durations.value.enter,
+			leaveDuration: durations.value.leave,
+			enterDelay: delays.value.enter,
+			leaveDelay: delays.value.leave,
+			enterTiming: timings.value.enter,
+			leaveTiming: timings.value.leave,
+			origin: resolvedOrigin.value,
+			resetOrigin: originUsed && resolvedOrigin.value == '',
+			customStyle: props.customStyle,
+			hasCustomEnterActive: hasCustomEnterActive.value,
+			hasCustomLeaveActive: hasCustomLeaveActive.value
+		})
+	})
+
+	function onClick() : void {
+		if (!display.value || phase.value == 'hidden' || phase.value == 'leave-from' || phase.value == 'leave-active') {
+			return
+		}
+		emit('click')
+	}
+
+	function getPhase() : TransitionPhase {
+		return phase.value
+	}
+
+	defineExpose<TransitionExpose>({
+		getPhase
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

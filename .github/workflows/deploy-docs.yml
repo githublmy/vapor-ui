@@ -165,6 +165,7 @@ jobs:
           node tools/verify-signature.mjs
           node tools/verify-watermark.mjs
           node tools/verify-image-cropper.mjs
+          node tools/verify-transition.mjs
           node tools/verify-fab.mjs
           node tools/verify-drag-cell.mjs
           node tools/verify-steps.mjs

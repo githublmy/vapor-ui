@@ -99,7 +99,8 @@ export default defineConfig({
             { text: 'BackTop 回到顶部', link: '/components/back-top' },
             { text: 'IndexBar 索引栏', link: '/components/index-bar' },
             { text: 'Space 间距布局', link: '/components/space' },
-            { text: 'Sidebar 侧边导航', link: '/components/sidebar' }
+            { text: 'Sidebar 侧边导航', link: '/components/sidebar' },
+            { text: 'Transition 过渡动画', link: '/components/transition' }
           ]
         },
         {

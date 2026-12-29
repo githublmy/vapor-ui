@@ -1,0 +1,31 @@
+/**
+ * vp-transition 过渡动画容器样式
+ * 说明：蒸汽模式仅使用独立 class 选择器并显式声明 flex-direction；
+ * 具体过渡属性、时长、延迟与变换矩阵由内联样式或外部自定义过渡类精确控制，
+ * 避免与业务样式隔离规则冲突。
+ */
+
+.vp-transition {
+	display: flex;
+	flex-direction: column;
+}
+
+/* 首帧未落位与退场动画期间屏蔽点击，防止误触即将隐藏的内容 */
+.vp-transition--leaving {
+	pointer-events: none;
+}
+
+/* 写在 .vp-transition 之后以同特异性覆写 display: flex，避免 App 端频繁卸载重建节点 */
+.vp-transition--hidden {
+	display: none;
+	pointer-events: none;
+}
+
+/* #ifdef WEB */
+@media (prefers-reduced-motion: reduce) {
+	.vp-transition {
+		transition-duration: 0ms !important;
+		transition-delay: 0ms !important;
+	}
+}
+/* #endif */

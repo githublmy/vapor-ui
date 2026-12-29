@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 93 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 94 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -82,6 +82,7 @@
 | `vp-index-bar` + `vp-index-anchor` | 索引栏与锚点：通讯录与城市字母检索、内置定高与整页双滚动模式、吸顶分组平滑顶推、右侧连续滑动定位、居中/侧边跟随气泡与轻震动反馈 |
 | `vp-space` + `vp-space-item` | 间距布局：跨端水平/垂直/自动换行等距容器、行列双间距、等分铺满、单项弹性与行内分隔符 |
 | `vp-sidebar` + `vp-sidebar-item` | 侧边导航：竖向分类导航栏、左侧指示条、无伪元素相邻反弧圆角、定高自动居中、徽标提醒与异步切换拦截 |
+| `vp-transition` | 过渡动画：12 种内置进出场预设与数组组合、入/退场差异化时长与错峰延迟、缓动曲线与变换原点、自定义过渡类名、懒渲染与关闭销毁 |
 | `vp-load-more` | 加载更多：独立列表底部四态状态条（加载更多/加载中/没有更多/失败重试）、双加载指示器、装饰分割线、圆点收尾与安全区适配 |
 | `vp-alert` | 警告提示：页内静态五档语义提示框、柔和/实心/描边三变体、标题多行描述、顶部通栏横幅、操作按钮与可关闭 |
 | `vp-share-sheet` | 分享面板：底部多行横向分享面板、微信/朋友圈/QQ/微博/链接/海报/二维码等内置图标预设、自定义渐变底块、角标与微信小程序原生转发 |
@@ -148,7 +149,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 93 个组件
+    ├── components/          # 94 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

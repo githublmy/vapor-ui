@@ -1,0 +1,106 @@
+<template>
+	<view class="dt-probe">
+		<view class="dt-probe__head">
+			<text class="dt-probe__label">{{ props.title }}</text>
+			<text class="dt-probe__mount">挂载 #{{ props.mountSeq }}</text>
+		</view>
+		<view class="dt-probe__row">
+			<text class="dt-probe__count">内部计数：{{ count }}</text>
+			<vp-button size="mini" variant="soft" @click="count++">计数 +1</vp-button>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	type Props = {
+		title? : string
+		mountSeq? : number
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		title: '子组件状态',
+		mountSeq: 1
+	})
+
+	const emit = defineEmits<{
+		mounted: []
+		unmounted: []
+	}>()
+
+	const count = ref<number>(0)
+
+	onMounted(() => {
+		emit('mounted')
+	})
+
+	onUnmounted(() => {
+		emit('unmounted')
+	})
+</script>
+
+<style lang="scss">
+	.dt-probe {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+		border-radius: 10px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+	}
+
+	.dt-probe__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 8px;
+	}
+
+	.dt-probe__label {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dt-probe__mount {
+		font-size: 11px;
+		line-height: 16px;
+		color: #1d4ed8;
+		font-weight: 600;
+	}
+
+	.dt-probe__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.dt-probe__count {
+		font-size: 13px;
+		line-height: 18px;
+		color: #374151;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dt-probe {
+			background-color: #161b22;
+			border-color: #2b323b;
+		}
+
+		.dt-probe__label {
+			color: #f1f5f9;
+		}
+
+		.dt-probe__mount {
+			color: #5b9bff;
+		}
+
+		.dt-probe__count {
+			color: #cbd5e1;
+		}
+	}
+</style>

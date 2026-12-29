@@ -1739,3 +1739,21 @@ async function requestPage(page : number, size : number) {
 | `title` / `cancelText` / `confirmText` / `customClass` | `string` | `''` | 文案覆写与外部样式类 |
 
 事件：`update:modelValue`、`ready`、`change`、`confirm`、`cancel`、`choose-image`、`error`。插槽：`header({ scope })`、`footer({ scope })`。方法：`crop(opts?)`、`rotateLeft()`、`rotateRight()`、`setFineRotate(deg)`、`flipX()`、`flipY()`、`zoomIn(step?)`、`zoomOut(step?)`、`setAspectRatio(ratio, shape?)`、`reset()`、`chooseImage()`、`getCropData()`。
+
+## vp-transition
+
+跨端过渡动画容器，内置 12 种预设与数组自由组合，支持入/退场差异化时长与错峰延迟、缓动曲线、变换原点、自定义过渡类名、首屏 `appear`、懒渲染与关闭销毁及高频切换中途无缝打断。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `show` | `boolean` | `false` | 是否展示内容并触发进出场过渡 |
+| `name` | `TransitionName \| TransitionName[]` | `'fade'` | 预设（`fade` / `fade-up` / `fade-down` / `fade-left` / `fade-right` / `slide-up` / `slide-down` / `slide-left` / `slide-right` / `zoom` / `zoom-out` / `bounce`）、数组组合或 `'custom'` |
+| `duration` / `delay` | `number \| { enter?: number; leave?: number }` | `220` / `0` | 过渡时长与延迟（ms），传 `0` 禁用动画 |
+| `timingFunction` | `string \| { enter?: string; leave?: string }` | `''` | 缓动曲线（留空使用默认，`bounce` 入场默认弹性曲线）；支持 `ease`/`linear`/`spring`/`snappy` 与 `cubic-bezier(...)` |
+| `distance` / `origin` | `number \| string` / `string` | `20` / `''` | `fade-*` 微移距离（px/rpx/%）与 `transform-origin` 基点 |
+| `appear` / `lazyRender` / `destroyOnClose` | `boolean` | `false` / `true` / `false` | 首屏入场 / 初始懒挂载 / 退场后销毁插槽内容 |
+| `customClass` / `customStyle` | `string` | `''` | 根节点外部样式类与附加内联样式 |
+| `enterClass` / `enterActiveClass` / `enterToClass` | `string` | `''` | 入场起始帧 / 过程 / 目标态外部类名 |
+| `leaveClass` / `leaveActiveClass` / `leaveToClass` | `string` | `''` | 退场起始帧 / 过程 / 目标态外部类名 |
+
+事件：`before-enter`、`enter`、`after-enter`、`before-leave`、`leave`、`after-leave`、`mounted-change(mounted)`、`click`。插槽：`default({ mounted, phase, display })`。方法：`getPhase()`。微信小程序如需严格懒挂载与关闭销毁，可在父模板子节点结合 `@mounted-change` + `v-if` 使用。

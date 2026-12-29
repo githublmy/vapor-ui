@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 93 个）
+## 组件清单（共 94 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -63,6 +63,7 @@
 | [vp-index-bar / vp-index-anchor](/components/index-bar) | 索引栏与锚点，城市选择/通讯录字母检索、内置定高与整页双模式、吸顶顶推、滑动定位与居中/侧边跟随气泡 |
 | [vp-space / vp-space-item](/components/space) | 间距布局，跨端水平/垂直/自动换行等距容器、行列双间距、等分铺满、单项弹性与行内分隔符 |
 | [vp-sidebar / vp-sidebar-item](/components/sidebar) | 侧边导航，竖向分类导航栏、左侧指示条、反弧圆角过渡、定高滚动居中、徽标与异步切换拦截 |
+| [vp-transition](/components/transition) | 过渡动画，12 种进出场预设与数组组合、入/退场独立时长延迟、缓动原点、自定义类名、懒渲染与关闭销毁 |
 | [vp-cell / vp-cell-group](/components/cell) | 单元格与分组，标题 / 内容值 / 说明 / 跳转箭头，具名插槽 |
 | [vp-drag-cell](/components/drag-cell) | 拖拽单元格，流式标签、单列列表与多列宫格拖拽排序，支持长按与手柄双模式、尾部固定追加入口与底部删除栏 |
 | [vp-swipe-action / vp-swipe-action-group](/components/swipe-action) | 滑动单元格与互斥组，左滑/右滑操作按钮与插槽、方向锁定防滚动冲突、轻扫吸附、异步 `beforeClose` 与手风琴互斥 |

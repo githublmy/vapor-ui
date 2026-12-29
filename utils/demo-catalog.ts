@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.44.0'
+export const DEMO_VERSION = '1.45.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -285,6 +285,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		url: '/pages/component/sidebar/sidebar',
 		keywords: 'sidebar category menu vertical navigation tab badge',
 		componentCount: 2
+	},
+	{
+		key: 'transition',
+		codeName: 'vp-transition',
+		zhName: '过渡动画',
+		enName: 'Transition',
+		zhDesc: '12 种进出场动效预设与数组组合、入退场独立时长延迟、缓动原点与自定义类名',
+		enDesc: '12 transition presets, combo arrays, asymmetric timing, stagger delay & custom classes',
+		icon: 'rocket',
+		group: 'basic',
+		url: '/pages/component/transition/transition',
+		keywords: 'transition animation fade slide zoom bounce enter leave stagger delay custom'
 	},
 
 	// ========= 反馈组件 (7) =========

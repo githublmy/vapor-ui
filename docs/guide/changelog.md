@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.45.0 (2026-12-29)
+
+- **新增 `vp-transition` 过渡动画容器组件**：
+  - 内置 12 种跨端进出场预设（`fade`、`fade-up` / `fade-down` / `fade-left` / `fade-right`、`slide-up` / `slide-down` / `slide-left` / `slide-right`、`zoom`、`zoom-out`、`bounce`），支持通过 `name` 传入预设名数组自由组合（如 `['fade', 'slide-up']`、`['slide-right', 'zoom']`），自动生成同构 `transform` 插值序列。
+  - 支持单值或 `{ enter, leave }` 对象独立配置过渡时长（`duration`）与延迟（`delay`，配合 `appear` 可轻松实现列表卡片错峰交错入场）；`timing-function` 内置 `ease` / `ease-in` / `ease-out` / `ease-in-out` / `linear` / `spring` / `snappy` 别名并支持自定义 `cubic-bezier(...)` 与 `{ enter, leave }` 差异化曲线；支持自定义微移距离（`distance`）与变换基点（`origin`，动态清空时自动复位 `50% 50%`）。
+  - 支持 `name="custom"` 与 6 阶段外部过渡类名（`enterClass` / `enterActiveClass` / `enterToClass` / `leaveClass` / `leaveActiveClass` / `leaveToClass`），完整兼容跨端样式隔离；未传 `enterActiveClass` / `leaveActiveClass` 时自动承接 `duration` / `delay` / `timingFunction` 参数。
+  - 内置 6 阶段状态机，高频连续切换时支持中途平滑打断回弹；退场期自动屏蔽点击防误触，入场稳态自动清除 `transform: none` 避免破坏内部 `position: fixed` 子元素定位；支持 `lazy-render`（默认开启）与 `destroy-on-close` 挂载控制，提供完整 6 个生命周期事件、`mounted-change` 挂载态事件（便于小程序配合 `v-if` 严格销毁重建）、默认插槽作用域透传（`{ mounted, phase, display }`）及 `getPhase()` 实例方法。
+
 ## 1.44.0 (2026-12-29)
 
 - **新增 `vp-image-cropper` 图片裁剪组件**：

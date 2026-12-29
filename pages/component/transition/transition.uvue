@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="transition">
+		<demo-transition></demo-transition>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoTransition from '../../../demo/components/demo-transition.uvue'
+</script>

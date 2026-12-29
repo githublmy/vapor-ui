@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "93 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "94 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -429,6 +429,11 @@
 			"path": "pages/component/image-cropper/image-cropper",
 			"name": "vp-image-cropper 图片裁剪",
 			"description": "全屏暗房弹窗与内嵌面板双形态图片裁剪，支持矩形/圆形透明裁切、多比例预设、8 向拖拽框、-45°~+45° 微调角度、90° 旋转与翻转导出"
+		},
+		{
+			"path": "pages/component/transition/transition",
+			"name": "vp-transition 过渡动画",
+			"description": "12 种进出场预设与数组组合、差异化入退场时长与延迟、缓动曲线、变换原点、自定义过渡类名、懒渲染与关闭销毁"
 		}
 	]
 }

@@ -57,6 +57,7 @@ const COMPONENTS = [
 	{ name: 'vp-space-item', title: '间距子项', category: '基础组件', summary: '配合 vp-space 使用的间距单元，支持单项 flex 占比与自定义分隔符插槽' },
 	{ name: 'vp-sidebar', title: '侧边导航', category: '基础组件', summary: '竖向分类导航栏，支持组合式与 items 双模式、左侧激活指示条、反弧过渡圆角、定高自动居中与异步 beforeChange 拦截' },
 	{ name: 'vp-sidebar-item', title: '侧边导航项', category: '基础组件', summary: '配合 vp-sidebar 使用的单个分类项，支持前置图标、数字徽标与小红点、禁用态及作用域插槽' },
+	{ name: 'vp-transition', title: '过渡动画', category: '基础组件', summary: '跨端统一进出场过渡动画容器，内置 fade / fade-* / slide-* / zoom / zoom-out / bounce 12 种预设与数组组合，支持差异化入退场时长延迟、缓动曲线、变换原点、自定义类名、首屏 appear、懒渲染与关闭销毁' },
 	{ name: 'vp-cell', title: '单元格', category: '数据展示', summary: '列表项、说明文字与跳转箭头' },
 	{ name: 'vp-cell-group', title: '单元格组', category: '数据展示', summary: '为一组单元格提供统一的分组标题与边框' },
 	{ name: 'vp-drag-cell', title: '拖拽单元格', category: '数据展示', summary: '可拖拽排序容器，支持流式标签、单列列表与多列宫格排序、长按与手柄双模式、尾部固定追加插槽与底部删除栏' },
