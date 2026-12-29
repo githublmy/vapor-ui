@@ -1,0 +1,606 @@
+<template>
+	<view class="demo-watermark">
+		<!-- 1. 局部容器水印与事件穿透 -->
+		<text class="dw-title">{{ dt('局部容器水印与点击穿透', 'Local Container & Pointer Pass-through') }}</text>
+		<view class="dw-card">
+			<vp-watermark
+				ref="basicRef"
+				:full-page="false"
+				:content="dt('vapor-ui 内部资料', 'vapor-ui Confidential')"
+				:width="126"
+				:height="54"
+				:gap-x="40"
+				:gap-y="44"
+				@ready="onBasicReady"
+			>
+				<view class="dw-doc-sheet">
+					<view class="dw-doc-header">
+						<text class="dw-doc-title">{{ dt('2026 Q4 产品路线评审纪要', '2026 Q4 Roadmap Review') }}</text>
+						<vp-tag type="warning" size="mini">{{ dt('内部机密', 'Confidential') }}</vp-tag>
+					</view>
+					<text class="dw-doc-body">{{ dt('设置 fullPage="false" 后，水印仅覆盖被包裹的局部业务区域，并默认透传所有点击与滚动事件，不影响内部控件交互。', 'With fullPage="false", the watermark covers only the wrapped container while letting clicks and scrolling pass through.') }}</text>
+					<view class="dw-doc-footer">
+						<vp-button size="mini" type="primary" @click="onPassClick">{{ dt('穿透点击测试', 'Click Through') }} ({{ passClickCount }})</vp-button>
+						<text class="dw-doc-meta">{{ basicModeText }}</text>
+					</view>
+				</view>
+			</vp-watermark>
+		</view>
+
+		<!-- 2. 多行防泄密水印与错位砖墙排布 -->
+		<text class="dw-title">{{ dt('多行水印、砖墙交错与对齐', 'Multi-line, Stagger & Alignment') }}</text>
+		<view class="dw-card">
+			<vp-watermark
+				:full-page="false"
+				:content="multiLines"
+				:stagger="multiStagger"
+				:text-align="multiAlign"
+				:width="140"
+				:height="60"
+				:gap-x="36"
+				:gap-y="40"
+				:font-size="13"
+			>
+				<view class="dw-panel">
+					<text class="dw-panel-heading">{{ dt('审批单 #AP-20261229-08', 'Approval #AP-20261229-08') }}</text>
+					<view class="dw-kv-row">
+						<text class="dw-kv-label">{{ dt('申请人', 'Applicant') }}</text>
+						<text class="dw-kv-value">{{ dt('林明远 · 架构研发部', 'Lin Mingyuan · Architecture') }}</text>
+					</view>
+					<view class="dw-kv-row">
+						<text class="dw-kv-label">{{ dt('密级范围', 'Classification') }}</text>
+						<text class="dw-kv-value">{{ dt('仅限项目组成员阅览，禁止外传截屏', 'Project members only · No screenshots') }}</text>
+					</view>
+					<view class="dw-kv-row">
+						<text class="dw-kv-label">{{ dt('生效时间', 'Effective') }}</text>
+						<text class="dw-kv-value">2026-12-29 15:30</text>
+					</view>
+				</view>
+			</vp-watermark>
+			<view class="dw-actions-wrap">
+				<vp-button
+					size="mini"
+					:type="multiStagger ? 'primary' : 'info'"
+					:variant="multiStagger ? 'solid' : 'plain'"
+					custom-class="dw-btn"
+					@click="multiStagger = !multiStagger"
+				>{{ multiStagger ? dt('砖墙交错：开', 'Stagger: On') : dt('砖墙交错：关', 'Stagger: Off') }}</vp-button>
+				<vp-button
+					v-for="item in alignOptions"
+					:key="item.value"
+					size="mini"
+					:type="multiAlign == item.value ? 'primary' : 'info'"
+					:variant="multiAlign == item.value ? 'solid' : 'plain'"
+					custom-class="dw-btn"
+					@click="multiAlign = item.value"
+				>{{ item.label }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 3. 图片水印与图文混排 -->
+		<text class="dw-title">{{ dt('图片水印与图文混排', 'Image & Hybrid Watermark') }}</text>
+		<view class="dw-card">
+			<vp-watermark
+				:full-page="false"
+				image="/static/logo.png"
+				:image-width="32"
+				:image-height="32"
+				:content="imageWithText ? 'vapor-ui' : ''"
+				:opacity="imageOpacity"
+				:grayscale="imageGrayscale"
+				:width="108"
+				:height="68"
+				:gap-x="44"
+				:gap-y="44"
+				:font-size="12"
+			>
+				<view class="dw-panel dw-panel--image">
+					<text class="dw-panel-heading">{{ dt('品牌版权保护画布', 'Brand Copyright Canvas') }}</text>
+					<text class="dw-doc-body">{{ dt('支持本地静态图或网络图片，可单独作为 Logo 水印，也可与文字上下组合排布，并支持灰度去色与透明度微调。', 'Supports local or remote images standalone or paired with caption text, with optional grayscale and opacity tuning.') }}</text>
+				</view>
+			</vp-watermark>
+			<view class="dw-actions-wrap">
+				<vp-button
+					size="mini"
+					:type="imageWithText ? 'primary' : 'info'"
+					:variant="imageWithText ? 'solid' : 'plain'"
+					custom-class="dw-btn"
+					@click="imageWithText = !imageWithText"
+				>{{ imageWithText ? dt('图文混排', 'Image + Text') : dt('纯图片水印', 'Image Only') }}</vp-button>
+				<vp-button
+					size="mini"
+					:type="imageGrayscale ? 'primary' : 'info'"
+					:variant="imageGrayscale ? 'solid' : 'plain'"
+					custom-class="dw-btn"
+					@click="imageGrayscale = !imageGrayscale"
+				>{{ imageGrayscale ? dt('灰度去色：开', 'Grayscale: On') : dt('灰度去色：关', 'Grayscale: Off') }}</vp-button>
+				<vp-button
+					size="mini"
+					variant="plain"
+					type="info"
+					custom-class="dw-btn"
+					@click="toggleImageOpacity"
+				>{{ dt('透明度', 'Opacity') }}: {{ imageOpacity }}</vp-button>
+			</view>
+		</view>
+
+		<!-- 4. 参数实时调节台 -->
+		<text class="dw-title">{{ dt('自定义样式与实时调节', 'Live Customization') }}</text>
+		<view class="dw-card">
+			<vp-watermark
+				:full-page="false"
+				:content="customText"
+				:rotate="customRotate"
+				:gap-x="customGap"
+				:gap-y="customGap"
+				:color="customColor"
+				:font-size="customFontSize"
+				:font-weight="customBold ? 'bold' : 'normal'"
+				:font-style="customItalic ? 'italic' : 'normal'"
+				:width="136"
+				:height="62"
+			>
+				<view class="dw-panel dw-panel--playground">
+					<text class="dw-panel-heading">{{ dt('实时预览区域', 'Live Preview Area') }}</text>
+					<text class="dw-doc-body">{{ dt('旋转、间距、配色、字号与粗斜体变更后会即时重新绘制，跨端保持统一倾斜角度与视觉密度。', 'Changes to rotation, spacing, color, size and style update immediately with consistent cross-platform geometry.') }}</text>
+				</view>
+			</vp-watermark>
+
+			<view class="dw-input-wrap">
+				<vp-input
+					v-model="customText"
+					size="small"
+					clearable
+					:placeholder="dt('输入自定义水印文案', 'Enter custom watermark text')"
+				></vp-input>
+			</view>
+
+			<view class="dw-control-row">
+				<text class="dw-sub-label">{{ dt('旋转角度', 'Rotate') }}</text>
+				<view class="dw-actions-wrap">
+					<vp-button
+						v-for="deg in rotateOptions"
+						:key="deg"
+						size="mini"
+						:type="customRotate == deg ? 'primary' : 'info'"
+						:variant="customRotate == deg ? 'solid' : 'plain'"
+						custom-class="dw-btn"
+						@click="customRotate = deg"
+					>{{ deg }}°</vp-button>
+				</view>
+			</view>
+
+			<view class="dw-control-row">
+				<text class="dw-sub-label">{{ dt('排布密度', 'Density') }}</text>
+				<view class="dw-actions-wrap">
+					<vp-button
+						v-for="item in densityOptions"
+						:key="item.gap"
+						size="mini"
+						:type="customGap == item.gap ? 'primary' : 'info'"
+						:variant="customGap == item.gap ? 'solid' : 'plain'"
+						custom-class="dw-btn"
+						@click="customGap = item.gap"
+					>{{ item.label }}</vp-button>
+				</view>
+			</view>
+
+			<view class="dw-control-row">
+				<text class="dw-sub-label">{{ dt('色彩与字形', 'Color & Font') }}</text>
+				<view class="dw-actions-wrap">
+					<vp-button
+						v-for="item in colorOptions"
+						:key="item.key"
+						size="mini"
+						:type="customColor == item.value ? 'primary' : 'info'"
+						:variant="customColor == item.value ? 'solid' : 'plain'"
+						custom-class="dw-btn"
+						@click="customColor = item.value"
+					>{{ item.label }}</vp-button>
+					<vp-button
+						size="mini"
+						:type="customBold ? 'primary' : 'info'"
+						:variant="customBold ? 'solid' : 'plain'"
+						custom-class="dw-btn"
+						@click="customBold = !customBold"
+					>{{ dt('加粗', 'Bold') }}</vp-button>
+					<vp-button
+						size="mini"
+						:type="customItalic ? 'primary' : 'info'"
+						:variant="customItalic ? 'solid' : 'plain'"
+						custom-class="dw-btn"
+						@click="customItalic = !customItalic"
+					>{{ dt('斜体', 'Italic') }}</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<!-- 5. 整页全屏水印与防篡改守护 -->
+		<text class="dw-title">{{ dt('整页全屏水印与防篡改守护', 'Full-page Watermark & Tamper Guard') }}</text>
+		<view class="dw-card">
+			<text class="dw-doc-body">{{ dt('默认 fullPage="true" 固定覆盖整个视口，不阻挡页面滚动与按钮点击；Web 端默认启用 MutationObserver 防篡改守护，移除或修改水印节点会自动重建。', 'Default fullPage="true" covers the full viewport without blocking interaction. On Web, MutationObserver restores removed or modified layers automatically.') }}</text>
+			<view class="dw-actions-wrap">
+				<vp-button
+					size="small"
+					:type="fullPageVisible ? 'danger' : 'primary'"
+					custom-class="dw-btn"
+					@click="toggleFullPage"
+				>{{ fullPageVisible ? dt('关闭全屏水印', 'Hide Full-page') : dt('开启全屏水印', 'Show Full-page') }}</vp-button>
+				<vp-button
+					v-if="fullPageVisible"
+					size="small"
+					variant="plain"
+					type="primary"
+					custom-class="dw-btn"
+					@click="switchFullPagePreset"
+				>{{ dt('切换全屏样式', 'Switch Preset') }}</vp-button>
+				<!-- #ifdef WEB -->
+				<vp-button
+					v-if="fullPageVisible"
+					size="small"
+					variant="plain"
+					type="warning"
+					custom-class="dw-btn"
+					@click="simulateTamperAttr"
+				>{{ dt('模拟隐藏篡改', 'Tamper Style') }}</vp-button>
+				<vp-button
+					v-if="fullPageVisible"
+					size="small"
+					variant="plain"
+					type="danger"
+					custom-class="dw-btn"
+					@click="simulateTamperRemove"
+				>{{ dt('模拟删除节点', 'Remove Node') }}</vp-button>
+				<!-- #endif -->
+			</view>
+			<text class="dw-hint">{{ fullPageStatusText }}</text>
+		</view>
+
+		<!-- 整页全屏水印实例 -->
+		<vp-watermark
+			ref="fullPageRef"
+			:visible="fullPageVisible"
+			:full-page="true"
+			:content="fullPagePreset == 0 ? ['vapor-ui 全屏水印', 'ID 0421 · 禁止外传'] : 'vapor-ui'"
+			:image="fullPagePreset == 1 ? '/static/logo.png' : ''"
+			:image-width="28"
+			:image-height="28"
+			:opacity="fullPagePreset == 1 ? 0.16 : 1"
+			:width="136"
+			:height="60"
+			:gap-x="48"
+			:gap-y="56"
+			:monitor="true"
+			@tamper="onFullPageTamper"
+		></vp-watermark>
+		<vp-toast></vp-toast>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		WatermarkInstance,
+		WatermarkReadyPayload,
+		WatermarkTamperPayload,
+		WatermarkTextAlign
+	} from '../../uni_modules/vapor-ui/components/vp-watermark/types'
+
+	const basicRef = ref<WatermarkInstance | null>(null)
+	const fullPageRef = ref<WatermarkInstance | null>(null)
+
+	// 1. 局部水印与穿透点击
+	const passClickCount = ref<number>(0)
+	const basicModeText = ref<string>('')
+
+	function onPassClick() : void {
+		passClickCount.value += 1
+	}
+
+	function onBasicReady(payload : WatermarkReadyPayload) : void {
+		basicModeText.value = `${payload.mode} · ${payload.stepX}×${payload.stepY}`
+	}
+
+	// 2. 多行水印与错位排列
+	const multiStagger = ref<boolean>(true)
+	const multiAlign = ref<WatermarkTextAlign>('center')
+	const multiLines = computed<string[]>(() => {
+		return [
+			dt('林明远 · 工号 0421', 'Lin Mingyuan · #0421'),
+			dt('2026-12-29 机密文件', '2026-12-29 Confidential')
+		]
+	})
+	const alignOptions = computed<Array<{ value : WatermarkTextAlign; label : string }>>(() => [
+		{ value: 'left', label: dt('左对齐', 'Left') },
+		{ value: 'center', label: dt('居中', 'Center') },
+		{ value: 'right', label: dt('右对齐', 'Right') }
+	])
+
+	// 3. 图片与图文水印
+	const imageWithText = ref<boolean>(true)
+	const imageGrayscale = ref<boolean>(false)
+	const imageOpacity = ref<number>(0.2)
+
+	function toggleImageOpacity() : void {
+		if (imageOpacity.value <= 0.14) {
+			imageOpacity.value = 0.2
+		} else if (imageOpacity.value <= 0.22) {
+			imageOpacity.value = 0.32
+		} else {
+			imageOpacity.value = 0.12
+		}
+	}
+
+	// 4. 自定义实时调节台
+	const customText = ref<string>('vapor-ui 版权所有')
+	const customRotate = ref<number>(-22)
+	const customGap = ref<number>(56)
+	const customColor = ref<string>('')
+	const customFontSize = ref<number>(14)
+	const customBold = ref<boolean>(false)
+	const customItalic = ref<boolean>(false)
+
+	const rotateOptions = [-45, -22, 0, 22]
+	const densityOptions = computed(() => [
+		{ gap: 36, label: dt('紧密', 'Dense') },
+		{ gap: 56, label: dt('标准', 'Normal') },
+		{ gap: 92, label: dt('宽松', 'Loose') }
+	])
+	const colorOptions = computed(() => [
+		{ key: 'auto', value: '', label: dt('默认自适应', 'Auto') },
+		{ key: 'blue', value: 'rgba(37, 99, 235, 0.18)', label: dt('品牌蓝', 'Primary') },
+		{ key: 'red', value: 'rgba(208, 39, 31, 0.18)', label: dt('警示红', 'Danger') }
+	])
+
+	// 5. 全屏水印与防篡改
+	const fullPageVisible = ref<boolean>(false)
+	const fullPagePreset = ref<number>(0)
+	const tamperCount = ref<number>(0)
+	const lastTamperReason = ref<string>('')
+
+	function toggleFullPage() : void {
+		fullPageVisible.value = !fullPageVisible.value
+		toast.show(fullPageVisible.value
+			? dt('已开启全屏水印，可继续正常滚动与点击', 'Full-page watermark enabled')
+			: dt('已关闭全屏水印', 'Full-page watermark hidden'))
+	}
+
+	function switchFullPagePreset() : void {
+		fullPagePreset.value = fullPagePreset.value == 0 ? 1 : 0
+	}
+
+	function simulateTamperAttr() : void {
+		// #ifdef WEB
+		if (typeof document == 'undefined') return
+		const el = document.querySelector('.vp-watermark__layer--fixed') as HTMLElement | null
+		if (el != null) {
+			el.style.display = 'none'
+		}
+		// #endif
+	}
+
+	function simulateTamperRemove() : void {
+		// #ifdef WEB
+		if (typeof document == 'undefined') return
+		const el = document.querySelector('.vp-watermark__layer--fixed')
+		if (el != null && el.parentNode != null) {
+			el.parentNode.removeChild(el)
+		}
+		// #endif
+	}
+
+	function onFullPageTamper(payload : WatermarkTamperPayload) : void {
+		tamperCount.value += 1
+		lastTamperReason.value = payload.reason
+		toast.show(dt(`检测到水印被篡改(${payload.reason})，已自动恢复`, `Tamper detected (${payload.reason}), restored`))
+	}
+
+	const fullPageStatusText = computed<string>(() => {
+		const stateStr = fullPageVisible.value
+			? (fullPagePreset.value == 0 ? dt('全屏多行文字已开启', 'Full-page multi-line active') : dt('全屏图文 Logo 已开启', 'Full-page image+text active'))
+			: dt('当前未开启全屏水印', 'Full-page watermark is off')
+		if (tamperCount.value > 0) {
+			return `${stateStr} · ${dt('防篡改恢复次数', 'Restored')}: ${tamperCount.value} (${lastTamperReason.value})`
+		}
+		return stateStr
+	})
+</script>
+
+<style lang="scss">
+	.demo-watermark {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+	}
+
+	.dw-title {
+		margin-top: 20px;
+		margin-bottom: 10px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-card {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #dce2ec;
+		background-color: #ffffff;
+	}
+
+	.dw-doc-sheet {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dw-doc-header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 8px;
+	}
+
+	.dw-doc-title {
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-doc-body {
+		font-size: 13px;
+		line-height: 21px;
+		color: #374151;
+	}
+
+	.dw-doc-footer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.dw-doc-meta {
+		font-size: 11px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dw-panel {
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		border-radius: 8px;
+		background-color: #f8fafc;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+	}
+
+	.dw-panel--image {
+		height: 180px;
+		justify-content: center;
+	}
+
+	.dw-panel--playground {
+		height: 168px;
+		justify-content: center;
+	}
+
+	.dw-panel-heading {
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-kv-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-top: 6px;
+	}
+
+	.dw-kv-label {
+		width: 68px;
+		flex-shrink: 0;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dw-kv-value {
+		flex: 1;
+		font-size: 12px;
+		line-height: 18px;
+		color: #111827;
+	}
+
+	.dw-input-wrap {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+	}
+
+	.dw-control-row {
+		display: flex;
+		flex-direction: column;
+		margin-top: 10px;
+	}
+
+	.dw-sub-label {
+		margin-bottom: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dw-actions-wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: 8px;
+	}
+
+	.dw-btn {
+		margin-right: 8px;
+		margin-bottom: 8px;
+	}
+
+	.dw-hint {
+		margin-top: 4px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dw-title {
+			color: #f1f5f9;
+		}
+
+		.dw-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dw-doc-sheet,
+		.dw-panel {
+			background-color: #1c2229;
+			border-color: #2b323b;
+		}
+
+		.dw-doc-title,
+		.dw-panel-heading,
+		.dw-kv-value {
+			color: #f1f5f9;
+		}
+
+		.dw-doc-body {
+			color: #cbd5e1;
+		}
+
+		.dw-doc-meta,
+		.dw-kv-label,
+		.dw-sub-label,
+		.dw-hint {
+			color: #94a3b8;
+		}
+	}
+</style>

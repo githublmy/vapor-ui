@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="watermark">
+		<demo-watermark></demo-watermark>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoWatermark from '../../../demo/components/demo-watermark.uvue'
+</script>

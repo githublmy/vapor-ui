@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "90 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "92 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -419,6 +419,11 @@
 			"path": "pages/component/descriptions/descriptions",
 			"name": "vp-descriptions 描述列表 / vp-descriptions-item",
 			"description": "结构化键值对详情容器，支持 1~4 列与 span 合并、水平/垂直排布、带边框表格式、三档密度与 items 数据驱动"
+		},
+		{
+			"path": "pages/component/watermark/watermark",
+			"name": "vp-watermark 水印",
+			"description": "全屏与局部容器防泄密水印，支持单/多行文字、图片与图文混排、砖墙交错、深浅色自适应与防篡改守护"
 		}
 	]
 }

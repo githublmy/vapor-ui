@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 91 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 92 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -85,6 +85,7 @@
 | `vp-alert` | 警告提示：页内静态五档语义提示框、柔和/实心/描边三变体、标题多行描述、顶部通栏横幅、操作按钮与可关闭 |
 | `vp-share-sheet` | 分享面板：底部多行横向分享面板、微信/朋友圈/QQ/微博/链接/海报/二维码等内置图标预设、自定义渐变底块、角标与微信小程序原生转发 |
 | `vp-descriptions` + `vp-descriptions-item` | 描述列表：键值对结构化详情展示、1–4 列网格、跨列合并、水平/垂直排布、带边框表格式、三档密度与 `items` 数据驱动 |
+| `vp-watermark` | 水印：整页与局部容器防泄密水印、多行文字、图片与图文混排、砖墙交错、图片灰度去色、深浅色自适应与 Web 端防篡改自动重建 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 | `vp-table` | 数据表格：扁平列配置与 `flatten` 拍平渲染、表头吸顶、左列冻结、排序与汇总行 |
 

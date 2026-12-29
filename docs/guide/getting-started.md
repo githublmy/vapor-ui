@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 91 个）
+## 组件清单（共 92 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -92,6 +92,7 @@
 | [vp-empty](/components/empty) | 空状态，5 种场景预设，支持图片与快捷按钮 |
 | [vp-skeleton / vp-skeleton-item](/components/skeleton) | 骨架屏与原子骨架块，段落 / 列表 / 卡片 / 头像预设、多组重复、脉冲与扫光动画及 `#template` 自定义拼装 |
 | [vp-descriptions / vp-descriptions-item](/components/descriptions) | 描述列表，键值对结构化详情展示、1–4 列网格、跨列合并、水平/垂直方向、表格式边框与数据驱动 |
+| [vp-watermark](/components/watermark) | 水印，整页与局部容器防泄密水印、多行文字、图片与图文混排、砖墙交错、图片灰度去色、深浅色自适应与 Web 端防篡改守护 |
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
 | [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及自定义键盘联动 |

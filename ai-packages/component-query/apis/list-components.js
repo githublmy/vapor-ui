@@ -72,6 +72,7 @@ const COMPONENTS = [
 	{ name: 'vp-skeleton-item', title: '骨架原子块', category: '数据展示', summary: '自由拼装骨架屏的占位单元，支持 text / title / rect / circle / avatar / image / button 七种形态' },
 	{ name: 'vp-descriptions', title: '描述列表', category: '数据展示', summary: '键值对结构化详情展示容器，支持 1~4 列网格、span 列合并、水平/垂直方向、带边框表格式、三档密度与 items 数据驱动' },
 	{ name: 'vp-descriptions-item', title: '描述列表项', category: '数据展示', summary: '配合 vp-descriptions 使用的单个详情条目，支持跨列 span、单项标签宽与对齐覆盖及插槽' },
+	{ name: 'vp-watermark', title: '水印', category: '数据展示', summary: '跨端页面与局部容器防泄密水印，支持全屏/局部双模式、单/多行文字、图片与图文混排、砖墙交错排布、深浅色自适应、图片灰度化及 Web 端防篡改守护' },
 	{ name: 'vp-form', title: '表单', category: '表单组件', summary: '字段收集、规则校验与错误提示' },
 	{ name: 'vp-form-item', title: '表单项', category: '表单组件', summary: '表单字段容器，负责标签与校验提示' },
 	{ name: 'vp-input', title: '输入框', category: '表单组件', summary: '标签、前后缀、密码与清除' },

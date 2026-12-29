@@ -272,6 +272,7 @@ export function parseLengthToPx(
  */
 export const VP_Z_INDEX = {
 	sticky: 850,
+	watermark: 880,
 	chrome: 900,
 	floating: 920,
 	overlay: 9100,

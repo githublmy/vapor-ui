@@ -46,6 +46,15 @@ function readFullDark() : boolean {
 	// #endif
 	// #ifdef WEB
 	try {
+		if (typeof document != 'undefined' && document.documentElement != null) {
+			const rootEl = document.documentElement
+			const explicit =
+				rootEl.getAttribute('data-demo-theme') ||
+				rootEl.getAttribute('data-theme') ||
+				(rootEl.style != null ? rootEl.style.colorScheme : '')
+			if (explicit == 'dark') return true
+			if (explicit == 'light') return false
+		}
 		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
 			return window.matchMedia('(prefers-color-scheme: dark)').matches === true
 		}
@@ -116,16 +125,23 @@ function ensureFullThemeListener() : void {
 	fullDarkRef.value = readFullDark()
 	// #ifdef WEB
 	try {
+		const syncWebDark = () : void => {
+			fullDarkRef.value = readFullDark()
+		}
 		if (typeof window != 'undefined' && typeof window.matchMedia == 'function') {
 			const mq = window.matchMedia('(prefers-color-scheme: dark)')
-			const onChange = (e : any) : void => {
-				fullDarkRef.value = !!(e != null ? e.matches : mq.matches)
-			}
 			if (typeof mq.addEventListener == 'function') {
-				mq.addEventListener('change', onChange)
+				mq.addEventListener('change', syncWebDark)
 			} else if (typeof mq.addListener == 'function') {
-				mq.addListener(onChange)
+				mq.addListener(syncWebDark)
 			}
+		}
+		if (typeof MutationObserver != 'undefined' && typeof document != 'undefined' && document.documentElement != null) {
+			const observer = new MutationObserver(syncWebDark)
+			observer.observe(document.documentElement, {
+				attributes: true,
+				attributeFilter: ['style', 'data-demo-theme', 'data-theme', 'class']
+			})
 		}
 	} catch {}
 	// #endif

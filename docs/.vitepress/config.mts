@@ -149,7 +149,8 @@ export default defineConfig({
             { text: 'Table 数据表格', link: '/components/table' },
             { text: 'Empty 空状态', link: '/components/empty' },
             { text: 'Skeleton 骨架屏', link: '/components/skeleton' },
-            { text: 'Descriptions 描述列表', link: '/components/descriptions' }
+            { text: 'Descriptions 描述列表', link: '/components/descriptions' },
+            { text: 'Watermark 水印', link: '/components/watermark' }
           ]
         },
         {

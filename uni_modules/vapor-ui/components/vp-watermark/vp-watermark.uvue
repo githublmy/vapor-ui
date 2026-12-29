@@ -1,0 +1,1115 @@
+<template>
+	<view ref="rootRef" :id="rootId" :class="rootClass">
+		<slot></slot>
+
+		<view
+			v-if="shouldRenderLayer"
+			ref="layerRef"
+			:id="layerId"
+			:key="layerRenderKey"
+			:class="layerClass"
+			:style="layerStyle"
+		>
+			<!-- App 蒸汽模式与小程序降级模式：全量 flatten 拍平轻量网格瓦片，零 Canvas 依赖与原生层冲突 -->
+			<template v-if="activeRenderMode == 'dom-grid'">
+				<view
+					v-for="tile in domTiles"
+					:key="tile.key"
+					:class="tileClass"
+					:style="tile.style"
+					flatten
+				>
+					<image
+						v-if="resolvedImage != ''"
+						class="vp-watermark__image"
+						:src="resolvedImage"
+						:style="domImageStyle"
+						mode="aspectFit"
+						flatten
+					></image>
+					<text
+						v-for="(line, li) in resolvedLines"
+						:key="li"
+						class="vp-watermark__text"
+						:style="domTextStyle"
+						flatten
+					>{{ line }}</text>
+				</view>
+			</template>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-watermark 水印
+	 * @description 零外部依赖的跨端页面与局部容器防泄密水印组件。
+	 * 支持全屏（fixed）与局部包裹（absolute）双模式、单行/多行文字、图片与图文混排、
+	 * 交错砖墙排布、任意旋转角度、深浅色主题自适应、图片灰度化及 Web 端 MutationObserver 防篡改守护。
+	 * Web 与微信小程序采用离屏 Canvas 2D 生成无缝平铺周期瓦片 + CSS background-image repeat 单节点平铺，
+	 * App 蒸汽模式采用原生 flatten 拍平轻量网格瓦片，三端共享同一几何坐标系。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { createId } from '../../utils/id'
+	import { joinClasses, resolveZIndex, roundPx } from '../../utils/style'
+	import { afterNextTick, measureElementRect, useWindowResize } from '../../utils/rect'
+	import { readViewportInfo } from '../../utils/viewport'
+	import { useDarkMode } from '../../utils/theme-state'
+	import { isValidImageDataUrl, readCanvasDpr } from '../../utils/canvas-export'
+	import {
+		DEFAULT_WATERMARK_FONT_FAMILY,
+		DEFAULT_WATERMARK_FONT_SIZE,
+		DEFAULT_WATERMARK_GAP_X,
+		DEFAULT_WATERMARK_GAP_Y,
+		DEFAULT_WATERMARK_HEIGHT,
+		DEFAULT_WATERMARK_IMAGE_TEXT_GAP,
+		DEFAULT_WATERMARK_ROTATE,
+		DEFAULT_WATERMARK_WIDTH,
+		DEFAULT_WATERMARK_Z_INDEX,
+		applyGrayscaleToCanvas,
+		buildWatermarkCanvasBgStyle,
+		buildWatermarkDomTiles,
+		computeWatermarkTileMetrics,
+		normalizeWatermarkFontSize,
+		normalizeWatermarkImageTextGap,
+		normalizeWatermarkOpacity,
+		renderWatermarkTileToCanvas,
+		resolveWatermarkColor,
+		resolveWatermarkFontFamily,
+		resolveWatermarkFontStyle,
+		resolveWatermarkFontWeight,
+		resolveWatermarkImage,
+		resolveWatermarkImageDrawSize,
+		resolveWatermarkLineHeight,
+		resolveWatermarkLines,
+		resolveWatermarkTextAlign,
+		resolveWebImageUrl
+	} from './watermark-logic'
+	import type {
+		WatermarkDomTile,
+		WatermarkErrorPayload,
+		WatermarkFontStyle,
+		WatermarkFontWeight,
+		WatermarkInstance,
+		WatermarkReadyPayload,
+		WatermarkRenderMode,
+		WatermarkTamperPayload,
+		WatermarkTextAlign,
+		WatermarkTileMetrics
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 水印文字内容；支持字符串（可用 \n 换行）或字符串数组（多行水印）
+		 * @default ""
+		 */
+		content? : string | string[]
+		/**
+		 * @description 图片水印地址（本地静态资源、Base64 或网络图片，可与 content 组合为图文水印）
+		 * @default ""
+		 */
+		image? : string
+		/**
+		 * @description 图片水印绘制宽度（px）；<= 0 时自动按比例适配
+		 * @default 0
+		 */
+		imageWidth? : number
+		/**
+		 * @description 图片水印绘制高度（px）；<= 0 时自动按比例适配
+		 * @default 0
+		 */
+		imageHeight? : number
+		/**
+		 * @description 单个水印内容区宽度（px，范围 24 ~ 600）
+		 * @default 120
+		 */
+		width? : number
+		/**
+		 * @description 单个水印内容区高度（px，范围 20 ~ 600）
+		 * @default 64
+		 */
+		height? : number
+		/**
+		 * @description 水印水平间距（px，范围 0 ~ 400）
+		 * @default 60
+		 */
+		gapX? : number
+		/**
+		 * @description 水印垂直间距（px，范围 0 ~ 400）
+		 * @default 60
+		 */
+		gapY? : number
+		/**
+		 * @description 水印绘制起始 X 偏移（px）
+		 * @default 0
+		 */
+		offsetX? : number
+		/**
+		 * @description 水印绘制起始 Y 偏移（px）
+		 * @default 0
+		 */
+		offsetY? : number
+		/**
+		 * @description 水印旋转角度（deg，范围 -180 ~ 180）
+		 * @default -22
+		 */
+		rotate? : number
+		/**
+		 * @description 是否启用奇偶行错位砖墙交错排列
+		 * @default true
+		 */
+		stagger? : boolean
+		/**
+		 * @description 水印整体不透明度（0 ~ 1）
+		 * @default 1
+		 */
+		opacity? : number
+		/**
+		 * @description 水印文字颜色；留空随浅/深色主题自动适配
+		 * @default ""
+		 */
+		color? : string
+		/**
+		 * @description 水印文字字号（px，范围 10 ~ 48）
+		 * @default 14
+		 */
+		fontSize? : number
+		/**
+		 * @description 水印文字字重：normal / medium / bold 或 100~900
+		 * @default "normal"
+		 */
+		fontWeight? : WatermarkFontWeight
+		/**
+		 * @description 水印文字字体风格：normal / italic
+		 * @default "normal"
+		 */
+		fontStyle? : WatermarkFontStyle
+		/**
+		 * @description 水印字体族
+		 * @default "sans-serif"
+		 */
+		fontFamily? : string
+		/**
+		 * @description 多行文字行高（px）；<= 0 时自动按 fontSize * 1.45 计算
+		 * @default 0
+		 */
+		lineHeight? : number
+		/**
+		 * @description 多行文字对齐方式：left / center / right
+		 * @default "center"
+		 */
+		textAlign? : WatermarkTextAlign
+		/**
+		 * @description 图文混排时图片与文字的垂直间距（px）
+		 * @default 6
+		 */
+		imageTextGap? : number
+		/**
+		 * @description 图片水印是否灰度去色处理（Web / 小程序 Canvas 生效）
+		 * @default false
+		 */
+		grayscale? : boolean
+		/**
+		 * @description 是否铺满整个页面视口（fixed）；false 时作为局部水印仅覆盖包裹的插槽内容（absolute）
+		 * @default true
+		 */
+		fullPage? : boolean
+		/**
+		 * @description 水印遮罩层层叠顺序 z-index
+		 * @default 880
+		 */
+		zIndex? : number
+		/**
+		 * @description 是否显示水印
+		 * @default true
+		 */
+		visible? : boolean
+		/**
+		 * @description 是否启用防篡改监测（Web 端监听水印节点删除与样式属性修改并自动恢复）
+		 * @default true
+		 */
+		monitor? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		content: '',
+		image: '',
+		imageWidth: 0,
+		imageHeight: 0,
+		width: DEFAULT_WATERMARK_WIDTH,
+		height: DEFAULT_WATERMARK_HEIGHT,
+		gapX: DEFAULT_WATERMARK_GAP_X,
+		gapY: DEFAULT_WATERMARK_GAP_Y,
+		offsetX: 0,
+		offsetY: 0,
+		rotate: DEFAULT_WATERMARK_ROTATE,
+		stagger: true,
+		opacity: 1,
+		color: '',
+		fontSize: DEFAULT_WATERMARK_FONT_SIZE,
+		fontWeight: 'normal',
+		fontStyle: 'normal',
+		fontFamily: DEFAULT_WATERMARK_FONT_FAMILY,
+		lineHeight: 0,
+		textAlign: 'center',
+		imageTextGap: DEFAULT_WATERMARK_IMAGE_TEXT_GAP,
+		grayscale: false,
+		fullPage: true,
+		zIndex: DEFAULT_WATERMARK_Z_INDEX,
+		visible: true,
+		monitor: true,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 水印完成生成或刷新时触发 */
+		ready: [payload: WatermarkReadyPayload]
+		/** Web 端检测到水印节点被删除或样式被篡改并自动恢复时触发 */
+		tamper: [payload: WatermarkTamperPayload]
+		/** 图片水印加载失败或离屏绘制降级时触发 */
+		error: [payload: WatermarkErrorPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpWatermark',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/** 局部水印包裹的业务内容（或整页水印下的常规页面内容） */
+		default() : void
+	}>()
+
+	const isDark = useDarkMode()
+	const instance = getCurrentInstance()
+	const rootId = createId('vp-wm-root-')
+	const layerId = createId('vp-wm-layer-')
+	const rootRef = ref<any>(null)
+	const layerRef = ref<any>(null)
+	const layerRenderKey = ref<number>(0)
+
+	// ==================== 归一化配置 ====================
+
+	const resolvedLines = computed<string[]>(() => resolveWatermarkLines(props.content))
+	const resolvedImage = computed<string>(() => resolveWatermarkImage(props.image))
+	const hasWatermarkContent = computed<boolean>(() => resolvedLines.value.length > 0 || resolvedImage.value != '')
+	const resolvedOpacity = computed<number>(() => normalizeWatermarkOpacity(props.opacity))
+	const resolvedColor = computed<string>(() => resolveWatermarkColor(props.color, isDark.value, resolvedOpacity.value))
+	const resolvedFontSize = computed<number>(() => normalizeWatermarkFontSize(props.fontSize))
+	const resolvedLineHeight = computed<number>(() => resolveWatermarkLineHeight(props.lineHeight, resolvedFontSize.value))
+	const resolvedFontWeight = computed<string>(() => resolveWatermarkFontWeight(props.fontWeight))
+	const resolvedFontStyle = computed<WatermarkFontStyle>(() => resolveWatermarkFontStyle(props.fontStyle))
+	const resolvedFontFamily = computed<string>(() => resolveWatermarkFontFamily(props.fontFamily))
+	const resolvedTextAlign = computed<WatermarkTextAlign>(() => resolveWatermarkTextAlign(props.textAlign))
+	const resolvedImageTextGap = computed<number>(() => normalizeWatermarkImageTextGap(props.imageTextGap))
+	const resolvedZIndex = computed<number>(() => resolveZIndex(props.zIndex, DEFAULT_WATERMARK_Z_INDEX))
+
+	const tileMetrics = computed<WatermarkTileMetrics>(() => {
+		return computeWatermarkTileMetrics({
+			width: props.width,
+			height: props.height,
+			gapX: props.gapX,
+			gapY: props.gapY,
+			offsetX: props.offsetX,
+			offsetY: props.offsetY,
+			rotate: props.rotate,
+			stagger: props.stagger
+		})
+	})
+
+	// ==================== 渲染模式与平台状态 ====================
+
+	// App 蒸汽模式不支持 background-image: url(...)，始终采用原生 flatten DOM 网格；
+	// Web 与微信小程序优先离屏 Canvas 单节点平铺，异常时自动降级 DOM 网格
+	const forceDomFallback = ref<boolean>(false)
+	const canvasBgDataUrl = ref<string>('')
+	const areaWidth = ref<number>(375)
+	const areaHeight = ref<number>(260)
+	const imgNaturalW = ref<number>(0)
+	const imgNaturalH = ref<number>(0)
+
+	const activeRenderMode = computed<WatermarkRenderMode>(() => {
+		// #ifdef APP
+		return 'dom-grid'
+		// #endif
+		// #ifndef APP
+		return forceDomFallback.value ? 'dom-grid' : 'canvas-bg'
+		// #endif
+	})
+
+	const shouldRenderLayer = computed<boolean>(() => {
+		return props.visible === true && hasWatermarkContent.value
+	})
+
+	const imageDrawSize = computed<{ width : number; height : number }>(() => {
+		if (resolvedImage.value == '') {
+			return { width: 0, height: 0 }
+		}
+		return resolveWatermarkImageDrawSize(
+			props.imageWidth,
+			props.imageHeight,
+			tileMetrics.value.width,
+			tileMetrics.value.height,
+			imgNaturalW.value,
+			imgNaturalH.value
+		)
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = ['vp-watermark']
+		if (props.fullPage) {
+			list.push('vp-watermark--full')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const layerClass = computed<string>(() => {
+		return props.fullPage
+			? 'vp-watermark__layer vp-watermark__layer--fixed'
+			: 'vp-watermark__layer vp-watermark__layer--local'
+	})
+
+	const tileClass = computed<string>(() => {
+		if (resolvedTextAlign.value == 'left') {
+			return 'vp-watermark__tile vp-watermark__tile--left'
+		}
+		if (resolvedTextAlign.value == 'right') {
+			return 'vp-watermark__tile vp-watermark__tile--right'
+		}
+		return 'vp-watermark__tile'
+	})
+
+	const domImageStyle = computed<string>(() => {
+		const sz = imageDrawSize.value
+		const mb = resolvedLines.value.length > 0 ? `margin-bottom:${resolvedImageTextGap.value}px;` : ''
+		return `width:${sz.width}px;height:${sz.height}px;${mb}`
+	})
+
+	const domTextStyle = computed<string>(() => {
+		return (
+			`color:${resolvedColor.value};` +
+			`font-size:${resolvedFontSize.value}px;` +
+			`line-height:${resolvedLineHeight.value}px;` +
+			`font-weight:${resolvedFontWeight.value};` +
+			`font-style:${resolvedFontStyle.value};` +
+			`font-family:${resolvedFontFamily.value};` +
+			`text-align:${resolvedTextAlign.value};`
+		)
+	})
+
+	const domTiles = computed<WatermarkDomTile[]>(() => {
+		if (!shouldRenderLayer.value || activeRenderMode.value != 'dom-grid') {
+			return []
+		}
+		return buildWatermarkDomTiles({
+			areaWidth: areaWidth.value,
+			areaHeight: areaHeight.value,
+			metrics: tileMetrics.value,
+			lines: resolvedLines.value,
+			fontSize: resolvedFontSize.value,
+			lineHeight: resolvedLineHeight.value,
+			hasImage: resolvedImage.value != '',
+			imageDrawWidth: imageDrawSize.value.width,
+			imageDrawHeight: imageDrawSize.value.height,
+			imageTextGap: resolvedImageTextGap.value,
+			opacity: resolvedOpacity.value
+		})
+	})
+
+	const layerStyle = computed<string>(() => {
+		let css = `z-index:${resolvedZIndex.value};pointer-events:none;overflow:hidden;`
+		if (activeRenderMode.value == 'canvas-bg' && canvasBgDataUrl.value != '') {
+			css += buildWatermarkCanvasBgStyle(canvasBgDataUrl.value, tileMetrics.value)
+		}
+		return css
+	})
+
+	// ==================== 尺寸测量（App / 降级 DOM 网格模式） ====================
+
+	let unmounted = false
+	let renderSeq = 0
+	let measureTimer1 : any = 0
+	let measureTimer2 : any = 0
+	let cachedImageSrc = ''
+	let cachedImageObj : any = null
+	let probedDomImageSrc = ''
+
+	function probeDomImageInfo(src : string) : void {
+		if (unmounted) return
+		if (src == '') {
+			probedDomImageSrc = ''
+			imgNaturalW.value = 0
+			imgNaturalH.value = 0
+			return
+		}
+		if (probedDomImageSrc == src) return
+		probedDomImageSrc = src
+		if (typeof uni == 'undefined' || typeof uni.getImageInfo != 'function') return
+		try {
+			uni.getImageInfo({
+				src,
+				success: (res : any) => {
+					if (unmounted || probedDomImageSrc != src || res == null) return
+					if (typeof res.width == 'number' && typeof res.height == 'number' && res.width > 0 && res.height > 0) {
+						imgNaturalW.value = res.width
+						imgNaturalH.value = res.height
+					}
+				},
+				fail: () => {
+					if (unmounted || probedDomImageSrc != src) return
+					emit('error', {
+						code: 'IMAGE_LOAD_FAILED',
+						message: 'Failed to load watermark image: ' + src
+					})
+				}
+			})
+		} catch {}
+	}
+
+	function clearMeasureTimers() : void {
+		if (measureTimer1 != 0) {
+			clearTimeout(measureTimer1)
+			measureTimer1 = 0
+		}
+		if (measureTimer2 != 0) {
+			clearTimeout(measureTimer2)
+			measureTimer2 = 0
+		}
+	}
+
+	function syncViewportArea() : void {
+		const proxy = instance != null ? instance.proxy : null
+		const vp = readViewportInfo(proxy, true)
+		areaWidth.value = Math.max(120, roundPx(vp.width))
+		areaHeight.value = Math.max(180, roundPx(vp.height))
+	}
+
+	function measureLocalArea() : Promise<void> {
+		if (unmounted) return Promise.resolve()
+		const proxy = instance != null ? instance.proxy : null
+		// #ifdef MP-WEIXIN
+		const targetProxy = proxy != null && (proxy as any).$scope != null ? (proxy as any).$scope : proxy
+		return measureElementRect(rootRef, rootId, targetProxy).then((rect) => {
+			if (unmounted || rect == null) return
+			if (rect.width > 16) areaWidth.value = roundPx(rect.width)
+			if (rect.height > 16) areaHeight.value = roundPx(rect.height)
+		})
+		// #endif
+		// #ifndef MP-WEIXIN
+		return measureElementRect(rootRef, rootId, proxy).then((rect) => {
+			if (unmounted || rect == null) return
+			if (rect.width > 16) areaWidth.value = roundPx(rect.width)
+			if (rect.height > 16) areaHeight.value = roundPx(rect.height)
+		})
+		// #endif
+	}
+
+	function syncAreaForDomMode(scheduleSecondPass : boolean = false) : void {
+		if (unmounted) return
+		if (props.fullPage) {
+			syncViewportArea()
+			return
+		}
+		// 局部容器先按视口宽度与合理最小高度兜底，首帧立即可见
+		const vp = readViewportInfo(instance != null ? instance.proxy : null, true)
+		if (areaWidth.value <= 0) areaWidth.value = Math.max(120, roundPx(vp.width))
+		if (areaHeight.value <= 0) areaHeight.value = 240
+		measureLocalArea()
+		if (scheduleSecondPass) {
+			clearMeasureTimers()
+			measureTimer1 = setTimeout(() => {
+				measureTimer1 = 0
+				if (!unmounted && !props.fullPage) {
+					measureLocalArea()
+				}
+			}, 90)
+			measureTimer2 = setTimeout(() => {
+				measureTimer2 = 0
+				if (!unmounted && !props.fullPage) {
+					measureLocalArea()
+				}
+			}, 260)
+		}
+	}
+
+	function emitReady() : void {
+		if (unmounted || !shouldRenderLayer.value) return
+		const m = tileMetrics.value
+		emit('ready', {
+			mode: activeRenderMode.value,
+			tileWidth: m.periodW,
+			tileHeight: m.periodH,
+			stepX: m.stepX,
+			stepY: m.stepY
+		})
+	}
+
+	// ==================== 离屏 Canvas 2D 瓦片生成（Web / 微信小程序） ====================
+
+	function drawTileAndFinalize(
+		canvas : any,
+		ctx : any,
+		physW : number,
+		physH : number,
+		dpr : number,
+		imageEl : any,
+		natW : number,
+		natH : number
+	) : string {
+		const metrics = tileMetrics.value
+		const drawSize = imageEl != null
+			? resolveWatermarkImageDrawSize(
+				props.imageWidth,
+				props.imageHeight,
+				metrics.width,
+				metrics.height,
+				natW,
+				natH
+			)
+			: { width: 0, height: 0 }
+
+		ctx.save()
+		ctx.scale(dpr, dpr)
+		renderWatermarkTileToCanvas(ctx, {
+			metrics,
+			lines: resolvedLines.value,
+			color: resolvedColor.value,
+			opacity: resolvedOpacity.value,
+			fontSize: resolvedFontSize.value,
+			fontWeight: resolvedFontWeight.value,
+			fontStyle: resolvedFontStyle.value,
+			fontFamily: resolvedFontFamily.value,
+			lineHeight: resolvedLineHeight.value,
+			textAlign: resolvedTextAlign.value,
+			imageEl,
+			imageDrawWidth: drawSize.width,
+			imageDrawHeight: drawSize.height,
+			imageTextGap: resolvedImageTextGap.value,
+			grayscale: props.grayscale === true
+		})
+		ctx.restore()
+
+		if (props.grayscale === true && imageEl != null) {
+			applyGrayscaleToCanvas(ctx, physW, physH)
+		}
+
+		if (typeof canvas.toDataURL == 'function') {
+			const url = canvas.toDataURL('image/png')
+			if (isValidImageDataUrl(url)) {
+				return url
+			}
+		}
+		return ''
+	}
+
+	function fallbackToDomGrid(reason : string) : void {
+		if (unmounted) return
+		canvasBgDataUrl.value = ''
+		if (!forceDomFallback.value) {
+			forceDomFallback.value = true
+			emit('error', {
+				code: 'CANVAS_FALLBACK',
+				message: reason
+			})
+		}
+		probeDomImageInfo(resolvedImage.value)
+		syncAreaForDomMode(true)
+		emitReady()
+	}
+
+	function readWebBaseUrl() : string {
+		// #ifdef WEB
+		try {
+			const envBase : any = (import.meta as any) != null && (import.meta as any).env != null
+				? (import.meta as any).env.BASE_URL
+				: ''
+			if (typeof envBase == 'string' && envBase.trim() != '' && envBase.trim() != './') {
+				return envBase.trim()
+			}
+		} catch {}
+		try {
+			if (typeof window != 'undefined' && window.location != null && typeof window.location.pathname == 'string') {
+				const pathname = window.location.pathname
+				const lastSlash = pathname.lastIndexOf('/')
+				if (lastSlash > 0) {
+					return pathname.slice(0, lastSlash + 1)
+				}
+			}
+		} catch {}
+		// #endif
+		return '/'
+	}
+
+	function renderWebCanvasTile(seq : number) : void {
+		// #ifdef WEB
+		if (typeof document == 'undefined') {
+			fallbackToDomGrid('Document is unavailable')
+			return
+		}
+		const metrics = tileMetrics.value
+		const dpr = Math.min(2, readCanvasDpr())
+		const physW = Math.max(1, Math.round(metrics.periodW * dpr))
+		const physH = Math.max(1, Math.round(metrics.periodH * dpr))
+
+		const createCanvasAndDraw = (imgObj : any, natW : number, natH : number) : void => {
+			if (unmounted || seq != renderSeq) return
+			try {
+				const canvas = document.createElement('canvas')
+				canvas.width = physW
+				canvas.height = physH
+				const ctx = canvas.getContext('2d')
+				if (ctx == null) {
+					fallbackToDomGrid('Failed to acquire Web 2D canvas context')
+					return
+				}
+				const url = drawTileAndFinalize(canvas, ctx, physW, physH, dpr, imgObj, natW, natH)
+				if (url == '') {
+					fallbackToDomGrid('Failed to export Web watermark tile data URL')
+					return
+				}
+				forceDomFallback.value = false
+				runWithObserverPaused(() => {
+					canvasBgDataUrl.value = url
+				})
+				emitReady()
+			} catch (e : any) {
+				fallbackToDomGrid(e != null && e.message ? String(e.message) : 'Web watermark render failed')
+			}
+		}
+
+		const imgSrc = resolvedImage.value
+		if (imgSrc == '') {
+			createCanvasAndDraw(null, 0, 0)
+			return
+		}
+		const primaryUrl = resolveWebImageUrl(imgSrc, readWebBaseUrl())
+		const fallbackUrl = primaryUrl != imgSrc ? imgSrc : ''
+
+		if (cachedImageSrc == primaryUrl && cachedImageObj != null) {
+			createCanvasAndDraw(cachedImageObj, cachedImageObj.naturalWidth || cachedImageObj.width || 0, cachedImageObj.naturalHeight || cachedImageObj.height || 0)
+			return
+		}
+
+		const loadWebImage = (targetUrl : string, useCors : boolean, allowRawFallback : boolean) : void => {
+			if (unmounted || seq != renderSeq) return
+			const img = new Image()
+			if (useCors && /^https?:\/\//i.test(targetUrl)) {
+				img.crossOrigin = 'anonymous'
+			}
+			img.onload = () => {
+				if (unmounted || seq != renderSeq) return
+				cachedImageSrc = primaryUrl
+				cachedImageObj = img
+				const nw = img.naturalWidth || img.width || 0
+				const nh = img.naturalHeight || img.height || 0
+				imgNaturalW.value = nw
+				imgNaturalH.value = nh
+				createCanvasAndDraw(img, nw, nh)
+			}
+			img.onerror = () => {
+				if (unmounted || seq != renderSeq) return
+				if (useCors && /^https?:\/\//i.test(targetUrl)) {
+					loadWebImage(targetUrl, false, allowRawFallback)
+					return
+				}
+				if (allowRawFallback && fallbackUrl != '') {
+					loadWebImage(fallbackUrl, true, false)
+					return
+				}
+				emit('error', {
+					code: 'IMAGE_LOAD_FAILED',
+					message: 'Failed to load watermark image: ' + imgSrc
+				})
+				if (resolvedLines.value.length > 0) {
+					createCanvasAndDraw(null, 0, 0)
+				} else {
+					fallbackToDomGrid('Watermark image failed in canvas mode')
+				}
+			}
+			img.src = targetUrl
+		}
+
+		loadWebImage(primaryUrl, true, true)
+		// #endif
+	}
+
+	function renderMpOffscreenTile(seq : number) : void {
+		// #ifdef MP
+		const createOffscreen =
+			typeof wx != 'undefined' && typeof (wx as any).createOffscreenCanvas == 'function'
+				? (wx as any).createOffscreenCanvas
+				: (typeof uni != 'undefined' && typeof (uni as any).createOffscreenCanvas == 'function'
+					? (uni as any).createOffscreenCanvas
+					: null)
+
+		if (createOffscreen == null) {
+			fallbackToDomGrid('OffscreenCanvas is unavailable in current mini-program runtime')
+			return
+		}
+
+		const metrics = tileMetrics.value
+		const dpr = Math.min(2, readCanvasDpr())
+		const physW = Math.max(1, Math.round(metrics.periodW * dpr))
+		const physH = Math.max(1, Math.round(metrics.periodH * dpr))
+
+		let offscreen : any = null
+		let ctx : any = null
+		try {
+			offscreen = createOffscreen({ type: '2d', width: physW, height: physH })
+			ctx = offscreen != null ? offscreen.getContext('2d') : null
+		} catch (e : any) {
+			fallbackToDomGrid(e != null && e.message ? String(e.message) : 'Failed to create OffscreenCanvas')
+			return
+		}
+
+		if (offscreen == null || ctx == null) {
+			fallbackToDomGrid('OffscreenCanvas 2D context unavailable')
+			return
+		}
+
+		const finalizeMp = (imgObj : any, natW : number, natH : number) : void => {
+			if (unmounted || seq != renderSeq) return
+			try {
+				const url = drawTileAndFinalize(offscreen, ctx, physW, physH, dpr, imgObj, natW, natH)
+				if (url == '') {
+					fallbackToDomGrid('OffscreenCanvas toDataURL returned empty payload')
+					return
+				}
+				forceDomFallback.value = false
+				canvasBgDataUrl.value = url
+				emitReady()
+			} catch (e : any) {
+				fallbackToDomGrid(e != null && e.message ? String(e.message) : 'Mini-program offscreen export failed')
+			}
+		}
+
+		const imgSrc = resolvedImage.value
+		if (imgSrc == '') {
+			finalizeMp(null, 0, 0)
+			return
+		}
+
+		if (typeof offscreen.createImage != 'function') {
+			fallbackToDomGrid('OffscreenCanvas.createImage unavailable for image watermark')
+			return
+		}
+
+		try {
+			const img = offscreen.createImage()
+			img.onload = () => {
+				if (unmounted || seq != renderSeq) return
+				const nw = img.width || 0
+				const nh = img.height || 0
+				imgNaturalW.value = nw
+				imgNaturalH.value = nh
+				finalizeMp(img, nw, nh)
+			}
+			img.onerror = () => {
+				if (unmounted || seq != renderSeq) return
+				emit('error', {
+					code: 'IMAGE_LOAD_FAILED',
+					message: 'Failed to load watermark image: ' + imgSrc
+				})
+				// 小程序离屏加载图片失败时（例如网络图或本地路径差异），切 DOM 网格由原生 <image> 渲染兜底
+				fallbackToDomGrid('Fallback to native image grid for watermark image')
+			}
+			img.src = imgSrc
+		} catch (e : any) {
+			fallbackToDomGrid(e != null && e.message ? String(e.message) : 'Failed to load mini-program offscreen image')
+		}
+		// #endif
+	}
+
+	function renderWatermark(scheduleSecondPass : boolean = false) : void {
+		if (unmounted) return
+		renderSeq += 1
+		const seq = renderSeq
+
+		if (!shouldRenderLayer.value) {
+			canvasBgDataUrl.value = ''
+			return
+		}
+
+		// #ifdef APP
+		probeDomImageInfo(resolvedImage.value)
+		syncAreaForDomMode(scheduleSecondPass)
+		emitReady()
+		return
+		// #endif
+
+		// #ifdef WEB
+		renderWebCanvasTile(seq)
+		return
+		// #endif
+
+		// #ifdef MP
+		renderMpOffscreenTile(seq)
+		return
+		// #endif
+	}
+
+	// ==================== Web 端防篡改守护（MutationObserver） ====================
+
+	let mutationObserver : any = null
+	let observerPaused = false
+	let resumeObserverTimer : any = 0
+	let tamperCooldownTimer : any = 0
+	let tamperPending = false
+
+	function resolveWebNativeNode(targetRef : any, domId : string) : any {
+		// #ifdef WEB
+		if (typeof document != 'undefined' && domId != '') {
+			const byId = document.getElementById(domId)
+			if (byId != null) return byId
+		}
+		const raw = targetRef != null ? targetRef.value : null
+		if (raw == null) return null
+		const candidates = [raw.$el, raw._el, raw.el, raw]
+		for (let i = 0; i < candidates.length; i++) {
+			const c = candidates[i]
+			if (c != null && typeof Node != 'undefined' && c instanceof Node) {
+				return c
+			}
+		}
+		// #endif
+		return null
+	}
+
+	function stopObserver() : void {
+		if (resumeObserverTimer != 0) {
+			clearTimeout(resumeObserverTimer)
+			resumeObserverTimer = 0
+		}
+		if (tamperCooldownTimer != 0) {
+			clearTimeout(tamperCooldownTimer)
+			tamperCooldownTimer = 0
+		}
+		observerPaused = false
+		tamperPending = false
+		if (mutationObserver != null) {
+			try {
+				mutationObserver.disconnect()
+			} catch {}
+			mutationObserver = null
+		}
+	}
+
+	function runWithObserverPaused(fn : () => void) : void {
+		// #ifdef WEB
+		observerPaused = true
+		try {
+			fn()
+		} finally {
+			if (resumeObserverTimer != 0) clearTimeout(resumeObserverTimer)
+			resumeObserverTimer = setTimeout(() => {
+				resumeObserverTimer = 0
+				observerPaused = false
+			}, 30)
+		}
+		// #endif
+		// #ifndef WEB
+		fn()
+		// #endif
+	}
+
+	function handleTamperRecovery(reason : 'removed' | 'attribute') : void {
+		// #ifdef WEB
+		if (unmounted || !props.monitor || !shouldRenderLayer.value || tamperPending) return
+		tamperPending = true
+		stopObserver()
+		observerPaused = true
+		// 递增 key 强制 Vue 重新创建干净的 DOM 节点与完整内联样式
+		layerRenderKey.value += 1
+		emit('tamper', { reason })
+		afterNextTick(() => {
+			if (unmounted) return
+			tamperCooldownTimer = setTimeout(() => {
+				tamperCooldownTimer = 0
+				tamperPending = false
+				observerPaused = false
+				startObserver()
+			}, 60)
+		})
+		// #endif
+	}
+
+	function startObserver() : void {
+		// #ifdef WEB
+		stopObserver()
+		if (unmounted || !props.monitor || !shouldRenderLayer.value) return
+		if (typeof MutationObserver == 'undefined') return
+
+		const layerEl = resolveWebNativeNode(layerRef, layerId)
+		const rootEl = resolveWebNativeNode(rootRef, rootId) || (layerEl != null ? layerEl.parentNode : null)
+		if (rootEl == null || layerEl == null) return
+
+		try {
+			const observer = new MutationObserver((records : any[]) => {
+				if (observerPaused || unmounted || !props.monitor || !shouldRenderLayer.value) {
+					return
+				}
+				for (let i = 0; i < records.length; i++) {
+					const rec = records[i]
+					if (rec.type == 'childList' && rec.removedNodes != null) {
+						for (let j = 0; j < rec.removedNodes.length; j++) {
+							const removed = rec.removedNodes[j]
+							if (removed === layerEl || (removed != null && typeof removed.contains == 'function' && removed.contains(layerEl))) {
+								handleTamperRecovery('removed')
+								return
+							}
+						}
+					}
+					if (rec.type == 'attributes' && rec.target === layerEl) {
+						handleTamperRecovery('attribute')
+						return
+					}
+				}
+			})
+			observer.observe(rootEl, { childList: true, subtree: true })
+			observer.observe(layerEl, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] })
+			mutationObserver = observer
+		} catch {}
+		// #endif
+	}
+
+	// ==================== 对外实例方法 ====================
+
+	function refresh() : void {
+		if (unmounted) return
+		cachedImageSrc = ''
+		cachedImageObj = null
+		probedDomImageSrc = ''
+		forceDomFallback.value = false
+		renderWatermark(true)
+	}
+
+	function getDataURL() : string {
+		return activeRenderMode.value == 'canvas-bg' ? canvasBgDataUrl.value : ''
+	}
+
+	defineExpose<WatermarkInstance>({
+		refresh,
+		getDataURL
+	})
+
+	// ==================== 响应式监听与生命周期 ====================
+
+	watch(
+		() => resolvedImage.value,
+		(nextSrc, prevSrc) => {
+			if (nextSrc != prevSrc) {
+				imgNaturalW.value = 0
+				imgNaturalH.value = 0
+				probedDomImageSrc = ''
+				if (cachedImageSrc != nextSrc) {
+					cachedImageSrc = ''
+					cachedImageObj = null
+				}
+				forceDomFallback.value = false
+			}
+		}
+	)
+
+	watch(
+		() => [
+			resolvedLines.value.join('\n'),
+			resolvedImage.value,
+			props.imageWidth,
+			props.imageHeight,
+			props.width,
+			props.height,
+			props.gapX,
+			props.gapY,
+			props.offsetX,
+			props.offsetY,
+			props.rotate,
+			props.stagger,
+			resolvedOpacity.value,
+			resolvedColor.value,
+			resolvedFontSize.value,
+			resolvedFontWeight.value,
+			resolvedFontStyle.value,
+			resolvedFontFamily.value,
+			resolvedLineHeight.value,
+			resolvedTextAlign.value,
+			resolvedImageTextGap.value,
+			props.grayscale,
+			props.fullPage,
+			resolvedZIndex.value,
+			props.visible
+		],
+		() => {
+			if (unmounted) return
+			runWithObserverPaused(() => {
+				renderWatermark(true)
+			})
+			// #ifdef WEB
+			afterNextTick(() => {
+				if (!unmounted && props.monitor && shouldRenderLayer.value) {
+					startObserver()
+				} else {
+					stopObserver()
+				}
+			})
+			// #endif
+		}
+	)
+
+	watch(
+		() => props.monitor,
+		(enabled) => {
+			// #ifdef WEB
+			if (enabled && shouldRenderLayer.value) {
+				afterNextTick(() => startObserver())
+			} else {
+				stopObserver()
+			}
+			// #endif
+		}
+	)
+
+	useWindowResize(() => {
+		if (unmounted) return
+		if (activeRenderMode.value == 'dom-grid') {
+			syncAreaForDomMode(false)
+		}
+	})
+
+	onMounted(() => {
+		unmounted = false
+		renderWatermark(true)
+		// #ifdef WEB
+		afterNextTick(() => {
+			if (!unmounted && props.monitor && shouldRenderLayer.value) {
+				startObserver()
+			}
+		})
+		// #endif
+	})
+
+	onBeforeUnmount(() => {
+		unmounted = true
+		clearMeasureTimers()
+		stopObserver()
+		cachedImageSrc = ''
+		cachedImageObj = null
+	})
+</script>
+
+<style lang="scss">
+	@use './index.scss' as *;
+</style>

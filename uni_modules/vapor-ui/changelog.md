@@ -1,3 +1,6 @@
+## 1.43.0 (2026-12-29)
+- 新增 `vp-watermark` 防泄密水印组件：零外部依赖跨端支持全屏视口覆盖（`fullPage="true"`）与局部容器包裹（`fullPage="false"`）双模式、单行/多行文本（字符串 `\n` 或数组）、图片水印与图文混排（支持子路径基址解析与低不透明度自动文字补偿）、像素级图片灰度去色（`grayscale`）、奇偶行砖墙交错排布（`stagger`）、旋转角度/间距/偏移/字形/对齐定制、浅深色主题自动适配、`visible` 受控显隐、`refresh()` / `getDataURL()` 实例方法，以及 Web 端基于 `MutationObserver` 的防篡改自动重建（`monitor` / `@tamper`）。Web 与微信小程序端采用离屏 Canvas 2D 3×3 周期环绕无缝瓦片与单节点平铺，App 蒸汽模式采用原生 `flatten` 拍平网格瓦片并保持三端一致的点击与滚动穿透体验；同步新增 `$vp-z-watermark`（`880`）层级令牌。
+- 增强 `useDarkMode()` 在 Web 端的深色主题联动，自动识别 `data-demo-theme` / `data-theme` / `color-scheme` 动态换肤状态。
 ## 1.42.0 (2026-12-29)
 - 新增 `vp-signature` 手写电子签名组件：零外部依赖跨端 Canvas 2D 实现，支持二次贝塞尔中点插值平滑笔迹、速度感应动态笔锋（`pressure` / `minWidth` / `maxWidth`）、多步撤销/重做（`maxHistory`）、画笔颜色与粗细快捷切换（`showPenPicker`）、签字基线与方格辅助参考线（`guideLine`）、斜向平铺防伪水印（`watermark` / `exportWatermark`）、透明底与矢量包围盒去白边自动裁剪导出（`exportBackgroundColor` / `exportTrim` / `trimPadding`）、PNG / JPEG 格式输出、横签模式与 `0° / 90° / 180° / 270°` 自动旋正（`landscape` / `exportRotate`）、只读态与矢量笔迹读写（`getStrokes` / `setStrokes`）、`toDataURL` / `toTempFilePath` / `save` / `confirm` 实例方法、`signature` 中英文词条及 `--vp-signature-*`（含 `-dark`）主题变量。
 ## 1.41.0 (2026-12-29)

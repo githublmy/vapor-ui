@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.42.0'
+export const DEMO_VERSION = '1.43.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -777,6 +777,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		url: '/pages/component/descriptions/descriptions',
 		keywords: 'descriptions detail key value order profile table span border',
 		componentCount: 2
+	},
+	{
+		key: 'watermark',
+		codeName: 'vp-watermark',
+		zhName: '水印',
+		enName: 'Watermark',
+		zhDesc: '全屏与局部防泄密水印、多行文字、图片与图文混排、砖墙交错与防篡改守护',
+		enDesc: 'Full-page & local watermark with multi-line text, images, stagger grid & tamper guard',
+		icon: 'copyright',
+		group: 'display',
+		url: '/pages/component/watermark/watermark',
+		keywords: 'watermark confidential copyright security anti screenshot tamper image text'
 	},
 
 	// ========= 表单与选择 (17) =========

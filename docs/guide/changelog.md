@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.43.0 (2026-12-29)
+
+- **新增 `vp-watermark` 防泄密水印组件**：
+  - 零外部依赖支持全屏视口覆盖（`fullPage="true"`）与局部容器包裹（`fullPage="false"`）双模式，透传所有点击与滚动交互不阻挡业务操作。
+  - 支持单行与多行文本（字符串 `\n` 换行或字符串数组）、图片水印与图文上下混排（自动按比例适配图片尺寸，Web 端自动解析子路径静态资源基址，低 `opacity` 下自动补偿默认文字不透明度），并提供像素级图片灰度去色（`grayscale`）。
+  - 支持奇偶行错位砖墙排布（`stagger`）、任意旋转角度（`rotate`）、水平与垂直间距/起始偏移、字号/字重/斜体/多行对齐定制以及浅深色主题默认配色自适应。
+  - Web 与微信小程序端通过离屏 Canvas 2D 生成 3×3 周期环绕无缝瓦片并采用单节点 `background-image: repeat` 平铺；App 蒸汽模式采用原生 `flatten` 拍平轻量网格瓦片，三端共享同一锚点几何坐标系。
+  - 提供 Web 端基于 `MutationObserver` 的防篡改守护（`monitor`，检测节点移除或样式/类名篡改后自动重建并触发 `@tamper`）、`visible` 受控显隐、`refresh()` 与 `getDataURL()` 实例方法，并新增 `$vp-z-watermark`（`880`）层级令牌。
+- **Web 动态深色主题联动**：`useDarkMode()` 在 Web 端补充监听文档根节点的 `data-demo-theme` / `data-theme` / `color-scheme` 变更，手动切换站点外观时实时联动更新。
+
 ## 1.42.0 (2026-12-29)
 
 - **新增 `vp-signature` 手写电子签名组件**：

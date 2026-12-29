@@ -1689,3 +1689,30 @@ async function requestPage(page : number, size : number) {
 | `bordered` / `disabled` / `readonly` / `maxHistory` | `boolean` / `number` | `true`/`false`/`false`/`50` | 外框、禁用、只读与最大撤销深度 |
 
 事件：`ready`、`start`、`drawing`、`end`、`change`、`undo`、`redo`、`clear`、`confirm`、`empty`、`error`。插槽：`placeholder`、`toolbar`。方法：`undo()`、`redo()`、`clear()`、`isEmpty()`、`redraw()`、`getStrokes()`、`setStrokes(strokes)`、`setPenColor(color)`、`setLineWidth(width)`、`toDataURL(opts?)`、`toTempFilePath(opts?)`、`save(fileName?, opts?)`、`confirm(opts?)`。
+
+## vp-watermark
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `content` | `string \| string[]` | `''` | 水印文字（支持 `\n` 换行或字符串数组多行） |
+| `image` | `string` | `''` | 图片水印地址（可与 `content` 组合为图文混排） |
+| `imageWidth` / `imageHeight` | `number` | `0` | 图片绘制宽高（px）；`<= 0` 按比例自动适配 |
+| `width` / `height` | `number` | `120` / `64` | 单个水印内容区宽高（px） |
+| `gapX` / `gapY` | `number` | `60` | 水印水平 / 垂直间距（px） |
+| `offsetX` / `offsetY` | `number` | `0` | 水印起始偏移（px） |
+| `rotate` | `number` | `-22` | 旋转角度（deg，`-180 ~ 180`） |
+| `stagger` | `boolean` | `true` | 奇偶行错位砖墙交错排布 |
+| `opacity` | `number` | `1` | 整体不透明度（`0 ~ 1`） |
+| `color` | `string` | `''` | 文字色；留空随浅/深色主题自适应 |
+| `fontSize` / `lineHeight` | `number` | `14` / `0` | 字号（px）与行高（`<= 0` 自动 `1.45×`） |
+| `fontWeight` / `fontStyle` / `fontFamily` | `string \| number` | `'normal'` / `'normal'` / `'sans-serif'` | 字重 / 斜体 / 字体族 |
+| `textAlign` | `'left' \| 'center' \| 'right'` | `'center'` | 多行文字对齐 |
+| `imageTextGap` | `number` | `6` | 图文垂直间距（px） |
+| `grayscale` | `boolean` | `false` | 图片水印灰度去色（Web / 微信小程序生效） |
+| `fullPage` | `boolean` | `true` | `true` 整页视口覆盖（`fixed`）；`false` 局部包裹默认插槽（`absolute`） |
+| `zIndex` | `number` | `880` | 遮罩层层级 |
+| `visible` | `boolean` | `true` | 受控显隐 |
+| `monitor` | `boolean` | `true` | Web 端 `MutationObserver` 防篡改自动重建 |
+| `customClass` | `string` | `''` | 根节点外部样式类 |
+
+事件：`ready`、`tamper`、`error`。插槽：`default`。方法：`refresh()`、`getDataURL()`。
