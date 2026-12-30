@@ -665,7 +665,9 @@
 			})
 		}
 		if (formField != null) {
-			formField.onFieldChange()
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
 		}
 		if (closePopup && !props.inline && props.closeOnFinish) {
 			emit('update:show', false)

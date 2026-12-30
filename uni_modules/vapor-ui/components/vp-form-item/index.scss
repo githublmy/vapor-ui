@@ -97,6 +97,8 @@
 }
 
 .vp-form-item__required--top {
+	width: 100%;
+	margin-right: 0;
 	margin-top: $vp-space-2;
 	margin-bottom: $vp-space-2;
 }
@@ -108,7 +110,7 @@
 }
 
 .vp-form-item__label-text--flex {
-	flex: 1;
+	flex-shrink: 1;
 	min-width: 0;
 }
 

@@ -1,5 +1,18 @@
 # 更新日志
 
+## 1.47.0 (2026-12-30)
+
+- **升级 `vp-form` / `vp-form-item` 校验格式，全面对齐 `async-validator` 规范**：
+  - 规则表统一为字段路径直接映射规则数组（`Record<string, FormRule | FormRule[]>`），移除外层 `{ rules: [...] }` 包装及旧 DB Schema 字段（`format`、`errorMessage`、`validateTrigger`、`validateFunction`、`validateExpression`、`minimum` / `maximum`、`minLength` / `maxLength`、`arrayType`、`range`）。
+  - 完整支持 `required`、`whitespace`、`type`（补齐 `hex` / `regexp` / `method` / `enum` / `any`，强化 `idcard` 真实日历日期与校验码检查及 `url-web` 完整 URL 校验）、`min` / `max` / `len`（数值类型或数字按大小比较，字符串与数组按长度比较）、`enum`、`pattern`、`transform`、`message`（支持字符串或函数，占位符统一为 `{label}` / `{min}` / `{max}` / `{len}`）、`trigger`（`change` / `blur` / `submit` 单值或数组如 `['change', 'blur']`，移除 `bind`）、`validator`、`asyncValidator`、`defaultField` 与 `fields`。
+  - 校验失败项 `FormIssue` 统一为 `{ field, message, fieldValue, path }`；同步更新中英文默认表单校验词条（新增 `whitespace` / `type` / `enum` / `len` / `length`），并从 `uni_modules/vapor-ui/utils` 统一导出 `FormInstance`、`FormItemInstance`、`FormRule`、`FormRules`、`FormIssue`、`FormTriggerOption` 与 `VAPOR_FORM_FIELD_KEY`。
+- **修复 `vp-form` / `vp-form-item` 参数边界与子控件联动问题**：
+  - 修复规则 `message` 为空串时绕过校验误判通过、单条规则组合多个约束时默认错误文案误报、以及 `errorType` 数组包含 `none` 时未关闭全部提示的问题。
+  - 修复 `labelAlign="center" | "right"` 与 `required` 组合时红色星号与标签分离错位的问题，并使 `description` 与纯星号标记同步遵循 `labelAlign`。
+  - `vp-form` 的 `validateTrigger` 增加白名单归一化且支持数组配置，`validateField()` 不传字段名时校验全部已注册字段，`setRules()` 深拷贝传入规则避免外部原地修改规避变更检测，`setValue()` 统一返回 Promise。
+  - `vp-form-item` 的 `labelWidth` 改用跨端单位归一化并支持传入 `'auto'` 取消外层固定宽度，`validate(..., force)` 透传 `force` 强制执行全部规则，手动传入 `errorMessage` 时同步联动 `border-bottom` 错误下划线。
+  - 统一 `vp-cascader`、`vp-code-input`、`vp-rate`、`vp-segmented` 与表单项的联动契约：由表单项监听 `v-model` 完成 `change` 校验，控件仅在失焦或选定落点通过 `nextTick(() => formField.onFieldBlur())` 无参触发 `blur` 校验。
+
 ## 1.46.0 (2026-12-29)
 
 - **新增 `vp-plate-keyboard` 车牌号专用键盘组件**：

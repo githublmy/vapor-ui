@@ -182,11 +182,11 @@ const options = [
 
 ## 表单校验联动
 
-放入 `vp-form-item` 中即可自动联动校验（支持 `bind` / `blur` / `submit` 触发时机）；在搜索框中输入关键词不会触发选值校验。
+放入 `vp-form-item` 中即可自动联动校验（支持 `change` / `blur` / `submit` 触发时机）；在搜索框中输入关键词不会触发选值校验。
 
 ```html
 <template>
-  <vp-form v-model="model" :rules="rules" validate-trigger="bind" label-width="76">
+  <vp-form v-model="model" :rules="rules" validate-trigger="change" label-width="76">
     <vp-form-item label="负责部门" prop="department" required>
       <vp-select
         v-model="model.department"

@@ -1,5 +1,5 @@
 <template>
-	<view class="vp-form" :class="props.customClass">
+	<view :class="rootClass">
 		<slot></slot>
 	</view>
 </template>
@@ -21,17 +21,21 @@
 	 */
 
 	import { toRaw } from 'vue'
+	import { joinClasses } from '../../utils/style'
 	import {
 		VAPOR_FORM_CONTEXT_KEY,
 		FormContext,
+		FormErrorType,
 		FormFieldContext,
 		FormIssue,
+		FormLabelAlign,
+		FormLabelPosition,
 		FormModel,
 		FormPath,
 		FormRule,
-		FormRuleGroup,
 		FormRules,
 		FormTrigger,
+		FormTriggerOption,
 		cloneFormModel,
 		deleteFormPath,
 		formObjectKeys,
@@ -40,15 +44,13 @@
 		isEqualFormValue,
 		isFormRuleValueEqual,
 		isUnsafeFormKey,
-		resolveFormRuleGroup,
+		normalizeFormErrorTypes,
+		normalizeFormRules,
+		normalizeFormTriggers,
 		setFormPath,
 		updateFormPath
 	} from '../../utils/form'
 	import { activeToastHostId, showToast } from '../../utils/toast'
-
-	type FormErrorType = 'message' | 'border-bottom' | 'toast' | 'none'
-	type FormLabelPosition = 'left' | 'top'
-	type FormLabelAlign = 'left' | 'center' | 'right'
 
 	type Props = {
 		/**
@@ -57,7 +59,7 @@
 		 */
 		modelValue? : FormModel | null
 		/**
-		 * @description DB Schema 风格校验规则，键为字段路径；每项可以是规则数组或 { label, rules, validateTrigger } 规则组
+		 * @description 校验规则表，键为字段路径，值为规则数组（如 `{ name: [{ required: true, message: '请输入姓名', trigger: ['change', 'blur'] }] }`）
 		 * @default {}
 		 */
 		rules? : FormRules
@@ -68,10 +70,10 @@
 		 */
 		errorType? : FormErrorType | FormErrorType[]
 		/**
-		 * @description 默认校验触发时机，可选 bind（数据变化时）/ blur（失焦时）/ submit（调用校验方法时）
+		 * @description 默认校验触发时机，可选 change（数据变化时）/ blur（失焦时）/ submit（调用校验方法时），支持传数组如 ["change", "blur"]
 		 * @default "submit"
 		 */
-		validateTrigger? : FormTrigger
+		validateTrigger? : FormTriggerOption
 		/**
 		 * @description 标签位置，可选 left（标签在左，控件在右）/ top（标签在上，控件在下）
 		 * @default "left"
@@ -132,8 +134,8 @@
 		default(): void
 	}>()
 
-	/** 空规则组常量，避免无规则字段查表时反复分配对象 */
-	const EMPTY_RULE_GROUP : FormRuleGroup = { rules: [] }
+	/** 空规则数组常量，避免无规则字段查表时反复分配数组 */
+	const EMPTY_RULES : FormRule[] = []
 
 	/** 没有外部 v-model 时使用的内部模型 */
 	const fallbackModel = ref<FormModel>({})
@@ -149,23 +151,15 @@
 	/** 表单自身是否已完成挂载（避免首屏挂载期与子项 registerField 重复深拷贝初始值） */
 	let isFormMounted = false
 	/** setRules 写入的运行时归一化规则表，null 表示只使用 rules 属性 */
-	const localRuleMap = ref<Map<string, FormRuleGroup> | null>(null)
+	const localRuleMap = ref<Map<string, FormRule[]> | null>(null)
 	/** 最近一次弹过的错误文案，避免同一次校验重复弹窗 */
 	let lastPopupMessage = ''
 	/** 校验序号：新一次校验 / 模型变更时递增，用于丢弃过期结果 */
 	let validationSequence = 0
 
-	/** 把单条原始规则项归一化为 FormRuleGroup */
-	function normalizeRuleEntry(raw : any) : FormRuleGroup {
-		if (Array.isArray(raw)) {
-			return { rules: raw }
-		}
-		return raw ?? EMPTY_RULE_GROUP
-	}
-
 	/** 将规则表按归一化字段路径构建为 O(1) 查表 Map */
-	function buildNormalizedRuleMap(source : FormRules | null | undefined, clone : boolean = false) : Map<string, FormRuleGroup> {
-		const map = new Map<string, FormRuleGroup>()
+	function buildNormalizedRuleMap(source : FormRules | null | undefined, clone : boolean = false) : Map<string, FormRule[]> {
+		const map = new Map<string, FormRule[]>()
 		if (source == null || typeof source != 'object') {
 			return map
 		}
@@ -181,25 +175,26 @@
 			if (rawValue === undefined) {
 				continue
 			}
-			map.set(key, normalizeRuleEntry(clone ? cloneFormModel(rawValue) : rawValue))
+			const normalized = normalizeFormRules(rawValue)
+			map.set(key, clone ? cloneFormModel(normalized) : normalized)
 		}
 		return map
 	}
 
 	/** 合并两份归一化规则表，后者同名字段覆盖前者 */
-	function mergeNormalizedRuleMaps(base : Map<string, FormRuleGroup>, overrides : Map<string, FormRuleGroup> | null) : Map<string, FormRuleGroup> {
+	function mergeNormalizedRuleMaps(base : Map<string, FormRule[]>, overrides : Map<string, FormRule[]> | null) : Map<string, FormRule[]> {
 		if (overrides == null || overrides.size == 0) {
 			return base
 		}
-		const merged = new Map<string, FormRuleGroup>(base)
-		overrides.forEach((group, key) => {
-			merged.set(key, group)
+		const merged = new Map<string, FormRule[]>(base)
+		overrides.forEach((rules, key) => {
+			merged.set(key, rules)
 		})
 		return merged
 	}
 
 	/** 当前生效的归一化规则索引（props.rules 与 setRules 合并后的 O(1) 查表） */
-	const effectiveRuleMap = computed<Map<string, FormRuleGroup>>(() : Map<string, FormRuleGroup> => {
+	const effectiveRuleMap = computed<Map<string, FormRule[]>>(() : Map<string, FormRule[]> => {
 		const baseMap = buildNormalizedRuleMap(props.rules)
 		return mergeNormalizedRuleMaps(baseMap, localRuleMap.value)
 	})
@@ -213,12 +208,12 @@
 	})
 
 	/** 仅在字段规则真正发生变化时清除对应字段校验状态，返回是否有字段受影响 */
-	function clearChangedFieldValidations(prevMap : Map<string, FormRuleGroup>, nextMap : Map<string, FormRuleGroup>) : boolean {
+	function clearChangedFieldValidations(prevMap : Map<string, FormRule[]>, nextMap : Map<string, FormRule[]>) : boolean {
 		let changed = false
 		for (const field of fieldList) {
-			const prevGroup = prevMap.get(field.key) ?? EMPTY_RULE_GROUP
-			const nextGroup = nextMap.get(field.key) ?? EMPTY_RULE_GROUP
-			if (!isFormRuleValueEqual(prevGroup, nextGroup)) {
+			const prevRules = prevMap.get(field.key) ?? EMPTY_RULES
+			const nextRules = nextMap.get(field.key) ?? EMPTY_RULES
+			if (!isFormRuleValueEqual(prevRules, nextRules)) {
 				field.clearValidate()
 				changed = true
 			}
@@ -226,11 +221,13 @@
 		return changed
 	}
 
-	/** 取字段实际使用的规则组；表单项自己的规则会替换规则列表但保留 label */
-	function getFieldRules(prop : FormPath, itemRules? : FormRule[] | null) : FormRuleGroup {
+	/** 取字段实际使用的规则列表；表单项自己的规则优先于表单同名字段规则 */
+	function getFieldRules(prop : FormPath, itemRules? : FormRule | FormRule[] | null) : FormRule[] {
+		if (itemRules != null) {
+			return normalizeFormRules(itemRules)
+		}
 		const key = formPathKey(prop)
-		const formGroup = key != '' ? (effectiveRuleMap.value.get(key) ?? EMPTY_RULE_GROUP) : EMPTY_RULE_GROUP
-		return resolveFormRuleGroup(formGroup, itemRules)
+		return key != '' ? (effectiveRuleMap.value.get(key) ?? EMPTY_RULES) : EMPTY_RULES
 	}
 
 	/** 读取字段值 */
@@ -275,22 +272,22 @@
 		validationSequence += 1
 	}
 
-	/** 归一化 errorType 为数组，过滤非法值；空时回落为 message */
-	function normalizeErrorTypes(value : FormErrorType | FormErrorType[]) : FormErrorType[] {
-		const list : FormErrorType[] = []
-		const source : any = Array.isArray(value) ? value : [value]
-		for (const item of source) {
-			if (item == 'message' || item == 'border-bottom' || item == 'toast' || item == 'none') {
-				if (list.indexOf(item) == -1) {
-					list.push(item)
-				}
-			}
-		}
-		return list.length > 0 ? list : ['message']
-	}
+	/** 根节点类名 */
+	const rootClass = computed<string>(() : string => joinClasses(['vp-form'], props.customClass))
 
-	/** 当前表单的错误展示方式 */
-	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => normalizeErrorTypes(props.errorType))
+	/** 当前表单的错误展示方式（包含 none 时关闭全部提示；空/非法值回退 message） */
+	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => normalizeFormErrorTypes(props.errorType))
+
+	/** 当前表单的默认校验触发时机（支持单值或数组，非法值回退 ['submit']） */
+	const resolvedValidateTriggers = computed<FormTrigger[]>(() : FormTrigger[] => normalizeFormTriggers(props.validateTrigger, ['submit']))
+
+	/** 当前表单的标签位置 */
+	const resolvedLabelPosition = computed<FormLabelPosition>(() : FormLabelPosition => props.labelPosition == 'top' ? 'top' : 'left')
+
+	/** 当前表单的标签对齐 */
+	const resolvedLabelAlign = computed<FormLabelAlign>(() : FormLabelAlign => {
+		return (props.labelAlign == 'center' || props.labelAlign == 'right') ? props.labelAlign : 'left'
+	})
 
 	/** 弹出错误提示；单字段校验允许覆盖弹出，整表校验批次内只弹第一条；页面已挂 vp-toast 宿主时优先走纯文字 vp-toast，否则回退 uni.showToast */
 	function showValidationPopup(message : string, allowOverride : boolean = false) : void {
@@ -325,7 +322,7 @@
 			}
 			return
 		}
-		showValidationPopup(issue.errorMessage, emitEvent)
+		showValidationPopup(issue.message, emitEvent)
 	}
 
 	/** 注册表单项 */
@@ -491,7 +488,7 @@
 	/** 合并错误项，避免同一字段同一文案重复 */
 	function mergeIssue(list : FormIssue[], issue : FormIssue) : void {
 		for (const item of list) {
-			if (item.key == issue.key && item.errorMessage == issue.errorMessage) {
+			if (item.field == issue.field && item.message == issue.message) {
 				return
 			}
 		}
@@ -527,7 +524,7 @@
 			}
 		}
 		if (issues.length > 0) {
-			showValidationPopup(issues[0].errorMessage, false)
+			showValidationPopup(issues[0].message, false)
 		}
 		return {
 			issues: issues,
@@ -595,7 +592,7 @@
 	}
 
 	/**
-	 * @description 校验指定字段；不传 callback 时返回 Promise
+	 * @description 校验指定字段；不传 names 时校验全部已注册字段；不传 callback 时返回 Promise
 	 * @param names 字段路径或字段路径数组
 	 * @param callback 校验完成回调，参数为 errors 和 data
 	 */
@@ -604,7 +601,7 @@
 			callback = names
 			names = []
 		}
-		return dispatchValidation(runValidation([], names, false), callback, false)
+		return dispatchValidation(runValidation([], names, true), callback, false)
 	}
 
 	/**
@@ -674,8 +671,8 @@
 		if (rules == null) {
 			localRuleMap.value = null
 		} else {
-			const incoming = buildNormalizedRuleMap(rules)
-			localRuleMap.value = mergeNormalizedRuleMaps(localRuleMap.value ?? new Map<string, FormRuleGroup>(), incoming)
+			const incoming = buildNormalizedRuleMap(rules, true)
+			localRuleMap.value = mergeNormalizedRuleMaps(localRuleMap.value ?? new Map<string, FormRule[]>(), incoming)
 		}
 		const nextMap = effectiveRuleMap.value
 		// 只清真正变化的字段，避免更新单个字段规则时误清其他字段的校验红字（与 watch(props.rules) 行为一致）
@@ -689,14 +686,14 @@
 	 * @param prop 字段路径
 	 * @param value 字段值
 	 */
-	function setValue(prop : FormPath, value : any) : any {
+	function setValue(prop : FormPath, value : any) : Promise<FormIssue | null> {
 		const key = formPathKey(prop)
 		const field = fieldMap.get(key)
 		if (field != null) {
 			return field.onFieldChange(value, true)
 		}
 		setFieldValue(prop, value)
-		return null
+		return Promise.resolve(null)
 	}
 
 	/**
@@ -721,10 +718,10 @@
 		notifyModelChange,
 		getBorder: () : boolean => props.border,
 		getLabelWidth: () : number | string => props.labelWidth,
-		getLabelPosition: () : string => props.labelPosition,
-		getLabelAlign: () : string => props.labelAlign,
+		getLabelPosition: () : FormLabelPosition => resolvedLabelPosition.value,
+		getLabelAlign: () : FormLabelAlign => resolvedLabelAlign.value,
 		getErrorTypes: () : FormErrorType[] => errorTypes.value,
-		getValidateTrigger: () : FormTrigger => props.validateTrigger,
+		getValidateTriggers: () : FormTrigger[] => resolvedValidateTriggers.value,
 		getModel
 	}
 
@@ -740,7 +737,7 @@
 
 	// 规则变化后清空对应字段的错误：基于快照深比较，既能识别 reactive rules 原地修改，
 	// 又避免 computed/动态规则每次产生新对象时误清未变化字段的校验提示或误取消在途校验
-	let lastPropsRuleSnapshot : Map<string, FormRuleGroup> = buildNormalizedRuleMap(props.rules, true)
+	let lastPropsRuleSnapshot : Map<string, FormRule[]> = buildNormalizedRuleMap(props.rules, true)
 	watch(() => props.rules, (newRules) => {
 		const prevEffective = mergeNormalizedRuleMaps(lastPropsRuleSnapshot, localRuleMap.value)
 		const nextPropsMap = buildNormalizedRuleMap(newRules)

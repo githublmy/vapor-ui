@@ -223,11 +223,9 @@
 		score: 40
 	})
 	const formRules = {
-		score: {
-			rules: [
-				{ minimum: 60, errorMessage: '满意度需达到 60 分及以上' }
-			]
-		}
+		score: [
+			{ type: 'number', min: 60, message: '满意度需达到 60 分及以上' }
+		]
 	}
 
 	function formatPrice(val : number) : string {

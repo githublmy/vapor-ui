@@ -273,7 +273,7 @@
 				ref="formRef"
 				v-model="formModel"
 				:rules="formRules"
-				validate-trigger="bind"
+				validate-trigger="change"
 				label-width="76"
 				border
 			>
@@ -492,12 +492,12 @@
 		cities: []
 	})
 	const formRules : any = {
-		department: {
-			rules: [{ required: true, errorMessage: '请选择负责部门' }]
-		},
-		cities: {
-			rules: [{ required: true, errorMessage: '请至少选择一个协作城市' }]
-		}
+		department: [
+			{ required: true, message: '请选择负责部门' }
+		],
+		cities: [
+			{ required: true, message: '请至少选择一个协作城市' }
+		]
 	}
 	const formResult = ref<string>('')
 

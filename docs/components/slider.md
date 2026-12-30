@@ -114,7 +114,7 @@ const marks = {
 
 ## 表单校验联动
 
-放入 `vp-form-item` 中时，拖拽结束或点击切换数值后会自动触发 `blur` 校验，并配合 `v-model` 实时联动 `bind` / `submit` 校验规则：
+放入 `vp-form-item` 中时，拖拽结束或点击切换数值后会自动触发 `blur` 校验，并配合 `v-model` 实时联动 `change` / `submit` 校验规则：
 
 ```html
 <vp-form v-model="formData" :rules="rules" validate-trigger="blur">

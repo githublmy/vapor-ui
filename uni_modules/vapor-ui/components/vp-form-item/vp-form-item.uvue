@@ -7,7 +7,7 @@
 			</view>
 			<text v-else-if="props.required && props.label == ''"
 				class="vp-form-item__required vp-form-item__required--top"
-				:class="props.customRequiredClass">*</text>
+				:class="props.customRequiredClass" :style="labelTextAlignStyle">*</text>
 			<view v-else-if="props.required" class="vp-form-item__label vp-form-item__label--top" :style="labelJustifyStyle">
 				<text class="vp-form-item__required" :class="props.customRequiredClass">*</text>
 				<text class="vp-form-item__label-text vp-form-item__label-text--flex" :class="props.customLabelClass"
@@ -18,7 +18,7 @@
 				:class="props.customLabelClass" :style="labelTextAlignStyle">{{ props.label }}</text>
 			<text v-if="props.description != ''"
 				class="vp-form-item__description vp-form-item__description--top"
-				:class="props.customDescriptionClass">{{ props.description }}</text>
+				:class="props.customDescriptionClass" :style="labelTextAlignStyle">{{ props.description }}</text>
 			<view class="vp-form-item__body vp-form-item__body--top" :class="props.customContentClass">
 				<slot></slot>
 			</view>
@@ -35,7 +35,7 @@
 						<slot name="label"></slot>
 					</view>
 					<text v-else-if="props.required && props.label == ''"
-						class="vp-form-item__required" :class="props.customRequiredClass">*</text>
+						class="vp-form-item__required" :class="requiredOnlyClass" :style="labelTextAlignStyle">*</text>
 					<view v-else-if="props.required" class="vp-form-item__label"
 						:class="labelWidthValue != '' ? 'vp-form-item__label-fill' : ''" :style="labelJustifyStyle">
 						<text class="vp-form-item__required" :class="props.customRequiredClass">*</text>
@@ -45,7 +45,7 @@
 					<text v-else-if="props.label != ''" class="vp-form-item__label-text" :class="labelTextClass"
 						:style="labelTextAlignStyle">{{ props.label }}</text>
 					<text v-if="props.description != ''" class="vp-form-item__description"
-						:class="props.customDescriptionClass">{{ props.description }}</text>
+						:class="props.customDescriptionClass" :style="labelTextAlignStyle">{{ props.description }}</text>
 				</view>
 				<view class="vp-form-item__body" :class="props.customContentClass">
 					<slot></slot>
@@ -84,22 +84,25 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { joinClasses, normalizeSize } from '../../utils/style'
+	import { joinClasses, normalizeLength } from '../../utils/style'
 	import {
 		VAPOR_FORM_CONTEXT_KEY,
 		VAPOR_FORM_FIELD_KEY,
 		FormContext,
+		FormErrorType,
 		FormFieldContext,
 		FormIssue,
 		FormRule,
 		FormTrigger,
+		FormTriggerOption,
 		formPathKey,
 		formRulesForTrigger,
 		isEqualFormValue,
+		normalizeFormTriggers,
 		validateResolvedFormRules
 	} from '../../utils/form'
 
-	type FormTriggerProp = '' | FormTrigger
+	type FormTriggerProp = '' | FormTriggerOption
 	type FormLabelPositionProp = '' | 'left' | 'top'
 	type FormLabelAlignProp = '' | 'left' | 'center' | 'right'
 
@@ -110,10 +113,10 @@
 		 */
 		prop? : string
 		/**
-		 * @description 当前字段的校验规则，覆盖 vp-form 上同名字段的规则列表
+		 * @description 当前字段的校验规则（规则数组或单条规则），覆盖 vp-form 上同名字段的规则列表
 		 * @default null
 		 */
-		rules? : FormRule[] | null
+		rules? : FormRule | FormRule[] | null
 		/**
 		 * @description 是否显示红色必填标记；字段是否必填由 rules 里的 required 决定
 		 * @default false
@@ -140,7 +143,7 @@
 		 */
 		border? : boolean | null
 		/**
-		 * @description 当前项的标签宽度；数字按 px 处理，带单位的字符串原样透传；不设置时跟随 vp-form
+		 * @description 当前项的标签宽度；数字按 px 处理，带单位的字符串支持 px / rpx / %；传入 "auto" 可取消外层固定宽度；不设置时跟随 vp-form
 		 * @default ""
 		 */
 		labelWidth? : number | string
@@ -155,7 +158,7 @@
 		 */
 		labelPosition? : FormLabelPositionProp
 		/**
-		 * @description 当前字段的校验触发时机；不设置时跟随 vp-form
+		 * @description 当前字段的校验触发时机（change / blur / submit 或数组）；不设置时跟随 vp-form
 		 * @default ""
 		 */
 		validateTrigger? : FormTriggerProp
@@ -253,7 +256,7 @@
 	const itemId = form != null ? form.registerItem() : 0
 
 	/** 运行时规则，setRules 写入后覆盖 props.rules */
-	const localRules = ref<FormRule[] | null>(null)
+	const localRules = ref<FormRule | FormRule[] | null>(null)
 	/** 内部错误文案，是否展示由 error-type 决定 */
 	const localErrorMessage = ref<string>('')
 	/** 校验状态：untouched / validating / success / error */
@@ -262,19 +265,19 @@
 	let validationSequence = 0
 	/** 正在进行的校验触发时机，用于避免提交时的 blur 打断 submit 校验 */
 	let activeValidationTrigger : FormTrigger | null = null
-	/** setValue 写入模型时跳过下一次 watcher 触发的 bind 校验 */
+	/** setValue 写入模型时跳过下一次 watcher 触发的 change 校验 */
 	let skipNextModelChange = false
 
 	/** 默认错误提示类型常量，避免未嵌套在 vp-form 内时每次新建数组 */
-	const DEFAULT_ERROR_TYPES : string[] = ['message']
+	const DEFAULT_ERROR_TYPES : FormErrorType[] = ['message']
 
 	const fieldKey = computed<string>(() : string => formPathKey(props.prop))
 	const fieldValue = computed<any>(() : any => form == null ? undefined : form.getFieldValue(props.prop))
-	const effectiveRules = computed<FormRule[] | null>(() : FormRule[] | null => localRules.value ?? props.rules)
+	const effectiveRules = computed<FormRule | FormRule[] | null>(() : FormRule | FormRule[] | null => localRules.value ?? props.rules)
 	const hasLabelSlot = computed<boolean>(() : boolean => slots['label'] != null)
 
 	/** 错误展示方式：表单配置，默认 message */
-	const errorTypes = computed<string[]>(() : string[] => {
+	const errorTypes = computed<FormErrorType[]>(() : FormErrorType[] => {
 		return form == null ? DEFAULT_ERROR_TYPES : form.getErrorTypes()
 	})
 
@@ -303,16 +306,26 @@
 		return !form.isLastItem(itemId)
 	})
 
-	/** 标签列的显式宽度；本项和表单都没写时返回空串 */
+	/** 归一化标签宽度：跨端允许 px / rpx / upx / %，并拒绝 0 或非法值 */
+	function resolveLabelWidth(raw : number | string) : string {
+		return normalizeLength(raw, {
+			allowZero: false,
+			allowPercent: true,
+			units: 'cross-platform'
+		})
+	}
+
+	/** 标签列的显式宽度；本项传 "auto" 时显式自适应，不设置或无效时跟随外层 vp-form */
 	const labelWidthValue = computed<string>(() : string => {
-		if (props.labelWidth != '' && props.labelWidth != 0) {
-			return normalizeSize(props.labelWidth)
+		if (typeof props.labelWidth == 'string' && props.labelWidth.trim().toLowerCase() == 'auto') {
+			return ''
+		}
+		const ownWidth = resolveLabelWidth(props.labelWidth)
+		if (ownWidth != '') {
+			return ownWidth
 		}
 		if (form != null) {
-			const inheritedWidth = form.getLabelWidth()
-			if (inheritedWidth != '' && inheritedWidth != 0) {
-				return normalizeSize(inheritedWidth)
-			}
+			return resolveLabelWidth(form.getLabelWidth())
 		}
 		return ''
 	})
@@ -328,6 +341,10 @@
 
 	const labelTextClass = computed<string>(() : string => {
 		return joinClasses(labelWidthValue.value == '' ? [] : ['vp-form-item__label-fill'], props.customLabelClass)
+	})
+
+	const requiredOnlyClass = computed<string>(() : string => {
+		return joinClasses(labelWidthValue.value == '' ? [] : ['vp-form-item__label-fill'], props.customRequiredClass)
 	})
 
 	/** 左侧错误文字是否留出与控件列一致的左间距 */
@@ -365,7 +382,9 @@
 		if (showBorder.value) {
 			classes.push('vp-form-item--border')
 		}
-		const showBorderError = validateState.value == 'error' && errorTypes.value.indexOf('border-bottom') != -1
+		const hasManualError = typeof props.errorMessage == 'string' && props.errorMessage != ''
+		const hasErrorState = props.errorMessage !== false && (validateState.value == 'error' || hasManualError)
+		const showBorderError = hasErrorState && errorTypes.value.indexOf('border-bottom') != -1
 		if (showBorderError) {
 			classes.push('vp-form-item--error-border')
 		}
@@ -385,26 +404,30 @@
 			return null
 		}
 		// 点击提交按钮引起的 blur 不能打断正在进行的 submit 校验；
-		// 但 bind（字段值确实改变）必须作废旧的 submit 异步校验，防止过期报错覆写新值
+		// 但 change（字段值确实改变）必须作废旧的 submit 异步校验，防止过期报错覆写新值
 		if (trigger == 'blur' && activeValidationTrigger == 'submit') {
 			return null
 		}
-		// 单次查表获取规则组与有效触发时机，避免反复解析路径与重复扫描规则
+		// 单次查表获取规则列表与有效触发时机，避免反复解析路径与重复扫描规则
 		const fieldRules = form.getFieldRules(props.prop, effectiveRules.value)
-		const fieldTrigger : FormTrigger = props.validateTrigger != ''
-			? (props.validateTrigger as FormTrigger)
-			: (fieldRules.validateTrigger ?? fieldRules.trigger ?? form.getValidateTrigger())
-		const applicableRules = formRulesForTrigger(fieldRules, trigger, fieldTrigger)
+		const formTriggers = form.getValidateTriggers()
+		const hasOwnTrigger = Array.isArray(props.validateTrigger)
+			? props.validateTrigger.length > 0
+			: props.validateTrigger != ''
+		const fieldTriggers : FormTrigger[] = hasOwnTrigger
+			? normalizeFormTriggers(props.validateTrigger, formTriggers)
+			: formTriggers
+		const applicableRules = formRulesForTrigger(fieldRules, trigger, fieldTriggers, force)
 		if (applicableRules.length == 0) {
 			// 未命中当前触发时机的规则：按原逻辑仅在需要时清除历史校验状态
-			const triggerMatched = force || trigger == 'submit' || fieldTrigger == trigger
+			const triggerMatched = force || trigger == 'submit' || fieldTriggers.indexOf(trigger) != -1
 			if (!triggerMatched) {
-				if (trigger == 'bind' || (trigger == 'blur' && validateState.value != 'error' && validateState.value != 'validating')) {
+				if (trigger == 'change' || (trigger == 'blur' && validateState.value != 'error' && validateState.value != 'validating')) {
 					if (validateState.value != 'untouched' || localErrorMessage.value != '') {
 						clearValidate()
 					}
 				}
-			} else if (trigger == 'bind' && validateState.value == 'error') {
+			} else if (trigger == 'change' && validateState.value == 'error') {
 				clearValidate()
 			}
 			return null
@@ -412,8 +435,7 @@
 		validateState.value = 'validating'
 		const currentSequence = ++validationSequence
 		activeValidationTrigger = trigger
-		const groupLabel = fieldRules.label ?? ''
-		const label = groupLabel != '' ? groupLabel : (props.label != '' ? props.label : key)
+		const label = props.label != '' ? props.label : key
 		let issue : FormIssue | null = null
 		try {
 			issue = await validateResolvedFormRules(fieldValue.value, applicableRules, label, props.prop, form.getModel(), key)
@@ -435,7 +457,7 @@
 
 	/** 写入错误状态；始终保留原始错误文案，展示开关由 message computed 随 error-type 动态响应 */
 	function setError(issue : FormIssue | null) : void {
-		localErrorMessage.value = issue != null ? issue.errorMessage : ''
+		localErrorMessage.value = issue != null ? issue.message : ''
 		validateState.value = issue == null ? 'success' : 'error'
 	}
 
@@ -462,7 +484,7 @@
 	}
 
 	/**
-	 * 通知表单字段值已变化，并按 bind 触发时机执行校验
+	 * 通知表单字段值已变化，并按 change 触发时机执行校验
 	 * @param value 新字段值；不传时使用表单模型中的当前值
 	 * @param force 是否强制执行校验
 	 */
@@ -470,7 +492,7 @@
 		if (value !== undefined) {
 			setValue(value)
 		}
-		return validate(force ? 'submit' : 'bind', force, true)
+		return validate(force ? 'submit' : 'change', force, true)
 	}
 
 	/**
@@ -507,7 +529,7 @@
 		validate,
 		clearValidate,
 		setError,
-		getRules: () : FormRule[] | null => effectiveRules.value,
+		getRules: () : FormRule | FormRule[] | null => effectiveRules.value,
 		getLabel: () : string => props.label,
 		skipNextChange,
 		resetSkipNextChange
@@ -573,7 +595,7 @@
 	})
 
 	/** 设置当前项规则；传入 null 时恢复 rules 属性 */
-	function setRules(rules : FormRule[] | null) : void {
+	function setRules(rules : FormRule | FormRule[] | null) : void {
 		localRules.value = rules
 		clearValidate()
 	}

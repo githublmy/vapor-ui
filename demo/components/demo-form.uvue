@@ -1,7 +1,7 @@
 <template>
 	<view class="demo-form">
 		<text class="db-form-title">{{ dt('基础用法（校验提示类型多选）', 'Basic Usage (Error Presentation Modes)') }}</text>
-		<text class="db-form-hint">勾选多种 error-type 可同时触发；都不勾选时默认为 message</text>
+		<text class="db-form-hint">勾选多种 error-type 可同时触发；勾选 none 时关闭所有提示；都不勾选时默认为 message</text>
 
 		<view class="db-form-card db-form-picker">
 			<vp-checkbox-group v-model="errorTypes" direction="row">
@@ -77,11 +77,11 @@
 		</view>
 
 		<text class="db-form-title">{{ dt('输入时即时校验 + 红色下划线（error-type="border-bottom"）', 'Live Validation + Underline (error-type="border-bottom")') }}</text>
-		<text class="db-form-hint">每次输入都会校验，配合 validate-trigger="bind"，错误以控件下方红色下划线提示</text>
+		<text class="db-form-hint">规则支持 trigger: ["change", "blur"] 组合触发，错误以控件下方红色下划线提示</text>
 
 		<view class="db-form-card">
 			<vp-form v-model="accountData" :rules="accountRules" error-type="border-bottom"
-				validate-trigger="bind" label-width="76">
+				label-width="76">
 				<vp-form-item label="用户名" prop="username" required>
 					<vp-input v-model="accountData.username" placeholder="3-10 位字母或数字" />
 				</vp-form-item>
@@ -135,8 +135,8 @@
 
 		<text class="db-form-info" v-if="taskSubmitted != ''">{{ taskSubmitted }}</text>
 
-		<text class="db-form-title">{{ dt('自定义校验规则（validateFunction / validateExpression）', 'Custom Rules (validateFunction / validateExpression)') }}</text>
-		<text class="db-form-hint">跨字段用回调比较两次密码；用户名走异步校验；表达式返回 false 即失败</text>
+		<text class="db-form-title">{{ dt('自定义校验规则（validator）', 'Custom Rules (validator)') }}</text>
+		<text class="db-form-hint">支持同步返回、callback 回调与 Promise 异步校验，第 4 参可读取整份表单数据</text>
 
 		<view class="db-form-card">
 			<vp-form ref="customFormRef" v-model="customData" :rules="customRules" error-type="message"
@@ -346,130 +346,101 @@
 	})
 
 	/**
-	 * 规则表：键为字段路径，值与 vp-form-item 的 prop 对应。
-	 * 规则组写法 { label, rules, validateTrigger } 可同时指定文案里的字段名与触发时机。
+	 * 规则表（async-validator 格式）：键为字段路径，值为规则数组，与 vp-form-item 的 prop 对应。
 	 */
 	const rules : any = {
-		name: {
-			rules: [
-				{ required: true, errorMessage: '请输入姓名' },
-				{ minLength: 2, maxLength: 12, errorMessage: '姓名长度需在 {minLength} 到 {maxLength} 个字符之间' }
-			]
-		},
-		email: {
-			rules: [
-				{ required: true, errorMessage: '请输入邮箱' },
-				{ format: 'email', errorMessage: '邮箱格式不正确' }
-			]
-		},
-		age: {
-			rules: [
-				{ required: true, errorMessage: '请输入年龄' },
-				{ format: 'int', errorMessage: '年龄必须是整数' },
-				{ minimum: 1, maximum: 120, errorMessage: '年龄需在 {minimum} 到 {maximum} 之间' }
-			]
-		},
-		gender: {
-			rules: [{ required: true, errorMessage: '请选择性别' }]
-		},
-		hobbies: {
-			rules: [
-				{ required: true, errorMessage: '请至少选择一个爱好' },
-				{ arrayType: 'string', errorMessage: '爱好格式不正确' }
-			]
-		},
-		// 开关类字段没有「空值」概念，用自定义校验函数判断是否为 true
-		agree: {
-			rules: [
-				{
-					validateFunction: (rule : any, value : any) : boolean => value == true,
-					errorMessage: '请先阅读并同意用户协议'
-				}
-			]
-		}
+		name: [
+			{ required: true, whitespace: true, message: '请输入姓名', trigger: ['change', 'blur'] },
+			{ min: 2, max: 12, message: '姓名长度需在 {min} 到 {max} 个字符之间' }
+		],
+		email: [
+			{ required: true, message: '请输入邮箱' },
+			{ type: 'email', message: '邮箱格式不正确' }
+		],
+		age: [
+			{ required: true, message: '请输入年龄' },
+			{ type: 'integer', message: '年龄必须是整数' },
+			{ type: 'integer', min: 1, max: 120, message: '年龄需在 {min} 到 {max} 之间' }
+		],
+		gender: [
+			{ required: true, message: '请选择性别' }
+		],
+		hobbies: [
+			{ required: true, type: 'array', message: '请至少选择一个爱好' },
+			{ type: 'array', defaultField: { type: 'string' }, message: '爱好格式不正确' }
+		],
+		// 开关类字段没有「空值」概念，用 validator 判断是否为 true
+		agree: [
+			{
+				validator: (_rule : any, value : any) : boolean => value == true,
+				message: '请先阅读并同意用户协议'
+			}
+		]
 	}
 
 	const contactRules : any = {
-		phone: {
-			rules: [
-				{ required: true, errorMessage: '请输入手机号' },
-				{ pattern: '^1[3-9]\\d{9}$', errorMessage: '手机号格式不正确' }
-			]
-		},
-		code: {
-			rules: [
-				{ required: true, errorMessage: '请输入验证码' },
-				{ minLength: 6, maxLength: 6, errorMessage: '验证码为 6 位数字' }
-			]
-		}
+		phone: [
+			{ required: true, message: '请输入手机号' },
+			{ pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确' }
+		],
+		code: [
+			{ required: true, message: '请输入验证码' },
+			{ len: 6, message: '验证码为 {len} 位数字' }
+		]
 	}
 
 	const accountRules : any = {
-		username: {
-			rules: [
-				{ required: true, errorMessage: '请输入用户名' },
-				{ minLength: 3, maxLength: 10, errorMessage: '用户名长度为 {minLength} 到 {maxLength} 位' },
-				{ pattern: '^[a-zA-Z0-9]+$', errorMessage: '用户名只能包含字母和数字' }
-			]
-		}
+		username: [
+			{ required: true, message: '请输入用户名', trigger: ['change', 'blur'] },
+			{ min: 3, max: 10, message: '用户名长度为 {min} 到 {max} 位', trigger: ['change', 'blur'] },
+			{ pattern: /^[a-zA-Z0-9]+$/, message: '用户名只能包含字母和数字', trigger: ['change', 'blur'] }
+		]
 	}
 
 	const taskRules : any = {
-		title: {
-			rules: [{ required: true, errorMessage: '请输入任务名称' }]
-		},
-		startTime: {
-			rules: [{ required: true, errorMessage: '请选择开始时间' }]
-		},
-		endTime: {
-			rules: [{ required: true, errorMessage: '请选择截止时间' }]
-		}
+		title: [{ required: true, message: '请输入任务名称' }],
+		startTime: [{ required: true, message: '请选择开始时间' }],
+		endTime: [{ required: true, message: '请选择截止时间' }]
 	}
 
 	/**
 	 * 自定义校验规则示例：
-	 * - 确认密码：validateFunction 回调写法，跨字段比较 allData.password；
-	 * - 用户名：validateFunction 返回 Promise 做异步校验，resolve false 表示失败；
-	 * - 用户名：validateExpression 返回 false 时失败，文案取 errorMessage。
+	 * - 确认密码：callback 回调写法，通过第 4 参 source 跨字段比较 password；
+	 * - 用户名：返回 Promise 做异步校验，resolve false 表示失败；
+	 * - 用户名：同步返回 boolean，返回 false 时使用 message 文案。
 	 */
 	const customRules : any = {
-		password: {
-			rules: [
-				{ required: true, errorMessage: '请输入密码' },
-				{ minLength: 6, errorMessage: '密码至少 {minLength} 位' }
-			]
-		},
-		confirmPassword: {
-			rules: [
-				{ required: true, errorMessage: '请再次输入密码' },
-				{
-					validateFunction: (rule : any, value : any, allData : any, callback : any) : boolean => {
-						if (value != allData.password) {
-							callback('两次输入的密码不一致')
-							return false
-						}
-						return true
+		password: [
+			{ required: true, message: '请输入密码' },
+			{ min: 6, message: '密码至少 {min} 位' }
+		],
+		confirmPassword: [
+			{ required: true, message: '请再次输入密码' },
+			{
+				validator: (_rule : any, value : any, callback : any, source : any) : void => {
+					if (value != source.password) {
+						callback('两次输入的密码不一致')
+						return
 					}
+					callback()
 				}
-			]
-		},
-		username: {
-			rules: [
-				{ required: true, errorMessage: '请输入用户名' },
-				{
-					validateFunction: (rule : any, value : any) : Promise<boolean> => {
-						return new Promise<boolean>((resolve) => {
-							setTimeout(() => resolve(value != 'admin'), 300)
-						})
-					},
-					errorMessage: '该用户名已被占用'
+			}
+		],
+		username: [
+			{ required: true, message: '请输入用户名' },
+			{
+				validator: (_rule : any, value : any) : Promise<boolean> => {
+					return new Promise<boolean>((resolve) => {
+						setTimeout(() => resolve(value != 'admin'), 300)
+					})
 				},
-				{
-					validateExpression: (value : any) : boolean => !value.startsWith('vapor'),
-					errorMessage: '用户名不能以 vapor 开头'
-				}
-			]
-		}
+				message: '该用户名已被占用'
+			},
+			{
+				validator: (_rule : any, value : any) : boolean => !value.startsWith('vapor'),
+				message: '用户名不能以 vapor 开头'
+			}
+		]
 	}
 
 	/**
@@ -477,18 +448,16 @@
 	 * 规则支持任意层级；address.detail 为非必填，只有填写时才做长度校验。
 	 */
 	const nestedRules : any = {
-		'profile.nickname': {
-			rules: [
-				{ required: true, errorMessage: '请输入昵称' },
-				{ minLength: 2, maxLength: 12, errorMessage: '昵称长度需在 {minLength} 到 {maxLength} 个字符之间' }
-			]
-		},
-		'address.city': {
-			rules: [{ required: true, errorMessage: '请输入城市' }]
-		},
-		'address.detail': {
-			rules: [{ maxLength: 50, errorMessage: '详细地址最多 {maxLength} 字' }]
-		}
+		'profile.nickname': [
+			{ required: true, message: '请输入昵称' },
+			{ min: 2, max: 12, message: '昵称长度需在 {min} 到 {max} 个字符之间' }
+		],
+		'address.city': [
+			{ required: true, message: '请输入城市' }
+		],
+		'address.detail': [
+			{ max: 50, message: '详细地址最多 {max} 字' }
+		]
 	}
 
 	/**
@@ -499,9 +468,9 @@
 	const memberRules = computed<any>(() : any => {
 		const rules : any = {}
 		for (let index = 0; index < memberData.value.members.length; index++) {
-			rules['members[' + index + '].name'] = {
-				rules: [{ required: true, errorMessage: '请输入成员 ' + (index + 1) + ' 姓名' }]
-			}
+			rules['members[' + index + '].name'] = [
+				{ required: true, message: '请输入成员 ' + (index + 1) + ' 姓名' }
+			]
 		}
 		return rules
 	})

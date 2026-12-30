@@ -214,29 +214,29 @@ await test('form.ts 校验兜底文案随语言包切换（含无 label 与有 l
 	// 中文无 label 保持向后兼容
 	let err = await formMod.validateFormRules('', [{ required: true }], 'submit', { a: '' }, '', 'a')
 	assert(err != null, 'zh required should fail')
-	assertEq(err.errorMessage, '必填')
+	assertEq(err.message, '必填')
 
-	err = await formMod.validateFormRules(2, [{ minimum: 5, maximum: 10 }], 'submit', { age: 2 }, '年龄', 'age')
+	err = await formMod.validateFormRules(2, [{ type: 'number', min: 5, max: 10 }], 'submit', { age: 2 }, '年龄', 'age')
 	assert(err != null, 'zh range should fail')
-	assertEq(err.errorMessage, '年龄必须介于 5 和 10 之间')
+	assertEq(err.message, '年龄必须介于 5 和 10 之间')
 
 	// 切换英文
 	localeCore.setLocale('en', en)
 	err = await formMod.validateFormRules('', [{ required: true }], 'submit', { a: '' }, '', 'a')
 	assert(err != null, 'en empty label required should fail')
-	assertEq(err.errorMessage, 'This field is required')
+	assertEq(err.message, 'This field is required')
 
 	err = await formMod.validateFormRules('', [{ required: true }], 'submit', { email: '' }, 'Email', 'email')
 	assert(err != null, 'en labeled required should fail')
-	assertEq(err.errorMessage, 'Email is required')
+	assertEq(err.message, 'Email is required')
 
-	err = await formMod.validateFormRules(2, [{ minimum: 5, maximum: 10 }], 'submit', { age: 2 }, 'Age', 'age')
+	err = await formMod.validateFormRules(2, [{ type: 'number', min: 5, max: 10 }], 'submit', { age: 2 }, 'Age', 'age')
 	assert(err != null, 'en between should fail')
-	assertEq(err.errorMessage, 'Age must be between 5 and 10')
+	assertEq(err.message, 'Age must be between 5 and 10')
 
-	err = await formMod.validateFormRules('a', [{ minLength: 3 }], 'submit', { name: 'a' }, 'Username', 'name')
-	assert(err != null, 'en minLength should fail')
-	assertEq(err.errorMessage, 'Username length cannot be less than 3')
+	err = await formMod.validateFormRules('a', [{ min: 3 }], 'submit', { name: 'a' }, 'Username', 'name')
+	assert(err != null, 'en min length should fail')
+	assertEq(err.message, 'Username length cannot be less than 3')
 })
 
 await test('request/utils.ts 网络错误码文案随语言包切换', () => {

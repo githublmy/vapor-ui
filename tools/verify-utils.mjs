@@ -221,31 +221,31 @@ await test('form.setFormPath：危险路径全量预检不产生脏中间对象'
 	assertEq(target.user.profile.name, 'Alice')
 })
 
-await test('form.validateFormRules：validateExpression 异常保护与 validateFunction 传 Error', async () => {
+await test('form.validateFormRules：validator 异常保护与 callback 传 Error / boolean', async () => {
 	const badExpr = await formMod.validateFormRules(
 		18,
-		[{ validateExpression: () => { throw new Error('boom') }, errorMessage: '表达式失败' }],
+		[{ validator: () => { throw new Error('boom') }, message: '校验失败' }],
 		'submit',
 		{ age: 18 },
 		'年龄',
 		'age'
 	)
-	assert(badExpr != null && badExpr.errorMessage === 'boom', 'validateExpression 抛错应优先提取异常信息而非未捕获异常')
+	assert(badExpr != null && badExpr.message === 'boom', 'validator 抛错应优先提取异常信息而非未捕获异常')
 
 	const emptyErrExpr = await formMod.validateFormRules(
 		18,
-		[{ validateExpression: () => { throw new Error('') }, errorMessage: '表达式失败' }],
+		[{ validator: () => { throw new Error('') }, message: '校验失败' }],
 		'submit',
 		{ age: 18 },
 		'年龄',
 		'age'
 	)
-	assert(emptyErrExpr != null && emptyErrExpr.errorMessage === '表达式失败', '空异常消息应回退规则 errorMessage')
+	assert(emptyErrExpr != null && emptyErrExpr.message === '校验失败', '空异常消息应回退规则 message')
 
 	const errCb = await formMod.validateFormRules(
 		'x',
 		[{
-			validateFunction(_rule, _val, _data, callback) {
+			validator(_rule, _val, callback) {
 				callback(new Error('自定义错误实例'))
 			}
 		}],
@@ -254,13 +254,13 @@ await test('form.validateFormRules：validateExpression 异常保护与 validate
 		'姓名',
 		'name'
 	)
-	assert(errCb != null && errCb.errorMessage === '自定义错误实例', 'callback(new Error(...)) 应提取 message')
+	assert(errCb != null && errCb.message === '自定义错误实例', 'callback(new Error(...)) 应提取 message')
 
 	const emptyErrCb = await formMod.validateFormRules(
 		'x',
 		[{
-			errorMessage: '默认错误',
-			validateFunction(_rule, _val, _data, callback) {
+			message: '默认错误',
+			validator(_rule, _val, callback) {
 				callback(new Error())
 			}
 		}],
@@ -269,13 +269,13 @@ await test('form.validateFormRules：validateExpression 异常保护与 validate
 		'姓名',
 		'name'
 	)
-	assert(emptyErrCb != null && emptyErrCb.errorMessage === '默认错误', 'callback(new Error()) 应判失败并回退默认文案')
+	assert(emptyErrCb != null && emptyErrCb.message === '默认错误', 'callback(new Error()) 应判失败并回退默认文案')
 
 	const falseCb = await formMod.validateFormRules(
 		'x',
 		[{
-			errorMessage: '布尔失败',
-			validateFunction(_rule, _val, _data, callback) {
+			message: '布尔失败',
+			validator(_rule, _val, callback) {
 				callback(false)
 			}
 		}],
@@ -284,12 +284,12 @@ await test('form.validateFormRules：validateExpression 异常保护与 validate
 		'姓名',
 		'name'
 	)
-	assert(falseCb != null && falseCb.errorMessage === '布尔失败', 'callback(false) 应判失败而不输出字面量 false')
+	assert(falseCb != null && falseCb.message === '布尔失败', 'callback(false) 应判失败而不输出字面量 false')
 
 	const trueCb = await formMod.validateFormRules(
 		'x',
 		[{
-			validateFunction(_rule, _val, _data, callback) {
+			validator(_rule, _val, callback) {
 				callback(true)
 			}
 		}],
@@ -303,16 +303,16 @@ await test('form.validateFormRules：validateExpression 异常保护与 validate
 
 await test('form.formRulesForTrigger：默认 submit 规则不被 blur 误触发，且 url-https 不区分大小写', async () => {
 	const rules = [
-		{ required: true, errorMessage: '必填' },
-		{ minLength: 6, trigger: 'blur', errorMessage: '至少6位' }
+		{ required: true, message: '必填' },
+		{ min: 6, trigger: ['change', 'blur'], message: '至少6位' }
 	]
 	const blurRules = formMod.formRulesForTrigger(rules, 'blur', 'submit')
-	assertEq(blurRules.length, 1, '默认 trigger=submit 时 blur 仅执行显式 trigger: blur 的规则')
-	assertEq(blurRules[0].minLength, 6)
+	assertEq(blurRules.length, 1, '默认 trigger=submit 时 blur 仅执行显式含 blur 的规则')
+	assertEq(blurRules[0].min, 6)
 
 	const httpsPass = await formMod.validateFormRules(
 		'HTTPS://EXAMPLE.COM/path',
-		[{ format: 'url-https', errorMessage: '需 https' }],
+		[{ type: 'url-https', message: '需 https' }],
 		'submit',
 		{},
 		'链接',

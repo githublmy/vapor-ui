@@ -323,9 +323,6 @@
 			const changed = clean != innerValue.value
 			if (changed) {
 				innerValue.value = clean
-				if (props.customKeyboard && formItem != null) {
-					formItem.onFieldChange(clean)
-				}
 			}
 			if (clean.length < safeLength.value) {
 				lastFinishedValue = ''
@@ -389,9 +386,6 @@
 		if (clean != prev) {
 			emit('update:modelValue', clean)
 			emit('change', clean)
-			if (formItem != null) {
-				formItem.onFieldChange(clean)
-			}
 		}
 
 		if (clean.length == safeLength.value) {
@@ -444,7 +438,9 @@
 		innerFocus.value = false
 		emit('blur', event)
 		if (formItem != null) {
-			formItem.onFieldBlur(innerValue.value)
+			nextTick(() => {
+				formItem.onFieldBlur()
+			})
 		}
 	}
 
@@ -495,9 +491,6 @@
 		if (changed) {
 			emit('update:modelValue', '')
 			emit('change', '')
-			if (formItem != null) {
-				formItem.onFieldChange('')
-			}
 		}
 	}
 

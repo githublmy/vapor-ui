@@ -167,6 +167,27 @@ export type {
 	AbortSource
 } from './request'
 
+// 表单上下文通道与类型定义
+export { VAPOR_FORM_CONTEXT_KEY, VAPOR_FORM_FIELD_KEY } from './form'
+export type {
+	FormPathToken,
+	FormPath,
+	FormTrigger,
+	FormTriggerOption,
+	FormErrorType,
+	FormLabelPosition,
+	FormLabelAlign,
+	FormValidateCallback,
+	FormModel,
+	FormRules,
+	FormRule,
+	FormIssue,
+	FormInstance,
+	FormItemInstance,
+	FormFieldContext,
+	FormContext
+} from './form'
+
 // 上传组件的文件项类型与纯函数（与 request.upload 的网络封装分开导出）
 export type { VpUploadFile, VpUploadProgress, VpUploadStatus } from './upload'
 export {

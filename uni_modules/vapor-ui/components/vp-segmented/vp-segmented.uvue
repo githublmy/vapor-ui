@@ -445,7 +445,9 @@
 		emit('update:modelValue', option.value)
 		emit('change', option.value, option, index)
 		if (formItem != null) {
-			formItem.onFieldChange(option.value)
+			nextTick(() => {
+				formItem.onFieldBlur()
+			})
 		}
 	}
 

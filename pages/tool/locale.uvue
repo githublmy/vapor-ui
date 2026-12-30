@@ -121,7 +121,7 @@
 		<view class="tool-card">
 			<view class="tool-head">
 				<text class="tool-name">{{ dt('工具模块联动（form / request）', 'Utility Integration (form / request)') }}</text>
-				<text class="tool-desc">{{ dt('未配置自定义 errorMessage 的表单校验规则与网络错误码描述同步切换', 'Default form validation & HTTP error messages follow active locale') }}</text>
+				<text class="tool-desc">{{ dt('未配置自定义 message 的表单校验规则与网络错误码描述同步切换', 'Default form validation & HTTP error messages follow active locale') }}</text>
 			</view>
 
 			<vp-form ref="formRef" v-model="formData" :rules="formRules" label-width="72">
@@ -188,12 +188,10 @@
 	const formRef = ref<any>(null)
 	const formData = ref<any>({ email: '' })
 	const formRules : any = {
-		email: {
-			rules: [
-				{ required: true },
-				{ format: 'email' }
-			]
-		}
+		email: [
+			{ required: true },
+			{ type: 'email' }
+		]
 	}
 
 	const timeoutErrorText = computed<string>(() => {

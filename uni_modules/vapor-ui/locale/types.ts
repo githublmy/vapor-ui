@@ -275,9 +275,11 @@ export type LocaleMessages = {
 	form : {
 		defaultField : string
 		required : string
-		format : string
-		arrayType : string
-		range : string
+		whitespace : string
+		type : string
+		enum : string
+		len : string
+		length : string
 		between : string
 		min : string
 		max : string

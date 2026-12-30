@@ -100,6 +100,7 @@
 		computed,
 		getCurrentInstance,
 		inject,
+		nextTick,
 		onUnmounted,
 		ref,
 		useSlots
@@ -395,17 +396,22 @@
 
 	const touchMouseGuard = createTouchMouseGuard(500)
 
+	function notifyFormBlur() : void {
+		if (formItem != null) {
+			nextTick(() => {
+				formItem.onFieldBlur()
+			})
+		}
+	}
+
 	function commitValue(nextValue : number, isBlur : boolean = false) : void {
 		const normalized = normalizeRateValue(nextValue, safeCount.value, props.allowHalf, false)
 		if (normalized != displayValue.value) {
 			emit('update:modelValue', normalized)
 			emit('change', normalized)
-			if (formItem != null) {
-				formItem.onFieldChange(normalized)
-			}
 		}
-		if (isBlur && formItem != null) {
-			formItem.onFieldBlur(normalized)
+		if (isBlur) {
+			notifyFormBlur()
 		}
 	}
 
@@ -533,9 +539,7 @@
 		if (isSliding) {
 			isSliding = false
 			suppressClickUntil = Date.now() + 260
-			if (formItem != null) {
-				formItem.onFieldBlur(displayValue.value)
-			}
+			notifyFormBlur()
 		}
 	}
 
@@ -564,9 +568,7 @@
 			if (isSliding) {
 				isSliding = false
 				suppressClickUntil = Date.now() + 260
-				if (formItem != null) {
-					formItem.onFieldBlur(displayValue.value)
-				}
+				notifyFormBlur()
 			}
 		}
 	)

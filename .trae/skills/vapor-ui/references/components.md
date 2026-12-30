@@ -860,38 +860,40 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `v-model` | object | `null` | 表单数据 |
-| `rules` | object | `{}` | 规则表，键为字段路径 |
-| `errorType` | string \| string[] | `'message'` | 错误展示：`message` / `border-bottom` / `toast`（有 `<vp-toast />` 时优先纯文字 `vp-toast`，否则回退 `uni.showToast`） / `none`；数组可同时启用 |
-| `validateTrigger` | `bind \| blur \| submit` | `submit` | 默认触发时机 |
+| `rules` | `Record<string, FormRule \| FormRule[]>` | `{}` | 规则表，键为字段路径，值为规则数组 |
+| `errorType` | string \| string[] | `'message'` | 错误展示：`message` / `border-bottom` / `toast`（有 `<vp-toast />` 时优先纯文字 `vp-toast`，否则回退 `uni.showToast`） / `none`；数组可同时启用，包含 `none` 时关闭所有提示 |
+| `validateTrigger` | `change \| blur \| submit \| Array` | `submit` | 默认触发时机，支持单值或数组如 `['change', 'blur']` |
 | `labelPosition` | `left \| top` | `left` | 标签位置 |
 | `labelWidth` | number \| string | `''` | 左布局标签宽度 |
 | `labelAlign` | `left \| center \| right` | `left` | 标签对齐 |
 | `border` | boolean | `false` | 字段分隔线（末项自动隐藏） |
 | `customClass` | string | `''` | 样式类 |
 
-事件：`v-model`、`validate(errors | null)`、`submit({ detail: { value, errors } })`。
+事件：`v-model`、`validate(FormIssue | FormIssue[] | null)`（单字段校验发单对象，整表/`validateField` 发数组；`FormIssue` 为 `{ field, message, fieldValue, path }`）、`submit({ detail: { value, errors } })`。
 
-方法：`validate(keepItem?, callback?)`、`validateField(names?, callback?)`、`clearValidate(names?)`、`resetFields(names?)`、`reset(names?)`、`setRules(rules | null)`、`setValue(prop, value)`、`submit(keepItem?, callback?)`。
+方法：`validate(keepItem?, callback?)`、`validateField(names?, callback?)`（不传 `names` 校验全部）、`clearValidate(names?)`、`resetFields(names?)`、`reset(names?)`、`setRules(rules | null)`、`setValue(prop, value)`、`submit(keepItem?, callback?)`。
 
 ### vp-form-item 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `prop` | string | `''` | 字段路径，支持 `a.b`、`list[0].x` |
-| `rules` | array \| null | `null` | 当前字段规则，覆盖表单同名规则列表 |
+| `rules` | `FormRule \| FormRule[] \| null` | `null` | 当前字段规则，覆盖表单同名规则列表 |
 | `required` | boolean | `false` | 显示红色 `*`（必填仍由 rules 决定） |
 | `label` / `description` | string | `''` | 标签 / 说明 |
 | `showArrow` | boolean | `false` | 左布局行尾箭头 |
 | `border` | boolean \| null | `null` | 底部分隔线，未传时跟随 `vp-form` 且末项自动隐藏 |
-| `labelWidth` / `labelAlign` / `labelPosition` / `validateTrigger` | — | `''` | 不设置时跟随表单 |
-| `errorMessage` | string \| boolean | `''` | 手动覆盖错误文案，`false` 隐藏 |
+| `labelWidth` / `labelAlign` / `labelPosition` / `validateTrigger` | — | `''` | 不设置时跟随表单；`labelWidth="auto"` 可取消外层固定宽度；`validateTrigger` 支持单值或数组 |
+| `errorMessage` | string \| boolean | `''` | 手动覆盖错误文案（联动 `border-bottom`），`false` 隐藏 |
 | `customClass` / `customLabelClass` / `customDescriptionClass` / `customRequiredClass` / `customContentClass` / `customErrorMessageClass` / `customErrorClass` | string | `''` | 样式类 |
+
+方法：`validate(trigger?, force?, notify?)`、`clearValidate()`、`setRules(rules)`、`setValue(value)`、`onFieldChange(value?, force?)`、`onFieldBlur(value?)`。
 
 插槽：`default`（控件）、`label`（自定义标签）。
 
-规则字段：`required`、`format`、`arrayType`、`range`、`pattern`、`minimum` / `maximum`、`exclusiveMinimum` / `exclusiveMaximum`、`minLength` / `maxLength`、`errorMessage` / `message`、`trigger` / `validateTrigger`、`validateExpression`、`validateFunction`。`format` 支持 `string` / `number` / `int` / `float` / `boolean` / `array` / `object` / `email` / `url` / `idcard` / `date` / `timestamp` 等。
+规则字段（`async-validator` 规范）：`required`、`whitespace`、`type`、`min` / `max` / `len`（数值类型或数值按大小，字符串/数组按长度）、`enum`、`pattern`、`transform`、`message`（字符串或函数，支持 `{label}` / `{min}` / `{max}` / `{len}`）、`trigger`（`'change' | 'blur' | 'submit'` 或数组如 `['change', 'blur']`）、`validator(rule, value, callback, source)`、`asyncValidator`、`defaultField`、`fields`。`type` 支持 `string` / `number` / `integer`（`int`） / `float` / `boolean`（`bool`） / `method` / `regexp` / `array` / `object` / `enum` / `date` / `url` / `email` / `hex` / `any` / `file` / `idcard` / `timestamp` / `url-https` / `url-web` / `url-scheme`。
 
-> `vp-input` / `vp-textarea` 在表单项内失焦会自动触发 blur 校验；其他控件由表单项监听绑定数据变化完成 bind 校验。自定义控件可 `inject(VAPOR_FORM_FIELD_KEY)` 后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
+> 内置输入与选择类控件（`vp-input` / `vp-textarea` / `vp-number-box` / `vp-code-input` / `vp-select` / `vp-picker` / `vp-datetime-picker` / `vp-calendar` / `vp-cascader` / `vp-slider` / `vp-rate` / `vp-segmented`）会自动通知表单项触发 `blur` 校验；值变化由表单项监听完成 `change` 校验。自定义控件可从 `@/uni_modules/vapor-ui/utils` 导入 `VAPOR_FORM_FIELD_KEY` 与表单类型，注入后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
 
 ### vp-toast 轻提示
 

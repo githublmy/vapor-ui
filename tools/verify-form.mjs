@@ -135,59 +135,180 @@ await test('isEmptyFormValue：正确区分 0 / false 与空值及 object 空对
 	assert(form.isEmptyFormValue([]))
 	assert(form.isEmptyFormValue({}, 'object'))
 	assert(!form.isEmptyFormValue({ a: 1 }, 'object'))
-	assert(!form.isEmptyFormValue({}), 'empty object without format=object is not empty')
+	assert(!form.isEmptyFormValue({}), 'empty object without type=object is not empty')
 	assert(!form.isEmptyFormValue(0), '0 must not be empty')
 	assert(!form.isEmptyFormValue(false), 'false must not be empty')
 	assert(!form.isEmptyFormValue('ok'))
 	assert(!form.isEmptyFormValue([1]))
 })
 
-await test('规则触发时机筛选（bind / blur / submit）', () => {
-	const group = {
-		label: '手机号',
-		rules: [
-			{ required: true },
-			{ pattern: '^1\\d{10}$', trigger: 'blur' },
-			{ minLength: 11, validateTrigger: 'submit' }
-		]
-	}
-	assertEq(form.formRulesForTrigger(group, 'bind', 'bind').length, 1)
-	assertEq(form.formRulesForTrigger(group, 'blur', 'bind').length, 1)
-	assertEq(form.formRulesForTrigger(group, 'submit', 'bind').length, 3)
+await test('规则触发时机筛选（change / blur / submit / 数组 / force）与参数归一化', () => {
+	const rules = [
+		{ required: true, message: '请输入手机号' },
+		{ pattern: /^1\d{10}$/, trigger: 'blur', message: '格式不正确' },
+		{ min: 11, trigger: ['change', 'blur'], message: '至少 11 位' },
+		{ max: 11, trigger: 'submit', message: '最多 11 位' }
+	]
+	assertEq(form.formRulesForTrigger(rules, 'change', 'change').length, 2, 'change 应命中默认 change 与 trigger 含 change 的规则')
+	assertEq(form.formRulesForTrigger(rules, 'blur', 'change').length, 2, 'blur 应命中 trigger 为 blur 或含 blur 的规则')
+	assertEq(form.formRulesForTrigger(rules, 'submit', 'change').length, 4, 'submit 应命中全部规则')
+	assertEq(form.formRulesForTrigger(rules, 'blur', 'change', true).length, 4, 'force=true 应返回全部规则')
+	assertEq(form.formRulesForTrigger([{ required: true }], 'change', ['change', 'blur']).length, 1)
+	assertEq(form.formRulesForTrigger([{ required: true }], 'blur', ['change', 'blur']).length, 1)
+
+	assertDeepEq(form.normalizeFormTriggers('change'), ['change'])
+	assertDeepEq(form.normalizeFormTriggers(['change', 'blur', 'change']), ['change', 'blur'])
+	assertDeepEq(form.normalizeFormTriggers('bind', ['submit']), ['submit'], '已移除的 bind 应回退默认值')
+	assertDeepEq(form.normalizeFormTriggers([], ['submit']), ['submit'], '空数组应回退默认值')
+
+	assertDeepEq(form.normalizeFormErrorTypes('toast'), ['toast'])
+	assertDeepEq(form.normalizeFormErrorTypes(['message', 'toast']), ['message', 'toast'])
+	assertDeepEq(form.normalizeFormErrorTypes(['message', 'none', 'toast']), ['none'], '包含 none 时应关闭全部提示')
+	assertDeepEq(form.normalizeFormErrorTypes([]), ['message'], '空数组应回退 message')
+	assertDeepEq(form.normalizeFormErrorTypes(['invalid']), ['message'], '全非法值应回退 message')
 })
 
-await test('内置校验规则：required / format / arrayType / range / 数值边界 / 长度', async () => {
-	let issue = await form.validateFormRules('', [{ required: true }], 'submit', {}, '姓名', 'name')
-	assert(issue != null && issue.errorMessage === '姓名必填')
+await test('async-validator 核心：whitespace / transform / message 函数 / 组合精准文案 / 空 message 防护', async () => {
+	// whitespace 拦截纯空格字符串，放行空字符串（由 required 管）和有效字符
+	let issue = await form.validateFormRules('   ', [{ whitespace: true }], 'submit', {}, '姓名', 'name')
+	assert(issue != null && issue.field === 'name' && issue.fieldValue === '   ' && issue.message === '姓名不能为空格')
+	assertEq(await form.validateFormRules('', [{ whitespace: true }], 'submit', {}, '姓名', 'name'), null)
+	assertEq(await form.validateFormRules(' 张三 ', [{ whitespace: true }], 'submit', {}, '姓名', 'name'), null)
 
-	// 非必填且空值跳过 format 校验
-	issue = await form.validateFormRules('', [{ format: 'email' }], 'submit', {}, '邮箱', 'email')
-	assertEq(issue, null)
+	// transform 仅作用于校验，不改动原值
+	issue = await form.validateFormRules('  ab  ', [{ transform: (v) => String(v).trim(), min: 3 }], 'submit', {}, '昵称', 'nick')
+	assert(issue != null && issue.message === '昵称长度不能少于 3')
+	assertEq(await form.validateFormRules('  abc  ', [{ transform: (v) => String(v).trim(), min: 3 }], 'submit', {}, '昵称', 'nick'), null)
 
-	issue = await form.validateFormRules('bad-email', [{ format: 'email' }], 'submit', {}, '邮箱', 'email')
-	assert(issue != null)
-	issue = await form.validateFormRules('dev@vapor.ui', [{ format: 'email' }], 'submit', {}, '邮箱', 'email')
-	assertEq(issue, null)
+	// message 支持函数写法与 {label}/{min}/{max}/{len} 占位符
+	issue = await form.validateFormRules('ab', [{ len: 6, message: (label) => `${label}必须为 {len} 位` }], 'submit', {}, '验证码', 'code')
+	assert(issue != null && issue.message === '验证码必须为 6 位')
 
-	issue = await form.validateFormRules(['a', 123], [{ arrayType: 'string' }], 'submit', {}, '标签', 'tags')
-	assert(issue != null)
-	issue = await form.validateFormRules(['a', 'b'], [{ arrayType: 'string' }], 'submit', {}, '标签', 'tags')
-	assertEq(issue, null)
+	// 单条规则含多个约束且未写 message：按实际失败项输出默认文案
+	issue = await form.validateFormRules('bad-email', [{ required: true, type: 'email' }], 'submit', {}, '邮箱', 'email')
+	assert(issue != null && issue.message === '邮箱格式不正确', '非空邮箱格式错误不应误报必填')
 
-	issue = await form.validateFormRules('C', [{ range: ['A', 'B'] }], 'submit', {}, '等级', 'level')
-	assert(issue != null)
-	issue = await form.validateFormRules('A', [{ range: ['A', 'B'] }], 'submit', {}, '等级', 'level')
-	assertEq(issue, null)
+	issue = await form.validateFormRules(150, [{ type: 'integer', min: 1, max: 120 }], 'submit', {}, '年龄', 'age')
+	assert(issue != null && issue.message === '年龄必须介于 1 和 120 之间', '整数超界不应误报格式错误')
 
-	issue = await form.validateFormRules(10, [{ minimum: 10, exclusiveMinimum: true }], 'submit', {}, '数量', 'count')
-	assert(issue != null)
-	issue = await form.validateFormRules(11, [{ minimum: 10, exclusiveMinimum: true }], 'submit', {}, '数量', 'count')
-	assertEq(issue, null)
+	issue = await form.validateFormRules('123', [{ min: 2, pattern: /^[a-z]+$/ }], 'submit', {}, '代号', 'code')
+	assert(issue != null && issue.message === '代号格式不匹配')
 
-	issue = await form.validateFormRules('ab', [{ minLength: 3, maxLength: 6 }], 'submit', {}, '昵称', 'nick')
-	assert(issue != null)
-	issue = await form.validateFormRules('abcd', [{ minLength: 3, maxLength: 6 }], 'submit', {}, '昵称', 'nick')
-	assertEq(issue, null)
+	// 已移除的旧 DB Schema 字段（format / errorMessage / minLength / minimum / range / arrayType）不再生效
+	assertEq(await form.validateFormRules('bad-email', [{ format: 'email' }], 'submit', {}, '邮箱', 'email'), null)
+	assertEq(await form.validateFormRules('a', [{ minLength: 3 }], 'submit', {}, '昵称', 'nick'), null)
+	assertEq(await form.validateFormRules(1, [{ minimum: 10 }], 'submit', {}, '数量', 'count'), null)
+	assertEq(await form.validateFormRules('C', [{ range: ['A', 'B'] }], 'submit', {}, '等级', 'level'), null)
+	assertEq(await form.validateFormRules([123], [{ arrayType: 'string' }], 'submit', {}, '标签', 'tags'), null)
+	issue = await form.validateFormRules('', [{ required: true, errorMessage: '旧文案' }], 'submit', {}, '姓名', 'name')
+	assert(issue != null && issue.message === '姓名必填')
+
+	// message 为空串时必须回退默认文案，不得绕过校验
+	issue = await form.validateFormRules('', [{ required: true, message: '' }], 'submit', {}, '姓名', 'name')
+	assert(issue != null && issue.message === '姓名必填')
+})
+
+await test('async-validator type 集合：hex / regexp / method / enum / url-web / idcard / file', async () => {
+	assertEq(await form.validateFormRules('#1a2b3c', [{ type: 'hex' }], 'submit', {}, '颜色', 'color'), null)
+	assertEq(await form.validateFormRules('#fff', [{ type: 'hex' }], 'submit', {}, '颜色', 'color'), null)
+	assert((await form.validateFormRules('#gggggg', [{ type: 'hex' }], 'submit', {}, '颜色', 'color')) != null)
+
+	assertEq(await form.validateFormRules(/^\d+$/, [{ type: 'regexp' }], 'submit', {}, '正则', 're'), null)
+	assertEq(await form.validateFormRules('^\\d+$', [{ type: 'regexp' }], 'submit', {}, '正则', 're'), null)
+	assert((await form.validateFormRules('[unclosed', [{ type: 'regexp' }], 'submit', {}, '正则', 're')) != null)
+
+	assertEq(await form.validateFormRules(() => {}, [{ type: 'method' }], 'submit', {}, '回调', 'fn'), null)
+	assert((await form.validateFormRules('not-fn', [{ type: 'method' }], 'submit', {}, '回调', 'fn')) != null)
+
+	assertEq(await form.validateFormRules('A', [{ type: 'enum', enum: ['A', 'B'] }], 'submit', {}, '等级', 'level'), null)
+	assert((await form.validateFormRules('C', [{ type: 'enum', enum: ['A', 'B'] }], 'submit', {}, '等级', 'level')) != null)
+
+	// url-web 必须符合完整 URL 格式，拒绝裸前缀
+	assert((await form.validateFormRules('http://', [{ type: 'url-web' }], 'submit', {}, '网址', 'url')) != null)
+	assertEq(await form.validateFormRules('https://example.com/a', [{ type: 'url-web' }], 'submit', {}, '网址', 'url'), null)
+
+	// idcard：合法号码（含 X/x 校验位）通过；非法日期与错误校验位拒绝
+	assertEq(await form.validateFormRules('11010519491231002X', [{ type: 'idcard' }], 'submit', {}, '身份证', 'idcard'), null)
+	assertEq(await form.validateFormRules('11010519491231002x', [{ type: 'idcard' }], 'submit', {}, '身份证', 'idcard'), null)
+	assert((await form.validateFormRules('110101202602311234', [{ type: 'idcard' }], 'submit', {}, '身份证', 'idcard')) != null)
+	assert((await form.validateFormRules('110105194912310021', [{ type: 'idcard' }], 'submit', {}, '身份证', 'idcard')) != null)
+
+	// file 类型
+	assertEq(await form.validateFormRules({ url: 'https://cdn.example.com/a.png' }, [{ type: 'file' }], 'submit', {}, '附件', 'file'), null)
+	assert((await form.validateFormRules({ name: 'a.png' }, [{ type: 'file' }], 'submit', {}, '附件', 'file')) != null)
+})
+
+await test('async-validator 范围与嵌套：min / max / len / enum / defaultField / fields', async () => {
+	// 数值语义（显式 type='number' 或值为 number）
+	let issue = await form.validateFormRules('5', [{ type: 'number', min: 10, max: 20 }], 'submit', {}, '数量', 'count')
+	assert(issue != null && issue.message === '数量必须介于 10 和 20 之间')
+	assertEq(await form.validateFormRules('15', [{ type: 'number', min: 10, max: 20 }], 'submit', {}, '数量', 'count'), null)
+
+	issue = await form.validateFormRules(50, [{ min: 60 }], 'submit', {}, '分数', 'score')
+	assert(issue != null && issue.message === '分数不能小于 60')
+	issue = await form.validateFormRules(18, [{ type: 'integer', len: 20 }], 'submit', {}, '年龄', 'age')
+	assert(issue != null && issue.message === '年龄必须等于 20')
+	assertEq(await form.validateFormRules(20, [{ type: 'integer', len: 20 }], 'submit', {}, '年龄', 'age'), null)
+
+	// 字符串 / 数组长度语义
+	issue = await form.validateFormRules('ab', [{ min: 3, max: 6 }], 'submit', {}, '昵称', 'nick')
+	assert(issue != null && issue.message === '昵称长度必须在 3 到 6 之间')
+	assertEq(await form.validateFormRules('abcd', [{ min: 3, max: 6 }], 'submit', {}, '昵称', 'nick'), null)
+
+	issue = await form.validateFormRules('12345', [{ len: 6 }], 'submit', {}, '验证码', 'code')
+	assert(issue != null && issue.message === '验证码长度必须为 6')
+	assertEq(await form.validateFormRules('123456', [{ len: 6 }], 'submit', {}, '验证码', 'code'), null)
+
+	issue = await form.validateFormRules(['a'], [{ type: 'array', min: 2 }], 'submit', {}, '爱好', 'hobbies')
+	assert(issue != null && issue.message === '爱好长度不能少于 2')
+
+	// defaultField：校验数组元素与对象值
+	issue = await form.validateFormRules(['a', 123], [{ type: 'array', defaultField: { type: 'string' }, message: '标签须为字符串' }], 'submit', {}, '标签', 'tags')
+	assert(issue != null && issue.message === '标签须为字符串')
+	assertEq(await form.validateFormRules(['a', 'b'], [{ type: 'array', defaultField: { type: 'string' } }], 'submit', {}, '标签', 'tags'), null)
+
+	// fields：嵌套对象字段规则
+	issue = await form.validateFormRules(
+		{ city: '', zip: '100000' },
+		[{
+			type: 'object',
+			fields: {
+				city: [{ required: true, message: '城市必填' }],
+				zip: [{ len: 6, message: '邮编为 6 位' }]
+			}
+		}],
+		'submit',
+		{},
+		'地址',
+		'address'
+	)
+	assert(issue != null && issue.message === '城市必填')
+	assertEq(
+		await form.validateFormRules(
+			{ city: '上海', zip: '200000' },
+			[{
+				type: 'object',
+				fields: {
+					city: [{ required: true, message: '城市必填' }],
+					zip: [{ len: 6, message: '邮编为 6 位' }]
+				}
+			}],
+			'submit',
+			{},
+			'地址',
+			'address'
+		),
+		null
+	)
+})
+
+await test('normalizeFormRules：数组与单条规则归一化', async () => {
+	assertEq(form.normalizeFormRules([{ required: true }, { type: 'email' }]).length, 2)
+	assertEq(form.normalizeFormRules({ required: true, message: '必填' }).length, 1)
+	assertEq(form.normalizeFormRules(null).length, 0)
+
+	const issue = await form.validateFormRules('', { required: true, message: '单条规则生效' }, 'submit', {}, '姓名', 'name')
+	assert(issue != null && issue.message === '单条规则生效')
 })
 
 await test('pattern 正则校验：带 /g 标志反复校验不因 lastIndex 震荡', async () => {
@@ -200,44 +321,45 @@ await test('pattern 正则校验：带 /g 标志反复校验不因 lastIndex 震
 	assert(bad != null)
 })
 
-await test('自定义校验：validateExpression、Promise 与 4 参异步 callback', async () => {
-	// validateExpression 返回 false 与抛异常
+await test('自定义校验 validator / asyncValidator：同步返回、Promise、3 参 callback 与第 4 参 source', async () => {
+	// 同步返回 boolean + 第 4 参 source 跨字段校验
 	let issue = await form.validateFormRules(
 		'123',
-		[{ validateExpression: (v, data) => v === data.pwd, errorMessage: '两次密码不一致' }],
+		[{ validator: (_rule, v, _cb, source) => v === source.pwd, message: '两次密码不一致' }],
 		'submit',
 		{ pwd: '456', confirm: '123' },
 		'确认密码',
 		'confirm'
 	)
-	assert(issue != null && issue.errorMessage === '两次密码不一致')
+	assert(issue != null && issue.message === '两次密码不一致')
 
+	// 同步抛异常
 	issue = await form.validateFormRules(
 		'x',
-		[{ validateExpression: () => { throw new Error('表达式异常') } }],
+		[{ validator: () => { throw new Error('校验异常') } }],
 		'submit',
 		{},
 		'字段',
 		'f'
 	)
-	assert(issue != null && issue.errorMessage === '表达式异常')
+	assert(issue != null && issue.message === '校验异常')
 
-	// Promise 返回字符串错误与 true 通过
+	// asyncValidator 返回 Promise（支持 resolve 字符串或 reject Error）
 	issue = await form.validateFormRules(
 		'admin',
-		[{ validateFunction: async (_rule, v) => (v === 'admin' ? '用户名已占用' : true) }],
+		[{ asyncValidator: async (_rule, v) => (v === 'admin' ? '用户名已占用' : true) }],
 		'submit',
 		{},
 		'用户名',
 		'username'
 	)
-	assert(issue != null && issue.errorMessage === '用户名已占用')
+	assert(issue != null && issue.message === '用户名已占用')
 
-	// 4 参异步 callback（含 Error 与成功空回调）
+	// 3 参异步 callback（含 Error 与成功空回调）
 	issue = await form.validateFormRules(
 		'bad',
 		[{
-			validateFunction: (_rule, v, _data, cb) => {
+			validator: (_rule, v, cb) => {
 				setTimeout(() => cb(new Error('远程拒绝:' + v)), 10)
 			}
 		}],
@@ -246,12 +368,12 @@ await test('自定义校验：validateExpression、Promise 与 4 参异步 callb
 		'编码',
 		'code'
 	)
-	assert(issue != null && issue.errorMessage === '远程拒绝:bad')
+	assert(issue != null && issue.message === '远程拒绝:bad')
 
 	issue = await form.validateFormRules(
 		'ok',
 		[{
-			validateFunction: (_rule, _v, _data, cb) => {
+			asyncValidator: (_rule, _v, cb) => {
 				setTimeout(() => cb(), 10)
 			}
 		}],
