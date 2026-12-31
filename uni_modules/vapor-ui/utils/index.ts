@@ -202,3 +202,49 @@ export {
 	parseExtnames,
 	parseUploadUrl
 } from './upload'
+
+// 自定义图标扩展通道（命名字体集 / iconfont.json / iconfont.css / 图片图标 / 统一校验解析）
+export {
+	registerIconSet,
+	registerIcons,
+	registerIconfont,
+	registerIconfontCss,
+	registerImageIcons,
+	unregisterIconSet,
+	unregisterImageIcons,
+	resetIconRegistry,
+	parseIconfontJson,
+	parseIconfontCss,
+	loadIconFont,
+	resolveIcon,
+	hasIcon,
+	isIconImageSource,
+	normalizeIconGlyph,
+	sanitizeFontFamily,
+	formatFontFamilyCss,
+	resolveIconFontSource,
+	resolveWebFontUrl,
+	formatLoadFontFaceSource,
+	getRegisteredIconSets,
+	iconRegistryVersion
+} from './icon'
+export type {
+	IconType,
+	IconImageMode,
+	IconGlyphInput,
+	IconFontSourcePlatformMap,
+	IconFontSource,
+	IconPlatform,
+	IconSetOptions,
+	RegisterIconsOptions,
+	IconfontGlyphItem,
+	IconfontJson,
+	ParsedIconfontResult,
+	ParsedIconfontCssResult,
+	RegisterIconfontOptions,
+	RegisterIconfontCssOptions,
+	ImageIconInput,
+	ResolveIconOptions,
+	ResolvedIcon,
+	IconLoadFontResult
+} from './icon'

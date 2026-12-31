@@ -97,7 +97,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { joinClasses, safeHoverStayTime as resolveSafeHoverStayTime } from '../../utils/style'
 	import { measureElementRect } from '../../utils/rect'
 	import { useAppDarkMode } from '../../utils/theme-state'
@@ -767,7 +767,7 @@
 	const safeValue = computed<string>(() => props.value == null ? '' : String(props.value))
 	const safeIcon = computed<string>(() => {
 		const raw = props.icon == null ? '' : String(props.icon).trim()
-		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+		return raw != '' && hasValidIcon(raw) ? raw : ''
 	})
 
 	const safeHoverStayTime = computed<number>(() => resolveSafeHoverStayTime(props.hoverStayTime, 100))

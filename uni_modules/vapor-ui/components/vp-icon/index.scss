@@ -31,6 +31,12 @@ $vp-icon-colors: (
 	line-height: normal;
 }
 
+.vp-icon__image {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
 /* 类型配色 */
 @each $type, $cfg in $vp-icon-colors {
 	$fg: nth($cfg, 1);

@@ -60,18 +60,21 @@
 
 ## vp-icon
 
-图标：599 个内置字形（含标准别名共 601 个名称），6 档配色。
+图标：599 个内置字形（含标准别名共 601 个名称），6 档配色，支持自定义字体图标集（`prefix:name` / `registerIconSet` / `registerIconfont` / `registerIconfontCss` / `registerIcons`）、图片图标（URL / `/static/...` / `registerImageIcons` 浅深色双图）与单次 `fontFamily` 覆写。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `name` | string | `''` | 图标名；不存在时不渲染 |
+| `name` | string | `''` | 内置图标名、已注册 `prefix:name`、图片路径/URL，或配合 `fontFamily` 传 Unicode 码点；未命中时不渲染 |
+| `prefix` | string | `''` | 已注册自定义图标集前缀（如 `biz`，等价于 `name="biz:xxx"`） |
+| `fontFamily` | string | `''` | 显式指定自定义字体族（内联 `font-family` 覆盖默认 `vapor`） |
+| `imageMode` | `IconImageMode` | `'aspectFit'` | 图片图标缩放与裁剪模式，仅图片分支生效 |
 | `size` | number \| string | `''` | 数字按 px，带单位原样透传；留空走样式默认 16px，不压制 `customClass` |
-| `type` | `default \| primary \| success \| warning \| danger \| info` | `default` | 配色 |
-| `color` | string | `''` | 自定义颜色，优先级高于 type |
-| `onBg` | boolean | `false` | 压在品牌色块上的前景色 |
+| `type` | `default \| primary \| success \| warning \| danger \| info` | `default` | 配色（仅字体分支生效） |
+| `color` | string | `''` | 自定义颜色，优先级高于 type（仅字体分支生效） |
+| `onBg` | boolean | `false` | 压在品牌色块上的前景色（仅字体分支生效） |
 | `customClass` | string | `''` | 根节点样式类 |
 
-事件：`click(UniPointerEvent)`。
+事件：`click(UniPointerEvent)`。自定义图标注册 API 见 `references/utils.md`。
 
 ## vp-text
 

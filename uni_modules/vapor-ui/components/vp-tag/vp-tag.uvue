@@ -101,7 +101,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { joinClasses } from '../../utils/style'
 	import { useLocale } from '../../locale'
 	import {
@@ -329,12 +329,12 @@
 	})
 
 	const hasPrefixIcon = computed<boolean>(() => {
-		return cleanedIcon.value != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, cleanedIcon.value)
+		return cleanedIcon.value != '' && hasValidIcon(cleanedIcon.value)
 	})
 
 	const resolvedCloseIcon = computed<string>(() => {
 		const name = typeof props.closeIcon == 'string' ? props.closeIcon.trim() : ''
-		if (name != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, name)) {
+		if (name != '' && hasValidIcon(name)) {
 			return name
 		}
 		return 'close'

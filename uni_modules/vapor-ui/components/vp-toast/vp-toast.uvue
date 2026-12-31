@@ -74,7 +74,7 @@
 	import type { ToastLoadingType } from './toast-logic'
 	import { buildToastDotStyle, buildToastSpinnerStyle } from './toast-logic'
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { joinClasses } from '../../utils/style'
 	import { lockPageScroll, unlockPageScroll } from '../../utils/scroll-lock'
 
@@ -175,7 +175,7 @@
 		}
 		const custom = toastIcon.value != null ? toastIcon.value.trim() : ''
 		if (custom != '') {
-			return Object.prototype.hasOwnProperty.call(iconGlyphs, custom) ? custom : ''
+			return hasValidIcon(custom) ? custom : ''
 		}
 		switch (toastType.value) {
 			case 'success':

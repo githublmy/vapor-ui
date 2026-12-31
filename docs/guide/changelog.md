@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.48.1 (2026-12-31)
+
+- **增强 `vp-icon` 自定义图标扩展通道并打通全库组件联动**：
+  - **自定义字体图标集**：新增 `registerIconSet`、`registerIcons`、`registerIconfont`、`registerIconfontCss`、`parseIconfontJson`、`parseIconfontCss`、`unregisterIconSet` 与 `loadIconFont`（经 `@/uni_modules/vapor-ui/utils` 导出），支持 `prefix:name` 命名空间与默认空间扩充/覆写内置图标、自动归一化 `\ue601` / `e601` / `0xe601` / `&#xe601;` / 十进制数字等多种码点格式、直接解析 `iconfont.json` 与 `iconfont.css`，以及按平台（`app` / `web` / `mp`）配置字体资源并自动去重调用 `uni.loadFontFace`（自动将协议相对链接 `//...` 补全为 `https://...` 并适配 Web 子路径基址）。
+  - **图片图标与浅/深色双图**：`vp-icon` 自动识别图片 URL、本地静态路径与 `data:image` 切入 `<image>` 渲染（拦截不安全协议），并新增 `registerImageIcons` / `unregisterImageIcons` 支持注册命名图片图标及 `{ light, dark }` 深浅色双图自动切换。
+  - **单次覆写与全库联动**：`vp-icon` 新增 `prefix`、`fontFamily` 与 `imageMode` 属性；`vp-button`、`vp-tag`、`vp-toast`、`vp-notify`、`vp-fab`、`vp-back-top`、`vp-collapse-item` 统一接入 `hasIcon` 校验，自定义字体图标与图片图标无需改造即可在全库带 `icon` 属性的组件中直接使用。
+
 ## 1.48.0 (2026-12-31)
 
 - **新增 `vp-calendar-datetime` 日历日期时间选择器组件**：

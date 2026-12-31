@@ -69,7 +69,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { joinClasses, normalizeSize, safeHoverStayTime as resolveHoverStayTime } from '../../utils/style'
 
 	type ButtonType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
@@ -222,8 +222,7 @@
 		if (props.loading || props.icon == null) {
 			return false
 		}
-		const name = props.icon.trim()
-		return name != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, name)
+		return hasValidIcon(props.icon)
 	})
 
 	/**

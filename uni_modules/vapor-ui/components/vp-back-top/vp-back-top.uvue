@@ -56,7 +56,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { useLocale } from '../../locale'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { useWindowResize } from '../../utils/rect'
@@ -355,7 +355,7 @@
 
 	const trimmedIcon = computed<string>(() => {
 		const raw = props.icon != null ? String(props.icon).trim() : ''
-		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+		return raw != '' && hasValidIcon(raw) ? raw : ''
 	})
 	const hasIcon = computed<boolean>(() => trimmedIcon.value != '')
 

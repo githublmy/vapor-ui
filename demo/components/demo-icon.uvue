@@ -126,6 +126,42 @@
 			<text class="db-icon-hint">点击放大镜图标触发 click</text>
 		</view>
 
+		<text class="db-icon-title">{{ dt('自定义扩展通道（外部 iconfont 字体 / 图片 / 跨组件联动）', 'Custom Icon Extensions (External iconfont / Image / Linked Components)') }}</text>
+		<text class="db-icon-hint">{{ dt('通过 registerIconSet / registerIconfontCss 动态加载外部 iconfont.cn 独立字体族，并与图片图标一起在 vp-icon、vp-button、vp-tag 等组件中直接使用', 'Load an independent iconfont.cn font family via registerIconSet and use prefix:name or image URLs across vp-icon, vp-button, and vp-tag') }}</text>
+
+		<view class="db-icon-row">
+			<view class="db-icon-item">
+				<vp-icon name="ext:weixin" type="success" :size="24" @click="copyIconName('ext:weixin')"></vp-icon>
+			</view>
+			<view class="db-icon-item">
+				<vp-icon prefix="ext" name="weibo" type="danger" :size="24" @click="copyIconName('ext:weibo')"></vp-icon>
+			</view>
+			<view class="db-icon-item">
+				<vp-icon name="ext:youxiang" type="primary" :size="24" @click="copyIconName('ext:youxiang')"></vp-icon>
+			</view>
+			<view class="db-icon-item">
+				<vp-icon font-family="iconfont-5084034" name="0xe773" type="warning" :size="24" @click="copyIconName('0xe773')"></vp-icon>
+			</view>
+			<view class="db-icon-item">
+				<vp-icon name="/static/logo.png" :size="24" @click="copyIconName('/static/logo.png')"></vp-icon>
+			</view>
+			<view class="db-icon-item">
+				<vp-icon name="demo-brand:tab" :size="24" @click="copyIconName('demo-brand:tab')"></vp-icon>
+			</view>
+		</view>
+
+		<view class="db-icon-row">
+			<view class="db-icon-item">
+				<vp-button icon="ext:weixin" type="success" size="small" text="外部 iconfont"></vp-button>
+			</view>
+			<view class="db-icon-item">
+				<vp-button icon="/static/logo.png" variant="plain" size="small" text="图片图标"></vp-button>
+			</view>
+			<view class="db-icon-item">
+				<vp-tag icon="ext:youxiang" type="primary">自定义标签</vp-tag>
+			</view>
+		</view>
+
 		<text class="db-icon-title">{{ dt('全部图标（共 ' + iconNames.length + ' 个）', 'All Icons (' + iconNames.length + ')') }}</text>
 		<text class="db-icon-hint">点击任意图标可复制其名称</text>
 
@@ -144,7 +180,35 @@
 	import { dt } from '../../utils/demo-locale'
 	// 图标清单来自组件库内自动生成的映射表，直接取键名避免在 icons.ts 中引入顶层副作用
 	import { iconGlyphs } from '../../uni_modules/vapor-ui/components/vp-icon/icons'
-	import { toast } from '@/uni_modules/vapor-ui/utils'
+	import {
+		registerIconSet,
+		registerImageIcons,
+		toast
+	} from '@/uni_modules/vapor-ui/utils'
+
+	// 演示接入真实独立外部 iconfont.cn 字体（字体族 iconfont-5084034，码点与内置 vapor 完全无重叠）
+	// 协议相对链接 //at.alicdn.com/... 会自动补全为 https://... 并按端调用 uni.loadFontFace
+	// 真实业务建议在 App.uvue onLaunch 或 main.ts 中全局注册一次
+	registerIconSet('ext', {
+		fontFamily: 'iconfont-5084034',
+		source: {
+			app: '//at.alicdn.com/t/a/font_5084034_6ahbnv8v8sr.ttf?t=1787118934642',
+			web: '//at.alicdn.com/t/a/font_5084034_6ahbnv8v8sr.woff2?t=1787118934642',
+			mp: '//at.alicdn.com/t/a/font_5084034_6ahbnv8v8sr.woff2?t=1787118934642'
+		},
+		glyphs: {
+			youxiang: 'e603',
+			weixin: 'e653',
+			weibo: 'e654',
+			xiazai: 'e773'
+		}
+	})
+	registerImageIcons({
+		'demo-brand:tab': {
+			light: '/static/tabbar/component.png',
+			dark: '/static/tabbar/component-active.png'
+		}
+	})
 
 	const iconNames = Object.keys(iconGlyphs)
 

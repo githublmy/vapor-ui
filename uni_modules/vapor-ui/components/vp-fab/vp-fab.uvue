@@ -193,7 +193,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { joinClasses, normalizeSize } from '../../utils/style'
 	import { createId } from '../../utils/id'
 	import { measureElementRect, useWindowResize } from '../../utils/rect'
@@ -991,11 +991,11 @@
 
 	const trimmedIcon = computed<string>(() => {
 		const raw = props.icon != null ? String(props.icon).trim() : ''
-		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+		return raw != '' && hasValidIcon(raw) ? raw : ''
 	})
 	const trimmedActiveIcon = computed<string>(() => {
 		const raw = props.activeIcon != null ? String(props.activeIcon).trim() : ''
-		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+		return raw != '' && hasValidIcon(raw) ? raw : ''
 	})
 
 	const displayIconName = computed<string>(() => {
@@ -1233,7 +1233,7 @@
 
 	function actionIcon(action : FabAction) : string {
 		const raw = action != null && typeof action.icon == 'string' ? action.icon.trim() : ''
-		return raw != '' && Object.prototype.hasOwnProperty.call(iconGlyphs, raw) ? raw : ''
+		return raw != '' && hasValidIcon(raw) ? raw : ''
 	}
 
 	function actionColor(action : FabAction) : string {

@@ -79,7 +79,7 @@
 	 */
 
 	import VpIcon from '../vp-icon/vp-icon.uvue'
-	import { iconGlyphs } from '../vp-icon/icons'
+	import { hasIcon as hasValidIcon } from '../../utils/icon'
 	import { useLocale } from '../../locale'
 	import {
 		activeNotifyHostId,
@@ -297,7 +297,7 @@
 	)
 
 	const resolvedIcon = computed<string>(() =>
-		resolveNotifyIconName(effectiveType.value, effectiveIcon.value, iconGlyphs)
+		resolveNotifyIconName(effectiveType.value, effectiveIcon.value, hasValidIcon)
 	)
 
 	// 视口与安全区信息

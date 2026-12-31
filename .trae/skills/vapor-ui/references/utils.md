@@ -237,3 +237,53 @@ setLocale('ja', { modal: { confirm: '確認', cancel: 'キャンセル' } })
 - 覆盖 13 个含内置文案组件（`vp-action-sheet` / `vp-modal` / `vp-picker` / `vp-datetime-picker` / `vp-calendar` / `vp-empty` / `vp-image` / `vp-page-list` / `vp-read-more` / `vp-search` / `vp-select` / `vp-tree` / `vp-upload`）及 `utils/form.ts`、`utils/request/utils.ts`。
 - 优先级：组件显式 `props` > 当前语言包 > `fallbackLocale`（默认 `zh-Hans`）。
 - BCP 47 自动归一化：`zh-CN`/`zh_CN` → `zh-Hans`，`zh-TW`/`zh-HK` → `zh-Hant`，`en-US`/`en-GB` → `en`。
+
+## 自定义图标扩展（icon）
+
+面向蒸汽模式（无伪元素 + 样式隔离 2.0）提供全局自定义字体集与图片图标注册，注册后全库带 `icon` 属性的组件（`vp-button` / `vp-tag` / `vp-toast` / `vp-notify` / `vp-fab` / `vp-back-top` / `vp-collapse-item` 等）直接支持 `prefix:name` 与图片路径：
+
+```ts
+import {
+	registerIconSet,
+	registerIcons,
+	registerIconfont,
+	registerIconfontCss,
+	registerImageIcons,
+	unregisterIconSet,
+	unregisterImageIcons,
+	hasIcon,
+	resolveIcon,
+	loadIconFont
+} from '@/uni_modules/vapor-ui/utils'
+
+// 1. 命名字体图标集（码点支持 '\ue601' / 'e601' / '0xe601' / '&#xe601;' / 数字；// 协议相对链接自动补全 https://）
+registerIconSet('biz', {
+	fontFamily: 'biz-icons',
+	source: {
+		app: '/static/fonts/biz.ttf',
+		web: '/static/fonts/biz.woff2',
+		mp: '//at.alicdn.com/t/c/font_xxxx.woff2'
+	},
+	glyphs: { vip: 'e601', coupon: '\ue602' }
+})
+
+// 2. 直接解析 iconfont.cn 导出的 iconfont.json 或 iconfont.css 文本
+registerIconfont('brand', iconfontJson, { source: ... })
+registerIconfontCss('ext', iconfontCssText, { stripPrefix: 'icon-' })
+
+// 3. 默认命名空间追加或覆盖内置图标
+registerIcons({ search: 'e900', 'my-logo': 'e901' }, { fontFamily: 'biz-icons' })
+
+// 4. 命名图片图标（支持浅/深色双图自动切换）
+registerImageIcons({
+	'brand:logo': { light: '/static/logo-light.png', dark: '/static/logo-dark.png' }
+})
+```
+
+要点：
+
+- **注册位置**：优先在 `App.uvue` `onLaunch` 或 `main.ts` 提前全局注册一次（契合微信小程序 `global: true` 要求且全站通用）；若单页局部注册，切勿在 `onUnmounted` 中调用 `unregisterIconSet` / `unregisterImageIcons`，避免同页 `reLaunch` 或热更新时旧实例卸载清空新注册。
+- **方式选型**：本地下载包优先 `registerIconfont` 直接导入 `iconfont.json`（三端原生支持、免手写码点与额外请求）；消费在线 CSS 链接在 `App.uvue` `onLaunch` 中 `uni.request` 拉取文本后交 `registerIconfontCss(prefix, cssText, { stripPrefix: 'icon-' })`；少量图标可用 `registerIconSet`。
+- **三端路径差异**：`app` 支持本地 `/static/...ttf`/`.otf`（Android 不支持 woff/woff2）；`web` 支持本地 `/static/...woff2`（自动适配子路径基址）；`mp`（微信小程序）不支持本地文件路径，需传 HTTPS（配 CORS）或 `'data:font/woff2;base64,...'`（或在 `App.uvue` 用 `#ifdef MP` 声明内嵌 Base64 `@font-face` 后省略 `source.mp`）。
+- `<vp-icon name="/static/logo.png" />`、`https://...`、`data:image/...` 可直接渲染图片图标，拦截 `javascript:` 等不安全协议。
+- 临时使用外部字体（如 `uni-icon`）可直接写 `<vp-icon font-family="uni-icon" name="0xea08" />`。

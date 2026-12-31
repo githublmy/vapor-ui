@@ -1,11 +1,26 @@
 <template>
-	<text v-if="glyph != ''" class="vp-icon" :class="rootClass" :style="iconStyle" @click="onClick">{{ glyph }}</text>
+	<text
+		v-if="resolved.kind == 'font'"
+		class="vp-icon"
+		:class="rootClass"
+		:style="fontStyle"
+		@click="onClick"
+	>{{ resolved.glyph }}</text>
+	<image
+		v-else-if="resolved.kind == 'image'"
+		class="vp-icon__image"
+		:class="imageClass"
+		:style="imageStyle"
+		:src="resolved.src"
+		:mode="props.imageMode"
+		@click="onClick"
+	/>
 </template>
 
 <script setup lang="ts">
 	/**
 	 * vp-icon 图标
-	 * @description 字体图标组件，基于 iconfont 字体（unicode 直显），支持尺寸、配色与自定义样式类
+	 * @description 跨端图标组件：内置 iconfont 字形（unicode 直显），支持自定义字体图标集（registerIconSet / registerIcons / registerIconfont）、图片图标（URL / 本地静态路径 / 浅深色双图）及单次 fontFamily / prefix 覆写
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -17,35 +32,54 @@
 	 * }
 	 */
 
-	import { iconGlyphs } from './icons'
 	import { joinClasses, normalizeSize } from '../../utils/style'
-
-	type IconType = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		formatFontFamilyCss,
+		hasRegisteredImageIcons,
+		resolveIcon
+	} from '../../utils/icon'
+	import type { IconImageMode, IconType, ResolvedIcon } from './types'
 
 	type Props = {
 		/**
-		 * @description 图标名称，取值为图标映射表中的键名（如 search、close、home）；名称为空或不存在时不渲染图标
+		 * @description 图标名称：支持内置图标名（如 search）、已注册命名图标（如 biz:vip）、图片 URL / 静态路径，或在显式传入 fontFamily 时传 Unicode 码点；为空或未命中时不渲染
 		 * @default ""
 		 */
 		name? : string
+		/**
+		 * @description 已注册自定义图标集前缀（如 biz），与 name 组合等价于 `prefix:name`
+		 * @default ""
+		 */
+		prefix? : string
+		/**
+		 * @description 显式指定自定义字体族（如 uni-icon 或局部 @font-face 字体名），通过内联 font-family 覆盖默认 vapor 字体
+		 * @default ""
+		 */
+		fontFamily? : string
+		/**
+		 * @description 图片图标的缩放与裁剪模式，仅图片分支生效
+		 * @default "aspectFit"
+		 */
+		imageMode? : IconImageMode
 		/**
 		 * @description 图标尺寸，数字按 px 处理，纯数字字符串同样按 px 处理，带单位（如 20px、2rem、30rpx）的字符串原样透传给 CSS；留空时使用样式默认 16px，可由 customClass 覆盖
 		 * @default ""
 		 */
 		size? : number | string
 		/**
-		 * @description 图标类型（配色），与组件库主题色板一致
+		 * @description 图标类型（配色），与组件库主题色板一致（仅字体图标分支生效）
 		 * @default "default"
 		 */
 		type? : IconType
 		/**
-		 * @description 自定义图标颜色，优先级高于 type 配色
+		 * @description 自定义图标颜色，优先级高于 type 配色（仅字体图标分支生效）
 		 * @default ""
 		 */
 		color? : string
 		/**
 		 * @description 是否使用「压在色块上的前景色」：浅色模式白字、深色模式深底文字，
-		 * 用于实心按钮里的图标、复选框里的对勾这类压在品牌色块上的图标
+		 * 用于实心按钮里的图标、复选框里的对勾这类压在品牌色块上的图标（仅字体图标分支生效）
 		 * @default false
 		 */
 		onBg? : boolean
@@ -58,6 +92,9 @@
 
 	const props = withDefaults(defineProps<Props>(), {
 		name: '',
+		prefix: '',
+		fontFamily: '',
+		imageMode: 'aspectFit',
 		size: '',
 		type: 'default',
 		color: '',
@@ -74,19 +111,24 @@
 		click: [event: UniPointerEvent]
 	}>()
 
+	const isDarkMode = useDarkMode()
+
 	/**
-	 * unicode 直显：蒸汽模式（App 平台）不支持伪元素，
-	 * 字体图标只能把码点直接渲染进 text 节点，
-	 * 因此这里不能沿用 iconfont 默认的 Font Class 写法（.vp-xxx::before { content }）。
+	 * 统一解析图标目标：
+	 *   - 字体图标仍采用 unicode 直显（App 蒸汽模式不支持伪元素），自定义字体族通过内联 font-family 覆盖；
+	 *   - 图片图标自动切入 <image> 分支，仅在已注册命名图片图标时按需订阅深浅色响应式，避免普通字体图标随主题切换做无效重算。
 	 */
-	const glyph = computed<string>(() => {
-		const name = props.name != null ? props.name.trim() : ''
-		if (name == '') return ''
-		return Object.prototype.hasOwnProperty.call(iconGlyphs, name) ? iconGlyphs[name] : ''
+	const resolved = computed<ResolvedIcon>(() => {
+		const dark = hasRegisteredImageIcons() ? isDarkMode.value : false
+		return resolveIcon(props.name, {
+			prefix: props.prefix,
+			fontFamily: props.fontFamily,
+			isDark: dark
+		})
 	})
 
 	const rootClass = computed<string>(() => {
-		const classes: string[] = [
+		const classes : string[] = [
 			`vp-icon--${props.type}`
 		]
 		if (props.onBg) {
@@ -97,24 +139,39 @@
 		return joinClasses(classes, props.customClass)
 	})
 
-	// 尺寸归一化见 utils/style.ts 的 normalizeSize：
-	// 数字与纯数字字符串按 px 处理，带单位的字符串原样透传。
+	const imageClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
 
-	// 尺寸与自定义颜色走内联样式：
-	// 蒸汽模式下 text 的 font-size 与 color 不继承父级，必须落在 text 节点自身；
-	// 仅在显式传入合法 size 时输出内联 font-size，未传时交给 .vp-icon 默认 16px，避免压制 customClass 的 font-size；
-	// 内联 color 优先级高于类型配色类，因此 color 可覆盖 type 的配色。
-	const iconStyle = computed<string>(() => {
+	// 字体图标内联样式：
+	// 蒸汽模式下 text 的 font-family / font-size / color 不继承父级，必须落在 text 节点自身；
+	// 仅在自定义字体族、显式传入合法 size 或 color 时输出对应声明，内置图标保持零额外内联开销且不压制 customClass。
+	const fontStyle = computed<string>(() => {
+		const parts : string[] = []
+		if (resolved.value.kind == 'font' && !resolved.value.isBuiltin) {
+			const familyCss = formatFontFamilyCss(resolved.value.fontFamily)
+			if (familyCss != '') {
+				parts.push(`font-family: ${familyCss};`)
+			}
+		}
 		const fontSize = normalizeSize(props.size)
-		const color = props.color != null ? String(props.color).trim() : ''
-		let style = ''
 		if (fontSize != '') {
-			style += `font-size: ${fontSize};`
+			parts.push(`font-size: ${fontSize};`)
 		}
+		const color = props.color != null ? String(props.color).trim() : ''
 		if (color != '') {
-			style += (style != '' ? ' ' : '') + `color: ${color};`
+			parts.push(`color: ${color};`)
 		}
-		return style
+		return parts.join(' ')
+	})
+
+	// 图片图标内联尺寸：未显式传 size 时沿用 .vp-icon__image 默认 16px × 16px，不压制 customClass
+	const imageStyle = computed<string>(() => {
+		const size = normalizeSize(props.size)
+		if (size == '') {
+			return ''
+		}
+		return `width: ${size}; height: ${size};`
 	})
 
 	function onClick(event : UniPointerEvent) {

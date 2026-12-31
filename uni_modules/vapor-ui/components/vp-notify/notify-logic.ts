@@ -40,13 +40,16 @@ export function resolveNotifyZIndex(raw : number | null | undefined) : number {
 export function resolveNotifyIconName(
 	type : NotifyType,
 	customIcon : string | null | undefined,
-	validGlyphs : Record<string, any>
+	validGlyphs : Record<string, any> | ((name : string) => boolean)
 ) : string {
 	const raw = typeof customIcon == 'string' ? customIcon.trim() : ''
 	if (raw == 'none') {
 		return ''
 	}
 	if (raw != '') {
+		if (typeof validGlyphs == 'function') {
+			return validGlyphs(raw) ? raw : ''
+		}
 		return Object.prototype.hasOwnProperty.call(validGlyphs, raw) ? raw : ''
 	}
 	switch (type) {

@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.48.0'
+export const DEMO_VERSION = '1.48.1'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -118,8 +118,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-icon',
 		zhName: '图标',
 		enName: 'Icon',
-		zhDesc: '601 个内置字体图标、多尺寸与语义配色',
-		enDesc: '601 built-in font glyphs, sizes & semantic colors',
+		zhDesc: '601 个内置字体图标、自定义图标集扩展与图片图标',
+		enDesc: '601 built-in glyphs, custom iconfont sets & image icons',
 		icon: 'appstore',
 		group: 'basic',
 		url: '/pages/component/icon/icon',
