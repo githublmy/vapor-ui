@@ -1508,7 +1508,7 @@ async function requestPage(page : number, size : number) {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `columns` / `data` | `TableColumn[]` / `TableRow[]` | `[]` / `[]` | 扁平列配置（`field`/`title`/`width`/`minWidth`/`align`/`headerAlign`/`fixed`/`sortable`/`sortMethod`/`ellipsis`/`formatter`/`customCell`/`customHeader`/`summable`/`cellClass`/`hidden`）与数据数组 |
+| `columns` / `data` | `TableColumn[]` / `TableRow[]` | `[]` / `[]` | 扁平列配置（`field`/`title`/`width`/`minWidth`/`align`/`headerAlign`/`fixed`/`sortable`/`sortMethod`/`ellipsis`/`formatter`/`customCell`/`customHeader`/`summable`/`cellClass`/`hidden`/`colSpan`）与数据数组；`colSpan` 合并其后相邻表头（仅在所属分区内生效，跨区自动截断，表体仍按原列渲染） |
 | `rowKey` | `string \| ((row, idx) => string \| number)` | `''` | 行键字段名或函数（默认 `row.id` / `row.key` / 索引） |
 | `size` / `stripe` / `border` / `round` | — | `'medium'` / `false` / `false` / `true` | 密度档位（`small`/`medium`/`large`）、斑马纹、完整网格边框、外框圆角 |
 | `showHeader` / `showIndex` / `indexTitle` / `indexWidth` | — | `true` / `false` / `'#'` / `48` | 表头、自动序号列（有左固定列时随左固定） |
