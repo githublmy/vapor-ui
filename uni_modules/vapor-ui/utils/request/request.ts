@@ -507,7 +507,7 @@ export function createRequest(config : RequestConfig = {}) : HttpClient {
 }
 
 /** 默认实例 */
-export const request : HttpClient = createRequest()
+export const request : HttpClient = /*#__PURE__*/ createRequest()
 
 /** 用默认实例下载文件：download(url, config?) 或 download(config) */
 export function download(urlOrConfig : string | DownloadConfig, config? : DownloadConfig) : DownloadPromise {

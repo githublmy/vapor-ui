@@ -61,16 +61,16 @@ export type {
 export const MODAL_HOST_CLAIM_DELAY = 160
 
 /** 以下状态由宿主模式 <vp-modal /> 消费，业务侧请通过 modal API 操作 */
-export const modalVisible = ref<boolean>(false)
-export const modalSessionId = ref<number>(0)
-export const modalState = ref<NormalizedModalOptions>(createDefaultModalOptions(true))
+export const modalVisible = /*#__PURE__*/ ref<boolean>(false)
+export const modalSessionId = /*#__PURE__*/ ref<number>(0)
+export const modalState = /*#__PURE__*/ ref<NormalizedModalOptions>(/*#__PURE__*/ createDefaultModalOptions(true))
 /** 当前活跃（可见）页面的宿主编号 */
-export const activeModalHostId = ref<number>(0)
+export const activeModalHostId = /*#__PURE__*/ ref<number>(0)
 /** 当前命令式弹窗归属宿主编号（0 表示尚未认领） */
-export const modalOwnerHostId = ref<number>(0)
+export const modalOwnerHostId = /*#__PURE__*/ ref<number>(0)
 
 let nextModalHostId = 1
-const registeredHostIds = new Set<number>()
+const registeredHostIds = /*#__PURE__*/ new Set<number>()
 const activeHostStack : number[] = []
 
 let pendingResolve : ((result : ModalResult) => void) | null = null

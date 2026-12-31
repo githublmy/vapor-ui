@@ -17,8 +17,8 @@ const COUNTER_WIDTH = 4
 const MAX_COUNTER = 1679616
 const MAX_LENGTH = 128
 
-/** 自增序号，随机初值避免重启后短 ID 冷启动撞车，配合随机串保证同毫秒唯一 */
-let idCounter = Math.floor(Math.random() * MAX_COUNTER)
+/** 自增序号，惰性随机初值避免重启后短 ID 冷启动撞车，同时保持模块顶层无副作用 */
+let idCounter = -1
 
 /** 生成指定长度的 base36 随机串 */
 function randomChunk(length : number) : string {
@@ -50,6 +50,9 @@ function padStart(text : string, width : number) : string {
 export function createId(prefix : string = '', length : number = 16, idCase : IdCase = 'lower') : string {
 	const safePrefix = prefix != null ? String(prefix) : ''
 	const size = typeof length == 'number' && isFinite(length) ? Math.min(MAX_LENGTH, Math.max(1, Math.floor(length))) : 16
+	if (idCounter < 0) {
+		idCounter = Math.floor(Math.random() * MAX_COUNTER)
+	}
 	idCounter = (idCounter + 1) % MAX_COUNTER
 	const counter = padStart(idCounter.toString(36), COUNTER_WIDTH)
 

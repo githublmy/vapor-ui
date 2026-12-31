@@ -11,10 +11,10 @@
 
 import { ref } from 'vue'
 
-const appDarkRef = ref<boolean>(false)
+const appDarkRef = /*#__PURE__*/ ref<boolean>(false)
 let appInitialized = false
 
-const fullDarkRef = ref<boolean>(false)
+const fullDarkRef = /*#__PURE__*/ ref<boolean>(false)
 let fullInitialized = false
 
 function readAppDark() : boolean {

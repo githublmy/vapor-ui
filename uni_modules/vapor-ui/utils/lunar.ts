@@ -202,7 +202,8 @@ const SOLAR_FESTIVALS : Record<string, string> = {
 	'12-25': '圣诞节'
 }
 
-const BASE_UTC_DAY = Math.floor(Date.UTC(1900, 0, 31) / 86400000)
+/** 1900-01-31 对应的 UTC 天数偏移：Math.floor(Date.UTC(1900, 0, 31) / 86400000) */
+const BASE_UTC_DAY = -25537
 
 /** 惰性构建的 1900 - 2101 农历年累计天数表（用于二分定位，单次查找 ≤ 8 步） */
 let yearDayOffsets : number[] | null = null

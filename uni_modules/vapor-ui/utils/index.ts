@@ -1,11 +1,13 @@
 /**
- * 工具方法统一出口
+ * 工具方法统一出口（全模块无顶层副作用，支持 Rollup / Vite / esbuild Tree-Shaking）
  *
- * 页面 / 组件按需导入：
+ * 页面 / 组件可从统一出口按需导入（未使用的插件不会打入正式包）：
  *   import { createDate, debounce, throttle, createId, request } from '@/uni_modules/vapor-ui/utils'
  *
- * 请求模块也可单独导入：
+ * 也可直接按子路径导入单模块：
  *   import { createRequest } from '@/uni_modules/vapor-ui/utils/request'
+ *   import { setLocale } from '@/uni_modules/vapor-ui/locale'
+ *   import { createDate } from '@/uni_modules/vapor-ui/utils/date'
  *
  * Pinia 持久化插件在 main.ts / main.js 中注册：
  *   import { createPersistedState } from '@/uni_modules/vapor-ui/utils'

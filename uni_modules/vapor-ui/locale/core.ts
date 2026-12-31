@@ -129,7 +129,7 @@ function findRegisteredKey(raw : string, exactOnly : boolean = false) : string |
 		return null
 	}
 	const lower = cleaned.toLowerCase()
-	const registered = Object.keys(registry)
+	const registered = Object.keys(getRegistry())
 	for (let i = 0; i < registered.length; i++) {
 		if (registered[i].toLowerCase() == lower) {
 			return registered[i]
@@ -155,9 +155,16 @@ function findRegisteredKey(raw : string, exactOnly : boolean = false) : string |
 	return null
 }
 
-/** 内部语言包注册表：默认内置简体中文 */
-const registry : Record<string, Record<string, any>> = {
-	[DEFAULT_LOCALE]: deepClone(zhHans)
+/** 内部语言包注册表：默认内置简体中文（惰性初始化，避免模块加载期产生副作用阻塞 Tree-Shaking） */
+let registry : Record<string, Record<string, any>> | null = null
+
+function getRegistry() : Record<string, Record<string, any>> {
+	if (registry == null) {
+		registry = {
+			[DEFAULT_LOCALE]: deepClone(zhHans)
+		}
+	}
+	return registry
 }
 
 let currentLocale : string = DEFAULT_LOCALE
@@ -248,10 +255,11 @@ export function addLocale(lang : string, messages : PartialLocaleMessages) : str
 	if (cleaned == '' || !isPlainObject(messages)) {
 		return currentLocale
 	}
+	const reg = getRegistry()
 	const existing = findRegisteredKey(cleaned, true)
 	const targetKey = existing ?? normalizeLocale(cleaned)
-	const base = registry[targetKey] != null ? registry[targetKey] : {}
-	registry[targetKey] = deepMerge(base, messages)
+	const base = reg[targetKey] != null ? reg[targetKey] : {}
+	reg[targetKey] = deepMerge(base, messages)
 	notifyListeners()
 	return targetKey
 }
@@ -269,16 +277,17 @@ export function setLocale(lang : string, messages? : PartialLocaleMessages) : st
 	if (cleaned == '') {
 		return currentLocale
 	}
+	const reg = getRegistry()
 	let targetKey : string
 	if (messages != null && isPlainObject(messages)) {
 		const existing = findRegisteredKey(cleaned, true)
 		targetKey = existing ?? normalizeLocale(cleaned)
-		const base = registry[targetKey] != null ? registry[targetKey] : {}
-		registry[targetKey] = deepMerge(base, messages)
+		const base = reg[targetKey] != null ? reg[targetKey] : {}
+		reg[targetKey] = deepMerge(base, messages)
 	} else {
 		const matched = findRegisteredKey(cleaned)
 		targetKey = matched ?? normalizeLocale(cleaned)
-		if (registry[targetKey] == null) {
+		if (reg[targetKey] == null) {
 			console.warn(
 				'[vapor-ui/locale] 未找到语言包 "' +
 					targetKey +
@@ -295,9 +304,10 @@ export function setLocale(lang : string, messages? : PartialLocaleMessages) : st
 
 /** 读取指定语言（默认当前语言）的词条快照（与回退语言合并后的深拷贝） */
 export function getLocaleMessages(lang? : string) : LocaleMessages {
+	const reg = getRegistry()
 	const key = lang != null && lang.trim() != '' ? (findRegisteredKey(lang) ?? normalizeLocale(lang)) : currentLocale
-	const fallbackBag = registry[fallbackLocale] ?? registry[DEFAULT_LOCALE] ?? {}
-	const targetBag = registry[key]
+	const fallbackBag = reg[fallbackLocale] ?? reg[DEFAULT_LOCALE] ?? {}
+	const targetBag = reg[key]
 	if (targetBag == null || key == fallbackLocale) {
 		return deepClone(fallbackBag) as LocaleMessages
 	}
@@ -309,22 +319,23 @@ export function getLocaleMessages(lang? : string) : LocaleMessages {
  * 查找顺序：当前语言 → 当前语言规范化/主语种 → 回退语言 → 默认语言 → 原 path。
  */
 export function t(path : string, params? : LocaleParams) : string {
+	const reg = getRegistry()
 	let template : string | null = null
-	const activeBag = registry[currentLocale]
+	const activeBag = reg[currentLocale]
 	if (activeBag != null) {
 		template = readByPath(activeBag, path)
 	}
 	if (template == null) {
 		const matchedKey = findRegisteredKey(currentLocale)
-		if (matchedKey != null && matchedKey != currentLocale && registry[matchedKey] != null) {
-			template = readByPath(registry[matchedKey], path)
+		if (matchedKey != null && matchedKey != currentLocale && reg[matchedKey] != null) {
+			template = readByPath(reg[matchedKey], path)
 		}
 	}
-	if (template == null && fallbackLocale != currentLocale && registry[fallbackLocale] != null) {
-		template = readByPath(registry[fallbackLocale], path)
+	if (template == null && fallbackLocale != currentLocale && reg[fallbackLocale] != null) {
+		template = readByPath(reg[fallbackLocale], path)
 	}
-	if (template == null && DEFAULT_LOCALE != currentLocale && DEFAULT_LOCALE != fallbackLocale && registry[DEFAULT_LOCALE] != null) {
-		template = readByPath(registry[DEFAULT_LOCALE], path)
+	if (template == null && DEFAULT_LOCALE != currentLocale && DEFAULT_LOCALE != fallbackLocale && reg[DEFAULT_LOCALE] != null) {
+		template = readByPath(reg[DEFAULT_LOCALE], path)
 	}
 	if (template == null) {
 		return path
@@ -347,11 +358,7 @@ export function subscribeLocale(listener : LocaleChangeListener) : () => void {
  * 重置语言状态为默认简体中文并恢复内置默认词条（主要用于单元测试隔离）
  */
 export function resetLocale() : void {
-	const keys = Object.keys(registry)
-	for (let i = 0; i < keys.length; i++) {
-		delete registry[keys[i]]
-	}
-	registry[DEFAULT_LOCALE] = deepClone(zhHans)
+	registry = null
 	currentLocale = DEFAULT_LOCALE
 	fallbackLocale = DEFAULT_LOCALE
 	notifyListeners()

@@ -157,7 +157,7 @@ export const VAPOR_FORM_FIELD_KEY = 'vaporFormItem'
 
 const DIGITS_PATTERN = /^\d+$/
 const PATH_TOKEN_CACHE_LIMIT = 256
-const PATH_TOKEN_CACHE = new Map<string, FormPathToken[]>()
+const PATH_TOKEN_CACHE = /*#__PURE__*/ new Map<string, FormPathToken[]>()
 
 /**
  * 判断路径段或对象键是否可能污染对象原型。
@@ -890,7 +890,7 @@ function isValidFormType(value: any, type: string): boolean {
 }
 
 const PATTERN_CACHE_LIMIT = 128
-const PATTERN_CACHE = new Map<string, RegExp | null>()
+const PATTERN_CACHE = /*#__PURE__*/ new Map<string, RegExp | null>()
 
 /** 获取编译好的无状态正则（缓存字符串 pattern 与去除 g/y 标志后的 RegExp） */
 function getCachedFormRegExp(source: string, flags: string): RegExp | null {

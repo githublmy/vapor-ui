@@ -343,6 +343,30 @@ await test('followSystemLocale 按需跟随、未注册语种静默回退与动�
 	}
 })
 
+await test('惰性初始化边界：resetLocale 后先读取 hasLocale / 先 addLocale / 先 setLocale 再绑定响应式', () => {
+	// 1. resetLocale 后首次直接 hasLocale 应命中默认简体中文
+	assertEq(localeCore.hasLocale('zh-Hans'), true)
+	assertEq(localeCore.hasLocale('zh-CN'), true)
+
+	// 2. resetLocale 后直接 addLocale 局部覆写，未覆写词条保持内置默认中文
+	localeCore.resetLocale()
+	localeCore.addLocale('zh-Hans', { modal: { confirm: '好的' } })
+	assertEq(localeCore.t('modal.confirm'), '好的')
+	assertEq(localeCore.t('modal.cancel'), '取消')
+
+	// 3. 在绑定响应式计算属性前先切英文，绑定后既能读到英文也能响应后续回切中文
+	localeCore.resetLocale()
+	localeCore.setLocale('en', en)
+	const { locale, t } = localeIndex.useLocale()
+	const reactiveLabel = computed(() => t('modal.confirm'))
+	assertEq(locale.value, 'en')
+	assertEq(reactiveLabel.value, 'Confirm')
+
+	localeCore.setLocale('zh-Hans')
+	assertEq(locale.value, 'zh-Hans')
+	assertEq(reactiveLabel.value, '确定')
+})
+
 console.log(`\n${passed} / ${passed + failed} passed\n`)
 if (failed > 0) {
 	process.exit(1)

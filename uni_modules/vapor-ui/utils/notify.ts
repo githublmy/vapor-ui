@@ -50,11 +50,11 @@ function createDefaultState() : NotifyState {
 	}
 }
 
-export const notifyVisible = ref<boolean>(false)
-export const notifyState = ref<NotifyState>(createDefaultState())
-export const notifySessionId = ref<number>(0)
-export const activeNotifyHostId = ref<number>(0)
-export const notifyOwnerHostId = ref<number>(0)
+export const notifyVisible = /*#__PURE__*/ ref<boolean>(false)
+export const notifyState = /*#__PURE__*/ ref<NotifyState>(/*#__PURE__*/ createDefaultState())
+export const notifySessionId = /*#__PURE__*/ ref<number>(0)
+export const activeNotifyHostId = /*#__PURE__*/ ref<number>(0)
+export const notifyOwnerHostId = /*#__PURE__*/ ref<number>(0)
 
 let nextNotifyHostId = 1
 const activeHostStack : number[] = []

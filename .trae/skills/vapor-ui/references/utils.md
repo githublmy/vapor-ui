@@ -1,6 +1,6 @@
 # 工具方法
 
-从 `@/uni_modules/vapor-ui/utils` 导入：
+支持从 `@/uni_modules/vapor-ui/utils` 统一导入，或按子路径（如 `utils/date`、`utils/id`、`utils/request`、`utils/toast`、`utils/icon`、`locale`）直接导入；全部工具模块均无顶层副作用，生产构建自动 Tree-Shaking，未使用的插件不会打入正式包：
 
 ```ts
 import { createDate, solarToLunar, debounce, throttle, createId, createPersistedState } from '@/uni_modules/vapor-ui/utils'

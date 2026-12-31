@@ -15,7 +15,7 @@
  *   const confirmText = computed(() => props.confirmText || t('modal.confirm'))
  */
 
-import { computed, ref, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import {
 	addLocale,
 	getFallbackLocale,
@@ -44,26 +44,35 @@ import type {
 	PartialLocaleMessages
 } from './types'
 
-/** 响应式当前语言标签（只读视图通过 useLocale().locale 暴露） */
-const currentLocaleRef = ref<string>(getLocale())
+/** 响应式语言状态（惰性初始化并订阅 core 变更，避免模块加载期产生副作用阻塞 Tree-Shaking） */
+let currentLocaleRef : Ref<string> | null = null
+let localeVersion : Ref<number> | null = null
 
-/** 响应式修订版本号：语言切换或词条热覆写时递增，驱动所有依赖 t() 的 computed / 模板刷新 */
-const localeVersion = ref<number>(0)
-
-subscribeLocale((nextLocale : string) => {
-	currentLocaleRef.value = nextLocale
-	localeVersion.value += 1
-})
+function ensureReactiveLocale() : { currentLocaleRef : Ref<string>; localeVersion : Ref<number> } {
+	if (currentLocaleRef == null || localeVersion == null) {
+		const locRef = ref<string>(getLocale())
+		const verRef = ref<number>(0)
+		currentLocaleRef = locRef
+		localeVersion = verRef
+		subscribeLocale((nextLocale : string) => {
+			locRef.value = nextLocale
+			verRef.value += 1
+		})
+	}
+	return { currentLocaleRef, localeVersion }
+}
 
 /** 响应式当前语言只读引用 */
-export const currentLocale : ComputedRef<string> = computed<string>(() => {
-	void localeVersion.value
-	return currentLocaleRef.value
+export const currentLocale : ComputedRef<string> = /*#__PURE__*/ computed<string>(() => {
+	const state = ensureReactiveLocale()
+	void state.localeVersion.value
+	return state.currentLocaleRef.value
 })
 
 /** 响应式翻译函数：在 template 或 computed 内调用可自动追踪语言与词条变化 */
 export function translate(path : string, params? : LocaleParams) : string {
-	void localeVersion.value
+	const state = ensureReactiveLocale()
+	void state.localeVersion.value
 	return rawT(path, params)
 }
 

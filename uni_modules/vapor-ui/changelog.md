@@ -1,3 +1,5 @@
+## 1.48.2 (2026-12-31)
+- 优化 `utils` 与 `locale` 模块的 Tree-Shaking 打包体积：消除 `request` 默认实例、`locale` 默认语言包注册表与响应式订阅、`toast` / `notify` / `modal` / `image-preview` / `icon` 状态单例及 `id` / `lunar` / `form` / `theme-state` 的模块顶层初始化副作用，并在 `package.json` 补充 `sideEffects` 白名单声明；无论从 `@/uni_modules/vapor-ui/utils` 统一出口导入还是按子路径导入，未使用的工具与插件均不再被打入正式环境产物。
 ## 1.48.1 (2026-12-31)
 - 增强 `vp-icon` 自定义图标扩展能力并打通全库图标联动：新增 `registerIconSet`、`registerIcons`、`registerIconfont`、`registerIconfontCss`、`registerImageIcons`、`unregisterIconSet`、`unregisterImageIcons`、`hasIcon`、`resolveIcon` 与 `loadIconFont`（从 `utils` 统一导出），支持命名图标集（`prefix:name` 语法与 `prefix` 属性）、直接解析 `iconfont.json` 与 `iconfont.css`、默认命名空间扩展与覆写内置图标、多种码点格式自动归一化，以及按端（App / Web / 小程序）去重调用 `uni.loadFontFace` 加载自定义字体（自动将协议相对链接 `//...` 补全为 `https://...` 并适配 Web 子路径基址）；支持图片图标直传（URL / 本地静态路径 / `data:image`）与浅/深色双图自动切换；`vp-icon` 新增 `prefix`、`fontFamily`（单次字体族覆写）与 `imageMode` 属性，并将 `vp-button`、`vp-tag`、`vp-toast`、`vp-notify`、`vp-fab`、`vp-back-top`、`vp-collapse-item` 的图标校验统一接入 `hasIcon`，使自定义字体图标与图片图标在全库带 `icon` 属性的组件中直接生效。
 ## 1.48.0 (2026-12-31)

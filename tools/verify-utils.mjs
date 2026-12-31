@@ -9,13 +9,14 @@
  */
 
 import { createRequire } from 'node:module'
-import { mkdtempSync, existsSync, rmSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, existsSync, rmSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const esbuildEntry = join(root, 'docs/node_modules/esbuild/lib/main.js')
+const rollupEntry = join(root, 'docs/node_modules/rollup/dist/rollup.js')
 
 if (!existsSync(esbuildEntry)) {
 	console.error('[verify-utils] 找不到 ' + esbuildEntry + '，请先在 docs 目录执行 npm install')
@@ -24,6 +25,7 @@ if (!existsSync(esbuildEntry)) {
 
 const require = createRequire(import.meta.url)
 const esbuild = require(esbuildEntry)
+const rollupLib = existsSync(rollupEntry) ? require(rollupEntry) : null
 const outDir = mkdtempSync(join(tmpdir(), 'vapor-utils-test-'))
 const cleanupOutDir = () => {
 	try {
@@ -359,6 +361,143 @@ await test('全库组件规范守卫：禁止为 MP-WEIXIN 写静态 custom-clas
 		}
 	}
 	assertEq(bad.length, 0, '存在违背 styleIsolationVersion 2.0 动态透传约定的组件：' + bad.join('、'))
+})
+
+await test('utils 总入口 Tree-Shaking 守卫（Rollup 最严模式 + esbuild 无无关模块泄漏）', async () => {
+	const pkg = JSON.parse(readFileSync(join(root, 'uni_modules/vapor-ui/package.json'), 'utf8'))
+	assert(Array.isArray(pkg.sideEffects), 'package.json 应声明 sideEffects 白名单数组')
+	assert(pkg.sideEffects.includes('*.scss') && pkg.sideEffects.includes('*.uvue'), 'sideEffects 需保留样式与 .uvue 文件')
+
+	async function measureEsbuild(code) {
+		const res = await esbuild.build({
+			stdin: { contents: code, resolveDir: root, loader: 'ts' },
+			bundle: true,
+			minify: true,
+			format: 'esm',
+			treeShaking: true,
+			write: false,
+			metafile: true,
+			outfile: 'out.js',
+			external: ['vue']
+		})
+		const out = Object.values(res.metafile.outputs)[0]
+		const modules = Object.keys(out.inputs)
+			.filter((k) => !k.startsWith('<stdin>') && out.inputs[k].bytesInOutput > 0)
+			.map((k) => k.replace(/\\/g, '/'))
+		return { bytes: res.outputFiles[0].contents.length, modules }
+	}
+
+	async function measureRollup(code) {
+		if (!rollupLib) return null
+		const plugin = {
+			name: 'ts-loader',
+			resolveId(source, importer) {
+				if (source === 'vue') return { id: 'vue', external: true }
+				if (source === '__entry__') return '__entry__'
+				const dir = importer === '__entry__' ? root : dirname(importer)
+				const base = resolve(dir, source)
+				for (const cand of [base, base + '.ts', join(base, 'index.ts')]) {
+					if (existsSync(cand) && statSync(cand).isFile()) return cand
+				}
+				return null
+			},
+			load(id) {
+				if (id === '__entry__') return code
+				if (id.endsWith('.ts')) {
+					return esbuild.transformSync(readFileSync(id, 'utf8'), { loader: 'ts', format: 'esm' }).code
+				}
+				return null
+			}
+		}
+		const bundle = await rollupLib.rollup({
+			input: '__entry__',
+			plugins: [plugin],
+			// 最严场景：即使打包器忽略 package.json sideEffects，仅靠源码纯标记也必须摇干净
+			treeshake: { moduleSideEffects: true },
+			onwarn() {}
+		})
+		const { output } = await bundle.generate({ format: 'esm' })
+		const chunk = output[0]
+		const min = esbuild.transformSync(chunk.code, { minify: true, format: 'esm' }).code
+		const modules = Object.entries(chunk.modules)
+			.filter(([k, v]) => k !== '__entry__' && v.renderedLength > 0)
+			.map(([k]) => relative(root, k).replace(/\\/g, '/'))
+		return { bytes: min.length, modules }
+	}
+
+	const cases = [
+		{
+			name: 'createId',
+			code: `import { createId } from './uni_modules/vapor-ui/utils'; console.log(createId('k'));`,
+			onlyModule: 'uni_modules/vapor-ui/utils/id.ts',
+			maxBytes: 1024
+		},
+		{
+			name: 'createDate',
+			code: `import { createDate } from './uni_modules/vapor-ui/utils'; console.log(createDate().format());`,
+			onlyModule: 'uni_modules/vapor-ui/utils/date.ts',
+			maxBytes: 6144
+		},
+		{
+			name: 'debounce',
+			code: `import { debounce } from './uni_modules/vapor-ui/utils'; console.log(debounce(() => {}, 100));`,
+			onlyModule: 'uni_modules/vapor-ui/utils/function.ts',
+			maxBytes: 1024
+		},
+		{
+			name: 'registerIconfont',
+			code: `import { registerIconfont } from './uni_modules/vapor-ui/utils'; console.log(registerIconfont);`,
+			onlyModule: 'uni_modules/vapor-ui/utils/icon.ts',
+			maxBytes: 8192
+		},
+		{
+			name: 'isAbsoluteURL',
+			code: `import { isAbsoluteURL } from './uni_modules/vapor-ui/utils'; console.log(isAbsoluteURL('https://a.com'));`,
+			onlyModule: 'uni_modules/vapor-ui/utils/request/validate.ts',
+			maxBytes: 1024
+		}
+	]
+
+	for (const c of cases) {
+		const eRes = await measureEsbuild(c.code)
+		assertEq(
+			eRes.modules.join(','),
+			c.onlyModule,
+			`esbuild 从 utils 总入口导入 ${c.name} 存在额外模块泄漏：${eRes.modules.join(', ')}`
+		)
+		assert(eRes.bytes <= c.maxBytes, `esbuild ${c.name} 产物过大：${eRes.bytes} B > ${c.maxBytes} B`)
+
+		const rRes = await measureRollup(c.code)
+		if (rRes) {
+			assertEq(
+				rRes.modules.join(','),
+				c.onlyModule,
+				`Rollup(moduleSideEffects=true) 从 utils 总入口导入 ${c.name} 存在额外模块泄漏：${rRes.modules.join(', ')}`
+			)
+			assert(rRes.bytes <= c.maxBytes, `Rollup ${c.name} 产物过大：${rRes.bytes} B > ${c.maxBytes} B`)
+		}
+	}
+
+	// 验证 locale 纯函数不拖入中文语言包
+	const locRollup = await measureRollup(
+		`import { normalizeLocale } from './uni_modules/vapor-ui/utils'; console.log(normalizeLocale('zh_CN'));`
+	)
+	if (locRollup) {
+		assert(
+			!locRollup.modules.some((m) => m.includes('zh-Hans')),
+			`normalizeLocale 不应拖入 zh-Hans 语言包：${locRollup.modules.join(', ')}`
+		)
+	}
+
+	// 验证 notify 不拖入 request / locale / toast / modal / image-preview / icon
+	const notifyRollup = await measureRollup(
+		`import { notify } from './uni_modules/vapor-ui/utils'; console.log(notify);`
+	)
+	if (notifyRollup) {
+		const forbidden = ['request/', 'locale/', 'toast.ts', 'modal.ts', 'image-preview.ts', 'icon.ts']
+		const leaked = notifyRollup.modules.filter((m) => forbidden.some((f) => m.includes(f)))
+		assertEq(leaked.length, 0, `notify 不应拖入无关插件：${leaked.join(', ')}`)
+	}
 })
 
 cleanupOutDir()

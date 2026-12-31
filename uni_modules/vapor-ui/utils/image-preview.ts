@@ -56,16 +56,16 @@ export type {
 export const IMAGE_PREVIEW_HOST_CLAIM_DELAY = 160
 
 /** 以下状态由宿主模式 <vp-image-preview /> 消费，业务侧请通过 imagePreview API 操作 */
-export const imagePreviewVisible = ref<boolean>(false)
-export const imagePreviewSessionId = ref<number>(0)
-export const imagePreviewState = ref<NormalizedImagePreviewOptions>(createDefaultImagePreviewOptions())
+export const imagePreviewVisible = /*#__PURE__*/ ref<boolean>(false)
+export const imagePreviewSessionId = /*#__PURE__*/ ref<number>(0)
+export const imagePreviewState = /*#__PURE__*/ ref<NormalizedImagePreviewOptions>(/*#__PURE__*/ createDefaultImagePreviewOptions())
 /** 当前活跃（可见）页面的宿主编号 */
-export const activeImagePreviewHostId = ref<number>(0)
+export const activeImagePreviewHostId = /*#__PURE__*/ ref<number>(0)
 /** 当前命令式预览归属宿主编号（0 表示尚未认领） */
-export const imagePreviewOwnerHostId = ref<number>(0)
+export const imagePreviewOwnerHostId = /*#__PURE__*/ ref<number>(0)
 
 let nextHostId = 1
-const registeredHostIds = new Set<number>()
+const registeredHostIds = /*#__PURE__*/ new Set<number>()
 const activeHostStack : number[] = []
 let orphanFallbackTimer : ReturnType<typeof setTimeout> | null = null
 

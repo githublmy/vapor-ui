@@ -48,18 +48,18 @@ export type ToastShorthandExtra = Omit<ToastOptions, 'message' | 'type'>
 const LEAVE_DURATION = 150
 
 /** 以下状态由 vp-toast 组件消费，业务侧请通过 toast API 操作 */
-export const toastVisible = ref<boolean>(false)
-export const toastLeaving = ref<boolean>(false)
-export const toastMessage = ref<string>('')
-export const toastType = ref<ToastType>('none')
-export const toastPosition = ref<ToastPosition>('center')
-export const toastIcon = ref<string>('')
-export const toastIconSize = ref<number | string>(TOAST_DEFAULT_ICON_SIZE)
-export const toastLoadingType = ref<ToastLoadingType>('circular')
-export const toastForbidClick = ref<boolean>(false)
-export const toastOverlay = ref<boolean>(false)
+export const toastVisible = /*#__PURE__*/ ref<boolean>(false)
+export const toastLeaving = /*#__PURE__*/ ref<boolean>(false)
+export const toastMessage = /*#__PURE__*/ ref<string>('')
+export const toastType = /*#__PURE__*/ ref<ToastType>('none')
+export const toastPosition = /*#__PURE__*/ ref<ToastPosition>('center')
+export const toastIcon = /*#__PURE__*/ ref<string>('')
+export const toastIconSize = /*#__PURE__*/ ref<number | string>(TOAST_DEFAULT_ICON_SIZE)
+export const toastLoadingType = /*#__PURE__*/ ref<ToastLoadingType>('circular')
+export const toastForbidClick = /*#__PURE__*/ ref<boolean>(false)
+export const toastOverlay = /*#__PURE__*/ ref<boolean>(false)
 /** 当前活跃（可见）的 vp-toast 宿主编号：避免路由栈中隐藏页冗余渲染 */
-export const activeToastHostId = ref<number>(0)
+export const activeToastHostId = /*#__PURE__*/ ref<number>(0)
 
 let nextToastHostId = 1
 const activeHostStack : number[] = []

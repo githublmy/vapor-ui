@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.48.2 (2026-12-31)
+
+- **优化 `utils` 与 `locale` 模块的 Tree-Shaking 按需打包**：
+  - 消除 `request` 默认实例、`locale` 语言包注册表与响应式订阅，以及 `toast`、`notify`、`modal`、`image-preview`、`icon`、`id`、`lunar`、`form`、`theme-state` 的模块顶层初始化副作用，并补充 `package.json` 的 `sideEffects` 白名单声明（仅保留样式与 `.uvue`/`.vue` 文件）。
+  - 从 `@/uni_modules/vapor-ui/utils` 统一出口按需导入任意工具函数时，未使用的请求、国际化、命令式弹窗与自定义图标等模块均会被自动 Tree-Shaking 剔除，不再打入正式环境产物；同时继续兼容各模块子路径直接导入。
+
 ## 1.48.1 (2026-12-31)
 
 - **增强 `vp-icon` 自定义图标扩展通道并打通全库组件联动**：

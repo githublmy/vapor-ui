@@ -65,22 +65,22 @@ type RegisteredImageIcon = {
 	dark : string
 }
 
-const UNSAFE_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype'])
+const UNSAFE_KEYS = /*#__PURE__*/ new Set<string>(['__proto__', 'constructor', 'prototype'])
 
 /** 注册表响应式版本号：增删图标集时递增，驱动已挂载的 vp-icon 与 hasIcon 自动刷新 */
-export const iconRegistryVersion = ref<number>(0)
+export const iconRegistryVersion = /*#__PURE__*/ ref<number>(0)
 
 /** 命名字体图标集（key = prefix） */
-const iconSetRegistry = new Map<string, RegisteredIconSet>()
+const iconSetRegistry = /*#__PURE__*/ new Map<string, RegisteredIconSet>()
 
 /** 默认命名空间自定义字体图标（可扩充或覆盖内置图标名） */
-const defaultIconRegistry = new Map<string, RegisteredDefaultIcon>()
+const defaultIconRegistry = /*#__PURE__*/ new Map<string, RegisteredDefaultIcon>()
 
 /** 命名图片图标（支持浅/深色双图） */
-const imageIconRegistry = new Map<string, RegisteredImageIcon>()
+const imageIconRegistry = /*#__PURE__*/ new Map<string, RegisteredImageIcon>()
 
 /** 已成功或加载中的字体源记录（key = fontFamily, value = 规范化后的 url(...) 字符串），避免重复调用 uni.loadFontFace */
-const loadedFontSourceMap = new Map<string, string>()
+const loadedFontSourceMap = /*#__PURE__*/ new Map<string, string>()
 
 function isSafeKey(key : string) : boolean {
 	return key != '' && !UNSAFE_KEYS.has(key)
