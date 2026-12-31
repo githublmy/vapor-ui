@@ -191,6 +191,6 @@ async function exportNow() : Promise<void> {
 
 ## 平台差异与使用提示
 
-- **导出通道**：Web 端通过独立离屏 DOM Canvas 导出；微信小程序端优先使用 `wx.createOffscreenCanvas` 离屏绘制并自动回退隐藏 `<canvas type="2d">`；App 蒸汽模式（Android / iOS / HarmonyOS）按需挂载一次性隐藏 `<canvas>` 渲染并将结果写入应用缓存目录返回 `tempFilePath`。
+- **导出通道**：Web 端通过独立离屏 DOM Canvas 导出；微信小程序端优先使用 `wx.createOffscreenCanvas` 离屏绘制并自动回退隐藏 `<canvas type="2d">`；App 蒸汽模式（Android / iOS / HarmonyOS）首次导出按需挂载隐藏 `<canvas>` 实例内复用渲染，并在弹窗关闭或组件卸载时回收，导出结果写入应用缓存目录返回 `tempFilePath`。
 - **跨域网络图片**：Web 端裁剪远程图片需要图片服务返回 `Access-Control-Allow-Origin` 响应头，否则浏览器安全策略会拦截 Canvas 像素读取并触发 `error`（`code: 'CORS_TAINTED'`）；微信小程序裁剪网络图片需提前配置合法下载域名。
 - **Web 桌面端快捷键**：全屏弹窗开启时支持 `Esc` 取消、`Enter` 确认、`R` 右旋 90°、`+`/`-` 缩放、`0` 重置，并支持鼠标拖拽平移与滚轮定点缩放。

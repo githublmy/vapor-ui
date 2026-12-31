@@ -33,6 +33,33 @@ export const DEFAULT_CROPPER_MASK_COLOR = 'rgba(0, 0, 0, 0.62)'
 export const DEFAULT_CROPPER_INLINE_HEIGHT = '460px'
 export const MAX_FINE_ROTATE_DEG = 45
 
+/** 角度微调刻尺：每 3° 一条刻度（-45° ~ +45°，共 31 条），每 15° 加长 */
+export const CROPPER_RULER_STEP_DEG = 3
+/** 每条刻度占位宽度（px）：2px 刻度 + 10px 间距 */
+export const CROPPER_RULER_TICK_SPACING = 12
+
+export type CropperRulerTick = {
+	deg : number
+	cls : string
+}
+
+/** 静态刻度表：模块级常量，全部件实例共享，避免每实例重复构建 */
+export const CROPPER_RULER_TICKS : CropperRulerTick[] = buildCropperRulerTicks()
+
+function buildCropperRulerTicks() : CropperRulerTick[] {
+	const list : CropperRulerTick[] = []
+	for (let d = -MAX_FINE_ROTATE_DEG; d <= MAX_FINE_ROTATE_DEG; d += CROPPER_RULER_STEP_DEG) {
+		let cls = ''
+		if (d == 0) {
+			cls = 'vp-image-cropper__ruler-tick--zero'
+		} else if (d % 15 == 0) {
+			cls = 'vp-image-cropper__ruler-tick--major'
+		}
+		list.push({ deg: d, cls })
+	}
+	return list
+}
+
 const SHAPES : readonly CropperShape[] = ['rect', 'circle']
 const EXPORT_TYPES : readonly CropperExportType[] = ['png', 'jpeg']
 const GRID_MODES : readonly CropperGridMode[] = ['always', 'dragging', 'none']
@@ -47,6 +74,68 @@ export function resolveCropperExportType(raw : any) : CropperExportType {
 
 export function resolveCropperMimeType(type : CropperExportType) : string {
 	return type == 'jpeg' ? 'image/jpeg' : 'image/png'
+}
+
+/** 根据实际导出的 DataURL MIME 头部推断真实图片格式，避免回退输出 PNG 时后缀与类型字段失配 */
+export function resolveCropperExportTypeFromDataUrl(
+	dataUrl : string,
+	fallback : CropperExportType = 'png'
+) : CropperExportType {
+	if (typeof dataUrl != 'string') {
+		return fallback
+	}
+	if (/^data:image\/jpe?g;/i.test(dataUrl)) {
+		return 'jpeg'
+	}
+	if (/^data:image\/png;/i.test(dataUrl)) {
+		return 'png'
+	}
+	return fallback
+}
+
+/**
+ * 计算屏幕坐标系水平/垂直镜像后的等价局部变换参数（严格同构于 translate -> rotate -> scale(flip) 管线）：
+ * 依据矩阵恒等式 S(-1, 1) * R(θ) * S(fx, fy) = R(-θ) * S(-fx, fy) 及偏心坐标镜像。
+ */
+export function computeScreenFlipTransform(params : {
+	axis : 'x' | 'y'
+	baseRotate : number
+	fineRotate : number
+	flipX : boolean
+	flipY : boolean
+	imgCx : number
+	imgCy : number
+	cropRect : CropperRect
+}) : {
+	baseRotate : number
+	fineRotate : number
+	flipX : boolean
+	flipY : boolean
+	imgCx : number
+	imgCy : number
+	rotateChanged : boolean
+} {
+	const curBase = ((params.baseRotate % 360) + 360) % 360
+	const nextBase = ((360 - curBase) % 360 + 360) % 360
+	const rawFine = normalizeFineRotate(-params.fineRotate)
+	const nextFine = rawFine == 0 ? 0 : rawFine
+	const cropCx = params.cropRect.x + params.cropRect.width / 2
+	const cropCy = params.cropRect.y + params.cropRect.height / 2
+
+	const flipX = params.axis == 'x' ? !params.flipX : params.flipX
+	const flipY = params.axis == 'y' ? !params.flipY : params.flipY
+	const imgCx = params.axis == 'x' ? roundPx(cropCx * 2 - params.imgCx) : params.imgCx
+	const imgCy = params.axis == 'y' ? roundPx(cropCy * 2 - params.imgCy) : params.imgCy
+
+	return {
+		baseRotate: nextBase,
+		fineRotate: nextFine,
+		flipX,
+		flipY,
+		imgCx,
+		imgCy,
+		rotateChanged: nextBase != curBase || nextFine != params.fineRotate
+	}
 }
 
 export function resolveCropperGridMode(raw : any) : CropperGridMode {
@@ -477,10 +566,11 @@ export function computeResizedCropRect(params : {
 		const deltaH = Math.abs(rawH - startRect.height) * aspectRatio
 		let targetW = deltaW >= deltaH ? rawW : rawH * aspectRatio
 
-		const maxAvailW = signX < 0 ? anchorX - minBoundX : maxBoundX - anchorX
-		const maxAvailH = signY < 0 ? anchorY - minBoundY : maxBoundY - anchorY
-		const maxW = Math.max(minW, Math.min(maxAvailW, maxAvailH * aspectRatio))
-		targetW = Math.max(minW, Math.min(maxW, targetW))
+		const maxAvailW = Math.max(1, signX < 0 ? anchorX - minBoundX : maxBoundX - anchorX)
+		const maxAvailH = Math.max(1, signY < 0 ? anchorY - minBoundY : maxBoundY - anchorY)
+		const maxW = Math.max(1, Math.min(maxAvailW, maxAvailH * aspectRatio))
+		const effMinW = Math.min(minW, maxW)
+		targetW = Math.max(effMinW, Math.min(maxW, targetW))
 		const targetH = targetW / aspectRatio
 
 		const x = signX < 0 ? anchorX - targetW : anchorX
@@ -498,10 +588,11 @@ export function computeResizedCropRect(params : {
 		const anchorX = handle == 'l' ? sR : sL
 		const signX = handle == 'l' ? -1 : 1
 		const cy = (sT + sB) / 2
-		const maxAvailW = signX < 0 ? anchorX - minBoundX : maxBoundX - anchorX
-		const maxAvailHalfH = Math.min(cy - minBoundY, maxBoundY - cy)
-		const maxW = Math.max(minW, Math.min(maxAvailW, maxAvailHalfH * 2 * aspectRatio))
-		const targetW = Math.max(minW, Math.min(maxW, startRect.width + signX * dx))
+		const maxAvailW = Math.max(1, signX < 0 ? anchorX - minBoundX : maxBoundX - anchorX)
+		const maxAvailHalfH = Math.max(0.5, Math.min(cy - minBoundY, maxBoundY - cy))
+		const maxW = Math.max(1, Math.min(maxAvailW, maxAvailHalfH * 2 * aspectRatio))
+		const effMinW = Math.min(minW, maxW)
+		const targetW = Math.max(effMinW, Math.min(maxW, startRect.width + signX * dx))
 		const targetH = targetW / aspectRatio
 		const x = signX < 0 ? anchorX - targetW : anchorX
 		return {
@@ -516,10 +607,11 @@ export function computeResizedCropRect(params : {
 	const anchorY = handle == 't' ? sB : sT
 	const signY = handle == 't' ? -1 : 1
 	const cx = (sL + sR) / 2
-	const maxAvailH = signY < 0 ? anchorY - minBoundY : maxBoundY - anchorY
-	const maxAvailHalfW = Math.min(cx - minBoundX, maxBoundX - cx)
-	const maxH = Math.max(minH, Math.min(maxAvailH, (maxAvailHalfW * 2) / aspectRatio))
-	const targetH = Math.max(minH, Math.min(maxH, startRect.height + signY * dy))
+	const maxAvailH = Math.max(1, signY < 0 ? anchorY - minBoundY : maxBoundY - anchorY)
+	const maxAvailHalfW = Math.max(0.5, Math.min(cx - minBoundX, maxBoundX - cx))
+	const maxH = Math.max(1, Math.min(maxAvailH, (maxAvailHalfW * 2) / aspectRatio))
+	const effMinH = Math.min(minH, maxH)
+	const targetH = Math.max(effMinH, Math.min(maxH, startRect.height + signY * dy))
 	const targetW = targetH * aspectRatio
 	const y = signY < 0 ? anchorY - targetH : anchorY
 	return {
@@ -539,6 +631,7 @@ export function computeCenteredCropAndImage(params : {
 	imgCx : number
 	imgCy : number
 	scale : number
+	minScale? : number
 	maxScale : number
 	stageW : number
 	stageH : number
@@ -549,10 +642,20 @@ export function computeCenteredCropAndImage(params : {
 	const ratio = cropRect.width / Math.max(1, cropRect.height)
 	const idealRect = fitCropRectToStage(stageW, stageH, ratio, padding, minCropSize, 0.94)
 	const rawFactor = idealRect.width / Math.max(1, cropRect.width)
-	// 若图片放大倍率上限不足，限制回中放大因子不突破 maxScale
-	const allowedFactor = Math.min(rawFactor, Math.max(1, maxScale / Math.max(0.01, scale)))
-	const nextW = roundPx(cropRect.width * allowedFactor)
-	const nextH = roundPx(cropRect.height * allowedFactor)
+	const safeScale = Math.max(0.01, scale)
+	const reqMinScale = typeof params.minScale == 'number' && isFinite(params.minScale) && params.minScale > 0
+		? params.minScale
+		: 0
+	// 放大时不超过 maxScale；自由框拖满 100% 后回中微缩时也不跌破 minScale，防止紧随的边界钳制造成裁切偏移
+	let allowedFactor = Math.min(rawFactor, Math.max(1, maxScale / safeScale))
+	if (rawFactor < 1 && reqMinScale > 0) {
+		const minAllowedFactor = Math.min(1, reqMinScale / safeScale)
+		if (allowedFactor < minAllowedFactor) {
+			allowedFactor = minAllowedFactor
+		}
+	}
+	const nextW = Math.min(stageW, roundPx(cropRect.width * allowedFactor))
+	const nextH = Math.min(stageH, roundPx(cropRect.height * allowedFactor))
 	const nextRect : CropperRect = {
 		x: roundPx((stageW - nextW) / 2),
 		y: roundPx((stageH - nextH) / 2),

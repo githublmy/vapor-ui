@@ -227,6 +227,12 @@
 	pointer-events: none;
 }
 
+.vp-image-cropper__circle-mask-ring--animating {
+	transition-property: top, left, width, height, border-width, border-radius;
+	transition-duration: 220ms;
+	transition-timing-function: $vp-ease;
+}
+
 /* ===================== 裁剪框主体与参考线 ===================== */
 .vp-image-cropper__box {
 	position: absolute;
@@ -816,7 +822,7 @@
 	color: #ffffff;
 }
 
-/* 一次性按需挂载离屏导出画布（屏外不可见，导出结束立即销毁） */
+/* 非 Web 端首次导出时按需挂载的隐藏画布（实例内复用，弹窗关闭及组件卸载时回收） */
 .vp-image-cropper__export-canvas {
 	position: fixed;
 	top: -9999px;
