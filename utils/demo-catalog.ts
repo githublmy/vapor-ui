@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.48.1'
+export const DEMO_VERSION = '1.50.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [

@@ -73,48 +73,48 @@
 						<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 					</view>
 
-					<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
+					<template v-for="(cell, fIdx) in headerFixedCells" :key="cell.col.field">
 						<view
-							v-if="col.sortable === true || useCustomHeader(col)"
+							v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 							class="vp-table__th"
-							:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
-							:style="getColStyle(col)"
-							:hover-class="col.sortable === true ? thHoverClass : ''"
+							:class="getThClass(cell.col, cell.isLast)"
+							:style="getHeaderCellStyle(cell)"
+							:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 							:hover-stay-time="60"
 							<!-- #ifdef WEB -->
 							role="columnheader"
-							:aria-sort="getAriaSort(col)"
-							:tabindex="col.sortable === true ? 0 : -1"
-							@keydown.enter.prevent="onHeaderClick(col)"
-							@keydown.space.prevent="onHeaderClick(col)"
+							:aria-sort="getAriaSort(cell.col)"
+							:tabindex="cell.col.sortable === true ? 0 : -1"
+							@keydown.enter.prevent="onHeaderClick(cell.col)"
+							@keydown.space.prevent="onHeaderClick(cell.col)"
 							<!-- #endif -->
-							@click="onHeaderClick(col)"
+							@click="onHeaderClick(cell.col)"
 						>
 							<slot
-								v-if="useCustomHeader(col)"
+								v-if="useCustomHeader(cell.col)"
 								name="header"
-								:column="col"
-								:colIndex="col.colIndex"
+								:column="cell.col"
+								:colIndex="cell.col.colIndex"
 							></slot>
 							<template v-else>
 								<text
 									class="vp-table__th-text"
-									:class="getThTextClass(col)"
+									:class="getThTextClass(cell.col)"
 									:max-lines="1"
-								>{{ col.title }}</text>
-								<view v-if="col.sortable === true" class="vp-table__sort">
+								>{{ cell.col.title }}</text>
+								<view v-if="cell.col.sortable === true" class="vp-table__sort">
 									<view class="vp-table__sort-up">
 										<vp-icon
 											name="caret-up"
 											:size="10"
-											:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
+											:type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'"
 										/>
 									</view>
 									<view class="vp-table__sort-down">
 										<vp-icon
 											name="caret-down"
 											:size="10"
-											:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
+											:type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'"
 										/>
 									</view>
 								</view>
@@ -124,8 +124,8 @@
 							v-else
 							flatten
 							class="vp-table__th"
-							:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getThClass(cell.col, cell.isLast)"
+							:style="getHeaderCellStyle(cell)"
 							<!-- #ifdef WEB -->
 							role="columnheader"
 							<!-- #endif -->
@@ -133,9 +133,9 @@
 							<text
 								flatten
 								class="vp-table__th-text"
-								:class="getThTextClass(col)"
+								:class="getThTextClass(cell.col)"
 								:max-lines="1"
-							>{{ col.title }}</text>
+							>{{ cell.col.title }}</text>
 						</view>
 					</template>
 				</view>
@@ -426,48 +426,48 @@
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
 
-						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
+						<template v-for="(cell, sIdx) in headerScrollCells" :key="cell.col.field">
 							<view
-								v-if="col.sortable === true || useCustomHeader(col)"
+								v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 								class="vp-table__th"
-								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
-								:style="getColStyle(col)"
-								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
+								:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 								:hover-stay-time="60"
 								<!-- #ifdef WEB -->
 								role="columnheader"
-								:aria-sort="getAriaSort(col)"
-								:tabindex="col.sortable === true ? 0 : -1"
-								@keydown.enter.prevent="onHeaderClick(col)"
-								@keydown.space.prevent="onHeaderClick(col)"
+								:aria-sort="getAriaSort(cell.col)"
+								:tabindex="cell.col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(cell.col)"
+								@keydown.space.prevent="onHeaderClick(cell.col)"
 								<!-- #endif -->
-								@click="onHeaderClick(col)"
+								@click="onHeaderClick(cell.col)"
 							>
 								<slot
-									v-if="useCustomHeader(col)"
+									v-if="useCustomHeader(cell.col)"
 									name="header"
-									:column="col"
-									:colIndex="col.colIndex"
+									:column="cell.col"
+									:colIndex="cell.col.colIndex"
 								></slot>
 								<template v-else>
 									<text
 										class="vp-table__th-text"
-										:class="getThTextClass(col)"
+										:class="getThTextClass(cell.col)"
 										:max-lines="1"
-									>{{ col.title }}</text>
-									<view v-if="col.sortable === true" class="vp-table__sort">
+									>{{ cell.col.title }}</text>
+									<view v-if="cell.col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
 											<vp-icon
 												name="caret-up"
 												:size="10"
-												:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
+												:type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'"
 											/>
 										</view>
 										<view class="vp-table__sort-down">
 											<vp-icon
 												name="caret-down"
 												:size="10"
-												:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
+												:type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'"
 											/>
 										</view>
 									</view>
@@ -477,8 +477,8 @@
 								v-else
 								flatten
 								class="vp-table__th"
-								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
-								:style="getColStyle(col)"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
 								<!-- #ifdef WEB -->
 								role="columnheader"
 								<!-- #endif -->
@@ -486,9 +486,9 @@
 								<text
 									flatten
 									class="vp-table__th-text"
-									:class="getThTextClass(col)"
+									:class="getThTextClass(cell.col)"
 									:max-lines="1"
-								>{{ col.title }}</text>
+								>{{ cell.col.title }}</text>
 							</view>
 						</template>
 					</view>
@@ -737,48 +737,48 @@
 					role="row"
 					<!-- #endif -->
 				>
-					<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+					<template v-for="(cell, fIdx) in headerRightCells" :key="cell.col.field">
 						<view
-							v-if="col.sortable === true || useCustomHeader(col)"
+							v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 							class="vp-table__th"
-							:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-							:style="getColStyle(col)"
-							:hover-class="col.sortable === true ? thHoverClass : ''"
+							:class="getThClass(cell.col, cell.isLast)"
+							:style="getHeaderCellStyle(cell)"
+							:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 							:hover-stay-time="60"
 							<!-- #ifdef WEB -->
 							role="columnheader"
-							:aria-sort="getAriaSort(col)"
-							:tabindex="col.sortable === true ? 0 : -1"
-							@keydown.enter.prevent="onHeaderClick(col)"
-							@keydown.space.prevent="onHeaderClick(col)"
+							:aria-sort="getAriaSort(cell.col)"
+							:tabindex="cell.col.sortable === true ? 0 : -1"
+							@keydown.enter.prevent="onHeaderClick(cell.col)"
+							@keydown.space.prevent="onHeaderClick(cell.col)"
 							<!-- #endif -->
-							@click="onHeaderClick(col)"
+							@click="onHeaderClick(cell.col)"
 						>
 							<slot
-								v-if="useCustomHeader(col)"
+								v-if="useCustomHeader(cell.col)"
 								name="header"
-								:column="col"
-								:colIndex="col.colIndex"
+								:column="cell.col"
+								:colIndex="cell.col.colIndex"
 							></slot>
 							<template v-else>
 								<text
 									class="vp-table__th-text"
-									:class="getThTextClass(col)"
+									:class="getThTextClass(cell.col)"
 									:max-lines="1"
-								>{{ col.title }}</text>
-								<view v-if="col.sortable === true" class="vp-table__sort">
+								>{{ cell.col.title }}</text>
+								<view v-if="cell.col.sortable === true" class="vp-table__sort">
 									<view class="vp-table__sort-up">
 										<vp-icon
 											name="caret-up"
 											:size="10"
-											:type="isSortActive(col.field, 'asc') ? 'primary' : 'info'"
+											:type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'"
 										/>
 									</view>
 									<view class="vp-table__sort-down">
 										<vp-icon
 											name="caret-down"
 											:size="10"
-											:type="isSortActive(col.field, 'desc') ? 'primary' : 'info'"
+											:type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'"
 										/>
 									</view>
 								</view>
@@ -788,8 +788,8 @@
 							v-else
 							flatten
 							class="vp-table__th"
-							:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getThClass(cell.col, cell.isLast)"
+							:style="getHeaderCellStyle(cell)"
 							<!-- #ifdef WEB -->
 							role="columnheader"
 							<!-- #endif -->
@@ -797,9 +797,9 @@
 							<text
 								flatten
 								class="vp-table__th-text"
-								:class="getThTextClass(col)"
+								:class="getThTextClass(cell.col)"
 								:max-lines="1"
-							>{{ col.title }}</text>
+							>{{ cell.col.title }}</text>
 						</view>
 					</template>
 				</view>
@@ -956,37 +956,37 @@
 						>
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
-						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
+						<template v-for="(cell, fIdx) in headerFixedCells" :key="cell.col.field">
 							<view
-								v-if="col.sortable === true || useCustomHeader(col)"
+								v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 								class="vp-table__th"
-								:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
-								:style="getColStyle(col)"
-								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
+								:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 								:hover-stay-time="60"
 								<!-- #ifdef WEB -->
 								role="columnheader"
-								:aria-sort="getAriaSort(col)"
-								:tabindex="col.sortable === true ? 0 : -1"
-								@keydown.enter.prevent="onHeaderClick(col)"
-								@keydown.space.prevent="onHeaderClick(col)"
+								:aria-sort="getAriaSort(cell.col)"
+								:tabindex="cell.col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(cell.col)"
+								@keydown.space.prevent="onHeaderClick(cell.col)"
 								<!-- #endif -->
-								@click="onHeaderClick(col)"
+								@click="onHeaderClick(cell.col)"
 							>
 								<slot
-									v-if="useCustomHeader(col)"
+									v-if="useCustomHeader(cell.col)"
 									name="header"
-									:column="col"
-									:colIndex="col.colIndex"
+									:column="cell.col"
+									:colIndex="cell.col.colIndex"
 								></slot>
 								<template v-else>
-									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
-									<view v-if="col.sortable === true" class="vp-table__sort">
+									<text class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
+									<view v-if="cell.col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
-											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'" />
 										</view>
 										<view class="vp-table__sort-down">
-											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'" />
 										</view>
 									</view>
 								</template>
@@ -995,13 +995,13 @@
 								v-else
 								flatten
 								class="vp-table__th"
-								:class="getThClass(col, fIdx == layout.fixedColumns.length - 1)"
-								:style="getColStyle(col)"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
 								<!-- #ifdef WEB -->
 								role="columnheader"
 								<!-- #endif -->
 							>
-								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
 							</view>
 						</template>
 					</view>
@@ -1054,37 +1054,37 @@
 						>
 							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1">{{ props.indexTitle }}</text>
 						</view>
-						<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
+						<template v-for="(cell, sIdx) in headerScrollCells" :key="cell.col.field">
 							<view
-								v-if="col.sortable === true || useCustomHeader(col)"
+								v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 								class="vp-table__th"
-								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
-								:style="getColStyle(col)"
-								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
+								:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 								:hover-stay-time="60"
 								<!-- #ifdef WEB -->
 								role="columnheader"
-								:aria-sort="getAriaSort(col)"
-								:tabindex="col.sortable === true ? 0 : -1"
-								@keydown.enter.prevent="onHeaderClick(col)"
-								@keydown.space.prevent="onHeaderClick(col)"
+								:aria-sort="getAriaSort(cell.col)"
+								:tabindex="cell.col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(cell.col)"
+								@keydown.space.prevent="onHeaderClick(cell.col)"
 								<!-- #endif -->
-								@click="onHeaderClick(col)"
+								@click="onHeaderClick(cell.col)"
 							>
 								<slot
-									v-if="useCustomHeader(col)"
+									v-if="useCustomHeader(cell.col)"
 									name="header"
-									:column="col"
-									:colIndex="col.colIndex"
+									:column="cell.col"
+									:colIndex="cell.col.colIndex"
 								></slot>
 								<template v-else>
-									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
-									<view v-if="col.sortable === true" class="vp-table__sort">
+									<text class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
+									<view v-if="cell.col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
-											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'" />
 										</view>
 										<view class="vp-table__sort-down">
-											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'" />
 										</view>
 									</view>
 								</template>
@@ -1093,13 +1093,13 @@
 								v-else
 								flatten
 								class="vp-table__th"
-								:class="getThClass(col, sIdx == layout.scrollColumns.length - 1)"
-								:style="getColStyle(col)"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
 								<!-- #ifdef WEB -->
 								role="columnheader"
 								<!-- #endif -->
 							>
-								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
 							</view>
 						</template>
 					</view>
@@ -1113,37 +1113,37 @@
 					:style="fixedRightStyle"
 				>
 					<view class="vp-table__header" :style="headerRowStyle">
-						<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+						<template v-for="(cell, fIdx) in headerRightCells" :key="cell.col.field">
 							<view
-								v-if="col.sortable === true || useCustomHeader(col)"
+								v-if="cell.col.sortable === true || useCustomHeader(cell.col)"
 								class="vp-table__th"
-								:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-								:style="getColStyle(col)"
-								:hover-class="col.sortable === true ? thHoverClass : ''"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
+								:hover-class="cell.col.sortable === true ? thHoverClass : ''"
 								:hover-stay-time="60"
 								<!-- #ifdef WEB -->
 								role="columnheader"
-								:aria-sort="getAriaSort(col)"
-								:tabindex="col.sortable === true ? 0 : -1"
-								@keydown.enter.prevent="onHeaderClick(col)"
-								@keydown.space.prevent="onHeaderClick(col)"
+								:aria-sort="getAriaSort(cell.col)"
+								:tabindex="cell.col.sortable === true ? 0 : -1"
+								@keydown.enter.prevent="onHeaderClick(cell.col)"
+								@keydown.space.prevent="onHeaderClick(cell.col)"
 								<!-- #endif -->
-								@click="onHeaderClick(col)"
+								@click="onHeaderClick(cell.col)"
 							>
 								<slot
-									v-if="useCustomHeader(col)"
+									v-if="useCustomHeader(cell.col)"
 									name="header"
-									:column="col"
-									:colIndex="col.colIndex"
+									:column="cell.col"
+									:colIndex="cell.col.colIndex"
 								></slot>
 								<template v-else>
-									<text class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
-									<view v-if="col.sortable === true" class="vp-table__sort">
+									<text class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
+									<view v-if="cell.col.sortable === true" class="vp-table__sort">
 										<view class="vp-table__sort-up">
-											<vp-icon name="caret-up" :size="10" :type="isSortActive(col.field, 'asc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-up" :size="10" :type="isSortActive(cell.col.field, 'asc') ? 'primary' : 'info'" />
 										</view>
 										<view class="vp-table__sort-down">
-											<vp-icon name="caret-down" :size="10" :type="isSortActive(col.field, 'desc') ? 'primary' : 'info'" />
+											<vp-icon name="caret-down" :size="10" :type="isSortActive(cell.col.field, 'desc') ? 'primary' : 'info'" />
 										</view>
 									</view>
 								</template>
@@ -1152,13 +1152,13 @@
 								v-else
 								flatten
 								class="vp-table__th"
-								:class="getThClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-								:style="getColStyle(col)"
+								:class="getThClass(cell.col, cell.isLast)"
+								:style="getHeaderCellStyle(cell)"
 								<!-- #ifdef WEB -->
 								role="columnheader"
 								<!-- #endif -->
 							>
-								<text flatten class="vp-table__th-text" :class="getThTextClass(col)" :max-lines="1">{{ col.title }}</text>
+								<text flatten class="vp-table__th-text" :class="getThTextClass(cell.col)" :max-lines="1">{{ cell.col.title }}</text>
 							</view>
 						</template>
 					</view>
@@ -1841,6 +1841,7 @@
 		resolveTableTreeIndentPx,
 		shouldUpdateTableVirtualWindow,
 		sortTableRows,
+		buildTableHeaderCells,
 		toggleTableAllSelection,
 		toggleTableRowExpansion,
 		toggleTableRowSelection,
@@ -1853,6 +1854,7 @@
 		TableColumn,
 		TableColumnLayout,
 		TableExpandChangePayload,
+		TableHeaderCell,
 		TableLoadChildrenFn,
 		TableRow,
 		TableRowClickPayload,
@@ -2377,6 +2379,10 @@
 			forceSingleLine: props.virtual
 		})
 	})
+
+	const headerFixedCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedColumns))
+	const headerScrollCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.scrollColumns))
+	const headerRightCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedRightColumns))
 
 	const customCellMap = computed<Record<string, boolean>>(() => {
 		return resolveCustomSlotUsage(layout.value.allColumns, slots['cell'] != null, 'customCell')
@@ -2916,6 +2922,10 @@
 
 	function getColStyle(col : ResolvedTableColumn) : string {
 		return `width:${col.computedWidth}px;`
+	}
+
+	function getHeaderCellStyle(cell : TableHeaderCell) : string {
+		return `width:${cell.spanWidth}px;`
 	}
 
 	function getThClass(col : ResolvedTableColumn, isLast : boolean) : string {

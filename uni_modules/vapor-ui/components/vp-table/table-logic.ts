@@ -10,6 +10,7 @@ import type {
 	TableAlign,
 	TableColumn,
 	TableColumnLayout,
+	TableHeaderCell,
 	TableRow,
 	TableRowExpandableFn,
 	TableRowKey,
@@ -378,6 +379,35 @@ export function computeTableColumnLayout(options : {
 		expandColWidth,
 		expandInFixed
 	}
+}
+
+/**
+ * 构建表头单元格列表：按 colSpan 合并相邻列，仅在所属分区内合并（跨区自动截断到分区末尾）。
+ * 返回仅包含合并起点列的表头单元数组，总宽由各列 computedWidth 累加得出。
+ */
+export function buildTableHeaderCells(zoneColumns : ResolvedTableColumn[]) : TableHeaderCell[] {
+	if (!Array.isArray(zoneColumns) || zoneColumns.length == 0) {
+		return []
+	}
+	const cells : TableHeaderCell[] = []
+	let i = 0
+	while (i < zoneColumns.length) {
+		const col = zoneColumns[i]
+		const rawSpan = typeof col.colSpan == 'number' && isFinite(col.colSpan) ? Math.floor(col.colSpan) : 1
+		const span = Math.max(1, Math.min(rawSpan, zoneColumns.length - i))
+		let spanWidth = 0
+		for (let k = 0; k < span; k++) {
+			spanWidth += zoneColumns[i + k].computedWidth
+		}
+		cells.push({
+			col,
+			span,
+			spanWidth: roundPx(spanWidth),
+			isLast: i + span >= zoneColumns.length
+		})
+		i += span
+	}
+	return cells
 }
 
 /**

@@ -55,6 +55,20 @@ export type TableColumn = {
 	cellClass? : string
 	/** 是否隐藏该列，默认 false */
 	hidden? : boolean
+	/** 表头横向合并列数（默认 1；仅合并表头，表体仍按原列渲染；超出所在分区时自动截断到分区末尾） */
+	colSpan? : number
+}
+
+/** 表头单元格（按 colSpan 合并后的渲染单元，覆盖到的后续列不再单独渲染表头） */
+export type TableHeaderCell = {
+	/** 合并起点列 */
+	col : ResolvedTableColumn
+	/** 实际合并列数（在所属分区内截断后） */
+	span : number
+	/** 合并后的总宽度（px） */
+	spanWidth : number
+	/** 是否为所属分区的最后一个表头单元格 */
+	isLast : boolean
 }
 
 /** 内部解析后的规范化列对象（携带像素宽度、起始偏移与区域归属） */

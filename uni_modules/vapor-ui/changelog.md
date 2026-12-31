@@ -1,3 +1,5 @@
+## 1.50.0 (2027-01-01)
+- 增强 `vp-table` 表头横向合并：列配置新增 `colSpan`，在合并起点列上设置后自动合并其后相邻列的表头并按被合并列宽累加渲染，被覆盖列不再单独渲染表头；支持表头吸顶、左侧冻结、中间滚动、右侧冻结两种渲染模式及全部三种分区，`colSpan` 跨分区时自动截断到分区末尾；合并格的标题、对齐、排序与 `#header` 插槽沿用起点列配置，表体仍按原列逐格渲染并与 `cell-click` 坐标反算保持一致；同步更新 `table` 文档与演示页。
 ## 1.49.0 (2026-12-31)
 - 增强 `vp-datetime-picker`（`datetime-logic.ts`）与 `vp-calendar-datetime` 对齐补齐秒列能力：新增 `showSecond`（默认关闭保持向后兼容）、`minSecond`、`maxSecond` 与 `secondStep` 属性，在 `datetime` 与 `time` 模式下支持 6 列/3 列精确到秒选择、默认格式自动切换为 `YYYY-MM-DD HH:mm:ss` / `HH:mm:ss`、分/秒步长级联进位与上下界精准钳制；同步补充 `datetimePicker.second` 中英文语言包词条。
 - 增强 `vp-upload` 文件校验钩子与自定义上传器：新增 `maxSize`（配 `oversize` 事件）、同步/异步 `beforeRead`（支持拦截与本地压缩替换）、`beforeUpload`（支持取消与动态覆写 `action` / `header` / `formData` / `timeout` / `filePath`）、`beforeDelete` 删除确认钩子，以及不强依赖 `action` 的 `customUpload` 自定义上传器（同时支持回调 + `{ abort }` 与 `Promise` 两种写法，并自动复用进度、并发队列、重试与 Android `content://` 落盘能力）；同步补充 `upload.oversize` / `upload.beforeUploadFailed` 中英文词条及 `utils` 公共类型/辅助函数导出。

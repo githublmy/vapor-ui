@@ -95,6 +95,23 @@ pageClass: has-phone-preview
 
 > 启用任一侧冻结列时，各区会自动采用统一显式行高与单行省略，保障三端逐行严格对齐；未启用冻结列时可在指定列上设置 `ellipsis: false` 允许自动折行撑高。
 
+## 表头合并（`colSpan`）
+
+在合并起点的列上设置 `colSpan` 即可把紧随其后的若干列的表头合并为一个单元格，合并格宽度自动取被合并列的宽度之和，被覆盖的列不再单独渲染表头；表体仍按原列逐格渲染，数据列配置与取数方式不变：
+
+```ts
+const mergeColumns : TableColumn[] = [
+  { field: 'dept', title: '部门 / 负责人', colSpan: 2, align: 'center' },
+  { field: 'owner', title: '负责人', width: 80, align: 'center' },
+  { field: 'revenue', title: '业绩指标', colSpan: 2, align: 'center' },
+  { field: 'rate', title: '达成率', width: 80, align: 'right' }
+]
+```
+
+- 合并仅在**同一分区**内生效：左侧冻结列、中间滚动列、右侧冻结列各自独立合并，`colSpan` 超出所在分区时自动截断到分区末尾。
+- 合并格的标题、对齐与排序沿用起点列配置（`title` / `headerAlign` / `sortable`）；`#header` 插槽同样作用于合并格。
+- 合并只影响表头，`cell-click` 与行内单元格结构保持原样。
+
 ## 拍平 `#cell` 按列自定义插槽
 
 在需要自定义的列上标记 `customCell: true`，在 `#cell` 中通过 `column.field` 分发渲染内容；普通列无需在插槽中手写兜底，自动由组件以 `flatten` 拍平方式渲染：
@@ -333,6 +350,7 @@ pageClass: has-phone-preview
 | `summable` | `boolean` | `true` | 默认汇总模式下是否参与自动数值求和 |
 | `cellClass` | `string` | `''` | 附加在单元格文本上的自定义样式类 |
 | `hidden` | `boolean` | `false` | 是否隐藏该列 |
+| `colSpan` | `number` | `1` | 表头横向合并列数（仅合并表头，表体仍按原列渲染；跨分区自动截断到分区末尾） |
 
 ## 事件
 

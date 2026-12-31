@@ -66,6 +66,17 @@
 			@sort-change="onSortChange"
 		/>
 
+		<!-- 3.5 表头横向合并（colSpan） -->
+		<text class="db-tbl-title">{{ dt('表头横向合并（colSpan）', 'Header Colspan Merge') }}</text>
+		<text class="db-tbl-sub">{{ dt('在合并起点列上设置 colSpan 合并相邻表头，表体仍按原列渲染；跨区合并会自动截断到分区末尾。', 'Set colSpan on the leading column to merge adjacent headers; body cells still render per column.') }}</text>
+
+		<vp-table
+			:columns="mergeColumns"
+			:data="basicRows"
+			row-key="id"
+			border
+		/>
+
 		<!-- 4. 左右冻结列 + 横向滚动 -->
 		<text class="db-tbl-title">{{ dt('左右冻结列 + 横向滚动', 'Fixed Left & Right Columns + Horizontal Scroll') }}</text>
 		<text class="db-tbl-sub">{{ dt('左滑查看其余列时，首列与末列“负责人”保持固定，滚动侧边缘浮现柔和阴影分隔。', 'Scroll horizontally to inspect all columns while the first and last Lead columns stay pinned with subtle edge shadows.') }}</text>
@@ -366,6 +377,13 @@
 	])
 
 	// 3. 排序与汇总
+	const mergeColumns = computed<TableColumn[]>(() => [
+		{ field: 'dept', title: dt('部门 / 负责人', 'Dept / Owner'), colSpan: 2, align: 'center' },
+		{ field: 'owner', title: dt('负责人', 'Owner'), width: 76, align: 'center' },
+		{ field: 'revenue', title: dt('业绩指标', 'Performance'), colSpan: 2, align: 'center' },
+		{ field: 'rate', title: dt('达成率', 'Rate'), width: 76, align: 'right' }
+	])
+
 	const sortTableRef = ref<any>(null)
 	const sortBy = ref<string>('amount')
 	const sortOrder = ref<TableSortOrder>('desc')

@@ -798,5 +798,55 @@ await test('树形表格：层级拍平、缩进保护、树内同级排序、�
 	assertEq(tl.hasTableTreeChildren(lazyRow, 'lz1', 'children', 'hasChildren', true, { lz1: [{ id: 'lz1-1' }] }), true)
 })
 
+await test('表头合并：colSpan 合并相邻列宽、跨区截断与非法值兜底', () => {
+	const layout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'a', title: 'A', width: 100 },
+			{ field: 'b', title: 'B', width: 80, colSpan: 2 },
+			{ field: 'c', title: 'C', width: 60 },
+			{ field: 'd', title: 'D', width: 90, colSpan: 5 }
+		],
+		containerWidth: 400,
+		showIndex: false
+	})
+	const cells = tl.buildTableHeaderCells(layout.scrollColumns)
+	assertEq(cells.length, 3)
+	assertEq(cells[0].col.field, 'a')
+	assertEq(cells[0].span, 1)
+	assertEq(cells[0].spanWidth, layout.scrollColumns[0].computedWidth)
+	assertEq(cells[0].isLast, false)
+	assertEq(cells[1].col.field, 'b')
+	assertEq(cells[1].span, 2)
+	assertEq(cells[1].spanWidth, layout.scrollColumns[1].computedWidth + layout.scrollColumns[2].computedWidth)
+	assertEq(cells[1].isLast, false)
+	assertEq(cells[2].col.field, 'd')
+	assertEq(cells[2].span, 1)
+	assertEq(cells[2].isLast, true)
+
+	// 跨分区截断：右固定区只有 1 列时 colSpan=3 按 1 处理
+	const fixedLayout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'x', title: 'X', width: 100 },
+			{ field: 'y', title: 'Y', width: 100, fixed: 'right', colSpan: 3 }
+		],
+		containerWidth: 400,
+		showIndex: false
+	})
+	const rightCells = tl.buildTableHeaderCells(fixedLayout.fixedRightColumns)
+	assertEq(rightCells.length, 1)
+	assertEq(rightCells[0].span, 1)
+	assertEq(rightCells[0].spanWidth, 100)
+	assertEq(rightCells[0].isLast, true)
+
+	// 非法/缺省 colSpan 兜底为 1；空分区返回空数组
+	assertEq(tl.buildTableHeaderCells([]), [])
+	const odd = tl.buildTableHeaderCells([
+		{ field: 'p', title: 'P', computedWidth: 50, colSpan: 0 },
+		{ field: 'q', title: 'Q', computedWidth: 50, colSpan: -2 },
+		{ field: 'r', title: 'R', computedWidth: 50, colSpan: NaN }
+	])
+	assertEq(odd.map((c) => c.span), [1, 1, 1])
+})
+
 console.log(`\n通过 ${passed} 项，失败 ${failed} 项\n`)
 if (failed > 0) process.exit(1)
