@@ -35,7 +35,8 @@ export const en : LocaleMessages = {
 		month: '{value}',
 		day: '{value}',
 		hour: '{value}',
-		minute: '{value}'
+		minute: '{value}',
+		second: '{value}'
 	},
 	calendar: {
 		title: 'Select Date',
@@ -193,7 +194,11 @@ export const en : LocaleMessages = {
 	table: {
 		empty: 'No data',
 		loading: 'Loading...',
-		summary: 'Total'
+		summary: 'Total',
+		selectAll: 'Select all',
+		selectRow: 'Select row',
+		expandRow: 'Expand row',
+		collapseRow: 'Collapse row'
 	},
 	pagination: {
 		prev: 'Prev',
@@ -277,7 +282,9 @@ export const en : LocaleMessages = {
 		deleteFile: 'Delete file',
 		chooseFailed: 'Selection failed',
 		readFileFailed: 'Unable to read selected file: {message}',
-		initFailed: 'Upload initialization failed'
+		initFailed: 'Upload initialization failed',
+		oversize: 'File size exceeds the limit',
+		beforeUploadFailed: 'Upload validation failed'
 	},
 	form: {
 		defaultField: 'This field',

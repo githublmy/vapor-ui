@@ -66,6 +66,47 @@
 				@exceed="onExceed" @preview="onPreview" />
 		</view>
 
+		<text class="db-upload-title db-upload-title-dark">{{ dt('校验钩子与自定义上传器（无需后端）', 'Validation Hooks & Custom Uploader') }}</text>
+		<text class="db-upload-hint">无需配置 action 即可通过 custom-upload 接入 OSS/COS/分片直传，并支持 max-size、before-read、before-upload（动态注入头）与 before-delete 拦截</text>
+
+		<view class="db-upload-card db-upload-card-dark">
+			<vp-upload
+				ref="customPicker"
+				v-model="customFiles"
+				title="自定义直传（≤2MB）"
+				mode="list"
+				file-type="image"
+				:limit="4"
+				:max-size="2 * 1024 * 1024"
+				:auto-upload="true"
+				:before-read="onBeforeRead"
+				:before-upload="onBeforeUpload"
+				:before-delete="onBeforeDelete"
+				:custom-upload="onCustomUpload"
+				@select="onSelect"
+				@oversize="onOversize"
+				@reject="onReject"
+				@progress="onProgress"
+				@success="onSuccess"
+				@fail="onFail"
+				@finish="onFinish"
+				@delete="onDelete"
+				@exceed="onExceed"
+				@preview="onPreview"
+			/>
+			<view class="db-upload-actions">
+				<vp-button size="small" variant="plain" custom-class="db-upload-action" @click="onAddMockCustomFile">
+					{{ dt('模拟入列并直传', 'Mock Custom Upload') }}
+				</vp-button>
+				<vp-button size="small" :variant="mockFailNext ? 'solid' : 'soft'" type="warning" custom-class="db-upload-action" @click="mockFailNext = !mockFailNext">
+					{{ dt(mockFailNext ? '下次模拟失败：开' : '下次模拟失败：关', mockFailNext ? 'Mock Fail: ON' : 'Mock Fail: OFF') }}
+				</vp-button>
+				<vp-button size="small" :variant="blockDelete ? 'solid' : 'soft'" custom-class="db-upload-action" @click="blockDelete = !blockDelete">
+					{{ dt(blockDelete ? '删除拦截：开' : '删除拦截：关', blockDelete ? 'Block Del: ON' : 'Block Del: OFF') }}
+				</vp-button>
+			</view>
+		</view>
+
 		<text class="db-upload-title db-upload-title-dark">{{ dt('事件记录', 'Event Log') }}</text>
 		<view class="db-upload-card db-upload-card-dark db-upload-log">
 			<text class="db-upload-log-line" v-for="(line, index) in logs" :key="index">{{ line }}</text>
@@ -83,10 +124,19 @@
 	 * 六种典型用法：图片宫格手动上传、视频、任意文件、图片视频混选、单文件（limit=1）、失败与重试。
 	 * 顶部接口地址对所有示例生效；留空时组件只做选择与状态管理。
 	 */
-	import type { VpUploadFile, VpUploadProgress } from '../../uni_modules/vapor-ui/utils/upload'
-	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		VpUploadBeforeDelete,
+		VpUploadBeforeRead,
+		VpUploadBeforeUpload,
+		VpUploadCustomUploader,
+		VpUploadFile,
+		VpUploadProgress
+	} from '../../uni_modules/vapor-ui/utils/upload'
+	import { createUploadFile, formatFileSize } from '../../uni_modules/vapor-ui/utils/upload'
+	import { createId, toast } from '../../uni_modules/vapor-ui/utils'
 
 	const imagePicker = ref<any>(null)
+	const customPicker = ref<any>(null)
 
 	/**
 	 * mock-api 地址口径
@@ -106,6 +156,9 @@
 	const mediaFiles = ref<VpUploadFile[]>([])
 	const singleFiles = ref<VpUploadFile[]>([])
 	const failFiles = ref<VpUploadFile[]>([])
+	const customFiles = ref<VpUploadFile[]>([])
+	const mockFailNext = ref<boolean>(false)
+	const blockDelete = ref<boolean>(false)
 	const logs = ref<string[]>([])
 
 	// 失败演示地址：指向 mock-api 的 fail=once，同名文件首次 500、点重试即成功
@@ -133,7 +186,7 @@
 	 *
 	 * 预置为 '[]'：空列表默认静默，只在「由非空变为空」时才打印一次空数组。
 	 */
-	let lastSnapshots : string[] = ['[]', '[]', '[]', '[]', '[]', '[]']
+	let lastSnapshots : string[] = ['[]', '[]', '[]', '[]', '[]', '[]', '[]']
 
 	function dumpModels() {
 		dumpModel('imageFiles', imageFiles.value, 0)
@@ -142,6 +195,7 @@
 		dumpModel('mediaFiles', mediaFiles.value, 3)
 		dumpModel('singleFiles', singleFiles.value, 4)
 		dumpModel('failFiles', failFiles.value, 5)
+		dumpModel('customFiles', customFiles.value, 6)
 	}
 
 	function dumpModel(name : string, list : VpUploadFile[], index : number) {
@@ -225,6 +279,80 @@
 		log('exceed：最多 ' + limit + ' 个文件')
 		toast.warning('最多选择 ' + limit + ' 个文件')
 		dumpModels()
+	}
+
+	function onOversize(oversized : VpUploadFile[]) {
+		const names = oversized.map((f) => `${f.name}(${formatFileSize(f.size)})`).join('、')
+		log('oversize：超限 ' + names)
+		toast.warning('文件超出 2MB 上限')
+		dumpModels()
+	}
+
+	const onBeforeRead : VpUploadBeforeRead = async (file) => {
+		if (file.name.toLowerCase().indexOf('forbidden') >= 0) {
+			log('beforeRead：拦截受限文件名 ' + file.name)
+			return false
+		}
+		log('beforeRead：校验通过 ' + file.name)
+		return true
+	}
+
+	const onBeforeUpload : VpUploadBeforeUpload = async (file) => {
+		log('beforeUpload：签发临时直传凭证 ' + file.name)
+		return {
+			header: { 'X-Upload-Token': 'sts-' + file.key },
+			formData: { scene: 'vapor-demo' }
+		}
+	}
+
+	const onBeforeDelete : VpUploadBeforeDelete = async (file) => {
+		if (blockDelete.value) {
+			log('beforeDelete：已拦截删除 ' + file.name)
+			toast.warning('当前已开启删除拦截')
+			return false
+		}
+		log('beforeDelete：放行删除 ' + file.name)
+		return true
+	}
+
+	const onCustomUpload : VpUploadCustomUploader = ({ file, header, onProgress, onSuccess, onError, onAbort }) => {
+		let cancelled = false
+		const timers : Array<ReturnType<typeof setTimeout>> = []
+		onAbort(() => {
+			cancelled = true
+			for (let i = 0; i < timers.length; i++) clearTimeout(timers[i])
+		})
+		const shouldFail = mockFailNext.value
+		if (shouldFail) {
+			mockFailNext.value = false
+		}
+		timers.push(setTimeout(() => { if (!cancelled) onProgress(35, Math.round(file.size * 0.35), file.size) }, 120))
+		timers.push(setTimeout(() => { if (!cancelled) onProgress(75, Math.round(file.size * 0.75), file.size) }, 260))
+		timers.push(setTimeout(() => {
+			if (cancelled) return
+			if (shouldFail) {
+				onError(new Error('模拟 OSS 签名过期，请点重试'))
+				return
+			}
+			const mockUrl = `https://cdn.vapor-ui.dev/uploads/${file.key}/${file.name}`
+			onSuccess({
+				url: mockUrl,
+				response: JSON.stringify({ code: 0, url: mockUrl, token: header['X-Upload-Token'] || '' })
+			})
+		}, 420))
+	}
+
+	function onAddMockCustomFile() {
+		if (customFiles.value.length >= 4) {
+			onExceed(4)
+			return
+		}
+		const key = createId('mock-', 8)
+		const mockFile = createUploadFile(key, `banner-${customFiles.value.length + 1}.png`, `/static/mock/${key}.png`, 268 * 1024, 'image', '')
+		customFiles.value = [...customFiles.value, mockFile]
+		nextTick(() => {
+			customPicker.value?.upload()
+		})
 	}
 
 	function onPreview(file : VpUploadFile) {

@@ -1,5 +1,19 @@
 # 更新日志
 
+## 1.49.0 (2026-12-31)
+
+- **增强 `vp-datetime-picker` 秒列选择能力（对齐 `vp-calendar-datetime`）**：
+  - 新增 `showSecond`（默认关闭保持既有用法不变）、`minSecond`、`maxSecond` 与 `secondStep` 属性，在 `datetime` 与 `time` 模式下支持 6 列 / 3 列秒级滚轮选择，开启后默认格式自动切换为 `YYYY-MM-DD HH:mm:ss` / `HH:mm:ss`，`DatetimeParts` 统一包含 `second` 字段（未开启时自动归 `0`）。
+  - 完善精确到秒的边界解析（`maxDate` 省略秒自动补齐 `:59`）、分/秒步长级联进位与越界级联钳制，并补充 `datetimePicker.second` 中英文词条。
+- **增强 `vp-upload` 文件校验钩子与自定义上传器**：
+  - 新增 `maxSize` 单文件大小限制（配 `oversize` 事件）、支持同步/异步的 `beforeRead`（入列前校验或替换压缩后文件项）、`beforeUpload`（上传前校验或按文件动态覆盖 `action` / `header` / `formData` / `timeout` / `filePath`）与 `beforeDelete`（删除前确认拦截）。
+  - 新增 `customUpload` 自定义上传器（配置后不强依赖 `action`），同时支持「回调 + `{ abort }`」与 `Promise` 两种写法，完整复用进度上报、并发控制、中断、失败重试及 Android `content://` 自动缓存落盘；同步补充 `upload.oversize` / `upload.beforeUploadFailed` 中英文词条。
+- **增强 `vp-table` 行选择、展开行、树形表格与大表纵向虚拟滚动**：
+  - **行选择**：新增 `selectable`、`selectionType`（`checkbox` 多选含全选/半选态与 `radio` 单选）、`v-model:selectedRowKeys`、`selectionWidth`、`rowSelectable` 行级禁用，派发 `selection-change` / `select` / `select-all`，并暴露 `toggleRowSelection`、`toggleAllSelection`、`clearSelection`、`getSelectionRows`。
+  - **展开行**：新增 `expandable`、`#expand` 详情插槽、`v-model:expandedRowKeys`、`expandWidth`、`expandHeight`、`accordion` 手风琴互斥、`rowExpandable`、`expandRowByClick`，派发 `expand-change` 并暴露 `toggleRowExpansion`、`expandAll`、`collapseAll`；与冻结列或虚拟滚动组合时自动锁定三区等高对齐。
+  - **树形表格与父子联动勾选**：新增 `tree`、`treeProps`、`treeField`、`treeIndent`、`v-model:treeExpandedKeys`、`defaultExpandAll`、`checkStrictly`、`lazy`、`loadChildren` 与 `summaryScope`，派发 `tree-expand-change` 并暴露 `toggleTreeExpansion`、`expandAllTree`、`collapseAllTree`；支持嵌套 `children` 缩进展开、父子级联勾选与行级半选态（跳过禁用节点且支持 `checkStrictly` 切换为独立勾选）、树内同级排序、异步懒加载子节点及默认根级汇总防父子重复累加。
+  - **大表虚拟滚动**：新增 `virtual`、`virtualThreshold`、`virtualBuffer`（默认 `16`）与 `scrollToRow(index)`，采用定高轨道、固定槽位环形池原地复用、滚动方向速度前瞻缓冲、轻量字形勾选/展开图标及小程序 `enable-passive` / 轨道行线衬底，避免 Android 与小程序高速滑动时出现短暂白屏，并完整兼容左右冻结列、表头全选、排序与底部汇总行；优化序号列水平内边距以完整容纳千行以上编号，修复左右冻结列横滑至最左/中间/最右边界时的双侧阴影独立显隐并补齐右固定列深色样式，新增 `table` 交互词条与 `--vp-table-selected-bg` / `--vp-table-checkbox-*` / `--vp-table-expand-bg` 深浅色主题变量。
+
 ## 1.48.2 (2026-12-31)
 
 - **优化 `utils` 与 `locale` 模块的 Tree-Shaking 按需打包**：

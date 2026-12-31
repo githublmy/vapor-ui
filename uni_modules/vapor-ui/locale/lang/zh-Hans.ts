@@ -30,7 +30,8 @@ export const zhHans : LocaleMessages = {
 		month: '{value}月',
 		day: '{value}日',
 		hour: '{value}时',
-		minute: '{value}分'
+		minute: '{value}分',
+		second: '{value}秒'
 	},
 	calendar: {
 		title: '选择日期',
@@ -188,7 +189,11 @@ export const zhHans : LocaleMessages = {
 	table: {
 		empty: '暂无数据',
 		loading: '加载中...',
-		summary: '合计'
+		summary: '合计',
+		selectAll: '全选',
+		selectRow: '选择行',
+		expandRow: '展开行',
+		collapseRow: '收起行'
 	},
 	pagination: {
 		prev: '上一页',
@@ -272,7 +277,9 @@ export const zhHans : LocaleMessages = {
 		deleteFile: '删除文件',
 		chooseFailed: '选择失败',
 		readFileFailed: '无法读取所选文件：{message}',
-		initFailed: '上传初始化失败'
+		initFailed: '上传初始化失败',
+		oversize: '文件大小超出限制',
+		beforeUploadFailed: '上传校验未通过'
 	},
 	form: {
 		defaultField: '',

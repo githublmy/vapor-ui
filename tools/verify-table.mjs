@@ -392,12 +392,410 @@ await test('table-styles：maxHeight 解析、滚动收紧、冻结区阴影与�
 
 	assertEq(ts.resolveTableFixedSideClass('left', false, true, true), 'vp-table__fixed-left--divided vp-table__fixed-left--shadow')
 	assertEq(ts.resolveTableFixedSideClass('right', true, false, false), 'vp-table__fixed-right--divided')
+	// 左右冻结列滚动阴影：最左仅右侧有阴影、中间两侧均有、最右仅左侧有阴影、不可滚时均隐藏
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: false, scrollLeft: 0, maxScrollLeft: 200 }), { left: false, right: false })
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: true, scrollLeft: 0, maxScrollLeft: 200 }), { left: false, right: true })
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: true, scrollLeft: 80, maxScrollLeft: 200 }), { left: true, right: true })
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: true, scrollLeft: 199, maxScrollLeft: 200 }), { left: true, right: false })
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: true, scrollLeft: 200, maxScrollLeft: 200 }), { left: true, right: false })
+	assertEq(ts.resolveTableScrollShadowState({ canScrollX: true, scrollLeft: 0, maxScrollLeft: 1 }), { left: false, right: false })
 	assertEq(ts.resolveTableRowClass({ rowIndex: 1, clickable: true, stripe: true, highlightCurrentRow: true, currentRowKey: 'r2', rowKey: 'r2' }), 'vp-table__row--clickable vp-table__row--stripe vp-table__row--current')
 
 	assertEq(ts.resolveTablePointerClientX({ clientX: 88 }), 88)
 	assertEq(ts.resolveTablePointerClientX({ detail: { x: 64 } }), 64)
 	assertEq(ts.resolveTablePointerClientX({ changedTouches: [{ clientX: 42 }] }), 42)
 	assert(Number.isNaN(ts.resolveTablePointerClientX(null)))
+	assertEq(
+		ts.resolveTableRowClass({ rowIndex: 0, clickable: false, stripe: false, highlightCurrentRow: false, currentRowKey: null, rowKey: 'k1', selected: true, expanded: true }),
+		'vp-table__row--first vp-table__row--selected vp-table__row--expanded'
+	)
+})
+
+await test('选择列与展开列布局归属、偏移补偿与坐标反算', () => {
+	// 无固定列：selection(44) + expand(40) + index(48) = 132 位于滚动区最左侧
+	const plain = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'name', title: '姓名', width: 100 },
+			{ field: 'role', title: '角色', width: 120 }
+		],
+		containerWidth: 352,
+		showIndex: true,
+		indexWidth: 48,
+		showSelection: true,
+		selectionWidth: 44,
+		showExpand: true,
+		expandWidth: 40
+	})
+	assertEq(plain.selectionColWidth, 44)
+	assertEq(plain.expandColWidth, 40)
+	assertEq(plain.selectionInFixed, false)
+	assertEq(plain.expandInFixed, false)
+	assertEq(plain.scrollColumns[0].zoneOffsetLeft, 132)
+	// 点击落在前三列系统辅助区均应返回 null，132 起命中 name 列
+	assertEq(tl.resolveClickedColumnByOffsetX(plain.scrollColumns, 20), null)
+	assertEq(tl.resolveClickedColumnByOffsetX(plain.scrollColumns, 131), null)
+	assertEq(tl.resolveClickedColumnByOffsetX(plain.scrollColumns, 132)?.field, 'name')
+
+	// 有左固定列：selection / expand / index 自动归入左固定区
+	const fixed = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'name', title: '姓名', width: 100, fixed: 'left' },
+			{ field: 'a', title: 'A', width: 120 },
+			{ field: 'b', title: 'B', width: 120 }
+		],
+		containerWidth: 360,
+		showIndex: false,
+		indexWidth: 48,
+		showSelection: true,
+		selectionWidth: 44,
+		showExpand: true,
+		expandWidth: 40
+	})
+	assertEq(fixed.selectionInFixed, true)
+	assertEq(fixed.expandInFixed, true)
+	assertEq(fixed.fixedColumns[0].zoneOffsetLeft, 84)
+	assertEq(fixed.fixedTotalWidth, 184)
+	assertEq(fixed.scrollColumns[0].zoneOffsetLeft, 0)
+})
+
+await test('行选择纯逻辑：checkbox 多选、radio 单选、半选全选与跨页保留', () => {
+	const rows = [
+		{ id: 'r1', disabled: false },
+		{ id: 'r2', disabled: true },
+		{ id: 'r3', disabled: false }
+	]
+	const keys = ['r1', 'r2', 'r3']
+	const rowSelectable = (row) => !row.disabled
+
+	// 多选切换
+	const s1 = tl.toggleTableRowSelection({ currentKeys: [], rowKey: 'r1', selectionType: 'checkbox' })
+	assertEq(s1, { keys: ['r1'], selected: true })
+	const h1 = tl.computeSelectionHeaderState({ rows, rowKeys: keys, selectedSet: new Set(s1.keys), rowSelectable })
+	assertEq(h1, { selectableCount: 2, selectedCount: 1, allSelected: false, indeterminate: true })
+
+	// 全选跳过禁用行 r2，并保留其他页已选的 offpage-9
+	const allOn = tl.toggleTableAllSelection({ currentKeys: ['offpage-9', 'r1'], rows, rowKeys: keys, rowSelectable })
+	assertEq(allOn, { keys: ['offpage-9', 'r1', 'r3'], selected: true })
+	const h2 = tl.computeSelectionHeaderState({ rows, rowKeys: keys, selectedSet: new Set(allOn.keys), rowSelectable })
+	assertEq(h2, { selectableCount: 2, selectedCount: 2, allSelected: true, indeterminate: false })
+
+	// 取消全选仅移除当前页可选行，保留 offpage-9
+	const allOff = tl.toggleTableAllSelection({ currentKeys: allOn.keys, rows, rowKeys: keys, rowSelectable })
+	assertEq(allOff, { keys: ['offpage-9'], selected: false })
+
+	// 单选模式自动互斥
+	const rad1 = tl.toggleTableRowSelection({ currentKeys: ['r1'], rowKey: 'r3', selectionType: 'radio' })
+	assertEq(rad1, { keys: ['r3'], selected: true })
+	const selectedRows = tl.resolveSelectedRows(rows, keys, ['r1', 'r3'])
+	assertEq(selectedRows.map((r) => r.id), ['r1', 'r3'])
+})
+
+await test('展开行纯逻辑：多开、手风琴互斥与行级禁展开过滤', () => {
+	const rows = [
+		{ id: 'e1', canExpand: true },
+		{ id: 'e2', canExpand: false },
+		{ id: 'e3', canExpand: true }
+	]
+	const keys = ['e1', 'e2', 'e3']
+	const rowExpandable = (r) => r.canExpand
+
+	const m1 = tl.toggleTableRowExpansion({ currentKeys: ['e1'], rowKey: 'e3', accordion: false })
+	assertEq(m1, { keys: ['e1', 'e3'], expanded: true })
+
+	const acc = tl.toggleTableRowExpansion({ currentKeys: ['e1'], rowKey: 'e3', accordion: true })
+	assertEq(acc, { keys: ['e3'], expanded: true })
+	const accClose = tl.toggleTableRowExpansion({ currentKeys: ['e3'], rowKey: 'e3', accordion: true })
+	assertEq(accClose, { keys: [], expanded: false })
+
+	assertEq(tl.expandAllTableRows({ rows, rowKeys: keys, rowExpandable }), ['e1', 'e3'])
+})
+
+await test('大表纵向虚拟滚动：阈值开关、O(1) 等高切片、含展开行 O(log N) 二分与定位偏移', () => {
+	// 低于阈值不启用切片
+	const small = tl.computeTableVirtualRange({
+		rowCount: 20,
+		rowHeight: 44,
+		viewportHeight: 260,
+		scrollTop: 0,
+		virtual: true,
+		threshold: 40,
+		buffer: 5
+	})
+	assertEq(small.active, false)
+	assertEq(small.startIndex, 0)
+	assertEq(small.endIndex, 20)
+	assertEq(small.totalHeight, 880)
+
+	// 5000 行等高 O(1) 切片
+	const bigMid = tl.computeTableVirtualRange({
+		rowCount: 5000,
+		rowHeight: 44,
+		viewportHeight: 264,
+		scrollTop: 44 * 1000,
+		virtual: true,
+		threshold: 40,
+		buffer: 5
+	})
+	assertEq(bigMid.active, true)
+	assertEq(bigMid.startIndex, 995)
+	assertEq(bigMid.endIndex, 1011)
+	assertEq(bigMid.topSpacerHeight, 995 * 44)
+	assertEq(bigMid.bottomSpacerHeight, (5000 - 1011) * 44)
+	assertEq(bigMid.totalHeight, 5000 * 44)
+
+	// 含展开行（第 10 行展开 120px）：前缀和与二分查找精确命中
+	const count = 200
+	const keys = Array.from({ length: count }, (_, i) => `k${i}`)
+	const offsets = tl.buildTableRowOffsets({
+		rowCount: count,
+		rowKeys: keys,
+		rowHeight: 44,
+		expandable: true,
+		expandedSet: new Set(['k10']),
+		expandHeight: 120
+	})
+	assertEq(offsets.length, count + 1)
+	assertEq(offsets[10], 440)
+	assertEq(offsets[11], 440 + 44 + 120)
+	assertEq(offsets[count], count * 44 + 120)
+
+	const varRange = tl.computeTableVirtualRange({
+		rowCount: count,
+		rowHeight: 44,
+		viewportHeight: 220,
+		scrollTop: offsets[11],
+		virtual: true,
+		threshold: 40,
+		buffer: 4,
+		offsets
+	})
+	assertEq(varRange.active, true)
+	assertEq(varRange.startIndex, 7)
+	assertEq(varRange.topSpacerHeight, offsets[7])
+	assertEq(varRange.topSpacerHeight + (offsets[varRange.endIndex] - offsets[varRange.startIndex]) + varRange.bottomSpacerHeight, offsets[count])
+
+	// scrollToRow 精确定位
+	assertEq(tl.resolveTableRowScrollTop({ rowIndex: 11, rowCount: count, rowHeight: 44, offsets }), 604)
+	assertEq(tl.resolveTableRowScrollTop({ rowIndex: 999, rowCount: count, rowHeight: 44, offsets }), offsets[count - 1])
+})
+
+await test('虚拟滚动防白屏：恒定环形槽位池、方向前瞻配额与增量滞回更新', () => {
+	const count = 1000
+	const rowH = 44
+	const vpH = 260 // visibleCount = 6
+	const buffer = 16
+	const expectedPoolSize = 6 + buffer * 2 // 38
+
+	// 1. 顶部、中部、底部与高速上下滑，槽位池长度严格恒定（零节点创建/销毁）
+	const atTop = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 0,
+		virtual: true, threshold: 40, buffer, direction: 0
+	})
+	const flingDown = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 200 * rowH,
+		virtual: true, threshold: 40, buffer, direction: 1, velocityRows: 12
+	})
+	const flingUp = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 500 * rowH,
+		virtual: true, threshold: 40, buffer, direction: -1, velocityRows: 12
+	})
+	const atBottom = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: count * rowH,
+		virtual: true, threshold: 40, buffer, direction: 0
+	})
+	assertEq(atTop.endIndex - atTop.startIndex, expectedPoolSize)
+	assertEq(flingDown.endIndex - flingDown.startIndex, expectedPoolSize)
+	assertEq(flingUp.endIndex - flingUp.startIndex, expectedPoolSize)
+	assertEq(atBottom.endIndex - atBottom.startIndex, expectedPoolSize)
+	assertEq(atTop.startIndex, 0)
+	assertEq(atBottom.endIndex, count)
+
+	// 2. 向下高速滑时前方缓冲远大于后方（>= 24 行前瞻跑道）；向上高速滑镜像对称
+	assert(flingDown.endIndex - 206 >= 24, `downward lookahead should be >= 24 rows, got ${flingDown.endIndex - 206}`)
+	assert(200 - flingDown.startIndex <= 6, `downward trail should be <= 6 rows, got ${200 - flingDown.startIndex}`)
+	assert(500 - flingUp.startIndex >= 24, `upward lookahead should be >= 24 rows, got ${500 - flingUp.startIndex}`)
+	assert(flingUp.endIndex - 506 <= 6, `upward trail should be <= 6 rows, got ${flingUp.endIndex - 506}`)
+
+	// 3. 环形槽位池：窗口前进 6 行时，仅 6 个离屏槽位变化，其余 32 个槽位原位不变
+	const slotsA = tl.buildTableVirtualPoolSlots({ startIndex: 0, endIndex: expectedPoolSize, rowHeight: rowH })
+	const slotsB = tl.buildTableVirtualPoolSlots({ startIndex: 6, endIndex: 6 + expectedPoolSize, rowHeight: rowH })
+	assertEq(slotsA.length, expectedPoolSize)
+	assertEq(slotsB.length, expectedPoolSize)
+	let changedCount = 0
+	for (let k = 0; k < expectedPoolSize; k++) {
+		assertEq(slotsA[k].poolIdx, k)
+		assertEq(slotsB[k].poolIdx, k)
+		if (slotsA[k].rowIndex !== slotsB[k].rowIndex || slotsA[k].top !== slotsB[k].top) {
+			changedCount++
+		}
+	}
+	assertEq(changedCount, 6)
+
+	// 含展开行偏移时，槽位 top 严格与前缀和一致
+	const keys = Array.from({ length: 100 }, (_, i) => `r${i}`)
+	const offsets = tl.buildTableRowOffsets({
+		rowCount: 100, rowKeys: keys, rowHeight: rowH, expandable: true, expandedSet: new Set(['r5']), expandHeight: 120
+	})
+	const expSlots = tl.buildTableVirtualPoolSlots({ startIndex: 0, endIndex: 16, rowHeight: rowH, offsets })
+	assertEq(expSlots[5].top, 5 * rowH)
+	assertEq(expSlots[6].top, 6 * rowH + 120)
+
+	// 4. 方向感知滞回：充足前瞻跑道内微滑跳过更新，跌破前瞻安全线或反向/跳转立即更新
+	const cur = flingDown // startIndex=196, endIndex=234, visible=200..206 (28 rows ahead)
+	const microScrollNext = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 202 * rowH,
+		virtual: true, threshold: 40, buffer, direction: 1, velocityRows: 8
+	})
+	assertEq(
+		tl.shouldUpdateTableVirtualWindow({
+			current: cur, next: microScrollNext, rowCount: count, rowHeight: rowH, viewportHeight: vpH,
+			scrollTop: 202 * rowH, safeMarginRows: 7, leadSafeMarginRows: 21, direction: 1
+		}),
+		false
+	)
+	const nearEdgeNext = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 209 * rowH,
+		virtual: true, threshold: 40, buffer, direction: 1, velocityRows: 8
+	})
+	assertEq(
+		tl.shouldUpdateTableVirtualWindow({
+			current: cur, next: nearEdgeNext, rowCount: count, rowHeight: rowH, viewportHeight: vpH,
+			scrollTop: 209 * rowH, safeMarginRows: 7, leadSafeMarginRows: 21, direction: 1
+		}),
+		true
+	)
+	// 反向回拉时立即翻转窗口补充上方跑道
+	const reverseNext = tl.computeTableVirtualRange({
+		rowCount: count, rowHeight: rowH, viewportHeight: vpH, scrollTop: 199 * rowH,
+		virtual: true, threshold: 40, buffer, direction: -1, velocityRows: 4
+	})
+	assertEq(
+		tl.shouldUpdateTableVirtualWindow({
+			current: cur, next: reverseNext, rowCount: count, rowHeight: rowH, viewportHeight: vpH,
+			scrollTop: 199 * rowH, safeMarginRows: 7, leadSafeMarginRows: 21, direction: -1
+		}),
+		true
+	)
+})
+
+await test('树形表格：层级拍平、缩进保护、树内同级排序、根/叶汇总与父子联动勾选', () => {
+	const treeData = [
+		{
+			id: 'r1',
+			name: '研发中心',
+			budget: 560,
+			children: [
+				{
+					id: 'r1-1',
+					name: '基础平台部',
+					budget: 320,
+					children: [
+						{ id: 'r1-1-1', name: '蒸汽引擎组', budget: 190 },
+						{ id: 'r1-1-2', name: '跨端组件组', budget: 130 }
+					]
+				},
+				{ id: 'r1-2', name: '质量效能部', budget: 240 }
+			]
+		},
+		{
+			id: 'r2',
+			name: '商业中心',
+			budget: 380,
+			children: [
+				{ id: 'r2-1', name: '渠道部', budget: 220 },
+				{ id: 'r2-2', name: '审计组', budget: 160, locked: true }
+			]
+		}
+	]
+	const rowSelectable = (r) => r.locked !== true
+
+	// 1. 索引与根/叶汇总口径（避免父+子重复累加）
+	const idx = tl.buildTableTreeIndex({
+		rows: treeData,
+		rowKeyProp: 'id',
+		childrenKey: 'children',
+		hasChildrenKey: 'hasChildren',
+		rowSelectable
+	})
+	assertEq(idx.allKeys, ['r1', 'r1-1', 'r1-1-1', 'r1-1-2', 'r1-2', 'r2', 'r2-1', 'r2-2'])
+	assertEq(idx.rootRows.map((r) => r.id), ['r1', 'r2'])
+	assertEq(idx.leafRows.map((r) => r.id), ['r1-1-1', 'r1-1-2', 'r1-2', 'r2-1', 'r2-2'])
+	assertEq(idx.expandableKeys, ['r1', 'r1-1', 'r2'])
+
+	// 2. 展开拍平与树内同级排序（子行不脱离父行）
+	const budgetCol = { field: 'budget', title: '预算', sortable: true }
+	const flatAsc = tl.flattenTableTreeRows({
+		rows: treeData,
+		rowKeyProp: 'id',
+		childrenKey: 'children',
+		hasChildrenKey: 'hasChildren',
+		expandedSet: new Set(['r1', 'r1-1']),
+		sortBy: 'budget',
+		sortOrder: 'asc',
+		sortColumn: budgetCol
+	})
+	// 顶层按预算升序：r2(380) 在 r1(560) 前；r1 下 r1-2(240) 在 r1-1(320) 前；r1-1 下 r1-1-2(130) 在 r1-1-1(190) 前
+	assertEq(flatAsc.map((it) => `${it.rowKey}@L${it.level}`), [
+		'r2@L0', 'r1@L0', 'r1-2@L1', 'r1-1@L1', 'r1-1-2@L2', 'r1-1-1@L2'
+	])
+
+	// 缩进上限保护
+	assertEq(tl.resolveTableTreeIndentPx(0, 16), 0)
+	assertEq(tl.resolveTableTreeIndentPx(2, 16), 32)
+	assertEq(tl.resolveTableTreeIndentPx(10, 16), 80)
+
+	// 3. 父子联动勾选：勾选叶节点 r1-1-1 -> r1-1 与 r1 进入半选态（未入已选键）
+	const s1 = tl.toggleTableTreeSelection({
+		currentKeys: [], rowKey: 'r1-1-1', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s1, { keys: ['r1-1-1'], selected: true })
+	assertEq(Array.from(tl.computeTreeIndeterminateKeys(idx, new Set(s1.keys))), ['r1-1', 'r1'])
+
+	// 再勾选 r1-1-2 -> 自动向上晋升 r1-1 为选中态，r1 仍为半选态
+	const s2 = tl.toggleTableTreeSelection({
+		currentKeys: s1.keys, rowKey: 'r1-1-2', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s2, { keys: ['r1-1', 'r1-1-1', 'r1-1-2'], selected: true })
+	assertEq(Array.from(tl.computeTreeIndeterminateKeys(idx, new Set(s2.keys))), ['r1'])
+
+	// 再勾选 r1-2 -> 自动向上晋升 r1 为选中态，所有半选消除
+	const s3 = tl.toggleTableTreeSelection({
+		currentKeys: s2.keys, rowKey: 'r1-2', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s3, { keys: ['r1', 'r1-1', 'r1-1-1', 'r1-1-2', 'r1-2'], selected: true })
+	assertEq(Array.from(tl.computeTreeIndeterminateKeys(idx, new Set(s3.keys))), [])
+
+	// 取消勾选 r1-1-2 -> 向上自动撤回 r1-1 与 r1，二者回到半选态
+	const s4 = tl.toggleTableTreeSelection({
+		currentKeys: s3.keys, rowKey: 'r1-1-2', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s4, { keys: ['r1-1-1', 'r1-2'], selected: false })
+	assertEq(Array.from(tl.computeTreeIndeterminateKeys(idx, new Set(s4.keys))), ['r1-1', 'r1'])
+
+	// 4. 点击半选父节点 r1 -> 向下全选整个 r1 子树
+	const s5 = tl.toggleTableTreeSelection({
+		currentKeys: s4.keys, rowKey: 'r1', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s5, { keys: ['r1', 'r1-1', 'r1-1-1', 'r1-1-2', 'r1-2'], selected: true })
+
+	// 5. 勾选含禁用子节点的折叠父节点 r2 -> 勾选 r2 与可选子 r2-1，跳过禁用子 r2-2，且跨页键保留
+	const s6 = tl.toggleTableTreeSelection({
+		currentKeys: ['offpage-1'], rowKey: 'r2', selectionType: 'checkbox', checkStrictly: false, treeIndex: idx
+	})
+	assertEq(s6, { keys: ['offpage-1', 'r2', 'r2-1'], selected: true })
+	assertEq(Array.from(tl.computeTreeIndeterminateKeys(idx, new Set(s6.keys))), [])
+
+	// 6. checkStrictly=true 独立模式：勾父不联动子节点
+	const strict = tl.toggleTableTreeSelection({
+		currentKeys: [], rowKey: 'r1', selectionType: 'checkbox', checkStrictly: true, treeIndex: idx
+	})
+	assertEq(strict, { keys: ['r1'], selected: true })
+
+	// 7. 懒加载元数据：hasChildren=true 初始可展开，加载返回空数组后自动变为叶节点
+	const lazyRow = { id: 'lz1', name: '延迟节点', hasChildren: true }
+	assertEq(tl.hasTableTreeChildren(lazyRow, 'lz1', 'children', 'hasChildren', true, {}), true)
+	assertEq(tl.hasTableTreeChildren(lazyRow, 'lz1', 'children', 'hasChildren', true, { lz1: [] }), false)
+	assertEq(tl.hasTableTreeChildren(lazyRow, 'lz1', 'children', 'hasChildren', true, { lz1: [{ id: 'lz1-1' }] }), true)
 })
 
 console.log(`\n通过 ${passed} 项，失败 ${failed} 项\n`)

@@ -8,7 +8,7 @@ import type { DateInput } from '../../utils/date'
 export type DatetimePickerMode = 'date' | 'time' | 'datetime' | 'year-month' | 'year'
 
 /** 列类型 */
-export type DatetimeColumnType = 'year' | 'month' | 'day' | 'hour' | 'minute'
+export type DatetimeColumnType = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
 
 /** 自定义列文案格式化函数 */
 export type DatetimeFormatter = (type : DatetimeColumnType, value : number) => string
@@ -20,6 +20,7 @@ export type DatetimeParts = {
 	day : number
 	hour : number
 	minute : number
+	second : number
 }
 
 /** 确认或变更事件载荷 */
@@ -30,7 +31,7 @@ export type DatetimePickerPayload = {
 	timestamp : number
 	/** 对应的 Date 实例 */
 	date : Date
-	/** 年/月/日/时/分数值拆解 */
+	/** 年/月/日/时/分/秒数值拆解（未启用秒列时 second 恒为 0） */
 	parts : DatetimeParts
 }
 

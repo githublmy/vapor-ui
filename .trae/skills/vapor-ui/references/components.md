@@ -991,6 +991,9 @@ modal.close()
 | `fileType` | `image \| video \| all \| mix` | `image` | 模板写 `file-type`；分别走 chooseImage / chooseVideo / chooseFile / chooseMedia（mix 仅 App 走 chooseMedia） |
 | `fileExtname` | string \| string[] | `[]` | 后缀白名单，组件层与系统选择器双重过滤 |
 | `limit` / `columns` | number | `9` / `3` | 最大文件数 / 宫格列数 |
+| `maxSize` | number | `0` | 单文件最大字节数（`0` 不限制），超限派发 `oversize` |
+| `beforeRead` / `beforeUpload` / `beforeDelete` | fn | `null` | 同步/异步入列校验替换、单文件上传前改参拦截与删除确认钩子 |
+| `customUpload` | `VpUploadCustomUploader \| null` | `null` | 自定义上传器（替代 `uni.uploadFile`，不强依赖 `action`），支持回调 + `{ abort }` 与 `Promise` |
 | `mode` | `grid \| list` | `grid` | 宫格 / 列表 |
 | `autoUpload` / `disabled` / `showDelete` | boolean | `true` / `false` / `true` | 自动上传 / 禁用 / 删除按钮 |
 | `title` / `urlKey` | string | `''` / `'url'` | 标题 / 从响应 JSON 取远端地址的字段 |
@@ -998,7 +1001,7 @@ modal.close()
 | `albumMode` / `camera` | string | `'system'` / `'back'` | 相册模式 / 摄像头 |
 | `timeout` / `maxDuration` | number | `120000` / `10` | 上传超时（ms）/ 视频最长录制秒数 |
 
-事件：`select(files)`、`progress({ file, progress, totalBytesSent, totalBytesExpectedToSend })`、`success(file, data)`、`fail(file, message)`、`finish(files)`、`delete(file)`、`exceed(limit)`、`reject(names)`、`preview(file)`、`change(files)`。
+事件：`select(files)`、`oversize(files)`、`progress({ file, progress, totalBytesSent, totalBytesExpectedToSend })`、`success(file, data)`、`fail(file, message)`、`finish(files)`、`delete(file)`、`exceed(limit)`、`reject(names)`、`preview(file)`、`change(files)`。
 方法：`choose()`、`upload()`、`abort(key?)`、`remove(key)`、`clear()`、`getFiles()`；插槽 `tips`。
 文件项（外部项可不传 `key`，组件按「地址 + 文件名 + 大小」推导稳定值，重复回显不会误判为换了一批数据）：`key` / `name` / `path` / `url` / `size` / `fileType` / `thumb` / `status`（ready/uploading/success/fail）/ `progress` / `response` / `errorMessage`，类型从 `@/uni_modules/vapor-ui/utils/upload` 导入。
 `abort()` 会把上传中项退回 `ready`，后续到达的 fail 回调不会覆盖该状态；HTTP 非 2xx 按失败处理。系统相册可能返回 `content://` 临时路径，长期使用请上传后使用返回的 `url`。
@@ -1216,7 +1219,7 @@ async function requestPage(page : number, size : number) {
 
 ## vp-datetime-picker
 
-日期时间选择器：基于 `vp-picker`，支持 5 种模式、闰年联动、上下界钳制与分钟步长，联动 `vp-form-item`。
+日期时间选择器：基于 `vp-picker`，支持 5 种模式、秒列扩展（`showSecond`）、闰年联动、上下界钳制与分/秒步长，联动 `vp-form-item`。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -1224,8 +1227,9 @@ async function requestPage(page : number, size : number) {
 | `v-model:show` | boolean | `false` | 弹窗显隐 |
 | `mode` | `date \| datetime \| time \| year-month \| year` | `'date'` | 选择模式 |
 | `minDate` / `maxDate` | `string \| number \| Date` | 前后 10 年 | 日期范围 |
-| `minHour` / `maxHour` / `minMinute` / `maxMinute` | number | `0` / `23` / `0` / `59` | `time` 模式范围 |
-| `minuteStep` | number | `1` | 分钟步长（1-30） |
+| `minHour` / `maxHour` / `minMinute` / `maxMinute` | number | `0` / `23` / `0` / `59` | `time` 模式时分范围 |
+| `showSecond` / `minSecond` / `maxSecond` | boolean / number / number | `false` / `0` / `59` | 秒列开关（`datetime` / `time` 生效）与 `time` 模式秒范围 |
+| `minuteStep` / `secondStep` | number / number | `1` / `1` | 分钟步长与秒步长（1-30） |
 | `valueFormat` | string | 按模式默认 | 输出格式模板，传 `'timestamp'` 输出毫秒时间戳 |
 | `formatter` | `(type, value) => string` | 默认中文单位 | 自定义列文案 |
 | `inline` / `title` / `showToolbar` / `loading` | boolean / string | `false` / `''` / `true` / `false` | 透传自 `vp-picker` |
@@ -1508,13 +1512,16 @@ async function requestPage(page : number, size : number) {
 | `rowKey` | `string \| ((row, idx) => string \| number)` | `''` | 行键字段名或函数（默认 `row.id` / `row.key` / 索引） |
 | `size` / `stripe` / `border` / `round` | — | `'medium'` / `false` / `false` / `true` | 密度档位（`small`/`medium`/`large`）、斑马纹、完整网格边框、外框圆角 |
 | `showHeader` / `showIndex` / `indexTitle` / `indexWidth` | — | `true` / `false` / `'#'` / `48` | 表头、自动序号列（有左固定列时随左固定） |
-| `maxHeight` / `rowHeight` / `headerHeight` | `number \| string` / number / number | `''` / `0` / `0` | 表体最大高度（开启表头吸顶与双向滚动）及显式行高/表头高 |
+| `selectable` / `selectionType` / `v-model:selectedRowKeys` / `selectionWidth` / `rowSelectable` | — | `false` / `'checkbox'` / `[]` / `44` / `null` | 行选择列（多选复选框含半选全选 / 单选）与行级禁用 |
+| `expandable` / `v-model:expandedRowKeys` / `expandWidth` / `expandHeight` / `accordion` / `rowExpandable` / `expandRowByClick` | — | `false` / `[]` / `40` / `0` / `false` / `null` / `false` | 展开行（`#expand` 插槽）、手风琴与行级控制 |
+| `tree` / `treeProps` / `treeField` / `treeIndent` / `v-model:treeExpandedKeys` / `defaultExpandAll` / `checkStrictly` / `lazy` / `loadChildren` | — | `false` / `{ children, hasChildren }` / `''` / `16` / `[]` / `false` / `false` / `false` / `null` | 树形表格（嵌套缩进展开、父子联动勾选与行级半选态、独立勾选切换、树内同级排序与异步懒加载） |
+| `maxHeight` / `virtual` / `virtualThreshold` / `virtualBuffer` / `rowHeight` / `headerHeight` | — | `''` / `false` / `40` / `16` / `0` / `0` | 吸顶纵滚、大表固定槽位池纵向虚拟滚动与显式行高/表头高 |
 | `highlightCurrentRow` / `v-model:currentRowKey` / `clickable` | boolean / `string \| number \| null` / boolean | `false` / `null` / `true` | 当前高亮行与按压态反馈 |
 | `v-model:sortBy` / `v-model:sortOrder` / `remoteSort` | string / `'asc' \| 'desc' \| ''` / boolean | `''` / `''` / `false` | 排序态与远程排序开关 |
-| `showSummary` / `summaryText` / `summaryMethod` | boolean / string / fn | `false` / `''` / `null` | 底部汇总行（默认自动数值求和） |
+| `showSummary` / `summaryText` / `summaryMethod` / `summaryScope` | boolean / string / fn / `'root' \| 'leaf' \| 'all'` | `false` / `''` / `null` / `''` | 底部汇总行（默认自动数值求和；树表默认仅汇总顶层根节点防重复累加） |
 | `loading` / `loadingText` / `emptyText` / `showScrollbar` | — | `false` / `''` / `''` / `false` | 加载态、空态与滚动条显隐 |
 
-事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ field, order, column })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`empty`、`loading`。方法：`clearSort()`、`sort(field, order)`、`setCurrentRow(key)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。
+事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ field, order, column })`、`selection-change({ keys, rows })`、`select({ row, rowIndex, rowKey, selected, keys, rows })`、`select-all({ selected, keys, rows })`、`expand-change({ row, rowIndex, rowKey, expanded, expandedKeys })`、`tree-expand-change({ row, rowIndex, rowKey, level, expanded, expandedKeys })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`expand({ row, rowIndex, rowKey })`、`empty`、`loading`。方法：`clearSort()`、`sort(field, order)`、`setCurrentRow(key)`、`toggleRowSelection(key, selected?)`、`toggleAllSelection()`、`clearSelection()`、`getSelectionRows()`、`toggleRowExpansion(key, expanded?)`、`expandAll()`、`collapseAll()`、`toggleTreeExpansion(key, expanded?)`、`expandAllTree()`、`collapseAllTree()`、`scrollToRow(index)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。
 
 ## vp-back-top
 

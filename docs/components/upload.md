@@ -58,6 +58,69 @@ pageClass: has-phone-preview
 
 `limit` 达到上限后选择入口自动隐藏；系统选择器仍返回超额文件时，组件层按剩余数量截断并派发 `exceed`。
 
+## 校验钩子与自定义上传器
+
+通过 `max-size`、`before-read`、`before-upload`、`before-delete` 与 `custom-upload`，可完整覆写文件入列校验、本地压缩替换、按文件动态签发 OSS/COS 直传凭证、删除二次确认与自定义上传通道（配置 `custom-upload` 时不强依赖 `action`）：
+
+```html
+<vp-upload
+  v-model="files"
+  mode="list"
+  :max-size="5 * 1024 * 1024"
+  :before-read="onBeforeRead"
+  :before-upload="onBeforeUpload"
+  :before-delete="onBeforeDelete"
+  :custom-upload="onCustomUpload"
+  @oversize="onOversize"
+/>
+```
+
+```ts
+import type {
+  VpUploadBeforeDelete,
+  VpUploadBeforeRead,
+  VpUploadBeforeUpload,
+  VpUploadCustomUploader
+} from '@/uni_modules/vapor-ui/utils/upload'
+
+// 1. 入列前校验或替换文件（返回 false / reject 拦截；返回新文件项可替换如本地压缩图）
+const onBeforeRead : VpUploadBeforeRead = async (file) => {
+  if (file.name.endsWith('.tmp')) return false
+  return true
+}
+
+// 2. 单文件上传前动态签发直传地址/请求头（返回 false 取消本次上传并保持 ready；reject 记作 fail）
+const onBeforeUpload : VpUploadBeforeUpload = async (file) => {
+  const sts = await fetchUploadPolicy(file.name)
+  return {
+    action: sts.uploadUrl,
+    header: { Authorization: sts.token },
+    formData: { key: sts.objectKey }
+  }
+}
+
+// 3. 删除前二次确认（返回 false 或 reject 阻止删除）
+const onBeforeDelete : VpUploadBeforeDelete = async (file) => {
+  const res = await modal.confirm(`确定删除 ${file.name} 吗？`)
+  return res.confirm
+}
+
+// 4. 自定义上传器：支持回调 + { abort } 或直接返回 Promise
+const onCustomUpload : VpUploadCustomUploader = ({ filePath, action, header, onProgress, onSuccess, onError, onAbort }) => {
+  const task = uni.uploadFile({
+    url: action,
+    filePath,
+    name: 'file',
+    header,
+    success: (res) => onSuccess({ response: String(res.data ?? '') }),
+    fail: (err) => onError(err)
+  })
+  task.onProgressUpdate((p) => onProgress(p.progress, p.totalBytesSent, p.totalBytesExpectedToSend))
+  onAbort(() => task.abort())
+  return { abort: () => task.abort() }
+}
+```
+
 ## 文件项结构
 
 `v-model` 绑定 `VpUploadFile[]`，每项字段：
@@ -93,9 +156,14 @@ pageClass: has-phone-preview
 | `fileType` | `string` | `"image"` | 选择类型（打开哪个面板）：`image` / `video` / `all` / `mix`；模板写 `file-type`，与文件项字段同名的 `fileType` 不是一回事 |
 | `fileExtname` | `string \| string[]` | `[]` | 后缀白名单，空表示不过滤 |
 | `limit` | `number` | `9` | 最大文件数 |
+| `maxSize` | `number` | `0` | 单文件最大字节数（`0` 表示不限制）；超出时阻止入列并派发 `oversize` |
+| `beforeRead` | `VpUploadBeforeRead \| null` | `null` | 入列前同步/异步校验或替换钩子，返回 `false`/reject 拦截，返回新文件项可替换 |
+| `beforeUpload` | `VpUploadBeforeUpload \| null` | `null` | 单文件上传前同步/异步校验或改参钩子，返回 `false` 保持 `ready`，返回对象覆盖本次 `action`/`header`/`formData`/`timeout`/`filePath` |
+| `beforeDelete` | `VpUploadBeforeDelete \| null` | `null` | 删除前同步/异步确认钩子，返回 `false` 或 reject 阻止删除 |
+| `customUpload` | `VpUploadCustomUploader \| null` | `null` | 自定义上传器，配置后替代内置 `uni.uploadFile`（不强依赖 `action`），支持回调 + `{ abort }` 与 `Promise` 两种写法 |
 | `mode` | `string` | `"grid"` | `grid` 宫格 / `list` 列表 |
 | `columns` | `number` | `3` | 宫格列数 |
-| `autoUpload` | `boolean` | `true` | 选择后是否自动上传（需同时配置 `action`） |
+| `autoUpload` | `boolean` | `true` | 选择后是否自动上传（需配置 `action` 或 `customUpload`） |
 | `disabled` | `boolean` | `false` | 禁用选择与删除 |
 | `showDelete` | `boolean` | `true` | 是否显示删除按钮 |
 | `title` | `string` | `""` | 标题，右侧显示计数 |
@@ -120,7 +188,8 @@ pageClass: has-phone-preview
 | `finish` | `(files)` | 全部上传任务结束 |
 | `delete` | `(file)` | 文件被移除（删除中上传任务会先中断） |
 | `exceed` | `(limit)` | 数量达到上限 |
-| `reject` | `(names)` | 后缀过滤挡下的文件名，或选择 API 的非取消错误 |
+| `oversize` | `(files)` | 选中文件超出 `maxSize` 单文件字节上限 |
+| `reject` | `(names)` | 后缀过滤、`beforeRead` 拦截或选择 API 的非取消错误 |
 | `preview` | `(file)` | 点击非图片文件的预览入口，由页面自行打开 |
 
 ## 方法

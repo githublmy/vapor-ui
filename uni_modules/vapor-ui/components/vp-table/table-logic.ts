@@ -5,15 +5,24 @@
 
 import { roundPx } from '../../utils/style'
 import type {
+	FlattenedTableTreeItem,
 	ResolvedTableColumn,
 	TableAlign,
 	TableColumn,
 	TableColumnLayout,
 	TableRow,
+	TableRowExpandableFn,
+	TableRowKey,
 	TableRowKeyProp,
+	TableRowSelectableFn,
+	TableSelectionType,
 	TableSize,
 	TableSortOrder,
-	TableSummaryMethod
+	TableSummaryMethod,
+	TableTreeIndex,
+	TableTreeProps,
+	TableVirtualPoolSlot,
+	TableVirtualRange
 } from './types'
 
 const DEFAULT_COL_MIN_WIDTH = 80
@@ -57,6 +66,28 @@ export function resolveTableAlign(raw? : unknown) : TableAlign {
 export function resolveTableSortOrder(raw? : unknown) : TableSortOrder {
 	if (raw == 'asc' || raw == 'desc') return raw
 	return ''
+}
+
+/** 规范化行选择模式 */
+export function resolveTableSelectionType(raw? : unknown) : TableSelectionType {
+	return raw == 'radio' ? 'radio' : 'checkbox'
+}
+
+/** 规范化去重后的行键数组 */
+export function normalizeTableKeyList(keys : TableRowKey[] | null | undefined) : TableRowKey[] {
+	if (!Array.isArray(keys) || keys.length == 0) {
+		return []
+	}
+	const result : TableRowKey[] = []
+	const seen = new Set<TableRowKey>()
+	for (let i = 0; i < keys.length; i++) {
+		const k = keys[i]
+		if ((typeof k == 'string' || typeof k == 'number') && k !== '' && !seen.has(k)) {
+			seen.add(k)
+			result.push(k)
+		}
+	}
+	return result
 }
 
 /** 点击可排序表头时计算下一个排序方向（同列按 asc → desc → '' 循环，切列默认 asc） */
@@ -130,6 +161,11 @@ export function computeTableColumnLayout(options : {
 	windowWidth? : number
 	showIndex : boolean
 	indexWidth : number
+	showSelection? : boolean
+	selectionWidth? : number
+	showExpand? : boolean
+	expandWidth? : number
+	forceSingleLine? : boolean
 }) : TableColumnLayout {
 	const rawCols = Array.isArray(options.columns) ? options.columns : []
 	const visibleCols = rawCols.filter((c) => c != null && c.field != null && c.field != '' && c.hidden !== true)
@@ -163,10 +199,21 @@ export function computeTableColumnLayout(options : {
 
 	const hasFixedLeft = fixedRaw.length > 0
 	const hasFixedRight = fixedRightRaw.length > 0
+	const showSelection = options.showSelection === true
+	const showExpand = options.showExpand === true
+	const selectionColWidth = showSelection
+		? Math.max(36, roundPx(typeof options.selectionWidth == 'number' && isFinite(options.selectionWidth) && options.selectionWidth > 0 ? options.selectionWidth : 44))
+		: 0
+	const expandColWidth = showExpand
+		? Math.max(36, roundPx(typeof options.expandWidth == 'number' && isFinite(options.expandWidth) && options.expandWidth > 0 ? options.expandWidth : 40))
+		: 0
 	const indexColWidth = options.showIndex
 		? Math.max(36, roundPx(typeof options.indexWidth == 'number' && isFinite(options.indexWidth) && options.indexWidth > 0 ? options.indexWidth : 48))
 		: 0
+	const selectionInFixed = showSelection && hasFixedLeft
+	const expandInFixed = showExpand && hasFixedLeft
 	const indexInFixed = options.showIndex && hasFixedLeft
+	const leadingTotalWidth = roundPx(selectionColWidth + expandColWidth + indexColWidth)
 
 	type DraftCol = {
 		col : TableColumn
@@ -215,10 +262,10 @@ export function computeTableColumnLayout(options : {
 
 	// 防护：存在任一侧固定列且容器宽足够时，为中间滚动视口至少预留 80px，避免中间区被完全挤没（左右固定列按比例共同收紧）
 	if ((hasFixedLeft || hasFixedRight) && containerW >= 200) {
-		const indexBudget = indexInFixed ? indexColWidth : 0
+		const leadingBudget = hasFixedLeft ? leadingTotalWidth : 0
 		const sideFixedCount = fixedRaw.length + fixedRightRaw.length
-		const maxAllowedFixedTotal = Math.max(MIN_ALLOWED_COL_WIDTH + indexBudget, containerW - 80)
-		const fixedColsBudget = Math.max(MIN_ALLOWED_COL_WIDTH * sideFixedCount, maxAllowedFixedTotal - indexBudget)
+		const maxAllowedFixedTotal = Math.max(MIN_ALLOWED_COL_WIDTH + leadingBudget, containerW - 80)
+		const fixedColsBudget = Math.max(MIN_ALLOWED_COL_WIDTH * sideFixedCount, maxAllowedFixedTotal - leadingBudget)
 		let rawFixedColsSum = 0
 		for (let i = 0; i < ordered.length; i++) {
 			if (ordered[i].isFixedLeft || ordered[i].isFixedRight) rawFixedColsSum += ordered[i].baseWidth
@@ -235,7 +282,7 @@ export function computeTableColumnLayout(options : {
 	}
 
 	// 计算初始总宽，若小于容器宽则把多余空间分配给可滚动弹性列（无弹性列时补给非固定列或全部列）
-	let sumWidth = indexColWidth
+	let sumWidth = leadingTotalWidth
 	for (let i = 0; i < ordered.length; i++) {
 		sumWidth += ordered[i].baseWidth
 	}
@@ -270,8 +317,8 @@ export function computeTableColumnLayout(options : {
 	const fixedRightColumns : ResolvedTableColumn[] = []
 	const allColumns : ResolvedTableColumn[] = []
 
-	let fixedCursor = indexInFixed ? indexColWidth : 0
-	let scrollCursor = (!indexInFixed && options.showIndex) ? indexColWidth : 0
+	let fixedCursor = hasFixedLeft ? leadingTotalWidth : 0
+	let scrollCursor = !hasFixedLeft ? leadingTotalWidth : 0
 	let fixedRightCursor = 0
 
 	for (let i = 0; i < ordered.length; i++) {
@@ -279,8 +326,8 @@ export function computeTableColumnLayout(options : {
 		const width = finalWidths[i]
 		const align = resolveTableAlign(d.col.align)
 		const headerAlign = d.col.headerAlign != null ? resolveTableAlign(d.col.headerAlign) : align
-		// 存在任一侧冻结列时强制单行省略以严格保障各区行高 1:1 对齐；无固定列时默认 true 且允许显式设为 false 折行
-		const resolvedEllipsis = (hasFixedLeft || hasFixedRight) ? true : (d.col.ellipsis !== false)
+		// 存在冻结列或开启虚拟滚动时强制单行省略以保障精确行高对齐；其余模式默认 true 且允许显式设为 false 折行
+		const resolvedEllipsis = (hasFixedLeft || hasFixedRight || options.forceSingleLine === true) ? true : (d.col.ellipsis !== false)
 		const zoneOffsetLeft = d.isFixedLeft ? fixedCursor : (d.isFixedRight ? fixedRightCursor : scrollCursor)
 		const resolved : ResolvedTableColumn = {
 			...d.col,
@@ -325,7 +372,11 @@ export function computeTableColumnLayout(options : {
 		totalWidth,
 		canScrollX,
 		indexColWidth,
-		indexInFixed
+		indexInFixed,
+		selectionColWidth,
+		selectionInFixed,
+		expandColWidth,
+		expandInFixed
 	}
 }
 
@@ -576,4 +627,809 @@ export function resolveCustomSlotUsage(
 		map[col.field] = anyMarked ? col[flagKey] === true : true
 	}
 	return map
+}
+
+/* ==================== 行选择纯逻辑 ==================== */
+
+/** 判定单行是否允许勾选 */
+export function isTableRowSelectable(
+	row : TableRow,
+	rowIndex : number,
+	rowSelectable? : TableRowSelectableFn | null
+) : boolean {
+	if (typeof rowSelectable != 'function') {
+		return true
+	}
+	return rowSelectable(row, rowIndex) !== false
+}
+
+/** 计算表头全选复选框的勾选态与半选态（仅统计当前可见数据中允许勾选的行） */
+export function computeSelectionHeaderState(options : {
+	rows : TableRow[]
+	rowKeys : TableRowKey[]
+	selectedSet : Set<TableRowKey>
+	rowSelectable? : TableRowSelectableFn | null
+}) : { selectableCount : number; selectedCount : number; allSelected : boolean; indeterminate : boolean } {
+	let selectableCount = 0
+	let selectedCount = 0
+	const rows = Array.isArray(options.rows) ? options.rows : []
+	const keys = Array.isArray(options.rowKeys) ? options.rowKeys : []
+	for (let i = 0; i < rows.length; i++) {
+		if (!isTableRowSelectable(rows[i], i, options.rowSelectable)) {
+			continue
+		}
+		selectableCount++
+		if (options.selectedSet.has(keys[i])) {
+			selectedCount++
+		}
+	}
+	const allSelected = selectableCount > 0 && selectedCount == selectableCount
+	const indeterminate = selectedCount > 0 && selectedCount < selectableCount
+	return { selectableCount, selectedCount, allSelected, indeterminate }
+}
+
+/** 切换单行选择态（支持 checkbox 多选与 radio 单选） */
+export function toggleTableRowSelection(options : {
+	currentKeys : TableRowKey[]
+	rowKey : TableRowKey
+	selectionType : TableSelectionType
+	selected? : boolean
+}) : { keys : TableRowKey[]; selected : boolean } {
+	const current = normalizeTableKeyList(options.currentKeys)
+	const idx = current.indexOf(options.rowKey)
+	const isCurrentlySelected = idx >= 0
+	const nextSelected = options.selected !== undefined ? options.selected === true : !isCurrentlySelected
+
+	if (options.selectionType == 'radio') {
+		return {
+			keys: nextSelected ? [options.rowKey] : [],
+			selected: nextSelected
+		}
+	}
+
+	if (nextSelected) {
+		if (!isCurrentlySelected) {
+			current.push(options.rowKey)
+		}
+	} else if (isCurrentlySelected) {
+		current.splice(idx, 1)
+	}
+	return { keys: current, selected: nextSelected }
+}
+
+/** 切换当前页全部可选行的全选态（保留跨页已选 key） */
+export function toggleTableAllSelection(options : {
+	currentKeys : TableRowKey[]
+	rows : TableRow[]
+	rowKeys : TableRowKey[]
+	rowSelectable? : TableRowSelectableFn | null
+}) : { keys : TableRowKey[]; selected : boolean } {
+	const current = normalizeTableKeyList(options.currentKeys)
+	const selectedSet = new Set<TableRowKey>(current)
+	const headerState = computeSelectionHeaderState({
+		rows: options.rows,
+		rowKeys: options.rowKeys,
+		selectedSet,
+		rowSelectable: options.rowSelectable
+	})
+	if (headerState.selectableCount == 0) {
+		return { keys: current, selected: false }
+	}
+	const targetSelected = !headerState.allSelected
+	const selectableKeySet = new Set<TableRowKey>()
+	const selectableKeyOrder : TableRowKey[] = []
+	for (let i = 0; i < options.rows.length; i++) {
+		if (isTableRowSelectable(options.rows[i], i, options.rowSelectable)) {
+			const k = options.rowKeys[i]
+			if (!selectableKeySet.has(k)) {
+				selectableKeySet.add(k)
+				selectableKeyOrder.push(k)
+			}
+		}
+	}
+	if (targetSelected) {
+		const next = current.slice()
+		for (let i = 0; i < selectableKeyOrder.length; i++) {
+			const k = selectableKeyOrder[i]
+			if (!selectedSet.has(k)) {
+				selectedSet.add(k)
+				next.push(k)
+			}
+		}
+		return { keys: next, selected: true }
+	}
+	const next : TableRowKey[] = []
+	for (let i = 0; i < current.length; i++) {
+		if (!selectableKeySet.has(current[i])) {
+			next.push(current[i])
+		}
+	}
+	return { keys: next, selected: false }
+}
+
+/** 按当前选中 key 集合提取在当前数据中命中的行记录 */
+export function resolveSelectedRows(
+	rows : TableRow[],
+	rowKeys : TableRowKey[],
+	selectedKeys : TableRowKey[]
+) : TableRow[] {
+	if (!Array.isArray(rows) || rows.length == 0 || !Array.isArray(selectedKeys) || selectedKeys.length == 0) {
+		return []
+	}
+	const set = new Set<TableRowKey>(selectedKeys)
+	const out : TableRow[] = []
+	for (let i = 0; i < rows.length; i++) {
+		if (set.has(rowKeys[i])) {
+			out.push(rows[i])
+		}
+	}
+	return out
+}
+
+/* ==================== 展开行纯逻辑 ==================== */
+
+/** 判定单行是否允许展开 */
+export function isTableRowExpandable(
+	row : TableRow,
+	rowIndex : number,
+	rowExpandable? : TableRowExpandableFn | null
+) : boolean {
+	if (typeof rowExpandable != 'function') {
+		return true
+	}
+	return rowExpandable(row, rowIndex) !== false
+}
+
+/** 切换单行展开状态（支持 accordion 手风琴互斥） */
+export function toggleTableRowExpansion(options : {
+	currentKeys : TableRowKey[]
+	rowKey : TableRowKey
+	accordion : boolean
+	expanded? : boolean
+}) : { keys : TableRowKey[]; expanded : boolean } {
+	const current = normalizeTableKeyList(options.currentKeys)
+	const idx = current.indexOf(options.rowKey)
+	const isCurrentlyExpanded = idx >= 0
+	const nextExpanded = options.expanded !== undefined ? options.expanded === true : !isCurrentlyExpanded
+
+	if (options.accordion) {
+		return {
+			keys: nextExpanded ? [options.rowKey] : [],
+			expanded: nextExpanded
+		}
+	}
+
+	if (nextExpanded) {
+		if (!isCurrentlyExpanded) {
+			current.push(options.rowKey)
+		}
+	} else if (isCurrentlyExpanded) {
+		current.splice(idx, 1)
+	}
+	return { keys: current, expanded: nextExpanded }
+}
+
+/** 收集当前全部可展开行的 key 集合 */
+export function expandAllTableRows(options : {
+	rows : TableRow[]
+	rowKeys : TableRowKey[]
+	rowExpandable? : TableRowExpandableFn | null
+}) : TableRowKey[] {
+	const result : TableRowKey[] = []
+	const seen = new Set<TableRowKey>()
+	for (let i = 0; i < options.rows.length; i++) {
+		if (!isTableRowExpandable(options.rows[i], i, options.rowExpandable)) {
+			continue
+		}
+		const k = options.rowKeys[i]
+		if (!seen.has(k)) {
+			seen.add(k)
+			result.push(k)
+		}
+	}
+	return result
+}
+
+/* ==================== 纵向虚拟滚动纯逻辑 ==================== */
+
+/**
+ * 构建带展开行时的行累计偏移前缀和（长度 rowCount + 1）；
+ * 若无展开行则返回 null，供虚拟窗口走 O(1) 等高快路径。
+ */
+export function buildTableRowOffsets(options : {
+	rowCount : number
+	rowKeys : TableRowKey[]
+	rowHeight : number
+	expandable : boolean
+	expandedSet : Set<TableRowKey>
+	expandHeight : number
+}) : number[] | null {
+	if (!options.expandable || options.expandedSet.size == 0 || options.rowCount <= 0) {
+		return null
+	}
+	const expH = Math.max(40, roundPx(options.expandHeight > 0 ? options.expandHeight : 120))
+	const offsets : number[] = new Array(options.rowCount + 1)
+	offsets[0] = 0
+	let cursor = 0
+	for (let i = 0; i < options.rowCount; i++) {
+		cursor = roundPx(cursor + options.rowHeight + (options.expandedSet.has(options.rowKeys[i]) ? expH : 0))
+		offsets[i + 1] = cursor
+	}
+	return offsets
+}
+
+/**
+ * 计算虚拟滚动切片窗口：
+ * - 激活后始终维持恒定槽位池长度 `poolSize = min(count, visibleCount + overscan * 2)`，滚动过程中零节点创建/销毁；
+ * - 静止时上下对称缓冲；快速滑动时将更多配额倾斜至滚动前方（保留 4~6 行回拉垫片，前方可达 ~28+ 行 ≈ 1,200px+）。
+ */
+export function computeTableVirtualRange(options : {
+	rowCount : number
+	rowHeight : number
+	viewportHeight : number
+	scrollTop : number
+	virtual : boolean
+	threshold : number
+	buffer : number
+	offsets? : number[] | null
+	direction? : -1 | 0 | 1
+	velocityRows? : number
+}) : TableVirtualRange {
+	const count = Math.max(0, Math.floor(options.rowCount))
+	const rowH = Math.max(1, roundPx(options.rowHeight))
+	const offsets = options.offsets != null && options.offsets.length == count + 1 ? options.offsets : null
+	const totalHeight = offsets != null ? offsets[count] : roundPx(count * rowH)
+	const threshold = Math.max(0, Math.floor(isFinite(options.threshold) ? options.threshold : 40))
+
+	if (!options.virtual || count == 0 || count <= threshold || options.viewportHeight <= 0) {
+		return {
+			active: false,
+			startIndex: 0,
+			endIndex: count,
+			topSpacerHeight: 0,
+			bottomSpacerHeight: 0,
+			totalHeight
+		}
+	}
+
+	const overscan = Math.max(2, Math.floor(isFinite(options.buffer) ? options.buffer : 16))
+	const visibleCount = Math.max(1, Math.ceil(options.viewportHeight / rowH))
+	const poolSize = Math.min(count, visibleCount + overscan * 2)
+	const dir = options.direction == 1 ? 1 : (options.direction == -1 ? -1 : 0)
+	const velocityRows = typeof options.velocityRows == 'number' && isFinite(options.velocityRows) && options.velocityRows > 0
+		? Math.ceil(options.velocityRows)
+		: 0
+	const baseBehind = Math.min(6, Math.max(2, Math.floor(overscan * 0.35)))
+	const fastBehind = Math.min(4, baseBehind)
+	const trailQuota = velocityRows >= 6 ? fastBehind : baseBehind
+
+	const maxTop = Math.max(0, totalHeight - options.viewportHeight)
+	const top = Math.min(maxTop, Math.max(0, options.scrollTop))
+	const bottom = top + options.viewportHeight
+
+	let rawStart = 0
+	let rawEnd = 0
+	if (offsets == null) {
+		rawStart = Math.min(count - 1, Math.floor(top / rowH))
+		rawEnd = Math.min(count, rawStart + visibleCount)
+	} else {
+		// 二分查找首条底边 > top 的行
+		let lo = 0
+		let hi = count - 1
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1
+			if (offsets[mid + 1] > top) {
+				hi = mid
+			} else {
+				lo = mid + 1
+			}
+		}
+		rawStart = lo
+
+		// 二分查找首条顶边 >= bottom 的行
+		lo = rawStart
+		hi = count
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1
+			if (offsets[mid] >= bottom) {
+				hi = mid
+			} else {
+				lo = mid + 1
+			}
+		}
+		rawEnd = lo
+	}
+
+	let startIndex = 0
+	let endIndex = poolSize
+	if (dir > 0) {
+		startIndex = Math.max(0, rawStart - trailQuota)
+		endIndex = startIndex + poolSize
+		if (endIndex > count) {
+			endIndex = count
+			startIndex = Math.max(0, count - poolSize)
+		}
+	} else if (dir < 0) {
+		endIndex = Math.min(count, rawEnd + trailQuota)
+		startIndex = endIndex - poolSize
+		if (startIndex < 0) {
+			startIndex = 0
+			endIndex = Math.min(count, poolSize)
+		}
+	} else {
+		startIndex = Math.max(0, rawStart - overscan)
+		endIndex = startIndex + poolSize
+		if (endIndex > count) {
+			endIndex = count
+			startIndex = Math.max(0, count - poolSize)
+		}
+	}
+
+	const topSpacerHeight = offsets != null ? offsets[startIndex] : roundPx(startIndex * rowH)
+	const endOffset = offsets != null ? offsets[endIndex] : roundPx(endIndex * rowH)
+	const bottomSpacerHeight = Math.max(0, roundPx(totalHeight - endOffset))
+	return {
+		active: true,
+		startIndex,
+		endIndex,
+		topSpacerHeight,
+		bottomSpacerHeight,
+		totalHeight
+	}
+}
+
+/**
+ * 构建固定槽位环形复用池：
+ * 每行稳定映射到 `poolIdx = rowIndex % poolSize` 并按 `poolIdx` 升序排列。
+ * 当滚动窗口前进 k 行时，仅 k 个离屏槽位更新数据与偏移，其余 `poolSize - k` 个在屏/近屏槽位保持原位零 diff。
+ */
+export function buildTableVirtualPoolSlots(options : {
+	startIndex : number
+	endIndex : number
+	rowHeight : number
+	offsets? : number[] | null
+}) : TableVirtualPoolSlot[] {
+	const start = Math.max(0, Math.floor(options.startIndex))
+	const end = Math.max(start, Math.floor(options.endIndex))
+	const poolSize = end - start
+	if (poolSize <= 0) {
+		return []
+	}
+	const rowH = Math.max(1, roundPx(options.rowHeight))
+	const offsets = options.offsets != null && options.offsets.length > end ? options.offsets : null
+	const slots : TableVirtualPoolSlot[] = new Array(poolSize)
+	for (let i = start; i < end; i++) {
+		const poolIdx = i % poolSize
+		slots[poolIdx] = {
+			poolIdx,
+			rowIndex: i,
+			top: offsets != null ? offsets[i] : roundPx(i * rowH)
+		}
+	}
+	return slots
+}
+
+/**
+ * 方向感知滞回安全边距判定：
+ * - 滚动前进侧保留更高的前瞻安全边距（leadSafeMarginRows），每滑过少量行即增量回收离屏槽位，
+ *   始终保持充足预渲染跑道（~20+ 行）防止高速甩屏触底白屏；
+ * - 静止或反向时按 safeMarginRows 判定，避免微距抖动反复触发更新。
+ */
+export function shouldUpdateTableVirtualWindow(options : {
+	current : TableVirtualRange
+	next : TableVirtualRange
+	rowCount : number
+	rowHeight : number
+	viewportHeight : number
+	scrollTop : number
+	safeMarginRows? : number
+	leadSafeMarginRows? : number
+	direction? : -1 | 0 | 1
+}) : boolean {
+	const { current, next, rowCount, rowHeight, viewportHeight, scrollTop } = options
+	if (current.active != next.active || current.totalHeight != next.totalHeight) {
+		return true
+	}
+	if (!next.active) {
+		return current.startIndex != next.startIndex || current.endIndex != next.endIndex
+	}
+	if (current.startIndex == next.startIndex && current.endIndex == next.endIndex && current.topSpacerHeight == next.topSpacerHeight) {
+		return false
+	}
+	const baseSafe = typeof options.safeMarginRows == 'number' && isFinite(options.safeMarginRows) && options.safeMarginRows >= 0
+		? options.safeMarginRows
+		: 6
+	const leadSafe = typeof options.leadSafeMarginRows == 'number' && isFinite(options.leadSafeMarginRows) && options.leadSafeMarginRows >= 0
+		? options.leadSafeMarginRows
+		: baseSafe
+	const trailSafe = Math.min(baseSafe, 3)
+	const dir = options.direction == 1 ? 1 : (options.direction == -1 ? -1 : 0)
+	const topSafeRows = dir < 0 ? leadSafe : (dir > 0 ? trailSafe : baseSafe)
+	const bottomSafeRows = dir > 0 ? leadSafe : (dir < 0 ? trailSafe : baseSafe)
+	const rowH = Math.max(1, rowHeight)
+	const topSafePx = roundPx(rowH * topSafeRows)
+	const bottomSafePx = roundPx(rowH * bottomSafeRows)
+	const renderedTop = current.topSpacerHeight
+	const renderedBottom = Math.max(renderedTop, current.totalHeight - current.bottomSpacerHeight)
+	const maxTop = Math.max(0, current.totalHeight - viewportHeight)
+	const clampedTop = Math.min(maxTop, Math.max(0, scrollTop))
+	const topSafe = current.startIndex == 0 || clampedTop >= renderedTop + topSafePx
+	const bottomSafe = current.endIndex >= rowCount || clampedTop + viewportHeight <= renderedBottom - bottomSafePx
+	return !(topSafe && bottomSafe)
+}
+
+/** 计算指定行在纵滚容器中的目标 scrollTop（供 scrollToRow 使用） */
+export function resolveTableRowScrollTop(options : {
+	rowIndex : number
+	rowCount : number
+	rowHeight : number
+	offsets? : number[] | null
+}) : number {
+	const count = Math.max(0, Math.floor(options.rowCount))
+	if (count == 0) return 0
+	const idx = Math.max(0, Math.min(count - 1, Math.floor(options.rowIndex)))
+	if (options.offsets != null && options.offsets.length == count + 1) {
+		return options.offsets[idx]
+	}
+	return roundPx(idx * Math.max(1, roundPx(options.rowHeight)))
+}
+
+/* ==================== 树形表格纯逻辑（展开拍平、树内排序与父子联动勾选） ==================== */
+
+/** 规范化树形字段映射（默认 children / hasChildren） */
+export function resolveTableTreeFieldNames(treeProps? : TableTreeProps | null) : {
+	childrenKey : string
+	hasChildrenKey : string
+} {
+	const childrenKey = treeProps != null && typeof treeProps.children == 'string' && treeProps.children.trim() != ''
+		? treeProps.children.trim()
+		: 'children'
+	const hasChildrenKey = treeProps != null && typeof treeProps.hasChildren == 'string' && treeProps.hasChildren.trim() != ''
+		? treeProps.hasChildren.trim()
+		: 'hasChildren'
+	return { childrenKey, hasChildrenKey }
+}
+
+/** 计算树节点左侧缩进像素（含移动端窄屏深层缩进上限保护，避免挤压文本） */
+export function resolveTableTreeIndentPx(level : number, indent : number = 16) : number {
+	const lv = Math.max(0, Math.floor(isFinite(level) ? level : 0))
+	if (lv == 0) return 0
+	const step = typeof indent == 'number' && isFinite(indent) && indent > 0 ? roundPx(indent) : 16
+	const maxIndent = Math.max(80, roundPx(step * 5))
+	return Math.min(maxIndent, roundPx(lv * step))
+}
+
+/** 获取树节点当前已加载的子节点数组（优先行内 children，其次懒加载缓存） */
+export function getTableTreeChildren(
+	row : TableRow,
+	rowKey : TableRowKey,
+	childrenKey : string,
+	loadedChildrenMap? : Record<string, TableRow[]> | null
+) : TableRow[] {
+	const inline = row != null ? row[childrenKey] : null
+	if (Array.isArray(inline) && inline.length > 0) {
+		return inline
+	}
+	if (loadedChildrenMap != null) {
+		const cached = loadedChildrenMap[String(rowKey)]
+		if (Array.isArray(cached)) {
+			return cached
+		}
+	}
+	return []
+}
+
+/** 判定树节点是否存在可展开子节点（兼容静态 children 与 lazy hasChildren） */
+export function hasTableTreeChildren(
+	row : TableRow,
+	rowKey : TableRowKey,
+	childrenKey : string,
+	hasChildrenKey : string,
+	lazy : boolean,
+	loadedChildrenMap? : Record<string, TableRow[]> | null
+) : boolean {
+	const inline = row != null ? row[childrenKey] : null
+	if (Array.isArray(inline) && inline.length > 0) {
+		return true
+	}
+	if (loadedChildrenMap != null && Object.prototype.hasOwnProperty.call(loadedChildrenMap, String(rowKey))) {
+		const cached = loadedChildrenMap[String(rowKey)]
+		return Array.isArray(cached) && cached.length > 0
+	}
+	return lazy === true && row != null && row[hasChildrenKey] === true
+}
+
+/** 树内递归稳定排序：逐层对同级兄弟节点排序，不破坏父子隶属关系 */
+export function sortTableTreeRows(
+	rows : TableRow[],
+	sortBy : string,
+	sortOrder : TableSortOrder,
+	column : TableColumn | null,
+	childrenKey : string = 'children'
+) : TableRow[] {
+	if (!Array.isArray(rows) || rows.length == 0 || sortBy == '' || sortOrder == '' || column == null) {
+		return Array.isArray(rows) ? rows.slice() : []
+	}
+	const sorted = sortTableRows(rows, sortBy, sortOrder, column)
+	return sorted.map((row) => {
+		const children = row != null ? row[childrenKey] : null
+		if (Array.isArray(children) && children.length > 1) {
+			return {
+				...row,
+				[childrenKey]: sortTableTreeRows(children, sortBy, sortOrder, column, childrenKey)
+			}
+		}
+		if (Array.isArray(children) && children.length == 1) {
+			const nested = sortTableTreeRows(children, sortBy, sortOrder, column, childrenKey)
+			if (nested[0] !== children[0]) {
+				return {
+					...row,
+					[childrenKey]: nested
+				}
+			}
+		}
+		return row
+	})
+}
+
+/** 构建树形全量索引（含已折叠子树，支撑父子联动勾选、半选态计算、全选与汇总口径） */
+export function buildTableTreeIndex(options : {
+	rows : TableRow[]
+	rowKeyProp? : TableRowKeyProp
+	childrenKey : string
+	hasChildrenKey : string
+	lazy? : boolean
+	loadedChildrenMap? : Record<string, TableRow[]> | null
+	rowSelectable? : TableRowSelectableFn | null
+}) : TableTreeIndex {
+	const allRows : TableRow[] = []
+	const allKeys : TableRowKey[] = []
+	const rootRows : TableRow[] = []
+	const leafRows : TableRow[] = []
+	const rowByKey = new Map<TableRowKey, TableRow>()
+	const parentByKey = new Map<TableRowKey, TableRowKey | null>()
+	const childrenKeysByKey = new Map<TableRowKey, TableRowKey[]>()
+	const selectableByKey = new Map<TableRowKey, boolean>()
+	const expandableKeys : TableRowKey[] = []
+	const lazy = options.lazy === true
+
+	const walk = (list : TableRow[], parentKey : TableRowKey | null, pathPrefix : string) : TableRowKey[] => {
+		const siblingKeys : TableRowKey[] = []
+		if (!Array.isArray(list) || list.length == 0) {
+			return siblingKeys
+		}
+		for (let i = 0; i < list.length; i++) {
+			const row = list[i]
+			const fallbackIndex = allRows.length
+			const rawKey = resolveTableRowKey(row, fallbackIndex, options.rowKeyProp)
+			// 防御性避免无 rowKey 时父子索引撞键
+			const key : TableRowKey = rowByKey.has(rawKey) ? `${pathPrefix}${i}-${rawKey}` : rawKey
+			const flatIdx = allRows.length
+			allRows.push(row)
+			allKeys.push(key)
+			if (parentKey == null) {
+				rootRows.push(row)
+			}
+			rowByKey.set(key, row)
+			parentByKey.set(key, parentKey)
+			selectableByKey.set(key, isTableRowSelectable(row, flatIdx, options.rowSelectable))
+			siblingKeys.push(key)
+
+			const children = getTableTreeChildren(row, key, options.childrenKey, options.loadedChildrenMap)
+			const hasKids = hasTableTreeChildren(row, key, options.childrenKey, options.hasChildrenKey, lazy, options.loadedChildrenMap)
+			if (hasKids) {
+				expandableKeys.push(key)
+			}
+			if (children.length > 0) {
+				const childKeys = walk(children, key, `${pathPrefix}${i}-`)
+				childrenKeysByKey.set(key, childKeys)
+			} else {
+				childrenKeysByKey.set(key, [])
+				if (!hasKids) {
+					leafRows.push(row)
+				}
+			}
+		}
+		return siblingKeys
+	}
+
+	walk(Array.isArray(options.rows) ? options.rows : [], null, '')
+
+	return {
+		allRows,
+		allKeys,
+		rootRows,
+		leafRows,
+		rowByKey,
+		parentByKey,
+		childrenKeysByKey,
+		selectableByKey,
+		expandableKeys
+	}
+}
+
+/** 按当前展开集合将树形数据拍平为 DFS 前序可见行列表 */
+export function flattenTableTreeRows(options : {
+	rows : TableRow[]
+	rowKeyProp? : TableRowKeyProp
+	childrenKey : string
+	hasChildrenKey : string
+	expandedSet : Set<TableRowKey>
+	lazy? : boolean
+	loadedChildrenMap? : Record<string, TableRow[]> | null
+	loadingKeySet? : Set<TableRowKey> | null
+	sortBy? : string
+	sortOrder? : TableSortOrder
+	sortColumn? : TableColumn | null
+	remoteSort? : boolean
+}) : FlattenedTableTreeItem[] {
+	const result : FlattenedTableTreeItem[] = []
+	const seen = new Set<TableRowKey>()
+	const lazy = options.lazy === true
+	const shouldSort = !options.remoteSort && options.sortBy != null && options.sortBy != '' && options.sortOrder != null && options.sortOrder != '' && options.sortColumn != null
+
+	const walk = (list : TableRow[], level : number, parentKey : TableRowKey | null, pathPrefix : string) : void => {
+		if (!Array.isArray(list) || list.length == 0) {
+			return
+		}
+		const ordered = shouldSort ? sortTableRows(list, options.sortBy as string, options.sortOrder as TableSortOrder, options.sortColumn as TableColumn) : list
+		for (let i = 0; i < ordered.length; i++) {
+			const row = ordered[i]
+			const rawKey = resolveTableRowKey(row, result.length, options.rowKeyProp)
+			const key : TableRowKey = seen.has(rawKey) ? `${pathPrefix}${i}-${rawKey}` : rawKey
+			seen.add(key)
+
+			const children = getTableTreeChildren(row, key, options.childrenKey, options.loadedChildrenMap)
+			const hasKids = hasTableTreeChildren(row, key, options.childrenKey, options.hasChildrenKey, lazy, options.loadedChildrenMap)
+			const expanded = hasKids && options.expandedSet.has(key)
+			const loading = options.loadingKeySet != null && options.loadingKeySet.has(key)
+
+			result.push({
+				row,
+				rowKey: key,
+				level,
+				parentKey,
+				hasChildren: hasKids,
+				isLeaf: !hasKids,
+				expanded,
+				loading
+			})
+
+			if (expanded && children.length > 0) {
+				walk(children, level + 1, key, `${pathPrefix}${i}-`)
+			}
+		}
+	}
+
+	walk(Array.isArray(options.rows) ? options.rows : [], 0, null, '')
+	return result
+}
+
+/**
+ * O(N) 自底向上计算树形行级半选态集合（indeterminate）：
+ * 利用 DFS 前序列表逆序遍历保证先子后父；某节点自身未选中但其子树中存在已选节点时，进入半选态。
+ */
+export function computeTreeIndeterminateKeys(
+	treeIndex : TableTreeIndex,
+	selectedSet : Set<TableRowKey>
+) : Set<TableRowKey> {
+	const indeterminate = new Set<TableRowKey>()
+	if (selectedSet.size == 0 || treeIndex.allKeys.length == 0) {
+		return indeterminate
+	}
+	const hasCheckedSubtree = new Set<TableRowKey>()
+	const allKeys = treeIndex.allKeys
+	for (let i = allKeys.length - 1; i >= 0; i--) {
+		const k = allKeys[i]
+		const children = treeIndex.childrenKeysByKey.get(k)
+		if (children == null || children.length == 0) {
+			continue
+		}
+		let anyChecked = false
+		for (let c = 0; c < children.length; c++) {
+			const childKey = children[c]
+			if (selectedSet.has(childKey) || hasCheckedSubtree.has(childKey)) {
+				anyChecked = true
+				break
+			}
+		}
+		if (anyChecked) {
+			hasCheckedSubtree.add(k)
+			if (!selectedSet.has(k)) {
+				indeterminate.add(k)
+			}
+		}
+	}
+	return indeterminate
+}
+
+/**
+ * 树形表格单行勾选切换：
+ * - `selectionType == 'radio'` 或 `checkStrictly == true`：单节点独立切换；
+ * - `selectionType == 'checkbox' && !checkStrictly`：父子联动勾选（向下级联全部可选后代、向上按可选子节点完备度自动勾选/取消祖先，跳过禁用行且保留跨页已选键）。
+ */
+export function toggleTableTreeSelection(options : {
+	currentKeys : TableRowKey[]
+	rowKey : TableRowKey
+	selectionType : TableSelectionType
+	checkStrictly : boolean
+	treeIndex : TableTreeIndex
+	selected? : boolean
+}) : { keys : TableRowKey[]; selected : boolean } {
+	if (options.selectionType == 'radio' || options.checkStrictly) {
+		return toggleTableRowSelection({
+			currentKeys: options.currentKeys,
+			rowKey: options.rowKey,
+			selectionType: options.selectionType,
+			selected: options.selected
+		})
+	}
+
+	const { treeIndex, rowKey } = options
+	const current = normalizeTableKeyList(options.currentKeys)
+	const nextSet = new Set<TableRowKey>(current)
+	const isCurrentlySelected = nextSet.has(rowKey)
+	const nextSelected = options.selected !== undefined ? options.selected === true : !isCurrentlySelected
+
+	// 1. 向下级联：批量设置当前节点与所有可选后代节点（禁用节点保持原状）
+	const stack : TableRowKey[] = [rowKey]
+	while (stack.length > 0) {
+		const cur = stack.pop() as TableRowKey
+		if (treeIndex.selectableByKey.get(cur) !== false) {
+			if (nextSelected) {
+				nextSet.add(cur)
+			} else {
+				nextSet.delete(cur)
+			}
+		}
+		const children = treeIndex.childrenKeysByKey.get(cur)
+		if (children != null && children.length > 0) {
+			for (let i = 0; i < children.length; i++) {
+				stack.push(children[i])
+			}
+		}
+	}
+
+	// 2. 向上回溯：按直接可选子节点是否全部选中同步祖先状态
+	let parent = treeIndex.parentByKey.get(rowKey) ?? null
+	while (parent != null) {
+		if (treeIndex.selectableByKey.get(parent) !== false) {
+			const children = treeIndex.childrenKeysByKey.get(parent) ?? []
+			let selectableCount = 0
+			let selectedCount = 0
+			for (let i = 0; i < children.length; i++) {
+				const c = children[i]
+				if (treeIndex.selectableByKey.get(c) !== false) {
+					selectableCount++
+					if (nextSet.has(c)) {
+						selectedCount++
+					}
+				}
+			}
+			if (selectableCount > 0) {
+				if (selectedCount == selectableCount) {
+					nextSet.add(parent)
+				} else {
+					nextSet.delete(parent)
+				}
+			}
+		}
+		parent = treeIndex.parentByKey.get(parent) ?? null
+	}
+
+	// 3. 保持确定顺序：先保留树外（跨页）键，再按树 DFS 序输出树内已选键
+	const ordered : TableRowKey[] = []
+	for (let i = 0; i < current.length; i++) {
+		const k = current[i]
+		if (!treeIndex.rowByKey.has(k) && nextSet.has(k)) {
+			ordered.push(k)
+		}
+	}
+	for (let i = 0; i < treeIndex.allKeys.length; i++) {
+		const k = treeIndex.allKeys[i]
+		if (nextSet.has(k)) {
+			ordered.push(k)
+		}
+	}
+	return { keys: ordered, selected: nextSelected }
 }

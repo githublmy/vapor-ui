@@ -33,14 +33,41 @@ export function buildTableBodyScrollStyle(options : {
 	rowCount : number
 	rowHeight : number
 	allSingleLine : boolean
+	totalHeight? : number
 }) : string {
-	const { maxHeightPx, normalizedMaxHeight, rowCount, rowHeight, allSingleLine } = options
+	const { maxHeightPx, normalizedMaxHeight, rowCount, rowHeight, allSingleLine, totalHeight } = options
 	if (maxHeightPx > 0) {
-		const estimated = roundPx(rowCount * rowHeight)
+		const estimated = typeof totalHeight == 'number' && isFinite(totalHeight) && totalHeight > 0
+			? roundPx(totalHeight)
+			: roundPx(rowCount * rowHeight)
 		const h = allSingleLine && estimated > 0 && estimated < maxHeightPx ? estimated : maxHeightPx
 		return `height:${h}px;max-height:${maxHeightPx}px;`
 	}
 	return `height:${normalizedMaxHeight};max-height:${normalizedMaxHeight};`
+}
+
+/** 计算横向滚动时左右冻结列的阴影显隐状态：最左仅右侧有阴影、中间两侧均有、最右仅左侧有阴影、不可滚时均隐藏 */
+export function resolveTableScrollShadowState(options : {
+	canScrollX : boolean
+	scrollLeft : number
+	maxScrollLeft : number
+	threshold? : number
+}) : { left : boolean; right : boolean } {
+	if (!options.canScrollX) {
+		return { left: false, right: false }
+	}
+	const threshold = typeof options.threshold == 'number' && isFinite(options.threshold) && options.threshold >= 0
+		? options.threshold
+		: 2
+	const maxX = Math.max(0, roundPx(options.maxScrollLeft))
+	if (maxX <= threshold) {
+		return { left: false, right: false }
+	}
+	const x = Math.max(0, roundPx(options.scrollLeft))
+	return {
+		left: x > threshold,
+		right: x < maxX - threshold
+	}
 }
 
 /** 左/右冻结列边界分隔线与滚动阴影类名 */
@@ -48,13 +75,13 @@ export function resolveTableFixedSideClass(
 	side : 'left' | 'right',
 	border : boolean,
 	canScrollX : boolean,
-	scrolledRight : boolean
+	showShadow : boolean
 ) : string {
 	const classes : string[] = []
 	if (border || canScrollX) {
 		classes.push(`vp-table__fixed-${side}--divided`)
 	}
-	if (scrolledRight) {
+	if (showShadow) {
 		classes.push(`vp-table__fixed-${side}--shadow`)
 	}
 	return classes.join(' ')
@@ -131,6 +158,8 @@ export function resolveTableRowClass(options : {
 	highlightCurrentRow : boolean
 	currentRowKey : string | number | null
 	rowKey : string | number
+	selected? : boolean
+	expanded? : boolean
 }) : string {
 	const classes : string[] = []
 	if (options.rowIndex == 0) {
@@ -141,6 +170,12 @@ export function resolveTableRowClass(options : {
 	}
 	if (options.stripe && options.rowIndex % 2 == 1) {
 		classes.push('vp-table__row--stripe')
+	}
+	if (options.selected === true) {
+		classes.push('vp-table__row--selected')
+	}
+	if (options.expanded === true) {
+		classes.push('vp-table__row--expanded')
 	}
 	if (options.highlightCurrentRow && options.currentRowKey != null && options.rowKey === options.currentRowKey) {
 		classes.push('vp-table__row--current')

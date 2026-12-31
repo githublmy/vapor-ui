@@ -12,6 +12,12 @@ export type TableSortOrder = 'asc' | 'desc' | ''
 /** 表格尺寸密度 */
 export type TableSize = 'small' | 'medium' | 'large'
 
+/** 行选择模式：checkbox 多选 / radio 单选 */
+export type TableSelectionType = 'checkbox' | 'radio'
+
+/** 行唯一键 */
+export type TableRowKey = string | number
+
 /** 单行数据记录 */
 export type TableRow = Record<string, any>
 
@@ -99,6 +105,14 @@ export type TableColumnLayout = {
 	indexColWidth : number
 	/** 序号列是否归属左固定区 */
 	indexInFixed : boolean
+	/** 选择列实际像素宽（未启用时为 0） */
+	selectionColWidth : number
+	/** 选择列是否归属左固定区 */
+	selectionInFixed : boolean
+	/** 展开列实际像素宽（未启用时为 0） */
+	expandColWidth : number
+	/** 展开列是否归属左固定区 */
+	expandInFixed : boolean
 }
 
 /** 行点击事件载荷 */
@@ -129,3 +143,116 @@ export type TableSummaryMethod = (columns : TableColumn[], data : TableRow[]) =>
 
 /** 行唯一键提取配置 */
 export type TableRowKeyProp = string | ((row : TableRow, index : number) => string | number)
+
+/** 单行是否允许勾选判定函数 */
+export type TableRowSelectableFn = (row : TableRow, rowIndex : number) => boolean
+
+/** 单行是否允许展开判定函数 */
+export type TableRowExpandableFn = (row : TableRow, rowIndex : number) => boolean
+
+/** 选中集合变化事件载荷 */
+export type TableSelectionChangePayload = {
+	keys : TableRowKey[]
+	rows : TableRow[]
+}
+
+/** 单行勾选/取消勾选事件载荷 */
+export type TableSelectPayload = {
+	row : TableRow
+	rowIndex : number
+	rowKey : TableRowKey
+	selected : boolean
+	keys : TableRowKey[]
+	rows : TableRow[]
+}
+
+/** 全选/取消全选事件载荷 */
+export type TableSelectAllPayload = {
+	selected : boolean
+	keys : TableRowKey[]
+	rows : TableRow[]
+}
+
+/** 展开行切换事件载荷 */
+export type TableExpandChangePayload = {
+	row : TableRow
+	rowIndex : number
+	rowKey : TableRowKey
+	expanded : boolean
+	expandedKeys : TableRowKey[]
+}
+
+/** 纵向虚拟滚动窗口切片结果 */
+export type TableVirtualRange = {
+	/** 当前是否处于虚拟切片激活态 */
+	active : boolean
+	/** 渲染起始行下标（含） */
+	startIndex : number
+	/** 渲染结束行下标（不含） */
+	endIndex : number
+	/** 顶部占位高度（px） */
+	topSpacerHeight : number
+	/** 底部占位高度（px） */
+	bottomSpacerHeight : number
+	/** 表体逻辑总高度（px） */
+	totalHeight : number
+}
+
+/** 固定槽位环形池条目（按 poolIdx = rowIndex % poolSize 原地复用，仅增量更新离屏槽位） */
+export type TableVirtualPoolSlot = {
+	/** 固定槽位索引（0 .. poolSize - 1） */
+	poolIdx : number
+	/** 当前承载的逻辑行下标 */
+	rowIndex : number
+	/** 相对表体轨道顶部的精确纵向偏移（px） */
+	top : number
+}
+
+/** 树形表格字段映射配置 */
+export type TableTreeProps = {
+	/** 子节点数组字段名，默认 'children' */
+	children? : string
+	/** 懒加载场景标记是否存在子节点的布尔字段名，默认 'hasChildren' */
+	hasChildren? : string
+}
+
+/** 底部汇总行统计口径（树形模式默认 'root' 避免父子节点重复累加，普通模式默认 'all'） */
+export type TableSummaryScope = 'root' | 'leaf' | 'all'
+
+/** 树形表格异步懒加载子节点函数 */
+export type TableLoadChildrenFn = (row : TableRow, rowIndex : number, rowKey : TableRowKey) => Promise<TableRow[]>
+
+/** 树节点展开/收起事件载荷 */
+export type TableTreeExpandChangePayload = {
+	row : TableRow
+	rowIndex : number
+	rowKey : TableRowKey
+	level : number
+	expanded : boolean
+	expandedKeys : TableRowKey[]
+}
+
+/** 拍平后的树形可见行条目 */
+export type FlattenedTableTreeItem = {
+	row : TableRow
+	rowKey : TableRowKey
+	level : number
+	parentKey : TableRowKey | null
+	hasChildren : boolean
+	isLeaf : boolean
+	expanded : boolean
+	loading : boolean
+}
+
+/** 树形结构全量索引（包含已折叠子树，用于父子联动勾选、半选态计算与跨折叠区 getSelectionRows） */
+export type TableTreeIndex = {
+	allRows : TableRow[]
+	allKeys : TableRowKey[]
+	rootRows : TableRow[]
+	leafRows : TableRow[]
+	rowByKey : Map<TableRowKey, TableRow>
+	parentByKey : Map<TableRowKey, TableRowKey | null>
+	childrenKeysByKey : Map<TableRowKey, TableRowKey[]>
+	selectableByKey : Map<TableRowKey, boolean>
+	expandableKeys : TableRowKey[]
+}

@@ -64,9 +64,9 @@ function assertDeepEq(actual, expected, msg) {
 		throw new Error(`${msg || 'deep mismatch'}: expected ${b}, got ${a}`)
 	}
 }
-function test(name, fn) {
+async function test(name, fn) {
 	try {
-		fn()
+		await fn()
 		console.log(`  ✓ ${name}`)
 		passed++
 	} catch (e) {
@@ -161,6 +161,109 @@ test('parseUploadUrl：直出字段、data 包裹、纯文本 URL 与 JSON 缺�
 	assertEq(up.parseUploadUrl('https://a.com/plain.png', 'url'), 'https://a.com/plain.png')
 	assertEq(up.parseUploadUrl('{"code":500,"msg":"err"}', 'url'), '', 'JSON without target field must not return raw JSON')
 	assertEq(up.parseUploadUrl('', 'url'), '')
+})
+
+await test('isUploadFileOversize 与 extractUploadErrorMessage：大小限制与错误文案提取', () => {
+	assertEq(up.isUploadFileOversize({ size: 1024 }, 0), false)
+	assertEq(up.isUploadFileOversize({ size: 1024 }, 1024), false)
+	assertEq(up.isUploadFileOversize({ size: 1025 }, 1024), true)
+	assertEq(up.isUploadFileOversize(null, 1024), false)
+
+	assertEq(up.extractUploadErrorMessage('网络异常', 'fallback'), '网络异常')
+	assertEq(up.extractUploadErrorMessage(new Error('校验失败'), 'fallback'), '校验失败')
+	assertEq(up.extractUploadErrorMessage({ errMsg: 'uploadFile:fail timeout' }, 'fallback'), 'uploadFile:fail timeout')
+	assertEq(up.extractUploadErrorMessage(null, 'fallback'), 'fallback')
+})
+
+await test('mergeUploadRequestOptions 与 resolveCustomUploadOutcome：动态改参与自定义结果解析', () => {
+	const merged = up.mergeUploadRequestOptions(
+		{
+			action: 'https://base.example/upload',
+			name: 'file',
+			header: { Authorization: 'Bearer old', 'X-App': 'vapor' },
+			formData: { dir: 'tmp', biz: 'order' },
+			timeout: 60000,
+			filePath: '/tmp/origin.jpg'
+		},
+		{
+			action: 'https://oss.example/direct',
+			header: { Authorization: 'Bearer sts-token' },
+			formData: { dir: 'prod', policy: 'abc' },
+			filePath: '/tmp/compressed.jpg'
+		}
+	)
+	assertEq(merged.action, 'https://oss.example/direct')
+	assertEq(merged.name, 'file')
+	assertEq(merged.timeout, 60000)
+	assertEq(merged.filePath, '/tmp/compressed.jpg')
+	assertDeepEq(merged.header, { Authorization: 'Bearer sts-token', 'X-App': 'vapor' })
+	assertDeepEq(merged.formData, { dir: 'prod', biz: 'order', policy: 'abc' })
+
+	assertDeepEq(up.resolveCustomUploadOutcome('https://cdn.example/1.png', 'url'), {
+		url: 'https://cdn.example/1.png',
+		response: 'https://cdn.example/1.png'
+	})
+	assertDeepEq(up.resolveCustomUploadOutcome({ response: '{"code":0,"data":{"url":"https://cdn.example/2.png"}}' }, 'url'), {
+		url: 'https://cdn.example/2.png',
+		response: '{"code":0,"data":{"url":"https://cdn.example/2.png"}}'
+	})
+	assertDeepEq(up.resolveCustomUploadOutcome({ url: 'https://cdn.example/3.png', response: 'OK' }, 'url'), {
+		url: 'https://cdn.example/3.png',
+		response: 'OK'
+	})
+	assertDeepEq(up.resolveCustomUploadOutcome(undefined, 'url'), { url: '', response: '' })
+})
+
+await test('runUploadBeforeRead：放行、拦截、异常原因透传与文件替换保留原 key', async () => {
+	const base = up.createUploadFile('k-fixed', 'origin.jpg', '/tmp/origin.jpg', 2048, 'image', '/tmp/origin.jpg')
+	const pass = await up.runUploadBeforeRead(null, base, { index: 0, files: [base] })
+	assertEq(pass.accepted, true)
+	assertEq(pass.file.key, 'k-fixed')
+
+	const blocked = await up.runUploadBeforeRead(async () => false, base, { index: 0, files: [base] })
+	assertEq(blocked.accepted, false)
+	assertEq(blocked.reason, 'origin.jpg')
+
+	const rejected = await up.runUploadBeforeRead(async () => {
+		throw new Error('图片分辨率不足')
+	}, base, { index: 0, files: [base] })
+	assertEq(rejected.accepted, false)
+	assertEq(rejected.reason, '图片分辨率不足')
+
+	const compressed = await up.runUploadBeforeRead(
+		async (f) => ({ ...f, key: 'attempted-change', path: '/tmp/small.jpg', size: 512, thumb: '' }),
+		base,
+		{ index: 0, files: [base] }
+	)
+	assertEq(compressed.accepted, true)
+	assertEq(compressed.file.key, 'k-fixed', '替换文件项必须保留原 key 避免追踪失配')
+	assertEq(compressed.file.path, '/tmp/small.jpg')
+	assertEq(compressed.file.size, 512)
+	assertEq(compressed.file.thumb, '/tmp/small.jpg')
+})
+
+await test('runUploadBeforeUpload 与 runUploadBeforeDelete：异步改参、静默取消、校验失败与删除拦截', async () => {
+	const file = up.createUploadFile('k1', 'doc.pdf', '/tmp/doc.pdf', 1024, 'file', '')
+
+	const cancelled = await up.runUploadBeforeUpload(async () => false, file)
+	assertDeepEq(cancelled, { proceed: false, failed: false, errorMessage: '', override: null })
+
+	const failedHook = await up.runUploadBeforeUpload(async () => {
+		throw new Error('获取直传签名失败')
+	}, file)
+	assertDeepEq(failedHook, { proceed: false, failed: true, errorMessage: '获取直传签名失败', override: null })
+
+	const overridden = await up.runUploadBeforeUpload(async () => ({
+		action: 'https://cos.example/put',
+		header: { 'X-Token': 'tok' }
+	}), file)
+	assertEq(overridden.proceed, true)
+	assertEq(overridden.override.action, 'https://cos.example/put')
+
+	assertEq(await up.runUploadBeforeDelete(null, file, 0), true)
+	assertEq(await up.runUploadBeforeDelete(async () => false, file, 0), false)
+	assertEq(await up.runUploadBeforeDelete(async () => { throw new Error('cancel') }, file, 0), false)
+	assertEq(await up.runUploadBeforeDelete(async () => true, file, 0), true)
 })
 
 console.log(`\n${passed} / ${passed + failed} passed\n`)

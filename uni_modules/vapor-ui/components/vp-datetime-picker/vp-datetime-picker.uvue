@@ -107,10 +107,30 @@
 		 */
 		maxMinute? : number
 		/**
+		 * @description 是否展示秒列（仅 mode="datetime" 与 mode="time" 生效，默认关闭保持向后兼容）
+		 * @default false
+		 */
+		showSecond? : boolean
+		/**
+		 * @description 最小可选秒数（time 模式且 showSecond=true 时生效）
+		 * @default 0
+		 */
+		minSecond? : number
+		/**
+		 * @description 最大可选秒数（time 模式且 showSecond=true 时生效）
+		 * @default 59
+		 */
+		maxSecond? : number
+		/**
 		 * @description 分钟步长（1-30），如传 5 / 15 / 30 用于预约时段选择
 		 * @default 1
 		 */
 		minuteStep? : number
+		/**
+		 * @description 秒步长（1-30），如传 5 / 10 / 15（showSecond=true 时生效）
+		 * @default 1
+		 */
+		secondStep? : number
 		/**
 		 * @description 输出格式，留空按模式默认（如 YYYY-MM-DD）；传 "timestamp" 输出毫秒时间戳
 		 * @default ""
@@ -198,7 +218,11 @@
 		maxHour: 23,
 		minMinute: 0,
 		maxMinute: 59,
+		showSecond: false,
+		minSecond: 0,
+		maxSecond: 59,
 		minuteStep: 1,
+		secondStep: 1,
 		valueFormat: '',
 		formatter: null,
 		inline: false,
@@ -252,12 +276,24 @@
 			props.minHour,
 			props.maxHour,
 			props.minMinute,
-			props.maxMinute
+			props.maxMinute,
+			new Date(),
+			props.minSecond,
+			props.maxSecond
 		)
 	})
 
 	const draftParts = ref<DatetimeParts>(
-		parseDatetimeModelValue(props.mode, props.modelValue, bounds.value, props.minuteStep, new Date(), props.valueFormat)
+		parseDatetimeModelValue(
+			props.mode,
+			props.modelValue,
+			bounds.value,
+			props.minuteStep,
+			new Date(),
+			props.valueFormat,
+			props.showSecond,
+			props.secondStep
+		)
 	)
 	let hasEmittedValue : boolean = false
 	let lastEmittedValue : string | number = ''
@@ -276,7 +312,14 @@
 	function syncFromModel() : void {
 		// 若自定义 valueFormat 丢失了部分字段（如 MM-DD），二次打开时如果 modelValue 等于上次确认值，保留原精确 parts 并按最新边界重钳制
 		if (lastConfirmedParts != null && lastConfirmedValue !== null && props.modelValue === lastConfirmedValue) {
-			draftParts.value = clampDatetimeParts(props.mode, lastConfirmedParts, bounds.value, props.minuteStep)
+			draftParts.value = clampDatetimeParts(
+				props.mode,
+				lastConfirmedParts,
+				bounds.value,
+				props.minuteStep,
+				props.showSecond,
+				props.secondStep
+			)
 			return
 		}
 		draftParts.value = parseDatetimeModelValue(
@@ -285,7 +328,9 @@
 			bounds.value,
 			props.minuteStep,
 			new Date(),
-			props.valueFormat
+			props.valueFormat,
+			props.showSecond,
+			props.secondStep
 		)
 	}
 
@@ -300,7 +345,11 @@
 			props.minMinute,
 			props.maxMinute,
 			props.minuteStep,
-			props.valueFormat
+			props.valueFormat,
+			props.showSecond,
+			props.minSecond,
+			props.maxSecond,
+			props.secondStep
 		],
 		(next, prev) => {
 			// 仅 modelValue 变化且命中自身刚 emit 的值时跳过回流重解析（避免自定义局部格式如 MM-DD 被重解析偏移）
@@ -316,7 +365,11 @@
 				next[6] === prev[6] &&
 				next[7] === prev[7] &&
 				next[8] === prev[8] &&
-				next[9] === prev[9]
+				next[9] === prev[9] &&
+				next[10] === prev[10] &&
+				next[11] === prev[11] &&
+				next[12] === prev[12] &&
+				next[13] === prev[13]
 			) {
 				hasEmittedValue = false
 				return
@@ -332,7 +385,11 @@
 					next[6] !== prev[6] ||
 					next[7] !== prev[7] ||
 					next[8] !== prev[8] ||
-					next[9] !== prev[9])
+					next[9] !== prev[9] ||
+					next[10] !== prev[10] ||
+					next[11] !== prev[11] ||
+					next[12] !== prev[12] ||
+					next[13] !== prev[13])
 			) {
 				lastConfirmedValue = null
 				lastConfirmedParts = null
@@ -356,7 +413,9 @@
 			draftParts.value,
 			bounds.value,
 			props.minuteStep,
-			fmt
+			fmt,
+			props.showSecond,
+			props.secondStep
 		)
 	})
 
@@ -370,10 +429,12 @@
 			draftParts.value,
 			payload.values,
 			bounds.value,
-			props.minuteStep
+			props.minuteStep,
+			props.showSecond,
+			props.secondStep
 		)
 		draftParts.value = nextParts
-		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat)
+		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat, props.showSecond)
 		if (props.inline) {
 			lastConfirmedValue = result.value
 			lastConfirmedParts = { ...nextParts }
@@ -389,10 +450,12 @@
 			draftParts.value,
 			payload.values,
 			bounds.value,
-			props.minuteStep
+			props.minuteStep,
+			props.showSecond,
+			props.secondStep
 		)
 		draftParts.value = nextParts
-		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat)
+		const result = formatDatetimeParts(props.mode, nextParts, props.valueFormat, props.showSecond)
 		lastConfirmedValue = result.value
 		lastConfirmedParts = { ...nextParts }
 		markEmitted(result.value)
@@ -410,7 +473,7 @@
 	}
 
 	function getSelected() : DatetimePickerPayload {
-		return formatDatetimeParts(props.mode, built.value.parts, props.valueFormat)
+		return formatDatetimeParts(props.mode, built.value.parts, props.valueFormat, props.showSecond)
 	}
 
 	defineExpose({

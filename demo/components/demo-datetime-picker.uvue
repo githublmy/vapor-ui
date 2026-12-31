@@ -4,7 +4,9 @@
 		<vp-cell-group>
 			<vp-cell title="选择日期（date）" :value="dateVal" is-link hover @click="dateShow = true" />
 			<vp-cell title="日期时间（datetime）" :value="datetimeVal" is-link hover @click="datetimeShow = true" />
+			<vp-cell title="日期时间含秒" :value="datetimeSecVal" is-link hover @click="datetimeSecShow = true" />
 			<vp-cell title="选择时间（time · 15分步长）" :value="timeVal" is-link hover @click="timeShow = true" />
+			<vp-cell title="时间含秒（10秒步长）" :value="timeSecVal" is-link hover @click="timeSecShow = true" />
 			<vp-cell title="选择年月（year-month）" :value="ymVal" is-link hover @click="ymShow = true" />
 			<vp-cell title="选择年份（year）" :value="yearVal" is-link hover @click="yearShow = true" />
 		</vp-cell-group>
@@ -30,6 +32,18 @@
 		/>
 
 		<vp-datetime-picker
+			v-model="datetimeSecVal"
+			v-model:show="datetimeSecShow"
+			mode="datetime"
+			show-second
+			:second-step="5"
+			title="精确到秒（5秒步长）"
+			min-date="2025-01-01 08:00:00"
+			max-date="2028-12-31 20:00:55"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
 			v-model="timeVal"
 			v-model:show="timeShow"
 			mode="time"
@@ -37,6 +51,20 @@
 			:min-hour="9"
 			:max-hour="18"
 			:minute-step="15"
+			@confirm="onConfirm"
+		/>
+
+		<vp-datetime-picker
+			v-model="timeSecVal"
+			v-model:show="timeSecShow"
+			mode="time"
+			show-second
+			title="时间精确到秒（10秒步长）"
+			:min-hour="9"
+			:max-hour="18"
+			:min-second="0"
+			:max-second="59"
+			:second-step="10"
 			@confirm="onConfirm"
 		/>
 
@@ -83,8 +111,14 @@
 	const datetimeShow = ref<boolean>(false)
 	const datetimeVal = ref<string>('2026-12-16 14:30')
 
+	const datetimeSecShow = ref<boolean>(false)
+	const datetimeSecVal = ref<string>('2026-12-16 14:30:25')
+
 	const timeShow = ref<boolean>(false)
 	const timeVal = ref<string>('10:30')
+
+	const timeSecShow = ref<boolean>(false)
+	const timeSecVal = ref<string>('10:30:20')
 
 	const ymShow = ref<boolean>(false)
 	const ymVal = ref<string>('2026-12')

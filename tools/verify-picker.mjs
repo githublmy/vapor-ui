@@ -181,7 +181,7 @@ test('date 模式跨月切换自动收敛 31 日至 2 月末日', () => {
 test('datetime 模式上下界动态裁剪月/日/时/分列', () => {
 	const bounds = dt.resolveDatetimeBounds('datetime', '2026-03-10 09:30', '2026-03-10 18:15')
 	const parts = dt.parseDatetimeModelValue('datetime', '2026-01-01 00:00', bounds, 15)
-	assertEq(parts, { year: 2026, month: 3, day: 10, hour: 9, minute: 30 })
+	assertEq(parts, { year: 2026, month: 3, day: 10, hour: 9, minute: 30, second: 0 })
 
 	const built = dt.buildDatetimeColumns('datetime', parts, bounds, 15)
 	assertEq(built.columns[0].map((o) => o.value), [2026])
@@ -356,6 +356,90 @@ test('datetime：紧凑数字格式与欧式日期优先按 valueFormat 精确�
 	assertEq(invalidFeb.year, 2026, '非法日期 2025-02-30 应拒绝并回退 now')
 	assertEq(invalidFeb.month, 4)
 	assertEq(invalidFeb.day, 10)
+})
+
+test('datetime / time 秒列支持：列序列、默认格式与向后兼容', () => {
+	assertEq(dt.getColumnTypes('datetime', false), ['year', 'month', 'day', 'hour', 'minute'])
+	assertEq(dt.getColumnTypes('datetime', true), ['year', 'month', 'day', 'hour', 'minute', 'second'])
+	assertEq(dt.getColumnTypes('time', false), ['hour', 'minute'])
+	assertEq(dt.getColumnTypes('time', true), ['hour', 'minute', 'second'])
+	assertEq(dt.getColumnTypes('date', true), ['year', 'month', 'day'])
+
+	assertEq(dt.getDefaultFormat('datetime', false), 'YYYY-MM-DD HH:mm')
+	assertEq(dt.getDefaultFormat('datetime', true), 'YYYY-MM-DD HH:mm:ss')
+	assertEq(dt.getDefaultFormat('time', false), 'HH:mm')
+	assertEq(dt.getDefaultFormat('time', true), 'HH:mm:ss')
+	assertEq(dt.defaultDatetimeFormatter('second', 5), '05秒')
+})
+
+test('datetime 秒列边界裁剪、secondStep 对齐与格式化输出', () => {
+	const bounds = dt.resolveDatetimeBounds('datetime', '2026-03-10 09:30:20', '2026-03-10 09:30:50')
+	const parsed = dt.parseDatetimeModelValue('datetime', '2026-03-10 09:30:05', bounds, 1, new Date(2026, 2, 10), '', true, 10)
+	assertEq(parsed, { year: 2026, month: 3, day: 10, hour: 9, minute: 30, second: 20 })
+
+	const built = dt.buildDatetimeColumns('datetime', parsed, bounds, 1, dt.defaultDatetimeFormatter, true, 10)
+	assertEq(built.types, ['year', 'month', 'day', 'hour', 'minute', 'second'])
+	assertEq(built.columns[5].map((o) => o.value), [20, 30, 40, 50])
+
+	const updated = dt.updatePartsFromValues('datetime', parsed, [2026, 3, 10, 9, 30, 40], bounds, 1, true, 10)
+	assertEq(updated.second, 40)
+	const payload = dt.formatDatetimeParts('datetime', updated, '', true)
+	assertEq(payload.value, '2026-03-10 09:30:40')
+	assertEq(payload.date.getSeconds(), 40)
+
+	// showSecond=false 时强制秒归 0，不影响已有不含秒场景
+	const hiddenSec = dt.formatDatetimeParts('datetime', updated, 'YYYY-MM-DD HH:mm:ss', false)
+	assertEq(hiddenSec.value, '2026-03-10 09:30:00')
+	assertEq(hiddenSec.parts.second, 0)
+})
+
+test('time 秒列范围、倒置纠正、secondStep 进位与自定义格式往返', () => {
+	const bounds = dt.resolveDatetimeBounds('time', '', '', 18, 9, 45, 15, new Date(2026, 0, 1), 30, 10)
+	assertEq(bounds.minHour, 9)
+	assertEq(bounds.maxHour, 18)
+	assertEq(bounds.minMinute, 15)
+	assertEq(bounds.maxMinute, 45)
+	assertEq(bounds.minSecond, 10)
+	assertEq(bounds.maxSecond, 30)
+
+	const parsed = dt.parseDatetimeModelValue('time', '09:15:02', bounds, 1, new Date(2026, 0, 1), '', true, 10)
+	assertEq(parsed.hour, 9)
+	assertEq(parsed.minute, 15)
+	assertEq(parsed.second, 10)
+	assertEq(dt.formatDatetimeParts('time', parsed, '', true).value, '09:15:10')
+
+	// secondStep=15 遇 10:59:50 无合法秒，先进位到 11:00:00
+	const stepBounds = dt.resolveDatetimeBounds('datetime', '2026-05-01 10:59:50', '2026-05-01 12:00:00')
+	const clamped = dt.clampDatetimeParts(
+		'datetime',
+		{ year: 2026, month: 5, day: 1, hour: 10, minute: 59, second: 0 },
+		stepBounds,
+		15,
+		true,
+		15
+	)
+	assertEq(clamped.hour, 11)
+	assertEq(clamped.minute, 0)
+	assertEq(clamped.second, 0)
+
+	// maxDate 省略秒自动补齐 :59
+	const endBounds = dt.resolveDatetimeBounds('datetime', '2026-05-01 08:00', '2026-05-01 18:30')
+	assertEq(endBounds.maxSecond, 59)
+
+	// 自定义格式含秒往返解析
+	const customBounds = dt.resolveDatetimeBounds('datetime', '2020-01-01', '2030-12-31')
+	const customParsed = dt.parseDatetimeModelValue(
+		'datetime',
+		'2026年08月15日 09时45分35秒',
+		customBounds,
+		1,
+		new Date(2026, 0, 1),
+		'YYYY年MM月DD日 HH时mm分ss秒',
+		true,
+		1
+	)
+	assertEq(customParsed.second, 35)
+	assertEq(dt.formatDatetimeParts('datetime', customParsed, 'YYYY年MM月DD日 HH时mm分ss秒', true).value, '2026年08月15日 09时45分35秒')
 })
 
 cleanupOutDir()

@@ -47,6 +47,104 @@ export type VpUploadProgress = {
 	totalBytesExpectedToSend : number
 }
 
+/** beforeRead 钩子附带上下文 */
+export type VpUploadBeforeReadDetail = {
+	/** 当前文件在本次选中批次中的下标 */
+	index : number
+	/** 本次选中的原始文件列表 */
+	files : VpUploadFile[]
+}
+
+/** beforeRead 钩子返回值：false 拦截，返回新文件项可替换（如压缩后），true / 空值放行 */
+export type VpUploadBeforeReadResult = boolean | VpUploadFile | null | undefined
+
+/** 文件入列前校验 / 转换钩子（支持同步或异步 Promise） */
+export type VpUploadBeforeRead = (
+	file : VpUploadFile,
+	detail : VpUploadBeforeReadDetail
+) => VpUploadBeforeReadResult | Promise<VpUploadBeforeReadResult>
+
+/** beforeUpload 可动态覆盖的单次上传参数（适用于按文件签发 OSS/STS 凭证或直传地址） */
+export type VpUploadRequestOverride = {
+	action? : string
+	name? : string
+	header? : Record<string, any>
+	formData? : Record<string, any>
+	timeout? : number
+	filePath? : string
+}
+
+/** beforeUpload 钩子返回值：false 取消本次上传并保持 ready，返回对象则覆盖本次请求参数 */
+export type VpUploadBeforeUploadResult = boolean | VpUploadRequestOverride | null | undefined | void
+
+/** 发起单文件上传前校验 / 改参钩子（支持同步或异步 Promise） */
+export type VpUploadBeforeUpload = (
+	file : VpUploadFile
+) => VpUploadBeforeUploadResult | Promise<VpUploadBeforeUploadResult>
+
+/** 删除前校验 / 确认钩子（支持同步或异步 Promise；返回 false 或 reject 阻止删除） */
+export type VpUploadBeforeDelete = (
+	file : VpUploadFile,
+	index : number
+) => boolean | null | undefined | void | Promise<boolean | null | undefined | void>
+
+/** 自定义上传器可选返回的中断句柄 */
+export type VpUploadCustomUploadTask = {
+	abort : () => void
+}
+
+/** 自定义上传器成功结果（支持远端 URL 字符串或 { url, response } 对象） */
+export type VpUploadCustomUploadResult =
+	| {
+			url? : string
+			response? : string
+		}
+	| string
+	| null
+	| undefined
+	| void
+
+/** 自定义上传器入参 */
+export type VpUploadCustomUploadOptions = {
+	/** 当前文件项 */
+	file : VpUploadFile
+	/** 可读本地文件路径（Android content:// 已自动落地为本地缓存文件） */
+	filePath : string
+	/** 合并后的上传接口地址 */
+	action : string
+	/** 表单文件字段名 */
+	name : string
+	/** 合并后的请求头 */
+	header : Record<string, any>
+	/** 合并后的附加表单字段 */
+	formData : Record<string, any>
+	/** 超时时间（ms） */
+	timeout : number
+	/** 上报上传进度（0-100） */
+	onProgress : (progress : number, totalBytesSent? : number, totalBytesExpectedToSend? : number) => void
+	/** 标记上传成功（也可通过返回 Promise resolve） */
+	onSuccess : (result? : VpUploadCustomUploadResult) => void
+	/** 标记上传失败（也可通过返回 Promise reject） */
+	onError : (error? : any) => void
+	/** 注册中断回调（组件调用 abort / delete / clear / 卸载时触发） */
+	onAbort : (handler : () => void) => void
+}
+
+/** 自定义上传器函数：支持回调 + { abort } 与 async Promise 两种写法 */
+export type VpUploadCustomUploader = (
+	options : VpUploadCustomUploadOptions
+) => VpUploadCustomUploadTask | Promise<VpUploadCustomUploadResult> | void
+
+/** 单次上传合并后的请求参数 */
+export type VpUploadResolvedRequest = {
+	action : string
+	name : string
+	header : Record<string, any>
+	formData : Record<string, any>
+	timeout : number
+	filePath : string
+}
+
 /** 从路径里取文件名，兼容 content:// 查询串与 URL */
 export function fileNameFromPath(path : string) : string {
 	const text = path == null ? '' : path
@@ -289,4 +387,192 @@ export function parseUploadUrl(data : string, urlKey : string) : string {
 	}
 	// JSON 响应没带约定字段时不把整段 JSON 当 URL，原始报文仍保留在 response 里
 	return isJSON ? '' : text
+}
+
+/** 判断文件字节数是否超出单文件上限（maxSize <= 0 或无效值表示不限制） */
+export function isUploadFileOversize(file : { size : number } | null | undefined, maxSize : number) : boolean {
+	if (file == null || typeof maxSize != 'number' || !isFinite(maxSize) || maxSize <= 0) {
+		return false
+	}
+	return typeof file.size == 'number' && isFinite(file.size) && file.size > maxSize
+}
+
+/** 从任意错误对象或字符串中提取可读失败文案 */
+export function extractUploadErrorMessage(error : any, fallback : string = '') : string {
+	if (error == null) {
+		return fallback
+	}
+	if (typeof error == 'string') {
+		return error.trim() != '' ? error.trim() : fallback
+	}
+	if (typeof error == 'object') {
+		if (typeof error.message == 'string' && error.message.trim() != '') {
+			return error.message.trim()
+		}
+		if (typeof error.errMsg == 'string' && error.errMsg.trim() != '') {
+			return error.errMsg.trim()
+		}
+	}
+	return fallback
+}
+
+/** 合并组件基础请求参数与 beforeUpload 返回的单次覆盖参数 */
+export function mergeUploadRequestOptions(
+	base : VpUploadResolvedRequest,
+	override : VpUploadRequestOverride | null | undefined
+) : VpUploadResolvedRequest {
+	const mergedHeader : Record<string, any> = { ...(base.header != null ? base.header : {}) }
+	const mergedFormData : Record<string, any> = { ...(base.formData != null ? base.formData : {}) }
+	if (override == null || typeof override != 'object') {
+		return {
+			action: base.action,
+			name: base.name,
+			header: mergedHeader,
+			formData: mergedFormData,
+			timeout: base.timeout,
+			filePath: base.filePath
+		}
+	}
+	if (override.header != null && typeof override.header == 'object') {
+		const keys = Object.keys(override.header)
+		for (let i = 0; i < keys.length; i++) {
+			mergedHeader[keys[i]] = override.header[keys[i]]
+		}
+	}
+	if (override.formData != null && typeof override.formData == 'object') {
+		const keys = Object.keys(override.formData)
+		for (let i = 0; i < keys.length; i++) {
+			mergedFormData[keys[i]] = override.formData[keys[i]]
+		}
+	}
+	const timeout = typeof override.timeout == 'number' && isFinite(override.timeout) && override.timeout > 0
+		? override.timeout
+		: base.timeout
+	return {
+		action: typeof override.action == 'string' && override.action != '' ? override.action : base.action,
+		name: typeof override.name == 'string' && override.name != '' ? override.name : base.name,
+		header: mergedHeader,
+		formData: mergedFormData,
+		timeout,
+		filePath: typeof override.filePath == 'string' && override.filePath != '' ? override.filePath : base.filePath
+	}
+}
+
+/** 解析自定义上传器返回的结果为规范的 { url, response } */
+export function resolveCustomUploadOutcome(
+	result : VpUploadCustomUploadResult,
+	urlKey : string = 'url'
+) : { url : string; response : string } {
+	if (result == null) {
+		return { url: '', response: '' }
+	}
+	if (typeof result == 'string') {
+		const parsed = parseUploadUrl(result, urlKey)
+		return {
+			url: parsed != '' ? parsed : result,
+			response: result
+		}
+	}
+	if (typeof result == 'object') {
+		const rawResp = (result as any).response
+		let responseText = ''
+		if (typeof rawResp == 'string') {
+			responseText = rawResp
+		} else if (rawResp != null) {
+			try {
+				responseText = JSON.stringify(rawResp)
+			} catch (_e) {
+				responseText = String(rawResp)
+			}
+		}
+		const explicitUrl = typeof (result as any).url == 'string' ? (result as any).url : ''
+		const derivedUrl = explicitUrl != '' ? explicitUrl : (responseText != '' ? parseUploadUrl(responseText, urlKey) : '')
+		return {
+			url: derivedUrl,
+			response: responseText != '' ? responseText : derivedUrl
+		}
+	}
+	return { url: '', response: '' }
+}
+
+/** 执行入列前校验 / 转换钩子（beforeRead），支持同步或异步 Promise */
+export async function runUploadBeforeRead(
+	hook : VpUploadBeforeRead | null | undefined,
+	file : VpUploadFile,
+	detail : VpUploadBeforeReadDetail
+) : Promise<{ accepted : boolean; file : VpUploadFile; reason : string }> {
+	if (typeof hook != 'function') {
+		return { accepted: true, file, reason: '' }
+	}
+	try {
+		const result = await hook(file, detail)
+		if (result === false) {
+			return { accepted: false, file, reason: file.name }
+		}
+		if (result != null && typeof result == 'object') {
+			const merged : VpUploadFile = {
+				...file,
+				...(result as Partial<VpUploadFile>),
+				key: file.key
+			}
+			if (merged.name == '') {
+				merged.name = fileNameFromPath(merged.path)
+			}
+			if (merged.fileType == 'image' && merged.thumb == '') {
+				merged.thumb = merged.path
+			}
+			return { accepted: true, file: merged, reason: '' }
+		}
+		return { accepted: true, file, reason: '' }
+	} catch (err) {
+		return {
+			accepted: false,
+			file,
+			reason: extractUploadErrorMessage(err, file.name)
+		}
+	}
+}
+
+/** 执行单文件上传前校验 / 改参钩子（beforeUpload），支持同步或异步 Promise */
+export async function runUploadBeforeUpload(
+	hook : VpUploadBeforeUpload | null | undefined,
+	file : VpUploadFile
+) : Promise<{ proceed : boolean; failed : boolean; errorMessage : string; override : VpUploadRequestOverride | null }> {
+	if (typeof hook != 'function') {
+		return { proceed: true, failed: false, errorMessage: '', override: null }
+	}
+	try {
+		const result = await hook(file)
+		if (result === false) {
+			return { proceed: false, failed: false, errorMessage: '', override: null }
+		}
+		if (result != null && typeof result == 'object') {
+			return { proceed: true, failed: false, errorMessage: '', override: result as VpUploadRequestOverride }
+		}
+		return { proceed: true, failed: false, errorMessage: '', override: null }
+	} catch (err) {
+		return {
+			proceed: false,
+			failed: true,
+			errorMessage: extractUploadErrorMessage(err, ''),
+			override: null
+		}
+	}
+}
+
+/** 执行删除前确认钩子（beforeDelete），支持同步或异步 Promise */
+export async function runUploadBeforeDelete(
+	hook : VpUploadBeforeDelete | null | undefined,
+	file : VpUploadFile,
+	index : number
+) : Promise<boolean> {
+	if (typeof hook != 'function') {
+		return true
+	}
+	try {
+		const result = await hook(file, index)
+		return result !== false
+	} catch (_err) {
+		return false
+	}
 }

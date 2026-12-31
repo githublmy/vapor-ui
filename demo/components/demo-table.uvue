@@ -181,6 +181,127 @@
 			/>
 		</view>
 
+		<!-- 8. 行选择（多选复选框 / 单选 + 行级禁用） -->
+		<text class="db-tbl-title">{{ dt('行选择（多选 / 单选与禁用行）', 'Row Selection (Checkbox / Radio & Disabled)') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-seg-wrap">
+				<vp-segmented v-model="selectionMode" :options="selectionModeOptions" size="small" @change="onSelectionModeChange" />
+			</view>
+			<vp-button size="mini" variant="text" @click="onClearSelection">{{ dt('清空已选', 'Clear') }}</vp-button>
+		</view>
+
+		<vp-table
+			ref="selectTableRef"
+			:columns="selectColumns"
+			:data="selectRows"
+			row-key="id"
+			border
+			selectable
+			:selection-type="selectionMode"
+			v-model:selected-row-keys="selectedKeys"
+			:row-selectable="isSelectRowEnabled"
+			@selection-change="onSelectionChange"
+		/>
+		<text class="db-tbl-feedback">{{ selectionFeedbackText }}</text>
+
+		<!-- 9. 展开行（#expand 插槽 + 手风琴） -->
+		<text class="db-tbl-title">{{ dt('展开行（#expand 插槽与手风琴）', 'Expandable Rows (#expand & Accordion)') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-toggles">
+				<vp-button
+					size="mini"
+					:variant="expandAccordion ? 'solid' : 'soft'"
+					@click="expandAccordion = !expandAccordion"
+				>{{ dt(expandAccordion ? '手风琴：开' : '手风琴：关', expandAccordion ? 'Accordion: ON' : 'Accordion: OFF') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="soft" @click="onExpandAll">{{ dt('全展', 'Expand All') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="text" @click="onCollapseAll">{{ dt('全收', 'Collapse') }}</vp-button>
+			</view>
+		</view>
+
+		<vp-table
+			ref="expandTableRef"
+			:columns="expandColumns"
+			:data="expandRows"
+			row-key="id"
+			border
+			expandable
+			:accordion="expandAccordion"
+			v-model:expanded-row-keys="expandedKeys"
+			:row-expandable="isExpandRowEnabled"
+		>
+			<template #expand="{ row }">
+				<view class="db-tbl-expand-box">
+					<text class="db-tbl-expand-line">{{ dt(`负责人：${row.owner} ｜ 区域：${row.region}`, `Owner: ${row.owner} | Region: ${row.region}`) }}</text>
+					<text class="db-tbl-expand-line">{{ dt(`备注说明：${row.remark}`, `Notes: ${row.remark}`) }}</text>
+				</view>
+			</template>
+		</vp-table>
+
+		<!-- 10. 大表纵向虚拟滚动（1,000 行 + 冻结列 + 勾选 + 汇总） -->
+		<text class="db-tbl-title">{{ dt('大表虚拟滚动（1,000 行 · 冻结列 + 勾选 + 汇总）', 'Virtual Scroll (1,000 Rows · Fixed + Selection + Summary)') }}</text>
+		<text class="db-tbl-sub">{{ dt('固定槽位环形池原地复用，支持千行级快速滑动防白屏、表头全选、排序与 scrollToRow 精准跳转。', 'Fixed-size ring-buffer pool recycling for 1,000 rows with fixed columns, select-all, sorting and scrollToRow.') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-toggles">
+				<vp-button size="mini" variant="soft" @click="onJumpVirtualRow(0)">{{ dt('第 1 行', 'Row #1') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="soft" @click="onJumpVirtualRow(499)">{{ dt('第 500 行', 'Row #500') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="soft" @click="onJumpVirtualRow(999)">{{ dt('第 1000 行', 'Row #1000') }}</vp-button>
+			</view>
+			<text class="db-tbl-hint-right">{{ dt(`已选 ${virtualSelectedKeys.length} / 1000`, `Selected ${virtualSelectedKeys.length} / 1000`) }}</text>
+		</view>
+
+		<vp-table
+			ref="virtualTableRef"
+			:columns="virtualColumns"
+			:data="virtualRows"
+			row-key="id"
+			max-height="260"
+			virtual
+			selectable
+			v-model:selected-row-keys="virtualSelectedKeys"
+			show-index
+			show-summary
+			border
+			stripe
+		/>
+
+		<!-- 11. 树形表格（父子联动勾选 + 同级排序 + 冻结列 + 根级汇总） -->
+		<text class="db-tbl-title">{{ dt('树形表格（父子联动勾选）', 'Tree Table (Cascaded Selection)') }}</text>
+		<text class="db-tbl-sub">{{ dt('支持嵌套 children 缩进展开、父子级联勾选与行级半选态、独立勾选切换、树内同级排序及默认根级汇总防重复累加。', 'Nested children with indent toggle, cascaded selection & row indeterminate state, sibling sort and root-level summary.') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-toggles">
+				<vp-button
+					size="mini"
+					:variant="treeCheckStrictly ? 'soft' : 'solid'"
+					type="primary"
+					@click="toggleTreeStrictMode"
+				>{{ treeCheckStrictly ? dt('独立勾选', 'Strict') : dt('父子联动', 'Cascade') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="soft" @click="onExpandAllTree">{{ dt('全展', 'Expand') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button size="mini" variant="soft" @click="onCollapseAllTree">{{ dt('全收', 'Collapse') }}</vp-button>
+			</view>
+			<text class="db-tbl-hint-right">{{ dt(`已选 ${treeSelectedKeys.length} 项`, `${treeSelectedKeys.length} selected`) }}</text>
+		</view>
+
+		<vp-table
+			ref="treeTableRef"
+			:columns="treeColumns"
+			:data="treeRows"
+			row-key="id"
+			tree
+			border
+			selectable
+			:check-strictly="treeCheckStrictly"
+			:row-selectable="isTreeRowSelectable"
+			v-model:selected-row-keys="treeSelectedKeys"
+			v-model:tree-expanded-keys="treeExpandedKeys"
+			show-summary
+		/>
+
 		<vp-toast />
 	</view>
 </template>
@@ -193,6 +314,9 @@
 		TableColumn,
 		TableRow,
 		TableRowClickPayload,
+		TableRowKey,
+		TableSelectionChangePayload,
+		TableSelectionType,
 		TableSize,
 		TableSortChangePayload,
 		TableSortOrder
@@ -460,6 +584,180 @@
 			pagedTimer = null
 		}
 	})
+
+	// 8. 行选择（checkbox / radio + 禁用行）
+	const selectTableRef = ref<any>(null)
+	const selectionMode = ref<TableSelectionType>('checkbox')
+	const selectedKeys = ref<TableRowKey[]>(['sel-1'])
+
+	const selectionModeOptions = computed(() => [
+		{ label: dt('多选', 'Checkbox'), value: 'checkbox' },
+		{ label: dt('单选', 'Radio'), value: 'radio' }
+	])
+
+	const selectColumns = computed<TableColumn[]>(() => [
+		{ field: 'name', title: dt('任务项', 'Task'), minWidth: 100 },
+		{ field: 'owner', title: dt('负责人', 'Owner'), width: 76, align: 'center' },
+		{ field: 'state', title: dt('状态', 'State'), width: 78, align: 'center' }
+	])
+
+	const selectRows : TableRow[] = [
+		{ id: 'sel-1', name: '支付网关升级', owner: '林致远', state: '待发布', locked: false },
+		{ id: 'sel-2', name: '核心账本归档', owner: '周清禾', state: '已锁定', locked: true },
+		{ id: 'sel-3', name: '推送通道灰度', owner: '陈明哲', state: '待发布', locked: false },
+		{ id: 'sel-4', name: '报表引擎优化', owner: '苏婉清', state: '待发布', locked: false }
+	]
+
+	function isSelectRowEnabled(row : TableRow) : boolean {
+		return row.locked !== true
+	}
+
+	function onSelectionModeChange() : void {
+		if (selectionMode.value == 'radio' && selectedKeys.value.length > 1) {
+			selectedKeys.value = [selectedKeys.value[0]]
+		}
+	}
+
+	function onSelectionChange(payload : TableSelectionChangePayload) : void {
+		toast.show(dt(`已选 ${payload.keys.length} 项`, `Selected ${payload.keys.length}`))
+	}
+
+	function onClearSelection() : void {
+		selectTableRef.value?.clearSelection()
+	}
+
+	const selectionFeedbackText = computed<string>(() => {
+		if (selectedKeys.value.length == 0) {
+			return dt('未选中任何行（第 2 行已锁定不可选）', 'No rows selected (Row #2 is locked)')
+		}
+		return dt(`当前已选 Key：${selectedKeys.value.join('、')}`, `Selected keys: ${selectedKeys.value.join(', ')}`)
+	})
+
+	// 9. 展开行（#expand + 手风琴）
+	const expandTableRef = ref<any>(null)
+	const expandAccordion = ref<boolean>(false)
+	const expandedKeys = ref<TableRowKey[]>(['exp-1'])
+
+	const expandColumns = computed<TableColumn[]>(() => [
+		{ field: 'orderNo', title: dt('工单号', 'Ticket'), width: 92 },
+		{ field: 'title', title: dt('主题', 'Subject'), minWidth: 110 },
+		{ field: 'priority', title: dt('优先级', 'Priority'), width: 70, align: 'center' }
+	])
+
+	const expandRows : TableRow[] = [
+		{ id: 'exp-1', orderNo: 'TK-301', title: '跨端主题变量同步', priority: 'P0', owner: '林致远', region: '华东', remark: '需同步校验浅深色 4.5:1 对比度与 App 蒸汽模式渲染。', hasDetail: true },
+		{ id: 'exp-2', orderNo: 'TK-302', title: '历史日志定期清理', priority: 'P2', owner: '周清禾', region: '华南', remark: '无附加说明', hasDetail: false },
+		{ id: 'exp-3', orderNo: 'TK-303', title: '大表虚拟滚动压测', priority: 'P1', owner: '陈明哲', region: '华北', remark: '验证 1,000 行冻结列 + 勾选 + 汇总行三端帧率。', hasDetail: true }
+	]
+
+	function isExpandRowEnabled(row : TableRow) : boolean {
+		return row.hasDetail !== false
+	}
+
+	function onExpandAll() : void {
+		expandTableRef.value?.expandAll()
+	}
+
+	function onCollapseAll() : void {
+		expandTableRef.value?.collapseAll()
+	}
+
+	// 10. 大表纵向虚拟滚动（1,000 行）
+	const virtualTableRef = ref<any>(null)
+	const virtualSelectedKeys = ref<TableRowKey[]>([])
+
+	const virtualColumns = computed<TableColumn[]>(() => [
+		{ field: 'sku', title: dt('编码', 'SKU'), width: 92, fixed: 'left' },
+		{ field: 'name', title: dt('商品名称', 'Item'), width: 120 },
+		{ field: 'qty', title: dt('库存', 'Stock'), width: 76, align: 'right', sortable: true },
+		{ field: 'amount', title: dt('货值(元)', 'Amount'), width: 96, align: 'right', sortable: true },
+		{ field: 'warehouse', title: dt('仓库', 'Hub'), width: 84, align: 'center', summable: false }
+	])
+
+	const hubs = ['上海仓', '深圳仓', '北京仓', '成都仓', '杭州仓']
+	const virtualRows : TableRow[] = Array.from({ length: 1000 }, (_, i) => ({
+		id: `vr-${i + 1}`,
+		sku: `VP-${String(i + 1).padStart(4, '0')}`,
+		name: `工业传感器 #${i + 1}`,
+		qty: (i * 17) % 120 + 5,
+		amount: ((i * 37) % 900 + 100) * 10,
+		warehouse: hubs[i % hubs.length]
+	}))
+
+	function onJumpVirtualRow(index : number) : void {
+		virtualTableRef.value?.scrollToRow(index)
+	}
+
+	// 11. 树形表格（父子联动勾选 + 同级排序 + 根级汇总）
+	const treeTableRef = ref<any>(null)
+	const treeCheckStrictly = ref<boolean>(false)
+	const treeSelectedKeys = ref<TableRowKey[]>(['t-1-1-1'])
+	const treeExpandedKeys = ref<TableRowKey[]>(['t-1', 't-1-1'])
+
+	const treeColumns = computed<TableColumn[]>(() => [
+		{ field: 'name', title: dt('组织架构', 'Org'), width: 158, fixed: 'left' },
+		{ field: 'headcount', title: dt('人数', 'Staff'), width: 72, align: 'right', sortable: true },
+		{ field: 'budget', title: dt('预算(万)', 'Budget'), width: 92, align: 'right', sortable: true },
+		{ field: 'owner', title: dt('负责人', 'Lead'), width: 82, align: 'center', summable: false }
+	])
+
+	const treeRows : TableRow[] = [
+		{
+			id: 't-1',
+			name: '研发中心',
+			headcount: 42,
+			budget: 560,
+			owner: '林致远',
+			children: [
+				{
+					id: 't-1-1',
+					name: '基础平台部',
+					headcount: 24,
+					budget: 320,
+					owner: '周清禾',
+					children: [
+						{ id: 't-1-1-1', name: '蒸汽引擎组', headcount: 14, budget: 190, owner: '陈明哲' },
+						{ id: 't-1-1-2', name: '跨端组件组', headcount: 10, budget: 130, owner: '苏婉清' }
+					]
+				},
+				{
+					id: 't-1-2',
+					name: '质量效能部',
+					headcount: 18,
+					budget: 240,
+					owner: '赵行舟'
+				}
+			]
+		},
+		{
+			id: 't-2',
+			name: '商业增长中心',
+			headcount: 28,
+			budget: 380,
+			owner: '沈知行',
+			children: [
+				{ id: 't-2-1', name: '渠道运营部', headcount: 16, budget: 220, owner: '许南乔' },
+				{ id: 't-2-2', name: '合规审计组（禁选）', headcount: 12, budget: 160, owner: '顾砚深', locked: true }
+			]
+		}
+	]
+
+	function isTreeRowSelectable(row : TableRow) : boolean {
+		return row.locked !== true
+	}
+
+	function toggleTreeStrictMode() : void {
+		treeCheckStrictly.value = !treeCheckStrictly.value
+		treeSelectedKeys.value = []
+	}
+
+	function onExpandAllTree() : void {
+		treeTableRef.value?.expandAllTree()
+	}
+
+	function onCollapseAllTree() : void {
+		treeTableRef.value?.collapseAllTree()
+	}
 </script>
 
 <style lang="scss">
@@ -515,6 +813,23 @@
 		color: #5f6b7c;
 	}
 
+	.db-tbl-hint-right {
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.db-tbl-expand-box {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.db-tbl-expand-line {
+		font-size: 12px;
+		line-height: 20px;
+		color: #475569;
+	}
+
 	.db-tbl-feedback {
 		margin-top: 8px;
 		padding-left: 10px;
@@ -542,7 +857,9 @@
 		}
 
 		.db-tbl-sub,
-		.db-tbl-hint {
+		.db-tbl-hint,
+		.db-tbl-hint-right,
+		.db-tbl-expand-line {
 			color: #94a3b8;
 		}
 

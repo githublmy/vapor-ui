@@ -329,10 +329,12 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-plate-keyboard__key-text--action') return '.vp-plate-keyboard__key--muted';
 	if (sel.startsWith('.vp-plate-keyboard__key-text')) return '.vp-plate-keyboard__key';
 
-	// vp-table：表头文案位于 __header，汇总文案位于 __summary，空态位于 __empty，其余正文位于 __row
+	// vp-table：表头文案位于 __header，汇总文案位于 __summary，空态位于 __empty，勾选字形位于激活复选框 __checkbox--active，其余正文与展开字形位于 __row
 	if (sel.startsWith('.vp-table__th-text')) return '.vp-table__header';
 	if (sel.startsWith('.vp-table__sum-text')) return '.vp-table__summary';
 	if (sel === '.vp-table__empty-text') return '.vp-table__empty';
+	if (sel === '.vp-table__check-glyph') return '.vp-table__checkbox--active';
+	if (sel === '.vp-table__expand-glyph') return '.vp-table__row';
 	if (sel.startsWith('.vp-table__cell-text')) return '.vp-table__row';
 
 	// vp-qrcode：状态遮罩文字位于 __overlay，刷新按钮文字位于 __refresh，错误文字位于 __error

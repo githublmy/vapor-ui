@@ -39,6 +39,7 @@ export type LocaleMessages = {
 		day : string
 		hour : string
 		minute : string
+		second : string
 	}
 	calendar : {
 		title : string
@@ -197,6 +198,10 @@ export type LocaleMessages = {
 		empty : string
 		loading : string
 		summary : string
+		selectAll : string
+		selectRow : string
+		expandRow : string
+		collapseRow : string
 	}
 	pagination : {
 		prev : string
@@ -281,6 +286,8 @@ export type LocaleMessages = {
 		chooseFailed : string
 		readFileFailed : string
 		initFailed : string
+		oversize : string
+		beforeUploadFailed : string
 	}
 	form : {
 		defaultField : string

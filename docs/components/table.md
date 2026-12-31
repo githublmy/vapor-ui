@@ -4,7 +4,7 @@ pageClass: has-phone-preview
 
 # Table 数据表格
 
-面向 uni-app x 蒸汽（Vapor）模式的双层拍平轻量数据表格，支持扁平列配置、表头吸顶、左侧列冻结、横向滚动、点击排序、底部汇总行、按列自定义插槽及深浅色自适应。
+面向 uni-app x 蒸汽（Vapor）模式的双层拍平轻量数据表格，支持扁平列配置、表头吸顶、左右列冻结、横向滚动、点击排序、底部汇总行、行多选/单选、展开行、大表纵向虚拟滚动、树形表格（含父子联动勾选与懒加载）、按列自定义插槽及深浅色自适应。
 
 ## 平台支持
 
@@ -164,6 +164,97 @@ pageClass: has-phone-preview
 </script>
 ```
 
+## 行选择（多选 / 单选）
+
+开启 `selectable` 后自动在表格最左侧展示选择列（存在左固定列时随左固定区一并冻结），通过 `selection-type` 切换复选框多选（`'checkbox'`，表头自带全选/半选态）与单选（`'radio'`），并通过 `row-selectable` 禁用特定行：
+
+```html
+<vp-table
+  ref="selectTableRef"
+  :columns="columns"
+  :data="rows"
+  row-key="id"
+  border
+  selectable
+  selection-type="checkbox"
+  v-model:selected-row-keys="selectedKeys"
+  :row-selectable="(row) => !row.locked"
+  @selection-change="onSelectionChange"
+/>
+```
+
+## 展开行（`#expand` 插槽与手风琴）
+
+开启 `expandable` 并提供 `#expand` 作用域插槽即可在行下方展开结构化详情；支持 `accordion` 手风琴互斥、`row-expandable` 按行控制可展开性、`expand-row-by-click` 点击整行切换以及 `expandAll()` / `collapseAll()` 实例方法：
+
+```html
+<vp-table
+  :columns="columns"
+  :data="rows"
+  row-key="id"
+  border
+  expandable
+  accordion
+  v-model:expanded-row-keys="expandedKeys"
+  :row-expandable="(row) => row.hasDetail !== false"
+>
+  <template #expand="{ row }">
+    <view class="detail-box">
+      <text>负责人：{{ row.owner }} ｜ 备注：{{ row.remark }}</text>
+    </view>
+  </template>
+</vp-table>
+```
+
+> 当展开行与左右冻结列或虚拟滚动组合使用时，展开区将按 `expandHeight`（默认 `120px`）统一锁定高度以保障三区对齐与偏移计算精确；普通表格（无冻结列与虚拟滚动且 `expandHeight="0"`）则按内容自然撑开。
+
+## 大表纵向虚拟滚动
+
+数据量达到数百至数千行时，开启 `virtual` 配合 `max-height`（未传 `max-height` 时自动按 `360px` 启用纵滚容器），表体采用固定槽位环形池原地复用与方向前瞻缓冲机制，滚动过程中零节点创建/销毁、仅增量更新离屏槽位，大幅降低快速滑动时的短暂白屏概率；同时完整兼容左右冻结列、表头全选、点击排序、底部汇总行与 `scrollToRow(index)` 精准跳转：
+
+```html
+<vp-table
+  ref="virtualTableRef"
+  :columns="wideColumns"
+  :data="bigRows"
+  row-key="id"
+  max-height="260"
+  virtual
+  :virtual-threshold="40"
+  :virtual-buffer="16"
+  selectable
+  v-model:selected-row-keys="selectedKeys"
+  show-index
+  show-summary
+  border
+  stripe
+/>
+```
+
+## 树形表格（父子联动勾选）
+
+开启 `tree` 后自动解析嵌套 `children` 子节点（可通过 `tree-props` 自定义字段名），在首列（或 `tree-field` 指定列）渲染层级缩进与折叠箭头，其余普通列继续保留 `flatten` 拍平渲染；支持：
+
+- **父子联动勾选**（默认 `check-strictly="false"`）：勾选父节点自动级联选中所有可选后代（跳过 `row-selectable` 禁用的行），子节点部分选中时祖先自动呈现行级半选态 `-`，全部可选子节点勾选后自动晋升父节点；设为 `check-strictly` 可切换为父子独立勾选。
+- **树内同级排序与防重复汇总**：本地排序按层级逐层对兄弟节点排序，不打散父子关系；开启 `show-summary` 时默认按 `summary-scope="root"` 仅汇总顶层根节点（也可切换为 `'leaf'` 或 `'all'`），避免父子节点重复累加。
+- **异步懒加载**：配置 `lazy` 与 `load-children` 并在行数据标记 `hasChildren: true`，点击箭头时按需加载子节点并在加载完成后自动衔接父子勾选态。
+
+```html
+<vp-table
+  ref="treeTableRef"
+  :columns="treeColumns"
+  :data="treeRows"
+  row-key="id"
+  tree
+  border
+  selectable
+  :check-strictly="false"
+  v-model:selected-row-keys="treeSelectedKeys"
+  v-model:tree-expanded-keys="treeExpandedKeys"
+  show-summary
+/>
+```
+
 ## 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
@@ -179,7 +270,32 @@ pageClass: has-phone-preview
 | `showIndex` | `boolean` | `false` | 是否显示自动序号列（有左固定列时自动冻结在最左） |
 | `indexTitle` | `string` | `'#'` | 序号列表头标题 |
 | `indexWidth` | `number` | `48` | 序号列宽度（px） |
+| `selectable` | `boolean` | `false` | 是否开启行选择列（有左固定列时随左固定区冻结） |
+| `selectionType` | `'checkbox' \| 'radio'` | `'checkbox'` | 行选择模式：复选框多选 / 单选 |
+| `selectedRowKeys` | `Array<string \| number>` | `[]` | 已选中行键集合，支持 `v-model:selectedRowKeys` |
+| `selectionWidth` | `number` | `44` | 选择列宽度（px） |
+| `rowSelectable` | `(row, rowIndex) => boolean` | `null` | 控制单行是否允许勾选，返回 `false` 禁用该行选择控件 |
+| `expandable` | `boolean` | `false` | 是否开启展开行功能，配合 `#expand` 插槽展示展开内容 |
+| `expandedRowKeys` | `Array<string \| number>` | `[]` | 已展开行键集合，支持 `v-model:expandedRowKeys` |
+| `expandWidth` | `number` | `40` | 展开控制列宽度（px） |
+| `expandHeight` | `number` | `0` | 展开区固定高度（px）；`0` 时普通表自然撑开，冻结列/虚拟滚动模式默认按 `120px` 锁定对齐 |
+| `accordion` | `boolean` | `false` | 展开行是否启用手风琴互斥模式 |
+| `rowExpandable` | `(row, rowIndex) => boolean` | `null` | 控制单行是否允许展开，返回 `false` 隐藏该行展开箭头 |
+| `expandRowByClick` | `boolean` | `false` | 点击行主体时是否同步切换展开/收起 |
+| `tree` | `boolean` | `false` | 是否开启树形表格模式（解析嵌套子节点，支持缩进展开、树内同级排序与父子联动勾选） |
+| `treeProps` | `{ children?: string; hasChildren?: string }` | `{ children: 'children', hasChildren: 'hasChildren' }` | 树形数据子节点与懒加载标识字段映射 |
+| `treeField` | `string` | `''` | 承载树形缩进与折叠箭头的列 `field`；留空默认落到首列（左固定列优先） |
+| `treeIndent` | `number` | `16` | 树形每层级缩进像素（px，内置移动端窄屏深层上限保护） |
+| `treeExpandedKeys` | `Array<string \| number>` | `[]` | 已展开树节点键集合，支持 `v-model:treeExpandedKeys` |
+| `defaultExpandAll` | `boolean` | `false` | 树形模式初始化是否默认展开全部有子节点的行（未传非空 `treeExpandedKeys` 时生效） |
+| `checkStrictly` | `boolean` | `false` | 树形多选时是否取消父子联动勾选（`false` 联动含行级半选态，`true` 独立勾选） |
+| `lazy` | `boolean` | `false` | 是否开启树形子节点异步懒加载 |
+| `loadChildren` | `(row, rowIndex, rowKey) => Promise<TableRow[]>` | `null` | 树形异步加载子节点函数（需配合 `lazy` 与行上 `hasChildren: true`） |
+| `summaryScope` | `'root' \| 'leaf' \| 'all' \| ''` | `''` | 底部汇总统计口径：留空时树表默认 `'root'`（防父子重复累加）、普通表默认 `'all'` |
 | `maxHeight` | `number \| string` | `''` | 表体最大高度，设置后开启表头吸顶与表体纵向滚动 |
+| `virtual` | `boolean` | `false` | 是否开启大表纵向虚拟滚动（未传 `maxHeight` 时自动按 `360px` 启用） |
+| `virtualThreshold` | `number` | `40` | 虚拟滚动启用行数阈值，超过该值才启用窗口切片 |
+| `virtualBuffer` | `number` | `16` | 虚拟滚动视口上下缓冲行数（结合方向前瞻与环形槽位池防快速滑动白屏） |
 | `rowHeight` | `number` | `0` | 显式行高（px），`0` 表示按 `size` 自动计算（`38` / `44` / `52`） |
 | `headerHeight` | `number` | `0` | 显式表头高度（px），`0` 表示按 `size` 自动计算（`38` / `42` / `48`） |
 | `highlightCurrentRow` | `boolean` | `false` | 点击行是否高亮当前选中行 |
@@ -228,6 +344,14 @@ pageClass: has-phone-preview
 | `update:sortBy` | `string` | `v-model:sortBy` 同步事件 |
 | `update:sortOrder` | `'asc' \| 'desc' \| ''` | `v-model:sortOrder` 同步事件 |
 | `update:currentRowKey` | `string \| number \| null` | `v-model:currentRowKey` 同步事件 |
+| `update:selectedRowKeys` | `Array<string \| number>` | `v-model:selectedRowKeys` 同步事件 |
+| `selection-change` | `{ keys, rows }` | 选中集合变化时触发 |
+| `select` | `{ row, rowIndex, rowKey, selected, keys, rows }` | 手动勾选或取消勾选单行时触发 |
+| `select-all` | `{ selected, keys, rows }` | 点击表头全选复选框时触发 |
+| `update:expandedRowKeys` | `Array<string \| number>` | `v-model:expandedRowKeys` 同步事件 |
+| `expand-change` | `{ row, rowIndex, rowKey, expanded, expandedKeys }` | 展开或收起某行时触发 |
+| `update:treeExpandedKeys` | `Array<string \| number>` | `v-model:treeExpandedKeys` 同步事件 |
+| `tree-expand-change` | `{ row, rowIndex, rowKey, level, expanded, expandedKeys }` | 展开或收起树节点时触发 |
 
 ## 插槽
 
@@ -235,6 +359,7 @@ pageClass: has-phone-preview
 | --- | --- | --- |
 | `cell` | `{ row, column, value, rowIndex, colIndex }` | 单元格自定义内容（建议配合 `column.customCell: true` 按列启用） |
 | `header` | `{ column, colIndex }` | 表头自定义内容（可配合 `column.customHeader: true` 按列启用） |
+| `expand` | `{ row, rowIndex, rowKey }` | 展开行自定义详情内容 |
 | `empty` | — | 自定义空态内容 |
 | `loading` | — | 自定义加载态内容 |
 
@@ -247,7 +372,18 @@ pageClass: has-phone-preview
 | `clearSort` | — | 清空当前排序状态 |
 | `sort` | `(field: string, order: TableSortOrder)` | 编程式设置排序列与方向 |
 | `setCurrentRow` | `(rowKey: string \| number \| null)` | 设置或取消当前高亮行 |
-| `scrollToTop` | — | 表体纵向滚动回顶部（`maxHeight` 模式下生效） |
+| `toggleRowSelection` | `(rowKey: string \| number, selected?: boolean)` | 切换或指定单行选中状态 |
+| `toggleAllSelection` | — | 切换当前数据全选状态（`checkbox` 模式） |
+| `clearSelection` | — | 清空全部已选行 |
+| `getSelectionRows` | — | 返回当前数据中命中的已选行数组 |
+| `toggleRowExpansion` | `(rowKey: string \| number, expanded?: boolean)` | 切换或指定单行展开状态 |
+| `expandAll` | — | 展开全部可展开行（手风琴模式下展开首条） |
+| `collapseAll` | — | 收起全部已展开行 |
+| `toggleTreeExpansion` | `(rowKey: string \| number, expanded?: boolean)` | 切换或指定树节点展开状态 |
+| `expandAllTree` | — | 展开树形表格全部可展开节点 |
+| `collapseAllTree` | — | 收起树形表格全部已展开节点 |
+| `scrollToRow` | `(rowIndex: number)` | 纵向滚动定位至指定下标行（兼容虚拟滚动与展开行） |
+| `scrollToTop` | — | 表体纵向滚动回顶部（`maxHeight` / `virtual` 模式下生效） |
 | `scrollToLeft` | — | 表体横向滚动回最左侧 |
 | `refreshLayout` | — | 重新测量容器宽度并刷新列宽分配 |
 
@@ -263,7 +399,13 @@ pageClass: has-phone-preview
 | `--vp-table-text-color` / `--vp-table-text-color-dark` | 单元格正文文字色 |
 | `--vp-table-index-color` / `--vp-table-index-color-dark` | 序号列文字色 |
 | `--vp-table-stripe-bg` / `--vp-table-stripe-bg-dark` | 斑马纹偶行底色 |
+| `--vp-table-selected-bg` / `--vp-table-selected-bg-dark` | 行选择勾选态底色 |
 | `--vp-table-current-bg` / `--vp-table-current-bg-dark` | 当前高亮行底色 |
+| `--vp-table-checkbox-border` / `--vp-table-checkbox-border-dark` | 选择列未选中框边框色 |
+| `--vp-table-checkbox-active` / `--vp-table-checkbox-active-dark` | 选择列激活态填充与单选圆点色 |
+| `--vp-table-checkbox-disabled-bg` / `--vp-table-checkbox-disabled-bg-dark` | 选择列禁用态复选框/单选框底色 |
+| `--vp-table-checkbox-disabled-border` / `--vp-table-checkbox-disabled-border-dark` | 选择列禁用态复选框/单选框边框色 |
+| `--vp-table-expand-bg` / `--vp-table-expand-bg-dark` | 展开详情区底色 |
 | `--vp-table-hover-bg` / `--vp-table-hover-bg-dark` | 行 / 排序表头按压态底色 |
 | `--vp-table-border-color` / `--vp-table-border-color-dark` | 外框、表头、纵向网格与汇总线色 |
 | `--vp-table-row-border-color` / `--vp-table-row-border-color-dark` | 行间横分割线色 |

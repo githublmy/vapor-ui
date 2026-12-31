@@ -16,7 +16,7 @@
 
 					<view class="vp-upload__mask" v-if="item.status == 'uploading' || item.status == 'fail'">
 						<text class="vp-upload__mask-text" v-if="item.status == 'uploading'">{{ item.progress }}%</text>
-						<view class="vp-upload__retry" v-else-if="!props.disabled && props.action != ''" @click="onRetry(item)">
+						<view class="vp-upload__retry" v-else-if="!props.disabled && canUpload" @click="onRetry(item)">
 							<vp-icon name="reload" :size="20" color="#ffffff"></vp-icon>
 							<text class="vp-upload__retry-text">{{ t('upload.reupload') }}</text>
 						</view>
@@ -66,7 +66,7 @@
 					</view>
 				</view>
 
-				<view class="vp-upload__row-retry" v-if="item.status == 'fail' && !props.disabled && props.action != ''" @click="onRetry(item)">
+				<view class="vp-upload__row-retry" v-if="item.status == 'fail' && !props.disabled && canUpload" @click="onRetry(item)">
 					<text class="vp-upload__row-retry-text">{{ t('common.retry') }}</text>
 				</view>
 				<view
@@ -116,16 +116,33 @@
 	import {
 		createUploadFile,
 		deriveUploadKey,
+		extractUploadErrorMessage,
 		fileExtOf,
 		fileNameFromPath,
 		formatFileSize,
+		isUploadFileOversize,
 		matchExt,
 		mediaTypeOf,
+		mergeUploadRequestOptions,
 		normalizeUploadFile,
 		parseExtnames,
-		parseUploadUrl
+		parseUploadUrl,
+		resolveCustomUploadOutcome,
+		runUploadBeforeDelete,
+		runUploadBeforeRead,
+		runUploadBeforeUpload
 	} from '../../utils/upload'
-	import type { VpUploadFile, VpUploadProgress, VpUploadStatus } from '../../utils/upload'
+	import type {
+		VpUploadBeforeDelete,
+		VpUploadBeforeRead,
+		VpUploadBeforeUpload,
+		VpUploadCustomUploader,
+		VpUploadCustomUploadResult,
+		VpUploadFile,
+		VpUploadProgress,
+		VpUploadResolvedRequest,
+		VpUploadStatus
+	} from '../../utils/upload'
 
 	/**
 	 * 选择器类型（决定打开哪个系统面板），与文件项自身的 fileType 无关：
@@ -181,6 +198,31 @@
 		 * @default 9
 		 */
 		limit? : number
+		/**
+		 * @description 单文件最大字节数（如 5 * 1024 * 1024 表示 5MB），0 表示不限制；超出时阻止入列并派发 oversize 事件
+		 * @default 0
+		 */
+		maxSize? : number
+		/**
+		 * @description 文件选择后入列前的校验/转换钩子（支持返回 Promise）；返回 false 或 reject 阻止入列，返回新文件项可替换（如本地压缩）
+		 * @default null
+		 */
+		beforeRead? : VpUploadBeforeRead | null
+		/**
+		 * @description 发起单文件上传前的校验/动态改参钩子（支持返回 Promise）；返回 false 取消上传，返回对象可覆盖本次 action/header/formData/timeout/filePath
+		 * @default null
+		 */
+		beforeUpload? : VpUploadBeforeUpload | null
+		/**
+		 * @description 删除文件前的确认/校验钩子（支持返回 Promise）；返回 false 或 reject 阻止删除
+		 * @default null
+		 */
+		beforeDelete? : VpUploadBeforeDelete | null
+		/**
+		 * @description 自定义上传器（配置后可替代内置 uni.uploadFile，不强依赖 action）；支持回调 + { abort } 与 Promise 两种写法
+		 * @default null
+		 */
+		customUpload? : VpUploadCustomUploader | null
 		/**
 		 * @description 文件列表形态：grid 宫格 / list 列表
 		 * @default "grid"
@@ -283,6 +325,11 @@
 		fileType: 'image',
 		fileExtname: () => [],
 		limit: 9,
+		maxSize: 0,
+		beforeRead: null,
+		beforeUpload: null,
+		beforeDelete: null,
+		customUpload: null,
 		mode: 'grid',
 		columns: 3,
 		autoUpload: true,
@@ -341,7 +388,9 @@
 		delete : [file: VpUploadFile]
 		/** 数量已达上限 */
 		exceed : [limit: number]
-		/** 被后缀过滤挡下的文件名 */
+		/** 单文件超出 maxSize 限制 */
+		oversize : [files: VpUploadFile[]]
+		/** 被后缀过滤或 beforeRead 拦截的文件名/原因 */
 		reject : [names: string[]]
 		/** 点击了非图片文件的预览入口，由使用方决定如何打开 */
 		preview : [file: VpUploadFile]
@@ -350,20 +399,24 @@
 	/** 内部列表：以它为真值，v-model 只在变更时回写 */
 	const files = ref<VpUploadFile[]>(normalizeInitial(props.modelValue))
 
-	/** 上传任务表：记录 key、原生 task、独立中断态、幂等结算态与临时缓存路径 */
+	/** 上传任务表：记录 key、原生 task、自定义中断句柄、独立中断态、幂等结算态与临时缓存路径 */
 	type TaskRecord = {
 		key : string
 		task : UploadTask | null
+		/** 自定义上传器通过 onAbort 或返回值注册的中断句柄 */
+		abortHandlers : Array<() => void>
 		/** 自增序号：精准定位和清理属于自己的那条记录 */
 		seq : number
 		/** 独立中断态：仅作用于本次任务，不影响同一 key 立刻重传的新任务 */
 		aborted : boolean
-		/** 幂等结算标记：防止 abort() 与平台 complete 双重扣减 pending */
+		/** 幂等结算标记：防止 abort() 与平台 complete / Promise 双重扣减 pending */
 		settled : boolean
 		/** Android content:// 落盘产生的临时缓存路径，任务结束时清理 */
 		tempCachePath : string
 	}
 	const tasks : TaskRecord[] = []
+	/** 正在等待异步 beforeDelete 确认的文件 key 集合，防止重复点击连发 */
+	const deletingKeys = new Set<string>()
 
 	/** 最大并发上传数：避开微信小程序 10 并发硬限制与 Android 大文件 OOM 风险 */
 	const MAX_UPLOAD_CONCURRENCY = 4
@@ -441,6 +494,11 @@
 
 	const canAdd = computed<boolean>(() => {
 		return !props.disabled && files.value.length < props.limit
+	})
+
+	/** 是否具备上传通道（配置了 action 或传入了 customUpload） */
+	const canUpload = computed<boolean>(() => {
+		return props.action != '' || typeof props.customUpload == 'function'
 	})
 
 	const showDelete = computed<boolean>(() => {
@@ -900,31 +958,74 @@
 		uni.chooseFile(options)
 	}
 
-	/** 后缀过滤 + 去重 + 数量截断，三道都在组件层完成，不依赖各端 API 的过滤行为 */
-	function acceptPicked(picked : VpUploadFile[]) {
+	/** 后缀过滤 + 大小限制 + 去重 + 数量截断 + beforeRead 校验，全在组件层完成，不依赖各端 API 的过滤行为 */
+	async function acceptPicked(picked : VpUploadFile[]) {
 		if (unmounted || props.disabled) {
 			return
 		}
 		const exts = parseExtnames(props.fileExtname)
 		const rejected : string[] = []
-		const added : VpUploadFile[] = []
+		const oversized : VpUploadFile[] = []
+		const candidates : Array<{ file : VpUploadFile; index : number }> = []
+		const seenPaths = new Set<string>()
+		let exceeded = false
+
 		for (let i = 0; i < picked.length; i++) {
 			const item = picked[i]
 			if (!matchExt(item.name != '' ? item.name : item.path, exts)) {
 				rejected.push(item.name)
 				continue
 			}
-			if (indexOfPath(item.path) >= 0) {
+			if (isUploadFileOversize(item, props.maxSize)) {
+				oversized.push(item)
+				continue
+			}
+			if (indexOfPath(item.path) >= 0 || seenPaths.has(item.path)) {
+				continue
+			}
+			if (files.value.length + candidates.length >= props.limit) {
+				exceeded = true
+				break
+			}
+			seenPaths.add(item.path)
+			candidates.push({ file: item, index: i })
+		}
+
+		const added : VpUploadFile[] = []
+		for (let i = 0; i < candidates.length; i++) {
+			if (unmounted || props.disabled) {
+				return
+			}
+			const { file, index } = candidates[i]
+			const checked = await runUploadBeforeRead(props.beforeRead, file, {
+				index,
+				files: picked.slice()
+			})
+			if (unmounted || props.disabled) {
+				return
+			}
+			if (!checked.accepted) {
+				rejected.push(checked.reason != '' ? checked.reason : file.name)
 				continue
 			}
 			if (files.value.length + added.length >= props.limit) {
-				emit('exceed', props.limit)
+				exceeded = true
 				break
 			}
-			added.push(item)
+			if (indexOfPath(checked.file.path) >= 0) {
+				continue
+			}
+			added.push(checked.file)
+		}
+
+		if (oversized.length > 0) {
+			emit('oversize', oversized)
 		}
 		if (rejected.length > 0) {
 			emit('reject', rejected)
+		}
+		if (exceeded) {
+			emit('exceed', props.limit)
 		}
 		if (added.length == 0) {
 			return
@@ -934,7 +1035,7 @@
 		}
 		emit('select', added.slice())
 		syncModel()
-		if (props.autoUpload && props.action != '') {
+		if (props.autoUpload && canUpload.value) {
 			uploadFiles(added)
 		}
 	}
@@ -1019,7 +1120,7 @@
 
 	/** 按并发上限拉起队列中等待上传的文件 */
 	function drainUploadQueue() {
-		while (!unmounted && !props.disabled && props.action != '' && tasks.length < MAX_UPLOAD_CONCURRENCY && uploadQueue.length > 0) {
+		while (!unmounted && !props.disabled && canUpload.value && tasks.length < MAX_UPLOAD_CONCURRENCY && uploadQueue.length > 0) {
 			const nextKey = uploadQueue.shift() as string
 			const idx = indexOfKey(nextKey)
 			if (idx < 0 || isUploading(nextKey)) {
@@ -1037,7 +1138,7 @@
 	function uploadFiles(targets : VpUploadFile[]) {
 		// disabled 同时约束内部自动上传与对外暴露的 upload()，
 		// 避免禁用态下仍能从外部触发网络请求
-		if (props.disabled || props.action == '') {
+		if (props.disabled || !canUpload.value) {
 			return
 		}
 		for (let i = 0; i < targets.length; i++) {
@@ -1054,7 +1155,7 @@
 		drainUploadQueue()
 	}
 
-	function uploadOne(item : VpUploadFile) {
+	async function uploadOne(item : VpUploadFile) {
 		if (unmounted) {
 			return
 		}
@@ -1071,6 +1172,7 @@
 		const record : TaskRecord = {
 			key: current.key,
 			task: null,
+			abortHandlers: [],
 			seq: taskSeq,
 			aborted: false,
 			settled: false,
@@ -1079,24 +1181,71 @@
 		tasks.push(record)
 		pending.value++
 
+		// 上传前钩子：可做异步鉴权/二次校验，或返回单次请求参数覆盖（如按文件签发的 OSS 直传凭证）
+		let override = null as any
+		if (typeof props.beforeUpload == 'function') {
+			const hookRes = await runUploadBeforeUpload(props.beforeUpload, started)
+			if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
+				settleTaskPending(record, false)
+				return
+			}
+			if (!hookRes.proceed) {
+				if (hookRes.failed) {
+					const msg = hookRes.errorMessage != '' ? hookRes.errorMessage : t('upload.beforeUploadFailed')
+					markUploadFailure(current.key, msg)
+					settleTaskPending(record, true)
+				} else {
+					patchFile(current.key, 'ready', 0, '', undefined, '')
+					syncModel()
+					settleTaskPending(record, false)
+				}
+				return
+			}
+			override = hookRes.override
+		}
+
+		const reqOpts = mergeUploadRequestOptions(
+			{
+				action: props.action,
+				name: props.name,
+				header: props.header,
+				formData: props.formData,
+				timeout: props.timeout,
+				filePath: current.path
+			},
+			override
+		)
+
+		const dispatch = (readablePath : string) => {
+			if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
+				settleTaskPending(record, false)
+				return
+			}
+			const finalOpts : VpUploadResolvedRequest = {
+				...reqOpts,
+				filePath: readablePath
+			}
+			if (typeof props.customUpload == 'function') {
+				startCustomUpload(current, finalOpts, record)
+			} else {
+				startHttpUpload(current, finalOpts, record)
+			}
+		}
+
 		// 安卓从系统文件选择器拿到的多是 content://（小米文件管理器、DocumentsProvider 等）。
-		// 直接把它当 filePath 交给 uni.uploadFile，原生侧打不开这个 URI，
+		// 直接把它当 filePath 交给 uni.uploadFile 或自定义上传器，原生侧打不开这个 URI，
 		// 表现是：进度永远 0%、success / fail 都不回调、服务端连 TCP 连接都收不到。
 		// 所以先落到应用缓存目录，再用真实文件路径上传；缓存文件名仅保留安全扩展名，避免 URI 中的冒号/斜杠导致写盘失败。
 		// #ifdef APP-ANDROID
-		if (current.path.indexOf('content://') == 0) {
-			const safeExt = fileExtOf(current.name != '' ? current.name : current.path).replace(/[^a-z0-9]/g, '')
+		if (reqOpts.filePath.indexOf('content://') == 0) {
+			const safeExt = fileExtOf(current.name != '' ? current.name : reqOpts.filePath).replace(/[^a-z0-9]/g, '')
 			const dest = uni.env.CACHE_PATH + '/vpu-' + Date.now() + '-' + record.seq + (safeExt != '' ? '.' + safeExt : '')
 			record.tempCachePath = dest
 			const onCopied = function () {
-				if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
-					settleTaskPending(record, false)
-					return
-				}
-				startHttpUpload(current, dest, record)
+				dispatch(dest)
 			}
 			uni.getFileSystemManager().copyFile({
-				srcPath: current.path,
+				srcPath: reqOpts.filePath,
 				destPath: dest,
 				success: onCopied,
 				fail: function (_error : any) {
@@ -1106,7 +1255,7 @@
 					}
 					// copyFile 打不开时退一步：整块读成 ArrayBuffer 再写出去
 					uni.getFileSystemManager().readFile({
-						filePath: current.path,
+						filePath: reqOpts.filePath,
 						success: function (res : any) {
 							if (record.aborted || unmounted || indexOfKey(current.key) < 0) {
 								settleTaskPending(record, false)
@@ -1132,7 +1281,7 @@
 		}
 		// #endif
 
-		startHttpUpload(current, current.path, record)
+		dispatch(reqOpts.filePath)
 	}
 
 	function markUploadFailure(key : string, message : string, responseText : string = '') {
@@ -1171,17 +1320,126 @@
 		settleTaskPending(record, true)
 	}
 
+	/** 通过自定义上传器发起上传（支持回调 + { abort } 与 Promise 两种写法，保证幂等结算） */
+	function startCustomUpload(current : VpUploadFile, reqOpts : VpUploadResolvedRequest, record : TaskRecord) {
+		const uploader = props.customUpload
+		if (typeof uploader != 'function') {
+			settleTaskPending(record, false)
+			return
+		}
+		let customSettled = false
+
+		const handleProgress = (progress : number, totalBytesSent : number = 0, totalBytesExpectedToSend : number = 0) => {
+			if (customSettled || record.aborted || unmounted) {
+				return
+			}
+			const index = indexOfKey(current.key)
+			if (index < 0 || files.value[index].status != 'uploading') {
+				return
+			}
+			const pct = isFinite(progress) ? Math.min(100, Math.max(0, Math.round(progress))) : 0
+			const next = patchFile(current.key, 'uploading', pct, '', undefined, '')
+			if (next != null) {
+				emit('progress', {
+					file: next,
+					progress: pct,
+					totalBytesSent: isFinite(totalBytesSent) ? totalBytesSent : 0,
+					totalBytesExpectedToSend: isFinite(totalBytesExpectedToSend) ? totalBytesExpectedToSend : 0
+				})
+			}
+		}
+
+		const handleSuccess = (result? : VpUploadCustomUploadResult) => {
+			if (customSettled || record.aborted || unmounted) {
+				return
+			}
+			customSettled = true
+			const outcome = resolveCustomUploadOutcome(result, props.urlKey)
+			const next = patchFile(current.key, 'success', 100, outcome.url, outcome.response, '')
+			if (next != null) {
+				emit('success', next, outcome.response)
+				syncModel()
+			}
+			settleTaskPending(record, true)
+		}
+
+		const handleError = (error? : any) => {
+			if (customSettled || record.aborted || unmounted) {
+				return
+			}
+			customSettled = true
+			const message = extractUploadErrorMessage(error, t('upload.failed'))
+			markUploadFailure(current.key, message)
+			settleTaskPending(record, true)
+		}
+
+		const registerAbort = (handler : () => void) => {
+			if (typeof handler != 'function') {
+				return
+			}
+			if (record.aborted) {
+				try {
+					handler()
+				} catch (_e) {}
+				return
+			}
+			record.abortHandlers.push(handler)
+		}
+
+		try {
+			const ret = uploader({
+				file: files.value[indexOfKey(current.key)] ?? current,
+				filePath: reqOpts.filePath,
+				action: reqOpts.action,
+				name: reqOpts.name,
+				header: reqOpts.header,
+				formData: reqOpts.formData,
+				timeout: reqOpts.timeout,
+				onProgress: handleProgress,
+				onSuccess: handleSuccess,
+				onError: handleError,
+				onAbort: registerAbort
+			})
+			if (ret != null && typeof (ret as any).abort == 'function') {
+				registerAbort(() => {
+					;(ret as any).abort()
+				})
+			}
+			if (ret != null && typeof (ret as any).then == 'function') {
+				;(ret as Promise<VpUploadCustomUploadResult>).then(
+					(resolved) => {
+						if (!customSettled && !record.aborted && !unmounted) {
+							handleSuccess(resolved)
+						}
+					},
+					(err) => {
+						if (!customSettled && !record.aborted && !unmounted) {
+							handleError(err)
+						}
+					}
+				)
+			}
+		} catch (e) {
+			handleError(e)
+		}
+	}
+
 	/** 真正发起 HTTP 上传，filePath 必须是本地可读路径 */
-	function startHttpUpload(current : VpUploadFile, filePath : string, record : TaskRecord) {
+	function startHttpUpload(current : VpUploadFile, reqOpts : VpUploadResolvedRequest, record : TaskRecord) {
+		if (reqOpts.action == '') {
+			markUploadFailure(current.key, t('upload.initFailed'))
+			settleTaskPending(record, true)
+			return
+		}
 		let task : UploadTask | null = null
 		try {
 			task = uni.uploadFile({
-				url: props.action,
-				filePath: filePath,
-				name: props.name,
-				header: props.header as UTSJSONObject,
-				formData: normalizeMultipartFormData(props.formData) as UTSJSONObject,
-				timeout: props.timeout,
+				url: reqOpts.action,
+				filePath: reqOpts.filePath,
+				name: reqOpts.name,
+				header: reqOpts.header as UTSJSONObject,
+				formData: normalizeMultipartFormData(reqOpts.formData) as UTSJSONObject,
+				timeout: reqOpts.timeout,
 				success: (res) => {
 					if (record.aborted || unmounted) {
 						return
@@ -1272,6 +1530,14 @@
 					rawTask.abort()
 				} catch (_e) {}
 			}
+			if (target.abortHandlers.length > 0) {
+				const handlers = target.abortHandlers.splice(0, target.abortHandlers.length)
+				for (let j = 0; j < handlers.length; j++) {
+					try {
+						handlers[j]()
+					} catch (_e) {}
+				}
+			}
 			// 立即幂等结算，防止 rawTask.abort() 抛错或某端未补发 complete 导致 pending 永久泄漏
 			settleTaskPending(target, false)
 			if (!silent && !unmounted) {
@@ -1291,23 +1557,35 @@
 	}
 
 	function onRetry(item : VpUploadFile) {
-		if (props.disabled || props.action == '') {
+		if (props.disabled || !canUpload.value) {
 			return
 		}
 		uploadFiles([item])
 	}
 
-	function onDelete(item : VpUploadFile) {
+	async function onDelete(item : VpUploadFile) {
 		if (props.disabled) {
 			return
 		}
 		const index = indexOfKey(item.key)
-		if (index < 0) {
+		if (index < 0 || deletingKeys.has(item.key)) {
 			return
 		}
-		const removed = files.value[index]
+		if (typeof props.beforeDelete == 'function') {
+			deletingKeys.add(item.key)
+			const allowed = await runUploadBeforeDelete(props.beforeDelete, files.value[index], index)
+			deletingKeys.delete(item.key)
+			if (!allowed || unmounted || props.disabled) {
+				return
+			}
+		}
+		const latestIndex = indexOfKey(item.key)
+		if (latestIndex < 0) {
+			return
+		}
+		const removed = files.value[latestIndex]
 		// 先移出列表再静默中断，避免多发 ready 中间态
-		files.value.splice(index, 1)
+		files.value.splice(latestIndex, 1)
 		if (isUploading(removed.key) || isQueued(removed.key)) {
 			abortInternal(removed.key, true)
 		}

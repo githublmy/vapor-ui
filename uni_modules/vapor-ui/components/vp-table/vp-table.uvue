@@ -8,7 +8,7 @@
 		role="table"
 		<!-- #endif -->
 	>
-		<!-- ==================== 模式 A：无 maxHeight（随页面自然纵滚；左固定 + 右同画布横滚，零 JS 滚动同步） ==================== -->
+		<!-- ==================== 模式 A：无 maxHeight 且未开启 virtual（随页面自然纵滚；左固定 + 右同画布横滚，零 JS 滚动同步） ==================== -->
 		<view v-if="!hasMaxHeight" class="vp-table__split">
 			<!-- 左侧冻结区（仅当存在 fixed 列且同时存在右侧滚动列时渲染） -->
 			<view
@@ -26,6 +26,40 @@
 					role="row"
 					<!-- #endif -->
 				>
+					<view
+						v-if="layout.selectionInFixed"
+						class="vp-table__th vp-table__select-cell"
+						:class="thBorderClass"
+						:style="selectionColStyle"
+						<!-- #ifdef WEB -->
+						role="columnheader"
+						:aria-label="resolvedSelectionType == 'checkbox' ? t('table.selectAll') : ''"
+						<!-- #endif -->
+						@click.stop="onToggleAllSelection"
+					>
+						<view
+							v-if="resolvedSelectionType == 'checkbox'"
+							class="vp-table__checkbox"
+							:class="headerCheckboxClass"
+						>
+							<vp-icon v-if="selectionHeaderState.allSelected" name="check" :size="12" on-bg />
+							<vp-icon v-else-if="selectionHeaderState.indeterminate" name="minus" :size="12" on-bg />
+						</view>
+					</view>
+
+					<view
+						v-if="layout.expandInFixed"
+						flatten
+						class="vp-table__th vp-table__expand-cell"
+						:class="thBorderClass"
+						:style="expandColStyle"
+						<!-- #ifdef WEB -->
+						role="columnheader"
+						<!-- #endif -->
+					>
+						<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1"></text>
+					</view>
+
 					<view
 						v-if="layout.indexInFixed"
 						flatten
@@ -109,64 +143,165 @@
 				<!-- 左固定表体 -->
 				<view v-if="displayRows.length > 0" class="vp-table__body">
 					<view
-						v-for="(row, rowIdx) in displayRows"
-						:key="rowKeyList[rowIdx]"
-						<!-- #ifdef MP -->
-						:id="rowDomId('fa', rowIdx)"
-						<!-- #endif -->
-						class="vp-table__row"
-						:class="getRowClass(rowIdx)"
-						:style="fixedBodyRowStyle"
-						:hover-class="rowHoverClass"
-						:hover-stay-time="60"
-						<!-- #ifdef WEB -->
-						role="row"
-						<!-- #endif -->
-						@click="onRowClick($event, row, rowIdx, 'fixed', 'fa')"
+						v-for="item in renderRows"
+						:key="item.rowKey"
+						class="vp-table__row-group"
 					>
 						<view
-							v-if="layout.indexInFixed"
-							flatten
-							class="vp-table__cell vp-table__cell--center"
-							:class="cellBorderClass"
-							:style="indexColStyle"
+							<!-- #ifdef MP -->
+							:id="rowDomId('fa', item.rowIndex)"
+							<!-- #endif -->
+							class="vp-table__row"
+							:class="getRowClass(item.rowIndex, item.rowKey)"
+							:style="fixedBodyRowStyle"
+							:hover-class="rowHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="row"
+							<!-- #endif -->
+							@click="onRowClick($event, item.row, item.rowIndex, 'fixed', 'fa', item.rowIndex)"
 						>
-							<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
-						</view>
+							<view
+								v-if="layout.selectionInFixed"
+								class="vp-table__cell vp-table__select-cell"
+								:class="cellBorderClass"
+								:style="selectionColStyle"
+								<!-- #ifdef WEB -->
+								role="cell"
+								:aria-label="t('table.selectRow')"
+								<!-- #endif -->
+								@click.stop="onRowSelectClick(item.row, item.rowIndex, item.rowKey)"
+							>
+								<view
+									v-if="resolvedSelectionType == 'checkbox'"
+									class="vp-table__checkbox"
+									:class="getRowCheckboxClass(item.row, item.rowIndex, item.rowKey)"
+								>
+									<text v-if="isRowSelected(item.rowKey)" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+									<text v-else-if="isRowIndeterminate(item.rowKey)" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__radio"
+									:class="getRowRadioClass(item.row, item.rowIndex, item.rowKey)"
+								>
+									<view v-if="isRowSelected(item.rowKey)" class="vp-table__radio-dot"></view>
+								</view>
+							</view>
 
-						<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
-							<!-- 始终保持父 view + 子 text 成对相邻 flatten 拍平（避免鸿蒙空单元格孤立单节点拍平退化）；空文本渲染空串不占位 -->
 							<view
-								v-if="!useCustomCell(col)"
+								v-if="layout.expandInFixed"
+								class="vp-table__cell vp-table__expand-cell"
+								:class="cellBorderClass"
+								:style="expandColStyle"
+								<!-- #ifdef WEB -->
+								role="cell"
+								:aria-label="isRowExpanded(item.rowKey) ? t('table.collapseRow') : t('table.expandRow')"
+								<!-- #endif -->
+								@click.stop="onRowExpandClick(item.row, item.rowIndex, item.rowKey)"
+							>
+								<view
+									v-if="canRowExpand(item.row, item.rowIndex)"
+									class="vp-table__expand-icon"
+									:class="isRowExpanded(item.rowKey) ? 'vp-table__expand-icon--open' : ''"
+								>
+									<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+								</view>
+							</view>
+
+							<view
+								v-if="layout.indexInFixed"
 								flatten
-								class="vp-table__cell"
-								:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-								:style="getColStyle(col)"
+								class="vp-table__cell vp-table__cell--index vp-table__cell--center"
+								:class="cellBorderClass"
+								:style="indexColStyle"
 							>
-								<text
+								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ item.rowIndex + 1 }}</text>
+							</view>
+
+							<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
+								<view
+									v-if="!useCustomCell(col) && !isTreeCol(col)"
 									flatten
-									class="vp-table__cell-text"
-									:class="getCellTextClass(col)"
-									:max-lines="col.resolvedEllipsis ? 1 : -1"
-								>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
-							</view>
-							<view
-								v-else
-								class="vp-table__cell"
-								:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-								:style="getColStyle(col)"
-								@click="onCustomCellClick(row, col, rowIdx)"
-							>
-								<slot
-									name="cell"
-									:row="row"
-									:column="col"
-									:value="getCellRawValue(row, col)"
-									:rowIndex="rowIdx"
-									:colIndex="col.colIndex"
-								></slot>
-							</view>
-						</template>
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<text
+										flatten
+										class="vp-table__cell-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else-if="isTreeCol(col)"
+									class="vp-table__cell vp-table__tree-cell"
+									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<view
+										v-if="item.treeIndentPx > 0"
+										class="vp-table__tree-indent"
+										:style="item.treeIndentStyle"
+									></view>
+									<view
+										v-if="item.treeHasChildren"
+										class="vp-table__tree-toggle"
+										<!-- #ifdef WEB -->
+										:aria-label="item.treeExpanded ? t('table.collapseRow') : t('table.expandRow')"
+										<!-- #endif -->
+										@click.stop="onTreeToggleClick(item.row, item.rowIndex, item.rowKey)"
+									>
+										<vp-loading v-if="item.treeLoading" size="mini" :show="true" />
+										<view
+											v-else
+											class="vp-table__expand-icon"
+											:class="item.treeExpanded ? 'vp-table__expand-icon--open' : ''"
+										>
+											<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+										</view>
+									</view>
+									<view v-else class="vp-table__tree-leaf-gap"></view>
+									<slot
+										v-if="useCustomCell(col)"
+										name="cell"
+										:row="item.row"
+										:column="col"
+										:value="getCellRawValue(item.row, col)"
+										:rowIndex="item.rowIndex"
+										:colIndex="col.colIndex"
+									></slot>
+									<text
+										v-else
+										class="vp-table__cell-text vp-table__tree-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+									:style="getColStyle(col)"
+									@click="onCustomCellClick(item.row, col, item.rowIndex)"
+								>
+									<slot
+										name="cell"
+										:row="item.row"
+										:column="col"
+										:value="getCellRawValue(item.row, col)"
+										:rowIndex="item.rowIndex"
+										:colIndex="col.colIndex"
+									></slot>
+								</view>
+							</template>
+						</view>
+						<view
+							v-if="props.expandable && isRowExpanded(item.rowKey)"
+							class="vp-table__expand-spacer"
+							:style="expandSpacerStyle"
+						></view>
 					</view>
 				</view>
 
@@ -179,6 +314,24 @@
 					role="row"
 					<!-- #endif -->
 				>
+					<view
+						v-if="layout.selectionInFixed"
+						flatten
+						class="vp-table__sum-cell vp-table__cell--center"
+						:class="cellBorderClass"
+						:style="selectionColStyle"
+					>
+						<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+					</view>
+					<view
+						v-if="layout.expandInFixed"
+						flatten
+						class="vp-table__sum-cell vp-table__cell--center"
+						:class="cellBorderClass"
+						:style="expandColStyle"
+					>
+						<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+					</view>
 					<view
 						v-if="layout.indexInFixed"
 						flatten
@@ -211,8 +364,10 @@
 				class="vp-table__hscroll"
 				direction="horizontal"
 				:scroll-left="scrollLeftTarget"
+				:lower-threshold="4"
 				:show-scrollbar="props.showScrollbar"
 				@scroll="onMainScrollX"
+				@scrolltolower="onMainScrollToRight"
 			>
 				<view class="vp-table__canvas" :style="scrollCanvasStyle">
 					<!-- 主表头 -->
@@ -224,6 +379,40 @@
 						role="row"
 						<!-- #endif -->
 					>
+						<view
+							v-if="props.selectable && !layout.selectionInFixed"
+							class="vp-table__th vp-table__select-cell"
+							:class="thBorderClass"
+							:style="selectionColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							:aria-label="resolvedSelectionType == 'checkbox' ? t('table.selectAll') : ''"
+							<!-- #endif -->
+							@click.stop="onToggleAllSelection"
+						>
+							<view
+								v-if="resolvedSelectionType == 'checkbox'"
+								class="vp-table__checkbox"
+								:class="headerCheckboxClass"
+							>
+								<vp-icon v-if="selectionHeaderState.allSelected" name="check" :size="12" on-bg />
+								<vp-icon v-else-if="selectionHeaderState.indeterminate" name="minus" :size="12" on-bg />
+							</view>
+						</view>
+
+						<view
+							v-if="props.expandable && !layout.expandInFixed"
+							flatten
+							class="vp-table__th vp-table__expand-cell"
+							:class="thBorderClass"
+							:style="expandColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1"></text>
+						</view>
+
 						<view
 							v-if="props.showIndex && !layout.indexInFixed"
 							flatten
@@ -307,63 +496,173 @@
 					<!-- 主表体 -->
 					<view v-if="displayRows.length > 0" class="vp-table__body">
 						<view
-							v-for="(row, rowIdx) in displayRows"
-							:key="rowKeyList[rowIdx]"
-							<!-- #ifdef MP -->
-							:id="rowDomId('sa', rowIdx)"
-							<!-- #endif -->
-							class="vp-table__row"
-							:class="getRowClass(rowIdx)"
-							:style="scrollBodyRowStyle"
-							:hover-class="rowHoverClass"
-							:hover-stay-time="60"
-							<!-- #ifdef WEB -->
-							role="row"
-							<!-- #endif -->
-							@click="onRowClick($event, row, rowIdx, 'scroll', 'sa')"
+							v-for="item in renderRows"
+							:key="item.rowKey"
+							class="vp-table__row-group"
 						>
 							<view
-								v-if="props.showIndex && !layout.indexInFixed"
-								flatten
-								class="vp-table__cell vp-table__cell--center"
-								:class="cellBorderClass"
-								:style="indexColStyle"
+								<!-- #ifdef MP -->
+								:id="rowDomId('sa', item.rowIndex)"
+								<!-- #endif -->
+								class="vp-table__row"
+								:class="getRowClass(item.rowIndex, item.rowKey)"
+								:style="scrollBodyRowStyle"
+								:hover-class="rowHoverClass"
+								:hover-stay-time="60"
+								<!-- #ifdef WEB -->
+								role="row"
+								<!-- #endif -->
+								@click="onRowClick($event, item.row, item.rowIndex, 'scroll', 'sa', item.rowIndex)"
 							>
-								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
-							</view>
+								<view
+									v-if="props.selectable && !layout.selectionInFixed"
+									class="vp-table__cell vp-table__select-cell"
+									:class="cellBorderClass"
+									:style="selectionColStyle"
+									<!-- #ifdef WEB -->
+									role="cell"
+									:aria-label="t('table.selectRow')"
+									<!-- #endif -->
+									@click.stop="onRowSelectClick(item.row, item.rowIndex, item.rowKey)"
+								>
+									<view
+										v-if="resolvedSelectionType == 'checkbox'"
+										class="vp-table__checkbox"
+										:class="getRowCheckboxClass(item.row, item.rowIndex, item.rowKey)"
+									>
+										<text v-if="isRowSelected(item.rowKey)" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+										<text v-else-if="isRowIndeterminate(item.rowKey)" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+									</view>
+									<view
+										v-else
+										class="vp-table__radio"
+										:class="getRowRadioClass(item.row, item.rowIndex, item.rowKey)"
+									>
+										<view v-if="isRowSelected(item.rowKey)" class="vp-table__radio-dot"></view>
+									</view>
+								</view>
 
-							<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 								<view
-									v-if="!useCustomCell(col)"
+									v-if="props.expandable && !layout.expandInFixed"
+									class="vp-table__cell vp-table__expand-cell"
+									:class="cellBorderClass"
+									:style="expandColStyle"
+									<!-- #ifdef WEB -->
+									role="cell"
+									:aria-label="isRowExpanded(item.rowKey) ? t('table.collapseRow') : t('table.expandRow')"
+									<!-- #endif -->
+									@click.stop="onRowExpandClick(item.row, item.rowIndex, item.rowKey)"
+								>
+									<view
+										v-if="canRowExpand(item.row, item.rowIndex)"
+										class="vp-table__expand-icon"
+										:class="isRowExpanded(item.rowKey) ? 'vp-table__expand-icon--open' : ''"
+									>
+										<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+									</view>
+								</view>
+
+								<view
+									v-if="props.showIndex && !layout.indexInFixed"
 									flatten
-									class="vp-table__cell"
-									:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-									:style="getColStyle(col)"
+									class="vp-table__cell vp-table__cell--index vp-table__cell--center"
+									:class="cellBorderClass"
+									:style="indexColStyle"
 								>
-									<text
+									<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ item.rowIndex + 1 }}</text>
+								</view>
+
+								<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
+									<view
+										v-if="!useCustomCell(col) && !isTreeCol(col)"
 										flatten
-										class="vp-table__cell-text"
-										:class="getCellTextClass(col)"
-										:max-lines="col.resolvedEllipsis ? 1 : -1"
-									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
-								</view>
-								<view
-									v-else
-									class="vp-table__cell"
-									:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-									:style="getColStyle(col)"
-									@click="onCustomCellClick(row, col, rowIdx)"
-								>
-									<slot
-										name="cell"
-										:row="row"
-										:column="col"
-										:value="getCellRawValue(row, col)"
-										:rowIndex="rowIdx"
-										:colIndex="col.colIndex"
-									></slot>
-								</view>
-							</template>
+										class="vp-table__cell"
+										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+										:style="getColStyle(col)"
+									>
+										<text
+											flatten
+											class="vp-table__cell-text"
+											:class="getCellTextClass(col)"
+											:max-lines="col.resolvedEllipsis ? 1 : -1"
+										>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+									</view>
+									<view
+										v-else-if="isTreeCol(col)"
+										class="vp-table__cell vp-table__tree-cell"
+										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+										:style="getColStyle(col)"
+									>
+										<view
+											v-if="item.treeIndentPx > 0"
+											class="vp-table__tree-indent"
+											:style="item.treeIndentStyle"
+										></view>
+										<view
+											v-if="item.treeHasChildren"
+											class="vp-table__tree-toggle"
+											<!-- #ifdef WEB -->
+											:aria-label="item.treeExpanded ? t('table.collapseRow') : t('table.expandRow')"
+											<!-- #endif -->
+											@click.stop="onTreeToggleClick(item.row, item.rowIndex, item.rowKey)"
+										>
+											<vp-loading v-if="item.treeLoading" size="mini" :show="true" />
+											<view
+												v-else
+												class="vp-table__expand-icon"
+												:class="item.treeExpanded ? 'vp-table__expand-icon--open' : ''"
+											>
+												<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+											</view>
+										</view>
+										<view v-else class="vp-table__tree-leaf-gap"></view>
+										<slot
+											v-if="useCustomCell(col)"
+											name="cell"
+											:row="item.row"
+											:column="col"
+											:value="getCellRawValue(item.row, col)"
+											:rowIndex="item.rowIndex"
+											:colIndex="col.colIndex"
+										></slot>
+										<text
+											v-else
+											class="vp-table__cell-text vp-table__tree-text"
+											:class="getCellTextClass(col)"
+											:max-lines="col.resolvedEllipsis ? 1 : -1"
+										>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+									</view>
+									<view
+										v-else
+										class="vp-table__cell"
+										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+										:style="getColStyle(col)"
+										@click="onCustomCellClick(item.row, col, item.rowIndex)"
+									>
+										<slot
+											name="cell"
+											:row="item.row"
+											:column="col"
+											:value="getCellRawValue(item.row, col)"
+											:rowIndex="item.rowIndex"
+											:colIndex="col.colIndex"
+										></slot>
+									</view>
+								</template>
+							</view>
+							<view
+								v-if="props.expandable && isRowExpanded(item.rowKey)"
+								class="vp-table__expand-row"
+								:class="isExpandHeightLocked ? 'vp-table__expand-row--fixed-sync' : ''"
+								:style="expandPanelStyle"
+							>
+								<slot
+									name="expand"
+									:row="item.row"
+									:rowIndex="item.rowIndex"
+									:rowKey="item.rowKey"
+								></slot>
+							</view>
 						</view>
 					</view>
 
@@ -376,6 +675,24 @@
 						role="row"
 						<!-- #endif -->
 					>
+						<view
+							v-if="props.selectable && !layout.selectionInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="selectionColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
+						<view
+							v-if="props.expandable && !layout.expandInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="expandColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
 						<view
 							v-if="props.showIndex && !layout.indexInFixed"
 							flatten
@@ -404,7 +721,7 @@
 				</view>
 			</scroll-view>
 
-			<!-- 右侧冻结区（仅当存在 fixed 列且同时存在右侧滚动列时渲染） -->
+			<!-- 右侧冻结区 -->
 			<view
 				v-if="layout.hasFixedRight"
 				class="vp-table__fixed-right"
@@ -420,8 +737,6 @@
 					role="row"
 					<!-- #endif -->
 				>
-					
-
 					<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
 						<view
 							v-if="col.sortable === true || useCustomHeader(col)"
@@ -492,60 +807,66 @@
 				<!-- 右固定表体 -->
 				<view v-if="displayRows.length > 0" class="vp-table__body">
 					<view
-						v-for="(row, rowIdx) in displayRows"
-						:key="rowKeyList[rowIdx]"
-						<!-- #ifdef MP -->
-						:id="rowDomId('ra', rowIdx)"
-						<!-- #endif -->
-						class="vp-table__row"
-						:class="getRowClass(rowIdx)"
-						:style="fixedBodyRowStyle"
-						:hover-class="rowHoverClass"
-						:hover-stay-time="60"
-						<!-- #ifdef WEB -->
-						role="row"
-						<!-- #endif -->
-						@click="onRowClick($event, row, rowIdx, 'fixedRight', 'ra')"
+						v-for="item in renderRows"
+						:key="item.rowKey"
+						class="vp-table__row-group"
 					>
-						
-
-						<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
-							<!-- 始终保持父 view + 子 text 成对相邻 flatten 拍平（避免鸿蒙空单元格孤立单节点拍平退化）；空文本渲染空串不占位 -->
-							<view
-								v-if="!useCustomCell(col)"
-								flatten
-								class="vp-table__cell"
-								:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-								:style="getColStyle(col)"
-							>
-								<text
+						<view
+							<!-- #ifdef MP -->
+							:id="rowDomId('ra', item.rowIndex)"
+							<!-- #endif -->
+							class="vp-table__row"
+							:class="getRowClass(item.rowIndex, item.rowKey)"
+							:style="fixedBodyRowStyle"
+							:hover-class="rowHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="row"
+							<!-- #endif -->
+							@click="onRowClick($event, item.row, item.rowIndex, 'fixedRight', 'ra', item.rowIndex)"
+						>
+							<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+								<view
+									v-if="!useCustomCell(col)"
 									flatten
-									class="vp-table__cell-text"
-									:class="getCellTextClass(col)"
-									:max-lines="col.resolvedEllipsis ? 1 : -1"
-								>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
-							</view>
-							<view
-								v-else
-								class="vp-table__cell"
-								:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-								:style="getColStyle(col)"
-								@click="onCustomCellClick(row, col, rowIdx)"
-							>
-								<slot
-									name="cell"
-									:row="row"
-									:column="col"
-									:value="getCellRawValue(row, col)"
-									:rowIndex="rowIdx"
-									:colIndex="col.colIndex"
-								></slot>
-							</view>
-						</template>
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+									:style="getColStyle(col)"
+								>
+									<text
+										flatten
+										class="vp-table__cell-text"
+										:class="getCellTextClass(col)"
+										:max-lines="col.resolvedEllipsis ? 1 : -1"
+									>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+								</view>
+								<view
+									v-else
+									class="vp-table__cell"
+									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+									:style="getColStyle(col)"
+									@click="onCustomCellClick(item.row, col, item.rowIndex)"
+								>
+									<slot
+										name="cell"
+										:row="item.row"
+										:column="col"
+										:value="getCellRawValue(item.row, col)"
+										:rowIndex="item.rowIndex"
+										:colIndex="col.colIndex"
+									></slot>
+								</view>
+							</template>
+						</view>
+						<view
+							v-if="props.expandable && isRowExpanded(item.rowKey)"
+							class="vp-table__expand-spacer"
+							:style="expandSpacerStyle"
+						></view>
 					</view>
 				</view>
 
-				<!-- 右固定汇总行（父子兄弟成对全量 flatten 拍平） -->
+				<!-- 右固定汇总行 -->
 				<view
 					v-if="props.showSummary && displayRows.length > 0"
 					class="vp-table__summary"
@@ -554,7 +875,6 @@
 					role="row"
 					<!-- #endif -->
 				>
-					
 					<view
 						v-for="(col, fIdx) in layout.fixedRightColumns"
 						:key="col.field"
@@ -572,10 +892,9 @@
 					</view>
 				</view>
 			</view>
-
 		</view>
 
-		<!-- ==================== 模式 B：开启 maxHeight（表头吸顶 + 表体纵向滚动 + 可选左列冻结） ==================== -->
+		<!-- ==================== 模式 B：开启 maxHeight 或 virtual（表头吸顶 + 表体纵向滚动 + 可选虚拟窗口与左右冻结） ==================== -->
 		<view v-else class="vp-table__sticky-wrap">
 			<!-- 1. 固定吸顶表头栏 -->
 			<view
@@ -593,6 +912,38 @@
 					:style="fixedLeftStyle"
 				>
 					<view class="vp-table__header" :style="headerRowStyle">
+						<view
+							v-if="layout.selectionInFixed"
+							class="vp-table__th vp-table__select-cell"
+							:class="thBorderClass"
+							:style="selectionColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							:aria-label="resolvedSelectionType == 'checkbox' ? t('table.selectAll') : ''"
+							<!-- #endif -->
+							@click.stop="onToggleAllSelection"
+						>
+							<view
+								v-if="resolvedSelectionType == 'checkbox'"
+								class="vp-table__checkbox"
+								:class="headerCheckboxClass"
+							>
+								<vp-icon v-if="selectionHeaderState.allSelected" name="check" :size="12" on-bg />
+								<vp-icon v-else-if="selectionHeaderState.indeterminate" name="minus" :size="12" on-bg />
+							</view>
+						</view>
+						<view
+							v-if="layout.expandInFixed"
+							flatten
+							class="vp-table__th vp-table__expand-cell"
+							:class="thBorderClass"
+							:style="expandColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1"></text>
+						</view>
 						<view
 							v-if="layout.indexInFixed"
 							flatten
@@ -656,9 +1007,41 @@
 					</view>
 				</view>
 
-				<!-- 右裁剪跟随表头（细粒度响应式平移同步表体横滚，仅更新轨道样式不触发表体重算） -->
+				<!-- 右裁剪跟随表头 -->
 				<view class="vp-table__clip-viewport">
 					<view class="vp-table__header" :style="stickyTrackHeaderStyle">
+						<view
+							v-if="props.selectable && !layout.selectionInFixed"
+							class="vp-table__th vp-table__select-cell"
+							:class="thBorderClass"
+							:style="selectionColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							:aria-label="resolvedSelectionType == 'checkbox' ? t('table.selectAll') : ''"
+							<!-- #endif -->
+							@click.stop="onToggleAllSelection"
+						>
+							<view
+								v-if="resolvedSelectionType == 'checkbox'"
+								class="vp-table__checkbox"
+								:class="headerCheckboxClass"
+							>
+								<vp-icon v-if="selectionHeaderState.allSelected" name="check" :size="12" on-bg />
+								<vp-icon v-else-if="selectionHeaderState.indeterminate" name="minus" :size="12" on-bg />
+							</view>
+						</view>
+						<view
+							v-if="props.expandable && !layout.expandInFixed"
+							flatten
+							class="vp-table__th vp-table__expand-cell"
+							:class="thBorderClass"
+							:style="expandColStyle"
+							<!-- #ifdef WEB -->
+							role="columnheader"
+							<!-- #endif -->
+						>
+							<text flatten class="vp-table__th-text" :class="thTextSizeClass" :max-lines="1"></text>
+						</view>
 						<view
 							v-if="props.showIndex && !layout.indexInFixed"
 							flatten
@@ -721,6 +1104,8 @@
 						</template>
 					</view>
 				</view>
+
+				<!-- 右固定表头 -->
 				<view
 					v-if="layout.hasFixedRight"
 					class="vp-table__fixed-right"
@@ -728,7 +1113,6 @@
 					:style="fixedRightStyle"
 				>
 					<view class="vp-table__header" :style="headerRowStyle">
-						
 						<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
 							<view
 								v-if="col.sortable === true || useCustomHeader(col)"
@@ -781,14 +1165,22 @@
 				</view>
 			</view>
 
-			<!-- 2. 纵向滚动表体（左固定表体与右横向滚动表体同处一个纵滚容器，天生 100% 纵滚对齐） -->
+			<!-- 2. 纵向滚动表体（左固定表体、中间横滚表体与右固定表体同处一个纵滚容器，配合定高轨道 + 固定槽位环形池原地复用，仅增量更新离屏槽位） -->
 			<scroll-view
 				v-if="displayRows.length > 0"
+				ref="vscrollRef"
 				class="vp-table__vscroll"
 				direction="vertical"
 				:scroll-top="scrollTopTarget"
 				:show-scrollbar="props.showScrollbar"
+				<!-- #ifdef MP-WEIXIN -->
+				:enable-passive="true"
+				<!-- #endif -->
 				:style="bodyScrollStyle"
+				@scroll="onBodyScrollY"
+				<!-- #ifdef APP -->
+				@scrollend="onBodyScrollEnd"
+				<!-- #endif -->
 			>
 				<view class="vp-table__split">
 					<!-- 左固定表体 -->
@@ -798,63 +1190,169 @@
 						:class="fixedLeftClass"
 						:style="fixedLeftStyle"
 					>
-						<view
-							v-for="(row, rowIdx) in displayRows"
-							:key="rowKeyList[rowIdx]"
-							<!-- #ifdef MP -->
-							:id="rowDomId('fb', rowIdx)"
-							<!-- #endif -->
-							class="vp-table__row"
-							:class="getRowClass(rowIdx)"
-							:style="fixedBodyRowStyle"
-							:hover-class="rowHoverClass"
-							:hover-stay-time="60"
-							<!-- #ifdef WEB -->
-							role="row"
-							<!-- #endif -->
-							@click="onRowClick($event, row, rowIdx, 'fixed', 'fb')"
-						>
+						<view class="vp-table__vtrack" :style="vtrackStyle">
 							<view
-								v-if="layout.indexInFixed"
-								flatten
-								class="vp-table__cell vp-table__cell--center"
-								:class="cellBorderClass"
-								:style="indexColStyle"
+								v-for="item in renderRows"
+								:key="isVirtualActive ? item.visibleIdx : item.rowKey"
+								class="vp-table__row-group"
+								:class="isVirtualActive ? 'vp-table__row-group--virtual' : ''"
+								:style="item.slotStyle"
 							>
-								<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
-							</view>
-							<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
 								<view
-									v-if="!useCustomCell(col)"
-									flatten
-									class="vp-table__cell"
-									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-									:style="getColStyle(col)"
+									<!-- #ifdef MP -->
+									:id="rowDomId('fb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
+									<!-- #endif -->
+									class="vp-table__row"
+									:class="getRowClass(item.rowIndex, item.rowKey)"
+									:style="fixedBodyRowStyle"
+									:hover-class="rowHoverClass"
+									:hover-stay-time="60"
+									<!-- #ifdef WEB -->
+									role="row"
+									<!-- #endif -->
+									@click="onRowClick($event, item.row, item.rowIndex, 'fixed', 'fb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 								>
-									<text
+									<view
+										v-if="layout.selectionInFixed"
+										class="vp-table__cell vp-table__select-cell"
+										:class="cellBorderClass"
+										:style="selectionColStyle"
+										<!-- #ifdef WEB -->
+										role="cell"
+										:aria-label="t('table.selectRow')"
+										<!-- #endif -->
+										@click.stop="onRowSelectClick(item.row, item.rowIndex, item.rowKey)"
+									>
+										<view
+											v-if="resolvedSelectionType == 'checkbox'"
+											class="vp-table__checkbox"
+											:class="getRowCheckboxClass(item.row, item.rowIndex, item.rowKey)"
+										>
+											<text v-if="isRowSelected(item.rowKey)" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+											<text v-else-if="isRowIndeterminate(item.rowKey)" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+										</view>
+										<view
+											v-else
+											class="vp-table__radio"
+											:class="getRowRadioClass(item.row, item.rowIndex, item.rowKey)"
+										>
+											<view v-if="isRowSelected(item.rowKey)" class="vp-table__radio-dot"></view>
+										</view>
+									</view>
+
+									<view
+										v-if="layout.expandInFixed"
+										class="vp-table__cell vp-table__expand-cell"
+										:class="cellBorderClass"
+										:style="expandColStyle"
+										<!-- #ifdef WEB -->
+										role="cell"
+										:aria-label="isRowExpanded(item.rowKey) ? t('table.collapseRow') : t('table.expandRow')"
+										<!-- #endif -->
+										@click.stop="onRowExpandClick(item.row, item.rowIndex, item.rowKey)"
+									>
+										<view
+											v-if="canRowExpand(item.row, item.rowIndex)"
+											class="vp-table__expand-icon"
+											:class="isRowExpanded(item.rowKey) ? 'vp-table__expand-icon--open' : ''"
+										>
+											<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+										</view>
+									</view>
+
+									<view
+										v-if="layout.indexInFixed"
 										flatten
-										class="vp-table__cell-text"
-										:class="getCellTextClass(col)"
-										:max-lines="col.resolvedEllipsis ? 1 : -1"
-									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+										class="vp-table__cell vp-table__cell--index vp-table__cell--center"
+										:class="cellBorderClass"
+										:style="indexColStyle"
+									>
+										<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ item.rowIndex + 1 }}</text>
+									</view>
+									<template v-for="(col, fIdx) in layout.fixedColumns" :key="col.field">
+										<view
+											v-if="!useCustomCell(col) && !isTreeCol(col)"
+											flatten
+											class="vp-table__cell"
+											:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+											:style="getColStyle(col)"
+										>
+											<text
+												flatten
+												class="vp-table__cell-text"
+												:class="getCellTextClass(col)"
+												:max-lines="col.resolvedEllipsis ? 1 : -1"
+											>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+										</view>
+										<view
+											v-else-if="isTreeCol(col)"
+											class="vp-table__cell vp-table__tree-cell"
+											:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+											:style="getColStyle(col)"
+										>
+											<view
+												v-if="item.treeIndentPx > 0"
+												class="vp-table__tree-indent"
+												:style="item.treeIndentStyle"
+											></view>
+											<view
+												v-if="item.treeHasChildren"
+												class="vp-table__tree-toggle"
+												<!-- #ifdef WEB -->
+												:aria-label="item.treeExpanded ? t('table.collapseRow') : t('table.expandRow')"
+												<!-- #endif -->
+												@click.stop="onTreeToggleClick(item.row, item.rowIndex, item.rowKey)"
+											>
+												<vp-loading v-if="item.treeLoading" size="mini" :show="true" />
+												<view
+													v-else
+													class="vp-table__expand-icon"
+													:class="item.treeExpanded ? 'vp-table__expand-icon--open' : ''"
+												>
+													<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+												</view>
+											</view>
+											<view v-else class="vp-table__tree-leaf-gap"></view>
+											<slot
+												v-if="useCustomCell(col)"
+												name="cell"
+												:row="item.row"
+												:column="col"
+												:value="getCellRawValue(item.row, col)"
+												:rowIndex="item.rowIndex"
+												:colIndex="col.colIndex"
+											></slot>
+											<text
+												v-else
+												class="vp-table__cell-text vp-table__tree-text"
+												:class="getCellTextClass(col)"
+												:max-lines="col.resolvedEllipsis ? 1 : -1"
+											>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+										</view>
+										<view
+											v-else
+											class="vp-table__cell"
+											:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
+											:style="getColStyle(col)"
+											@click="onCustomCellClick(item.row, col, item.rowIndex)"
+										>
+											<slot
+												name="cell"
+												:row="item.row"
+												:column="col"
+												:value="getCellRawValue(item.row, col)"
+												:rowIndex="item.rowIndex"
+												:colIndex="col.colIndex"
+											></slot>
+										</view>
+									</template>
 								</view>
 								<view
-									v-else
-									class="vp-table__cell"
-									:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-									:style="getColStyle(col)"
-									@click="onCustomCellClick(row, col, rowIdx)"
-								>
-									<slot
-										name="cell"
-										:row="row"
-										:column="col"
-										:value="getCellRawValue(row, col)"
-										:rowIndex="rowIdx"
-										:colIndex="col.colIndex"
-									></slot>
-								</view>
-							</template>
+									v-if="props.expandable && isRowExpanded(item.rowKey)"
+									class="vp-table__expand-spacer"
+									:style="expandSpacerStyle"
+								></view>
+							</view>
 						</view>
 					</view>
 
@@ -863,129 +1361,257 @@
 						class="vp-table__hscroll"
 						direction="horizontal"
 						:scroll-left="scrollLeftTarget"
+						:lower-threshold="4"
 						:show-scrollbar="props.showScrollbar"
 						@scroll="onMainScrollX"
+						@scrolltolower="onMainScrollToRight"
 					>
 						<view class="vp-table__canvas" :style="scrollCanvasStyle">
-							<view
-								v-for="(row, rowIdx) in displayRows"
-								:key="rowKeyList[rowIdx]"
-								<!-- #ifdef MP -->
-								:id="rowDomId('sb', rowIdx)"
-								<!-- #endif -->
-								class="vp-table__row"
-								:class="getRowClass(rowIdx)"
-								:style="scrollBodyRowStyle"
-								:hover-class="rowHoverClass"
-								:hover-stay-time="60"
-								<!-- #ifdef WEB -->
-								role="row"
-								<!-- #endif -->
-								@click="onRowClick($event, row, rowIdx, 'scroll', 'sb')"
-							>
+							<view class="vp-table__vtrack" :style="vtrackStyle">
 								<view
-									v-if="props.showIndex && !layout.indexInFixed"
-									flatten
-									class="vp-table__cell vp-table__cell--center"
-									:class="cellBorderClass"
-									:style="indexColStyle"
+									v-for="item in renderRows"
+									:key="isVirtualActive ? item.visibleIdx : item.rowKey"
+									class="vp-table__row-group"
+									:class="isVirtualActive ? 'vp-table__row-group--virtual' : ''"
+									:style="item.slotStyle"
 								>
-									<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ rowIdx + 1 }}</text>
-								</view>
-								<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
 									<view
-										v-if="!useCustomCell(col)"
-										flatten
-										class="vp-table__cell"
-										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-										:style="getColStyle(col)"
+										<!-- #ifdef MP -->
+										:id="rowDomId('sb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
+										<!-- #endif -->
+										class="vp-table__row"
+										:class="getRowClass(item.rowIndex, item.rowKey)"
+										:style="scrollBodyRowStyle"
+										:hover-class="rowHoverClass"
+										:hover-stay-time="60"
+										<!-- #ifdef WEB -->
+										role="row"
+										<!-- #endif -->
+										@click="onRowClick($event, item.row, item.rowIndex, 'scroll', 'sb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 									>
-										<text
+										<view
+											v-if="props.selectable && !layout.selectionInFixed"
+											class="vp-table__cell vp-table__select-cell"
+											:class="cellBorderClass"
+											:style="selectionColStyle"
+											<!-- #ifdef WEB -->
+											role="cell"
+											:aria-label="t('table.selectRow')"
+											<!-- #endif -->
+											@click.stop="onRowSelectClick(item.row, item.rowIndex, item.rowKey)"
+										>
+											<view
+												v-if="resolvedSelectionType == 'checkbox'"
+												class="vp-table__checkbox"
+												:class="getRowCheckboxClass(item.row, item.rowIndex, item.rowKey)"
+											>
+												<text v-if="isRowSelected(item.rowKey)" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+												<text v-else-if="isRowIndeterminate(item.rowKey)" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+											</view>
+											<view
+												v-else
+												class="vp-table__radio"
+												:class="getRowRadioClass(item.row, item.rowIndex, item.rowKey)"
+											>
+												<view v-if="isRowSelected(item.rowKey)" class="vp-table__radio-dot"></view>
+											</view>
+										</view>
+
+										<view
+											v-if="props.expandable && !layout.expandInFixed"
+											class="vp-table__cell vp-table__expand-cell"
+											:class="cellBorderClass"
+											:style="expandColStyle"
+											<!-- #ifdef WEB -->
+											role="cell"
+											:aria-label="isRowExpanded(item.rowKey) ? t('table.collapseRow') : t('table.expandRow')"
+											<!-- #endif -->
+											@click.stop="onRowExpandClick(item.row, item.rowIndex, item.rowKey)"
+										>
+											<view
+												v-if="canRowExpand(item.row, item.rowIndex)"
+												class="vp-table__expand-icon"
+												:class="isRowExpanded(item.rowKey) ? 'vp-table__expand-icon--open' : ''"
+											>
+												<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+											</view>
+										</view>
+
+										<view
+											v-if="props.showIndex && !layout.indexInFixed"
 											flatten
-											class="vp-table__cell-text"
-											:class="getCellTextClass(col)"
-											:max-lines="col.resolvedEllipsis ? 1 : -1"
-										>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+											class="vp-table__cell vp-table__cell--index vp-table__cell--center"
+											:class="cellBorderClass"
+											:style="indexColStyle"
+										>
+											<text flatten class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ item.rowIndex + 1 }}</text>
+										</view>
+										<template v-for="(col, sIdx) in layout.scrollColumns" :key="col.field">
+											<view
+												v-if="!useCustomCell(col) && !isTreeCol(col)"
+												flatten
+												class="vp-table__cell"
+												:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+												:style="getColStyle(col)"
+											>
+												<text
+													flatten
+													class="vp-table__cell-text"
+													:class="getCellTextClass(col)"
+													:max-lines="col.resolvedEllipsis ? 1 : -1"
+												>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+											</view>
+											<view
+												v-else-if="isTreeCol(col)"
+												class="vp-table__cell vp-table__tree-cell"
+												:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+												:style="getColStyle(col)"
+											>
+												<view
+													v-if="item.treeIndentPx > 0"
+													class="vp-table__tree-indent"
+													:style="item.treeIndentStyle"
+												></view>
+												<view
+													v-if="item.treeHasChildren"
+													class="vp-table__tree-toggle"
+													<!-- #ifdef WEB -->
+													:aria-label="item.treeExpanded ? t('table.collapseRow') : t('table.expandRow')"
+													<!-- #endif -->
+													@click.stop="onTreeToggleClick(item.row, item.rowIndex, item.rowKey)"
+												>
+													<vp-loading v-if="item.treeLoading" size="mini" :show="true" />
+													<view
+														v-else
+														class="vp-table__expand-icon"
+														:class="item.treeExpanded ? 'vp-table__expand-icon--open' : ''"
+													>
+														<text class="vp-table__expand-glyph">{{ CARET_RIGHT_GLYPH }}</text>
+													</view>
+												</view>
+												<view v-else class="vp-table__tree-leaf-gap"></view>
+												<slot
+													v-if="useCustomCell(col)"
+													name="cell"
+													:row="item.row"
+													:column="col"
+													:value="getCellRawValue(item.row, col)"
+													:rowIndex="item.rowIndex"
+													:colIndex="col.colIndex"
+												></slot>
+												<text
+													v-else
+													class="vp-table__cell-text vp-table__tree-text"
+													:class="getCellTextClass(col)"
+													:max-lines="col.resolvedEllipsis ? 1 : -1"
+												>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+											</view>
+											<view
+												v-else
+												class="vp-table__cell"
+												:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
+												:style="getColStyle(col)"
+												@click="onCustomCellClick(item.row, col, item.rowIndex)"
+											>
+												<slot
+													name="cell"
+													:row="item.row"
+													:column="col"
+													:value="getCellRawValue(item.row, col)"
+													:rowIndex="item.rowIndex"
+													:colIndex="col.colIndex"
+												></slot>
+											</view>
+										</template>
 									</view>
 									<view
-										v-else
-										class="vp-table__cell"
-										:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-										:style="getColStyle(col)"
-										@click="onCustomCellClick(row, col, rowIdx)"
+										v-if="props.expandable && isRowExpanded(item.rowKey)"
+										class="vp-table__expand-row"
+										:class="isExpandHeightLocked ? 'vp-table__expand-row--fixed-sync' : ''"
+										:style="expandPanelStyle"
 									>
 										<slot
-											name="cell"
-											:row="row"
-											:column="col"
-											:value="getCellRawValue(row, col)"
-											:rowIndex="rowIdx"
-											:colIndex="col.colIndex"
+											name="expand"
+											:row="item.row"
+											:rowIndex="item.rowIndex"
+											:rowKey="item.rowKey"
 										></slot>
 									</view>
-								</template>
+								</view>
 							</view>
 						</view>
 					</scroll-view>
 
-<view
+					<!-- 右固定表体 -->
+					<view
 						v-if="layout.hasFixedRight"
 						class="vp-table__fixed-right"
 						:class="fixedRightClass"
 						:style="fixedRightStyle"
 					>
-						<view
-							v-for="(row, rowIdx) in displayRows"
-							:key="rowKeyList[rowIdx]"
-							<!-- #ifdef MP -->
-							:id="rowDomId('rb', rowIdx)"
-							<!-- #endif -->
-							class="vp-table__row"
-							:class="getRowClass(rowIdx)"
-							:style="fixedBodyRowStyle"
-							:hover-class="rowHoverClass"
-							:hover-stay-time="60"
-							<!-- #ifdef WEB -->
-							role="row"
-							<!-- #endif -->
-							@click="onRowClick($event, row, rowIdx, 'fixedRight', 'rb')"
-						>
-							
-							<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+						<view class="vp-table__vtrack" :style="vtrackStyle">
+							<view
+								v-for="item in renderRows"
+								:key="isVirtualActive ? item.visibleIdx : item.rowKey"
+								class="vp-table__row-group"
+								:class="isVirtualActive ? 'vp-table__row-group--virtual' : ''"
+								:style="item.slotStyle"
+							>
 								<view
-									v-if="!useCustomCell(col)"
-									flatten
-									class="vp-table__cell"
-									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-									:style="getColStyle(col)"
+									<!-- #ifdef MP -->
+									:id="rowDomId('rb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
+									<!-- #endif -->
+									class="vp-table__row"
+									:class="getRowClass(item.rowIndex, item.rowKey)"
+									:style="fixedBodyRowStyle"
+									:hover-class="rowHoverClass"
+									:hover-stay-time="60"
+									<!-- #ifdef WEB -->
+									role="row"
+									<!-- #endif -->
+									@click="onRowClick($event, item.row, item.rowIndex, 'fixedRight', 'rb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 								>
-									<text
-										flatten
-										class="vp-table__cell-text"
-										:class="getCellTextClass(col)"
-										:max-lines="col.resolvedEllipsis ? 1 : -1"
-									>{{ getCachedCellText(rowIdx, col.colIndex) }}</text>
+									<template v-for="(col, fIdx) in layout.fixedRightColumns" :key="col.field">
+										<view
+											v-if="!useCustomCell(col)"
+											flatten
+											class="vp-table__cell"
+											:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+											:style="getColStyle(col)"
+										>
+											<text
+												flatten
+												class="vp-table__cell-text"
+												:class="getCellTextClass(col)"
+												:max-lines="col.resolvedEllipsis ? 1 : -1"
+											>{{ getCachedCellText(item.visibleIdx, col.colIndex) }}</text>
+										</view>
+										<view
+											v-else
+											class="vp-table__cell"
+											:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
+											:style="getColStyle(col)"
+											@click="onCustomCellClick(item.row, col, item.rowIndex)"
+										>
+											<slot
+												name="cell"
+												:row="item.row"
+												:column="col"
+												:value="getCellRawValue(item.row, col)"
+												:rowIndex="item.rowIndex"
+												:colIndex="col.colIndex"
+											></slot>
+										</view>
+									</template>
 								</view>
 								<view
-									v-else
-									class="vp-table__cell"
-									:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-									:style="getColStyle(col)"
-									@click="onCustomCellClick(row, col, rowIdx)"
-								>
-									<slot
-										name="cell"
-										:row="row"
-										:column="col"
-										:value="getCellRawValue(row, col)"
-										:rowIndex="rowIdx"
-										:colIndex="col.colIndex"
-									></slot>
-								</view>
-							</template>
+									v-if="props.expandable && isRowExpanded(item.rowKey)"
+									class="vp-table__expand-spacer"
+									:style="expandSpacerStyle"
+								></view>
+							</view>
 						</view>
 					</view>
-
 				</view>
 			</scroll-view>
 
@@ -1004,6 +1630,24 @@
 					:style="fixedLeftStyle"
 				>
 					<view class="vp-table__summary" :style="fixedBodyRowStyle">
+						<view
+							v-if="layout.selectionInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="selectionColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
+						<view
+							v-if="layout.expandInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="expandColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
 						<view
 							v-if="layout.indexInFixed"
 							flatten
@@ -1033,6 +1677,24 @@
 
 				<view class="vp-table__clip-viewport">
 					<view class="vp-table__summary" :style="stickyTrackSummaryStyle">
+						<view
+							v-if="props.selectable && !layout.selectionInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="selectionColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
+						<view
+							v-if="props.expandable && !layout.expandInFixed"
+							flatten
+							class="vp-table__sum-cell vp-table__cell--center"
+							:class="cellBorderClass"
+							:style="expandColStyle"
+						>
+							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1"></text>
+						</view>
 						<view
 							v-if="props.showIndex && !layout.indexInFixed"
 							flatten
@@ -1114,9 +1776,9 @@
 	/**
 	 * vp-table 轻量数据表格
 	 * @description 面向 uni-app x 蒸汽模式的双层拍平数据表格：
-	 * 1. API 拍平：单组件通过扁平 columns / data 驱动，无需嵌套 <vp-table-column> 子组件，#cell 支持按列自定义；
+	 * 1. API 拍平：单组件通过扁平 columns / data 驱动，无需嵌套 <vp-table-column> 子组件，#cell / #expand 按需自定义；
 	 * 2. 渲染拍平：纯展示数据格、表头格与汇总格父子兄弟成对 flatten 拍平，行容器单事件委托 + 坐标反算 cell-click；
-	 * 3. 性能优化：预计算 formattedMatrix 与 rowKeyList，App/Web 端横滚同步直写节点 transform 跳过表体重渲染。
+	 * 3. 完整业务能力：支持表头吸顶、左右冻结列、排序、汇总行、行多选/单选、展开行（含手风琴）与大表纵向虚拟滚动。
 	 * @uniPlatform {
 	 *   "app": {
 	 *     "android": { "unixVpVer": "5.38" },
@@ -1143,39 +1805,93 @@
 		resolveTableFixedSideClass,
 		resolveTablePointerClientX,
 		resolveTableRowClass,
+		resolveTableScrollShadowState,
 		resolveTableThClass,
 		resolveTableThTextClass
 	} from './table-styles'
 	import {
+		buildTableRowOffsets,
+		buildTableTreeIndex,
+		buildTableVirtualPoolSlots,
+		computeSelectionHeaderState,
 		computeTableColumnLayout,
 		computeTableSummaryMap,
+		computeTableVirtualRange,
+		computeTreeIndeterminateKeys,
+		expandAllTableRows,
+		flattenTableTreeRows,
 		formatTableCellValue,
 		getNextSortState,
 		getRowFieldValue,
+		getTableTreeChildren,
+		isTableRowExpandable,
+		isTableRowSelectable,
+		normalizeTableKeyList,
 		resolveClickedColumnByOffsetX,
 		resolveCustomSlotUsage,
+		resolveSelectedRows,
 		resolveTableHeaderHeight,
 		resolveTableRowHeight,
 		resolveTableRowKey,
+		resolveTableRowScrollTop,
+		resolveTableSelectionType,
 		resolveTableSize,
 		resolveTableSortOrder,
-		sortTableRows
+		resolveTableTreeFieldNames,
+		resolveTableTreeIndentPx,
+		shouldUpdateTableVirtualWindow,
+		sortTableRows,
+		toggleTableAllSelection,
+		toggleTableRowExpansion,
+		toggleTableRowSelection,
+		toggleTableTreeSelection
 	} from './table-logic'
 	import type {
+		FlattenedTableTreeItem,
 		ResolvedTableColumn,
 		TableCellClickPayload,
 		TableColumn,
 		TableColumnLayout,
+		TableExpandChangePayload,
+		TableLoadChildrenFn,
 		TableRow,
 		TableRowClickPayload,
+		TableRowExpandableFn,
+		TableRowKey,
 		TableRowKeyProp,
+		TableRowSelectableFn,
+		TableSelectAllPayload,
+		TableSelectPayload,
+		TableSelectionChangePayload,
+		TableSelectionType,
 		TableSize,
 		TableSortChangePayload,
 		TableSortOrder,
-		TableSummaryMethod
+		TableSummaryMethod,
+		TableSummaryScope,
+		TableTreeExpandChangePayload,
+		TableTreeIndex,
+		TableTreeProps,
+		TableVirtualRange
 	} from './types'
 
 	let tableInstanceSeed = 0
+	const CHECK_GLYPH = '\ue886'
+	const MINUS_GLYPH = '\ue88c'
+	const CARET_RIGHT_GLYPH = '\ue99b'
+
+	type RenderRowItem = {
+		row : TableRow
+		rowIndex : number
+		rowKey : TableRowKey
+		visibleIdx : number
+		slotStyle : string
+		treeIndentPx : number
+		treeIndentStyle : string
+		treeHasChildren : boolean
+		treeExpanded : boolean
+		treeLoading : boolean
+	}
 
 	type Props = {
 		/**
@@ -1234,10 +1950,135 @@
 		 */
 		indexWidth? : number
 		/**
+		 * @description 是否开启行选择列（存在左固定列时自动冻结在最左）
+		 * @default false
+		 */
+		selectable? : boolean
+		/**
+		 * @description 行选择模式：checkbox 多选 / radio 单选
+		 * @default "checkbox"
+		 */
+		selectionType? : TableSelectionType
+		/**
+		 * @description 已选中行唯一键数组（配合 v-model:selectedRowKeys 使用）
+		 * @default []
+		 */
+		selectedRowKeys? : TableRowKey[]
+		/**
+		 * @description 选择列宽度（px）
+		 * @default 44
+		 */
+		selectionWidth? : number
+		/**
+		 * @description 控制单行是否允许勾选的函数，返回 false 时禁用该行选择控件
+		 * @default null
+		 */
+		rowSelectable? : TableRowSelectableFn | null
+		/**
+		 * @description 是否开启展开行功能，配合 #expand 作用域插槽渲染展开详情
+		 * @default false
+		 */
+		expandable? : boolean
+		/**
+		 * @description 已展开行唯一键数组（配合 v-model:expandedRowKeys 使用）
+		 * @default []
+		 */
+		expandedRowKeys? : TableRowKey[]
+		/**
+		 * @description 展开控制列宽度（px）
+		 * @default 40
+		 */
+		expandWidth? : number
+		/**
+		 * @description 展开内容区固定高度（px）；0 表示无冻结列/虚拟滚动时自然撑开，有冻结列或开启虚拟滚动时默认按 120px 锁定对齐
+		 * @default 0
+		 */
+		expandHeight? : number
+		/**
+		 * @description 展开行是否启用手风琴模式（同时仅展开一行）
+		 * @default false
+		 */
+		accordion? : boolean
+		/**
+		 * @description 控制单行是否允许展开的函数，返回 false 时隐藏该行展开箭头
+		 * @default null
+		 */
+		rowExpandable? : TableRowExpandableFn | null
+		/**
+		 * @description 点击行主体时是否同步切换展开/收起
+		 * @default false
+		 */
+		expandRowByClick? : boolean
+		/**
+		 * @description 是否开启树形表格模式（自动解析嵌套 children 子节点，支持层级缩进、树内排序与父子联动勾选）
+		 * @default false
+		 */
+		tree? : boolean
+		/**
+		 * @description 树形数据字段映射配置（默认 { children: 'children', hasChildren: 'hasChildren' }）
+		 * @default () => ({ children: 'children', hasChildren: 'hasChildren' })
+		 */
+		treeProps? : TableTreeProps
+		/**
+		 * @description 承载树形缩进与折叠箭头的列 field；留空默认落到首列（左固定列优先）
+		 * @default ""
+		 */
+		treeField? : string
+		/**
+		 * @description 树形每层级左侧缩进宽度（px）
+		 * @default 16
+		 */
+		treeIndent? : number
+		/**
+		 * @description 已展开树节点唯一键数组（配合 v-model:treeExpandedKeys 使用）
+		 * @default []
+		 */
+		treeExpandedKeys? : TableRowKey[]
+		/**
+		 * @description 树形表格初始化是否默认展开全部有子节点的行（未传入非空 treeExpandedKeys 时生效）
+		 * @default false
+		 */
+		defaultExpandAll? : boolean
+		/**
+		 * @description 树形多选时是否关闭父子联动勾选（false 开启父子级联与行级半选态，true 父子独立勾选）
+		 * @default false
+		 */
+		checkStrictly? : boolean
+		/**
+		 * @description 树形表格是否开启异步懒加载子节点（搭配 loadChildren 与行上 hasChildren 字段）
+		 * @default false
+		 */
+		lazy? : boolean
+		/**
+		 * @description 树形表格异步懒加载子节点函数，返回子节点数组 Promise
+		 * @default null
+		 */
+		loadChildren? : TableLoadChildrenFn | null
+		/**
+		 * @description 底部汇总行统计口径：root 仅汇总顶层根节点 / leaf 仅汇总叶子节点 / all 全部行；留空时树表默认 root、普通表默认 all
+		 * @default ""
+		 */
+		summaryScope? : TableSummaryScope | ''
+		/**
 		 * @description 表体最大高度（传值后自动启用表头吸顶与表体纵向滚动）
 		 * @default ""
 		 */
 		maxHeight? : number | string
+		/**
+		 * @description 是否开启大表纵向虚拟滚动（仅渲染视口及缓冲行；未设 maxHeight 时自动按 360px 启用纵滚容器）
+		 * @default false
+		 */
+		virtual? : boolean
+		/**
+		 * @description 虚拟滚动启用阈值（行数超过该值时切入窗口切片，默认 40；传 0 强制切片）
+		 * @default 40
+		 */
+		virtualThreshold? : number
+		/**
+		 * @description 虚拟滚动视口上下缓冲行数（防快速滑动白屏）
+		 * @default 16
+		 */
+		virtualBuffer? : number
 		/**
 		 * @description 显式行高（px，0 表示按 size 自动计算）
 		 * @default 0
@@ -1257,7 +2098,7 @@
 		 * @description 当前高亮行唯一键（配合 v-model:currentRowKey 使用）
 		 * @default null
 		 */
-		currentRowKey? : string | number | null
+		currentRowKey? : TableRowKey | null
 		/**
 		 * @description 是否启用行按压态反馈
 		 * @default true
@@ -1332,7 +2173,32 @@
 		showIndex: false,
 		indexTitle: '#',
 		indexWidth: 48,
+		selectable: false,
+		selectionType: 'checkbox',
+		selectedRowKeys: () => [],
+		selectionWidth: 44,
+		rowSelectable: null,
+		expandable: false,
+		expandedRowKeys: () => [],
+		expandWidth: 40,
+		expandHeight: 0,
+		accordion: false,
+		rowExpandable: null,
+		expandRowByClick: false,
+		tree: false,
+		treeProps: () => ({ children: 'children', hasChildren: 'hasChildren' }),
+		treeField: '',
+		treeIndent: 16,
+		treeExpandedKeys: () => [],
+		defaultExpandAll: false,
+		checkStrictly: false,
+		lazy: false,
+		loadChildren: null,
+		summaryScope: '',
 		maxHeight: '',
+		virtual: false,
+		virtualThreshold: 40,
+		virtualBuffer: 16,
 		rowHeight: 0,
 		headerHeight: 0,
 		highlightCurrentRow: false,
@@ -1357,7 +2223,15 @@
 		'sort-change': [payload: TableSortChangePayload]
 		'update:sortBy': [field: string]
 		'update:sortOrder': [order: TableSortOrder]
-		'update:currentRowKey': [key: string | number | null]
+		'update:currentRowKey': [key: TableRowKey | null]
+		'update:selectedRowKeys': [keys: TableRowKey[]]
+		'selection-change': [payload: TableSelectionChangePayload]
+		'select': [payload: TableSelectPayload]
+		'select-all': [payload: TableSelectAllPayload]
+		'update:expandedRowKeys': [keys: TableRowKey[]]
+		'expand-change': [payload: TableExpandChangePayload]
+		'update:treeExpandedKeys': [keys: TableRowKey[]]
+		'tree-expand-change': [payload: TableTreeExpandChangePayload]
 	}>()
 
 	defineOptions({
@@ -1370,6 +2244,8 @@
 		cell(scope : { row : TableRow; column : TableColumn; value : any; rowIndex : number; colIndex : number }) : void
 		/** 拍平表头自定义插槽（可在列配置中标记 customHeader: true 按列启用） */
 		header(scope : { column : TableColumn; colIndex : number }) : void
+		/** 展开行自定义详情内容插槽 */
+		expand(scope : { row : TableRow; rowIndex : number; rowKey : TableRowKey }) : void
 		/** 自定义空态内容 */
 		empty() : void
 		/** 自定义加载态内容 */
@@ -1385,9 +2261,17 @@
 	const uid = ++tableInstanceSeed
 	const rootDomId = `vp-table-${uid}`
 	const rootRef = ref<any>(null)
+	const vscrollRef = ref<any>(null)
 
 	let mountMeasureTimer : ReturnType<typeof setTimeout> | null = null
+	let scrollSettleTimer : ReturnType<typeof setTimeout> | null = null
 	let isUnmounted = false
+	let lastScrollTop = 0
+	let lastScrollTs = 0
+	let scrollDirection : -1 | 0 | 1 = 0
+	// #ifdef WEB
+	let webScrollTargetEl : any = null
+	// #endif
 
 	function readWindowWidth() : number {
 		try {
@@ -1406,12 +2290,19 @@
 	const scrollLeft = ref<number>(0)
 	const scrollLeftTarget = ref<number>(0)
 	const scrollTopTarget = ref<number>(0)
-	const scrolledRight = ref<boolean>(false)
+	const measuredMaxScrollLeft = ref<number>(0)
+	const atScrollRightEdge = ref<boolean>(false)
+	let rightEdgeScrollLeft = 0
 
-	// 内部排序态（同步兼容受控 props.sortBy / props.sortOrder 与非受控点击排序）
+	// 内部排序态、高亮行、选中键、展开键（同时兼容受控 v-model 与非受控内部交互）
 	const innerSortBy = ref<string>(props.sortBy)
 	const innerSortOrder = ref<TableSortOrder>(resolveTableSortOrder(props.sortOrder))
-	const innerCurrentRowKey = ref<string | number | null>(props.currentRowKey)
+	const innerCurrentRowKey = ref<TableRowKey | null>(props.currentRowKey)
+	const innerSelectedKeys = ref<TableRowKey[]>(normalizeTableKeyList(props.selectedRowKeys))
+	const innerExpandedKeys = ref<TableRowKey[]>(normalizeTableKeyList(props.expandedRowKeys))
+	const innerTreeExpandedKeys = ref<TableRowKey[]>(normalizeTableKeyList(props.treeExpandedKeys))
+	const loadedChildrenMap = ref<Record<string, TableRow[]>>({})
+	const loadingTreeKeys = ref<TableRowKey[]>([])
 
 	watch(() => props.sortBy, (val : string) => {
 		innerSortBy.value = val
@@ -1419,16 +2310,57 @@
 	watch(() => props.sortOrder, (val : TableSortOrder) => {
 		innerSortOrder.value = resolveTableSortOrder(val)
 	})
-	watch(() => props.currentRowKey, (val : string | number | null) => {
+	watch(() => props.currentRowKey, (val : TableRowKey | null) => {
 		innerCurrentRowKey.value = val
 	})
+	watch(
+		() => props.selectedRowKeys,
+		(val : TableRowKey[]) => {
+			innerSelectedKeys.value = normalizeTableKeyList(val)
+		},
+		{ deep: true }
+	)
+	watch(
+		() => props.expandedRowKeys,
+		(val : TableRowKey[]) => {
+			innerExpandedKeys.value = normalizeTableKeyList(val)
+		},
+		{ deep: true }
+	)
+	watch(
+		() => props.treeExpandedKeys,
+		(val : TableRowKey[]) => {
+			innerTreeExpandedKeys.value = normalizeTableKeyList(val)
+		},
+		{ deep: true }
+	)
 
 	const resolvedSize = computed<TableSize>(() => resolveTableSize(props.size))
+	const resolvedSelectionType = computed<TableSelectionType>(() => resolveTableSelectionType(props.selectionType))
 	const resolvedRowHeight = computed<number>(() => resolveTableRowHeight(resolvedSize.value, props.rowHeight))
 	const resolvedHeaderHeight = computed<number>(() => resolveTableHeaderHeight(resolvedSize.value, props.headerHeight))
+	const resolvedExpandHeight = computed<number>(() => {
+		return typeof props.expandHeight == 'number' && isFinite(props.expandHeight) && props.expandHeight > 0
+			? Math.max(40, roundPx(props.expandHeight))
+			: 120
+	})
 
-	const normalizedMaxHeight = computed<string>(() => normalizeSize(props.maxHeight))
+	const effectiveMaxHeight = computed<number | string>(() => {
+		if (props.maxHeight !== '' && props.maxHeight != null) {
+			return props.maxHeight
+		}
+		return props.virtual ? 360 : ''
+	})
+	const normalizedMaxHeight = computed<string>(() => normalizeSize(effectiveMaxHeight.value))
 	const hasMaxHeight = computed<boolean>(() => normalizedMaxHeight.value != '')
+	const maxHeightPx = computed<number>(() => parseTableMaxHeightPx(effectiveMaxHeight.value, windowWidth.value))
+	const viewportHeightPx = computed<number>(() => (maxHeightPx.value > 0 ? maxHeightPx.value : 360))
+
+	const selectedKeySet = computed<Set<TableRowKey>>(() => new Set<TableRowKey>(innerSelectedKeys.value))
+	const expandedKeySet = computed<Set<TableRowKey>>(() => new Set<TableRowKey>(innerExpandedKeys.value))
+	const treeExpandedKeySet = computed<Set<TableRowKey>>(() => new Set<TableRowKey>(innerTreeExpandedKeys.value))
+	const loadingTreeKeySet = computed<Set<TableRowKey>>(() => new Set<TableRowKey>(loadingTreeKeys.value))
+	const treeFieldNames = computed(() => resolveTableTreeFieldNames(props.treeProps))
 
 	const layout = computed<TableColumnLayout>(() => {
 		const innerW = Math.max(120, roundPx(containerWidth.value - (props.border ? 2 : 0)))
@@ -1437,7 +2369,12 @@
 			containerWidth: innerW,
 			windowWidth: windowWidth.value,
 			showIndex: props.showIndex,
-			indexWidth: props.indexWidth
+			indexWidth: props.indexWidth,
+			showSelection: props.selectable,
+			selectionWidth: props.selectionWidth,
+			showExpand: props.expandable,
+			expandWidth: props.expandWidth,
+			forceSingleLine: props.virtual
 		})
 	})
 
@@ -1457,6 +2394,29 @@
 		return customHeaderMap.value[col.field] === true
 	}
 
+	const resolvedTreeField = computed<string>(() => {
+		if (!props.tree) return ''
+		const all = layout.value.allColumns
+		if (props.treeField != '') {
+			for (let i = 0; i < all.length; i++) {
+				if (all[i].field == props.treeField) {
+					return props.treeField
+				}
+			}
+		}
+		if (layout.value.fixedColumns.length > 0) {
+			return layout.value.fixedColumns[0].field
+		}
+		if (layout.value.scrollColumns.length > 0) {
+			return layout.value.scrollColumns[0].field
+		}
+		return ''
+	})
+
+	function isTreeCol(col : ResolvedTableColumn) : boolean {
+		return resolvedTreeField.value != '' && col.field == resolvedTreeField.value
+	}
+
 	const activeSortColumn = computed<ResolvedTableColumn | null>(() => {
 		if (innerSortBy.value == '') return null
 		const cols = layout.value.allColumns
@@ -1466,7 +2426,58 @@
 		return null
 	})
 
+	const treeIndex = computed<TableTreeIndex | null>(() => {
+		if (!props.tree) return null
+		return buildTableTreeIndex({
+			rows: Array.isArray(props.data) ? props.data : [],
+			rowKeyProp: props.rowKey,
+			childrenKey: treeFieldNames.value.childrenKey,
+			hasChildrenKey: treeFieldNames.value.hasChildrenKey,
+			lazy: props.lazy,
+			loadedChildrenMap: loadedChildrenMap.value,
+			rowSelectable: props.rowSelectable
+		})
+	})
+
+	// 初始化及数据刷新时按 defaultExpandAll 自动展开全部树节点（不覆盖外部非空受控 treeExpandedKeys）
+	if (props.tree && props.defaultExpandAll && innerTreeExpandedKeys.value.length == 0 && treeIndex.value != null) {
+		innerTreeExpandedKeys.value = treeIndex.value.expandableKeys.slice()
+	}
+
+	watch(
+		() => props.data,
+		() => {
+			if (!props.tree) return
+			loadedChildrenMap.value = {}
+			loadingTreeKeys.value = []
+			if (props.defaultExpandAll && props.treeExpandedKeys.length == 0 && treeIndex.value != null) {
+				innerTreeExpandedKeys.value = treeIndex.value.expandableKeys.slice()
+			}
+		}
+	)
+
+	const flattenedTreeItems = computed<FlattenedTableTreeItem[]>(() => {
+		if (!props.tree) return []
+		return flattenTableTreeRows({
+			rows: Array.isArray(props.data) ? props.data : [],
+			rowKeyProp: props.rowKey,
+			childrenKey: treeFieldNames.value.childrenKey,
+			hasChildrenKey: treeFieldNames.value.hasChildrenKey,
+			expandedSet: treeExpandedKeySet.value,
+			lazy: props.lazy,
+			loadedChildrenMap: loadedChildrenMap.value,
+			loadingKeySet: loadingTreeKeySet.value,
+			sortBy: innerSortBy.value,
+			sortOrder: innerSortOrder.value,
+			sortColumn: activeSortColumn.value,
+			remoteSort: props.remoteSort
+		})
+	})
+
 	const displayRows = computed<TableRow[]>(() => {
+		if (props.tree) {
+			return flattenedTreeItems.value.map((it) => it.row)
+		}
 		const raw = Array.isArray(props.data) ? props.data : []
 		if (props.remoteSort || innerSortBy.value == '' || innerSortOrder.value == '') {
 			return raw
@@ -1475,40 +2486,281 @@
 	})
 
 	// 预计算行唯一键，避免模板多处重复调用
-	const rowKeyList = computed<(string | number)[]>(() => {
+	const rowKeyList = computed<TableRowKey[]>(() => {
+		if (props.tree) {
+			return flattenedTreeItems.value.map((it) => it.rowKey)
+		}
 		const rows = displayRows.value
-		const keys : (string | number)[] = []
+		const keys : TableRowKey[] = []
 		for (let i = 0; i < rows.length; i++) {
 			keys.push(resolveTableRowKey(rows[i], i, props.rowKey))
 		}
 		return keys
 	})
 
-	// 预计算全部非自定义列单元格文本矩阵（每格仅算 1 次，且不受滚动或点击高亮重渲染影响）
-	const formattedMatrix = computed<string[][]>(() => {
+	const rowOffsets = computed<number[] | null>(() => {
+		return buildTableRowOffsets({
+			rowCount: displayRows.value.length,
+			rowKeys: rowKeyList.value,
+			rowHeight: resolvedRowHeight.value,
+			expandable: props.expandable,
+			expandedSet: expandedKeySet.value,
+			expandHeight: resolvedExpandHeight.value
+		})
+	})
+
+	function computeNextVirtualRange(
+		top : number,
+		dir : -1 | 0 | 1 = 0,
+		velocityRows : number = 0
+	) : TableVirtualRange {
+		return computeTableVirtualRange({
+			rowCount: displayRows.value.length,
+			rowHeight: resolvedRowHeight.value,
+			viewportHeight: viewportHeightPx.value,
+			scrollTop: top,
+			virtual: props.virtual && hasMaxHeight.value,
+			threshold: props.virtualThreshold,
+			buffer: props.virtualBuffer,
+			offsets: rowOffsets.value,
+			direction: dir,
+			velocityRows
+		})
+	}
+
+	const virtualWindow = ref<TableVirtualRange>(computeNextVirtualRange(0))
+
+	function syncVirtualWindow(
+		top : number,
+		force : boolean = false,
+		dir : -1 | 0 | 1 = 0,
+		velocityRows : number = 0
+	) : void {
+		const next = computeNextVirtualRange(top, dir, velocityRows)
+		const cur = virtualWindow.value
+		const overscan = Math.max(2, Math.floor(isFinite(props.virtualBuffer) ? props.virtualBuffer : 16))
+		const stepRows = Math.min(8, Math.max(1, Math.floor(overscan * 0.45)))
+		const leadSafeMarginRows = Math.max(1, Math.floor(overscan * 1.75) - stepRows)
+		if (
+			!force &&
+			!shouldUpdateTableVirtualWindow({
+				current: cur,
+				next,
+				rowCount: displayRows.value.length,
+				rowHeight: resolvedRowHeight.value,
+				viewportHeight: viewportHeightPx.value,
+				scrollTop: top,
+				safeMarginRows: Math.max(4, Math.floor(overscan * 0.45)),
+				leadSafeMarginRows,
+				direction: dir
+			})
+		) {
+			return
+		}
+		if (
+			next.active != cur.active ||
+			next.startIndex != cur.startIndex ||
+			next.endIndex != cur.endIndex ||
+			next.topSpacerHeight != cur.topSpacerHeight ||
+			next.bottomSpacerHeight != cur.bottomSpacerHeight ||
+			next.totalHeight != cur.totalHeight
+		) {
+			virtualWindow.value = next
+		}
+	}
+
+	watch(
+		() => [
+			displayRows.value.length,
+			resolvedRowHeight.value,
+			viewportHeightPx.value,
+			props.virtual,
+			props.virtualThreshold,
+			props.virtualBuffer,
+			hasMaxHeight.value,
+			rowOffsets.value
+		],
+		() => {
+			syncVirtualWindow(lastScrollTop, true, 0, 0)
+		}
+	)
+
+	const isVirtualActive = computed<boolean>(() => virtualWindow.value.active)
+
+	/**
+	 * 实际参与模板渲染的行切片：
+	 * - 虚拟滚动激活态：按固定槽位环形池 `poolIdx = rowIndex % poolSize` 原地映射，每步仅更新离屏回收的少量槽位；
+	 * - 普通模式：按自然顺序渲染全部行。
+	 */
+	const renderRows = computed<RenderRowItem[]>(() => {
 		const rows = displayRows.value
+		const keys = rowKeyList.value
+		const treeItems = props.tree ? flattenedTreeItems.value : null
+		const buildItem = (idx : number, visibleIdx : number, slotStyle : string) : RenderRowItem => {
+			const meta = treeItems != null ? treeItems[idx] : null
+			const indentPx = meta != null ? resolveTableTreeIndentPx(meta.level, props.treeIndent) : 0
+			return {
+				row: rows[idx],
+				rowIndex: idx,
+				rowKey: keys[idx],
+				visibleIdx,
+				slotStyle,
+				treeIndentPx: indentPx,
+				treeIndentStyle: indentPx > 0 ? `width:${indentPx}px;` : '',
+				treeHasChildren: meta != null && meta.hasChildren,
+				treeExpanded: meta != null && meta.expanded,
+				treeLoading: meta != null && meta.loading
+			}
+		}
+		if (!isVirtualActive.value) {
+			const list : RenderRowItem[] = new Array(rows.length)
+			for (let i = 0; i < rows.length; i++) {
+				list[i] = buildItem(i, i, '')
+			}
+			return list
+		}
+		const slots = buildTableVirtualPoolSlots({
+			startIndex: virtualWindow.value.startIndex,
+			endIndex: virtualWindow.value.endIndex,
+			rowHeight: resolvedRowHeight.value,
+			offsets: rowOffsets.value
+		})
+		const list : RenderRowItem[] = new Array(slots.length)
+		for (let k = 0; k < slots.length; k++) {
+			const slot = slots[k]
+			list[k] = buildItem(slot.rowIndex, slot.poolIdx, `transform:translateY(${slot.top}px);`)
+		}
+		return list
+	})
+
+	// 仅对当前可见切片预计算单元格文本矩阵，大表场景下挂载与排序零全量格式化开销
+	const formattedMatrix = computed<string[][]>(() => {
+		const slice = renderRows.value
 		const cols = layout.value.allColumns
 		const customMap = customCellMap.value
 		const matrix : string[][] = []
-		for (let r = 0; r < rows.length; r++) {
-			const row = rows[r]
+		for (let r = 0; r < slice.length; r++) {
+			const item = slice[r]
 			const rowTexts : string[] = []
 			for (let c = 0; c < cols.length; c++) {
 				const col = cols[c]
-				rowTexts.push(customMap[col.field] === true ? '' : formatTableCellValue(row, col, r))
+				rowTexts.push(customMap[col.field] === true ? '' : formatTableCellValue(item.row, col, item.rowIndex))
 			}
 			matrix.push(rowTexts)
 		}
 		return matrix
 	})
 
-	function getCachedCellText(rowIdx : number, colIdx : number) : string {
-		const rowTexts = formattedMatrix.value[rowIdx]
+	function getCachedCellText(visibleIdx : number, colIdx : number) : string {
+		const rowTexts = formattedMatrix.value[visibleIdx]
 		if (rowTexts == null || colIdx < 0 || colIdx >= rowTexts.length) {
 			return ''
 		}
 		return rowTexts[colIdx]
 	}
+
+	const treeIndeterminateSet = computed<Set<TableRowKey>>(() => {
+		if (!props.tree || !props.selectable || resolvedSelectionType.value != 'checkbox' || props.checkStrictly || treeIndex.value == null) {
+			return new Set<TableRowKey>()
+		}
+		return computeTreeIndeterminateKeys(treeIndex.value, selectedKeySet.value)
+	})
+
+	const selectionHeaderState = computed(() => {
+		const rows = props.tree && treeIndex.value != null ? treeIndex.value.allRows : displayRows.value
+		const keys = props.tree && treeIndex.value != null ? treeIndex.value.allKeys : rowKeyList.value
+		return computeSelectionHeaderState({
+			rows,
+			rowKeys: keys,
+			selectedSet: selectedKeySet.value,
+			rowSelectable: props.rowSelectable
+		})
+	})
+
+	const headerCheckboxClass = computed<string>(() => {
+		const classes : string[] = []
+		if (selectionHeaderState.value.selectableCount == 0) {
+			classes.push('vp-table__checkbox--disabled')
+		} else if (selectionHeaderState.value.allSelected || selectionHeaderState.value.indeterminate) {
+			classes.push('vp-table__checkbox--active')
+		}
+		return classes.join(' ')
+	})
+
+	function isRowSelected(rowKey : TableRowKey) : boolean {
+		return selectedKeySet.value.has(rowKey)
+	}
+
+	function isRowIndeterminate(rowKey : TableRowKey) : boolean {
+		return treeIndeterminateSet.value.has(rowKey)
+	}
+
+	function canRowSelect(row : TableRow, rowIndex : number, rowKey? : TableRowKey) : boolean {
+		if (props.tree && treeIndex.value != null && rowKey !== undefined && treeIndex.value.selectableByKey.has(rowKey)) {
+			return treeIndex.value.selectableByKey.get(rowKey) !== false
+		}
+		return isTableRowSelectable(row, rowIndex, props.rowSelectable)
+	}
+
+	function getRowCheckboxClass(row : TableRow, rowIndex : number, rowKey : TableRowKey) : string {
+		const classes : string[] = []
+		if (!canRowSelect(row, rowIndex, rowKey)) {
+			classes.push('vp-table__checkbox--disabled')
+		}
+		if (isRowSelected(rowKey) || isRowIndeterminate(rowKey)) {
+			classes.push('vp-table__checkbox--active')
+		}
+		return classes.join(' ')
+	}
+
+	function getRowRadioClass(row : TableRow, rowIndex : number, rowKey : TableRowKey) : string {
+		const classes : string[] = []
+		if (!canRowSelect(row, rowIndex, rowKey)) {
+			classes.push('vp-table__radio--disabled')
+		}
+		if (isRowSelected(rowKey)) {
+			classes.push('vp-table__radio--active')
+		}
+		return classes.join(' ')
+	}
+
+	function isRowExpanded(rowKey : TableRowKey) : boolean {
+		return expandedKeySet.value.has(rowKey)
+	}
+
+	function canRowExpand(row : TableRow, rowIndex : number) : boolean {
+		return isTableRowExpandable(row, rowIndex, props.rowExpandable)
+	}
+
+	const isExpandHeightLocked = computed<boolean>(() => {
+		return (
+			layout.value.hasFixedLeft ||
+			layout.value.hasFixedRight ||
+			isVirtualActive.value ||
+			(typeof props.expandHeight == 'number' && isFinite(props.expandHeight) && props.expandHeight > 0)
+		)
+	})
+
+	const expandSpacerStyle = computed<string>(() => `height:${resolvedExpandHeight.value}px;`)
+	const expandPanelStyle = computed<string>(() => {
+		return isExpandHeightLocked.value ? `height:${resolvedExpandHeight.value}px;` : ''
+	})
+
+	const vtrackStyle = computed<string>(() => {
+		if (!isVirtualActive.value) return ''
+		let style = `height:${virtualWindow.value.totalHeight}px;`
+		// #ifdef WEB || MP
+		const h = resolvedRowHeight.value
+		const lineColor = isDarkMode.value ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)'
+		if (props.stripe) {
+			const stripeColor = isDarkMode.value ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.025)'
+			style += `background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent ${h - 1}px, ${lineColor} ${h - 1}px, ${lineColor} ${h}px, ${stripeColor} ${h}px, ${stripeColor} ${h * 2 - 1}px, ${lineColor} ${h * 2 - 1}px, ${lineColor} ${h * 2}px);`
+		} else {
+			style += `background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent ${h - 1}px, ${lineColor} ${h - 1}px, ${lineColor} ${h}px);`
+		}
+		// #endif
+		return style
+	})
 
 	const resolvedEmptyText = computed<string>(() => {
 		return props.emptyText != '' ? props.emptyText : t('table.empty')
@@ -1526,9 +2778,22 @@
 		if (!props.showSummary || displayRows.value.length == 0) {
 			return {}
 		}
+		const scope : TableSummaryScope = (props.summaryScope == 'root' || props.summaryScope == 'leaf' || props.summaryScope == 'all')
+			? props.summaryScope
+			: (props.tree ? 'root' : 'all')
+		let sourceRows = displayRows.value
+		if (props.tree && treeIndex.value != null) {
+			if (scope == 'root') {
+				sourceRows = treeIndex.value.rootRows
+			} else if (scope == 'leaf') {
+				sourceRows = treeIndex.value.leafRows
+			} else {
+				sourceRows = treeIndex.value.allRows
+			}
+		}
 		return computeTableSummaryMap({
 			columns: layout.value.allColumns,
-			rows: displayRows.value,
+			rows: sourceRows,
 			showIndex: props.showIndex,
 			summaryLabel: resolvedSummaryText.value,
 			summaryMethod: props.summaryMethod
@@ -1546,7 +2811,6 @@
 		return joinClasses(classes, props.customClass)
 	})
 
-	// App 蒸汽模式深色主题按压类必须顶层独立声明，避免动态 hover-class 闪浅色
 	const rowHoverClass = computed<string>(() => {
 		if (!props.clickable) return ''
 		return isDarkMode.value ? 'vp-table__row--pressing-dark' : 'vp-table__row--pressing'
@@ -1556,29 +2820,49 @@
 		return isDarkMode.value ? 'vp-table__th--pressing-dark' : 'vp-table__th--pressing'
 	})
 
-	const fixedLeftClass = computed<string>(() => {
-		return resolveTableFixedSideClass('left', props.border, layout.value.canScrollX, scrolledRight.value)
+	const estimatedMaxScrollLeft = computed<number>(() => {
+		if (!layout.value.canScrollX) return 0
+		const innerW = Math.max(120, roundPx(containerWidth.value - (props.border ? 2 : 0)))
+		let sideBorderExtra = 0
+		// #ifdef WEB
+		if (layout.value.hasFixedLeft && (props.border || layout.value.canScrollX)) sideBorderExtra += 1
+		if (layout.value.hasFixedRight && (props.border || layout.value.canScrollX)) sideBorderExtra += 1
+		// #endif
+		const hViewport = Math.max(0, innerW - layout.value.fixedTotalWidth - layout.value.fixedRightTotalWidth - sideBorderExtra)
+		return Math.max(0, roundPx(layout.value.scrollTotalWidth - hViewport))
 	})
 
-	const fixedLeftStyle = computed<string>(() => {
-		return `width:${layout.value.fixedTotalWidth}px;`
+	const effectiveMaxScrollLeft = computed<number>(() => {
+		return measuredMaxScrollLeft.value > 0 ? measuredMaxScrollLeft.value : estimatedMaxScrollLeft.value
 	})
+
+	const scrollShadowState = computed<{ left : boolean; right : boolean }>(() => {
+		const state = resolveTableScrollShadowState({
+			canScrollX: layout.value.canScrollX,
+			scrollLeft: scrollLeft.value,
+			maxScrollLeft: effectiveMaxScrollLeft.value
+		})
+		if (atScrollRightEdge.value) {
+			return { left: state.left, right: false }
+		}
+		return state
+	})
+
+	const fixedLeftClass = computed<string>(() => {
+		return resolveTableFixedSideClass('left', props.border, layout.value.canScrollX, scrollShadowState.value.left)
+	})
+
+	const fixedLeftStyle = computed<string>(() => `width:${layout.value.fixedTotalWidth}px;`)
 
 	const fixedRightClass = computed<string>(() => {
-		return resolveTableFixedSideClass('right', props.border, layout.value.canScrollX, scrolledRight.value)
+		return resolveTableFixedSideClass('right', props.border, layout.value.canScrollX, scrollShadowState.value.right)
 	})
 
-	const fixedRightStyle = computed<string>(() => {
-		return `width:${layout.value.fixedRightTotalWidth}px;`
-	})
+	const fixedRightStyle = computed<string>(() => `width:${layout.value.fixedRightTotalWidth}px;`)
 
-	const scrollCanvasStyle = computed<string>(() => {
-		return `width:${layout.value.scrollTotalWidth}px;`
-	})
+	const scrollCanvasStyle = computed<string>(() => `width:${layout.value.scrollTotalWidth}px;`)
 
-	const headerRowStyle = computed<string>(() => {
-		return `height:${resolvedHeaderHeight.value}px;`
-	})
+	const headerRowStyle = computed<string>(() => `height:${resolvedHeaderHeight.value}px;`)
 
 	const stickyTrackHeaderStyle = computed<string>(() => {
 		const x = roundPx(scrollLeft.value)
@@ -1590,19 +2874,15 @@
 		return `width:${layout.value.scrollTotalWidth}px;height:${resolvedRowHeight.value}px;transform:translateX(-${x}px);`
 	})
 
-	const fixedBodyRowStyle = computed<string>(() => {
-		return `height:${resolvedRowHeight.value}px;`
-	})
+	const fixedBodyRowStyle = computed<string>(() => `height:${resolvedRowHeight.value}px;`)
 
 	const scrollBodyRowStyle = computed<string>(() => {
-		// 有任一侧冻结列时统一精确行高确保各区严格齐平；无冻结列时允许折行列通过 min-height 自然撑开
-		if (layout.value.hasFixedLeft || layout.value.hasFixedRight) {
+		// 有冻结列或开启虚拟滚动时统一精确行高确保各区与偏移量 1:1 对齐；其余场景允许折行列自然撑开
+		if (layout.value.hasFixedLeft || layout.value.hasFixedRight || isVirtualActive.value) {
 			return `height:${resolvedRowHeight.value}px;`
 		}
 		return `min-height:${resolvedRowHeight.value}px;`
 	})
-
-	const maxHeightPx = computed<number>(() => parseTableMaxHeightPx(props.maxHeight, windowWidth.value))
 
 	const bodyScrollStyle = computed<string>(() => {
 		return buildTableBodyScrollStyle({
@@ -1610,13 +2890,14 @@
 			normalizedMaxHeight: normalizedMaxHeight.value,
 			rowCount: displayRows.value.length,
 			rowHeight: resolvedRowHeight.value,
-			allSingleLine: layout.value.allColumns.every((c) => c.resolvedEllipsis)
+			allSingleLine: layout.value.allColumns.every((c) => c.resolvedEllipsis) && !(props.expandable && expandedKeySet.value.size > 0),
+			totalHeight: virtualWindow.value.totalHeight
 		})
 	})
 
-	const indexColStyle = computed<string>(() => {
-		return `width:${layout.value.indexColWidth}px;`
-	})
+	const selectionColStyle = computed<string>(() => `width:${layout.value.selectionColWidth}px;`)
+	const expandColStyle = computed<string>(() => `width:${layout.value.expandColWidth}px;`)
+	const indexColStyle = computed<string>(() => `width:${layout.value.indexColWidth}px;`)
 
 	const thBorderClass = computed<string>(() => {
 		const classes : string[] = [`vp-table__th--${resolvedSize.value}`]
@@ -1657,14 +2938,16 @@
 		return resolveTableCellTextClass(col, resolvedSize.value)
 	}
 
-	function getRowClass(rowIndex : number) : string {
+	function getRowClass(rowIndex : number, rowKey : TableRowKey) : string {
 		return resolveTableRowClass({
 			rowIndex,
 			clickable: props.clickable,
 			stripe: props.stripe,
 			highlightCurrentRow: props.highlightCurrentRow,
 			currentRowKey: innerCurrentRowKey.value,
-			rowKey: rowKeyList.value[rowIndex]
+			rowKey,
+			selected: props.selectable && isRowSelected(rowKey),
+			expanded: props.expandable && isRowExpanded(rowKey)
 		})
 	}
 
@@ -1700,6 +2983,166 @@
 		})
 	}
 
+	function commitSelection(nextKeys : TableRowKey[]) : TableRow[] {
+		const normalized = normalizeTableKeyList(nextKeys)
+		innerSelectedKeys.value = normalized
+		const sourceRows = props.tree && treeIndex.value != null ? treeIndex.value.allRows : displayRows.value
+		const sourceKeys = props.tree && treeIndex.value != null ? treeIndex.value.allKeys : rowKeyList.value
+		const rows = resolveSelectedRows(sourceRows, sourceKeys, normalized)
+		emit('update:selectedRowKeys', normalized)
+		emit('selection-change', { keys: normalized, rows })
+		return rows
+	}
+
+	function computeRowSelectionChange(rowKey : TableRowKey, selected? : boolean) : { keys : TableRowKey[]; selected : boolean } {
+		if (props.tree && treeIndex.value != null) {
+			return toggleTableTreeSelection({
+				currentKeys: innerSelectedKeys.value,
+				rowKey,
+				selectionType: resolvedSelectionType.value,
+				checkStrictly: props.checkStrictly,
+				treeIndex: treeIndex.value,
+				selected
+			})
+		}
+		return toggleTableRowSelection({
+			currentKeys: innerSelectedKeys.value,
+			rowKey,
+			selectionType: resolvedSelectionType.value,
+			selected
+		})
+	}
+
+	function onRowSelectClick(row : TableRow, rowIndex : number, rowKey : TableRowKey) : void {
+		if (!props.selectable || !canRowSelect(row, rowIndex, rowKey)) {
+			return
+		}
+		const next = computeRowSelectionChange(rowKey)
+		const rows = commitSelection(next.keys)
+		emit('select', {
+			row,
+			rowIndex,
+			rowKey,
+			selected: next.selected,
+			keys: innerSelectedKeys.value,
+			rows
+		})
+	}
+
+	function onToggleAllSelection() : void {
+		if (!props.selectable || resolvedSelectionType.value != 'checkbox') {
+			return
+		}
+		if (selectionHeaderState.value.selectableCount == 0) {
+			return
+		}
+		const sourceRows = props.tree && treeIndex.value != null ? treeIndex.value.allRows : displayRows.value
+		const sourceKeys = props.tree && treeIndex.value != null ? treeIndex.value.allKeys : rowKeyList.value
+		const next = toggleTableAllSelection({
+			currentKeys: innerSelectedKeys.value,
+			rows: sourceRows,
+			rowKeys: sourceKeys,
+			rowSelectable: props.rowSelectable
+		})
+		const rows = commitSelection(next.keys)
+		emit('select-all', {
+			selected: next.selected,
+			keys: innerSelectedKeys.value,
+			rows
+		})
+	}
+
+	async function onTreeToggleClick(row : TableRow, rowIndex : number, rowKey : TableRowKey, explicitExpanded? : boolean) : Promise<void> {
+		if (!props.tree) return
+		const meta = flattenedTreeItems.value[rowIndex]
+		const level = meta != null ? meta.level : 0
+		const isCurrentlyExpanded = treeExpandedKeySet.value.has(rowKey)
+		const targetExpanded = explicitExpanded !== undefined ? explicitExpanded === true : !isCurrentlyExpanded
+
+		if (targetExpanded && props.lazy && typeof props.loadChildren == 'function') {
+			const existingChildren = getTableTreeChildren(row, rowKey, treeFieldNames.value.childrenKey, loadedChildrenMap.value)
+			const keyStr = String(rowKey)
+			const alreadyLoaded = Object.prototype.hasOwnProperty.call(loadedChildrenMap.value, keyStr)
+			if (existingChildren.length == 0 && !alreadyLoaded) {
+				if (loadingTreeKeySet.value.has(rowKey)) {
+					return
+				}
+				loadingTreeKeys.value = [...loadingTreeKeys.value, rowKey]
+				try {
+					const loaded = await props.loadChildren(row, rowIndex, rowKey)
+					if (isUnmounted) return
+					const normalizedChildren = Array.isArray(loaded) ? loaded : []
+					loadedChildrenMap.value = {
+						...loadedChildrenMap.value,
+						[keyStr]: normalizedChildren
+					}
+					loadingTreeKeys.value = loadingTreeKeys.value.filter((k) => k != rowKey)
+					if (normalizedChildren.length == 0) {
+						return
+					}
+					// 父子联动且父节点已勾选时，新加载的可选子节点自动同步勾选
+					if (props.selectable && resolvedSelectionType.value == 'checkbox' && !props.checkStrictly && selectedKeySet.value.has(rowKey)) {
+						nextTick(() => {
+							if (!isUnmounted && treeIndex.value != null && selectedKeySet.value.has(rowKey)) {
+								const cascaded = toggleTableTreeSelection({
+									currentKeys: innerSelectedKeys.value,
+									rowKey,
+									selectionType: 'checkbox',
+									checkStrictly: false,
+									treeIndex: treeIndex.value,
+									selected: true
+								})
+								commitSelection(cascaded.keys)
+							}
+						})
+					}
+				} catch {
+					if (!isUnmounted) {
+						loadingTreeKeys.value = loadingTreeKeys.value.filter((k) => k != rowKey)
+					}
+					return
+				}
+			}
+		}
+
+		const next = toggleTableRowExpansion({
+			currentKeys: innerTreeExpandedKeys.value,
+			rowKey,
+			accordion: false,
+			expanded: targetExpanded
+		})
+		innerTreeExpandedKeys.value = next.keys
+		emit('update:treeExpandedKeys', next.keys)
+		emit('tree-expand-change', {
+			row,
+			rowIndex,
+			rowKey,
+			level,
+			expanded: next.expanded,
+			expandedKeys: next.keys
+		})
+	}
+
+	function onRowExpandClick(row : TableRow, rowIndex : number, rowKey : TableRowKey) : void {
+		if (!props.expandable || !canRowExpand(row, rowIndex)) {
+			return
+		}
+		const next = toggleTableRowExpansion({
+			currentKeys: innerExpandedKeys.value,
+			rowKey,
+			accordion: props.accordion
+		})
+		innerExpandedKeys.value = next.keys
+		emit('update:expandedRowKeys', next.keys)
+		emit('expand-change', {
+			row,
+			rowIndex,
+			rowKey,
+			expanded: next.expanded,
+			expandedKeys: next.keys
+		})
+	}
+
 	// 防止自定义单元格与父行事件重复派发两次 cell-click
 	let customCellHandled = false
 
@@ -1719,7 +3162,7 @@
 
 	/**
 	 * 行容器单事件委托：
-	 * - 立即更新高亮行并派发 row-click；
+	 * - 立即更新高亮行、按需切换行展开并派发 row-click；
 	 * - 当点击落在 flatten 拍平单元格上时，按行容器测量矩形与列偏移表反算命中列并派发 cell-click。
 	 */
 	async function onRowClick(
@@ -1727,12 +3170,16 @@
 		row : TableRow,
 		rowIndex : number,
 		zone : 'fixed' | 'scroll' | 'fixedRight',
-		domPrefix : string
+		domPrefix : string,
+		domIndex : number
 	) : Promise<void> {
 		const rKey = rowKeyList.value[rowIndex]
 		if (props.highlightCurrentRow) {
 			innerCurrentRowKey.value = rKey
 			emit('update:currentRowKey', rKey)
+		}
+		if (props.expandable && props.expandRowByClick && canRowExpand(row, rowIndex)) {
+			onRowExpandClick(row, rowIndex, rKey)
 		}
 		emit('row-click', {
 			row,
@@ -1750,7 +3197,7 @@
 			return
 		}
 		const target = e != null ? e.currentTarget : null
-		const rect = await measureElementRect(target, rowDomId(domPrefix, rowIndex), proxy)
+		const rect = await measureElementRect(target, rowDomId(domPrefix, domIndex), proxy)
 		if (isUnmounted || rect == null || rect.width <= 0) {
 			return
 		}
@@ -1770,34 +3217,193 @@
 
 	function resetScrollXState() : void {
 		scrollLeft.value = 0
-		scrolledRight.value = false
+		measuredMaxScrollLeft.value = 0
+		atScrollRightEdge.value = false
+		rightEdgeScrollLeft = 0
 	}
 
 	function onMainScrollX(e : any) : void {
 		const nextLeft = e != null && e.detail != null && typeof e.detail.scrollLeft == 'number'
 			? Math.max(0, roundPx(e.detail.scrollLeft))
 			: 0
-		if (hasMaxHeight.value && scrollLeft.value != nextLeft) {
+		const prevLeft = scrollLeft.value
+		if (prevLeft != nextLeft) {
 			scrollLeft.value = nextLeft
 		}
-		const isScrolled = nextLeft > 2
-		if (scrolledRight.value != isScrolled) {
-			scrolledRight.value = isScrolled
+		// #ifdef WEB
+		const domTarget = e != null ? (e.target ?? e.currentTarget) : null
+		const scrollContainer = domTarget != null && typeof domTarget.scrollWidth == 'number' && domTarget.scrollWidth > domTarget.clientWidth
+			? domTarget
+			: (domTarget != null && typeof domTarget.querySelector == 'function'
+				? (domTarget.querySelector(':scope > .uni-scroll-view > .uni-scroll-view') ?? domTarget.querySelector(':scope > .uni-scroll-view'))
+				: null)
+		if (scrollContainer != null && scrollContainer.scrollWidth > 0 && scrollContainer.clientWidth > 0) {
+			const exactMax = Math.max(0, roundPx(scrollContainer.scrollWidth - scrollContainer.clientWidth))
+			if (measuredMaxScrollLeft.value != exactMax) {
+				measuredMaxScrollLeft.value = exactMax
+			}
+		}
+		// #endif
+		if (atScrollRightEdge.value) {
+			if (nextLeft > rightEdgeScrollLeft) {
+				rightEdgeScrollLeft = nextLeft
+			} else if (nextLeft < prevLeft && nextLeft < rightEdgeScrollLeft - 4 && nextLeft < effectiveMaxScrollLeft.value - 3) {
+				atScrollRightEdge.value = false
+			}
 		}
 	}
 
-	// 数据清空或切换模式 / 列结构变化时及时复位吸顶表头横向偏移，防止恢复数据后错位
+	function onMainScrollToRight(e : any) : void {
+		const dir = e != null && e.detail != null ? e.detail.direction : ''
+		if (dir == '' || dir == 'right') {
+			atScrollRightEdge.value = true
+			rightEdgeScrollLeft = Math.max(scrollLeft.value, effectiveMaxScrollLeft.value)
+		}
+	}
+
+	function settleVirtualWindow() : void {
+		scrollDirection = 0
+		if (isUnmounted || !(props.virtual && hasMaxHeight.value)) {
+			return
+		}
+		const cur = virtualWindow.value
+		if (!cur.active) return
+		const overscan = Math.max(2, Math.floor(isFinite(props.virtualBuffer) ? props.virtualBuffer : 16))
+		const minRestRows = Math.min(8, Math.max(4, Math.floor(overscan * 0.5)))
+		const next = computeNextVirtualRange(lastScrollTop, 0, 0)
+		if (
+			shouldUpdateTableVirtualWindow({
+				current: cur,
+				next,
+				rowCount: displayRows.value.length,
+				rowHeight: resolvedRowHeight.value,
+				viewportHeight: viewportHeightPx.value,
+				scrollTop: lastScrollTop,
+				safeMarginRows: minRestRows,
+				direction: 0
+			})
+		) {
+			virtualWindow.value = next
+		}
+	}
+
+	function handleVerticalScroll(rawTop : number) : void {
+		const nextTop = Math.max(0, roundPx(rawTop))
+		const dy = nextTop - lastScrollTop
+		if (dy == 0) return
+		const now = Date.now()
+		const dt = Math.max(8, now - lastScrollTs)
+		lastScrollTop = nextTop
+		lastScrollTs = now
+		if (!(props.virtual && hasMaxHeight.value)) {
+			return
+		}
+		scrollDirection = dy > 0 ? 1 : -1
+		// 按实时滚动速度动态倾斜前瞻配额（槽位池长度不变，仅增量回收离屏槽位）
+		const velocityRows = Math.ceil((Math.abs(dy) / dt) * 60 / Math.max(1, resolvedRowHeight.value))
+		syncVirtualWindow(nextTop, false, scrollDirection, velocityRows)
+
+		if (scrollSettleTimer != null) {
+			clearTimeout(scrollSettleTimer)
+		}
+		scrollSettleTimer = setTimeout(() => {
+			scrollSettleTimer = null
+			settleVirtualWindow()
+		}, 160)
+	}
+
+	function onBodyScrollY(e : any) : void {
+		const nextTop = e != null && e.detail != null && typeof e.detail.scrollTop == 'number'
+			? e.detail.scrollTop
+			: 0
+		handleVerticalScroll(nextTop)
+	}
+
+	// #ifdef APP
+	function onBodyScrollEnd(e : any) : void {
+		if (e != null && e.detail != null && typeof e.detail.scrollTop == 'number') {
+			lastScrollTop = Math.max(0, roundPx(e.detail.scrollTop))
+		}
+		if (scrollSettleTimer != null) {
+			clearTimeout(scrollSettleTimer)
+			scrollSettleTimer = null
+		}
+		settleVirtualWindow()
+	}
+	// #endif
+
+	// #ifdef WEB
+	function onNativeWebScrollY(e : any) : void {
+		const target = e != null ? e.currentTarget : webScrollTargetEl
+		if (target == null || typeof target.scrollTop != 'number') return
+		handleVerticalScroll(target.scrollTop)
+	}
+
+	function unbindNativeWebScroll() : void {
+		if (webScrollTargetEl != null && typeof webScrollTargetEl.removeEventListener == 'function') {
+			webScrollTargetEl.removeEventListener('scroll', onNativeWebScrollY)
+		}
+		webScrollTargetEl = null
+	}
+
+	function bindNativeWebScroll() : void {
+		unbindNativeWebScroll()
+		if (isUnmounted || !props.virtual || !hasMaxHeight.value) return
+		const host = vscrollRef.value != null ? (vscrollRef.value.$el ?? vscrollRef.value) : null
+		if (host == null || typeof host.querySelector != 'function') return
+		const candidates = [
+			host.querySelector(':scope > .uni-scroll-view > .uni-scroll-view'),
+			host.querySelector(':scope > .uni-scroll-view > div'),
+			host.querySelector(':scope > .uni-scroll-view'),
+			host
+		]
+		let scrollEl : any = null
+		for (let i = 0; i < candidates.length; i++) {
+			const el = candidates[i]
+			if (el == null || typeof el.addEventListener != 'function') continue
+			try {
+				const style = typeof window != 'undefined' && typeof window.getComputedStyle == 'function'
+					? window.getComputedStyle(el)
+					: null
+				const oy = style != null ? style.overflowY : ''
+				if (oy == 'auto' || oy == 'scroll') {
+					scrollEl = el
+					break
+				}
+			} catch {}
+		}
+		if (scrollEl != null) {
+			webScrollTargetEl = scrollEl
+			scrollEl.addEventListener('scroll', onNativeWebScrollY, { passive: true })
+		}
+	}
+
+	watch(
+		() => [props.virtual, hasMaxHeight.value, displayRows.value.length > 0],
+		() => {
+			nextTick(() => {
+				bindNativeWebScroll()
+			})
+		}
+	)
+	// #endif
+
 	watch(() => displayRows.value.length == 0, (empty : boolean) => {
 		if (empty) {
 			resetScrollXState()
+			lastScrollTop = 0
 		}
 	})
 
 	watch(
-		() => [hasMaxHeight.value, layout.value.hasFixedLeft || layout.value.hasFixedRight, layout.value.canScrollX] as [boolean, boolean, boolean],
-		([sticky, _fixed, canScroll]) => {
-			if (!sticky || !canScroll) {
+		() => [hasMaxHeight.value, layout.value.totalWidth, containerWidth.value, layout.value.canScrollX] as [boolean, number, number, boolean],
+		([sticky, _totalW, _cw, canScroll], [prevSticky]) => {
+			if (!canScroll || sticky != prevSticky) {
 				resetScrollXState()
+			} else {
+				measuredMaxScrollLeft.value = 0
+				atScrollRightEdge.value = false
+				rightEdgeScrollLeft = 0
 			}
 		}
 	)
@@ -1825,18 +3431,136 @@
 		applySortState(field, normalizedOrder, targetCol)
 	}
 
-	function setCurrentRow(rowKey : string | number | null) : void {
+	function setCurrentRow(rowKey : TableRowKey | null) : void {
 		innerCurrentRowKey.value = rowKey
 		emit('update:currentRowKey', rowKey)
 	}
 
-	function scrollToTop() : void {
-		scrollTopTarget.value = scrollTopTarget.value == 0 ? 0.1 : 0
-		nextTick(() => {
-			if (!isUnmounted) {
-				scrollTopTarget.value = 0
-			}
+	function toggleRowSelection(rowKey : TableRowKey, selected? : boolean) : void {
+		const idx = rowKeyList.value.indexOf(rowKey)
+		const targetRow = idx >= 0 ? displayRows.value[idx] : (props.tree && treeIndex.value != null ? (treeIndex.value.rowByKey.get(rowKey) ?? null) : null)
+		if (targetRow != null && !canRowSelect(targetRow, idx >= 0 ? idx : 0, rowKey)) {
+			return
+		}
+		const next = computeRowSelectionChange(rowKey, selected)
+		const rows = commitSelection(next.keys)
+		if (targetRow != null) {
+			emit('select', {
+				row: targetRow,
+				rowIndex: idx,
+				rowKey,
+				selected: next.selected,
+				keys: innerSelectedKeys.value,
+				rows
+			})
+		}
+	}
+
+	function toggleAllSelection() : void {
+		onToggleAllSelection()
+	}
+
+	function clearSelection() : void {
+		commitSelection([])
+	}
+
+	function getSelectionRows() : TableRow[] {
+		const sourceRows = props.tree && treeIndex.value != null ? treeIndex.value.allRows : displayRows.value
+		const sourceKeys = props.tree && treeIndex.value != null ? treeIndex.value.allKeys : rowKeyList.value
+		return resolveSelectedRows(sourceRows, sourceKeys, innerSelectedKeys.value)
+	}
+
+	function toggleTreeExpansion(rowKey : TableRowKey, expanded? : boolean) : void {
+		if (!props.tree) return
+		const idx = rowKeyList.value.indexOf(rowKey)
+		const targetRow = idx >= 0 ? displayRows.value[idx] : (treeIndex.value != null ? (treeIndex.value.rowByKey.get(rowKey) ?? null) : null)
+		if (targetRow == null) return
+		onTreeToggleClick(targetRow, idx >= 0 ? idx : 0, rowKey, expanded)
+	}
+
+	function expandAllTree() : void {
+		if (!props.tree || treeIndex.value == null) return
+		const allExpandable = treeIndex.value.expandableKeys.slice()
+		innerTreeExpandedKeys.value = allExpandable
+		emit('update:treeExpandedKeys', allExpandable)
+	}
+
+	function collapseAllTree() : void {
+		if (!props.tree) return
+		innerTreeExpandedKeys.value = []
+		emit('update:treeExpandedKeys', [])
+	}
+
+	function toggleRowExpansion(rowKey : TableRowKey, expanded? : boolean) : void {
+		const idx = rowKeyList.value.indexOf(rowKey)
+		if (idx >= 0 && !canRowExpand(displayRows.value[idx], idx)) {
+			return
+		}
+		const next = toggleTableRowExpansion({
+			currentKeys: innerExpandedKeys.value,
+			rowKey,
+			accordion: props.accordion,
+			expanded
 		})
+		innerExpandedKeys.value = next.keys
+		emit('update:expandedRowKeys', next.keys)
+		if (idx >= 0) {
+			emit('expand-change', {
+				row: displayRows.value[idx],
+				rowIndex: idx,
+				rowKey,
+				expanded: next.expanded,
+				expandedKeys: next.keys
+			})
+		}
+	}
+
+	function expandAll() : void {
+		if (!props.expandable) return
+		const allKeys = expandAllTableRows({
+			rows: displayRows.value,
+			rowKeys: rowKeyList.value,
+			rowExpandable: props.rowExpandable
+		})
+		const nextKeys = props.accordion ? (allKeys.length > 0 ? [allKeys[0]] : []) : allKeys
+		innerExpandedKeys.value = nextKeys
+		emit('update:expandedRowKeys', nextKeys)
+	}
+
+	function collapseAll() : void {
+		innerExpandedKeys.value = []
+		emit('update:expandedRowKeys', [])
+	}
+
+	function scrollToRow(rowIndex : number) : void {
+		const rawTop = resolveTableRowScrollTop({
+			rowIndex,
+			rowCount: displayRows.value.length,
+			rowHeight: resolvedRowHeight.value,
+			offsets: rowOffsets.value
+		})
+		const totalH = virtualWindow.value.totalHeight > 0
+			? virtualWindow.value.totalHeight
+			: roundPx(displayRows.value.length * resolvedRowHeight.value)
+		const maxTop = hasMaxHeight.value ? Math.max(0, roundPx(totalH - viewportHeightPx.value)) : rawTop
+		const targetTop = Math.min(maxTop, rawTop)
+		lastScrollTop = targetTop
+		if (props.virtual && hasMaxHeight.value) {
+			syncVirtualWindow(targetTop, true, 0, 0)
+		}
+		const jitter = scrollTopTarget.value == targetTop ? targetTop + 0.1 : targetTop
+		scrollTopTarget.value = jitter
+		if (jitter != targetTop) {
+			nextTick(() => {
+				if (!isUnmounted) {
+					scrollTopTarget.value = targetTop
+				}
+			})
+		}
+	}
+
+	function scrollToTop() : void {
+		scrollToRow(0)
 	}
 
 	function scrollToLeft() : void {
@@ -1851,9 +3575,19 @@
 
 	onMounted(() => {
 		refreshLayout()
+		// #ifdef WEB
+		nextTick(() => {
+			bindNativeWebScroll()
+		})
+		// #endif
 		mountMeasureTimer = setTimeout(() => {
 			mountMeasureTimer = null
 			refreshLayout()
+			// #ifdef WEB
+			if (webScrollTargetEl == null) {
+				bindNativeWebScroll()
+			}
+			// #endif
 		}, 80)
 	})
 
@@ -1863,6 +3597,13 @@
 			clearTimeout(mountMeasureTimer)
 			mountMeasureTimer = null
 		}
+		if (scrollSettleTimer != null) {
+			clearTimeout(scrollSettleTimer)
+			scrollSettleTimer = null
+		}
+		// #ifdef WEB
+		unbindNativeWebScroll()
+		// #endif
 	})
 
 	useWindowResize(() => {
@@ -1873,6 +3614,17 @@
 		clearSort,
 		sort,
 		setCurrentRow,
+		toggleRowSelection,
+		toggleAllSelection,
+		clearSelection,
+		getSelectionRows,
+		toggleRowExpansion,
+		expandAll,
+		collapseAll,
+		toggleTreeExpansion,
+		expandAllTree,
+		collapseAllTree,
+		scrollToRow,
 		scrollToTop,
 		scrollToLeft,
 		refreshLayout

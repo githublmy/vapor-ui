@@ -31,9 +31,10 @@ pageClass: has-phone-preview
 </template>
 ```
 
-## 预约时间（分钟步长）
+## 预约时间（分钟步长）与精确到秒
 
 ```html
+<!-- 分钟步长 -->
 <vp-datetime-picker
   v-model="time"
   v-model:show="show"
@@ -41,6 +42,17 @@ pageClass: has-phone-preview
   :min-hour="9"
   :max-hour="18"
   :minute-step="15"
+/>
+
+<!-- 开启秒列与秒步长（datetime / time 模式生效） -->
+<vp-datetime-picker
+  v-model="datetimeWithSec"
+  v-model:show="secShow"
+  mode="datetime"
+  show-second
+  :second-step="5"
+  min-date="2025-01-01 08:00:00"
+  max-date="2028-12-31 20:00:55"
 />
 ```
 
@@ -56,7 +68,10 @@ pageClass: has-phone-preview
 | `minDate` / `maxDate` | `string \| number \| Date` | 前后 10 年 | 可选日期范围 |
 | `minHour` / `maxHour` | number | `0` / `23` | 可选小时范围（`time` 模式） |
 | `minMinute` / `maxMinute` | number | `0` / `59` | 可选分钟范围（`time` 模式） |
+| `showSecond` | boolean | `false` | 是否展示秒列（`datetime` 与 `time` 模式生效，开启后默认格式自动切换为 `YYYY-MM-DD HH:mm:ss` / `HH:mm:ss`） |
+| `minSecond` / `maxSecond` | number | `0` / `59` | 可选秒范围（`time` 模式且 `showSecond=true` 时生效） |
 | `minuteStep` | number | `1` | 分钟步长（1-30） |
+| `secondStep` | number | `1` | 秒步长（1-30，`showSecond=true` 时生效） |
 | `valueFormat` | string | 按模式默认 | 输出模板（如 `YYYY/MM/DD`），传 `'timestamp'` 输出毫秒时间戳 |
 | `formatter` | `(type, value) => string` | 默认中文单位 | 自定义各列显示文案 |
 | `inline` | boolean | `false` | 是否内嵌展示 |

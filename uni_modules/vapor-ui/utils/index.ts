@@ -191,18 +191,41 @@ export type {
 } from './form'
 
 // 上传组件的文件项类型与纯函数（与 request.upload 的网络封装分开导出）
-export type { VpUploadFile, VpUploadProgress, VpUploadStatus } from './upload'
+export type {
+	VpUploadBeforeDelete,
+	VpUploadBeforeRead,
+	VpUploadBeforeReadDetail,
+	VpUploadBeforeReadResult,
+	VpUploadBeforeUpload,
+	VpUploadBeforeUploadResult,
+	VpUploadCustomUploader,
+	VpUploadCustomUploadOptions,
+	VpUploadCustomUploadResult,
+	VpUploadCustomUploadTask,
+	VpUploadFile,
+	VpUploadProgress,
+	VpUploadRequestOverride,
+	VpUploadResolvedRequest,
+	VpUploadStatus
+} from './upload'
 export {
 	createUploadFile,
 	deriveUploadKey,
+	extractUploadErrorMessage,
 	fileNameFromPath,
 	fileExtOf,
 	formatFileSize,
+	isUploadFileOversize,
 	matchExt,
 	mediaTypeOf,
+	mergeUploadRequestOptions,
 	normalizeUploadFile,
 	parseExtnames,
-	parseUploadUrl
+	parseUploadUrl,
+	resolveCustomUploadOutcome,
+	runUploadBeforeDelete,
+	runUploadBeforeRead,
+	runUploadBeforeUpload
 } from './upload'
 
 // 自定义图标扩展通道（命名字体集 / iconfont.json / iconfont.css / 图片图标 / 统一校验解析）
