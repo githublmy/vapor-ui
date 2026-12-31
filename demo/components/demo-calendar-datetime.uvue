@@ -1,0 +1,272 @@
+<template>
+	<view class="demo-cal-dt">
+		<text class="demo-cdt-title">{{ dt('弹窗选择与时分秒显示控制', 'Popup Picker & Time Columns') }}</text>
+		<vp-cell-group>
+			<vp-cell title="完整日期时间（时:分:秒）" :value="fullVal" is-link hover @click="fullShow = true" />
+			<vp-cell title="日期 + 时:分（隐藏秒）" :value="hmVal" is-link hover @click="hmShow = true" />
+			<vp-cell title="日期 + 整点小时（仅时）" :value="hourVal" is-link hover @click="hourShow = true" />
+			<vp-cell title="仅选年月日（隐藏时间区）" :value="dateOnlyVal" is-link hover @click="dateOnlyShow = true" />
+			<vp-cell title="精确范围与 15 分步长" :value="limitVal" is-link hover @click="limitShow = true" />
+			<vp-cell title="农历 + 快捷项 + 自定义格式" :value="lunarVal" is-link hover @click="lunarShow = true" />
+		</vp-cell-group>
+
+		<!-- 默认完整：年月日 + 时分秒 -->
+		<vp-calendar-datetime
+			v-model="fullVal"
+			v-model:show="fullShow"
+			title="选择结束时间"
+			@confirm="onConfirm"
+			@clear="onClear"
+		/>
+
+		<!-- 隐藏秒：年月日 + 时分（与常见预约/截止时间面板一致） -->
+		<vp-calendar-datetime
+			v-model="hmVal"
+			v-model:show="hmShow"
+			title="选择结束时间"
+			:show-second="false"
+			default-time="23:59:00"
+			@confirm="onConfirm"
+			@clear="onClear"
+		/>
+
+		<!-- 仅显示小时列 -->
+		<vp-calendar-datetime
+			v-model="hourVal"
+			v-model:show="hourShow"
+			title="选择整点时段"
+			:show-minute="false"
+			:show-second="false"
+			:min-hour="8"
+			:max-hour="22"
+			@confirm="onConfirm"
+			@clear="onClear"
+		/>
+
+		<!-- 关闭时间区：退化为单选日历 -->
+		<vp-calendar-datetime
+			v-model="dateOnlyVal"
+			v-model:show="dateOnlyShow"
+			title="选择日期"
+			:show-time="false"
+			:clearable="false"
+			@confirm="onConfirm"
+		/>
+
+		<!-- 精确到时分秒的上下界 + 15 分钟步长 + 10 秒步长 -->
+		<vp-calendar-datetime
+			v-model="limitVal"
+			v-model:show="limitShow"
+			title="预约时间窗"
+			:min-date="minLimit"
+			:max-date="maxLimit"
+			:minute-step="15"
+			:second-step="10"
+			@confirm="onConfirm"
+			@clear="onClear"
+		/>
+
+		<!-- 农历 + 快捷项 + 中文自定义格式 -->
+		<vp-calendar-datetime
+			v-model="lunarVal"
+			v-model:show="lunarShow"
+			title="农历日程时间"
+			show-lunar
+			show-shortcuts
+			:show-second="false"
+			value-format="YYYY年MM月DD日 HH:mm"
+			@confirm="onLunarConfirm"
+			@clear="onClear"
+		/>
+
+		<!-- 内嵌模式：实时动态切换时/分/秒显示 -->
+		<text class="demo-cdt-title">{{ dt('内嵌模式（实时开关时/分/秒）', 'Inline Mode (Live Column Toggles)') }}</text>
+
+		<view class="demo-cdt-toggles">
+			<view class="demo-cdt-toggle-item">
+				<text class="demo-cdt-toggle-label">时</text>
+				<vp-switch v-model="inlineShowHour" size="small" />
+			</view>
+			<view class="demo-cdt-toggle-item">
+				<text class="demo-cdt-toggle-label">分</text>
+				<vp-switch v-model="inlineShowMinute" size="small" />
+			</view>
+			<view class="demo-cdt-toggle-item">
+				<text class="demo-cdt-toggle-label">秒</text>
+				<vp-switch v-model="inlineShowSecond" size="small" />
+			</view>
+		</view>
+
+		<view class="demo-cdt-card">
+			<vp-calendar-datetime
+				ref="inlineRef"
+				v-model="inlineVal"
+				inline
+				:show-hour="inlineShowHour"
+				:show-minute="inlineShowMinute"
+				:show-second="inlineShowSecond"
+				@change="onInlineChange"
+			/>
+		</view>
+
+		<view class="demo-cdt-actions">
+			<view class="demo-cdt-action-item">
+				<vp-button size="small" variant="soft" @click="goToday">回到今天</vp-button>
+			</view>
+			<view class="demo-cdt-action-item">
+				<vp-button size="small" variant="plain" @click="clearInline">清空选择</vp-button>
+			</view>
+		</view>
+
+		<text v-if="inlineVal != ''" class="demo-cdt-info">内嵌当前值：{{ inlineVal }}</text>
+		<text v-if="lastLog != ''" class="demo-cdt-info">最近交互日志：{{ lastLog }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import { createDate } from '../../uni_modules/vapor-ui/utils/date'
+	import type { CalendarDatetimePayload } from '../../uni_modules/vapor-ui/components/vp-calendar-datetime/types'
+
+	const now = createDate()
+	const todayStr = now.format('YYYY-MM-DD')
+
+	const fullShow = ref<boolean>(false)
+	const fullVal = ref<string>(now.format('YYYY-MM-DD HH:mm:ss'))
+
+	const hmShow = ref<boolean>(false)
+	const hmVal = ref<string>(`${todayStr} 15:58`)
+
+	const hourShow = ref<boolean>(false)
+	const hourVal = ref<string>(`${todayStr} 14`)
+
+	const dateOnlyShow = ref<boolean>(false)
+	const dateOnlyVal = ref<string>(todayStr)
+
+	const limitShow = ref<boolean>(false)
+	const minLimit = `${todayStr} 09:30:00`
+	const maxLimit = `${now.add(7, 'day').format('YYYY-MM-DD')} 18:15:30`
+	const limitVal = ref<string>(`${todayStr} 10:00:00`)
+
+	const lunarShow = ref<boolean>(false)
+	const lunarVal = ref<string>(now.format('YYYY年MM月DD日 HH:mm'))
+
+	const inlineShowHour = ref<boolean>(true)
+	const inlineShowMinute = ref<boolean>(true)
+	const inlineShowSecond = ref<boolean>(true)
+	const inlineVal = ref<string>(now.format('YYYY-MM-DD HH:mm:ss'))
+	const inlineRef = ref<any>(null)
+	const lastLog = ref<string>('')
+
+	function onConfirm(payload : CalendarDatetimePayload) : void {
+		lastLog.value = `confirm：${payload.value}（ts=${payload.timestamp}）`
+	}
+
+	function onLunarConfirm(payload : CalendarDatetimePayload) : void {
+		const lunarDesc = payload.lunar != null ? ` ${payload.lunar.fullText}` : ''
+		lastLog.value = `lunar confirm：${payload.value}${lunarDesc}`
+	}
+
+	function onClear() : void {
+		lastLog.value = 'clear：已清空'
+	}
+
+	function onInlineChange(payload : CalendarDatetimePayload) : void {
+		lastLog.value = `inline change：${payload.value}`
+	}
+
+	function goToday() : void {
+		if (inlineRef.value != null) {
+			inlineRef.value.goToToday()
+		}
+	}
+
+	function clearInline() : void {
+		if (inlineRef.value != null) {
+			inlineRef.value.clear()
+		}
+	}
+</script>
+
+<style lang="scss">
+	.demo-cal-dt {
+		display: flex;
+		flex-direction: column;
+		padding-top: 0px;
+		padding-right: 16px;
+		padding-bottom: 28px;
+		padding-left: 16px;
+	}
+
+	.demo-cdt-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 22px;
+		color: #303133;
+	}
+
+	.demo-cdt-toggles {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 10px;
+	}
+
+	.demo-cdt-toggle-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 18px;
+	}
+
+	.demo-cdt-toggle-label {
+		margin-right: 6px;
+		font-size: 13px;
+		line-height: 18px;
+		color: #606266;
+	}
+
+	.demo-cdt-card {
+		border-radius: 12px;
+		overflow: hidden;
+		background-color: #ffffff;
+	}
+
+	.demo-cdt-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.demo-cdt-action-item {
+		margin-right: 10px;
+	}
+
+	.demo-cdt-info {
+		margin-top: 8px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #6d7077;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.demo-cdt-title {
+			color: #f1f5f9;
+		}
+
+		.demo-cdt-toggle-label {
+			color: #cbd5e1;
+		}
+
+		.demo-cdt-card {
+			background-color: #1c2229;
+		}
+
+		.demo-cdt-info {
+			color: #94a3b8;
+		}
+	}
+</style>

@@ -62,6 +62,16 @@ export type LocaleMessages = {
 		thisWeek : string
 		thisMonth : string
 	}
+	calendarDatetime : {
+		title : string
+		confirm : string
+		cancel : string
+		clear : string
+		timeLabel : string
+		hour : string
+		minute : string
+		second : string
+	}
 	tag : {
 		close : string
 	}

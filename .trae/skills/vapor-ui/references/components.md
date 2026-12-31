@@ -893,7 +893,7 @@
 
 规则字段（`async-validator` 规范）：`required`、`whitespace`、`type`、`min` / `max` / `len`（数值类型或数值按大小，字符串/数组按长度）、`enum`、`pattern`、`transform`、`message`（字符串或函数，支持 `{label}` / `{min}` / `{max}` / `{len}`）、`trigger`（`'change' | 'blur' | 'submit'` 或数组如 `['change', 'blur']`）、`validator(rule, value, callback, source)`、`asyncValidator`、`defaultField`、`fields`。`type` 支持 `string` / `number` / `integer`（`int`） / `float` / `boolean`（`bool`） / `method` / `regexp` / `array` / `object` / `enum` / `date` / `url` / `email` / `hex` / `any` / `file` / `idcard` / `timestamp` / `url-https` / `url-web` / `url-scheme`。
 
-> 内置输入与选择类控件（`vp-input` / `vp-textarea` / `vp-number-box` / `vp-code-input` / `vp-select` / `vp-picker` / `vp-datetime-picker` / `vp-calendar` / `vp-cascader` / `vp-slider` / `vp-rate` / `vp-segmented`）会自动通知表单项触发 `blur` 校验；值变化由表单项监听完成 `change` 校验。自定义控件可从 `@/uni_modules/vapor-ui/utils` 导入 `VAPOR_FORM_FIELD_KEY` 与表单类型，注入后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
+> 内置输入与选择类控件（`vp-input` / `vp-textarea` / `vp-number-box` / `vp-code-input` / `vp-select` / `vp-picker` / `vp-datetime-picker` / `vp-calendar` / `vp-calendar-datetime` / `vp-cascader` / `vp-slider` / `vp-rate` / `vp-segmented`）会自动通知表单项触发 `blur` 校验；值变化由表单项监听完成 `change` 校验。自定义控件可从 `@/uni_modules/vapor-ui/utils` 导入 `VAPOR_FORM_FIELD_KEY` 与表单类型，注入后调用 `onFieldChange(value)` / `onFieldBlur(value)`。
 
 ### vp-toast 轻提示
 
@@ -1255,6 +1255,34 @@ async function requestPage(page : number, size : number) {
 | `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9200` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
 
 事件：`select(payload)`、`change(payload)`、`shortcut(payload)`、`confirm(payload)`、`over-range({ mode, max, count })`、`range-disabled({ start, end, disabledKey })`、`cancel`、`month-change({ year, month })`。方法：`goToMonth(year, month)`、`goToToday()`、`selectDate(date)`、`clear()`、`getSelected()`。
+
+## vp-calendar-datetime
+
+日历日期时间选择器：组合 `vp-popup`、`vp-calendar`（单选月历）与 `vp-picker`（紧凑时/分/秒滚轮），专用于单选年月日加时间，支持按列控制时/分/秒显隐、精确到时分秒的上下界范围、分/秒步长、默认时间、农历节气、弹窗与 `inline` 内嵌，并联动 `vp-form-item` 与国际化。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `string \| number \| null` | `''` | 绑定日期时间值（格式化字符串或时间戳） |
+| `v-model:show` | boolean | `false` | 弹窗显隐（非 `inline` 模式） |
+| `inline` | boolean | `false` | 是否内嵌展示（不包裹 `vp-popup`） |
+| `showTime` | boolean | `true` | 是否显示时间选择区（`false` 时隐藏时间条与全部时间列） |
+| `showHour` / `showMinute` / `showSecond` | boolean | `true` | 分别控制「时」「分」「秒」滚轮列显隐，隐藏列自动归 0 且默认输出格式随之收敛 |
+| `showTimeBar` / `showPreview` / `timeLabel` | boolean / boolean / `string \| null` | `true` / `true` / 语言包默认 | 时间信息条、右侧实时预览与左侧文案 |
+| `title` / `showHeader` / `clearable` | `string \| null` / boolean / boolean | 语言包默认 / `true` / `true` | 弹窗标题、顶栏显隐、左侧按钮为「清空」（`false` 时为「取消」） |
+| `clearText` / `cancelText` / `confirmText` | `string \| null` | 语言包默认 | 顶栏清空 / 取消 / 确定按钮文案 |
+| `minDate` / `maxDate` | `string \| number \| Date` | `''` | 可选日期时间上下界（支持 `YYYY-MM-DD HH:mm:ss` 等格式） |
+| `defaultDate` / `defaultTime` | `string \| number \| Date` / string | `''` | 空值时的默认定位日期与默认初始时间（如 `'23:59:59'`） |
+| `minHour` / `maxHour` / `minMinute` / `maxMinute` / `minSecond` / `maxSecond` | number | `0`/`23`/`0`/`59`/`0`/`59` | 每日可选时/分/秒窗口 |
+| `minuteStep` / `secondStep` | number | `1` / `1` | 分钟与秒步长（1–30） |
+| `valueFormat` | string | 按可见列默认 | 输出格式（默认随可见列为 `YYYY-MM-DD HH:mm:ss` / `YYYY-MM-DD HH:mm` / `YYYY-MM-DD`），传 `'timestamp'` 输出毫秒时间戳 |
+| `timeFormatter` / `timeItemHeight` / `timeVisibleItemCount` | fn / number / number | 语言包默认 / `38` / `3` | 时间列文案格式化、单行高度与可见行数 |
+| `showShortcuts` / `shortcuts` / `firstDayOfWeek` | boolean / `CalendarShortcut[] \| null` / `0 \| 1` | `false` / `null` / `1` | 日历快捷选择与星期起始日 |
+| `showOtherMonth` / `showTodayBadge` / `showMonthMark` / `showLunar` / `showFestival` | boolean | `true`/`true`/`true`/`false`/`true` | 补位前后月、今日圆点、月份水印、农历与节气节日 |
+| `showYearSwitch` / `allowMonthPicker` / `swipeable` | boolean | `true` | 切年双箭头、年月速选与左右滑切月 |
+| `disabledDate` / `markers` / `dayFormatter` | fn / object / fn | `null` | 日历自定义禁用、静态日期标注与单元格格式化 |
+| `round` / `maskClosable` / `safeAreaInsetBottom` / `zIndex` | boolean / number | `true` / `true` / `true` / `9200` | 弹窗圆角、遮罩关闭、底部安全区与弹层层级 |
+
+事件：`change(payload)`、`confirm(payload)`、`clear`、`cancel`、`month-change({ year, month })`。方法：`getSelected()`、`goToMonth(year, month)`、`goToToday()`、`clear()`。
 
 ## vp-select
 

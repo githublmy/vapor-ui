@@ -1,0 +1,196 @@
+/**
+ * vp-calendar-datetime 日历日期时间选择器样式
+ *
+ * 严格遵循 uni-app x 蒸汽模式 CSS 规范：
+ *   - 仅使用单类 BEM 选择器，无关系选择器 / 伪类 / 伪元素；
+ *   - 所有 flex 容器显式声明 flex-direction；
+ *   - 文本样式统一写在 <text> 节点上，浅深色配色源自 ../../theme.scss。
+ */
+@import '../../theme.scss';
+
+.vp-calendar-datetime {
+	display: flex;
+	flex-direction: column;
+	background-color: var(--vp-calendar-datetime-bg, #{$vp-bg});
+}
+
+.vp-calendar-datetime--inline {
+	border-radius: $vp-radius-lg;
+	overflow: hidden;
+}
+
+/* ==================== 弹窗顶部操作栏 ==================== */
+
+.vp-calendar-datetime__header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 48px;
+	padding-left: $vp-space-3;
+	padding-right: $vp-space-3;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-calendar-datetime-divider, #{$vp-border-lighter});
+}
+
+.vp-calendar-datetime__action {
+	min-width: 48px;
+	height: 36px;
+	padding-left: $vp-space-1;
+	padding-right: $vp-space-1;
+	border-radius: $vp-radius-sm;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.vp-calendar-datetime__action--right {
+	justify-content: flex-end;
+}
+
+.vp-calendar-datetime__action--pressing {
+	background-color: var(--vp-calendar-datetime-hover-bg, #{$vp-fill});
+}
+
+.vp-calendar-datetime__action--disabled {
+	opacity: 0.4;
+}
+
+.vp-calendar-datetime__action-text {
+	height: 22px;
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	color: var(--vp-calendar-datetime-cancel-color, #{$vp-text-secondary});
+	white-space: nowrap;
+}
+
+.vp-calendar-datetime__action-text--confirm {
+	font-weight: 600;
+	color: var(--vp-calendar-datetime-confirm-color, #{$vp-color-primary-text});
+}
+
+.vp-calendar-datetime__title {
+	flex: 1;
+	height: 22px;
+	font-size: map-get($vp-size-font, medium);
+	font-weight: 600;
+	line-height: map-get($vp-size-line-height, medium);
+	color: var(--vp-calendar-datetime-title-color, #{$vp-text-primary});
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ==================== 主体内容与时间区 ==================== */
+
+.vp-calendar-datetime__body {
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-calendar-datetime__calendar {
+	border-radius: 0px;
+}
+
+.vp-calendar-datetime__placeholder {
+	width: 100%;
+	height: 360px;
+}
+
+.vp-calendar-datetime__placeholder--with-time {
+	height: 510px;
+}
+
+.vp-calendar-datetime__time-section {
+	display: flex;
+	flex-direction: column;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: var(--vp-calendar-datetime-divider, #{$vp-border-lighter});
+}
+
+.vp-calendar-datetime__time-bar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 40px;
+	padding-left: $vp-space-4;
+	padding-right: $vp-space-4;
+}
+
+.vp-calendar-datetime__time-label {
+	height: 20px;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-calendar-datetime-time-label-color, #{$vp-text-secondary});
+	white-space: nowrap;
+}
+
+.vp-calendar-datetime__time-preview {
+	height: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 20px;
+	color: var(--vp-calendar-datetime-preview-color, #{$vp-color-primary-text});
+	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+/* ==================== 深色模式 ==================== */
+
+@media (prefers-color-scheme: dark) {
+	.vp-calendar-datetime {
+		background-color: var(--vp-calendar-datetime-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-calendar-datetime__header {
+		border-bottom-color: var(--vp-calendar-datetime-divider-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-calendar-datetime__action--pressing {
+		background-color: var(--vp-calendar-datetime-hover-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-calendar-datetime__action-text {
+		color: var(--vp-calendar-datetime-cancel-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-calendar-datetime__action-text--confirm {
+		color: var(--vp-calendar-datetime-confirm-color-dark, #{$vp-color-primary-dark});
+	}
+
+	.vp-calendar-datetime__title {
+		color: var(--vp-calendar-datetime-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-calendar-datetime__time-section {
+		border-top-color: var(--vp-calendar-datetime-divider-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-calendar-datetime__time-label {
+		color: var(--vp-calendar-datetime-time-label-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-calendar-datetime__time-preview {
+		color: var(--vp-calendar-datetime-preview-color-dark, #{$vp-color-primary-dark});
+	}
+}
+
+/* #ifdef WEB */
+.vp-calendar-datetime__action:focus-visible {
+	outline: 2px solid var(--vp-focus-ring, #{$vp-color-primary});
+	outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-calendar-datetime__action:focus-visible {
+		outline-color: var(--vp-focus-ring-dark, #{$vp-color-primary-dark});
+	}
+}
+/* #endif */

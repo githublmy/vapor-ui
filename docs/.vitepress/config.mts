@@ -175,6 +175,7 @@ export default defineConfig({
             { text: 'Picker 滚轮选择器', link: '/components/picker' },
             { text: 'DatetimePicker 日期时间选择', link: '/components/datetime-picker' },
             { text: 'Calendar 日历选择器', link: '/components/calendar' },
+            { text: 'CalendarDatetime 日历日期时间', link: '/components/calendar-datetime' },
             { text: 'Upload 上传', link: '/components/upload' },
             { text: 'Signature 手写签名', link: '/components/signature' },
             { text: 'ImageCropper 图片裁剪', link: '/components/image-cropper' }

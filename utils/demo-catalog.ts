@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.47.1'
+export const DEMO_VERSION = '1.48.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -1022,6 +1022,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/calendar/calendar',
 		keywords: 'lunar festival schedule date range multiple'
+	},
+	{
+		key: 'calendar-datetime',
+		codeName: 'vp-calendar-datetime',
+		zhName: '日历日期时间',
+		enName: 'CalendarDatetime',
+		zhDesc: '单选日历面板叠加紧凑时分秒滚轮，支持按列显隐与精确范围步长',
+		enDesc: 'Single-select calendar with compact H/M/S wheel, toggleable columns & bounds',
+		icon: 'calendar',
+		group: 'form',
+		url: '/pages/component/calendar-datetime/calendar-datetime',
+		keywords: 'calendar datetime date time hour minute second schedule picker'
 	},
 	{
 		key: 'upload',

@@ -1,3 +1,5 @@
+## 1.48.0 (2026-12-31)
+- 新增 `vp-calendar-datetime` 日历日期时间选择器组件：组合 `vp-popup`、`vp-calendar`（单选月历）与 `vp-picker`（紧凑时/分/秒滚轮），在一屏内同时完成年月日与时间单选；支持通过 `showTime`、`showHour`、`showMinute`、`showSecond` 灵活控制时、分、秒显示，默认输出格式（`YYYY-MM-DD HH:mm:ss` / `YYYY-MM-DD HH:mm` / `YYYY-MM-DD HH` / `YYYY-MM-DD`）与时间信息条实时预览随可见列自动联动且隐藏列统一归 `0`；支持顶部清空/取消与确定操作栏、精确到时分秒的 `minDate` / `maxDate` 与每日 `minHour`~`maxSecond` 范围交集钳制、`minuteStep` / `secondStep` 分秒步长对齐、`defaultDate` / `defaultTime` 默认初始值、自定义 `valueFormat` 与 `'timestamp'` 输出、农历与节气节日、底部弹窗与 `inline` 内嵌双形态，并自动联动 `vp-form-item` 校验；同步新增 `calendarDatetime` 中英文语言包词条与 `--vp-calendar-datetime-*`（含 `-dark`）深浅色主题变量。
 ## 1.47.1 (2026-12-31)
 - 优化 `vp-image-cropper` 图片裁剪交互、生命周期与三端导出稳定性：修复双指捏合两指先后抬起时偶发跳过边界回弹与 `change` 派发的问题；修复全屏弹窗关闭重开（含关闭过渡期内快速重开）触发重复 `ready` 或状态残留的问题，并在关闭弹窗后自动回收隐藏导出画布；修复命令式 `setFineRotate` 与二次拖拽微调刻尺归零后未回落至初始缩放的问题；统一换图与加载失败期间的手势/实例方法交互拦截，并在 `chooseImage()` 换图时重置旧图固有尺寸；优化旋转后的水平/垂直翻转为严格按屏幕坐标系镜像，同步圆形遮罩过渡动画，并防止 Web 端输入框聚焦时误触快捷键；增强导出容错与边界处理（补充协议相对 URL 的 CORS 支持、源图加载超时保护、App/小程序 Base64 中转临时文件自动清理、按实际 DataURL MIME 头部对齐导出类型与后缀、极窄舞台锁定比例不越界及满幅自由框回中缩放下限保护）。
 ## 1.47.0 (2026-12-30)

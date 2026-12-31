@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="calendar-datetime">
+		<demo-calendar-datetime></demo-calendar-datetime>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoCalendarDatetime from '../../../demo/components/demo-calendar-datetime.uvue'
+</script>

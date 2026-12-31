@@ -59,6 +59,16 @@ export const en : LocaleMessages = {
 		thisWeek: 'This week',
 		thisMonth: 'This month'
 	},
+	calendarDatetime: {
+		title: 'Select Date & Time',
+		confirm: 'Confirm',
+		cancel: 'Cancel',
+		clear: 'Clear',
+		timeLabel: 'Select Time',
+		hour: '{value}h',
+		minute: '{value}m',
+		second: '{value}s'
+	},
 	tag: {
 		close: 'Close tag'
 	},

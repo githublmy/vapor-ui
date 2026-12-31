@@ -1,0 +1,1047 @@
+<template>
+	<!-- 内嵌模式：直接渲染单选日历 + 可控时分秒滚轮面板 -->
+	<view v-if="props.inline" class="vp-calendar-datetime vp-calendar-datetime--inline" :class="rootClass">
+		<vp-calendar
+			ref="calendarRef"
+			:model-value="draftDateKey"
+			mode="single"
+			inline
+			:show-shortcuts="props.showShortcuts"
+			:shortcuts="props.shortcuts"
+			:min-date="bounds.calendarMinDate"
+			:max-date="bounds.calendarMaxDate"
+			:default-date="calendarDefaultDate"
+			:first-day-of-week="props.firstDayOfWeek"
+			:show-other-month="props.showOtherMonth"
+			:show-today-badge="props.showTodayBadge"
+			:show-month-mark="props.showMonthMark"
+			:show-lunar="props.showLunar"
+			:show-festival="props.showFestival"
+			:show-year-switch="props.showYearSwitch"
+			:allow-month-picker="props.allowMonthPicker"
+			:swipeable="props.swipeable"
+			:disabled-date="props.disabledDate"
+			:markers="props.markers"
+			:formatter="props.dayFormatter"
+			custom-class="vp-calendar-datetime__calendar"
+			@select="onCalendarSelect"
+			@month-change="onCalendarMonthChange"
+		/>
+
+		<view v-if="hasTimeColumns" class="vp-calendar-datetime__time-section">
+			<view v-if="props.showTimeBar" class="vp-calendar-datetime__time-bar">
+				<text class="vp-calendar-datetime__time-label">{{ resolvedTimeLabel }}</text>
+				<text v-if="props.showPreview && previewText != ''" class="vp-calendar-datetime__time-preview">{{ previewText }}</text>
+			</view>
+
+			<vp-picker
+				:key="timeColumnKey"
+				:model-value="timeBuilt.values"
+				:columns="timeBuilt.columns"
+				inline
+				:show-toolbar="false"
+				:item-height="props.timeItemHeight"
+				:visible-item-count="props.timeVisibleItemCount"
+				@change="onTimePickerChange"
+			/>
+		</view>
+	</view>
+
+	<!-- 弹窗模式：复用 vp-popup 底部弹层，未展开时不挂载内部日历与滚轮 -->
+	<vp-popup
+		v-else
+		:model-value="props.show"
+		position="bottom"
+		:round="props.round"
+		:mask-closable="props.maskClosable"
+		:z-index="props.zIndex"
+		:safe-area-inset-bottom="props.safeAreaInsetBottom"
+		:custom-class="props.customClass"
+		@update:model-value="onPopupUpdate"
+		@click-mask="onMaskClick"
+		@closed="onPopupClosed"
+	>
+		<view v-if="panelMounted" class="vp-calendar-datetime">
+			<!-- 顶栏：左（清空/取消） / 中（标题） / 右（确定） -->
+			<view v-if="props.showHeader" class="vp-calendar-datetime__header">
+				<view
+					class="vp-calendar-datetime__action"
+					hover-class="vp-calendar-datetime__action--pressing"
+					:hover-stay-time="60"
+					@click="onLeftActionClick"
+				>
+					<text class="vp-calendar-datetime__action-text">{{ resolvedLeftText }}</text>
+				</view>
+
+				<text class="vp-calendar-datetime__title" :max-lines="1">{{ resolvedTitle }}</text>
+
+				<view
+					class="vp-calendar-datetime__action vp-calendar-datetime__action--right"
+					:class="canConfirm ? '' : 'vp-calendar-datetime__action--disabled'"
+					:hover-class="canConfirm ? 'vp-calendar-datetime__action--pressing' : ''"
+					:hover-stay-time="60"
+					@click="onConfirm"
+				>
+					<text class="vp-calendar-datetime__action-text vp-calendar-datetime__action-text--confirm">{{ resolvedConfirmText }}</text>
+				</view>
+			</view>
+
+			<view v-if="panelReady" class="vp-calendar-datetime__body">
+				<vp-calendar
+					ref="calendarRef"
+					:model-value="draftDateKey"
+					mode="single"
+					inline
+					:show-shortcuts="props.showShortcuts"
+					:shortcuts="props.shortcuts"
+					:min-date="bounds.calendarMinDate"
+					:max-date="bounds.calendarMaxDate"
+					:default-date="calendarDefaultDate"
+					:first-day-of-week="props.firstDayOfWeek"
+					:show-other-month="props.showOtherMonth"
+					:show-today-badge="props.showTodayBadge"
+					:show-month-mark="props.showMonthMark"
+					:show-lunar="props.showLunar"
+					:show-festival="props.showFestival"
+					:show-year-switch="props.showYearSwitch"
+					:allow-month-picker="props.allowMonthPicker"
+					:swipeable="props.swipeable"
+					:disabled-date="props.disabledDate"
+					:markers="props.markers"
+					:formatter="props.dayFormatter"
+					custom-class="vp-calendar-datetime__calendar"
+					@select="onCalendarSelect"
+					@month-change="onCalendarMonthChange"
+				/>
+
+				<view v-if="hasTimeColumns" class="vp-calendar-datetime__time-section">
+					<view v-if="props.showTimeBar" class="vp-calendar-datetime__time-bar">
+						<text class="vp-calendar-datetime__time-label">{{ resolvedTimeLabel }}</text>
+						<text v-if="props.showPreview && previewText != ''" class="vp-calendar-datetime__time-preview">{{ previewText }}</text>
+					</view>
+
+					<vp-picker
+						:key="timeColumnKey"
+						:model-value="timeBuilt.values"
+						:columns="timeBuilt.columns"
+						inline
+						:show-toolbar="false"
+						:item-height="props.timeItemHeight"
+						:visible-item-count="props.timeVisibleItemCount"
+						@change="onTimePickerChange"
+					/>
+				</view>
+			</view>
+
+			<!-- 弹层退出 display:none 前的等高占位，避免 App 端首帧测量宽高异常及滑入高度跳变 -->
+			<view
+				v-else
+				class="vp-calendar-datetime__placeholder"
+				:class="hasTimeColumns ? 'vp-calendar-datetime__placeholder--with-time' : ''"
+			></view>
+		</view>
+	</vp-popup>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-calendar-datetime 日历日期时间选择器
+	 * @description 组合 vp-popup、vp-calendar（单选月历）与 vp-picker（紧凑时/分/秒滚轮）构建的单选日期时间选择器，
+	 * 支持通过 showTime / showHour / showMinute / showSecond 灵活控制时、分、秒显示，
+	 * 支持精确到时分秒的上下界钳制、分/秒步长、默认时间、农历节气、底部弹窗与 inline 内嵌双形态，
+	 * 并自动联动 vp-form-item 表单校验与多语言切换
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import VpCalendar from '../vp-calendar/vp-calendar.uvue'
+	import VpPicker from '../vp-picker/vp-picker.uvue'
+	import { joinClasses } from '../../utils/style'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import { dateToKey, isDateKeyDisabled, parseDateKey, partsToDateKey, resolveCalendarBounds } from '../vp-calendar/calendar-logic'
+	import type { CalendarEventPayload, CalendarPayload } from '../vp-calendar/types'
+	import type { PickerPayload } from '../vp-picker/types'
+	import {
+		buildTimeWheelColumns,
+		clampCalendarDatetimeParts,
+		defaultTimeColumnFormatter,
+		formatCalendarDatetimePayload,
+		formatCalendarDatetimePreview,
+		getActiveTimeColumns,
+		normalizeVisibility,
+		parseCalendarDatetimeModelValue,
+		resolveCalendarDatetimeBounds,
+		resolveFallbackParts,
+		updateTimePartsFromValues
+	} from './calendar-datetime-logic'
+	import type {
+		CalendarDatetimeBoundInput,
+		CalendarDatetimeModelValue,
+		CalendarDatetimeParts,
+		CalendarDatetimePayload,
+		CalendarDatetimeTimeFormatter,
+		CalendarDatetimeVisibility,
+		CalendarDayFormatter,
+		CalendarDisabledDate,
+		CalendarFirstDayOfWeek,
+		CalendarMarkers,
+		CalendarMonthPayload,
+		CalendarShortcut
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定日期时间值（按 valueFormat 格式化的字符串或时间戳），配合 v-model 使用
+		 * @default ""
+		 */
+		modelValue ?: CalendarDatetimeModelValue
+		/**
+		 * @description 弹窗模式下控制显隐，配合 v-model:show 使用
+		 * @default false
+		 */
+		show ?: boolean
+		/**
+		 * @description 是否内嵌展示（true 时直接渲染面板，不包裹 vp-popup）
+		 * @default false
+		 */
+		inline ?: boolean
+		/**
+		 * @description 是否显示时间选择区（false 时隐藏时间栏与全部时/分/秒滚轮，仅选年月日）
+		 * @default true
+		 */
+		showTime ?: boolean
+		/**
+		 * @description 是否显示「时」列
+		 * @default true
+		 */
+		showHour ?: boolean
+		/**
+		 * @description 是否显示「分」列
+		 * @default true
+		 */
+		showMinute ?: boolean
+		/**
+		 * @description 是否显示「秒」列
+		 * @default true
+		 */
+		showSecond ?: boolean
+		/**
+		 * @description 是否在时间滚轮上方显示「选择时间 + 实时预览」信息条
+		 * @default true
+		 */
+		showTimeBar ?: boolean
+		/**
+		 * @description 是否在时间信息条右侧实时展示当前完整日期时间预览
+		 * @default true
+		 */
+		showPreview ?: boolean
+		/**
+		 * @description 时间信息条左侧文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		timeLabel ?: string | null
+		/**
+		 * @description 弹窗顶部标题，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		title ?: string | null
+		/**
+		 * @description 弹窗顶部是否显示操作栏
+		 * @default true
+		 */
+		showHeader ?: boolean
+		/**
+		 * @description 弹窗顶栏左侧是否显示「清空」按钮（false 时显示「取消」按钮）
+		 * @default true
+		 */
+		clearable ?: boolean
+		/**
+		 * @description 清空按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		clearText ?: string | null
+		/**
+		 * @description 取消按钮文案（clearable=false 时显示），未传时跟随语言包默认文案
+		 * @default null
+		 */
+		cancelText ?: string | null
+		/**
+		 * @description 确定按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		confirmText ?: string | null
+		/**
+		 * @description 最小可选日期时间（支持 YYYY / YYYY-MM / YYYY-MM-DD[ HH:mm[:ss]] / 时间戳 / Date）
+		 * @default ""
+		 */
+		minDate ?: CalendarDatetimeBoundInput
+		/**
+		 * @description 最大可选日期时间（支持 YYYY / YYYY-MM / YYYY-MM-DD[ HH:mm[:ss]] / 时间戳 / Date）
+		 * @default ""
+		 */
+		maxDate ?: CalendarDatetimeBoundInput
+		/**
+		 * @description 未绑定 modelValue 时的默认定位日期
+		 * @default ""
+		 */
+		defaultDate ?: CalendarDatetimeBoundInput
+		/**
+		 * @description 未绑定 modelValue 时的默认初始时间（如 "09:00:00" 或 "23:59:59"，留空取当前时刻）
+		 * @default ""
+		 */
+		defaultTime ?: string
+		/**
+		 * @description 每日最小可选小时（0-23）
+		 * @default 0
+		 */
+		minHour ?: number
+		/**
+		 * @description 每日最大可选小时（0-23）
+		 * @default 23
+		 */
+		maxHour ?: number
+		/**
+		 * @description 每日最小可选分钟（0-59）
+		 * @default 0
+		 */
+		minMinute ?: number
+		/**
+		 * @description 每日最大可选分钟（0-59）
+		 * @default 59
+		 */
+		maxMinute ?: number
+		/**
+		 * @description 每日最小可选秒（0-59）
+		 * @default 0
+		 */
+		minSecond ?: number
+		/**
+		 * @description 每日最大可选秒（0-59）
+		 * @default 59
+		 */
+		maxSecond ?: number
+		/**
+		 * @description 分钟步长（1-30）
+		 * @default 1
+		 */
+		minuteStep ?: number
+		/**
+		 * @description 秒步长（1-30）
+		 * @default 1
+		 */
+		secondStep ?: number
+		/**
+		 * @description 输出格式，留空按可见列自动推导（如 YYYY-MM-DD HH:mm:ss / YYYY-MM-DD HH:mm / YYYY-MM-DD）；传 "timestamp" 输出毫秒时间戳
+		 * @default ""
+		 */
+		valueFormat ?: string
+		/**
+		 * @description 自定义时间列文案格式化函数
+		 * @default null
+		 */
+		timeFormatter ?: CalendarDatetimeTimeFormatter | null
+		/**
+		 * @description 时间滚轮单行高度（px）
+		 * @default 38
+		 */
+		timeItemHeight ?: number
+		/**
+		 * @description 时间滚轮可见行数
+		 * @default 3
+		 */
+		timeVisibleItemCount ?: number
+		/**
+		 * @description 是否显示日历快捷选择栏
+		 * @default false
+		 */
+		showShortcuts ?: boolean
+		/**
+		 * @description 自定义日历快捷选项列表
+		 * @default null
+		 */
+		shortcuts ?: CalendarShortcut[] | null
+		/**
+		 * @description 星期起始日：1 为周一起（默认），0 为周日起
+		 * @default 1
+		 */
+		firstDayOfWeek ?: CalendarFirstDayOfWeek
+		/**
+		 * @description 是否显示前后月份补位日期
+		 * @default true
+		 */
+		showOtherMonth ?: boolean
+		/**
+		 * @description 是否在今天日期下方显示圆点标注
+		 * @default true
+		 */
+		showTodayBadge ?: boolean
+		/**
+		 * @description 是否在日历网格背景显示浅色月份数字水印
+		 * @default true
+		 */
+		showMonthMark ?: boolean
+		/**
+		 * @description 是否在日期下方显示中国农历（1900 - 2100 年）
+		 * @default false
+		 */
+		showLunar ?: boolean
+		/**
+		 * @description 开启 showLunar 时，是否优先显示传统节日、公历节日与二十四节气
+		 * @default true
+		 */
+		showFestival ?: boolean
+		/**
+		 * @description 是否在日历导航栏显示上一年 / 下一年双箭头按钮
+		 * @default true
+		 */
+		showYearSwitch ?: boolean
+		/**
+		 * @description 是否允许点击年月标题展开年月速选面板
+		 * @default true
+		 */
+		allowMonthPicker ?: boolean
+		/**
+		 * @description 是否开启日历左右滑动切月
+		 * @default true
+		 */
+		swipeable ?: boolean
+		/**
+		 * @description 自定义禁用日期回调
+		 * @default null
+		 */
+		disabledDate ?: CalendarDisabledDate | null
+		/**
+		 * @description 静态日期标记映射表，键为 YYYY-MM-DD
+		 * @default null
+		 */
+		markers ?: CalendarMarkers | null
+		/**
+		 * @description 自定义日期单元格格式化回调
+		 * @default null
+		 */
+		dayFormatter ?: CalendarDayFormatter | null
+		/**
+		 * @description 弹窗顶部是否圆角
+		 * @default true
+		 */
+		round ?: boolean
+		/**
+		 * @description 点击遮罩是否关闭弹窗
+		 * @default true
+		 */
+		maskClosable ?: boolean
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom ?: boolean
+		/**
+		 * @description 弹层层级
+		 * @default 9200
+		 */
+		zIndex ?: number
+		/**
+		 * @description 根节点样式类
+		 * @default ""
+		 */
+		customClass ?: string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: '',
+		show: false,
+		inline: false,
+		showTime: true,
+		showHour: true,
+		showMinute: true,
+		showSecond: true,
+		showTimeBar: true,
+		showPreview: true,
+		timeLabel: null,
+		title: null,
+		showHeader: true,
+		clearable: true,
+		clearText: null,
+		cancelText: null,
+		confirmText: null,
+		minDate: '',
+		maxDate: '',
+		defaultDate: '',
+		defaultTime: '',
+		minHour: 0,
+		maxHour: 23,
+		minMinute: 0,
+		maxMinute: 59,
+		minSecond: 0,
+		maxSecond: 59,
+		minuteStep: 1,
+		secondStep: 1,
+		valueFormat: '',
+		timeFormatter: null,
+		timeItemHeight: 38,
+		timeVisibleItemCount: 3,
+		showShortcuts: false,
+		shortcuts: null,
+		firstDayOfWeek: 1,
+		showOtherMonth: true,
+		showTodayBadge: true,
+		showMonthMark: true,
+		showLunar: false,
+		showFestival: true,
+		showYearSwitch: true,
+		allowMonthPicker: true,
+		swipeable: true,
+		disabledDate: null,
+		markers: null,
+		dayFormatter: null,
+		round: true,
+		maskClosable: true,
+		safeAreaInsetBottom: true,
+		zIndex: 9200,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue' : [value: string | number]
+		'update:show' : [value: boolean]
+		/** 点选日期或滚动时间变化时触发 */
+		change : [payload: CalendarDatetimePayload]
+		/** 点击确定时触发 */
+		confirm : [payload: CalendarDatetimePayload]
+		/** 点击清空时触发 */
+		clear : []
+		/** 点击取消或遮罩关闭时触发 */
+		cancel : []
+		/** 切换日历展示月份时触发 */
+		'month-change' : [payload: CalendarMonthPayload]
+	}>()
+
+	defineOptions({
+		name: 'VpCalendarDatetime',
+		externalClasses: ['custom-class']
+	})
+
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+	// 屏蔽内部 vp-calendar 与 vp-picker 直接上报原始子值，统一由本组件上报最终值
+	provide(VAPOR_FORM_FIELD_KEY, null)
+
+	const { locale, t } = useLocale()
+	const calendarRef = ref<any>(null)
+
+	const rootClass = computed<string>(() => {
+		return joinClasses([], props.customClass)
+	})
+
+	const visibility = computed<CalendarDatetimeVisibility>(() => {
+		return normalizeVisibility({
+			showTime: props.showTime,
+			showHour: props.showHour,
+			showMinute: props.showMinute,
+			showSecond: props.showSecond
+		})
+	})
+
+	const activeTimeCols = computed(() => getActiveTimeColumns(visibility.value))
+	const hasTimeColumns = computed<boolean>(() => activeTimeCols.value.length > 0)
+	const timeColumnKey = computed<string>(() => activeTimeCols.value.join('-'))
+
+	const resolvedTitle = computed<string>(() => {
+		void locale.value
+		return props.title != null && props.title != '' ? props.title : t('calendarDatetime.title')
+	})
+
+	const resolvedConfirmText = computed<string>(() => {
+		void locale.value
+		return props.confirmText != null && props.confirmText != '' ? props.confirmText : t('calendarDatetime.confirm')
+	})
+
+	const resolvedLeftText = computed<string>(() => {
+		void locale.value
+		if (props.clearable) {
+			return props.clearText != null && props.clearText != '' ? props.clearText : t('calendarDatetime.clear')
+		}
+		return props.cancelText != null && props.cancelText != '' ? props.cancelText : t('calendarDatetime.cancel')
+	})
+
+	const resolvedTimeLabel = computed<string>(() => {
+		void locale.value
+		return props.timeLabel != null && props.timeLabel != '' ? props.timeLabel : t('calendarDatetime.timeLabel')
+	})
+
+	const bounds = computed(() => {
+		return resolveCalendarDatetimeBounds(
+			props.minDate,
+			props.maxDate,
+			props.minHour,
+			props.maxHour,
+			props.minMinute,
+			props.maxMinute,
+			props.minSecond,
+			props.maxSecond
+		)
+	})
+
+	const calBounds = computed(() => {
+		return resolveCalendarBounds(bounds.value.calendarMinDate, bounds.value.calendarMaxDate)
+	})
+
+	/** 当前选中的标准日期键 YYYY-MM-DD（空串表示尚未选中有效日期） */
+	const draftDateKey = ref<string>('')
+	/** 当前完整草稿拆解（含时分秒，即使尚未选中日期也保持合法默认时刻以驱动滚轮展示） */
+	const draftParts = ref<CalendarDatetimeParts>(
+		resolveFallbackParts(
+			props.defaultDate,
+			props.defaultTime,
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep
+		)
+	)
+
+	// 弹窗懒挂载与延迟就绪门控：关闭态不占用首屏 DOM，展开退出 display:none 后再挂载 swiper 与 picker-view
+	const panelMounted = ref<boolean>(props.inline || props.show)
+	const panelReady = ref<boolean>(props.inline)
+	let mountTimer : ReturnType<typeof setTimeout> | number = 0
+	let mountSeq : number = 0
+	let closing : boolean = false
+
+	// 自身 emit 回流防重解析及自定义局部格式精确还原
+	let hasEmittedValue : boolean = false
+	let lastEmittedValue : string | number = ''
+	let lastConfirmedValue : string | number | null = null
+	let lastConfirmedParts : CalendarDatetimeParts | null = null
+
+	function clearMountTimer() : void {
+		if (mountTimer != 0) {
+			clearTimeout(mountTimer as any)
+			mountTimer = 0
+		}
+	}
+
+	function markEmitted(value : string | number) : void {
+		hasEmittedValue = true
+		lastEmittedValue = value
+		nextTick(() => {
+			hasEmittedValue = false
+		})
+	}
+
+	function isKeyDisabled(key : string, now : Date) : boolean {
+		return isDateKeyDisabled(
+			key,
+			calBounds.value,
+			props.disabledDate,
+			props.markers,
+			props.dayFormatter,
+			dateToKey(now),
+			props.showLunar,
+			props.showFestival
+		)
+	}
+
+	/** 从外部 modelValue 同步内部草稿 */
+	function syncFromModel(autoSelectFallback : boolean) : void {
+		const now = new Date()
+		if (
+			lastConfirmedParts != null &&
+			lastConfirmedValue !== null &&
+			props.modelValue === lastConfirmedValue &&
+			props.modelValue !== ''
+		) {
+			const clamped = clampCalendarDatetimeParts(
+				lastConfirmedParts,
+				bounds.value,
+				visibility.value,
+				props.minuteStep,
+				props.secondStep
+			)
+			draftParts.value = clamped
+			draftDateKey.value = partsToDateKey(clamped)
+			return
+		}
+
+		const parsed = parseCalendarDatetimeModelValue(
+			props.modelValue,
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep,
+			now,
+			props.valueFormat
+		)
+
+		if (parsed != null) {
+			draftParts.value = parsed
+			draftDateKey.value = partsToDateKey(parsed)
+			return
+		}
+
+		const fallback = resolveFallbackParts(
+			props.defaultDate,
+			props.defaultTime,
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep,
+			now
+		)
+		draftParts.value = fallback
+		const fallbackKey = partsToDateKey(fallback)
+		if (autoSelectFallback && !isKeyDisabled(fallbackKey, now)) {
+			draftDateKey.value = fallbackKey
+		} else {
+			draftDateKey.value = ''
+		}
+	}
+
+	// 初始化：inline 模式下空绑定不自动选中日期；弹窗模式打开时默认预选今日/默认日期方便直接微调时间
+	syncFromModel(!props.inline && props.show)
+
+	watch(
+		() => [
+			props.modelValue,
+			props.showTime,
+			props.showHour,
+			props.showMinute,
+			props.showSecond,
+			props.minDate,
+			props.maxDate,
+			props.minHour,
+			props.maxHour,
+			props.minMinute,
+			props.maxMinute,
+			props.minSecond,
+			props.maxSecond,
+			props.minuteStep,
+			props.secondStep,
+			props.valueFormat
+		],
+		(next, prev) => {
+			if (
+				hasEmittedValue &&
+				prev != null &&
+				next[0] === lastEmittedValue &&
+				next[1] === prev[1] &&
+				next[2] === prev[2] &&
+				next[3] === prev[3] &&
+				next[4] === prev[4] &&
+				next[5] === prev[5] &&
+				next[6] === prev[6] &&
+				next[7] === prev[7] &&
+				next[8] === prev[8] &&
+				next[9] === prev[9] &&
+				next[10] === prev[10] &&
+				next[11] === prev[11] &&
+				next[12] === prev[12] &&
+				next[13] === prev[13] &&
+				next[14] === prev[14] &&
+				next[15] === prev[15]
+			) {
+				hasEmittedValue = false
+				return
+			}
+			hasEmittedValue = false
+
+			const configChanged = prev != null && (
+				next[1] !== prev[1] ||
+				next[2] !== prev[2] ||
+				next[3] !== prev[3] ||
+				next[4] !== prev[4] ||
+				next[5] !== prev[5] ||
+				next[6] !== prev[6] ||
+				next[7] !== prev[7] ||
+				next[8] !== prev[8] ||
+				next[9] !== prev[9] ||
+				next[10] !== prev[10] ||
+				next[11] !== prev[11] ||
+				next[12] !== prev[12] ||
+				next[13] !== prev[13] ||
+				next[14] !== prev[14] ||
+				next[15] !== prev[15]
+			)
+			if (configChanged) {
+				lastConfirmedValue = null
+				lastConfirmedParts = null
+			}
+
+			// 弹窗打开态仅动态切换显隐或边界配置时保留用户当前已选草稿并重新钳制，不丢失操作进度
+			if (prev != null && next[0] === prev[0] && configChanged && (props.inline || props.show)) {
+				draftParts.value = clampCalendarDatetimeParts(
+					draftParts.value,
+					bounds.value,
+					visibility.value,
+					props.minuteStep,
+					props.secondStep
+				)
+				if (draftDateKey.value != '') {
+					draftDateKey.value = partsToDateKey(draftParts.value)
+				}
+				return
+			}
+
+			syncFromModel(!props.inline && props.show)
+		}
+	)
+
+	watch(
+		() => [props.show, props.inline] as [boolean, boolean],
+		([visible, isInline]) => {
+			mountSeq++
+			const seq = mountSeq
+			clearMountTimer()
+			if (isInline) {
+				panelMounted.value = true
+				panelReady.value = true
+				return
+			}
+			if (visible) {
+				closing = false
+				panelMounted.value = true
+				syncFromModel(true)
+				if (!panelReady.value) {
+					nextTick(() => {
+						if (seq != mountSeq) return
+						mountTimer = setTimeout(() => {
+							mountTimer = 0
+							if (seq != mountSeq) return
+							if (props.show && !props.inline) {
+								panelReady.value = true
+							}
+						}, 40)
+					})
+				}
+			}
+		},
+		{ immediate: true }
+	)
+
+	onUnmounted(() => {
+		mountSeq++
+		clearMountTimer()
+	})
+
+	const calendarDefaultDate = computed<string>(() => {
+		if (draftDateKey.value != '') return draftDateKey.value
+		return partsToDateKey(draftParts.value)
+	})
+
+	const timeBuilt = computed(() => {
+		void locale.value
+		const fmt = props.timeFormatter != null ? props.timeFormatter : defaultTimeColumnFormatter
+		return buildTimeWheelColumns(
+			draftParts.value,
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep,
+			fmt
+		)
+	})
+
+	const previewText = computed<string>(() => {
+		if (draftDateKey.value == '') return ''
+		return formatCalendarDatetimePreview(timeBuilt.value.parts, visibility.value, props.valueFormat)
+	})
+
+	const canConfirm = computed<boolean>(() => {
+		return draftDateKey.value != ''
+	})
+
+	function buildCurrentPayload() : CalendarDatetimePayload | null {
+		if (draftDateKey.value == '') return null
+		return formatCalendarDatetimePayload(
+			timeBuilt.value.parts,
+			visibility.value,
+			props.valueFormat,
+			props.showLunar
+		)
+	}
+
+	function onCalendarSelect(payload : CalendarEventPayload) : void {
+		const single = payload as CalendarPayload
+		const parsedDate = parseDateKey(single.dateKey)
+		if (parsedDate == null) return
+
+		const nextParts = clampCalendarDatetimeParts(
+			{
+				year: parsedDate.year,
+				month: parsedDate.month,
+				day: parsedDate.day,
+				hour: draftParts.value.hour,
+				minute: draftParts.value.minute,
+				second: draftParts.value.second
+			},
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep
+		)
+		draftParts.value = nextParts
+		draftDateKey.value = partsToDateKey(nextParts)
+
+		const result = formatCalendarDatetimePayload(
+			nextParts,
+			visibility.value,
+			props.valueFormat,
+			props.showLunar
+		)
+		if (props.inline) {
+			lastConfirmedValue = result.value
+			lastConfirmedParts = { ...nextParts }
+			markEmitted(result.value)
+			emit('update:modelValue', result.value)
+		}
+		emit('change', result)
+	}
+
+	function onTimePickerChange(payload : PickerPayload) : void {
+		const nextParts = updateTimePartsFromValues(
+			draftParts.value,
+			payload.values,
+			bounds.value,
+			visibility.value,
+			props.minuteStep,
+			props.secondStep
+		)
+		draftParts.value = nextParts
+
+		if (draftDateKey.value == '') return
+
+		const result = formatCalendarDatetimePayload(
+			nextParts,
+			visibility.value,
+			props.valueFormat,
+			props.showLunar
+		)
+		if (props.inline) {
+			lastConfirmedValue = result.value
+			lastConfirmedParts = { ...nextParts }
+			markEmitted(result.value)
+			emit('update:modelValue', result.value)
+		}
+		emit('change', result)
+	}
+
+	function onCalendarMonthChange(payload : CalendarMonthPayload) : void {
+		emit('month-change', payload)
+	}
+
+	function closePopup() : void {
+		if (!props.inline && props.show && !closing) {
+			closing = true
+			emit('update:show', false)
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onConfirm() : void {
+		if (!canConfirm.value) return
+		if (!props.inline && (!props.show || closing)) return
+
+		const result = buildCurrentPayload()
+		if (result == null) return
+
+		lastConfirmedValue = result.value
+		lastConfirmedParts = { ...result.parts }
+		markEmitted(result.value)
+		emit('update:modelValue', result.value)
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+		closePopup()
+		emit('confirm', result)
+	}
+
+	function clear() : void {
+		draftDateKey.value = ''
+		lastConfirmedValue = null
+		lastConfirmedParts = null
+		markEmitted('')
+		emit('update:modelValue', '')
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+		closePopup()
+		emit('clear')
+	}
+
+	function onCancel() : void {
+		if (!props.inline && (!props.show || closing)) return
+		closePopup()
+		emit('cancel')
+	}
+
+	function onLeftActionClick() : void {
+		if (props.clearable) {
+			clear()
+		} else {
+			onCancel()
+		}
+	}
+
+	function onPopupUpdate(val : boolean) : void {
+		emit('update:show', val)
+	}
+
+	function onMaskClick() : void {
+		if (props.maskClosable && !closing) {
+			closing = true
+			emit('cancel')
+			nextTick(() => {
+				closing = false
+			})
+		}
+	}
+
+	function onPopupClosed() : void {
+		mountSeq++
+		clearMountTimer()
+		if (!props.show && !props.inline) {
+			panelReady.value = false
+			panelMounted.value = false
+		}
+	}
+
+	function getSelected() : CalendarDatetimePayload | null {
+		return buildCurrentPayload()
+	}
+
+	function goToMonth(year : number, month : number) : void {
+		if (calendarRef.value != null && typeof calendarRef.value.goToMonth == 'function') {
+			calendarRef.value.goToMonth(year, month)
+		}
+	}
+
+	function goToToday() : void {
+		if (calendarRef.value != null && typeof calendarRef.value.goToToday == 'function') {
+			calendarRef.value.goToToday()
+		}
+	}
+
+	defineExpose({
+		getSelected,
+		goToMonth,
+		goToToday,
+		clear
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

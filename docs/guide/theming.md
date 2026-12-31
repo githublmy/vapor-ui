@@ -291,6 +291,15 @@
 | `--vp-calendar-confirm-bg` / `-confirm-color` | 底部确认按钮背景色与文字色 |
 | `--vp-calendar-*-dark` | 上述变量的深色模式取值 |
 
+## 日历日期时间选择器变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-calendar-datetime-bg` / `-divider` / `-hover-bg` | 面板背景色、分隔线与顶栏按钮按压底色 |
+| `--vp-calendar-datetime-title-color` / `-cancel-color` / `-confirm-color` | 顶栏标题、清空/取消与确定文字色 |
+| `--vp-calendar-datetime-time-label-color` / `-preview-color` | 时间条左侧标签色与右侧预览高亮色 |
+| `--vp-calendar-datetime-*-dark` | 上述变量的深色模式取值 |
+
 ## 头像与头像组变量
 
 | 变量 | 用途 |

@@ -95,6 +95,7 @@ const COMPONENTS = [
 	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
 	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },
 	{ name: 'vp-calendar', title: '日历选择器', category: '表单组件', summary: '单选 / 区间（range）/ 多选（multiple）月历、内置与自定义快捷选择、年月速选、农历节气、范围禁用与日期标注，支持弹窗与内嵌' },
+	{ name: 'vp-calendar-datetime', title: '日历日期时间选择器', category: '表单组件', summary: '组合单选日历面板与紧凑时/分/秒滚轮的日期时间选择器，支持 showTime / showHour / showMinute / showSecond 按列控制时分秒显隐、精确到秒的范围限制、分/秒步长、农历与弹窗/内嵌双形态' },
 	{ name: 'vp-upload', title: '上传', category: '表单组件', summary: '图片 / 视频 / 文件选择、上传进度、中断与失败重试' },
 	{ name: 'vp-signature', title: '手写签名', category: '表单组件', summary: '跨端 Canvas 2D 手写电子签名组件，支持二次贝塞尔平滑笔迹、速度感应笔锋、多步撤销/重做、笔色与粗细切换、参考基线/网格、防伪水印、透明底与去白边自动裁剪、横签自动旋正及导出保存' },
 	{ name: 'vp-image-cropper', title: '图片裁剪', category: '表单组件', summary: '零依赖跨端图片裁剪组件，支持全屏弹窗与内嵌双形态、矩形与透明正圆裁剪、多档比例预设、8 向可拖拽缩放框与松手自动回中、双指缩放、90° 旋转、-45°~+45° 自由微调刻尺与水平/垂直镜像翻转导出' }

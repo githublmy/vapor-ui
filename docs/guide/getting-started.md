@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 95 个）
+## 组件清单（共 96 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -112,6 +112,7 @@
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |
 | [vp-calendar](/components/calendar) | 日历选择器，单选 / 区间（`range`）/ 多选（`multiple`）月历、内置/自定义快捷选择、年月速选、农历与节气节日、日期标注，支持弹窗与内嵌 |
+| [vp-calendar-datetime](/components/calendar-datetime) | 日历日期时间选择器，单选月历叠加紧凑时/分/秒滚轮，支持按列控制时分秒显隐、精确范围、分/秒步长、农历与弹窗/内嵌双形态 |
 | [vp-upload](/components/upload) | 上传，图片 / 视频 / 任意文件选择、宫格与列表、进度中断与失败重试 |
 | [vp-signature](/components/signature) | 手写签名，二次贝塞尔平滑笔迹与速度笔锋、撤销重做、笔色粗细切换、透明底与去白边裁剪、防伪水印、横签自动旋正与导出保存 |
 | [vp-image-cropper](/components/image-cropper) | 图片裁剪，全屏弹窗与内嵌面板双形态、矩形/圆形透明裁切、多比例预设、8 向拖拽缩放与自动回中、90° 旋转、-45°~+45° 微调刻尺与翻转导出 |

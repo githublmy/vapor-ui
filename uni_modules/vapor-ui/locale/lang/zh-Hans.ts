@@ -54,6 +54,16 @@ export const zhHans : LocaleMessages = {
 		thisWeek: '本周',
 		thisMonth: '本月'
 	},
+	calendarDatetime: {
+		title: '选择日期时间',
+		confirm: '确定',
+		cancel: '取消',
+		clear: '清空',
+		timeLabel: '选择时间',
+		hour: '{value}时',
+		minute: '{value}分',
+		second: '{value}秒'
+	},
 	tag: {
 		close: '关闭标签'
 	},

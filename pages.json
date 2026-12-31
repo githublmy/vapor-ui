@@ -368,6 +368,12 @@
 			}
 		},
 		{
+			"path": "pages/component/calendar-datetime/calendar-datetime",
+			"style": {
+				"navigationBarTitleText": "vp-calendar-datetime"
+			}
+		},
+		{
 			"path": "pages/component/skeleton/skeleton",
 			"style": {
 				"navigationBarTitleText": "vp-skeleton"

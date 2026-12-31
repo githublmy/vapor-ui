@@ -127,6 +127,9 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-calendar__confirm-text--solid') return '.vp-calendar__confirm-btn--solid';
 	if (sel.startsWith('.vp-calendar__')) return '.vp-calendar';
 
+	// vp-calendar-datetime：顶栏与时间条文案均位于 .vp-calendar-datetime 面板内
+	if (sel.startsWith('.vp-calendar-datetime__')) return '.vp-calendar-datetime';
+
 	// vp-avatar-group：+N 溢出文字位于 .vp-avatar-group__more-inner 内
 	if (sel === '.vp-avatar-group__more-text') return '.vp-avatar-group__more-inner';
 

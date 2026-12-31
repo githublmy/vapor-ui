@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "94 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "96 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -304,6 +304,11 @@
 			"path": "pages/component/calendar/calendar",
 			"name": "vp-calendar 日历选择器",
 			"description": "单选/区间/多选、弹窗/内嵌、快捷选择与农历标注"
+		},
+		{
+			"path": "pages/component/calendar-datetime/calendar-datetime",
+			"name": "vp-calendar-datetime 日历日期时间选择器",
+			"description": "单选月历叠加紧凑时/分/秒滚轮，支持按列开关时分秒、精确范围与步长"
 		},
 		{
 			"path": "pages/component/skeleton/skeleton",

@@ -184,6 +184,10 @@
 
 `--vp-calendar-bg`、`--vp-calendar-divider`、`--vp-calendar-title-color`、`--vp-calendar-shortcut-bg` / `-color` / `-active-bg` / `-active-border` / `-active-color`、`--vp-calendar-weekday-color`、`--vp-calendar-mark-color`（底层月份数字水印）、`--vp-calendar-day-color` / `-weekend-color`、`--vp-calendar-festival-color`（农历节日/节气高亮）、`--vp-calendar-today-bg` / `-color`、`--vp-calendar-active-bg` / `-color`、`--vp-calendar-range-bg` / `-color`（区间中间色带）、`--vp-calendar-dot-color`、`--vp-calendar-confirm-bg` / `-color`，以及对应 `-dark` 版本。
 
+## 日历日期时间选择器
+
+`--vp-calendar-datetime-bg`、`--vp-calendar-datetime-divider`、`--vp-calendar-datetime-hover-bg`、`--vp-calendar-datetime-title-color`、`--vp-calendar-datetime-cancel-color`、`--vp-calendar-datetime-confirm-color`、`--vp-calendar-datetime-time-label-color`、`--vp-calendar-datetime-preview-color`，以及对应 `-dark` 版本（内部日历网格与时间滚轮沿用 `--vp-calendar-*` 与 `--vp-picker-*` 变量）。
+
 ## 骨架屏
 
 `--vp-skeleton-bg`、`--vp-skeleton-radius`、`--vp-skeleton-rect-radius`、`--vp-skeleton-card-bg`、`--vp-skeleton-card-border`，以及对应 `-dark` 版本。

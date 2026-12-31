@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.48.0 (2026-12-31)
+
+- **新增 `vp-calendar-datetime` 日历日期时间选择器组件**：
+  - 组合 `vp-popup`、`vp-calendar`（单选月历）与 `vp-picker`（紧凑时/分/秒滚轮），在单屏内同时完成年月日与时间单选，支持底部弹窗与 `inline` 内嵌双形态。
+  - 支持通过 `showTime`、`showHour`、`showMinute`、`showSecond` 自由控制时间区及「时 / 分 / 秒」各列显隐；默认输出格式（`YYYY-MM-DD HH:mm:ss`、`YYYY-MM-DD HH:mm`、`YYYY-MM-DD HH`、`YYYY-MM-DD`）与时间条实时预览自动跟随可见列切换，隐藏的时间列在 `parts` 与 `timestamp` 中自动归 `0`。
+  - 支持顶部清空（`clearable="false"` 时切换为取消）与确定操作栏、精确到时分秒的 `minDate` / `maxDate` 与每日时间窗口（`minHour`~`maxSecond`）交集钳制、`minuteStep` / `secondStep` 步长对齐、`defaultDate` / `defaultTime` 默认初始值、自定义 `valueFormat` 模板及 `'timestamp'` 毫秒时间戳输出，并透传农历、节气节日、快捷项、禁用日期与标注能力。
+  - 提供 `getSelected()`、`goToMonth()`、`goToToday()`、`clear()` 实例方法，自动联动 `vp-form-item` 表单校验；新增 `calendarDatetime` 中英文词条与 `--vp-calendar-datetime-*`（含 `-dark`）深浅色主题变量。
+
 ## 1.47.1 (2026-12-31)
 
 - **修复与优化 `vp-image-cropper` 图片裁剪手势、弹窗生命周期与跨端导出**：
