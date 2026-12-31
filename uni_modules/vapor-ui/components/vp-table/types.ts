@@ -71,6 +71,79 @@ export type TableHeaderCell = {
 	isLast : boolean
 }
 
+/** 表体合并返回格式：{ rowSpan, colSpan } / [rowSpan, colSpan] / 单数字 colSpan */
+export type TableBodySpanResult =
+	| { rowSpan? : number; colSpan? : number }
+	| [number, number]
+	| number
+	| null
+	| undefined
+
+/** 表体合并回调载荷 */
+export type TableSpanPayload = {
+	row : TableRow
+	rowIndex : number
+	column : TableColumn
+	colIndex : number
+}
+
+/** 表体合并方法：返回从当前单元格起向下跨行数与向右跨列数 */
+export type TableSpanMethod = (payload : TableSpanPayload) => TableBodySpanResult
+
+/** 表体合并单元格（坐标为所属分区内 px，样式渲染由 TableBodyMergeCell 驱动） */
+export type TableBodyMergeCell = {
+	/** 起始行下标 */
+	rowIndex : number
+	/** 起始列 */
+	column : ResolvedTableColumn
+	/** 向下跨行数（在分区与数据范围内截断后） */
+	rowSpan : number
+	/** 向右跨列数（在分区内截断后） */
+	colSpan : number
+	/** 分区内左偏移（px） */
+	left : number
+	/** 合并后总宽度（px） */
+	width : number
+	/** 是否为所属分区末列（控制右边框） */
+	isLast : boolean
+}
+
+/** 表体合并区域渲染上下文（由 vp-table 传入合并层子组件） */
+export type TableMergeZoneContext = {
+	/** 分区总宽（px） */
+	zoneWidth : number
+	/** 固定行高（px） */
+	rowHeight : number
+	/** 密度档位 */
+	size : TableSize
+	/** 是否显示网格边框 */
+	border : boolean
+	/** 是否斑马纹 */
+	stripe : boolean
+	/** 是否启用行按压态 */
+	clickable : boolean
+	/** 是否高亮当前行 */
+	highlightCurrentRow : boolean
+	/** 当前高亮行键 */
+	currentRowKey : TableRowKey | null
+	/** 是否在分区内显示选择列 */
+	showSelection : boolean
+	/** 是否在分区内显示序号列 */
+	showIndex : boolean
+	/** 选择列宽（px） */
+	selectionWidth : number
+	/** 序号列宽（px） */
+	indexWidth : number
+	/** 行选择模式 */
+	selectionType : TableSelectionType
+}
+
+/** 合并层单元格点击载荷 */
+export type TableMergeCellClickPayload = {
+	rowIndex : number
+	cell : TableBodyMergeCell
+}
+
 /** 内部解析后的规范化列对象（携带像素宽度、起始偏移与区域归属） */
 export type ResolvedTableColumn = TableColumn & {
 	/** 在原始可见列中的全局索引 */

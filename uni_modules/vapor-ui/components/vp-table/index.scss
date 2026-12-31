@@ -464,6 +464,27 @@
 	border-right-color: var(--vp-table-border-color, #{$vp-border-lighter});
 }
 
+/* ==================== 表体合并层（spanMethod） ==================== */
+.vp-table__merge-layer {
+	position: relative;
+}
+
+.vp-table__row--band {
+	position: absolute;
+}
+
+.vp-table__cell--merge {
+	position: absolute;
+	background-color: var(--vp-table-bg, #{$vp-bg});
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: var(--vp-table-row-border-color, #{$vp-border-lighter});
+}
+
+.vp-table__cell--merge-end {
+	border-bottom-width: 0;
+}
+
 /* ==================== 树形表格单元格 ==================== */
 
 .vp-table__tree-cell.vp-table__tree-cell {
@@ -687,6 +708,11 @@
 	.vp-table__row {
 		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
 		border-top-color: var(--vp-table-row-border-color-dark, #{$vp-border-lighter-dark});
+	}
+
+	.vp-table__cell--merge {
+		background-color: var(--vp-table-bg-dark, #{$vp-fill-dark});
+		border-bottom-color: var(--vp-table-row-border-color-dark, #{$vp-border-lighter-dark});
 	}
 
 	.vp-table__row--stripe {

@@ -91,7 +91,7 @@
 | `vp-descriptions` + `vp-descriptions-item` | 描述列表：键值对结构化详情展示、1–4 列网格、跨列合并、水平/垂直排布、带边框表格式、三档密度与 `items` 数据驱动 |
 | `vp-watermark` | 水印：整页与局部容器防泄密水印、多行文字、图片与图文混排、砖墙交错、图片灰度去色、深浅色自适应与 Web 端防篡改自动重建 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
-| `vp-table` | 数据表格：扁平列配置与 `flatten` 拍平渲染、表头吸顶、左列冻结、排序与汇总行 |
+| `vp-table` | 数据表格：扁平列配置与 `flatten` 拍平渲染、表头吸顶、左列冻结、排序与汇总行，支持表头 `colSpan` 合并与表体 `spanMethod` 跨行跨列合并 |
 
 完整 API、主题变量与样式约定见在线文档 [`docs/`](docs/guide/getting-started.md) 及插件说明 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 

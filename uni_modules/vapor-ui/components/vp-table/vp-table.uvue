@@ -141,6 +141,71 @@
 				</view>
 
 				<!-- 左固定表体 -->
+				<!-- 表体合并层（spanMethod） -->
+				<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+					<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.fixedTotalWidth)">
+						<view
+							v-for="r in mergeRowIndexes"
+							:key="'fixed-band-' + r"
+							class="vp-table__row vp-table__row--band"
+							:class="getMergeBandClass(r)"
+							:style="getMergeBandStyle(r, layout.fixedTotalWidth)"
+						></view>
+						<template v-if="layout.selectionInFixed">
+							<view
+								v-for="r in mergeRowIndexes"
+								:key="'fixed-sel-' + r"
+								class="vp-table__cell vp-table__cell--merge vp-table__select-cell"
+								:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+								:style="getMergeIndexStyle(r, 0, layout.selectionColWidth)"
+								@click.stop="onMergeSelectClick(r)"
+							>
+								<view v-if="resolvedSelectionType == 'checkbox'" class="vp-table__checkbox" :class="getRowCheckboxClass(displayRows[r], r, rowKeyList[r])">
+									<text v-if="isRowSelected(rowKeyList[r])" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+									<text v-else-if="isRowIndeterminate(rowKeyList[r])" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+								</view>
+								<view v-else class="vp-table__radio" :class="getRowRadioClass(displayRows[r], r, rowKeyList[r])">
+									<view v-if="isRowSelected(rowKeyList[r])" class="vp-table__radio-dot"></view>
+								</view>
+							</view>
+						</template>
+						<template v-if="props.showIndex && layout.indexInFixed">
+							<view
+								v-for="r in mergeRowIndexes"
+								:key="'fixed-idx-' + r"
+								class="vp-table__cell vp-table__cell--merge vp-table__cell--index vp-table__cell--center"
+								:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+								:style="getMergeIndexStyle(r, layout.selectionColWidth, layout.indexColWidth)"
+							>
+								<text class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ r + 1 }}</text>
+							</view>
+						</template>
+						<template v-for="cell in mergeCellsFixed" :key="'fixed-cell-' + cell.rowIndex + '-' + cell.column.field">
+							<view
+								class="vp-table__cell vp-table__cell--merge"
+								:class="getMergeCellClass(cell)"
+								:style="getMergeCellStyle(cell)"
+								@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+							>
+								<slot
+									v-if="useCustomCell(cell.column)"
+									name="cell"
+									:row="displayRows[cell.rowIndex]"
+									:column="cell.column"
+									:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+									:rowIndex="cell.rowIndex"
+									:colIndex="cell.column.colIndex"
+								></slot>
+								<text
+									v-else
+									class="vp-table__cell-text"
+									:class="getCellTextClass(cell.column)"
+									:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+								>{{ getMergeCellText(cell) }}</text>
+							</view>
+						</template>
+					</view>
+				</view>
 				<view v-if="displayRows.length > 0" class="vp-table__body">
 					<view
 						v-for="item in renderRows"
@@ -342,19 +407,19 @@
 						<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
 					</view>
 					<view
-						v-for="(col, fIdx) in layout.fixedColumns"
-						:key="col.field"
+						v-for="(cell, fIdx) in summaryFixedCells"
+						:key="cell.col.field"
 						flatten
 						class="vp-table__sum-cell"
-						:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-						:style="getColStyle(col)"
+						:class="getCellClass(cell.col, cell.isLast)"
+						:style="getSummaryCellStyle(cell)"
 					>
 						<text
 							flatten
 							class="vp-table__sum-text"
-							:class="getCellTextClass(col)"
+							:class="getCellTextClass(cell.col)"
 							:max-lines="1"
-						>{{ getSummaryCellText(col.field) }}</text>
+						>{{ getSummaryCellText(cell.col.field) }}</text>
 					</view>
 				</view>
 			</view>
@@ -494,6 +559,71 @@
 					</view>
 
 					<!-- 主表体 -->
+					<!-- 表体合并层（spanMethod） -->
+					<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+						<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.scrollTotalWidth)">
+							<view
+								v-for="r in mergeRowIndexes"
+								:key="'scroll-band-' + r"
+								class="vp-table__row vp-table__row--band"
+								:class="getMergeBandClass(r)"
+								:style="getMergeBandStyle(r, layout.scrollTotalWidth)"
+							></view>
+							<template v-if="props.selectable && !layout.selectionInFixed">
+								<view
+									v-for="r in mergeRowIndexes"
+									:key="'scroll-sel-' + r"
+									class="vp-table__cell vp-table__cell--merge vp-table__select-cell"
+									:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+									:style="getMergeIndexStyle(r, 0, layout.selectionColWidth)"
+									@click.stop="onMergeSelectClick(r)"
+								>
+									<view v-if="resolvedSelectionType == 'checkbox'" class="vp-table__checkbox" :class="getRowCheckboxClass(displayRows[r], r, rowKeyList[r])">
+										<text v-if="isRowSelected(rowKeyList[r])" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+										<text v-else-if="isRowIndeterminate(rowKeyList[r])" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+									</view>
+									<view v-else class="vp-table__radio" :class="getRowRadioClass(displayRows[r], r, rowKeyList[r])">
+										<view v-if="isRowSelected(rowKeyList[r])" class="vp-table__radio-dot"></view>
+									</view>
+								</view>
+							</template>
+							<template v-if="props.showIndex && !layout.indexInFixed">
+								<view
+									v-for="r in mergeRowIndexes"
+									:key="'scroll-idx-' + r"
+									class="vp-table__cell vp-table__cell--merge vp-table__cell--index vp-table__cell--center"
+									:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+									:style="getMergeIndexStyle(r, (props.selectable && !layout.selectionInFixed ? layout.selectionColWidth : 0), layout.indexColWidth)"
+								>
+									<text class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ r + 1 }}</text>
+								</view>
+							</template>
+							<template v-for="cell in mergeCellsScroll" :key="'scroll-cell-' + cell.rowIndex + '-' + cell.column.field">
+								<view
+									class="vp-table__cell vp-table__cell--merge"
+									:class="getMergeCellClass(cell)"
+									:style="getMergeCellStyle(cell)"
+									@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+								>
+									<slot
+										v-if="useCustomCell(cell.column)"
+										name="cell"
+										:row="displayRows[cell.rowIndex]"
+										:column="cell.column"
+										:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+										:rowIndex="cell.rowIndex"
+										:colIndex="cell.column.colIndex"
+									></slot>
+									<text
+										v-else
+										class="vp-table__cell-text"
+										:class="getCellTextClass(cell.column)"
+										:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+									>{{ getMergeCellText(cell) }}</text>
+								</view>
+							</template>
+						</view>
+					</view>
 					<view v-if="displayRows.length > 0" class="vp-table__body">
 						<view
 							v-for="item in renderRows"
@@ -703,19 +833,19 @@
 							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
 						</view>
 						<view
-							v-for="(col, sIdx) in layout.scrollColumns"
-							:key="col.field"
+							v-for="(cell, sIdx) in summaryScrollCells"
+							:key="cell.col.field"
 							flatten
 							class="vp-table__sum-cell"
-							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getCellClass(cell.col, cell.isLast)"
+							:style="getSummaryCellStyle(cell)"
 						>
 							<text
 								flatten
 								class="vp-table__sum-text"
-								:class="getCellTextClass(col)"
+								:class="getCellTextClass(cell.col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.field) }}</text>
+							>{{ getSummaryCellText(cell.col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -805,6 +935,42 @@
 				</view>
 
 				<!-- 右固定表体 -->
+				<!-- 表体合并层（spanMethod） -->
+				<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+					<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.fixedRightTotalWidth)">
+						<view
+							v-for="r in mergeRowIndexes"
+							:key="'right-band-' + r"
+							class="vp-table__row vp-table__row--band"
+							:class="getMergeBandClass(r)"
+							:style="getMergeBandStyle(r, layout.fixedRightTotalWidth)"
+						></view>
+						<template v-for="cell in mergeCellsRight" :key="'right-cell-' + cell.rowIndex + '-' + cell.column.field">
+							<view
+								class="vp-table__cell vp-table__cell--merge"
+								:class="getMergeCellClass(cell)"
+								:style="getMergeCellStyle(cell)"
+								@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+							>
+								<slot
+									v-if="useCustomCell(cell.column)"
+									name="cell"
+									:row="displayRows[cell.rowIndex]"
+									:column="cell.column"
+									:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+									:rowIndex="cell.rowIndex"
+									:colIndex="cell.column.colIndex"
+								></slot>
+								<text
+									v-else
+									class="vp-table__cell-text"
+									:class="getCellTextClass(cell.column)"
+									:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+								>{{ getMergeCellText(cell) }}</text>
+							</view>
+						</template>
+					</view>
+				</view>
 				<view v-if="displayRows.length > 0" class="vp-table__body">
 					<view
 						v-for="item in renderRows"
@@ -876,19 +1042,19 @@
 					<!-- #endif -->
 				>
 					<view
-						v-for="(col, fIdx) in layout.fixedRightColumns"
-						:key="col.field"
+						v-for="(cell, fIdx) in summaryRightCells"
+						:key="cell.col.field"
 						flatten
 						class="vp-table__sum-cell"
-						:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-						:style="getColStyle(col)"
+						:class="getCellClass(cell.col, cell.isLast)"
+						:style="getSummaryCellStyle(cell)"
 					>
 						<text
 							flatten
 							class="vp-table__sum-text"
-							:class="getCellTextClass(col)"
+							:class="getCellTextClass(cell.col)"
 							:max-lines="1"
-						>{{ getSummaryCellText(col.field) }}</text>
+						>{{ getSummaryCellText(cell.col.field) }}</text>
 					</view>
 				</view>
 			</view>
@@ -1191,6 +1357,71 @@
 						:style="fixedLeftStyle"
 					>
 						<view class="vp-table__vtrack" :style="vtrackStyle">
+							<!-- 表体合并层（spanMethod） -->
+							<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+								<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.fixedTotalWidth)">
+									<view
+										v-for="r in mergeRowIndexes"
+										:key="'fixed-band-' + r"
+										class="vp-table__row vp-table__row--band"
+										:class="getMergeBandClass(r)"
+										:style="getMergeBandStyle(r, layout.fixedTotalWidth)"
+									></view>
+									<template v-if="layout.selectionInFixed">
+										<view
+											v-for="r in mergeRowIndexes"
+											:key="'fixed-sel-' + r"
+											class="vp-table__cell vp-table__cell--merge vp-table__select-cell"
+											:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+											:style="getMergeIndexStyle(r, 0, layout.selectionColWidth)"
+											@click.stop="onMergeSelectClick(r)"
+										>
+											<view v-if="resolvedSelectionType == 'checkbox'" class="vp-table__checkbox" :class="getRowCheckboxClass(displayRows[r], r, rowKeyList[r])">
+												<text v-if="isRowSelected(rowKeyList[r])" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+												<text v-else-if="isRowIndeterminate(rowKeyList[r])" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+											</view>
+											<view v-else class="vp-table__radio" :class="getRowRadioClass(displayRows[r], r, rowKeyList[r])">
+												<view v-if="isRowSelected(rowKeyList[r])" class="vp-table__radio-dot"></view>
+											</view>
+										</view>
+									</template>
+									<template v-if="props.showIndex && layout.indexInFixed">
+										<view
+											v-for="r in mergeRowIndexes"
+											:key="'fixed-idx-' + r"
+											class="vp-table__cell vp-table__cell--merge vp-table__cell--index vp-table__cell--center"
+											:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+											:style="getMergeIndexStyle(r, layout.selectionColWidth, layout.indexColWidth)"
+										>
+											<text class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ r + 1 }}</text>
+										</view>
+									</template>
+									<template v-for="cell in mergeCellsFixed" :key="'fixed-cell-' + cell.rowIndex + '-' + cell.column.field">
+										<view
+											class="vp-table__cell vp-table__cell--merge"
+											:class="getMergeCellClass(cell)"
+											:style="getMergeCellStyle(cell)"
+											@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+										>
+											<slot
+												v-if="useCustomCell(cell.column)"
+												name="cell"
+												:row="displayRows[cell.rowIndex]"
+												:column="cell.column"
+												:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+												:rowIndex="cell.rowIndex"
+												:colIndex="cell.column.colIndex"
+											></slot>
+											<text
+												v-else
+												class="vp-table__cell-text"
+												:class="getCellTextClass(cell.column)"
+												:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+											>{{ getMergeCellText(cell) }}</text>
+										</view>
+									</template>
+								</view>
+							</view>
 							<view
 								v-for="item in renderRows"
 								:key="isVirtualActive ? item.visibleIdx : item.rowKey"
@@ -1368,6 +1599,71 @@
 					>
 						<view class="vp-table__canvas" :style="scrollCanvasStyle">
 							<view class="vp-table__vtrack" :style="vtrackStyle">
+								<!-- 表体合并层（spanMethod） -->
+								<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+									<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.scrollTotalWidth)">
+										<view
+											v-for="r in mergeRowIndexes"
+											:key="'scroll-band-' + r"
+											class="vp-table__row vp-table__row--band"
+											:class="getMergeBandClass(r)"
+											:style="getMergeBandStyle(r, layout.scrollTotalWidth)"
+										></view>
+										<template v-if="props.selectable && !layout.selectionInFixed">
+											<view
+												v-for="r in mergeRowIndexes"
+												:key="'scroll-sel-' + r"
+												class="vp-table__cell vp-table__cell--merge vp-table__select-cell"
+												:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+												:style="getMergeIndexStyle(r, 0, layout.selectionColWidth)"
+												@click.stop="onMergeSelectClick(r)"
+											>
+												<view v-if="resolvedSelectionType == 'checkbox'" class="vp-table__checkbox" :class="getRowCheckboxClass(displayRows[r], r, rowKeyList[r])">
+													<text v-if="isRowSelected(rowKeyList[r])" class="vp-table__check-glyph">{{ CHECK_GLYPH }}</text>
+													<text v-else-if="isRowIndeterminate(rowKeyList[r])" class="vp-table__check-glyph">{{ MINUS_GLYPH }}</text>
+												</view>
+												<view v-else class="vp-table__radio" :class="getRowRadioClass(displayRows[r], r, rowKeyList[r])">
+													<view v-if="isRowSelected(rowKeyList[r])" class="vp-table__radio-dot"></view>
+												</view>
+											</view>
+										</template>
+										<template v-if="props.showIndex && !layout.indexInFixed">
+											<view
+												v-for="r in mergeRowIndexes"
+												:key="'scroll-idx-' + r"
+												class="vp-table__cell vp-table__cell--merge vp-table__cell--index vp-table__cell--center"
+												:class="cellBorderClass + ' ' + getMergeBandClass(r)"
+												:style="getMergeIndexStyle(r, (props.selectable && !layout.selectionInFixed ? layout.selectionColWidth : 0), layout.indexColWidth)"
+											>
+												<text class="vp-table__cell-text vp-table__cell-text--index" :class="cellTextSizeClass" :max-lines="1">{{ r + 1 }}</text>
+											</view>
+										</template>
+										<template v-for="cell in mergeCellsScroll" :key="'scroll-cell-' + cell.rowIndex + '-' + cell.column.field">
+											<view
+												class="vp-table__cell vp-table__cell--merge"
+												:class="getMergeCellClass(cell)"
+												:style="getMergeCellStyle(cell)"
+												@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+											>
+												<slot
+													v-if="useCustomCell(cell.column)"
+													name="cell"
+													:row="displayRows[cell.rowIndex]"
+													:column="cell.column"
+													:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+													:rowIndex="cell.rowIndex"
+													:colIndex="cell.column.colIndex"
+												></slot>
+												<text
+													v-else
+													class="vp-table__cell-text"
+													:class="getCellTextClass(cell.column)"
+													:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+												>{{ getMergeCellText(cell) }}</text>
+											</view>
+										</template>
+									</view>
+								</view>
 								<view
 									v-for="item in renderRows"
 									:key="isVirtualActive ? item.visibleIdx : item.rowKey"
@@ -1550,6 +1846,42 @@
 						:style="fixedRightStyle"
 					>
 						<view class="vp-table__vtrack" :style="vtrackStyle">
+							<!-- 表体合并层（spanMethod） -->
+							<view v-if="hasBodySpan" class="vp-table__merge-wrap">
+								<view class="vp-table__merge-layer" :style="getMergeLayerStyle(layout.fixedRightTotalWidth)">
+									<view
+										v-for="r in mergeRowIndexes"
+										:key="'right-band-' + r"
+										class="vp-table__row vp-table__row--band"
+										:class="getMergeBandClass(r)"
+										:style="getMergeBandStyle(r, layout.fixedRightTotalWidth)"
+									></view>
+									<template v-for="cell in mergeCellsRight" :key="'right-cell-' + cell.rowIndex + '-' + cell.column.field">
+										<view
+											class="vp-table__cell vp-table__cell--merge"
+											:class="getMergeCellClass(cell)"
+											:style="getMergeCellStyle(cell)"
+											@click="onMergeCellClick({ rowIndex: cell.rowIndex, cell: cell })"
+										>
+											<slot
+												v-if="useCustomCell(cell.column)"
+												name="cell"
+												:row="displayRows[cell.rowIndex]"
+												:column="cell.column"
+												:value="getRowFieldValue(displayRows[cell.rowIndex], cell.column.field)"
+												:rowIndex="cell.rowIndex"
+												:colIndex="cell.column.colIndex"
+											></slot>
+											<text
+												v-else
+												class="vp-table__cell-text"
+												:class="getCellTextClass(cell.column)"
+												:max-lines="cell.column.resolvedEllipsis ? 1 : -1"
+											>{{ getMergeCellText(cell) }}</text>
+										</view>
+									</template>
+								</view>
+							</view>
 							<view
 								v-for="item in renderRows"
 								:key="isVirtualActive ? item.visibleIdx : item.rowKey"
@@ -1658,19 +1990,19 @@
 							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
 						</view>
 						<view
-							v-for="(col, fIdx) in layout.fixedColumns"
-							:key="col.field"
+							v-for="(cell, fIdx) in summaryFixedCells"
+							:key="cell.col.field"
 							flatten
 							class="vp-table__sum-cell"
-							:class="getCellClass(col, fIdx == layout.fixedColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getCellClass(cell.col, cell.isLast)"
+							:style="getSummaryCellStyle(cell)"
 						>
 							<text
 								flatten
 								class="vp-table__sum-text"
-								:class="getCellTextClass(col)"
+								:class="getCellTextClass(cell.col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.field) }}</text>
+							>{{ getSummaryCellText(cell.col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -1705,19 +2037,19 @@
 							<text flatten class="vp-table__sum-text" :class="cellTextSizeClass" :max-lines="1">{{ resolvedSummaryText }}</text>
 						</view>
 						<view
-							v-for="(col, sIdx) in layout.scrollColumns"
-							:key="col.field"
+							v-for="(cell, sIdx) in summaryScrollCells"
+							:key="cell.col.field"
 							flatten
 							class="vp-table__sum-cell"
-							:class="getCellClass(col, sIdx == layout.scrollColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getCellClass(cell.col, cell.isLast)"
+							:style="getSummaryCellStyle(cell)"
 						>
 							<text
 								flatten
 								class="vp-table__sum-text"
-								:class="getCellTextClass(col)"
+								:class="getCellTextClass(cell.col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.field) }}</text>
+							>{{ getSummaryCellText(cell.col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -1730,19 +2062,19 @@
 				>
 					<view class="vp-table__summary" :style="fixedBodyRowStyle">
 						<view
-							v-for="(col, fIdx) in layout.fixedRightColumns"
-							:key="col.field"
+							v-for="(cell, fIdx) in summaryRightCells"
+							:key="cell.col.field"
 							flatten
 							class="vp-table__sum-cell"
-							:class="getCellClass(col, fIdx == layout.fixedRightColumns.length - 1)"
-							:style="getColStyle(col)"
+							:class="getCellClass(cell.col, cell.isLast)"
+							:style="getSummaryCellStyle(cell)"
 						>
 							<text
 								flatten
 								class="vp-table__sum-text"
-								:class="getCellTextClass(col)"
+								:class="getCellTextClass(cell.col)"
 								:max-lines="1"
-							>{{ getSummaryCellText(col.field) }}</text>
+							>{{ getSummaryCellText(cell.col.field) }}</text>
 						</view>
 					</view>
 				</view>
@@ -1814,6 +2146,7 @@
 		buildTableTreeIndex,
 		buildTableVirtualPoolSlots,
 		computeSelectionHeaderState,
+		buildTableBodyCellMatrix,
 		computeTableColumnLayout,
 		computeTableSummaryMap,
 		computeTableVirtualRange,
@@ -1850,12 +2183,15 @@
 	import type {
 		FlattenedTableTreeItem,
 		ResolvedTableColumn,
+		TableBodyMergeCell,
 		TableCellClickPayload,
 		TableColumn,
 		TableColumnLayout,
 		TableExpandChangePayload,
 		TableHeaderCell,
 		TableLoadChildrenFn,
+		TableMergeCellClickPayload,
+		TableMergeZoneContext,
 		TableRow,
 		TableRowClickPayload,
 		TableRowExpandableFn,
@@ -1867,6 +2203,7 @@
 		TableSelectionChangePayload,
 		TableSelectionType,
 		TableSize,
+		TableSpanMethod,
 		TableSortChangePayload,
 		TableSortOrder,
 		TableSummaryMethod,
@@ -2082,6 +2419,11 @@
 		 */
 		virtualBuffer? : number
 		/**
+		 * @description 表体合并回调：返回 { rowSpan, colSpan } / [rowSpan, colSpan] / colSpan，仅在平表（非 tree / expandable）下生效
+		 * @default null
+		 */
+		spanMethod? : TableSpanMethod | null
+		/**
 		 * @description 显式行高（px，0 表示按 size 自动计算）
 		 * @default 0
 		 */
@@ -2136,6 +2478,11 @@
 		 * @default null
 		 */
 		summaryMethod? : TableSummaryMethod | null
+		/**
+		 * @description 合计行合并回调（payload.row 为汇总行数据对象；不传则合计行按原列渲染）
+		 * @default null
+		 */
+		summarySpanMethod? : TableSpanMethod | null
 		/**
 		 * @description 是否显示加载态
 		 * @default false
@@ -2201,6 +2548,7 @@
 		virtual: false,
 		virtualThreshold: 40,
 		virtualBuffer: 16,
+		spanMethod: null,
 		rowHeight: 0,
 		headerHeight: 0,
 		highlightCurrentRow: false,
@@ -2212,6 +2560,7 @@
 		showSummary: false,
 		summaryText: '',
 		summaryMethod: null,
+		summarySpanMethod: null,
 		loading: false,
 		loadingText: '',
 		emptyText: '',
@@ -2383,6 +2732,8 @@
 	const headerFixedCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedColumns))
 	const headerScrollCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.scrollColumns))
 	const headerRightCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedRightColumns))
+
+	const hasBodySpan = computed<boolean>(() => typeof props.spanMethod == 'function' && !props.tree && !props.expandable)
 
 	const customCellMap = computed<Record<string, boolean>>(() => {
 		return resolveCustomSlotUsage(layout.value.allColumns, slots['cell'] != null, 'customCell')
@@ -2599,6 +2950,7 @@
 	 * - 普通模式：按自然顺序渲染全部行。
 	 */
 	const renderRows = computed<RenderRowItem[]>(() => {
+		if (hasBodySpan.value) return []
 		const rows = displayRows.value
 		const keys = rowKeyList.value
 		const treeItems = props.tree ? flattenedTreeItems.value : null
@@ -2663,6 +3015,167 @@
 			return ''
 		}
 		return rowTexts[colIdx]
+	}
+
+	function buildZoneMergeMatrix(cols : ResolvedTableColumn[]) : TableBodyMergeCell[][] {
+		if (!hasBodySpan.value) return []
+		return buildTableBodyCellMatrix({
+			rows: displayRows.value,
+			zoneColumns: cols,
+			spanMethod: props.spanMethod
+		})
+	}
+
+	const mergeMatrixFixed = computed<TableBodyMergeCell[][]>(() => buildZoneMergeMatrix(layout.value.fixedColumns))
+	const mergeMatrixScroll = computed<TableBodyMergeCell[][]>(() => buildZoneMergeMatrix(layout.value.scrollColumns))
+	const mergeMatrixRight = computed<TableBodyMergeCell[][]>(() => buildZoneMergeMatrix(layout.value.fixedRightColumns))
+
+	const mergeRowRange = computed<{ start : number; end : number }>(() => {
+		const count = displayRows.value.length
+		if (isVirtualActive.value) {
+			const start = Math.max(0, Math.min(count, virtualWindow.value.startIndex))
+			const end = Math.max(start, Math.min(count, virtualWindow.value.endIndex))
+			return { start, end }
+		}
+		return { start: 0, end: count }
+	})
+
+	const mergeRowIndexes = computed<number[]>(() => {
+		const list : number[] = []
+		const range = mergeRowRange.value
+		for (let r = range.start; r < range.end; r++) list.push(r)
+		return list
+	})
+
+	function collectMergeCells(matrix : TableBodyMergeCell[][]) : TableBodyMergeCell[] {
+		if (!hasBodySpan.value || matrix.length == 0) return []
+		const range = mergeRowRange.value
+		const result : TableBodyMergeCell[] = []
+		for (let r = 0; r < matrix.length; r++) {
+			const rowCells = matrix[r]
+			for (let i = 0; i < rowCells.length; i++) {
+				const cell = rowCells[i]
+				if (cell.rowIndex < range.end && cell.rowIndex + cell.rowSpan > range.start) {
+					result.push(cell)
+				}
+			}
+		}
+		return result
+	}
+
+	const mergeCellsFixed = computed<TableBodyMergeCell[]>(() => collectMergeCells(mergeMatrixFixed.value))
+	const mergeCellsScroll = computed<TableBodyMergeCell[]>(() => collectMergeCells(mergeMatrixScroll.value))
+	const mergeCellsRight = computed<TableBodyMergeCell[]>(() => collectMergeCells(mergeMatrixRight.value))
+
+	function buildMergeCtx(options : { zoneWidth : number; showSelection : boolean; showIndex : boolean }) : TableMergeZoneContext {
+		return {
+			zoneWidth: options.zoneWidth,
+			rowHeight: resolvedRowHeight.value,
+			size: resolvedSize.value,
+			border: props.border,
+			stripe: props.stripe,
+			clickable: props.clickable,
+			highlightCurrentRow: props.highlightCurrentRow,
+			currentRowKey: innerCurrentRowKey.value,
+			showSelection: options.showSelection,
+			showIndex: options.showIndex,
+			selectionWidth: layout.value.selectionColWidth,
+			indexWidth: layout.value.indexColWidth,
+			selectionType: resolvedSelectionType.value
+		}
+	}
+
+	const mergeCtxFixed = computed<TableMergeZoneContext>(() => buildMergeCtx({
+		zoneWidth: layout.value.fixedTotalWidth,
+		showSelection: layout.value.selectionInFixed,
+		showIndex: props.showIndex && layout.value.indexInFixed
+	}))
+
+	const mergeCtxScroll = computed<TableMergeZoneContext>(() => buildMergeCtx({
+		zoneWidth: layout.value.scrollTotalWidth,
+		showSelection: props.selectable && !layout.value.selectionInFixed,
+		showIndex: props.showIndex && !layout.value.indexInFixed
+	}))
+
+	const mergeCtxRight = computed<TableMergeZoneContext>(() => buildMergeCtx({
+		zoneWidth: layout.value.fixedRightTotalWidth,
+		showSelection: false,
+		showIndex: false
+	}))
+
+	function onMergeCellClick(payload : TableMergeCellClickPayload) : void {
+		const rowIndex = payload.rowIndex
+		const row = displayRows.value[rowIndex]
+		if (row == null) return
+		const rKey = rowKeyList.value[rowIndex]
+		if (props.highlightCurrentRow) {
+			innerCurrentRowKey.value = rKey
+			emit('update:currentRowKey', rKey)
+		}
+		emit('row-click', {
+			row,
+			rowIndex,
+			rowKey: rKey
+		})
+		const col = payload.cell.column
+		emit('cell-click', {
+			row,
+			column: col,
+			value: getRowFieldValue(row, col.field),
+			rowIndex,
+			colIndex: col.colIndex
+		})
+	}
+
+	function onMergeSelectClick(rowIndex : number) : void {
+		const row = displayRows.value[rowIndex]
+		if (row == null) return
+		onRowSelectClick(row, rowIndex, rowKeyList.value[rowIndex])
+	}
+
+	function getMergeBandClass(rowIndex : number) : string {
+		const rKey = rowKeyList.value[rowIndex]
+		return resolveTableRowClass({
+			rowIndex,
+			clickable: props.clickable,
+			stripe: props.stripe,
+			highlightCurrentRow: props.highlightCurrentRow,
+			currentRowKey: innerCurrentRowKey.value,
+			rowKey: rKey,
+			selected: props.selectable && isRowSelected(rKey),
+			expanded: false
+		})
+	}
+
+	function getMergeLayerStyle(zoneWidth : number) : string {
+		return `position:relative;width:${zoneWidth}px;height:${displayRows.value.length * resolvedRowHeight.value}px;`
+	}
+
+	function getMergeBandStyle(rowIndex : number, zoneWidth : number) : string {
+		const h = resolvedRowHeight.value
+		return `left:0;top:${rowIndex * h}px;width:${zoneWidth}px;height:${h}px;`
+	}
+
+	function getMergeIndexStyle(rowIndex : number, left : number, width : number) : string {
+		const h = resolvedRowHeight.value
+		return `left:${left}px;top:${rowIndex * h}px;width:${width}px;height:${h}px;`
+	}
+
+	function getMergeCellClass(cell : TableBodyMergeCell) : string {
+		const base = resolveTableCellClass(cell.column, resolvedSize.value, props.border, cell.isLast)
+		const endClass = props.showSummary && cell.rowIndex + cell.rowSpan >= displayRows.value.length ? 'vp-table__cell--merge-end' : ''
+		return base + ' ' + getMergeBandClass(cell.rowIndex) + (endClass != '' ? ' ' + endClass : '')
+	}
+
+	function getMergeCellStyle(cell : TableBodyMergeCell) : string {
+		const h = resolvedRowHeight.value
+		return `left:${cell.left}px;top:${cell.rowIndex * h}px;width:${cell.width}px;height:${cell.rowSpan * h}px;`
+	}
+
+	function getMergeCellText(cell : TableBodyMergeCell) : string {
+		const row = displayRows.value[cell.rowIndex]
+		if (row == null) return ''
+		return formatTableCellValue(row, cell.column, cell.rowIndex)
 	}
 
 	const treeIndeterminateSet = computed<Set<TableRowKey>>(() => {
@@ -2809,6 +3322,35 @@
 	function getSummaryCellText(field : string) : string {
 		return summaryMap.value[field] ?? ''
 	}
+
+	function getSummaryCellStyle(cell : TableHeaderCell) : string {
+		return `width:${cell.spanWidth}px;`
+	}
+
+	function buildSummaryZoneCells(cols : ResolvedTableColumn[]) : TableHeaderCell[] {
+		if (!props.showSummary || displayRows.value.length == 0) return []
+		const matrix = buildTableBodyCellMatrix({
+			rows: [summaryMap.value],
+			zoneColumns: cols,
+			spanMethod: props.summarySpanMethod
+		})
+		const rowCells = matrix.length > 0 ? matrix[0] : []
+		const cells : TableHeaderCell[] = []
+		for (let i = 0; i < rowCells.length; i++) {
+			const c = rowCells[i]
+			cells.push({
+				col: c.column,
+				span: c.colSpan,
+				spanWidth: c.width,
+				isLast: c.isLast
+			})
+		}
+		return cells
+	}
+
+	const summaryFixedCells = computed<TableHeaderCell[]>(() => buildSummaryZoneCells(layout.value.fixedColumns))
+	const summaryScrollCells = computed<TableHeaderCell[]>(() => buildSummaryZoneCells(layout.value.scrollColumns))
+	const summaryRightCells = computed<TableHeaderCell[]>(() => buildSummaryZoneCells(layout.value.fixedRightColumns))
 
 	const rootClass = computed<string>(() => {
 		const classes : string[] = [`vp-table--${resolvedSize.value}`]

@@ -1521,6 +1521,8 @@ async function requestPage(page : number, size : number) {
 | `showSummary` / `summaryText` / `summaryMethod` / `summaryScope` | boolean / string / fn / `'root' \| 'leaf' \| 'all'` | `false` / `''` / `null` / `''` | 底部汇总行（默认自动数值求和；树表默认仅汇总顶层根节点防重复累加） |
 | `loading` / `loadingText` / `emptyText` / `showScrollbar` | — | `false` / `''` / `''` / `false` | 加载态、空态与滚动条显隐 |
 
+表体合并：传入 `spanMethod({ row, rowIndex, column, colIndex })`，返回 `{ rowSpan, colSpan }` / `[rowSpan, colSpan]` / 数字（等价 `colSpan`）；仅对合并起点调用，跨行跨列按剩余行列与所属分区自动截断，与冻结列、虚拟滚动、选择列、序号列、`#cell` 插槽兼容；合计行可用 `summarySpanMethod`（同上载荷，`row` 为汇总行数据对象）合并；暂不支持与 `tree` / `expandable` 同用。
+
 事件：`row-click({ row, rowIndex, rowKey })`、`cell-click({ row, column, value, rowIndex, colIndex })`、`sort-change({ field, order, column })`、`selection-change({ keys, rows })`、`select({ row, rowIndex, rowKey, selected, keys, rows })`、`select-all({ selected, keys, rows })`、`expand-change({ row, rowIndex, rowKey, expanded, expandedKeys })`、`tree-expand-change({ row, rowIndex, rowKey, level, expanded, expandedKeys })`。插槽：`cell({ row, column, value, rowIndex, colIndex })`（推荐仅在需自定义的列上标记 `customCell: true`，其余列自动走 `flatten` 拍平）、`header({ column, colIndex })`、`expand({ row, rowIndex, rowKey })`、`empty`、`loading`。方法：`clearSort()`、`sort(field, order)`、`setCurrentRow(key)`、`toggleRowSelection(key, selected?)`、`toggleAllSelection()`、`clearSelection()`、`getSelectionRows()`、`toggleRowExpansion(key, expanded?)`、`expandAll()`、`collapseAll()`、`toggleTreeExpansion(key, expanded?)`、`expandAllTree()`、`collapseAllTree()`、`scrollToRow(index)`、`scrollToTop()`、`scrollToLeft()`、`refreshLayout()`。
 
 ## vp-back-top

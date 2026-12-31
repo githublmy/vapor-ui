@@ -848,5 +848,59 @@ await test('表头合并：colSpan 合并相邻列宽、跨区截断与非法值
 	assertEq(odd.map((c) => c.span), [1, 1, 1])
 })
 
+await test('表体合并矩阵：spanMethod 行列合并、截断与默认值', () => {
+	const layout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'group', title: '分组', width: 80 },
+			{ field: 'name', title: '项目', width: 120 },
+			{ field: 'owner', title: '负责人', width: 80 }
+		],
+		containerWidth: 400,
+		showIndex: false
+	})
+	const rows = [
+		{ id: 'r1', group: 'A', name: 'x1', owner: 'o1' },
+		{ id: 'r2', group: 'A', name: 'x2', owner: 'o2' },
+		{ id: 'r3', group: 'B', name: 'x3', owner: 'o3' }
+	]
+	const matrix = tl.buildTableBodyCellMatrix({
+		rows,
+		zoneColumns: layout.scrollColumns,
+		spanMethod: ({ row, rowIndex, column }) => {
+			if (column.field == 'group') {
+				if (rowIndex == 0) return [2, 1]
+				if (rowIndex == 2) return { rowSpan: 5, colSpan: 3 }
+			}
+			return undefined
+		}
+	})
+	assertEq(matrix.length, 3)
+	assertEq(matrix[0].map((c) => c.column.field), ['group', 'name', 'owner'])
+	assertEq(matrix[0][0].rowSpan, 2)
+	assertEq(matrix[0][0].width, layout.scrollColumns[0].computedWidth)
+	assertEq(matrix[0][0].left, layout.scrollColumns[0].zoneOffsetLeft)
+	// 第二行 group 被上一行 rowSpan 覆盖，只剩 name / owner
+	assertEq(matrix[1].map((c) => c.column.field), ['name', 'owner'])
+	// 第三行 rowSpan=5 截断到剩余行数，colSpan=3 截断到剩余列数
+	assertEq(matrix[2][0].rowSpan, 1)
+	assertEq(matrix[2][0].colSpan, 3)
+	assertEq(matrix[2][0].isLast, true)
+	assertEq(matrix[2].length, 1)
+	assertEq(matrix[2][0].width, layout.scrollColumns[0].computedWidth + layout.scrollColumns[1].computedWidth + layout.scrollColumns[2].computedWidth)
+
+	// 无 spanMethod：每行每列各一个单元格
+	const plain = tl.buildTableBodyCellMatrix({ rows, zoneColumns: layout.scrollColumns, spanMethod: null })
+	assertEq(plain.map((r) => r.length), [3, 3, 3])
+	assertEq(plain[0][2].isLast, true)
+
+	// 返回值归一化兜底
+	assertEq(tl.normalizeTableBodySpan(2), { rowSpan: 1, colSpan: 2 })
+	assertEq(tl.normalizeTableBodySpan([3, 2]), { rowSpan: 3, colSpan: 2 })
+	assertEq(tl.normalizeTableBodySpan({ rowSpan: 2 }), { rowSpan: 2, colSpan: 1 })
+	assertEq(tl.normalizeTableBodySpan(null), { rowSpan: 1, colSpan: 1 })
+	assertEq(tl.normalizeTableBodySpan(0), { rowSpan: 1, colSpan: 1 })
+	assertEq(tl.normalizeTableBodySpan([NaN, -1]), { rowSpan: 1, colSpan: 1 })
+})
+
 console.log(`\n通过 ${passed} 项，失败 ${failed} 项\n`)
 if (failed > 0) process.exit(1)

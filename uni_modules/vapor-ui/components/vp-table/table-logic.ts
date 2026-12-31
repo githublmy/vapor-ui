@@ -8,10 +8,13 @@ import type {
 	FlattenedTableTreeItem,
 	ResolvedTableColumn,
 	TableAlign,
+	TableBodyMergeCell,
+	TableBodySpanResult,
 	TableColumn,
 	TableColumnLayout,
 	TableHeaderCell,
 	TableRow,
+	TableSpanMethod,
 	TableRowExpandableFn,
 	TableRowKey,
 	TableRowKeyProp,
@@ -408,6 +411,97 @@ export function buildTableHeaderCells(zoneColumns : ResolvedTableColumn[]) : Tab
 		i += span
 	}
 	return cells
+}
+
+/** 规范化 spanMethod 返回值：兼容对象 / 数组 / 单数字，非法值兜底为 1 */
+export function normalizeTableBodySpan(result : TableBodySpanResult) : { rowSpan : number; colSpan : number } {
+	let rowSpan = 1
+	let colSpan = 1
+	if (result == null) {
+		return { rowSpan, colSpan }
+	}
+	if (typeof result == 'number') {
+		if (isFinite(result)) colSpan = Math.floor(result)
+	} else if (Array.isArray(result)) {
+		if (typeof result[0] == 'number' && isFinite(result[0])) rowSpan = Math.floor(result[0])
+		if (typeof result[1] == 'number' && isFinite(result[1])) colSpan = Math.floor(result[1])
+	} else {
+		if (typeof result.rowSpan == 'number' && isFinite(result.rowSpan)) rowSpan = Math.floor(result.rowSpan)
+		if (typeof result.colSpan == 'number' && isFinite(result.colSpan)) colSpan = Math.floor(result.colSpan)
+	}
+	return {
+		rowSpan: Math.max(1, rowSpan),
+		colSpan: Math.max(1, colSpan)
+	}
+}
+
+/**
+ * 构建表体合并矩阵：按 spanMethod 计算每个起始单元格的跨行/跨列数，
+ * 仅在所属分区内合并（跨分区自动截断到分区边界），被覆盖的单元格不再单独生成。
+ * 返回按行下标组织的合并单元格数组（每行只包含从该行起始的单元格）。
+ */
+export function buildTableBodyCellMatrix(options : {
+	rows : TableRow[]
+	zoneColumns : ResolvedTableColumn[]
+	spanMethod? : TableSpanMethod | null
+}) : TableBodyMergeCell[][] {
+	const rows = Array.isArray(options.rows) ? options.rows : []
+	const cols = Array.isArray(options.zoneColumns) ? options.zoneColumns : []
+	const rowCount = rows.length
+	const colCount = cols.length
+	const matrix : TableBodyMergeCell[][] = []
+	for (let r = 0; r < rowCount; r++) {
+		matrix.push([])
+	}
+	if (rowCount == 0 || colCount == 0) {
+		return matrix
+	}
+	const occupied : boolean[][] = []
+	for (let r = 0; r < rowCount; r++) {
+		const rowFlags : boolean[] = []
+		for (let c = 0; c < colCount; c++) {
+			rowFlags.push(false)
+		}
+		occupied.push(rowFlags)
+	}
+	const method = typeof options.spanMethod == 'function' ? options.spanMethod : null
+	for (let r = 0; r < rowCount; r++) {
+		for (let c = 0; c < colCount; c++) {
+			if (occupied[r][c]) continue
+			const col = cols[c]
+			let rowSpan = 1
+			let colSpan = 1
+			if (method != null) {
+				const normalized = normalizeTableBodySpan(method({
+					row: rows[r],
+					rowIndex: r,
+					column: col,
+					colIndex: col.colIndex
+				}))
+				rowSpan = Math.min(normalized.rowSpan, rowCount - r)
+				colSpan = Math.min(normalized.colSpan, colCount - c)
+			}
+			for (let rr = r; rr < r + rowSpan; rr++) {
+				for (let cc = c; cc < c + colSpan; cc++) {
+					occupied[rr][cc] = true
+				}
+			}
+			let width = 0
+			for (let cc = c; cc < c + colSpan; cc++) {
+				width += cols[cc].computedWidth
+			}
+			matrix[r].push({
+				rowIndex: r,
+				column: col,
+				rowSpan,
+				colSpan,
+				left: col.zoneOffsetLeft,
+				width: roundPx(width),
+				isLast: c + colSpan >= colCount
+			})
+		}
+	}
+	return matrix
 }
 
 /**

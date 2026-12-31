@@ -314,6 +314,8 @@ const mergeColumns : TableColumn[] = [
 | `virtualThreshold` | `number` | `40` | 虚拟滚动启用行数阈值，超过该值才启用窗口切片 |
 | `virtualBuffer` | `number` | `16` | 虚拟滚动视口上下缓冲行数（结合方向前瞻与环形槽位池防快速滑动白屏） |
 | `rowHeight` | `number` | `0` | 显式行高（px），`0` 表示按 `size` 自动计算（`38` / `44` / `52`） |
+| `spanMethod` | `({ row, rowIndex, column, colIndex }) => { rowSpan, colSpan } \| [rowSpan, colSpan] \| number` | `null` | 表体合并回调（分区内生效，仅平表 `tree` / `expandable` 关闭时可用） |
+| `summarySpanMethod` | 同 `spanMethod`（`row` 为汇总行数据对象） | `null` | 合计行单元格合并回调，需配合 `show-summary` 使用 |
 | `headerHeight` | `number` | `0` | 显式表头高度（px），`0` 表示按 `size` 自动计算（`38` / `42` / `48`） |
 | `highlightCurrentRow` | `boolean` | `false` | 点击行是否高亮当前选中行 |
 | `currentRowKey` | `string \| number \| null` | `null` | 当前高亮行唯一键，支持 `v-model:currentRowKey` |
@@ -351,6 +353,32 @@ const mergeColumns : TableColumn[] = [
 | `cellClass` | `string` | `''` | 附加在单元格文本上的自定义样式类 |
 | `hidden` | `boolean` | `false` | 是否隐藏该列 |
 | `colSpan` | `number` | `1` | 表头横向合并列数（仅合并表头，表体仍按原列渲染；跨分区自动截断到分区末尾） |
+
+## 表体合并（`spanMethod`）
+
+传入 `spanMethod` 可按行列动态合并表体单元格，规则与 Element Plus / el-table 一致：回调接收 `{ row, rowIndex, column, colIndex }`，返回 `{ rowSpan, colSpan }`、`[rowSpan, colSpan]` 或单个数字（等价 `colSpan`），默认 `[1, 1]`：
+
+```ts
+function spanMethod({ row, rowIndex, column } : TableSpanPayload) : [number, number] {
+  if (column.field == 'group') {
+    if (rowIndex > 0 && rows[rowIndex - 1].group == row.group) return [1, 1]
+    let span = 1
+    while (rowIndex + span < rows.length && rows[rowIndex + span].group == row.group) span++
+    return [span, 1]
+  }
+  return [1, 1]
+}
+```
+
+```html
+<vp-table :columns="columns" :data="rows" row-key="id" border :span-method="spanMethod" />
+```
+
+- `spanMethod` 仅对合并起点的单元格调用，被跨行 / 跨列覆盖的单元格不再调用；`rowSpan` / `colSpan` 会按剩余行数与所属分区剩余列数自动截断。
+- 合并只在所属分区（左冻结 / 中间滚动 / 右冻结）内生效，跨分区会自动截断；表头 `colSpan` 与表体 `spanMethod` 互不影响，可同时使用。
+- 合并后的网格采用绝对定位渲染，行高统一取 `size` / `rowHeight`；支持冻结列、横向 / 纵向滚动、虚拟滚动、行选择列、序号列、`#cell` 插槽、行点击与单元格点击事件。
+- 暂不支持与 `tree`、`expandable` 同时使用（同时传入时 `spanMethod` 不生效，按普通平表渲染）。
+- 若合计行也需要合并，可额外传 `summarySpanMethod`（载荷与 `spanMethod` 相同，`row` 为汇总行数据对象），例如让「合计」跨前两列显示：`if (column.field == 'group') return [1, 2]`（配合 `show-summary` 与 `summary-method` 使用）。
 
 ## 事件
 

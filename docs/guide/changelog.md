@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.51.0 (2027-01-01)
+
+- **增强 `vp-table` 表体合并单元格**：
+  - 新增 `spanMethod` 属性（`({ row, rowIndex, column, colIndex }) => { rowSpan, colSpan } | [rowSpan, colSpan] | number`），按合并矩阵渲染跨行 / 跨列单元格，跨行列数按剩余行列与所属分区自动截断。
+  - 新增 `summarySpanMethod` 支持合计行合并；兼容冻结列、横纵滚动、虚拟滚动、行选择列、序号列、`#cell` 插槽与行 / 单元格点击事件；暂不支持与 `tree`、`expandable` 同时使用。
+
 ## 1.50.0 (2027-01-01)
 
 - **增强 `vp-table` 表头横向合并（`colSpan`）**：

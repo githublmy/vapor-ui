@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.50.0'
+export const DEMO_VERSION = '1.51.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -745,8 +745,8 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		codeName: 'vp-table',
 		zhName: '数据表格',
 		enName: 'Table',
-		zhDesc: '拍平式列配置与 flatten 渲染、表头吸顶、左列冻结、排序与汇总行',
-		enDesc: 'Flattened data table with sticky header, fixed left column, sorting & summary',
+		zhDesc: '拍平式列配置与 flatten 渲染、表头吸顶、左列冻结、排序与汇总行、表头 colSpan 与表体 spanMethod 合并',
+		enDesc: 'Flattened data table with sticky header, fixed left column, sorting, summary, header colSpan & body spanMethod merge',
 		icon: 'table',
 		group: 'display',
 		url: '/pages/component/table/table',

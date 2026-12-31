@@ -122,7 +122,7 @@ license: MIT
 | `vp-signature` | 手写签名：零依赖 Canvas 2D 二次贝塞尔平滑与速度笔锋、撤销重做、笔色粗细（`showPenPicker`）、参考线（`guideLine`）、防伪水印（`watermark`）、透明去白边裁剪（`exportTrim`）、横签自动旋正（`landscape`）及 `getStrokes`/`setStrokes`/`toDataURL`/`save`/`confirm` 方法 |
 | `vp-image-cropper` | 图片裁剪：零依赖全屏暗房弹窗（`popup` + `v-model`）与内嵌双形态、矩形/透明正圆裁切（`shape="circle"` / `roundOutput`）、多比例预设（`aspectRatios`）、8 向拖拽缩放与自动回中（`resizable`/`autoCenter`）、90° 旋转、`-45°~+45°` 刻尺（`showAngleSlider`）、镜像翻转及 `crop`/`rotateLeft`/`rotateRight`/`setFineRotate`/`flipX`/`flipY`/`setAspectRatio`/`reset`/`chooseImage` 方法 |
 | `vp-page-list` | 分页列表：下拉刷新、上滑加载、失败重试、空态与回到顶部，`request` 拉数、默认插槽 `{ item, index }` 直接写行内容（组件内置 `list-item`，勿手写 `list-item`） |
-| `vp-table` | 数据表格：扁平 `columns`/`data` 拍平用法与内置 `flatten` 渲染优化，支持左列冻结、表头吸顶、表头 `colSpan` 横向合并、排序、汇总行与按列 `customCell: true` 隔离 `#cell` 插槽 |
+| `vp-table` | 数据表格：扁平 `columns`/`data` 拍平用法与内置 `flatten` 渲染优化，支持左列冻结、表头吸顶、表头 `colSpan` 横向合并、表体 `spanMethod` 跨行跨列合并、排序、汇总行与按列 `customCell: true` 隔离 `#cell` 插槽 |
 | `vp-watermark` | 水印：全屏（`fullPage`）与局部包裹防泄密水印，支持多行文字、图片与图文混排、砖墙交错（`stagger`）、图片灰度（`grayscale`）、深浅色自适应、Web 端防篡改守护（`monitor` / `@tamper`）及 `refresh` / `getDataURL` 方法 |
 
 完整属性见 `references/components.md`。
