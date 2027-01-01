@@ -203,6 +203,10 @@ export type LocaleMessages = {
 		expandRow : string
 		collapseRow : string
 	}
+	waterfall : {
+		empty : string
+		loading : string
+	}
 	pagination : {
 		prev : string
 		next : string

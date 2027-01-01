@@ -1,0 +1,241 @@
+/**
+ * vp-waterfall 瀑布流组件样式
+ *
+ * 严格遵守 uni-app x 蒸汽模式 CSS 规范：
+ *   - 仅使用 BEM 独立与复合类选择器，无后代/子代选择器，无 :active / ::before / ::after；
+ *   - 全部容器显式声明 display: flex 与 flex-direction；
+ *   - 多列容器显式设置 align-items: flex-start，确保各列按真实内容高度自然伸展便于精准测量；
+ *   - 深色按下态 .vp-waterfall__card--hover-dark 置于 @media 之后以兼容 App 蒸汽模式 hover-class。
+ */
+@import '../../theme.scss';
+
+.vp-waterfall {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__header {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__columns {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__column {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0px;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__item {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* ============ 默认内置卡片（未传 #default 插槽时生效）============ */
+.vp-waterfall__card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+	overflow: hidden;
+	background-color: var(--vp-waterfall-card-bg, #{$vp-bg});
+	border-radius: var(--vp-waterfall-card-radius, #{$vp-radius-lg});
+}
+
+.vp-waterfall__card--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-waterfall-card-border, #{$vp-border-lighter});
+}
+
+.vp-waterfall__card--shadow {
+	box-shadow: $vp-shadow-xs;
+}
+
+.vp-waterfall__media {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden;
+	background-color: var(--vp-waterfall-media-bg, #{$vp-fill});
+}
+
+.vp-waterfall__img {
+	width: 100%;
+}
+
+.vp-waterfall__card-body {
+	display: flex;
+	flex-direction: column;
+	padding: 10px;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__card-title {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--vp-waterfall-title-color, #{$vp-text-primary});
+}
+
+.vp-waterfall__card-desc {
+	margin-top: 4px;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vp-waterfall-desc-color, #{$vp-text-secondary});
+}
+
+/* ============ 首屏多列骨架占位 ============ */
+.vp-waterfall__skeleton-card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden;
+	border-radius: var(--vp-waterfall-card-radius, #{$vp-radius-lg});
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-waterfall-card-border, #{$vp-border-lighter});
+	background-color: var(--vp-waterfall-skeleton-card-bg, #{$vp-bg});
+	box-sizing: border-box;
+}
+
+.vp-waterfall__skeleton-media {
+	width: 100%;
+	background-color: var(--vp-waterfall-skeleton-bg, #{$vp-fill-2});
+	animation: vp-waterfall-pulse 1.5s ease-in-out infinite;
+}
+
+.vp-waterfall__skeleton-body {
+	display: flex;
+	flex-direction: column;
+	padding: 10px;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__skeleton-line {
+	height: 12px;
+	border-radius: $vp-radius-xs;
+	background-color: var(--vp-waterfall-skeleton-bg, #{$vp-fill-2});
+	animation: vp-waterfall-pulse 1.5s ease-in-out infinite;
+}
+
+.vp-waterfall__skeleton-line--title {
+	width: 82%;
+	height: 14px;
+}
+
+.vp-waterfall__skeleton-line--sub {
+	width: 56%;
+	margin-top: 8px;
+}
+
+@keyframes vp-waterfall-pulse {
+	0% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.48;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+/* ============ 空态 ============ */
+.vp-waterfall__empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	padding: 40px 16px;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__empty-text {
+	margin-top: 10px;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--vp-waterfall-empty-color, #{$vp-text-secondary});
+}
+
+/* ============ 页脚与底部状态 ============ */
+.vp-waterfall__footer {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.vp-waterfall__load-more {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	margin-top: 4px;
+	box-sizing: border-box;
+}
+
+/* ============ 深色模式 ============ */
+@media (prefers-color-scheme: dark) {
+	.vp-waterfall__card {
+		background-color: var(--vp-waterfall-card-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-waterfall__card--bordered {
+		border-color: var(--vp-waterfall-card-border-dark, #{$vp-border-dark});
+	}
+
+	.vp-waterfall__card--shadow {
+		box-shadow: $vp-shadow-xs-dark;
+	}
+
+	.vp-waterfall__media {
+		background-color: var(--vp-waterfall-media-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-waterfall__card-title {
+		color: var(--vp-waterfall-title-color-dark, #{$vp-text-primary-dark});
+	}
+
+	.vp-waterfall__card-desc {
+		color: var(--vp-waterfall-desc-color-dark, #{$vp-text-secondary-dark});
+	}
+
+	.vp-waterfall__skeleton-card {
+		border-color: var(--vp-waterfall-card-border-dark, #{$vp-border-dark});
+		background-color: var(--vp-waterfall-skeleton-card-bg-dark, #{$vp-fill-dark});
+	}
+
+	.vp-waterfall__skeleton-media,
+	.vp-waterfall__skeleton-line {
+		background-color: var(--vp-waterfall-skeleton-bg-dark, #{$vp-fill-2-dark});
+	}
+
+	.vp-waterfall__empty-text {
+		color: var(--vp-waterfall-empty-color-dark, #{$vp-text-secondary-dark});
+	}
+}
+
+/* 顶层按压态：置于 @media 之后，确保 App 蒸汽模式深色 hover-class 不回退为浅色 */
+.vp-waterfall__card--hover {
+	background-color: var(--vp-waterfall-card-hover-bg, #{$vp-fill-light});
+}
+
+.vp-waterfall__card--hover-dark {
+	background-color: var(--vp-waterfall-card-hover-bg-dark, #{$vp-fill-2-dark});
+}

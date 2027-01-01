@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "97 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "98 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -244,6 +244,11 @@
 			"path": "pages/component/page-list/page-list",
 			"name": "vp-page-list 分页列表",
 			"description": "下拉刷新、加载更多与空态"
+		},
+		{
+			"path": "pages/component/waterfall/waterfall",
+			"name": "vp-waterfall 瀑布流",
+			"description": "多列瀑布流布局、智能最短列平衡、实测列高、响应式列数与内置多列骨架"
 		},
 		{
 			"path": "pages/component/overlay/overlay",

@@ -1839,3 +1839,26 @@ async function requestPage(page : number, size : number) {
 | `safeAreaInsetBottom` / `zIndex` / `customClass` | `boolean` / `number` / `string` | `true` / `9250` / `''` | 底部安全区适配、层级（高于 `vp-popup` 9200、低于 `vp-modal` 9300）与外部样式类 |
 
 事件：`input(key)`、`delete`、`clear`、`change(value)`、`finish(value, detail)`、`confirm(value, detail)`、`tab-change(tab)`、`cursor-change(cursor)`、`show`、`hide`、`close`。插槽：`header-left`、`title`、`header-right`。方法：`open()`、`close()`、`clear()`、`switchTab(tab)`、`focusSlot(index)`、`validate()`。
+
+## vp-waterfall
+
+跨端多列瀑布流布局容器，支持 `1 ~ 6` 列与 `minColumnWidth` 响应式自适应列数、`auto` / `measure` / `order` 三种排布模式、分页追加不跳列、原位更新与单项删除保序、默认内置图文卡片、首屏多列骨架占位与 `loadStatus` 底部加载状态条集成。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `list` | `any[]` | `[]` | 瀑布流数据源数组 |
+| `columns` / `minColumnWidth` / `maxColumns` | `number` / `number \| string` / `number` | `2` / `0` / `6` | 固定列数（`1~6`）；设置 `minColumnWidth > 0` 时按容器宽度自动派生列数（上限 `maxColumns`） |
+| `columnGap` / `rowGap` / `padding` | `number \| string` / `number \| string \| [v, h]` | `10` / `10` / `0` | 列间距、同列卡片垂直间距与外容器内边距 |
+| `mode` | `'auto' \| 'measure' \| 'order'` | `'auto'` | `auto` 智能最短列（有尺寸/估值时同步秒排，无提示回退实测）、`measure` 始终实测列高、`order` 顺序轮询 |
+| `itemKey` | `string \| ((item, index) => string \| number)` | `'id'` | 唯一键字段名（支持点路径）或提取函数 |
+| `widthKey` / `heightKey` / `aspectRatioKey` | `string` | `'width'` / `'height'` / `'aspectRatio'` | 媒体尺寸与宽高比元数据字段名 |
+| `extraHeight` / `minImageHeight` / `maxImageHeight` | `number` | `0` / `0` / `0` | 按比例估算总高时叠加的附加区域高度及媒体高度上下限钳制（px） |
+| `estimateHeight` | `(item, index, columnWidth) => number \| null \| undefined` | — | 自定义高度估算函数（`auto` 模式下优先采用） |
+| `addTime` | `number` | `30` | 实测列高模式下逐项插入的节流等待时长（`0~500` ms） |
+| `imageKey` / `titleKey` / `descKey` / `imageMode` | `string` | `'image'` / `'title'` / `'desc'` / `''` | 未传 `#default` 插槽时的默认内置卡片字段映射与图片裁剪模式 |
+| `cardRadius` / `cardBorder` / `cardShadow` / `clickable` | `number \| string` / `boolean` | `12` / `true` / `false` / `true` | 默认内置卡片圆角、细描边、轻阴影与点击反馈 |
+| `loading` / `skeletonCount` / `showEmpty` / `emptyText` / `loadingText` | `boolean` / `number` / `string` | `false` / `6` / `true` / `''` / `''` | 首屏多列骨架占位与空态控制 |
+| `loadStatus` / `safeAreaInsetBottom` | `'' \| 'loadmore' \| 'loading' \| 'nomore' \| 'error'` / `boolean` | `''` / `false` | 底部集成 `vp-load-more` 状态条与全面屏安全区占位 |
+| `customClass` / `customColumnClass` / `customItemClass` | `string` | `''` | 根节点、单列容器与单项包裹容器外部样式类 |
+
+事件：`item-click({ item, index, column, columnIndex, key })`、`layout-complete({ columnCount, columnWidth, columnHeights, totalCount })`、`column-change(columnCount)`、`load-more`、`retry`。插槽：`default({ item, index, column, columnIndex, columnWidth, imageHeight, itemKey })`、`header`、`footer`、`empty`、`loading`。方法：`relayout()`、`clear()`、`remove(key)`、`measure()`、`getColumns()`、`getColumnHeights()`。

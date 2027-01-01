@@ -148,6 +148,7 @@ export default defineConfig({
             { text: 'Tree 树形视图', link: '/components/tree' },
             { text: 'PageList 分页列表', link: '/components/page-list' },
             { text: 'Table 数据表格', link: '/components/table' },
+            { text: 'Waterfall 瀑布流', link: '/components/waterfall' },
             { text: 'Empty 空状态', link: '/components/empty' },
             { text: 'Skeleton 骨架屏', link: '/components/skeleton' },
             { text: 'Descriptions 描述列表', link: '/components/descriptions' },

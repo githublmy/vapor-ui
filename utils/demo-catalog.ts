@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.52.0'
+export const DEMO_VERSION = '1.54.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -751,6 +751,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'display',
 		url: '/pages/component/table/table',
 		keywords: 'table grid sheet report column sort fixed sticky summary flatten'
+	},
+	{
+		key: 'waterfall',
+		codeName: 'vp-waterfall',
+		zhName: '瀑布流',
+		enName: 'Waterfall',
+		zhDesc: '1–6 列跨端瀑布流、最短列智能平衡与实测列高双策略、响应式最小列宽、增量追加不跳列与多列骨架',
+		enDesc: 'Multi-column waterfall with shortest-column & measured modes, responsive width, stable appends & skeleton',
+		icon: 'build',
+		group: 'display',
+		url: '/pages/component/waterfall/waterfall',
+		keywords: 'waterfall masonry flow pinterest feed grid columns layout card'
 	},
 	{
 		key: 'empty',

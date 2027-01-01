@@ -1,0 +1,1515 @@
+<template>
+	<view class="demo-waterfall">
+		<!-- 1. 交互式图文瀑布流：列数 / 排布模式 / 分页追加 / 点赞原位更新 / 单项移除 -->
+		<text class="dw-title">{{ dt('交互式图文瀑布流（最短列平衡与增量追加）', 'Interactive Feed (Shortest-Column & Incremental Append)') }}</text>
+		<view class="dw-panel">
+			<text class="dw-label">{{ dt('列数（columns）', 'Columns') }}</text>
+			<vp-segmented v-model="activeColumns" :options="columnOptions" size="small" block />
+
+			<text class="dw-label">{{ dt('排布策略（mode）', 'Distribution Mode') }}</text>
+			<vp-segmented v-model="activeMode" :options="modeOptions" size="small" block />
+
+			<view class="dw-actions">
+				<vp-button size="small" variant="soft" @click="appendNextPage" :disabled="feedLoadStatus == 'nomore' || feedLoadStatus == 'loading'">
+					{{ dt('追加 6 条', 'Append 6') }}
+				</vp-button>
+				<view class="dw-btn-gap"></view>
+				<vp-button size="small" variant="plain" @click="shuffleFeed">
+					{{ dt('打乱重排', 'Shuffle') }}
+				</vp-button>
+				<view class="dw-btn-gap"></view>
+				<vp-button size="small" variant="plain" type="info" @click="resetFeed">
+					{{ dt('重置', 'Reset') }}
+				</vp-button>
+			</view>
+
+			<view class="dw-metrics">
+				<text class="dw-metrics-text">
+					{{ dt('共', 'Total') }} {{ feedList.length }} {{ dt('条 · 列宽', 'items · Col') }} {{ layoutStats.columnWidth }}px · {{ dt('列高', 'Heights') }} [{{ layoutStats.heightsText }}]
+				</text>
+			</view>
+		</view>
+
+		<vp-waterfall
+			ref="feedRef"
+			:list="feedList"
+			:columns="activeColumns"
+			:mode="activeMode"
+			:column-gap="10"
+			:row-gap="10"
+			:extra-height="86"
+			:min-image-height="108"
+			:max-image-height="256"
+			:load-status="feedLoadStatus"
+			@item-click="onFeedCardClick"
+			@layout-complete="onFeedLayoutComplete"
+			@load-more="appendNextPage"
+		>
+			<template #default="{ item, column, imageHeight }">
+				<view class="dw-feed-card">
+					<view
+						class="dw-feed-cover"
+						:style="buildCoverStyle(item, imageHeight)"
+					>
+						<view class="dw-feed-cover-top">
+							<view class="dw-feed-chip">
+								<text class="dw-feed-chip-text">{{ isDemoEnglish ? item.enTag : item.zhTag }}</text>
+							</view>
+							<view
+								class="dw-feed-remove"
+								hover-class="dw-feed-remove--hover"
+								:hover-stay-time="60"
+								@click.stop="removeFeedItem(item.id)"
+							>
+								<vp-icon name="close" :size="11" color="#ffffff" />
+							</view>
+						</view>
+						<view class="dw-feed-cover-bottom">
+							<text class="dw-feed-ratio">{{ item.width }}×{{ item.height }}</text>
+							<text class="dw-feed-col-tag">C{{ column + 1 }}</text>
+						</view>
+					</view>
+
+					<view class="dw-feed-body">
+						<text class="dw-feed-title" :max-lines="2">{{ isDemoEnglish ? item.enTitle : item.zhTitle }}</text>
+						<text v-if="item.zhSub != ''" class="dw-feed-sub" :max-lines="2">{{ isDemoEnglish ? item.enSub : item.zhSub }}</text>
+						<view class="dw-feed-footer">
+							<text class="dw-feed-price">¥{{ item.price }}</text>
+							<view
+								class="dw-feed-like"
+								hover-class="dw-feed-like--hover"
+								:hover-stay-time="60"
+								@click.stop="toggleFeedLike(item)"
+							>
+								<vp-icon
+									:name="item.liked ? 'heart-fill' : 'heart'"
+									:size="13"
+									:type="item.liked ? 'danger' : 'info'"
+								/>
+								<text
+									class="dw-feed-like-num"
+									:class="item.liked ? 'dw-feed-like-num--active' : ''"
+								>{{ item.likes }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+			</template>
+		</vp-waterfall>
+
+		<!-- 2. 下拉刷新与上滑自动触底加载（scroll-view + vp-waterfall） -->
+		<text class="dw-title">{{ dt('下拉刷新与上滑自动加载', 'Pull-to-Refresh & Infinite Scroll') }}</text>
+		<text class="dw-section-desc">
+			{{ dt('在定高 scroll-view 内下拉触发刷新，上滑触底自动追加下一页；支持模拟失败后点击重试。', 'Pull down inside the scroll container to refresh, or scroll to bottom to auto-load the next page with error-retry support.') }}
+		</text>
+		<view class="dw-scroll-card">
+			<view class="dw-scroll-bar">
+				<text class="dw-scroll-status">
+					{{ dt('第', 'Round') }} {{ scrollRefreshRound }} {{ dt('次刷新 · 第', '· Page') }} {{ scrollPage }}/3 {{ dt('页 · 共', '·') }} {{ scrollFeedList.length }} {{ dt('条', 'items') }}
+				</text>
+				<view class="dw-scroll-bar-actions">
+					<vp-button size="mini" variant="soft" :disabled="scrollRefreshing" @click="triggerManualRefresh">
+						{{ dt('下拉刷新', 'Refresh') }}
+					</vp-button>
+					<view class="dw-mini-gap"></view>
+					<vp-button
+						size="mini"
+						:variant="scrollFailNext ? 'solid' : 'plain'"
+						:type="scrollFailNext ? 'warning' : 'info'"
+						@click="toggleScrollFailNext"
+					>
+						{{ scrollFailNext ? dt('下次必败', 'Will Fail') : dt('模拟失败', 'Sim Error') }}
+					</vp-button>
+				</view>
+			</view>
+
+			<scroll-view
+				class="dw-scroll-view"
+				direction="vertical"
+				:refresher-enabled="true"
+				:refresher-triggered="scrollRefreshing"
+				:refresher-threshold="48"
+				refresher-default-style="none"
+				refresher-background="transparent"
+				:lower-threshold="60"
+				:show-scrollbar="false"
+				@refresherpulling="onScrollRefresherPulling"
+				@refresherrefresh="onScrollRefresh"
+				@refresherrestore="onScrollRefresherRestore"
+				@refresherabort="onScrollRefresherRestore"
+				@scrolltolower="onScrollReachBottom"
+			>
+				<view class="dw-scroll-inner">
+					<vp-waterfall
+						:list="scrollFeedList"
+						:columns="2"
+						:column-gap="10"
+						:row-gap="10"
+						:extra-height="66"
+						:min-image-height="84"
+						:max-image-height="164"
+						:load-status="scrollLoadStatus"
+						@item-click="onScrollCardClick"
+						@load-more="onScrollReachBottom"
+						@retry="onScrollRetry"
+					>
+						<template #default="{ item, imageHeight }">
+							<view class="dw-mini-feed-card">
+								<view
+									class="dw-mini-feed-cover"
+									:style="'height:' + (imageHeight > 0 ? imageHeight : 108) + 'px;background-image:linear-gradient(to bottom,' + item.from + ',' + item.to + ');'"
+								>
+									<view class="dw-feed-chip">
+										<text class="dw-feed-chip-text">R{{ item.round }} · P{{ item.page }}</text>
+									</view>
+									<text class="dw-mini-feed-seq">#{{ item.seq }}</text>
+								</view>
+								<view class="dw-mini-feed-body">
+									<text class="dw-mini-feed-title" :max-lines="1">{{ isDemoEnglish ? item.enTitle : item.zhTitle }}</text>
+									<text class="dw-mini-feed-sub" :max-lines="1">{{ isDemoEnglish ? item.enSub : item.zhSub }}</text>
+								</view>
+							</view>
+						</template>
+					</vp-waterfall>
+				</view>
+
+				<!-- 自定义下拉刷新区：必须置于 scroll-view 末尾且显式指定宽高以兼容 Android / iOS / HarmonyOS -->
+				<view slot="refresher" class="dw-refresher">
+					<vp-loading v-if="scrollRefreshing" size="small" type="info" :show="true" />
+					<vp-icon v-else :name="scrollRefresherState == 'release' ? 'arrowup' : 'arrowdown'" :size="14" type="info" />
+					<text class="dw-refresher-text">{{ scrollRefresherText }}</text>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- 3. 无尺寸元数据实测列高（纯文本变高卡片 mode="measure"） -->
+		<text class="dw-title">{{ dt('纯文本变高实测平衡（mode="measure"）', 'Measured Text Cards (mode="measure")') }}</text>
+		<text class="dw-section-desc">
+			{{ dt('数据源不含任何宽高字段，组件按真实渲染高度逐项补入最短列。', 'No width/height metadata — measures rendered column heights to place each card into the shortest column.') }}
+		</text>
+		<vp-waterfall
+			:list="noteList"
+			:columns="2"
+			mode="measure"
+			:add-time="20"
+			:column-gap="10"
+			:row-gap="10"
+			@item-click="onNoteClick"
+		>
+			<template #default="{ item, column }">
+				<view class="dw-note-card">
+					<view class="dw-note-head">
+						<vp-tag :type="item.tagType" size="mini" round>
+							{{ isDemoEnglish ? item.enBadge : item.zhBadge }}
+						</vp-tag>
+						<text class="dw-note-col">Col {{ column + 1 }}</text>
+					</view>
+					<text class="dw-note-title">{{ isDemoEnglish ? item.enTitle : item.zhTitle }}</text>
+					<text class="dw-note-text">{{ isDemoEnglish ? item.enBody : item.zhBody }}</text>
+				</view>
+			</template>
+		</vp-waterfall>
+
+		<!-- 3. 响应式最小列宽（min-column-width） -->
+		<text class="dw-title">{{ dt('响应式自适应列数（min-column-width）', 'Responsive Columns (min-column-width)') }}</text>
+		<text class="dw-section-desc">
+			{{ dt('设置 min-column-width="110"（最多 4 列），当前容器自动排布为', 'With min-column-width="110" (max 4), resolved to') }} {{ responsiveStats.columnCount }} {{ dt('列（每列约', 'columns (~') }} {{ responsiveStats.columnWidth }}px{{ dt('）。', ').') }}
+		</text>
+		<vp-waterfall
+			:list="responsiveList"
+			:min-column-width="110"
+			:max-columns="4"
+			:column-gap="8"
+			:row-gap="8"
+			@layout-complete="onResponsiveLayout"
+		>
+			<template #default="{ item, imageHeight }">
+				<view class="dw-swatch-card">
+					<view
+						class="dw-swatch-block"
+						:style="'height:' + Math.max(64, imageHeight) + 'px;background-image:linear-gradient(to bottom,' + item.from + ',' + item.to + ');'"
+					>
+						<text class="dw-swatch-code">{{ item.code }}</text>
+					</view>
+					<view class="dw-swatch-meta">
+						<text class="dw-swatch-name" :max-lines="1">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
+					</view>
+				</view>
+			</template>
+		</vp-waterfall>
+
+		<!-- 4. 内置默认卡片（零插槽开箱即用） -->
+		<text class="dw-title">{{ dt('内置默认卡片（无需编写插槽）', 'Built-in Default Cards (Zero Slot)') }}</text>
+		<vp-waterfall
+			:list="defaultCardList"
+			:columns="2"
+			:column-gap="10"
+			:row-gap="10"
+			:card-radius="12"
+			card-shadow
+			@item-click="onDefaultCardClick"
+		/>
+
+		<!-- 5. 首屏多列骨架与空态切换 -->
+		<text class="dw-title">{{ dt('首屏骨架占位与空态（loading / empty）', 'Skeleton Loading & Empty State') }}</text>
+		<view class="dw-panel">
+			<view class="dw-switch-row">
+				<text class="dw-switch-label">{{ dt('首屏加载骨架（loading）', 'Loading Skeleton') }}</text>
+				<vp-switch v-model="demoLoading" size="small" />
+			</view>
+			<view class="dw-switch-row dw-switch-row--last">
+				<text class="dw-switch-label">{{ dt('模拟空数据（empty）', 'Empty List') }}</text>
+				<vp-switch v-model="demoEmpty" size="small" />
+			</view>
+		</view>
+
+		<vp-waterfall
+			:list="stateDemoList"
+			:columns="2"
+			:loading="demoLoading"
+			:skeleton-count="4"
+			:column-gap="10"
+			:row-gap="10"
+		>
+			<template #default="{ item, imageHeight }">
+				<view class="dw-swatch-card">
+					<view
+						class="dw-swatch-block"
+						:style="'height:' + Math.max(76, imageHeight) + 'px;background-image:linear-gradient(to bottom,' + item.from + ',' + item.to + ');'"
+					>
+						<text class="dw-swatch-code">{{ item.code }}</text>
+					</view>
+					<view class="dw-swatch-meta">
+						<text class="dw-swatch-name">{{ isDemoEnglish ? item.enName : item.zhName }}</text>
+					</view>
+				</view>
+			</template>
+			<template #empty>
+				<view class="dw-custom-empty">
+					<vp-icon name="build" :size="36" type="info" />
+					<text class="dw-custom-empty-text">{{ dt('暂无瀑布流内容', 'No waterfall items') }}</text>
+					<view class="dw-custom-empty-btn">
+						<vp-button size="small" variant="soft" @click="restoreStateDemo">
+							{{ dt('恢复示例数据', 'Restore Demo Items') }}
+						</vp-button>
+					</view>
+				</view>
+			</template>
+		</vp-waterfall>
+
+		<vp-toast />
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt, isDemoEnglish } from '../../utils/demo-locale'
+	import { toast } from '../../uni_modules/vapor-ui/utils'
+	import type {
+		WaterfallInstance,
+		WaterfallItemClickPayload,
+		WaterfallLayoutPayload,
+		WaterfallLoadStatus,
+		WaterfallMode
+	} from '../../uni_modules/vapor-ui/components/vp-waterfall/types'
+
+	type FeedItem = {
+		id : string
+		zhTitle : string
+		enTitle : string
+		zhSub : string
+		enSub : string
+		zhTag : string
+		enTag : string
+		width : number
+		height : number
+		from : string
+		to : string
+		price : string
+		likes : number
+		liked : boolean
+	}
+
+	type NoteItem = {
+		id : string
+		tagType : 'primary' | 'success' | 'warning' | 'danger' | 'info'
+		zhBadge : string
+		enBadge : string
+		zhTitle : string
+		enTitle : string
+		zhBody : string
+		enBody : string
+	}
+
+	type SwatchItem = {
+		id : string
+		code : string
+		zhName : string
+		enName : string
+		aspectRatio : number
+		from : string
+		to : string
+	}
+
+	type ScrollFeedItem = {
+		id : string
+		seq : number
+		round : number
+		page : number
+		zhTitle : string
+		enTitle : string
+		zhSub : string
+		enSub : string
+		width : number
+		height : number
+		from : string
+		to : string
+	}
+
+	const INITIAL_FEED : FeedItem[] = [
+		{
+			id: 'wf-1',
+			zhTitle: '北欧极简原木书桌台灯',
+			enTitle: 'Nordic Oak Desk Lamp',
+			zhSub: '无级调光护眼光源，适配深浅色桌面',
+			enSub: 'Stepless dimming with warm ambient glow',
+			zhTag: '家居好物',
+			enTag: 'Home',
+			width: 400,
+			height: 540,
+			from: '#2563eb',
+			to: '#1e40af',
+			price: '269',
+			likes: 128,
+			liked: false
+		},
+		{
+			id: 'wf-2',
+			zhTitle: '手冲咖啡陶瓷滤杯套装',
+			enTitle: 'Pour-Over Ceramic Dripper',
+			zhSub: '',
+			enSub: '',
+			zhTag: '咖啡器具',
+			enTag: 'Coffee',
+			width: 400,
+			height: 300,
+			from: '#b45309',
+			to: '#78350f',
+			price: '148',
+			likes: 86,
+			liked: true
+		},
+		{
+			id: 'wf-3',
+			zhTitle: '轻量化徒步防风软壳冲锋衣',
+			enTitle: 'Ultralight Trail Softshell',
+			zhSub: '透气防泼水面料，收纳后仅手掌大小',
+			enSub: 'Breathable DWR shell that packs flat',
+			zhTag: '户外装备',
+			enTag: 'Outdoor',
+			width: 400,
+			height: 460,
+			from: '#0f766e',
+			to: '#115e59',
+			price: '599',
+			likes: 214,
+			liked: false
+		},
+		{
+			id: 'wf-4',
+			zhTitle: '便携式机械矮轴无线键盘 75%',
+			enTitle: 'Low-Profile 75% Mechanical Keyboard',
+			zhSub: '三模热插拔静音轴体',
+			enSub: 'Tri-mode hot-swap quiet tactile switches',
+			zhTag: '数码桌面',
+			enTag: 'Desk',
+			width: 400,
+			height: 340,
+			from: '#475569',
+			to: '#1e293b',
+			price: '429',
+			likes: 342,
+			liked: false
+		},
+		{
+			id: 'wf-5',
+			zhTitle: '京都岚山秋日摄影画册精装版',
+			enTitle: 'Kyoto Autumn Photo Book',
+			zhSub: '180 页特种纸胶装印刷，收录 96 幅中画幅胶片作品',
+			enSub: '180-page fine print featuring 96 medium-format frames',
+			zhTag: '图书摄影',
+			enTag: 'Art Book',
+			width: 400,
+			height: 580,
+			from: '#c2410c',
+			to: '#9a3412',
+			price: '128',
+			likes: 175,
+			liked: true
+		},
+		{
+			id: 'wf-6',
+			zhTitle: '复古胶片风便携蓝牙音箱',
+			enTitle: 'Retro Portable Bluetooth Speaker',
+			zhSub: '18 小时续航',
+			enSub: '18h battery life',
+			zhTag: '音频精选',
+			enTag: 'Audio',
+			width: 400,
+			height: 360,
+			from: '#4f46e5',
+			to: '#3730a3',
+			price: '319',
+			likes: 94,
+			liked: false
+		},
+		{
+			id: 'wf-7',
+			zhTitle: '手工粗陶禅意茶壶与品茗杯',
+			enTitle: 'Stoneware Teapot & Cup Set',
+			zhSub: '柴烧自然落灰釉面，每件纹理独一无二',
+			enSub: 'Wood-fired ash glaze with unique organic texture',
+			zhTag: '器物美学',
+			enTag: 'Craft',
+			width: 400,
+			height: 480,
+			from: '#047857',
+			to: '#065f46',
+			price: '218',
+			likes: 163,
+			liked: false
+		},
+		{
+			id: 'wf-8',
+			zhTitle: '双层隔热高硼硅冷萃冰滴瓶',
+			enTitle: 'Borosilicate Cold Brew Carafe',
+			zhSub: '',
+			enSub: '',
+			zhTag: '夏日冷萃',
+			enTag: 'Brew',
+			width: 400,
+			height: 390,
+			from: '#0284c7',
+			to: '#0369a1',
+			price: '96',
+			likes: 61,
+			liked: false
+		}
+	]
+
+	const EXTRA_POOL : Array<Omit<FeedItem, 'id' | 'liked'>> = [
+		{
+			zhTitle: '磁吸可折叠铝合金平板支架',
+			enTitle: 'Magnetic Aluminum Tablet Stand',
+			zhSub: '双轴阻尼悬停，稳固支撑绘图与追剧',
+			enSub: 'Dual-hinge damped arm for sketching & viewing',
+			zhTag: '效率配件',
+			enTag: 'Gear',
+			width: 400,
+			height: 440,
+			from: '#334155',
+			to: '#0f172a',
+			price: '168',
+			likes: 112
+		},
+		{
+			zhTitle: '纯棉水洗亚麻抱枕靠垫',
+			enTitle: 'Washed Linen Throw Pillow',
+			zhSub: '可拆洗隐形拉链',
+			enSub: 'Removable cover with hidden zip',
+			zhTag: '软装织物',
+			enTag: 'Textile',
+			width: 400,
+			height: 310,
+			from: '#d97706',
+			to: '#92400e',
+			price: '79',
+			likes: 53
+		},
+		{
+			zhTitle: '钛金属超轻露营保温随行杯',
+			enTitle: 'Titanium Ultralight Camp Tumbler',
+			zhSub: '单手按压直饮，450ml 仅重 165g',
+			enSub: 'One-hand sip lid, 450ml at only 165g',
+			zhTag: '山野露营',
+			enTag: 'Camp',
+			width: 400,
+			height: 550,
+			from: '#15803d',
+			to: '#166534',
+			price: '239',
+			likes: 198
+		},
+		{
+			zhTitle: '极简桌面理线收纳盒',
+			enTitle: 'Minimal Cable Organizer Box',
+			zhSub: '',
+			enSub: '',
+			zhTag: '桌面整理',
+			enTag: 'Storage',
+			width: 400,
+			height: 290,
+			from: '#6366f1',
+			to: '#4338ca',
+			price: '65',
+			likes: 74
+		},
+		{
+			zhTitle: '手工植鞣牛皮笔记本封套 A5',
+			enTitle: 'Veg-Tanned Leather A5 Cover',
+			zhSub: '随使用时间养出温润琥珀包浆',
+			enSub: 'Develops rich amber patina over time',
+			zhTag: '文具手账',
+			enTag: 'Stationery',
+			width: 400,
+			height: 500,
+			from: '#9a3412',
+			to: '#7c2d12',
+			price: '189',
+			likes: 147
+		},
+		{
+			zhTitle: '广角微距二合一手机外接镜头',
+			enTitle: '2-in-1 Wide & Macro Phone Lens',
+			zhSub: '多层镀膜光学玻璃',
+			enSub: 'Multi-coated optical glass elements',
+			zhTag: '移动影像',
+			enTag: 'Photo',
+			width: 400,
+			height: 360,
+			from: '#0e7490',
+			to: '#155e75',
+			price: '279',
+			likes: 132
+		}
+	]
+
+	function cloneInitialFeed() : FeedItem[] {
+		return INITIAL_FEED.map((item) => ({ ...item }))
+	}
+
+	const feedRef = ref<WaterfallInstance | null>(null)
+	const activeColumns = ref<number>(2)
+	const activeMode = ref<WaterfallMode>('auto')
+	const feedList = ref<FeedItem[]>(cloneInitialFeed())
+	const feedLoadStatus = ref<WaterfallLoadStatus>('loadmore')
+	const pageNum = ref<number>(1)
+	let nextExtraId = 100
+
+	const columnOptions = computed(() => [
+		{ label: dt('2 列', '2 Cols'), value: 2 },
+		{ label: dt('3 列', '3 Cols'), value: 3 }
+	])
+
+	const modeOptions = computed(() => [
+		{ label: dt('智能最短列', 'Auto'), value: 'auto' },
+		{ label: dt('实测列高', 'Measure'), value: 'measure' },
+		{ label: dt('顺序轮询', 'Order'), value: 'order' }
+	])
+
+	const layoutStats = reactive({
+		columnWidth: 0,
+		heightsText: '0, 0'
+	})
+
+	function buildCoverStyle(item : FeedItem, imageHeight : number) : string {
+		const h = imageHeight > 0 ? imageHeight : 140
+		return `height:${h}px;background-image:linear-gradient(to bottom,${item.from},${item.to});`
+	}
+
+	function onFeedLayoutComplete(payload : WaterfallLayoutPayload) : void {
+		layoutStats.columnWidth = Math.round(payload.columnWidth)
+		layoutStats.heightsText = payload.columnHeights.map((v) => Math.round(v)).join(', ')
+	}
+
+	function onFeedCardClick(payload : WaterfallItemClickPayload) : void {
+		const item = payload.item as FeedItem
+		const name = isDemoEnglish.value ? item.enTitle : item.zhTitle
+		toast.show(`${dt('点击第', 'Tapped #')}${payload.index + 1}${dt('项（第', ' (Col ')}${payload.column + 1}${dt('列）：', '): ')}${name}`)
+	}
+
+	function toggleFeedLike(item : FeedItem) : void {
+		item.liked = !item.liked
+		item.likes += item.liked ? 1 : -1
+	}
+
+	function removeFeedItem(id : string) : void {
+		feedList.value = feedList.value.filter((it) => it.id != id)
+		toast.show(dt('已原地移除该卡片（其余列不跳动）', 'Removed card in-place without reshuffling'))
+	}
+
+	function appendNextPage() : void {
+		if (feedLoadStatus.value == 'loading' || feedLoadStatus.value == 'nomore') {
+			return
+		}
+		feedLoadStatus.value = 'loading'
+		setTimeout(() => {
+			const batch : FeedItem[] = EXTRA_POOL.map((tpl) => {
+				nextExtraId++
+				return {
+					...tpl,
+					id: `wf-extra-${nextExtraId}`,
+					liked: false
+				}
+			})
+			feedList.value = [...feedList.value, ...batch]
+			pageNum.value++
+			feedLoadStatus.value = pageNum.value >= 3 ? 'nomore' : 'loadmore'
+		}, 320)
+	}
+
+	function shuffleFeed() : void {
+		const next = feedList.value.slice()
+		for (let i = next.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1))
+			const tmp = next[i]
+			next[i] = next[j]
+			next[j] = tmp
+		}
+		feedList.value = next
+	}
+
+	function resetFeed() : void {
+		pageNum.value = 1
+		feedLoadStatus.value = 'loadmore'
+		feedList.value = cloneInitialFeed()
+	}
+
+	// ==================== 案例 2：下拉刷新与上滑自动触底加载 ====================
+	const SCROLL_TEMPLATES : Array<{
+		zhTitle : string
+		enTitle : string
+		zhSub : string
+		enSub : string
+		width : number
+		height : number
+		from : string
+		to : string
+	}> = [
+		{ zhTitle: '山谷晨雾风光', enTitle: 'Misty Valley Dawn', zhSub: '高海拔光影记录', enSub: 'Highland light study', width: 400, height: 480, from: '#2563eb', to: '#1e3a8a' },
+		{ zhTitle: '极简手工陶杯', enTitle: 'Handmade Ceramic Cup', zhSub: '粗陶质感与温润釉面', enSub: 'Warm stoneware glaze', width: 400, height: 300, from: '#b45309', to: '#78350f' },
+		{ zhTitle: '城市建筑线条', enTitle: 'Urban Geometry', zhSub: '光影交错的几何构图', enSub: 'Crisp sunlit lines', width: 400, height: 430, from: '#0f766e', to: '#115e59' },
+		{ zhTitle: '桌面灵感角', enTitle: 'Workspace Corner', zhSub: '紧凑高效的日常搭配', enSub: 'Clean desk essentials', width: 400, height: 330, from: '#4f46e5', to: '#312e81' },
+		{ zhTitle: '森林木屋旅居', enTitle: 'Forest Cabin Stay', zhSub: '松林与木质暖色调', enSub: 'Pine & warm timber', width: 400, height: 500, from: '#047857', to: '#064e3b' },
+		{ zhTitle: '海边日落色调', enTitle: 'Coastal Sunset', zhSub: '低饱和度晚霞配色', enSub: 'Soft evening palette', width: 400, height: 350, from: '#c2410c', to: '#7c2d12' }
+	]
+
+	const SCROLL_PAGE_SIZE = 6
+	const SCROLL_MAX_PAGE = 3
+	const scrollRefreshRound = ref<number>(1)
+	const scrollPage = ref<number>(1)
+	const scrollRefreshing = ref<boolean>(false)
+	const scrollRefresherState = ref<'pulling' | 'release' | 'refreshing'>('pulling')
+	const scrollLoadStatus = ref<WaterfallLoadStatus>('loadmore')
+	const scrollFailNext = ref<boolean>(false)
+	let scrollRequestSeq = 0
+
+	function buildScrollPageItems(round : number, page : number) : ScrollFeedItem[] {
+		const items : ScrollFeedItem[] = []
+		const baseSeq = (page - 1) * SCROLL_PAGE_SIZE
+		const offset = (round - 1 + page - 1) % SCROLL_TEMPLATES.length
+		for (let i = 0; i < SCROLL_PAGE_SIZE; i++) {
+			const tpl = SCROLL_TEMPLATES[(i + offset) % SCROLL_TEMPLATES.length]
+			const seq = baseSeq + i + 1
+			items.push({
+				id: `sf-r${round}-p${page}-${seq}`,
+				seq,
+				round,
+				page,
+				zhTitle: tpl.zhTitle,
+				enTitle: tpl.enTitle,
+				zhSub: tpl.zhSub,
+				enSub: tpl.enSub,
+				width: tpl.width,
+				height: tpl.height,
+				from: tpl.from,
+				to: tpl.to
+			})
+		}
+		return items
+	}
+
+	const scrollFeedList = ref<ScrollFeedItem[]>(buildScrollPageItems(1, 1))
+
+	const scrollRefresherText = computed<string>(() => {
+		if (scrollRefreshing.value || scrollRefresherState.value == 'refreshing') {
+			return dt('正在刷新最新内容…', 'Refreshing feed...')
+		}
+		if (scrollRefresherState.value == 'release') {
+			return dt('松开立即刷新', 'Release to refresh')
+		}
+		return dt('下拉即可刷新', 'Pull down to refresh')
+	})
+
+	function onScrollRefresherPulling(e : any) : void {
+		if (scrollRefreshing.value) {
+			return
+		}
+		const dy = e != null && e.detail != null && typeof e.detail.dy == 'number' ? e.detail.dy : 0
+		scrollRefresherState.value = dy >= 48 ? 'release' : 'pulling'
+	}
+
+	function onScrollRefresherRestore() : void {
+		if (!scrollRefreshing.value) {
+			scrollRefresherState.value = 'pulling'
+		}
+	}
+
+	function onScrollRefresh() : void {
+		if (scrollRefreshing.value) {
+			return
+		}
+		const seq = ++scrollRequestSeq
+		scrollRefreshing.value = true
+		scrollRefresherState.value = 'refreshing'
+		setTimeout(() => {
+			if (seq != scrollRequestSeq) {
+				return
+			}
+			const nextRound = scrollRefreshRound.value + 1
+			scrollRefreshRound.value = nextRound
+			scrollPage.value = 1
+			scrollFeedList.value = buildScrollPageItems(nextRound, 1)
+			scrollLoadStatus.value = 'loadmore'
+			scrollRefreshing.value = false
+			scrollRefresherState.value = 'pulling'
+			toast.show(`${dt('刷新成功（第', 'Refreshed (Round ')}${nextRound}${dt('轮）', ')')}`)
+		}, 550)
+	}
+
+	function triggerManualRefresh() : void {
+		onScrollRefresh()
+	}
+
+	function toggleScrollFailNext() : void {
+		scrollFailNext.value = !scrollFailNext.value
+	}
+
+	function requestScrollNextPage() : void {
+		// 下拉刷新进行中不放行上滑加载，防止内容位移误触连续翻页
+		if (scrollRefreshing.value || scrollLoadStatus.value == 'loading' || scrollLoadStatus.value == 'nomore') {
+			return
+		}
+		const seq = ++scrollRequestSeq
+		scrollLoadStatus.value = 'loading'
+		setTimeout(() => {
+			if (seq != scrollRequestSeq) {
+				return
+			}
+			if (scrollFailNext.value) {
+				scrollFailNext.value = false
+				scrollLoadStatus.value = 'error'
+				toast.show(dt('模拟加载失败，点击底部重试', 'Simulated load error, tap footer to retry'))
+				return
+			}
+			const nextPage = scrollPage.value + 1
+			const nextItems = buildScrollPageItems(scrollRefreshRound.value, nextPage)
+			scrollFeedList.value = [...scrollFeedList.value, ...nextItems]
+			scrollPage.value = nextPage
+			scrollLoadStatus.value = nextPage >= SCROLL_MAX_PAGE ? 'nomore' : 'loadmore'
+		}, 480)
+	}
+
+	function onScrollReachBottom() : void {
+		if (scrollLoadStatus.value == 'error') {
+			return
+		}
+		requestScrollNextPage()
+	}
+
+	function onScrollRetry() : void {
+		requestScrollNextPage()
+	}
+
+	function onScrollCardClick(payload : WaterfallItemClickPayload) : void {
+		const item = payload.item as ScrollFeedItem
+		const title = isDemoEnglish.value ? item.enTitle : item.zhTitle
+		toast.show(`R${item.round}·P${item.page} #${item.seq} ${title}`)
+	}
+
+	// ==================== 案例 3：无宽高元数据纯文本实测 ====================
+	const noteList = ref<NoteItem[]>([
+		{
+			id: 'n-1',
+			tagType: 'primary',
+			zhBadge: '设计备忘',
+			enBadge: 'Design',
+			zhTitle: '最短列优先策略',
+			enTitle: 'Shortest Column First',
+			zhBody: '瀑布流不预设高度时，按每列真实渲染高度逐项补短，确保高矮不一的文本卡片底部自然收敛，不会出现一列极长一列极短的失衡感。',
+			enBody: 'Without preset dimensions, each card is placed into the shortest measured column so variable-length notes converge neatly at the bottom.'
+		},
+		{
+			id: 'n-2',
+			tagType: 'success',
+			zhBadge: '速记',
+			enBadge: 'Quick Note',
+			zhTitle: '跨端统一行为',
+			enTitle: 'Cross-Platform Ready',
+			zhBody: 'App 蒸汽模式、Web 与微信小程序表现一致。',
+			enBody: 'Consistent layout across App Vapor, Web & MiniProgram.'
+		},
+		{
+			id: 'n-3',
+			tagType: 'warning',
+			zhBadge: '性能建议',
+			enBadge: 'Perf Tip',
+			zhTitle: '优先透传原图宽高',
+			enTitle: 'Pass Image Dimensions',
+			zhBody: '若后端接口已返回图片 width / height 或 aspectRatio，配合 extraHeight 即可触发 auto 模式零测量同步秒排，首屏无闪烁且滚动零抖动。',
+			enBody: 'When APIs return width/height or aspectRatio, auto mode calculates heights synchronously with zero flicker and zero layout shift.'
+		},
+		{
+			id: 'n-4',
+			tagType: 'info',
+			zhBadge: '分页追加',
+			enBadge: 'Pagination',
+			zhTitle: '增量入列不跳列',
+			enTitle: 'Stable Appends',
+			zhBody: '触底加载下一页只分配新增尾部条目，屏幕上已阅读卡片保持原位不动。',
+			enBody: 'Loading next page appends only new tail items while keeping existing cards pinned.'
+		},
+		{
+			id: 'n-5',
+			tagType: 'danger',
+			zhBadge: '交互细节',
+			enBadge: 'UX Detail',
+			zhTitle: '点赞与删除无闪烁',
+			enTitle: 'In-Place Mutations',
+			zhBody: '修改单条点赞数或删除单项时不会触发整页重排。',
+			enBody: 'Liking or deleting a single card never reshuffles the remaining feed.'
+		},
+		{
+			id: 'n-6',
+			tagType: 'primary',
+			zhBadge: '自适应',
+			enBadge: 'Responsive',
+			zhTitle: '平板宽屏自动增列',
+			enTitle: 'Auto Column Scaling',
+			zhBody: '配置 minColumnWidth 后，窄屏手机自动 2 列、折叠屏与平板自动扩展为 3–4 列，同时通过 columnWidth 插槽参数实时回传精确列宽。',
+			enBody: 'Set minColumnWidth to auto-scale from 2 columns on phones to 3–4 columns on foldables and tablets.'
+		}
+	])
+
+	function onNoteClick(payload : WaterfallItemClickPayload) : void {
+		const item = payload.item as NoteItem
+		toast.show(isDemoEnglish.value ? item.enTitle : item.zhTitle)
+	}
+
+	// ==================== 案例 3：响应式 minColumnWidth ====================
+	const responsiveList = ref<SwatchItem[]>([
+		{ id: 'sw-1', code: '#2563EB', zhName: '靛蓝主色', enName: 'Royal Blue', aspectRatio: 0.9, from: '#3b82f6', to: '#1d4ed8' },
+		{ id: 'sw-2', code: '#107A45', zhName: '松林翠绿', enName: 'Pine Green', aspectRatio: 1.35, from: '#10b981', to: '#047857' },
+		{ id: 'sw-3', code: '#B45309', zhName: '琥珀暖棕', enName: 'Warm Amber', aspectRatio: 0.78, from: '#f59e0b', to: '#b45309' },
+		{ id: 'sw-4', code: '#D0271F', zhName: '朱砂警示', enName: 'Cinnabar', aspectRatio: 1.15, from: '#ef4444', to: '#b91c1c' },
+		{ id: 'sw-5', code: '#4F46E5', zhName: '暮色星靛', enName: 'Indigo Dusk', aspectRatio: 0.85, from: '#6366f1', to: '#3730a3' },
+		{ id: 'sw-6', code: '#0F766E', zhName: '青瓷深湖', enName: 'Deep Teal', aspectRatio: 1.25, from: '#14b8a6', to: '#0f766e' }
+	])
+
+	const responsiveStats = reactive({
+		columnCount: 2,
+		columnWidth: 0
+	})
+
+	function onResponsiveLayout(payload : WaterfallLayoutPayload) : void {
+		responsiveStats.columnCount = payload.columnCount
+		responsiveStats.columnWidth = Math.round(payload.columnWidth)
+	}
+
+	// ==================== 案例 4：内置默认卡片 ====================
+	const defaultCardList = computed(() => [
+		{
+			id: 'def-1',
+			image: '/static/cropper-sample.png',
+			aspectRatio: 0.85,
+			title: dt('竖构图示例卡片', 'Portrait Default Card'),
+			desc: dt('内置图片裁剪、标题与说明双行省略', 'Built-in cover, 2-line title & desc')
+		},
+		{
+			id: 'def-2',
+			image: '/static/cropper-sample.png',
+			aspectRatio: 1.35,
+			title: dt('横构图示例卡片', 'Landscape Default Card'),
+			desc: dt('自动适配深浅色主题与按压反馈', 'Auto dark mode & press feedback')
+		},
+		{
+			id: 'def-3',
+			image: '/static/cropper-sample.png',
+			aspectRatio: 1.1,
+			title: dt('方图示例卡片', 'Square Default Card'),
+			desc: dt('无需手写插槽即可快速上线图文流', 'Ready out of the box with zero slot')
+		},
+		{
+			id: 'def-4',
+			image: '/static/cropper-sample.png',
+			aspectRatio: 0.78,
+			title: dt('高图示例卡片', 'Tall Default Card'),
+			desc: dt('支持自定义 cardRadius / cardShadow', 'Supports cardRadius & cardShadow')
+		}
+	])
+
+	function onDefaultCardClick(payload : WaterfallItemClickPayload) : void {
+		toast.show(`${dt('默认卡片点击：', 'Default card: ')}${payload.item.title}`)
+	}
+
+	// ==================== 案例 5：骨架与空态 ====================
+	const demoLoading = ref<boolean>(true)
+	const demoEmpty = ref<boolean>(false)
+
+	const stateDemoBase : SwatchItem[] = [
+		{ id: 'st-1', code: 'A1', zhName: '已就绪卡片一', enName: 'Ready Card 1', aspectRatio: 0.9, from: '#2563eb', to: '#1d4ed8' },
+		{ id: 'st-2', code: 'A2', zhName: '已就绪卡片二', enName: 'Ready Card 2', aspectRatio: 1.3, from: '#0f766e', to: '#115e59' },
+		{ id: 'st-3', code: 'A3', zhName: '已就绪卡片三', enName: 'Ready Card 3', aspectRatio: 1.1, from: '#b45309', to: '#92400e' },
+		{ id: 'st-4', code: 'A4', zhName: '已就绪卡片四', enName: 'Ready Card 4', aspectRatio: 0.85, from: '#4f46e5', to: '#3730a3' }
+	]
+
+	const stateDemoList = computed<SwatchItem[]>(() => {
+		if (demoLoading.value || demoEmpty.value) {
+			return []
+		}
+		return stateDemoBase
+	})
+
+	watch(demoLoading, (val : boolean) => {
+		if (val && demoEmpty.value) {
+			demoEmpty.value = false
+		}
+	})
+
+	watch(demoEmpty, (val : boolean) => {
+		if (val && demoLoading.value) {
+			demoLoading.value = false
+		}
+	})
+
+	function restoreStateDemo() : void {
+		demoLoading.value = false
+		demoEmpty.value = false
+	}
+</script>
+
+<style lang="scss">
+	.demo-waterfall {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 40px;
+		box-sizing: border-box;
+	}
+
+	.dw-title {
+		margin-top: 18px;
+		margin-bottom: 8px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-section-desc {
+		margin-bottom: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dw-panel {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		margin-bottom: 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-label {
+		margin-top: 8px;
+		margin-bottom: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dw-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.dw-btn-gap {
+		width: 8px;
+	}
+
+	.dw-metrics {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 10px;
+		padding: 6px 10px;
+		border-radius: 8px;
+		background-color: #f1f5f9;
+	}
+
+	.dw-metrics-text {
+		font-size: 11px;
+		line-height: 16px;
+		color: #525e70;
+	}
+
+	/* 案例 1：图文卡片 */
+	.dw-feed-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-feed-cover {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		width: 100%;
+		padding: 10px;
+		box-sizing: border-box;
+	}
+
+	.dw-feed-cover-top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+	}
+
+	.dw-feed-chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background-color: rgba(15, 23, 42, 0.32);
+	}
+
+	.dw-feed-chip-text {
+		font-size: 11px;
+		line-height: 16px;
+		color: #ffffff;
+	}
+
+	.dw-feed-remove {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 999px;
+		background-color: rgba(15, 23, 42, 0.34);
+	}
+
+	.dw-feed-remove--hover {
+		background-color: rgba(15, 23, 42, 0.56);
+	}
+
+	.dw-feed-cover-bottom {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+	}
+
+	.dw-feed-ratio {
+		font-size: 11px;
+		line-height: 16px;
+		color: rgba(255, 255, 255, 0.88);
+	}
+
+	.dw-feed-col-tag {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.dw-feed-body {
+		display: flex;
+		flex-direction: column;
+		padding: 10px;
+	}
+
+	.dw-feed-title {
+		font-size: 13px;
+		line-height: 19px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-feed-sub {
+		margin-top: 4px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	.dw-feed-footer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 8px;
+	}
+
+	.dw-feed-price {
+		font-size: 15px;
+		line-height: 20px;
+		font-weight: 700;
+		color: #d0271f;
+	}
+
+	.dw-feed-like {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 3px 7px;
+		border-radius: 999px;
+		background-color: #f1f5f9;
+	}
+
+	.dw-feed-like--hover {
+		background-color: #e2e8f0;
+	}
+
+	.dw-feed-like-num {
+		margin-left: 4px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #525e70;
+	}
+
+	.dw-feed-like-num--active {
+		color: #c2221b;
+	}
+
+	/* 案例 2：下拉刷新与上滑自动加载容器 */
+	.dw-scroll-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #f4f6fa;
+	}
+
+	.dw-scroll-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 10px 12px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-scroll-status {
+		flex: 1;
+		min-width: 0px;
+		margin-right: 8px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #525e70;
+	}
+
+	.dw-scroll-bar-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.dw-mini-gap {
+		width: 6px;
+	}
+
+	.dw-scroll-view {
+		width: 100%;
+		height: 440px;
+	}
+
+	.dw-scroll-inner {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: 10px;
+		box-sizing: border-box;
+	}
+
+	.dw-refresher {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 48px;
+	}
+
+	.dw-refresher-text {
+		margin-left: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #5f6b7c;
+	}
+
+	.dw-mini-feed-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-mini-feed-cover {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: space-between;
+		padding: 8px;
+		box-sizing: border-box;
+	}
+
+	.dw-mini-feed-seq {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.9);
+	}
+
+	.dw-mini-feed-body {
+		display: flex;
+		flex-direction: column;
+		padding: 8px 10px;
+	}
+
+	.dw-mini-feed-title {
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-mini-feed-sub {
+		margin-top: 2px;
+		font-size: 11px;
+		line-height: 16px;
+		color: #5f6b7c;
+	}
+
+	/* 案例 3：纯文本变高卡片 */
+	.dw-note-card {
+		display: flex;
+		flex-direction: column;
+		padding: 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-note-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 8px;
+	}
+
+	.dw-note-col {
+		font-size: 11px;
+		line-height: 16px;
+		color: #8893a4;
+	}
+
+	.dw-note-title {
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.dw-note-text {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 19px;
+		color: #5f6b7c;
+	}
+
+	/* 案例 3 & 5：色块卡片 */
+	.dw-swatch-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 10px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e7ecf3;
+		background-color: #ffffff;
+	}
+
+	.dw-swatch-block {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		padding: 8px;
+		box-sizing: border-box;
+	}
+
+	.dw-swatch-code {
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.dw-swatch-meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 8px;
+	}
+
+	.dw-swatch-name {
+		font-size: 12px;
+		line-height: 18px;
+		font-weight: 500;
+		color: #111827;
+	}
+
+	/* 案例 5：开关与空态 */
+	.dw-switch-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: 10px;
+		margin-bottom: 10px;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #e7ecf3;
+	}
+
+	.dw-switch-row--last {
+		padding-bottom: 0px;
+		margin-bottom: 0px;
+		border-bottom-width: 0px;
+	}
+
+	.dw-switch-label {
+		font-size: 13px;
+		line-height: 20px;
+		color: #111827;
+	}
+
+	.dw-custom-empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 28px 16px;
+	}
+
+	.dw-custom-empty-text {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #5f6b7c;
+	}
+
+	.dw-custom-empty-btn {
+		margin-top: 12px;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.dw-title,
+		.dw-feed-title,
+		.dw-mini-feed-title,
+		.dw-note-title,
+		.dw-swatch-name,
+		.dw-switch-label {
+			color: #f1f5f9;
+		}
+
+		.dw-section-desc,
+		.dw-label,
+		.dw-feed-sub,
+		.dw-mini-feed-sub,
+		.dw-refresher-text,
+		.dw-note-text,
+		.dw-custom-empty-text {
+			color: #94a3b8;
+		}
+
+		.dw-scroll-card {
+			border-color: #2b323b;
+			background-color: #0f1216;
+		}
+
+		.dw-scroll-bar {
+			border-bottom-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dw-scroll-status {
+			color: #cbd5e1;
+		}
+
+		.dw-panel,
+		.dw-feed-card,
+		.dw-mini-feed-card,
+		.dw-note-card,
+		.dw-swatch-card {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.dw-metrics,
+		.dw-feed-like {
+			background-color: #1c2229;
+		}
+
+		.dw-metrics-text,
+		.dw-feed-like-num {
+			color: #cbd5e1;
+		}
+
+		.dw-feed-price,
+		.dw-feed-like-num--active {
+			color: #f87171;
+		}
+
+		.dw-note-col {
+			color: #7a8699;
+		}
+
+		.dw-switch-row {
+			border-bottom-color: #2b323b;
+		}
+	}
+</style>

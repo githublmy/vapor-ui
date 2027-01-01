@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 97 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 98 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -93,6 +93,7 @@
 | `vp-watermark` | 水印：整页与局部容器防泄密水印、多行文字、图片与图文混排、砖墙交错、图片灰度去色、深浅色自适应与 Web 端防篡改自动重建 |
 | `vp-page-list` | 分页列表：`request` 拉数、下拉刷新、上滑加载、失败重试、空态与回到顶部 |
 | `vp-table` | 数据表格：扁平列配置与 `flatten` 拍平渲染、表头吸顶、左列冻结、排序与汇总行，支持表头 `colSpan` 合并与表体 `spanMethod` 跨行跨列合并 |
+| `vp-waterfall` | 瀑布流：1–6 列与 `minColumnWidth` 响应式列数、智能最短列与实测列高双策略、增量追加不跳列、内置默认卡片与多列骨架占位 |
 
 完整 API、主题变量与样式约定见在线文档 [`docs/`](docs/guide/getting-started.md) 及插件说明 [`uni_modules/vapor-ui/readme.md`](uni_modules/vapor-ui/readme.md)。
 

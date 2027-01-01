@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.54.0 (2027-01-01)
+
+- **新增 `vp-waterfall` 瀑布流组件**：
+  - 支持 `1 ~ 6` 列与基于 `minColumnWidth` / `maxColumns` 的响应式自适应列数（窗口尺寸变化自动重排并派发 `column-change`），支持 `columnGap`、`rowGap` 与单值 / `[上下, 左右]` 外容器 `padding`。
+  - 提供 `auto`（智能最短列：具备 `estimateHeight`、`width` + `height`、`aspectRatio` 或显式 `height` 时叠加 `extraHeight` 零闪烁同步入列，缺失高度提示时自动回退实测列高队列）、`measure`（始终测量各列真实渲染高度逐项补短，支持 `addTime` 节流）与 `order`（顺序轮询）三种排布策略，并支持 `minImageHeight` / `maxImageHeight` 媒体高度钳制。
+  - 原生识别分页尾部追加、原位对象更新与单项保序删除，避免翻页跳列与点赞/删除触发整页闪烁；默认作用域插槽透传 `{ item, index, column, columnIndex, columnWidth, imageHeight, itemKey }`，未传默认插槽时开箱渲染内置图文卡片（支持 `cardRadius` / `cardBorder` / `cardShadow` / `imageMode`）。
+  - 内置首屏多列交错骨架占位（`loading` / `skeletonCount`）、空态、`#header` / `#footer` / `#empty` / `#loading` 插槽、`loadStatus` 底部加载条集成与 `safeAreaInsetBottom` 安全区适配；暴露 `relayout()` / `clear()` / `remove()` / `measure()` / `getColumns()` / `getColumnHeights()` 实例方法，并新增 `waterfall` 中英文词条与 `--vp-waterfall-*`（含 `-dark`）主题变量。
+
 ## 1.53.0 (2027-01-01)
 
 - **增强 `vp-table` 单元格多行自动换行与冻结列动态行高对齐**：

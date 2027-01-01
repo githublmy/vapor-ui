@@ -270,6 +270,10 @@ function explicitHostSelector(sel) {
 	if (sel === '.vp-code-input__text--disabled') return '.vp-code-input__cell--disabled';
 	if (sel === '.vp-code-input__text') return '.vp-code-input__cell--box';
 
+	// vp-waterfall：默认卡片标题/说明位于 .vp-waterfall__card 上，空态文案直接透出页面底色
+	if (sel === '.vp-waterfall__card-title' || sel === '.vp-waterfall__card-desc') return '.vp-waterfall__card';
+	if (sel === '.vp-waterfall__empty-text') return null;
+
 	// vp-grid-item：徽标文字位于 .vp-grid-item__badge，其余文案位于 .vp-grid-item__content
 	if (sel === '.vp-grid-item__badge-text') return '.vp-grid-item__badge';
 	if (sel.startsWith('.vp-grid-item__')) return '.vp-grid-item__content';

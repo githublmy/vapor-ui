@@ -561,6 +561,17 @@
 | `--vp-tree-select-summary-bg` / `-summary-color` | 弹层已选摘要栏底色与文字色 |
 | `--vp-tree-select-*-dark` | 上述树形选择器变量的深色模式版本 |
 
+## 瀑布流变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-waterfall-card-bg` / `-card-border` / `-card-hover-bg` / `-card-radius` | 默认内置卡片底色、描边色、按压底色与圆角 |
+| `--vp-waterfall-media-bg` | 默认内置卡片图片占位底色 |
+| `--vp-waterfall-title-color` / `-desc-color` | 默认内置卡片标题与说明文字色 |
+| `--vp-waterfall-empty-color` | 空态提示文字颜色 |
+| `--vp-waterfall-skeleton-card-bg` / `-skeleton-bg` | 首屏多列骨架卡片底色与占位块底色 |
+| `--vp-waterfall-*-dark` | 上述瀑布流变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

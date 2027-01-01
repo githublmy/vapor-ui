@@ -1,0 +1,1332 @@
+<template>
+	<view
+		ref="rootRef"
+		:id="rootDomId"
+		class="vp-waterfall"
+		:class="rootClass"
+		:style="rootStyle"
+	>
+		<!-- 顶部通栏插槽（如筛选栏、提示条等） -->
+		<view v-if="hasHeaderSlot" class="vp-waterfall__header">
+			<slot name="header"></slot>
+		</view>
+
+		<!-- 首屏加载态：list 为空且 loading=true 时展示自定义插槽或内置多列瀑布流骨架 -->
+		<template v-if="showInitialLoading">
+			<slot v-if="hasLoadingSlot" name="loading"></slot>
+			<view
+				v-else
+				class="vp-waterfall__columns"
+				<!-- #ifdef WEB -->
+				role="status"
+				:aria-label="resolvedLoadingText"
+				<!-- #endif -->
+			>
+				<view
+					v-for="(skCol, skColIdx) in skeletonColumns"
+					:key="'sk-col-' + skColIdx"
+					class="vp-waterfall__column"
+					:style="getColumnStyle(skColIdx)"
+				>
+					<view
+						v-for="(skItem, skItemIdx) in skCol"
+						:key="skItem.id"
+						class="vp-waterfall__skeleton-card"
+						:style="getSkeletonCardStyle(skItemIdx)"
+					>
+						<view
+							class="vp-waterfall__skeleton-media"
+							:style="'height:' + skItem.mediaHeight + 'px;'"
+						></view>
+						<view class="vp-waterfall__skeleton-body">
+							<view class="vp-waterfall__skeleton-line vp-waterfall__skeleton-line--title"></view>
+							<view
+								v-if="skItem.showSecondLine"
+								class="vp-waterfall__skeleton-line vp-waterfall__skeleton-line--sub"
+							></view>
+						</view>
+					</view>
+				</view>
+			</view>
+		</template>
+
+		<!-- 空态：list 为空且非加载态 -->
+		<view v-else-if="showEmptyState" class="vp-waterfall__empty">
+			<slot name="empty">
+				<vp-icon name="file-text" :size="40" type="info" />
+				<text class="vp-waterfall__empty-text">{{ resolvedEmptyText }}</text>
+			</slot>
+		</view>
+
+		<!-- 瀑布流多列主体 -->
+		<view v-else-if="hasRenderedItems" class="vp-waterfall__columns">
+			<view
+				v-for="(colEntries, colIdx) in columnBuckets"
+				:key="'col-' + colIdx"
+				:id="getColDomId(colIdx)"
+				:ref="(el) => setColumnRef(colIdx, el)"
+				class="vp-waterfall__column"
+				:class="columnClass"
+				:style="getColumnStyle(colIdx)"
+			>
+				<view
+					v-for="(entry, posIdx) in colEntries"
+					:key="entry.key"
+					class="vp-waterfall__item"
+					:class="itemWrapClass"
+					:style="getItemWrapStyle(posIdx)"
+					@click="onItemClick(entry, colIdx, posIdx)"
+				>
+					<slot
+						v-if="hasDefaultSlot"
+						:item="entry.item"
+						:index="entry.index"
+						:column="colIdx"
+						:column-index="posIdx"
+						:column-width="columnWidth"
+						:image-height="entry.imageHeight"
+						:item-key="entry.key"
+					></slot>
+
+					<!-- 未提供 #default 插槽时的内置优雅默认卡片 -->
+					<view
+						v-else
+						class="vp-waterfall__card"
+						:class="defaultCardClass"
+						:style="defaultCardStyle"
+						:hover-class="defaultCardHoverClass"
+						:hover-stay-time="80"
+					>
+						<view
+							v-if="getDefaultImage(entry.item) != ''"
+							class="vp-waterfall__media"
+							:style="entry.imageHeight > 0 ? 'height:' + entry.imageHeight + 'px;' : ''"
+						>
+							<image
+								class="vp-waterfall__img"
+								:src="getDefaultImage(entry.item)"
+								:mode="resolveCardImageMode(entry)"
+								:style="entry.imageHeight > 0 ? 'height:' + entry.imageHeight + 'px;' : ''"
+							/>
+						</view>
+						<view
+							v-if="getDefaultTitle(entry.item) != '' || getDefaultDesc(entry.item) != ''"
+							class="vp-waterfall__card-body"
+						>
+							<text
+								v-if="getDefaultTitle(entry.item) != ''"
+								class="vp-waterfall__card-title"
+								:max-lines="2"
+							>{{ getDefaultTitle(entry.item) }}</text>
+							<text
+								v-if="getDefaultDesc(entry.item) != ''"
+								class="vp-waterfall__card-desc"
+								:max-lines="2"
+							>{{ getDefaultDesc(entry.item) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 底部通栏插槽 -->
+		<view v-if="hasFooterSlot" class="vp-waterfall__footer">
+			<slot name="footer"></slot>
+		</view>
+
+		<!-- 可选集成底部加载状态条 -->
+		<view v-if="showLoadMoreBar" class="vp-waterfall__load-more">
+			<vp-load-more
+				:status="resolvedLoadStatus"
+				@loadmore="onLoadMoreClick"
+				@retry="onLoadMoreRetry"
+			/>
+		</view>
+
+		<!-- 底部全面屏安全区占位 -->
+		<vp-safe-area v-if="props.safeAreaInsetBottom" position="bottom" />
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-waterfall 瀑布流
+	 * @description 跨端多列瀑布流布局容器，支持 1~6 列与 minColumnWidth 响应式自适应列数、
+	 * 智能最短列同步排布（基于宽高/宽高比/自定义估值实现零闪烁秒排）、无高度元数据时的真实 DOM 列高渐进测量平衡、
+	 * 顺序轮询模式、分页增量追加不跳列、原位数据更新、单项删除保序、内置多列骨架占位、默认卡片与底部加载状态条集成。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoadMore from '../vp-load-more/vp-load-more.uvue'
+	import VpSafeArea from '../vp-safe-area/vp-safe-area.uvue'
+	import { useLocale } from '../../locale'
+	import { createId } from '../../utils/id'
+	import { afterNextTick, measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { joinClasses, normalizeLength, roundPx } from '../../utils/style'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	// #ifdef APP
+	import { useAppDarkMode } from '../../utils/theme-state'
+	// #endif
+	import {
+		DEFAULT_WATERFALL_ADD_TIME,
+		DEFAULT_WATERFALL_COLUMNS,
+		DEFAULT_WATERFALL_GAP,
+		DEFAULT_WATERFALL_SKELETON_COUNT,
+		MAX_WATERFALL_COLUMNS,
+		buildWaterfallKeys,
+		buildWaterfallSkeletonColumns,
+		computeWaterfallColumnCount,
+		computeWaterfallColumnWidth,
+		computeWaterfallImageHeight,
+		createEmptyWaterfallState,
+		diffWaterfallList,
+		distributeWaterfallSync,
+		estimateWaterfallItemHeight,
+		findShortestColumnIndex,
+		readWaterfallField,
+		resolveWaterfallAddTime,
+		resolveWaterfallColumns,
+		resolveWaterfallGapPx,
+		resolveWaterfallImageMode,
+		resolveWaterfallLoadStatus,
+		resolveWaterfallMaxColumns,
+		resolveWaterfallMinColumnWidthPx,
+		resolveWaterfallMode,
+		resolveWaterfallPadding,
+		resolveWaterfallSkeletonCount
+	} from './waterfall-logic'
+	import type {
+		WaterfallEntry,
+		WaterfallEstimateHeight,
+		WaterfallEstimateOptions,
+		WaterfallImageMode,
+		WaterfallItemClickPayload,
+		WaterfallItemKey,
+		WaterfallLayoutPayload,
+		WaterfallLoadStatus,
+		WaterfallMeasureResult,
+		WaterfallMode,
+		WaterfallPadding,
+		WaterfallPaddingInput,
+		WaterfallSkeletonItem
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 瀑布流数据源数组，支持分页追加、原位更新、单项删除与全量替换
+		 * @default []
+		 */
+		list? : any[]
+		/**
+		 * @description 列数（1 ~ 6）；开启 minColumnWidth 时由容器宽度自动派生列数
+		 * @default 2
+		 */
+		columns? : number
+		/**
+		 * @description 响应式最小列宽（数字按 px，支持 px/rpx）；大于 0 时随容器宽自动计算列数
+		 * @default 0
+		 */
+		minColumnWidth? : number | string
+		/**
+		 * @description 响应式自适应列数上限（1 ~ 6，仅 minColumnWidth > 0 时生效）
+		 * @default 6
+		 */
+		maxColumns? : number
+		/**
+		 * @description 列间水平间距（数字按 px，支持 px/rpx）
+		 * @default 10
+		 */
+		columnGap? : number | string
+		/**
+		 * @description 同列卡片间垂直间距（数字按 px，支持 px/rpx）
+		 * @default 10
+		 */
+		rowGap? : number | string
+		/**
+		 * @description 外容器内边距；单值表示四边统一，二元组 [上下, 左右] 分别指定
+		 * @default 0
+		 */
+		padding? : WaterfallPaddingInput
+		/**
+		 * @description 排布策略：auto 智能最短列 / measure 始终实测列高 / order 顺序轮询
+		 * @default "auto"
+		 */
+		mode? : WaterfallMode
+		/**
+		 * @description 列表项唯一键字段名（支持点路径）或自定义提取函数
+		 * @default "id"
+		 */
+		itemKey? : WaterfallItemKey
+		/**
+		 * @description 媒体原始宽度字段名（与 heightKey 搭配按列宽等比换算高度）
+		 * @default "width"
+		 */
+		widthKey? : string
+		/**
+		 * @description 媒体原始高度（搭配 widthKey）或显式高度（px）字段名
+		 * @default "height"
+		 */
+		heightKey? : string
+		/**
+		 * @description 媒体宽高比（宽 / 高）字段名，如 0.75 表示 3:4 竖图
+		 * @default "aspectRatio"
+		 */
+		aspectRatioKey? : string
+		/**
+		 * @description 按媒体比例估算卡片总高时叠加的固定附加高度（px，如标题与底部栏高度）
+		 * @default 0
+		 */
+		extraHeight? : number
+		/**
+		 * @description 媒体计算高度 imageHeight 的最小钳制值（px，0 表示不限）
+		 * @default 0
+		 */
+		minImageHeight? : number
+		/**
+		 * @description 媒体计算高度 imageHeight 的最大钳制值（px，0 表示不限）
+		 * @default 0
+		 */
+		maxImageHeight? : number
+		/**
+		 * @description 自定义高度估算函数（auto 模式下优先采用，返回正数即同步秒排）
+		 */
+		estimateHeight? : WaterfallEstimateHeight
+		/**
+		 * @description 实测列高模式下逐项插入的节流等待时长（ms，0 ~ 500）
+		 * @default 30
+		 */
+		addTime? : number
+		/**
+		 * @description 默认内置卡片图片字段名（未传 #default 插槽时生效）
+		 * @default "image"
+		 */
+		imageKey? : string
+		/**
+		 * @description 默认内置卡片标题字段名（未传 #default 插槽时生效）
+		 * @default "title"
+		 */
+		titleKey? : string
+		/**
+		 * @description 默认内置卡片说明字段名（未传 #default 插槽时生效）
+		 * @default "desc"
+		 */
+		descKey? : string
+		/**
+		 * @description 默认内置卡片图片裁剪模式；留空时有计算高度自动用 aspectFill，否则用 widthFix
+		 * @default ""
+		 */
+		imageMode? : WaterfallImageMode
+		/**
+		 * @description 默认内置卡片圆角（数字按 px，支持 px/rpx）
+		 * @default 12
+		 */
+		cardRadius? : number | string
+		/**
+		 * @description 默认内置卡片是否显示细描边
+		 * @default true
+		 */
+		cardBorder? : boolean
+		/**
+		 * @description 默认内置卡片是否显示轻阴影
+		 * @default false
+		 */
+		cardShadow? : boolean
+		/**
+		 * @description 是否开启条目点击事件与默认卡片按压反馈
+		 * @default true
+		 */
+		clickable? : boolean
+		/**
+		 * @description 是否处于首屏加载态（list 为空时渲染多列骨架占位或 #loading 插槽）
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 内置多列瀑布流骨架卡片数量（1 ~ 20）
+		 * @default 6
+		 */
+		skeletonCount? : number
+		/**
+		 * @description list 为空且非加载态时是否展示空态
+		 * @default true
+		 */
+		showEmpty? : boolean
+		/**
+		 * @description 空态提示文案，留空取当前语言包 waterfall.empty
+		 * @default ""
+		 */
+		emptyText? : string
+		/**
+		 * @description 首屏加载无障碍提示文案，留空取当前语言包 waterfall.loading
+		 * @default ""
+		 */
+		loadingText? : string
+		/**
+		 * @description 底部加载状态条状态（非空且有数据时自动渲染 vp-load-more）
+		 * @default ""
+		 */
+		loadStatus? : WaterfallLoadStatus
+		/**
+		 * @description 是否适配底部全面屏安全区
+		 * @default false
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 单列容器外部样式类
+		 * @default ""
+		 */
+		customColumnClass? : string.ClassString
+		/**
+		 * @description 单项包裹容器外部样式类
+		 * @default ""
+		 */
+		customItemClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		list: () => [],
+		columns: DEFAULT_WATERFALL_COLUMNS,
+		minColumnWidth: 0,
+		maxColumns: MAX_WATERFALL_COLUMNS,
+		columnGap: DEFAULT_WATERFALL_GAP,
+		rowGap: DEFAULT_WATERFALL_GAP,
+		padding: 0,
+		mode: 'auto',
+		itemKey: 'id',
+		widthKey: 'width',
+		heightKey: 'height',
+		aspectRatioKey: 'aspectRatio',
+		extraHeight: 0,
+		minImageHeight: 0,
+		maxImageHeight: 0,
+		addTime: DEFAULT_WATERFALL_ADD_TIME,
+		imageKey: 'image',
+		titleKey: 'title',
+		descKey: 'desc',
+		imageMode: '',
+		cardRadius: 12,
+		cardBorder: true,
+		cardShadow: false,
+		clickable: true,
+		loading: false,
+		skeletonCount: DEFAULT_WATERFALL_SKELETON_COUNT,
+		showEmpty: true,
+		emptyText: '',
+		loadingText: '',
+		loadStatus: '',
+		safeAreaInsetBottom: false,
+		customClass: '',
+		customColumnClass: '',
+		customItemClass: ''
+	})
+
+	defineOptions({
+		name: 'VpWaterfall',
+		externalClasses: ['custom-class', 'custom-column-class', 'custom-item-class']
+	})
+
+	const emit = defineEmits<{
+		/** 点击单个瀑布流条目 */
+		'item-click' : [payload : WaterfallItemClickPayload]
+		/** 本批次排布或增量追加完成 */
+		'layout-complete' : [payload : WaterfallLayoutPayload]
+		/** 有效列数发生变化（如响应式 minColumnWidth 或 columns 变更） */
+		'column-change' : [columnCount : number]
+		/** 点击底部 vp-load-more 触发加载更多 */
+		'load-more' : []
+		/** 点击底部 vp-load-more 失败态触发重试 */
+		'retry' : []
+	}>()
+
+	defineSlots<{
+		/** 默认作用域插槽：渲染单个瀑布流卡片内容 */
+		default(props : {
+			item : any
+			index : number
+			column : number
+			columnIndex : number
+			columnWidth : number
+			imageHeight : number
+			itemKey : string
+		}) : void
+		/** 顶部通栏插槽 */
+		header() : void
+		/** 底部通栏插槽 */
+		footer() : void
+		/** 自定义空态插槽 */
+		empty() : void
+		/** 自定义首屏加载态插槽 */
+		loading() : void
+	}>()
+
+	const slots = useSlots()
+	const instance = getCurrentInstance()
+	const { t } = useLocale()
+	// #ifdef APP
+	const appDark = useAppDarkMode()
+	// #endif
+
+	const rootDomId = createId('vp-wf-')
+	const rootRef = ref<any>(null)
+	const columnElMap = new Map<number, any>()
+
+	let isMounted = false
+	let unmounted = false
+	let layoutToken = 0
+	let measureSeq = 0
+	let prevEmittedColumnCount = 0
+
+	const initialWin = readWindowInfoSafe()
+	const windowWidth = ref<number>(
+		initialWin != null && typeof initialWin.windowWidth == 'number' && initialWin.windowWidth > 0
+			? initialWin.windowWidth
+			: 375
+	)
+	const containerWidth = ref<number>(0)
+
+	// ==================== 归一化参数 ====================
+	const resolvedMode = computed<WaterfallMode>(() => resolveWaterfallMode(props.mode))
+	const resolvedImageMode = computed<WaterfallImageMode>(() => resolveWaterfallImageMode(props.imageMode))
+	const resolvedLoadStatus = computed<WaterfallLoadStatus>(() => resolveWaterfallLoadStatus(props.loadStatus))
+	const safeAddTime = computed<number>(() => resolveWaterfallAddTime(props.addTime))
+	const safeSkeletonCount = computed<number>(() => resolveWaterfallSkeletonCount(props.skeletonCount))
+	const columnGapPx = computed<number>(() => resolveWaterfallGapPx(props.columnGap, windowWidth.value, DEFAULT_WATERFALL_GAP))
+	const rowGapPx = computed<number>(() => resolveWaterfallGapPx(props.rowGap, windowWidth.value, DEFAULT_WATERFALL_GAP))
+	const minColumnWidthPx = computed<number>(() => resolveWaterfallMinColumnWidthPx(props.minColumnWidth, windowWidth.value))
+	const paddingBox = computed<WaterfallPadding>(() => resolveWaterfallPadding(props.padding, windowWidth.value))
+	const normalizedCardRadius = computed<string>(() => normalizeLength(props.cardRadius, { allowZero: true, allowPercent: false }))
+
+	const effectiveAvailableWidth = computed<number>(() => {
+		const rawW = containerWidth.value > 0 ? containerWidth.value : windowWidth.value
+		return Math.max(0, roundPx(rawW - paddingBox.value.left - paddingBox.value.right))
+	})
+
+	const effectiveColumnCount = computed<number>(() => {
+		return computeWaterfallColumnCount(
+			resolveWaterfallColumns(props.columns),
+			minColumnWidthPx.value,
+			resolveWaterfallMaxColumns(props.maxColumns),
+			effectiveAvailableWidth.value,
+			columnGapPx.value
+		)
+	})
+
+	const columnWidth = computed<number>(() => {
+		return computeWaterfallColumnWidth(
+			effectiveAvailableWidth.value,
+			effectiveColumnCount.value,
+			columnGapPx.value
+		)
+	})
+
+	const estimateOptions = computed<WaterfallEstimateOptions>(() => ({
+		mode: resolvedMode.value,
+		widthKey: props.widthKey,
+		heightKey: props.heightKey,
+		aspectRatioKey: props.aspectRatioKey,
+		extraHeight: props.extraHeight,
+		minImageHeight: props.minImageHeight,
+		maxImageHeight: props.maxImageHeight,
+		estimateHeight: props.estimateHeight
+	}))
+
+	// ==================== 内部渲染状态 ====================
+	const columnBuckets = ref<WaterfallEntry[][]>([])
+	let trackedHeights : number[] = []
+	let trackedKeys : string[] = []
+	/** 队列处理中标记的待插入原始下标游标 */
+	let pendingItems : Array<{ item : any; key : string; index : number }> = []
+
+	// ==================== 插槽与文案 ====================
+	const hasDefaultSlot = computed<boolean>(() => slots['default'] != null)
+	const hasHeaderSlot = computed<boolean>(() => slots['header'] != null)
+	const hasFooterSlot = computed<boolean>(() => slots['footer'] != null)
+	const hasLoadingSlot = computed<boolean>(() => slots['loading'] != null)
+
+	const safeSourceList = computed<any[]>(() => (Array.isArray(props.list) ? props.list : []))
+	const showInitialLoading = computed<boolean>(() => props.loading && safeSourceList.value.length == 0)
+	const showEmptyState = computed<boolean>(() => !props.loading && props.showEmpty && safeSourceList.value.length == 0)
+	const hasRenderedItems = computed<boolean>(() => {
+		const cols = columnBuckets.value
+		for (let i = 0; i < cols.length; i++) {
+			if (cols[i].length > 0) {
+				return true
+			}
+		}
+		return false
+	})
+	const showLoadMoreBar = computed<boolean>(() => {
+		return resolvedLoadStatus.value != '' && safeSourceList.value.length > 0
+	})
+
+	const resolvedEmptyText = computed<string>(() => {
+		return props.emptyText != '' ? props.emptyText : t('waterfall.empty')
+	})
+	const resolvedLoadingText = computed<string>(() => {
+		return props.loadingText != '' ? props.loadingText : t('waterfall.loading')
+	})
+
+	const skeletonColumns = computed<WaterfallSkeletonItem[][]>(() => {
+		if (!showInitialLoading.value) {
+			return []
+		}
+		return buildWaterfallSkeletonColumns(effectiveColumnCount.value, safeSkeletonCount.value)
+	})
+
+	// ==================== 样式计算 ====================
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+	const columnClass = computed<string>(() => joinClasses([], props.customColumnClass))
+	const itemWrapClass = computed<string>(() => joinClasses([], props.customItemClass))
+
+	const rootStyle = computed<string>(() => {
+		const p = paddingBox.value
+		if (p.top == 0 && p.right == 0 && p.bottom == 0 && p.left == 0) {
+			return ''
+		}
+		return `padding:${p.top}px ${p.right}px ${p.bottom}px ${p.left}px;`
+	})
+
+	const defaultCardClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.cardBorder) {
+			list.push('vp-waterfall__card--bordered')
+		}
+		if (props.cardShadow) {
+			list.push('vp-waterfall__card--shadow')
+		}
+		return list.join(' ')
+	})
+
+	const defaultCardStyle = computed<string>(() => {
+		return normalizedCardRadius.value != '' ? `border-radius:${normalizedCardRadius.value};` : ''
+	})
+
+	const defaultCardHoverClass = computed<string>(() => {
+		if (!props.clickable) {
+			return 'none'
+		}
+		// #ifdef APP
+		return appDark.value ? 'vp-waterfall__card--hover-dark' : 'vp-waterfall__card--hover'
+		// #endif
+		// #ifndef APP
+		return 'vp-waterfall__card--hover'
+		// #endif
+	})
+
+	function getColDomId(colIdx : number) : string {
+		return `${rootDomId}-col-${colIdx}`
+	}
+
+	function setColumnRef(colIdx : number, el : any) : void {
+		if (el != null) {
+			columnElMap.set(colIdx, el)
+		} else {
+			columnElMap.delete(colIdx)
+		}
+	}
+
+	function getColumnStyle(colIdx : number) : string {
+		if (colIdx > 0 && columnGapPx.value > 0) {
+			return `margin-left:${columnGapPx.value}px;`
+		}
+		return ''
+	}
+
+	function getItemWrapStyle(posIdx : number) : string {
+		if (posIdx > 0 && rowGapPx.value > 0) {
+			return `margin-top:${rowGapPx.value}px;`
+		}
+		return ''
+	}
+
+	function getSkeletonCardStyle(itemIdx : number) : string {
+		const parts : string[] = []
+		if (itemIdx > 0 && rowGapPx.value > 0) {
+			parts.push(`margin-top:${rowGapPx.value}px;`)
+		}
+		if (normalizedCardRadius.value != '') {
+			parts.push(`border-radius:${normalizedCardRadius.value};`)
+		}
+		return parts.join('')
+	}
+
+	function getDefaultImage(item : any) : string {
+		const val = readWaterfallField(item, props.imageKey)
+		return typeof val == 'string' ? val.trim() : ''
+	}
+
+	function getDefaultTitle(item : any) : string {
+		const val = readWaterfallField(item, props.titleKey)
+		if (val == null) return ''
+		return String(val)
+	}
+
+	function getDefaultDesc(item : any) : string {
+		const val = readWaterfallField(item, props.descKey)
+		if (val == null) return ''
+		return String(val)
+	}
+
+	function resolveCardImageMode(entry : WaterfallEntry) : 'aspectFill' | 'widthFix' | 'aspectFit' | 'scaleToFill' {
+		if (resolvedImageMode.value != '') {
+			return resolvedImageMode.value
+		}
+		return entry.imageHeight > 0 ? 'aspectFill' : 'widthFix'
+	}
+
+	// ==================== 跨端几何测量 ====================
+	async function measureContainerWidth() : Promise<number> {
+		if (unmounted) {
+			return containerWidth.value
+		}
+		const seq = ++measureSeq
+		let width = 0
+
+		// #ifdef WEB
+		const syncRect = readElementRectSync(rootRef)
+		if (syncRect != null && syncRect.width > 0) {
+			width = syncRect.width
+		}
+		// #endif
+
+		if (width <= 0) {
+			const proxy = instance != null ? instance.proxy : null
+			const rect = await measureElementRect(rootRef, rootDomId, proxy)
+			if (unmounted || seq != measureSeq) {
+				return containerWidth.value
+			}
+			if (rect != null && rect.width > 0) {
+				width = rect.width
+			}
+		}
+
+		if (width > 0) {
+			containerWidth.value = roundPx(width)
+		}
+		return containerWidth.value
+	}
+
+	function extractHeightsFromRects(rects : any, count : number) : number[] | null {
+		if (!Array.isArray(rects) || rects.length == 0) {
+			return null
+		}
+		const result : number[] = []
+		for (let i = 0; i < count; i++) {
+			const r = rects[i]
+			const h = r != null && typeof r.height == 'number' && isFinite(r.height) && r.height >= 0 ? roundPx(r.height) : 0
+			result.push(h)
+		}
+		return result
+	}
+
+	/** 跨端批量测量全部列的当前真实渲染高度（px） */
+	async function measureColumnHeights() : Promise<number[]> {
+		const count = columnBuckets.value.length
+		if (count <= 0) {
+			return []
+		}
+		const fallback = trackedHeights.length == count ? trackedHeights.slice() : new Array<number>(count).fill(0)
+		if (unmounted) {
+			return fallback
+		}
+
+		// #ifdef WEB
+		try {
+			const host = rootRef.value != null ? (rootRef.value.$el ?? rootRef.value) : null
+			if (host != null && typeof host.querySelectorAll == 'function') {
+				const nodes = host.querySelectorAll('.vp-waterfall__column')
+				const heights : number[] = []
+				for (let i = 0; i < nodes.length; i++) {
+					const el = nodes[i]
+					if (el == null || typeof el.getBoundingClientRect != 'function') continue
+					if (typeof el.closest == 'function' && el.closest('.vp-waterfall') !== host) continue
+					const rect = el.getBoundingClientRect()
+					heights.push(rect != null && typeof rect.height == 'number' && isFinite(rect.height) ? roundPx(rect.height) : 0)
+					if (heights.length >= count) break
+				}
+				if (heights.length == count) {
+					return heights
+				}
+			}
+		} catch {}
+		// #endif
+
+		// #ifdef APP
+		try {
+			const promises : Array<Promise<number | null>> = []
+			let allHaveRef = true
+			for (let i = 0; i < count; i++) {
+				const el = columnElMap.get(i)
+				if (el != null && typeof el.getBoundingClientRectAsync == 'function') {
+					promises.push(
+						el
+							.getBoundingClientRectAsync()
+							.then((rect : any) =>
+								rect != null && typeof rect.height == 'number' && isFinite(rect.height) ? roundPx(rect.height) : 0
+							)
+							.catch(() => null)
+					)
+				} else {
+					allHaveRef = false
+					break
+				}
+			}
+			if (allHaveRef && promises.length == count) {
+				const measured = await Promise.all(promises)
+				if (!unmounted && measured.every((v) => v != null)) {
+					return measured.map((v) => (v != null ? v : 0))
+				}
+			}
+		} catch {}
+		// #endif
+
+		if (typeof uni != 'undefined' && typeof uni.createSelectorQuery == 'function') {
+			return await new Promise<number[]>((resolve) => {
+				try {
+					const proxy = instance != null ? instance.proxy : null
+					const query = proxy != null ? uni.createSelectorQuery().in(proxy) : uni.createSelectorQuery()
+					let captured : number[] | null = null
+					query.selectAll('.vp-waterfall__column').boundingClientRect((rects : any) => {
+						captured = extractHeightsFromRects(rects, count)
+					})
+					query.exec((results : any) => {
+						if (captured != null) {
+							resolve(captured)
+							return
+						}
+						const fromResults = Array.isArray(results) ? extractHeightsFromRects(results[0], count) : null
+						resolve(fromResults != null ? fromResults : fallback)
+					})
+				} catch {
+					resolve(fallback)
+				}
+			})
+		}
+
+		return fallback
+	}
+
+	function waitMs(ms : number) : Promise<void> {
+		if (ms <= 0) {
+			return Promise.resolve()
+		}
+		return new Promise<void>((resolve) => {
+			setTimeout(resolve, ms)
+		})
+	}
+
+	// ==================== 瀑布流排布核心调度 ====================
+	function refreshEntryMediaHeights() : void {
+		const cols = columnBuckets.value
+		const width = columnWidth.value
+		const opts = estimateOptions.value
+		const safeRowGap = rowGapPx.value > 0 ? rowGapPx.value : 0
+		const recomputeHeights = opts.mode != 'measure'
+		for (let c = 0; c < cols.length; c++) {
+			const bucket = cols[c]
+			let colHeight = 0
+			for (let i = 0; i < bucket.length; i++) {
+				const entry = bucket[i]
+				entry.imageHeight = computeWaterfallImageHeight(entry.item, width, opts)
+				if (recomputeHeights) {
+					if (opts.mode == 'order') {
+						entry.estimatedHeight = entry.imageHeight
+					} else {
+						const est = estimateWaterfallItemHeight(entry.item, entry.index, width, opts)
+						if (est.hasHint) {
+							entry.estimatedHeight = est.height
+						}
+					}
+					colHeight = roundPx(colHeight + entry.estimatedHeight + (i > 0 ? safeRowGap : 0))
+				}
+			}
+			if (recomputeHeights && c < trackedHeights.length) {
+				trackedHeights[c] = colHeight
+			}
+		}
+	}
+
+	function countRenderedEntries() : number {
+		let total = 0
+		for (let c = 0; c < columnBuckets.value.length; c++) {
+			total += columnBuckets.value[c].length
+		}
+		return total
+	}
+
+	function emitLayoutComplete() : void {
+		emit('layout-complete', {
+			columnCount: columnBuckets.value.length,
+			columnWidth: columnWidth.value,
+			columnHeights: trackedHeights.slice(),
+			totalCount: countRenderedEntries()
+		})
+	}
+
+	/** 原位同步已有条目的对象引用、下标与媒体计算高度（不触发列重排） */
+	function syncExistingEntriesInPlace(list : any[], keys : string[], limit : number) : void {
+		const keyToIndex = new Map<string, number>()
+		const maxIdx = Math.min(limit, list.length, keys.length)
+		for (let i = 0; i < maxIdx; i++) {
+			keyToIndex.set(keys[i], i)
+		}
+		const width = columnWidth.value
+		const opts = estimateOptions.value
+		for (let c = 0; c < columnBuckets.value.length; c++) {
+			const bucket = columnBuckets.value[c]
+			for (let i = 0; i < bucket.length; i++) {
+				const entry = bucket[i]
+				const nextIdx = keyToIndex.get(entry.key)
+				if (nextIdx != null) {
+					entry.item = list[nextIdx]
+					entry.index = nextIdx
+					entry.column = c
+					entry.columnIndex = i
+					entry.imageHeight = computeWaterfallImageHeight(entry.item, width, opts)
+				}
+			}
+		}
+	}
+
+	/** 首屏全空时同步铺入首行（最多 colCount 项），减少首屏测量往返等待 */
+	function seedFirstRowIfEmpty() : void {
+		const colCount = columnBuckets.value.length
+		if (colCount <= 0 || countRenderedEntries() > 0 || pendingItems.length == 0) {
+			return
+		}
+		const seedCount = Math.min(colCount, pendingItems.length)
+		const width = columnWidth.value
+		const opts = estimateOptions.value
+		for (let i = 0; i < seedCount; i++) {
+			const next = pendingItems.shift()!
+			const imageHeight = computeWaterfallImageHeight(next.item, width, opts)
+			columnBuckets.value[i].push({
+				key: next.key,
+				item: next.item,
+				index: next.index,
+				column: i,
+				columnIndex: 0,
+				imageHeight,
+				estimatedHeight: imageHeight
+			})
+		}
+	}
+
+	/** 渐进式实测列高队列：等待渲染提交 → 批量测列高 → 插入最短列 */
+	async function drainMeasureQueue(token : number) : Promise<void> {
+		const colCount = columnBuckets.value.length
+		if (colCount <= 0) {
+			return
+		}
+
+		seedFirstRowIfEmpty()
+
+		if (!isMounted) {
+			// 挂载前先铺出首行避免空白，剩余条目等 onMounted DOM 就绪后再精确测量列高
+			if (pendingItems.length == 0) {
+				emitLayoutComplete()
+			}
+			return
+		}
+
+		while (pendingItems.length > 0) {
+			if (unmounted || token != layoutToken) {
+				return
+			}
+			await afterNextTick()
+			if (safeAddTime.value > 0) {
+				await waitMs(safeAddTime.value)
+			}
+			if (unmounted || token != layoutToken) {
+				return
+			}
+
+			const measured = await measureColumnHeights()
+			if (unmounted || token != layoutToken) {
+				return
+			}
+			trackedHeights = measured
+
+			const next = pendingItems.shift()
+			if (next == null) {
+				break
+			}
+			const targetCol = findShortestColumnIndex(trackedHeights)
+			const bucket = columnBuckets.value[targetCol]
+			const imageHeight = computeWaterfallImageHeight(next.item, columnWidth.value, estimateOptions.value)
+			bucket.push({
+				key: next.key,
+				item: next.item,
+				index: next.index,
+				column: targetCol,
+				columnIndex: bucket.length,
+				imageHeight,
+				estimatedHeight: imageHeight
+			})
+		}
+
+		if (unmounted || token != layoutToken) {
+			return
+		}
+		await afterNextTick()
+		if (unmounted || token != layoutToken) {
+			return
+		}
+		trackedHeights = await measureColumnHeights()
+		if (unmounted || token != layoutToken) {
+			return
+		}
+		emitLayoutComplete()
+	}
+
+	/** 对 [startIndex .. list.length - 1] 执行同步或实测排布 */
+	function scheduleDistributeFrom(list : any[], keys : string[], startIndex : number, token : number) : void {
+		const { nextIndex } = distributeWaterfallSync({
+			list,
+			keys,
+			startIndex,
+			columns: columnBuckets.value,
+			heights: trackedHeights,
+			columnWidth: columnWidth.value,
+			rowGapPx: rowGapPx.value,
+			options: estimateOptions.value
+		})
+
+		if (nextIndex >= list.length) {
+			emitLayoutComplete()
+			return
+		}
+
+		const queue : Array<{ item : any; key : string; index : number }> = []
+		for (let i = nextIndex; i < list.length; i++) {
+			queue.push({ item: list[i], key: keys[i], index: i })
+		}
+		pendingItems = queue
+		drainMeasureQueue(token)
+	}
+
+	/** 全量重排 */
+	function resetAndLayout(list : any[], keys : string[]) : void {
+		const token = ++layoutToken
+		pendingItems = []
+		const colCount = effectiveColumnCount.value
+		const fresh = createEmptyWaterfallState(colCount)
+		columnBuckets.value = fresh.columns
+		trackedHeights = fresh.heights
+		trackedKeys = keys.slice()
+
+		if (list.length == 0) {
+			emitLayoutComplete()
+			return
+		}
+		scheduleDistributeFrom(list, keys, 0, token)
+	}
+
+	/** 根据数据源变化执行智能增量更新或全量重排 */
+	function syncWithSourceList(list : any[], forceReset : boolean = false) : void {
+		const colCount = effectiveColumnCount.value
+		const nextKeys = buildWaterfallKeys(list, props.itemKey)
+
+		if (forceReset || columnBuckets.value.length != colCount) {
+			resetAndLayout(list, nextKeys)
+			return
+		}
+
+		// 若上一次实测队列仍在进行中且数据源并非纯追加，取消旧队列并全量重排
+		const diff = diffWaterfallList(trackedKeys, nextKeys)
+
+		if (diff.kind == 'empty') {
+			layoutToken++
+			pendingItems = []
+			const fresh = createEmptyWaterfallState(colCount)
+			columnBuckets.value = fresh.columns
+			trackedHeights = fresh.heights
+			trackedKeys = []
+			emitLayoutComplete()
+			return
+		}
+
+		if (diff.kind == 'noop') {
+			syncExistingEntriesInPlace(list, nextKeys, list.length)
+			if (pendingItems.length > 0) {
+				for (let i = 0; i < pendingItems.length; i++) {
+					const idx = pendingItems[i].index
+					if (idx < list.length) {
+						pendingItems[i].item = list[idx]
+					}
+				}
+			}
+			return
+		}
+
+		if (diff.kind == 'append') {
+			syncExistingEntriesInPlace(list, nextKeys, diff.startIndex)
+			trackedKeys = nextKeys.slice()
+			if (pendingItems.length > 0) {
+				// 实测队列正在运行：直接向队列尾部续接，无需打断当前测量循环
+				for (let i = diff.startIndex; i < list.length; i++) {
+					pendingItems.push({ item: list[i], key: nextKeys[i], index: i })
+				}
+				return
+			}
+			const token = ++layoutToken
+			scheduleDistributeFrom(list, nextKeys, diff.startIndex, token)
+			return
+		}
+
+		if (diff.kind == 'remove') {
+			// 若实测队列未完成时发生删除，直接全量重排避免索引错位
+			if (pendingItems.length > 0) {
+				resetAndLayout(list, nextKeys)
+				return
+			}
+			const safeRowGap = rowGapPx.value > 0 ? rowGapPx.value : 0
+			for (let c = 0; c < columnBuckets.value.length; c++) {
+				const bucket = columnBuckets.value[c]
+				const kept : WaterfallEntry[] = []
+				let removedHeight = 0
+				for (let i = 0; i < bucket.length; i++) {
+					const entry = bucket[i]
+					if (diff.removedKeys.has(entry.key)) {
+						removedHeight += entry.estimatedHeight + (bucket.length > 1 ? safeRowGap : 0)
+					} else {
+						kept.push(entry)
+					}
+				}
+				if (kept.length != bucket.length) {
+					columnBuckets.value[c] = kept
+					trackedHeights[c] = kept.length == 0 ? 0 : Math.max(0, roundPx(trackedHeights[c] - removedHeight))
+				}
+			}
+			trackedKeys = nextKeys.slice()
+			syncExistingEntriesInPlace(list, nextKeys, list.length)
+			emitLayoutComplete()
+			return
+		}
+
+		resetAndLayout(list, nextKeys)
+	}
+
+	// ==================== 交互与对外方法 ====================
+	function onItemClick(entry : WaterfallEntry, colIdx : number, posIdx : number) : void {
+		if (!props.clickable) {
+			return
+		}
+		emit('item-click', {
+			item: entry.item,
+			index: entry.index,
+			column: colIdx,
+			columnIndex: posIdx,
+			key: entry.key
+		})
+	}
+
+	function onLoadMoreClick() : void {
+		emit('load-more')
+	}
+
+	function onLoadMoreRetry() : void {
+		emit('retry')
+	}
+
+	async function relayout() : Promise<void> {
+		await measureContainerWidth()
+		if (unmounted) {
+			return
+		}
+		syncWithSourceList(safeSourceList.value, true)
+	}
+
+	function clear() : void {
+		layoutToken++
+		pendingItems = []
+		const fresh = createEmptyWaterfallState(effectiveColumnCount.value)
+		columnBuckets.value = fresh.columns
+		trackedHeights = fresh.heights
+		trackedKeys = []
+	}
+
+	function remove(key : string | number) : boolean {
+		const target = String(key)
+		// 同时检查尚未插入的待测量队列
+		for (let i = 0; i < pendingItems.length; i++) {
+			if (pendingItems[i].key == target) {
+				pendingItems.splice(i, 1)
+				const keyIdx = trackedKeys.indexOf(target)
+				if (keyIdx >= 0) {
+					trackedKeys.splice(keyIdx, 1)
+				}
+				emitLayoutComplete()
+				return true
+			}
+		}
+		const safeRowGap = rowGapPx.value > 0 ? rowGapPx.value : 0
+		for (let c = 0; c < columnBuckets.value.length; c++) {
+			const bucket = columnBuckets.value[c]
+			for (let i = 0; i < bucket.length; i++) {
+				if (bucket[i].key == target) {
+					const removed = bucket[i]
+					bucket.splice(i, 1)
+					for (let j = i; j < bucket.length; j++) {
+						bucket[j].columnIndex = j
+					}
+					if (bucket.length == 0) {
+						trackedHeights[c] = 0
+					} else {
+						trackedHeights[c] = Math.max(0, roundPx(trackedHeights[c] - removed.estimatedHeight - safeRowGap))
+					}
+					const keyIdx = trackedKeys.indexOf(target)
+					if (keyIdx >= 0) {
+						trackedKeys.splice(keyIdx, 1)
+					}
+					emitLayoutComplete()
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	async function measure() : Promise<WaterfallMeasureResult> {
+		const width = await measureContainerWidth()
+		const heights = await measureColumnHeights()
+		if (!unmounted && heights.length == columnBuckets.value.length) {
+			trackedHeights = heights
+		}
+		return {
+			containerWidth: width,
+			columnWidth: columnWidth.value,
+			columnHeights: heights
+		}
+	}
+
+	function getColumns() : WaterfallEntry[][] {
+		return columnBuckets.value.map((col) => col.slice())
+	}
+
+	function getColumnHeights() : number[] {
+		return trackedHeights.slice()
+	}
+
+	// ==================== 响应式监听与生命周期 ====================
+	// 浅拷贝 list 追踪引用替换与 push/splice/sort/reverse 等原位变更，但不深度遍历业务项字段避免高频重排
+	watch(
+		() => (Array.isArray(props.list) ? props.list.slice() : []),
+		(nextList : any[]) => {
+			syncWithSourceList(nextList, false)
+		},
+		{ immediate: true }
+	)
+
+	watch(
+		() => effectiveColumnCount.value,
+		(nextCols : number) => {
+			if (prevEmittedColumnCount != 0 && prevEmittedColumnCount != nextCols) {
+				emit('column-change', nextCols)
+			}
+			prevEmittedColumnCount = nextCols
+			if (columnBuckets.value.length != nextCols) {
+				syncWithSourceList(safeSourceList.value, true)
+			}
+		},
+		{ immediate: true }
+	)
+
+	watch(
+		() => [
+			resolvedMode.value,
+			props.itemKey,
+			props.widthKey,
+			props.heightKey,
+			props.aspectRatioKey,
+			props.extraHeight,
+			props.minImageHeight,
+			props.maxImageHeight,
+			props.estimateHeight
+		],
+		() => {
+			syncWithSourceList(safeSourceList.value, true)
+		}
+	)
+
+	watch(
+		() => columnWidth.value,
+		() => {
+			refreshEntryMediaHeights()
+			if (isMounted && pendingItems.length == 0 && countRenderedEntries() > 0) {
+				emitLayoutComplete()
+			}
+		}
+	)
+
+	function scheduleWidthMeasure(retry : number = 0) : void {
+		if (unmounted) {
+			return
+		}
+		setTimeout(() => {
+			if (unmounted) return
+			measureContainerWidth().then((w) => {
+				if (!unmounted && w <= 0 && retry < 2) {
+					scheduleWidthMeasure(retry + 1)
+				}
+			})
+		}, retry == 0 ? 24 : 120)
+	}
+
+	useWindowResize(() => {
+		const info = readWindowInfoSafe()
+		if (info != null && typeof info.windowWidth == 'number' && info.windowWidth > 0) {
+			windowWidth.value = info.windowWidth
+		}
+		scheduleWidthMeasure()
+	})
+
+	onMounted(() => {
+		isMounted = true
+		unmounted = false
+		measureContainerWidth().then((w) => {
+			if (!unmounted && w <= 0) {
+				scheduleWidthMeasure(1)
+			}
+		})
+		if (pendingItems.length > 0) {
+			drainMeasureQueue(layoutToken)
+		}
+	})
+
+	onUnmounted(() => {
+		isMounted = false
+		unmounted = true
+		layoutToken++
+		measureSeq++
+		pendingItems = []
+		columnElMap.clear()
+	})
+
+	defineExpose({
+		relayout,
+		clear,
+		remove,
+		measure,
+		getColumns,
+		getColumnHeights
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

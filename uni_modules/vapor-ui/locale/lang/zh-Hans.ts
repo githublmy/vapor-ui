@@ -195,6 +195,10 @@ export const zhHans : LocaleMessages = {
 		expandRow: '展开行',
 		collapseRow: '收起行'
 	},
+	waterfall: {
+		empty: '暂无内容',
+		loading: '加载中...'
+	},
 	pagination: {
 		prev: '上一页',
 		next: '下一页'

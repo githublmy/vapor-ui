@@ -200,6 +200,10 @@ export const en : LocaleMessages = {
 		expandRow: 'Expand row',
 		collapseRow: 'Collapse row'
 	},
+	waterfall: {
+		empty: 'No items yet',
+		loading: 'Loading...'
+	},
 	pagination: {
 		prev: 'Prev',
 		next: 'Next'
