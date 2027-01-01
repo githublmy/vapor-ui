@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "96 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "97 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -289,6 +289,11 @@
 			"path": "pages/component/select/select",
 			"name": "vp-select 下拉选择",
 			"description": "单多选、搜索与远程分页"
+		},
+		{
+			"path": "pages/component/tree-select/tree-select",
+			"name": "vp-tree-select 树形选择器",
+			"description": "组合 vp-tree 与 vp-popup，支持表单触发框与受控弹窗、单/多选半选、标签联动移除、路径展示与搜索定位"
 		},
 		{
 			"path": "pages/component/picker/picker",

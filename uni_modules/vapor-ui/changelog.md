@@ -1,3 +1,6 @@
+## 1.52.0 (2027-01-01)
+- 新增 `vp-tree-select` 树形选择器组件：由 `vp-tree` 与 `vp-popup` 组合封装，支持内置表单触发框（四档尺寸与四种外观）与受控弹窗（`showTrigger="false"` + `v-model:show`）双形态、底部/侧边抽屉/居中弹层及 `#trigger` / `#header` / `#footer` 插槽；支持单选与多选半选、父子不联动（`checkStrictly`）、仅选叶子（`selectableType="leaf"`）、单选点击即关（`closeOnSelect`）、多选标签联动移除与 `collapseCount` 折叠、`showCheckedStrategy`（`all` / `parent` / `leaf`）回显策略、`showPath` 完整层级路径展示、关键字搜索高亮、自动展开已选祖先分支及 `vp-form-item` 表单校验联动；提供 `open` / `close` / `clear` / `expandAll` / `collapseAll` / `getSelectedNode` / `getSelectedNodes` / `getIndeterminateKeys` / `getIndeterminateNodes` 实例方法，并新增 `treeSelect` 中英文语言包词条与 `--vp-tree-select-*`（含 `-dark`）主题变量。
+- 统一 `vp-input`、`vp-search`、`vp-select`（触发框与搜索栏）与 `vp-tree-select` 的清除图标为线框圆形 `close-circle`。
 ## 1.51.0 (2027-01-01)
 - 增强 `vp-table` 表体合并单元格：新增 `spanMethod` 属性，回调接收 `{ row, rowIndex, column, colIndex }` 并返回 `{ rowSpan, colSpan }` / `[rowSpan, colSpan]` / 单数字，按合并矩阵渲染跨行跨列单元格；跨行跨列自动按剩余行列与所属分区截断，兼容冻结列、横纵滚动、虚拟滚动、选择列、序号列、`#cell` 插槽、行点击与单元格点击，新增 `summarySpanMethod` 支持合计行合并（payload.row 为汇总行数据对象），暂不支持与 `tree` / `expandable` 同用；同步更新文档、演示页与回归测试。
 ## 1.50.0 (2027-01-01)

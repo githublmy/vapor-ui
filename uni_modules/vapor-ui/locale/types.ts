@@ -273,6 +273,17 @@ export type LocaleMessages = {
 		searchEmpty : string
 		empty : string
 	}
+	treeSelect : {
+		title : string
+		placeholder : string
+		confirm : string
+		cancel : string
+		clear : string
+		selectedCount : string
+		selectedLabel : string
+		expandAll : string
+		collapseAll : string
+	}
 	upload : {
 		chooseImage : string
 		chooseVideo : string

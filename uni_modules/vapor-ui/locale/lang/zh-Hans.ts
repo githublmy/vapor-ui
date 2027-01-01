@@ -265,6 +265,17 @@ export const zhHans : LocaleMessages = {
 		searchEmpty: '未找到匹配结果',
 		empty: '暂无数据'
 	},
+	treeSelect: {
+		title: '请选择',
+		placeholder: '请选择',
+		confirm: '确定',
+		cancel: '取消',
+		clear: '清空',
+		selectedCount: '已选 {count} 项',
+		selectedLabel: '已选：{label}',
+		expandAll: '展开全部',
+		collapseAll: '收起全部'
+	},
 	upload: {
 		chooseImage: '选择图片',
 		chooseVideo: '选择视频',

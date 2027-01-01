@@ -547,6 +547,20 @@
 | `--vp-plate-keyboard-key-bg` / `-key-active-bg` / `-key-muted-bg` / `-key-muted-active-bg` / `-key-color` / `-key-disabled-color` | 普通键与功能键底色、按压色、文字色及禁用文字色 |
 | `--vp-plate-keyboard-*-dark` | 上述车牌号键盘变量的深色模式版本 |
 
+## 树形选择器变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `--vp-tree-select-bg` / `-bg-filled` / `-bg-disabled` | 触发框默认、填充与禁用背景色 |
+| `--vp-tree-select-border-color` / `-border-underline` / `-focus-border` / `-border-disabled` | 触发框边框、下划线、展开高亮与禁用边框色 |
+| `--vp-tree-select-color` / `-placeholder-color` / `-color-disabled` | 触发框文字、占位符与禁用文字色 |
+| `--vp-tree-select-tag-bg` / `-tag-border` / `-tag-color` / `-tag-close-hover-bg` | 多选已选标签背景、边框、文字与关闭按压色 |
+| `--vp-tree-select-count-bg` / `-count-disabled-bg` / `-active-color` | 多选折叠 `+N` 徽标底色与主题强调文字色 |
+| `--vp-tree-select-popup-bg` / `-body-bg` / `-divider` / `-hover-bg` | 弹层底色、树主体底色、分隔线与按钮按压底色 |
+| `--vp-tree-select-title-color` / `-cancel-color` / `-confirm-color` | 弹层顶栏标题、取消与确定文字色 |
+| `--vp-tree-select-summary-bg` / `-summary-color` | 弹层已选摘要栏底色与文字色 |
+| `--vp-tree-select-*-dark` | 上述树形选择器变量的深色模式版本 |
+
 ## 宿主工程的深色模式
 
 全部组件均已内置 `@media (prefers-color-scheme: dark)` 样式，但**宿主工程必须完成对应配置，原生导航栏、TabBar、页面底色与媒体查询才会协同生效**。以下配置属于宿主工程职责，组件库插件包不附带这些文件（避免污染使用者工程）。

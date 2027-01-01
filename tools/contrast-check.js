@@ -163,6 +163,17 @@ function explicitHostSelector(sel) {
 	if (sel.startsWith('.vp-select__count-text')) return '.vp-select__count';
 	if (sel.startsWith('.vp-select__')) return '.vp-select__panel';
 
+	// vp-tree-select：触发框文字在 .vp-tree-select__field 内，多选标签在 .vp-tree-select__tag 内，
+	// 折叠徽标在 .vp-tree-select__count 内，摘要与快捷工具文案在 .vp-tree-select__summary 内，
+	// 顶栏标题与操作按钮文案在 .vp-tree-select__popup 内
+	if (sel.startsWith('.vp-tree-select__value')) return '.vp-tree-select__field';
+	if (sel === '.vp-tree-select__tag-text--disabled') return '.vp-tree-select__tag--disabled';
+	if (sel.startsWith('.vp-tree-select__tag-text')) return '.vp-tree-select__tag';
+	if (sel === '.vp-tree-select__count-text--disabled') return '.vp-tree-select__count--disabled';
+	if (sel.startsWith('.vp-tree-select__count-text')) return '.vp-tree-select__count';
+	if (sel.startsWith('.vp-tree-select__summary-') || sel.startsWith('.vp-tree-select__tool-text')) return '.vp-tree-select__summary';
+	if (sel.startsWith('.vp-tree-select__')) return '.vp-tree-select__popup';
+
 	// vp-loading：全屏遮罩态文字在 .vp-loading__card 内；常规文字/圆环/脉冲点位于页面底色上
 	if (sel === '.vp-loading__text--overlay') return '.vp-loading__card';
 	if (sel.startsWith('.vp-loading__')) return null;

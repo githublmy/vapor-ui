@@ -350,6 +350,12 @@
 			}
 		},
 		{
+			"path": "pages/component/tree-select/tree-select",
+			"style": {
+				"navigationBarTitleText": "vp-tree-select"
+			}
+		},
+		{
 			"path": "pages/component/picker/picker",
 			"style": {
 				"navigationBarTitleText": "vp-picker"

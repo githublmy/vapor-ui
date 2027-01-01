@@ -91,6 +91,7 @@ const COMPONENTS = [
 	{ name: 'vp-rate', title: '评分', category: '表单组件', summary: '星级评分控件，支持半星、滑动连续评分、二次点击清零、自定义图标或字符、按分值变色与文案及表单校验联动' },
 	{ name: 'vp-search', title: '搜索框', category: '表单组件', summary: '胶囊/方形搜索栏、清除按钮、只读跳转、操作按钮与前后插槽' },
 	{ name: 'vp-select', title: '下拉选择', category: '表单组件', summary: '跟随表单控件的浮层下拉选择器，支持单选/多选折叠、本地与远程搜索分页、自动翻转并联动表单校验' },
+	{ name: 'vp-tree-select', title: '树形选择器', category: '表单组件', summary: '由 vp-tree 与 vp-popup 组合的树形选择器，支持内置表单触发框与受控弹窗双形态、单选与多选半选、父子不联动、仅选叶子、标签联动移除、完整路径展示、关键字搜索与表单校验联动' },
 	{ name: 'vp-cascader', title: '级联选择器', category: '表单组件', summary: '多级步进树形选择器，支持底部弹窗与内嵌双形态、单值或路径数组、任意级确认与异步懒加载' },
 	{ name: 'vp-picker', title: '滚轮选择器', category: '表单组件', summary: '单列、多列与级联选择，支持底部弹窗与内嵌模式并联动表单校验' },
 	{ name: 'vp-datetime-picker', title: '日期时间选择器', category: '表单组件', summary: 'date / datetime / time / year-month / year 五种模式、范围限制与分钟步长' },

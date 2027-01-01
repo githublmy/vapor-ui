@@ -80,7 +80,7 @@
 			<!-- #endif -->
 			@click="onClear"
 		>
-			<vp-icon name="close-circle-fill" :size="clearIconSize" type="info" />
+			<vp-icon name="close-circle" :size="clearIconSize" type="info" />
 		</view>
 
 		<!-- 密码明文切换：右侧眼睛图标，点击在密文 / 明文之间切换；同样不能加 @touchstart.stop -->

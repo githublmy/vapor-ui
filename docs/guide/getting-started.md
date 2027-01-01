@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 96 个）
+## 组件清单（共 97 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -108,6 +108,7 @@
 | [vp-rate](/components/rate) | 评分，整数与半星选择、触摸/鼠标滑动评分、点击清零、分级颜色与文案、只读精确小数及表单校验联动 |
 | [vp-search](/components/search) | 搜索框，胶囊 / 方形外观、清除按钮、只读跳转与右侧操作按钮 |
 | [vp-select](/components/select) | 下拉选择，跟随表单浮层展开、自动翻转、多选可移除标签、本地/远程搜索、虚拟长列表与表单校验联动 |
+| [vp-tree-select](/components/tree-select) | 树形选择器，组合 `vp-tree` 与 `vp-popup`，支持表单触发框与受控弹窗、单/多选半选、标签联动移除、路径展示、搜索高亮与侧边抽屉 |
 | [vp-cascader](/components/cascader) | 级联选择器，多级步进树形选择、弹窗与内嵌双形态、路径数组、任意级确认与异步懒加载 |
 | [vp-picker](/components/picker) | 滚轮选择器，单列 / 多列 / 级联，支持底部弹窗与内嵌模式 |
 | [vp-datetime-picker](/components/datetime-picker) | 日期时间选择器，5 种模式、范围限制与分钟步长 |

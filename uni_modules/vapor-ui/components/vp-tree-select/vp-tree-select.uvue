@@ -1,0 +1,1467 @@
+<template>
+	<view class="vp-tree-select" :class="rootClass">
+		<!-- 触发区：支持 #trigger 自定义插槽或默认对齐 vp-select / vp-input 的触发框；showTrigger=false 且无插槽时不渲染 -->
+		<template v-if="hasTriggerSlot">
+			<slot
+				name="trigger"
+				:open="open"
+				:close="close"
+				:visible="popupVisible"
+				:disabled="props.disabled"
+				:readonly="props.readonly"
+				:has-selection="hasSelection"
+				:label="display.singleLabel"
+				:tags="display.tags"
+				:collapsed="display.collapsed"
+				:selected-nodes="selectedNodes"
+			></slot>
+		</template>
+
+		<view
+			v-else-if="props.showTrigger"
+			class="vp-tree-select__field"
+			:class="fieldClass"
+			:style="fieldInlineStyle"
+		>
+			<view
+				class="vp-tree-select__trigger"
+				:class="triggerClass"
+				@click="onTriggerClick"
+				<!-- #ifdef WEB -->
+				role="combobox"
+				:tabindex="isInteractive ? 0 : -1"
+				:aria-disabled="props.disabled"
+				:aria-readonly="props.readonly"
+				:aria-expanded="popupVisible"
+				@keydown="onTriggerKeydown"
+				<!-- #endif -->
+			>
+				<view class="vp-tree-select__selection">
+					<!-- 多选已选态：可单独移除的标签列表，超出 collapseCount 折叠为 +N -->
+					<view v-if="props.multiple && hasSelection" class="vp-tree-select__tags" :class="tagsClass">
+						<view
+							v-for="tag in display.tags"
+							:key="tag.key"
+							class="vp-tree-select__tag"
+							:class="tagItemClass(tag)"
+						>
+							<text
+								class="vp-tree-select__tag-text"
+								:class="tagTextClass(tag)"
+								:max-lines="1"
+							>{{ tag.label }}</text>
+							<view
+								v-if="canRemoveTag(tag)"
+								class="vp-tree-select__tag-close"
+								:hover-class="tagCloseHoverClass"
+								:hover-stay-time="60"
+								@click.stop="onRemoveTag(tag)"
+								<!-- #ifdef WEB -->
+								role="button"
+								tabindex="0"
+								:aria-label="t('tag.close')"
+								@keydown="onRemoveTagKeydown($event, tag)"
+								<!-- #endif -->
+							>
+								<vp-icon name="close" :size="tagCloseIconSize" type="info" />
+							</view>
+						</view>
+						<view
+							v-if="display.collapsed > 0"
+							class="vp-tree-select__count"
+							:class="countClass"
+						>
+							<text
+								class="vp-tree-select__count-text"
+								:class="countTextClass"
+								:style="countTextStyle"
+							>+{{ display.collapsed }}</text>
+						</view>
+					</view>
+
+					<!-- 单选已选态或未选占位态 -->
+					<text
+						v-else
+						class="vp-tree-select__value"
+						:class="valueTextClass"
+						:max-lines="1"
+					>{{ hasSelection ? display.singleLabel : resolvedPlaceholder }}</text>
+				</view>
+
+				<!-- 清除图标 -->
+				<view
+					v-if="canClear"
+					class="vp-tree-select__clear"
+					@click.stop="onClearClick"
+					<!-- #ifdef WEB -->
+					role="button"
+					tabindex="0"
+					:aria-label="t('common.clear')"
+					@keydown="onClearKeydown"
+					<!-- #endif -->
+				>
+					<vp-icon name="close-circle" :size="clearIconSize" type="info" />
+				</view>
+
+				<!-- 右侧指示箭头 -->
+				<view class="vp-tree-select__arrow">
+					<vp-icon
+						:name="popupVisible ? 'up' : 'down'"
+						:size="arrowIconSize"
+						:type="arrowIconType"
+						:color="arrowIconColor"
+					/>
+				</view>
+			</view>
+		</view>
+
+		<!-- 树选择弹层：复用 vp-popup，未展开时不挂载内部 vp-tree 避免拖慢页面入场 -->
+		<vp-popup
+			:model-value="popupVisible"
+			:position="resolvedPosition"
+			:round="props.round"
+			:mask-closable="props.maskClosable"
+			:width="resolvedPopupWidth"
+			:z-index="resolvedZIndex"
+			:safe-area-inset-bottom="props.safeAreaInsetBottom"
+			:safe-area-inset-top="resolvedSafeAreaTop"
+			:lock-scroll="props.lockScroll"
+			:custom-class="props.customPopupClass"
+			@update:model-value="onPopupModelUpdate"
+			@click-mask="onMaskClick"
+			@open="onPopupOpen"
+			@closed="onPopupClosed"
+		>
+			<view v-if="panelMounted" class="vp-tree-select__popup" :class="popupInnerClass">
+				<!-- 顶部操作栏 -->
+				<view v-if="props.showHeader" class="vp-tree-select__header">
+					<slot
+						name="header"
+						:title="resolvedTitle"
+						:cancel="onCancel"
+						:confirm="onConfirm"
+						:clear="onClearDraft"
+						:has-draft="hasDraftSelection"
+						:draft-count="draftDisplay.displayCount"
+					>
+						<view
+							class="vp-tree-select__action"
+							:hover-class="actionHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							@keydown="onActionKeydown($event, onCancel)"
+							<!-- #endif -->
+							@click="onCancel"
+						>
+							<text class="vp-tree-select__action-text">{{ resolvedCancelText }}</text>
+						</view>
+
+						<text class="vp-tree-select__title" :max-lines="1">{{ resolvedTitle }}</text>
+
+						<view
+							v-if="showConfirmAction"
+							class="vp-tree-select__action vp-tree-select__action--right"
+							:hover-class="actionHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							@keydown="onActionKeydown($event, onConfirm)"
+							<!-- #endif -->
+							@click="onConfirm"
+						>
+							<text
+								class="vp-tree-select__action-text vp-tree-select__action-text--confirm"
+								:style="accentTextStyle"
+							>{{ resolvedConfirmText }}</text>
+						</view>
+						<view v-else class="vp-tree-select__action vp-tree-select__action--right"></view>
+					</slot>
+				</view>
+
+				<!-- 摘要与快捷操作条：展示当前草稿已选摘要/数量，提供一键展开/收起与清空 -->
+				<view v-if="showSummaryBar" class="vp-tree-select__summary">
+					<text class="vp-tree-select__summary-text" :max-lines="1">{{ summaryText }}</text>
+					<view class="vp-tree-select__summary-actions">
+						<view
+							v-if="props.showExpandActions"
+							class="vp-tree-select__tool"
+							:hover-class="toolHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							@keydown="onActionKeydown($event, expandAll)"
+							<!-- #endif -->
+							@click="expandAll"
+						>
+							<text class="vp-tree-select__tool-text">{{ t('treeSelect.expandAll') }}</text>
+						</view>
+						<view
+							v-if="props.showExpandActions"
+							class="vp-tree-select__tool"
+							:hover-class="toolHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							@keydown="onActionKeydown($event, collapseAll)"
+							<!-- #endif -->
+							@click="collapseAll"
+						>
+							<text class="vp-tree-select__tool-text">{{ t('treeSelect.collapseAll') }}</text>
+						</view>
+						<view
+							v-if="props.clearable && hasDraftSelection"
+							class="vp-tree-select__tool"
+							:hover-class="toolHoverClass"
+							:hover-stay-time="60"
+							<!-- #ifdef WEB -->
+							role="button"
+							tabindex="0"
+							@keydown="onActionKeydown($event, onClearDraft)"
+							<!-- #endif -->
+							@click="onClearDraft"
+						>
+							<text class="vp-tree-select__tool-text vp-tree-select__tool-text--accent" :style="accentTextStyle">
+								{{ resolvedClearText }}
+							</text>
+						</view>
+					</view>
+				</view>
+
+				<!-- 树形主体区：非抽屉模式给明确高度防止 list-view 塌陷，弹层退出 display:none 后挂载 vp-tree -->
+				<view class="vp-tree-select__body" :class="bodyClass" :style="bodyInlineStyle">
+					<vp-tree
+						v-if="panelReady"
+						ref="treeRef"
+						:data="props.data"
+						:tree-props="props.treeProps"
+						:model-value="draftModelValue"
+						:checkable="props.multiple"
+						:check-strictly="props.checkStrictly"
+						:selectable-type="resolvedSelectableType"
+						:theme-color="normalizedThemeColor"
+						:searchable="props.searchable"
+						:search-placeholder="props.searchPlaceholder"
+						:search-empty-text="props.searchEmptyText"
+						:default-expand-all="props.defaultExpandAll"
+						:default-expand-level="props.defaultExpandLevel"
+						:expanded-keys="popupExpandedKeys"
+						:indent-width="props.indentWidth"
+						:row-height="props.rowHeight"
+						:loading="props.loading"
+						:loading-text="props.loadingText"
+						:empty-text="props.emptyText"
+						:custom-class="props.customTreeClass"
+						@update:model-value="onTreeModelUpdate"
+						@update:expanded-keys="onTreeExpandedUpdate"
+						@node-click="onTreeNodeClick"
+						@check="onTreeCheck"
+						@expand="onTreeExpand"
+					/>
+				</view>
+
+				<!-- 可选页脚插槽 -->
+				<view v-if="hasFooterSlot" class="vp-tree-select__footer">
+					<slot
+						name="footer"
+						:confirm="onConfirm"
+						:cancel="onCancel"
+						:clear="onClearDraft"
+						:has-draft="hasDraftSelection"
+						:draft-count="draftDisplay.displayCount"
+					></slot>
+				</view>
+			</view>
+		</vp-popup>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-tree-select 树形选择器
+	 * @description 由 vp-tree 与 vp-popup 组合封装的树形选择器，支持内置表单触发框与受控弹窗（v-model:show）双形态、
+	 * 单选与多选（含半选态、父子不联动 checkStrictly 与仅选叶子节点）、触发框标签折叠与联动移除、完整层级路径展示、
+	 * 关键字搜索高亮、自动展开已选祖先分支、底部/侧边/居中弹层以及 vp-form-item 表单校验联动
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import VpTree from '../vp-tree/vp-tree.uvue'
+	import { joinClasses, resolveSizeToken } from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import { useLocale } from '../../locale'
+	import { VAPOR_FORM_FIELD_KEY, FormFieldContext } from '../../utils/form'
+	import {
+		DEFAULT_TREE_SELECT_HEIGHT,
+		DEFAULT_TREE_SELECT_PATH_SEPARATOR,
+		DEFAULT_TREE_SELECT_Z_INDEX,
+		buildRawKeyFallbackMap,
+		buildTreeSelectIndex,
+		buildTreeSelectPayload,
+		buildTreeSelectValueSignature,
+		collectIndeterminateKeys,
+		computeAutoExpandKeys,
+		mergeTreeSelectRememberedLabels,
+		normalizeTreeSelectKeys,
+		removeTreeSelectTag,
+		resolvePathSeparator,
+		resolveTreeSelectAlign,
+		resolveTreeSelectCheckedStrategy,
+		resolveTreeSelectDisplay,
+		resolveTreeSelectHeight,
+		resolveTreeSelectPosition,
+		resolveTreeSelectSelectableType,
+		resolveTreeSelectSize,
+		resolveTreeSelectVariant,
+		resolveTreeSelectZIndex,
+		toTreeSelectRawKey
+	} from './tree-select-logic'
+	import type {
+		TreeSelectAlign,
+		TreeSelectCheckEvent,
+		TreeSelectCheckedStrategy,
+		TreeSelectExpandEvent,
+		TreeSelectKey,
+		TreeSelectModelValue,
+		TreeSelectNode,
+		TreeSelectNodeInfo,
+		TreeSelectPayload,
+		TreeSelectPopupPosition,
+		TreeSelectPropsConfig,
+		TreeSelectSelectableType,
+		TreeSelectSize,
+		TreeSelectTagItem,
+		TreeSelectVariant
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 绑定值（配合 v-model 使用）；单选为节点原始 key 或 null，多选为原始 key 数组
+		 * @default null
+		 */
+		modelValue? : TreeSelectModelValue
+		/**
+		 * @description 控制选择弹窗显隐（配合 v-model:show 使用）；使用内置触发框时可不绑定，由组件自动管理
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 树形数据源，默认节点结构 { id, label, children, disabled }
+		 * @default []
+		 */
+		data? : TreeSelectNode[]
+		/**
+		 * @description 节点字段映射配置（支持字段名字符串或取值函数，与 vp-tree 的 treeProps 一致）
+		 * @default {}
+		 */
+		treeProps? : TreeSelectPropsConfig
+		/**
+		 * @description 是否开启多选模式（复选框 + 半选态）
+		 * @default false
+		 */
+		multiple? : boolean
+		/**
+		 * @description 多选模式下是否父子不互相关联（开启后勾选节点互不影响、无半选态，禁用仅作用于自身）
+		 * @default false
+		 */
+		checkStrictly? : boolean
+		/**
+		 * @description 节点可选策略：all 全部节点可选 / leaf 仅叶子节点可选
+		 * @default "all"
+		 */
+		selectableType? : TreeSelectSelectableType
+		/**
+		 * @description 多选触发框与摘要栏的回显策略：all 全部已选 / parent 合并仅显示已全选的父节点 / leaf 仅显示叶子节点（checkStrictly 模式下自动忽略）
+		 * @default "all"
+		 */
+		showCheckedStrategy? : TreeSelectCheckedStrategy
+		/**
+		 * @description 触发框与摘要栏是否展示节点的完整层级路径（如「总部 / 技术中心 / 前端组」）
+		 * @default false
+		 */
+		showPath? : boolean
+		/**
+		 * @description 层级路径拼接分隔符（showPath 为 true 时生效）
+		 * @default " / "
+		 */
+		pathSeparator? : string
+		/**
+		 * @description 单选模式下点击可选节点是否立即提交并关闭弹窗（无需再点确定）
+		 * @default false
+		 */
+		closeOnSelect? : boolean
+		/**
+		 * @description 打开弹窗时是否自动展开已选节点的所有祖先层级
+		 * @default true
+		 */
+		autoExpandSelected? : boolean
+		/**
+		 * @description 是否渲染内置表单触发框；设为 false 时作为纯受控弹窗（配合 vp-cell / 按钮 + v-model:show 使用）
+		 * @default true
+		 */
+		showTrigger? : boolean
+		/**
+		 * @description 触发框未选占位文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		placeholder? : string | null
+		/**
+		 * @description 是否允许清空（触发框有值时显示清除图标，弹窗摘要栏同步提供清空操作）
+		 * @default false
+		 */
+		clearable? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 是否只读（展示选中内容但不响应弹窗、清除与移除标签操作）
+		 * @default false
+		 */
+		readonly? : boolean
+		/**
+		 * @description 多选时触发框最多展示的标签数量，超出部分折叠为 +N；0 表示全部展示不折叠
+		 * @default 0
+		 */
+		collapseCount? : number
+		/**
+		 * @description 触发框尺寸档位，与 vp-input / vp-select 对齐：mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : TreeSelectSize
+		/**
+		 * @description 触发框外观样式，与 vp-input / vp-select 对齐：outlined / filled / underline / none
+		 * @default "outlined"
+		 */
+		variant? : TreeSelectVariant
+		/**
+		 * @description 触发框内容水平对齐方式：left / center / right
+		 * @default "left"
+		 */
+		inputAlign? : TreeSelectAlign
+		/**
+		 * @description 自定义主题色（透传给 vp-tree 并用于触发框激活态、计数徽标与确认按钮），留空跟随组件库品牌色
+		 * @default ""
+		 */
+		themeColor? : string
+		/**
+		 * @description 弹窗内是否显示树节点搜索框
+		 * @default false
+		 */
+		searchable? : boolean
+		/**
+		 * @description 搜索框占位文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		searchPlaceholder? : string | null
+		/**
+		 * @description 搜索无匹配结果提示文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		searchEmptyText? : string | null
+		/**
+		 * @description 是否默认展开全部节点
+		 * @default false
+		 */
+		defaultExpandAll? : boolean
+		/**
+		 * @description 默认展开层级上限（配合 defaultExpandAll，0 表示不限制）
+		 * @default 0
+		 */
+		defaultExpandLevel? : number
+		/**
+		 * @description 已展开节点 key 列表（受控，支持 v-model:expandedKeys）
+		 * @default []
+		 */
+		expandedKeys? : TreeSelectKey[]
+		/**
+		 * @description 树形每级缩进像素
+		 * @default 18
+		 */
+		indentWidth? : number
+		/**
+		 * @description 树形节点行高像素
+		 * @default 44
+		 */
+		rowHeight? : number
+		/**
+		 * @description 树数据是否处于加载中
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 加载中提示文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		loadingText? : string | null
+		/**
+		 * @description 空数据提示文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		emptyText? : string | null
+		/**
+		 * @description 弹窗顶部标题文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		title? : string | null
+		/**
+		 * @description 弹窗取消按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		cancelText? : string | null
+		/**
+		 * @description 弹窗确定按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		confirmText? : string | null
+		/**
+		 * @description 弹窗摘要栏清空按钮文案，未传时跟随语言包默认文案
+		 * @default null
+		 */
+		clearText? : string | null
+		/**
+		 * @description 是否显示弹窗顶部操作栏
+		 * @default true
+		 */
+		showHeader? : boolean
+		/**
+		 * @description 是否在弹窗内显示已选摘要与快捷操作栏（无已选草稿且未开启 showExpandActions 时自动隐藏）
+		 * @default true
+		 */
+		showSummary? : boolean
+		/**
+		 * @description 是否在弹窗摘要栏显示「展开全部 / 收起全部」快捷按钮
+		 * @default false
+		 */
+		showExpandActions? : boolean
+		/**
+		 * @description 弹层弹出方向：bottom / right / left / center
+		 * @default "bottom"
+		 */
+		popupPosition? : TreeSelectPopupPosition
+		/**
+		 * @description 弹层宽度（常用于 right / left / center 方向），数字按 px 处理
+		 * @default ""
+		 */
+		popupWidth? : number | string
+		/**
+		 * @description 弹窗内树视图区域高度（数字按 px 处理，支持 px/rpx；left/right 抽屉模式下自动撑满剩余高度）
+		 * @default 360
+		 */
+		treeHeight? : number | string
+		/**
+		 * @description 弹层是否启用圆角
+		 * @default true
+		 */
+		round? : boolean
+		/**
+		 * @description 点击遮罩是否关闭弹窗
+		 * @default true
+		 */
+		maskClosable? : boolean
+		/**
+		 * @description 是否开启底部安全区适配
+		 * @default true
+		 */
+		safeAreaInsetBottom? : boolean
+		/**
+		 * @description 是否开启顶部安全区适配（left / right 抽屉方向默认建议开启）
+		 * @default false
+		 */
+		safeAreaInsetTop? : boolean
+		/**
+		 * @description 弹层打开时是否锁定背景页面滚动（Web 端生效）
+		 * @default true
+		 */
+		lockScroll? : boolean
+		/**
+		 * @description 弹层层级，默认 9200
+		 * @default 9200
+		 */
+		zIndex? : number
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 弹窗根节点外部样式类（透传至 vp-popup）
+		 * @default ""
+		 */
+		customPopupClass? : string.ClassString
+		/**
+		 * @description 内部树组件外部样式类（透传至 vp-tree）
+		 * @default ""
+		 */
+		customTreeClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: null,
+		show: false,
+		data: () : TreeSelectNode[] => [],
+		treeProps: () : TreeSelectPropsConfig => ({}),
+		multiple: false,
+		checkStrictly: false,
+		selectableType: 'all',
+		showCheckedStrategy: 'all',
+		showPath: false,
+		pathSeparator: DEFAULT_TREE_SELECT_PATH_SEPARATOR,
+		closeOnSelect: false,
+		autoExpandSelected: true,
+		showTrigger: true,
+		placeholder: null,
+		clearable: false,
+		disabled: false,
+		readonly: false,
+		collapseCount: 0,
+		size: 'medium',
+		variant: 'outlined',
+		inputAlign: 'left',
+		themeColor: '',
+		searchable: false,
+		searchPlaceholder: null,
+		searchEmptyText: null,
+		defaultExpandAll: false,
+		defaultExpandLevel: 0,
+		expandedKeys: () : TreeSelectKey[] => [],
+		indentWidth: 18,
+		rowHeight: 44,
+		loading: false,
+		loadingText: null,
+		emptyText: null,
+		title: null,
+		cancelText: null,
+		confirmText: null,
+		clearText: null,
+		showHeader: true,
+		showSummary: true,
+		showExpandActions: false,
+		popupPosition: 'bottom',
+		popupWidth: '',
+		treeHeight: DEFAULT_TREE_SELECT_HEIGHT,
+		round: true,
+		maskClosable: true,
+		safeAreaInsetBottom: true,
+		safeAreaInsetTop: false,
+		lockScroll: true,
+		zIndex: DEFAULT_TREE_SELECT_Z_INDEX,
+		customClass: '',
+		customPopupClass: '',
+		customTreeClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** v-model 绑定值变化 */
+		'update:modelValue': [value: TreeSelectModelValue]
+		/** 弹窗显隐双向绑定 */
+		'update:show': [show: boolean]
+		/** 展开节点列表双向绑定 */
+		'update:expandedKeys': [keys: TreeSelectKey[]]
+		/** 确认、清空或移除标签导致选中值变化时触发 */
+		change: [value: TreeSelectModelValue, payload: TreeSelectPayload]
+		/** 点击确认或单选 closeOnSelect 落定时触发 */
+		confirm: [payload: TreeSelectPayload]
+		/** 点击取消或遮罩关闭弹窗时触发 */
+		cancel: []
+		/** 点击清除按钮清空已选值时触发 */
+		clear: []
+		/** 多选触发框移除单个标签时触发 */
+		'remove-tag': [value: TreeSelectKey, node: TreeSelectNodeInfo | null]
+		/** 弹层打开时触发 */
+		open: []
+		/** 弹层关闭时触发 */
+		close: []
+		/** 透传 vp-tree 单选点击节点事件 */
+		'node-click': [event: TreeSelectNodeInfo]
+		/** 透传 vp-tree 多选勾选变化事件 */
+		check: [event: TreeSelectCheckEvent]
+		/** 透传 vp-tree 节点展开/收起事件 */
+		expand: [event: TreeSelectExpandEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpTreeSelect',
+		externalClasses: ['custom-class', 'custom-popup-class', 'custom-tree-class']
+	})
+
+	defineSlots<{
+		/** 自定义触发区域 */
+		trigger(props : {
+			open : () => void
+			close : () => void
+			visible : boolean
+			disabled : boolean
+			readonly : boolean
+			hasSelection : boolean
+			label : string
+			tags : TreeSelectTagItem[]
+			collapsed : number
+			selectedNodes : TreeSelectNodeInfo[]
+		}) : void
+		/** 自定义弹窗顶部操作栏 */
+		header(props : {
+			title : string
+			cancel : () => void
+			confirm : () => void
+			clear : () => void
+			hasDraft : boolean
+			draftCount : number
+		}) : void
+		/** 自定义弹窗页脚区域 */
+		footer(props : {
+			confirm : () => void
+			cancel : () => void
+			clear : () => void
+			hasDraft : boolean
+			draftCount : number
+		}) : void
+	}>()
+
+	const slots = useSlots()
+	const { t } = useLocale()
+	const appDark = useAppDarkMode()
+	const formField = inject<FormFieldContext | null>(VAPOR_FORM_FIELD_KEY, null)
+
+	const treeRef = ref<any>(null)
+
+	// ==================== 归一化配置 ====================
+
+	const resolvedSize = computed<TreeSelectSize>(() => resolveTreeSelectSize(props.size))
+	const resolvedVariant = computed<TreeSelectVariant>(() => resolveTreeSelectVariant(props.variant))
+	const resolvedAlign = computed<TreeSelectAlign>(() => resolveTreeSelectAlign(props.inputAlign))
+	const resolvedPosition = computed<TreeSelectPopupPosition>(() => resolveTreeSelectPosition(props.popupPosition))
+	const resolvedSelectableType = computed<TreeSelectSelectableType>(() => resolveTreeSelectSelectableType(props.selectableType))
+	const resolvedStrategy = computed<TreeSelectCheckedStrategy>(() => resolveTreeSelectCheckedStrategy(props.showCheckedStrategy))
+	const resolvedSeparator = computed<string>(() => resolvePathSeparator(props.pathSeparator))
+	const resolvedZIndex = computed<number>(() => resolveTreeSelectZIndex(props.zIndex))
+	const resolvedTreeHeight = computed<string>(() => resolveTreeSelectHeight(props.treeHeight))
+	const normalizedThemeColor = computed<string>(() => (typeof props.themeColor == 'string' ? props.themeColor.trim() : ''))
+
+	const isDrawerPosition = computed<boolean>(() => resolvedPosition.value == 'left' || resolvedPosition.value == 'right')
+	const resolvedSafeAreaTop = computed<boolean>(() => props.safeAreaInsetTop || isDrawerPosition.value)
+	const resolvedPopupWidth = computed<number | string>(() => {
+		if (props.popupWidth != '' && props.popupWidth != null) {
+			return props.popupWidth
+		}
+		if (isDrawerPosition.value) {
+			return '82%'
+		}
+		if (resolvedPosition.value == 'center') {
+			return '88%'
+		}
+		return ''
+	})
+
+	const hasTriggerSlot = computed<boolean>(() => slots['trigger'] != null)
+	const hasFooterSlot = computed<boolean>(() => slots['footer'] != null)
+
+	const resolvedPlaceholder = computed<string>(() => (props.placeholder != null ? props.placeholder : t('treeSelect.placeholder')))
+	const resolvedTitle = computed<string>(() => (props.title != null ? props.title : t('treeSelect.title')))
+	const resolvedCancelText = computed<string>(() => (props.cancelText != null ? props.cancelText : t('treeSelect.cancel')))
+	const resolvedConfirmText = computed<string>(() => (props.confirmText != null ? props.confirmText : t('treeSelect.confirm')))
+	const resolvedClearText = computed<string>(() => (props.clearText != null ? props.clearText : t('treeSelect.clear')))
+
+	const isInteractive = computed<boolean>(() => !props.disabled && !props.readonly)
+	const showConfirmAction = computed<boolean>(() => props.multiple || !props.closeOnSelect)
+
+	// ==================== 树全量索引与已选/草稿状态 ====================
+
+	const treeIndex = computed(() => buildTreeSelectIndex(props.data, props.treeProps))
+	const rawFallbackMap = computed(() => buildRawKeyFallbackMap(props.modelValue))
+
+	/** 已提交的规范化字符串 key 列表 */
+	const committedKeys = computed<string[]>(() => {
+		return normalizeTreeSelectKeys(
+			props.modelValue,
+			treeIndex.value,
+			props.multiple,
+			resolvedSelectableType.value,
+			props.checkStrictly
+		)
+	})
+
+	/** 已选展示文案记忆表（防止数据异步刷新间隙触发框闪烁裸 ID） */
+	const rememberedLabels = shallowRef<Map<string, string>>(new Map())
+
+	watch(
+		[committedKeys, treeIndex, () => props.showPath, resolvedSeparator],
+		([keys, idx, showPath, sep]) => {
+			rememberedLabels.value = mergeTreeSelectRememberedLabels(
+				keys,
+				idx,
+				rememberedLabels.value,
+				showPath,
+				sep
+			)
+		},
+		{ immediate: true }
+	)
+
+	const display = computed(() => {
+		return resolveTreeSelectDisplay(committedKeys.value, treeIndex.value, {
+			multiple: props.multiple,
+			checkStrictly: props.checkStrictly,
+			strategy: resolvedStrategy.value,
+			showPath: props.showPath,
+			pathSeparator: resolvedSeparator.value,
+			collapseCount: props.collapseCount,
+			rememberedLabels: rememberedLabels.value,
+			fallbackRawMap: rawFallbackMap.value
+		})
+	})
+
+	const hasSelection = computed<boolean>(() => committedKeys.value.length > 0)
+	const canClear = computed<boolean>(() => props.clearable && isInteractive.value && hasSelection.value)
+
+	const selectedNodes = computed<TreeSelectNodeInfo[]>(() => {
+		const idx = treeIndex.value
+		const result : TreeSelectNodeInfo[] = []
+		for (let i = 0; i < committedKeys.value.length; i++) {
+			const info = idx.infoMap.get(committedKeys.value[i])
+			if (info != null) {
+				result.push(info)
+			}
+		}
+		return result
+	})
+
+	/** 弹窗显隐状态（支持内置触发框自管理与外部 v-model:show 受控双模式） */
+	const popupVisible = ref<boolean>(props.show)
+	const panelMounted = ref<boolean>(false)
+	const panelReady = ref<boolean>(false)
+	let mountTimer : any = 0
+	let mountSeq : number = 0
+	let closing : boolean = false
+
+	/** 弹窗内草稿选中 key 列表（取消/遮罩关闭时不污染外部 v-model） */
+	const draftKeys = ref<string[]>([])
+	const popupExpandedKeys = ref<TreeSelectKey[]>([])
+
+	const draftModelValue = computed<TreeSelectModelValue>(() => {
+		const idx = treeIndex.value
+		if (props.multiple) {
+			return draftKeys.value.map((k) => toTreeSelectRawKey(k, idx, rawFallbackMap.value))
+		}
+		if (draftKeys.value.length == 0) {
+			return null
+		}
+		return toTreeSelectRawKey(draftKeys.value[0], idx, rawFallbackMap.value)
+	})
+
+	const draftDisplay = computed(() => {
+		return resolveTreeSelectDisplay(draftKeys.value, treeIndex.value, {
+			multiple: props.multiple,
+			checkStrictly: props.checkStrictly,
+			strategy: resolvedStrategy.value,
+			showPath: props.showPath,
+			pathSeparator: resolvedSeparator.value,
+			collapseCount: 0,
+			rememberedLabels: rememberedLabels.value,
+			fallbackRawMap: rawFallbackMap.value
+		})
+	})
+
+	const hasDraftSelection = computed<boolean>(() => draftKeys.value.length > 0)
+
+	const showSummaryBar = computed<boolean>(() => {
+		return props.showSummary && (hasDraftSelection.value || props.showExpandActions)
+	})
+
+	const summaryText = computed<string>(() => {
+		if (!hasDraftSelection.value) {
+			return ''
+		}
+		if (props.multiple) {
+			return t('treeSelect.selectedCount', { count: draftDisplay.value.displayCount })
+		}
+		return t('treeSelect.selectedLabel', { label: draftDisplay.value.singleLabel })
+	})
+
+	function clearMountTimer() : void {
+		if (mountTimer != 0) {
+			clearTimeout(mountTimer)
+			mountTimer = 0
+		}
+	}
+
+	function syncDraftFromCommitted() : void {
+		draftKeys.value = committedKeys.value.slice()
+	}
+
+	function preparePopupExpandKeys() : void {
+		if (props.defaultExpandAll) {
+			popupExpandedKeys.value = props.expandedKeys.slice()
+			return
+		}
+		if (props.autoExpandSelected && draftKeys.value.length > 0) {
+			popupExpandedKeys.value = computeAutoExpandKeys(draftKeys.value, treeIndex.value, props.expandedKeys)
+		} else {
+			popupExpandedKeys.value = props.expandedKeys.slice()
+		}
+	}
+
+	watch(
+		() => props.show,
+		(val : boolean) => {
+			if (val === popupVisible.value) {
+				return
+			}
+			popupVisible.value = val
+		}
+	)
+
+	watch(
+		() => props.expandedKeys,
+		(keys : TreeSelectKey[]) => {
+			popupExpandedKeys.value = Array.isArray(keys) ? keys.slice() : []
+		},
+		{ deep: true }
+	)
+
+	watch(
+		popupVisible,
+		(visible : boolean) => {
+			mountSeq++
+			const seq = mountSeq
+			clearMountTimer()
+			if (visible) {
+				closing = false
+				syncDraftFromCommitted()
+				preparePopupExpandKeys()
+				panelMounted.value = true
+				if (!panelReady.value) {
+					nextTick(() => {
+						if (seq != mountSeq) return
+						mountTimer = setTimeout(() => {
+							mountTimer = 0
+							if (seq != mountSeq) return
+							if (popupVisible.value) {
+								panelReady.value = true
+							}
+						}, 40)
+					})
+				}
+			}
+		},
+		{ immediate: true }
+	)
+
+	// 弹窗打开期间外部若主动修改 modelValue / 模式 / 树数据，同步刷新草稿与自动展开分支
+	watch(
+		[() => props.modelValue, () => props.multiple, resolvedSelectableType, () => props.checkStrictly],
+		() => {
+			if (popupVisible.value) {
+				syncDraftFromCommitted()
+			}
+		},
+		{ deep: true }
+	)
+
+	watch(treeIndex, () => {
+		if (popupVisible.value) {
+			syncDraftFromCommitted()
+			if (!props.defaultExpandAll && props.autoExpandSelected && draftKeys.value.length > 0 && popupExpandedKeys.value.length == 0) {
+				preparePopupExpandKeys()
+			}
+		}
+	})
+
+	onUnmounted(() => {
+		mountSeq++
+		clearMountTimer()
+	})
+
+	// ==================== 样式与图标尺寸计算 ====================
+
+	const CLEAR_ICON_SIZES : Record<string, number> = { mini: 13, small: 15, medium: 17, large: 20 }
+	const ARROW_ICON_SIZES : Record<string, number> = { mini: 11, small: 12, medium: 13, large: 15 }
+	const TAG_CLOSE_ICON_SIZES : Record<string, number> = { mini: 9, small: 10, medium: 11, large: 12 }
+
+	const clearIconSize = computed<number>(() => resolveSizeToken(resolvedSize.value, CLEAR_ICON_SIZES))
+	const arrowIconSize = computed<number>(() => resolveSizeToken(resolvedSize.value, ARROW_ICON_SIZES))
+	const tagCloseIconSize = computed<number>(() => resolveSizeToken(resolvedSize.value, TAG_CLOSE_ICON_SIZES))
+
+	const arrowIconType = computed<'primary' | 'info' | 'default'>(() => {
+		if (popupVisible.value && normalizedThemeColor.value == '') {
+			return 'primary'
+		}
+		if (popupVisible.value && normalizedThemeColor.value != '') {
+			return 'default'
+		}
+		return 'info'
+	})
+
+	const arrowIconColor = computed<string>(() => {
+		return popupVisible.value && normalizedThemeColor.value != '' ? normalizedThemeColor.value : ''
+	})
+
+	const rootClass = computed<string>(() => joinClasses([], props.customClass))
+
+	const fieldClass = computed<string>(() => {
+		const classes : string[] = [
+			`vp-tree-select__field--${resolvedSize.value}`,
+			`vp-tree-select__field--${resolvedVariant.value}`
+		]
+		if (props.multiple && hasSelection.value) {
+			classes.push('vp-tree-select__field--multiple')
+		}
+		if (popupVisible.value && isInteractive.value) {
+			classes.push('vp-tree-select__field--open')
+		}
+		if (props.disabled) {
+			classes.push('vp-tree-select__field--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const fieldInlineStyle = computed<Record<string, string>>(() => {
+		if (!popupVisible.value || !isInteractive.value || normalizedThemeColor.value == '' || resolvedVariant.value == 'none') {
+			return {}
+		}
+		if (resolvedVariant.value == 'underline') {
+			return { borderBottomColor: normalizedThemeColor.value }
+		}
+		return { borderColor: normalizedThemeColor.value }
+	})
+
+	const triggerClass = computed<string>(() => {
+		const classes : string[] = [`vp-tree-select__trigger--${resolvedSize.value}`]
+		if (resolvedVariant.value == 'none') {
+			classes.push('vp-tree-select__trigger--none')
+		}
+		if (props.multiple && hasSelection.value) {
+			classes.push('vp-tree-select__trigger--tags')
+		}
+		if (props.disabled) {
+			classes.push('vp-tree-select__trigger--disabled')
+		} else if (props.readonly) {
+			classes.push('vp-tree-select__trigger--readonly')
+		}
+		return classes.join(' ')
+	})
+
+	const tagsClass = computed<string>(() => {
+		if (resolvedAlign.value == 'center') return 'vp-tree-select__tags--align-center'
+		if (resolvedAlign.value == 'right') return 'vp-tree-select__tags--align-right'
+		return ''
+	})
+
+	const valueTextClass = computed<string>(() => {
+		const classes : string[] = [`vp-tree-select__value--${resolvedSize.value}`]
+		if (!hasSelection.value) {
+			classes.push('vp-tree-select__value--placeholder')
+		}
+		if (props.disabled) {
+			classes.push('vp-tree-select__value--disabled')
+		}
+		if (resolvedAlign.value == 'center') {
+			classes.push('vp-tree-select__value--align-center')
+		} else if (resolvedAlign.value == 'right') {
+			classes.push('vp-tree-select__value--align-right')
+		}
+		return classes.join(' ')
+	})
+
+	function canRemoveTag(tag : TreeSelectTagItem) : boolean {
+		return isInteractive.value && !tag.disabled
+	}
+
+	function tagItemClass(tag : TreeSelectTagItem) : string {
+		const classes : string[] = [`vp-tree-select__tag--${resolvedSize.value}`]
+		if (!canRemoveTag(tag)) {
+			classes.push('vp-tree-select__tag--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	function tagTextClass(tag : TreeSelectTagItem) : string {
+		const classes : string[] = [`vp-tree-select__tag-text--${resolvedSize.value}`]
+		if (props.disabled || tag.disabled) {
+			classes.push('vp-tree-select__tag-text--disabled')
+		}
+		return classes.join(' ')
+	}
+
+	const countClass = computed<string>(() => {
+		const classes : string[] = [`vp-tree-select__count--${resolvedSize.value}`]
+		if (props.disabled) {
+			classes.push('vp-tree-select__count--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const countTextClass = computed<string>(() => {
+		const classes : string[] = [`vp-tree-select__count-text--${resolvedSize.value}`]
+		if (props.disabled) {
+			classes.push('vp-tree-select__count-text--disabled')
+		}
+		return classes.join(' ')
+	})
+
+	const countTextStyle = computed<Record<string, string>>(() => {
+		return !props.disabled && normalizedThemeColor.value != '' ? { color: normalizedThemeColor.value } : {}
+	})
+
+	const accentTextStyle = computed<Record<string, string>>(() => {
+		return normalizedThemeColor.value != '' ? { color: normalizedThemeColor.value } : {}
+	})
+
+	const popupInnerClass = computed<string>(() => {
+		return isDrawerPosition.value ? 'vp-tree-select__popup--drawer' : ''
+	})
+
+	const bodyClass = computed<string>(() => {
+		return isDrawerPosition.value ? 'vp-tree-select__body--drawer' : ''
+	})
+
+	const bodyInlineStyle = computed<Record<string, string>>(() => {
+		if (isDrawerPosition.value) {
+			return {}
+		}
+		return { height: resolvedTreeHeight.value }
+	})
+
+	const actionHoverClass = computed<string>(() => {
+		return appDark.value ? 'vp-tree-select__action--pressing-dark' : 'vp-tree-select__action--pressing'
+	})
+
+	const toolHoverClass = computed<string>(() => {
+		return appDark.value ? 'vp-tree-select__tool--pressing-dark' : 'vp-tree-select__tool--pressing'
+	})
+
+	const tagCloseHoverClass = computed<string>(() => {
+		return appDark.value ? 'vp-tree-select__tag-close--pressing-dark' : 'vp-tree-select__tag-close--pressing'
+	})
+
+	// ==================== 交互与值提交 ====================
+
+	function notifyFormBlur() : void {
+		if (formField != null) {
+			nextTick(() => {
+				formField.onFieldBlur()
+			})
+		}
+	}
+
+	function setPopupVisible(next : boolean) : void {
+		if (popupVisible.value === next) {
+			return
+		}
+		popupVisible.value = next
+		emit('update:show', next)
+	}
+
+	function open() : void {
+		if (!isInteractive.value) {
+			return
+		}
+		setPopupVisible(true)
+	}
+
+	function close() : void {
+		if (!popupVisible.value || closing) {
+			return
+		}
+		closing = true
+		setPopupVisible(false)
+		emit('close')
+		nextTick(() => {
+			closing = false
+		})
+	}
+
+	function onTriggerClick() : void {
+		if (!isInteractive.value) {
+			return
+		}
+		if (popupVisible.value) {
+			close()
+		} else {
+			open()
+		}
+	}
+
+	function emitValueChange(nextKeys : string[], isConfirm : boolean) : TreeSelectPayload {
+		const payload = buildTreeSelectPayload(nextKeys, treeIndex.value, {
+			multiple: props.multiple,
+			selectableType: resolvedSelectableType.value,
+			checkStrictly: props.checkStrictly,
+			pathSeparator: resolvedSeparator.value,
+			fallbackRawMap: rawFallbackMap.value
+		})
+		const prevSig = buildTreeSelectValueSignature(props.modelValue, props.multiple)
+		const nextSig = buildTreeSelectValueSignature(payload.value, props.multiple)
+
+		if (prevSig !== nextSig) {
+			emit('update:modelValue', payload.value)
+			emit('change', payload.value, payload)
+		}
+		if (isConfirm) {
+			emit('confirm', payload)
+		}
+		notifyFormBlur()
+		return payload
+	}
+
+	function onTreeModelUpdate(val : TreeSelectModelValue) : void {
+		draftKeys.value = normalizeTreeSelectKeys(
+			val,
+			treeIndex.value,
+			props.multiple,
+			resolvedSelectableType.value,
+			props.checkStrictly
+		)
+	}
+
+	function onTreeExpandedUpdate(keys : any[]) : void {
+		const next = Array.isArray(keys) ? keys : []
+		popupExpandedKeys.value = next
+		emit('update:expandedKeys', next)
+	}
+
+	function onTreeNodeClick(event : TreeSelectNodeInfo) : void {
+		emit('node-click', event)
+		if (!props.multiple && props.closeOnSelect) {
+			onConfirm()
+		}
+	}
+
+	function onTreeCheck(event : TreeSelectCheckEvent) : void {
+		emit('check', event)
+	}
+
+	function onTreeExpand(event : TreeSelectExpandEvent) : void {
+		emit('expand', event)
+	}
+
+	function onConfirm() : void {
+		if (!popupVisible.value || closing) {
+			return
+		}
+		emitValueChange(draftKeys.value, true)
+		close()
+	}
+
+	function onCancel() : void {
+		if (!popupVisible.value || closing) {
+			return
+		}
+		emit('cancel')
+		close()
+	}
+
+	function onClearDraft() : void {
+		draftKeys.value = []
+	}
+
+	function clear() : void {
+		const emptyValue : TreeSelectModelValue = props.multiple ? [] : null
+		draftKeys.value = []
+		const payload = buildTreeSelectPayload([], treeIndex.value, {
+			multiple: props.multiple,
+			selectableType: resolvedSelectableType.value,
+			checkStrictly: props.checkStrictly,
+			pathSeparator: resolvedSeparator.value
+		})
+		const prevSig = buildTreeSelectValueSignature(props.modelValue, props.multiple)
+		const nextSig = buildTreeSelectValueSignature(emptyValue, props.multiple)
+		if (prevSig !== nextSig) {
+			emit('update:modelValue', emptyValue)
+			emit('change', emptyValue, payload)
+		}
+		emit('clear')
+		notifyFormBlur()
+	}
+
+	function onClearClick() : void {
+		if (!canClear.value) {
+			return
+		}
+		clear()
+	}
+
+	function onRemoveTag(tag : TreeSelectTagItem) : void {
+		if (!props.multiple || !canRemoveTag(tag)) {
+			return
+		}
+		const result = removeTreeSelectTag(
+			committedKeys.value,
+			tag.key,
+			treeIndex.value,
+			resolvedSelectableType.value,
+			props.checkStrictly,
+			rawFallbackMap.value
+		)
+		if (!result.changed) {
+			return
+		}
+		draftKeys.value = result.keys.slice()
+		emitValueChange(result.keys, false)
+		emit('remove-tag', tag.rawKey, tag.nodeInfo)
+	}
+
+	function onPopupModelUpdate(val : boolean) : void {
+		if (!val && popupVisible.value && !closing) {
+			closing = true
+			setPopupVisible(false)
+			emit('close')
+			nextTick(() => {
+				closing = false
+			})
+			return
+		}
+		if (val && !popupVisible.value) {
+			setPopupVisible(true)
+		}
+	}
+
+	function onPopupOpen() : void {
+		emit('open')
+	}
+
+	function onMaskClick() : void {
+		// vp-popup 点击遮罩时先触发 update:modelValue(false) 再派发 click-mask，
+		// 遮罩点击防重入已由 vp-popup 保障，此处直接补派 cancel 事件
+		if (props.maskClosable) {
+			emit('cancel')
+		}
+	}
+
+	function onPopupClosed() : void {
+		mountSeq++
+		clearMountTimer()
+		if (!popupVisible.value) {
+			panelReady.value = false
+			panelMounted.value = false
+		}
+	}
+
+	// #ifdef WEB
+	function onTriggerKeydown(event : any) : void {
+		if (!isInteractive.value || event == null) return
+		const key = event.key
+		if (key == 'Enter' || key == ' ') {
+			event.preventDefault()
+			onTriggerClick()
+		} else if (key == 'Escape' && popupVisible.value) {
+			event.preventDefault()
+			onCancel()
+		}
+	}
+
+	function onClearKeydown(event : any) : void {
+		if (event == null) return
+		if (event.key == 'Enter' || event.key == ' ') {
+			event.preventDefault()
+			event.stopPropagation()
+			onClearClick()
+		}
+	}
+
+	function onRemoveTagKeydown(event : any, tag : TreeSelectTagItem) : void {
+		if (event == null) return
+		if (event.key == 'Enter' || event.key == ' ') {
+			event.preventDefault()
+			event.stopPropagation()
+			onRemoveTag(tag)
+		}
+	}
+
+	function onActionKeydown(event : any, handler : () => void) : void {
+		if (event == null) return
+		if (event.key == 'Enter' || event.key == ' ') {
+			event.preventDefault()
+			handler()
+		}
+	}
+	// #endif
+
+	// ==================== 对外实例方法 ====================
+
+	function expandAll() : void {
+		if (treeRef.value != null && typeof treeRef.value.expandAll == 'function') {
+			treeRef.value.expandAll()
+		}
+	}
+
+	function collapseAll() : void {
+		if (treeRef.value != null && typeof treeRef.value.collapseAll == 'function') {
+			treeRef.value.collapseAll()
+		}
+	}
+
+	function getSelectedNode() : TreeSelectNodeInfo | null {
+		if (props.multiple || selectedNodes.value.length == 0) {
+			return null
+		}
+		return selectedNodes.value[0]
+	}
+
+	function getSelectedNodes() : TreeSelectNodeInfo[] {
+		return selectedNodes.value.slice()
+	}
+
+	function getIndeterminateKeys() : TreeSelectKey[] {
+		if (!props.multiple) {
+			return []
+		}
+		const keys = collectIndeterminateKeys(
+			treeIndex.value,
+			committedKeys.value,
+			resolvedSelectableType.value,
+			props.checkStrictly
+		)
+		return keys.map((k) => toTreeSelectRawKey(k, treeIndex.value, rawFallbackMap.value))
+	}
+
+	function getIndeterminateNodes() : TreeSelectNodeInfo[] {
+		if (!props.multiple) {
+			return []
+		}
+		const keys = collectIndeterminateKeys(
+			treeIndex.value,
+			committedKeys.value,
+			resolvedSelectableType.value,
+			props.checkStrictly
+		)
+		const result : TreeSelectNodeInfo[] = []
+		for (let i = 0; i < keys.length; i++) {
+			const info = treeIndex.value.infoMap.get(keys[i])
+			if (info != null) {
+				result.push(info)
+			}
+		}
+		return result
+	}
+
+	defineExpose({
+		open,
+		close,
+		clear,
+		expandAll,
+		collapseAll,
+		getSelectedNode,
+		getSelectedNodes,
+		getIndeterminateKeys,
+		getIndeterminateNodes
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

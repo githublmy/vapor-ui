@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.52.0 (2027-01-01)
+
+- **新增 `vp-tree-select` 树形选择器组件**：
+  - 由 `vp-tree` 与 `vp-popup` 组合封装，同时支持内置表单触发框（对齐 `vp-input` / `vp-select` 的四档尺寸与四种外观变体）和受控弹窗（`showTrigger="false"` + `v-model:show`）双形态，支持 `bottom` / `right` / `left` / `center` 弹层方向（左右抽屉内树区自动铺满高度）以及 `#trigger`、`#header`、`#footer` 作用域插槽。
+  - 支持单选与多选（含半选态、父子不联动 `checkStrictly`、仅选叶子节点 `selectableType="leaf"` 与单选点击即关 `closeOnSelect`），完整透传自定义字段映射 `treeProps`、关键字搜索高亮 `searchable`、加载态、默认展开层级与受控 `v-model:expandedKeys`，打开弹层时默认自动展开已选节点的祖先分支（`autoExpandSelected`）。
+  - 支持多选触发框可移除标签（移除时按树联动规则自动重算父子勾选态避免残留脏父 key）、`collapseCount` 超出折叠 `+N`、`showCheckedStrategy`（`all` / `parent` / `leaf`）回显策略、`showPath` + `pathSeparator` 完整层级路径展示，以及弹层已选摘要与一键展开/收起/清空快捷操作栏。
+  - 自动联动 `vp-form-item` 表单校验，提供 `open()` / `close()` / `clear()` / `expandAll()` / `collapseAll()` / `getSelectedNode()` / `getSelectedNodes()` / `getIndeterminateKeys()` / `getIndeterminateNodes()` 实例方法，新增 `treeSelect` 中英文语言包词条与 `--vp-tree-select-*`（含 `-dark`）主题变量。
+- **统一输入与选择类组件清除图标风格**：将 `vp-input`、`vp-search`、`vp-select`（触发框与搜索栏）与 `vp-tree-select` 的清除图标统一为线框圆形 `close-circle`。
+
 ## 1.51.0 (2027-01-01)
 
 - **增强 `vp-table` 表体合并单元格**：

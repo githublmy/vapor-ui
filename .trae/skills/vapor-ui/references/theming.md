@@ -264,6 +264,10 @@
 
 `--vp-plate-keyboard-bg`、`-header-bg`、`-border-color`、`-shadow`、`-title-color`、`-clear-color`、`-confirm-bg`、`-confirm-active-bg`、`-confirm-color`、`-slot-bg`、`-slot-border`、`-slot-active-bg`、`-slot-active-border`、`-slot-active-color`、`-ev-bg`、`-ev-border`、`-ev-active-border`、`-ev-color`、`-dot-color`、`-key-bg`、`-key-active-bg`、`-key-muted-bg`、`-key-muted-active-bg`、`-key-color`、`-key-disabled-color`，以及对应 `-dark` 版本。
 
+## 树形选择器
+
+`--vp-tree-select-bg`、`-bg-filled`、`-bg-disabled`、`-border-color`、`-border-underline`、`-focus-border`、`-border-disabled`、`-color`、`-placeholder-color`、`-color-disabled`、`-tag-bg`、`-tag-border`、`-tag-color`、`-tag-close-hover-bg`、`-count-bg`、`-count-disabled-bg`、`-active-color`、`-popup-bg`、`-body-bg`、`-divider`、`-hover-bg`、`-title-color`、`-cancel-color`、`-confirm-color`、`-summary-bg`、`-summary-color`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

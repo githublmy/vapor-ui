@@ -1414,6 +1414,26 @@ async function requestPage(page : number, size : number) {
 
 `vp-dropdown-item` 属性：`v-model`（`string | number | null`）、`title`、`lockTitle`、`options`（`{ label?, text?, value, desc?, icon?, disabled? }[]`）、`disabled`、`beforeToggle`（`(nextOpen) => boolean | Promise`）、`titleClass`、`customPanelClass`。事件：`change(value, option)`、`open` / `opened` / `close` / `closed`。插槽：`default({ close })`。方法：`toggle(show?)`、`close()`。
 
+## vp-tree-select
+
+由 `vp-tree` 与 `vp-popup` 组合封装的树形选择器，支持内置表单触发框与受控弹窗（`showTrigger="false"` + `v-model:show`）双形态，自动联动 `vp-form-item`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | `TreeSelectKey \| TreeSelectKey[] \| null` | `null` | 单选为节点原始 key 或 `null`，多选为原始 key 数组 |
+| `v-model:show` / `showTrigger` | boolean | `false` / `true` | 弹窗显隐双向绑定与是否渲染内置触发框 |
+| `data` / `treeProps` | `any[]` / `TreeSelectPropsConfig` | `[]` / `{}` | 树数据与 `{ key, label, children, disabled }` 字段映射（字符串或函数） |
+| `multiple` / `checkStrictly` / `selectableType` | boolean / boolean / `'all' \| 'leaf'` | `false` / `false` / `'all'` | 多选半选、父子不联动、仅选叶子节点 |
+| `showCheckedStrategy` / `showPath` / `pathSeparator` | `'all' \| 'parent' \| 'leaf'` / boolean / string | `'all'` / `false` / `' / '` | 多选回显策略与完整路径展示 |
+| `closeOnSelect` / `autoExpandSelected` | boolean | `false` / `true` | 单选点击即提交关闭 / 打开自动展开已选祖先链 |
+| `placeholder` / `clearable` / `disabled` / `readonly` / `collapseCount` | — | — | 触发框占位、清空、禁用、只读与多选 `+N` 折叠 |
+| `size` / `variant` / `inputAlign` / `themeColor` | — | `'medium'` / `'outlined'` / `'left'` / `''` | 触发框尺寸、外观、对齐与自定义主题色 |
+| `searchable` / `defaultExpandAll` / `defaultExpandLevel` / `expandedKeys` | — | `false` / `false` / `0` / `[]` | 搜索高亮、默认展开与受控展开列表 |
+| `title` / `showHeader` / `showSummary` / `showExpandActions` | — | — / `true` / `true` / `false` | 弹层顶栏、已选摘要栏与展开/收起按钮 |
+| `popupPosition` / `popupWidth` / `treeHeight` / `round` / `maskClosable` / `zIndex` | — | `'bottom'` / `''` / `360` / `true` / `true` / `9200` | 弹层方向（`bottom`/`right`/`left`/`center`）、宽度、树高与层级 |
+
+事件：`change(value, payload)`、`confirm(payload)`、`cancel`、`clear`、`remove-tag(value, node)`、`open`、`close`、`node-click`、`check`、`expand`、`update:expandedKeys`。插槽：`trigger`、`header`、`footer`。方法：`open()`、`close()`、`clear()`、`expandAll()`、`collapseAll()`、`getSelectedNode()`、`getSelectedNodes()`、`getIndeterminateKeys()`、`getIndeterminateNodes()`。
+
 ## vp-cascader
 
 多级步进树形级联选择器，提供底部弹窗（`v-model:show`）与内嵌（`inline`）两种形态，联动 `vp-form-item`。

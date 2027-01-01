@@ -87,7 +87,7 @@
 					@keydown="onClearKeydown"
 					<!-- #endif -->
 				>
-					<vp-icon name="close" :size="clearIconSize" type="info" />
+					<vp-icon name="close-circle" :size="clearIconSize" type="info" />
 				</view>
 
 				<!-- 下拉箭头 -->
@@ -156,7 +156,7 @@
 							@input="onSearchInput"
 						/>
 						<view v-if="query != ''" class="vp-select__search-clear" @click.stop="onClearQuery">
-							<vp-icon name="close" :size="searchClearIconSize" type="info" />
+							<vp-icon name="close-circle" :size="searchClearIconSize" type="info" />
 						</view>
 					</view>
 
@@ -873,11 +873,11 @@
 		return 36
 	}
 
-	const clearIconSize = computed<number>(() => iconSizeOf(props.size, 13, 14, 16, 18))
+	const clearIconSize = computed<number>(() => iconSizeOf(props.size, 13, 15, 17, 20))
 	const arrowIconSize = computed<number>(() => iconSizeOf(props.size, 11, 12, 14, 16))
 	const tagCloseIconSize = computed<number>(() => iconSizeOf(props.size, 10, 10, 11, 12))
 	const searchIconSize = computed<number>(() => iconSizeOf(props.size, 13, 14, 16, 18))
-	const searchClearIconSize = computed<number>(() => iconSizeOf(props.size, 12, 13, 14, 16))
+	const searchClearIconSize = computed<number>(() => iconSizeOf(props.size, 13, 14, 16, 18))
 	const markCheckIconSize = computed<number>(() => iconSizeOf(props.size, 9, 10, 11, 12))
 	const optionCheckIconSize = computed<number>(() => iconSizeOf(props.size, 12, 14, 16, 18))
 

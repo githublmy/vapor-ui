@@ -270,6 +270,17 @@ export const en : LocaleMessages = {
 		searchEmpty: 'No matching results',
 		empty: 'No data'
 	},
+	treeSelect: {
+		title: 'Please select',
+		placeholder: 'Please select',
+		confirm: 'Confirm',
+		cancel: 'Cancel',
+		clear: 'Clear',
+		selectedCount: '{count} selected',
+		selectedLabel: 'Selected: {label}',
+		expandAll: 'Expand all',
+		collapseAll: 'Collapse all'
+	},
 	upload: {
 		chooseImage: 'Choose Image',
 		chooseVideo: 'Choose Video',

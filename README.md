@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 96 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 97 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -66,6 +66,7 @@
 | `vp-skeleton` + `vp-skeleton-item` | 骨架屏：段落 / 列表 / 卡片 / 头像预设、多组重复、呼吸脉冲与扫光动画及 `#template` 原子块自由拼装 |
 | `vp-search` | 搜索框：胶囊 / 方形样式、清除按钮、只读跳转、操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单浮层展开、自动翻转、单选/多选折叠、本地与远程搜索分页并联动表单校验 |
+| `vp-tree-select` | 树形选择器：由 `vp-tree` + `vp-popup` 组合，支持内置表单触发框与受控弹窗、单/多选半选、标签联动移除、路径展示、关键字搜索与侧边抽屉 |
 | `vp-cascader` | 级联选择器：多级步进树形选择、弹窗与内嵌双形态、末级值或路径数组、任意级确认与异步懒加载 |
 | `vp-picker` | 滚轮选择器：自动识别单列 / 多列 / 级联，支持底部弹窗与 `inline` 内嵌并联动表单校验 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与分钟步长 |
@@ -151,7 +152,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 96 个组件
+    ├── components/          # 97 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

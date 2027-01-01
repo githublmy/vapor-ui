@@ -171,6 +171,7 @@ export default defineConfig({
             { text: 'Rate 评分', link: '/components/rate' },
             { text: 'Search 搜索框', link: '/components/search' },
             { text: 'Select 下拉选择', link: '/components/select' },
+            { text: 'TreeSelect 树形选择器', link: '/components/tree-select' },
             { text: 'Cascader 级联选择器', link: '/components/cascader' },
             { text: 'Picker 滚轮选择器', link: '/components/picker' },
             { text: 'DatetimePicker 日期时间选择', link: '/components/datetime-picker' },

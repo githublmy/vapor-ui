@@ -267,7 +267,19 @@ function bindWebWatchers() : void {
 		const observer = new MutationObserver((mutations) => {
 			let needApply = false
 			for (let i = 0; i < mutations.length; i++) {
-				const added = mutations[i].addedNodes
+				const m = mutations[i]
+				const target : any = m.target
+				// Vite HMR 热更新样式时会原地改写已有 <style> 元素的文本子节点（childList / characterData）
+				if (target != null) {
+					const targetTag = target.nodeType === 1
+						? String(target.tagName || '').toUpperCase()
+						: (target.parentElement != null ? String(target.parentElement.tagName || '').toUpperCase() : '')
+					if (targetTag == 'STYLE') {
+						needApply = true
+						continue
+					}
+				}
+				const added = m.addedNodes
 				for (let j = 0; j < added.length; j++) {
 					const node : any = added[j]
 					if (node == null || node.nodeType !== 1) {
@@ -288,7 +300,7 @@ function bindWebWatchers() : void {
 				scheduleWebStylesheetApply()
 			}
 		})
-		observer.observe(document.head, { childList: true, subtree: true })
+		observer.observe(document.head, { childList: true, subtree: true, characterData: true })
 	}
 
 	if (!webMessageBound) {

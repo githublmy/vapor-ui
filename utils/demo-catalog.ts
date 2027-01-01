@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.51.0'
+export const DEMO_VERSION = '1.52.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -974,6 +974,18 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/select/select',
 		keywords: 'dropdown combobox autocomplete'
+	},
+	{
+		key: 'tree-select',
+		codeName: 'vp-tree-select',
+		zhName: '树形选择器',
+		enName: 'TreeSelect',
+		zhDesc: '组合树形视图与弹层，支持单/多选半选、标签折叠移除、路径展示与搜索定位',
+		enDesc: 'Tree picker combining vp-tree & vp-popup with single/multi check, path display & search',
+		icon: 'deploymentunit',
+		group: 'form',
+		url: '/pages/component/tree-select/tree-select',
+		keywords: 'tree select hierarchy popup department multi check path search drawer'
 	},
 	{
 		key: 'cascader',

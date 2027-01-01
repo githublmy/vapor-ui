@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="tree-select">
+		<demo-tree-select></demo-tree-select>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoTreeSelect from '../../../demo/components/demo-tree-select.uvue'
+</script>

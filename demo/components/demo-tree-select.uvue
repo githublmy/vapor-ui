@@ -1,0 +1,482 @@
+<template>
+	<view class="demo-tree-select">
+		<!-- 1. 基础单选（搜索 + 路径展示 + 可清空） -->
+		<text class="demo-ts-title">{{ dt('基础用法（单选 / 搜索 / 路径展示）', 'Basic Single Select & Path Display') }}</text>
+		<view class="demo-ts-block">
+			<vp-tree-select
+				v-model="singleVal"
+				:data="orgTree"
+				title="选择所属部门"
+				placeholder="请选择部门"
+				clearable
+				searchable
+				show-path
+				show-expand-actions
+				@confirm="onSingleConfirm"
+				@clear="onClearLog('单选')"
+			/>
+			<text class="demo-ts-desc">当前绑定值：{{ singleVal == null ? '未选择' : singleVal }}</text>
+		</view>
+
+		<!-- 2. 仅选叶子节点 + 点击即选关闭 -->
+		<text class="demo-ts-title">{{ dt('仅选叶子节点 + 点击即关闭（closeOnSelect）', 'Leaf-Only & Close On Select') }}</text>
+		<view class="demo-ts-block">
+			<vp-tree-select
+				v-model="leafVal"
+				:data="orgTree"
+				title="选择末级小组"
+				placeholder="仅可选末级小组"
+				selectable-type="leaf"
+				close-on-select
+				clearable
+				searchable
+				default-expand-all
+				@confirm="onLeafConfirm"
+			/>
+			<text class="demo-ts-desc">选中末级 ID：{{ leafVal == null ? '未选择' : leafVal }}</text>
+		</view>
+
+		<!-- 3. 多选模式（半选态 + 标签折叠 + 策略切换） -->
+		<text class="demo-ts-title">{{ dt('多选模式（标签折叠 / 回显策略）', 'Multiple Select & Checked Strategy') }}</text>
+		<view class="demo-ts-strategy-row">
+			<vp-segmented v-model="checkedStrategy" :options="strategyOptions" size="small" />
+		</view>
+		<view class="demo-ts-block">
+			<vp-tree-select
+				v-model="multiVal"
+				:data="orgTree"
+				title="选择协作部门"
+				placeholder="请选择一个或多个部门"
+				multiple
+				clearable
+				searchable
+				show-expand-actions
+				:show-checked-strategy="checkedStrategy"
+				:collapse-count="3"
+				@confirm="onMultiConfirm"
+				@remove-tag="onRemoveTagLog"
+			/>
+			<text class="demo-ts-desc">绑定数组：{{ multiVal.length == 0 ? '[]' : multiVal.join('、') }}</text>
+		</view>
+
+		<!-- 4. 多选父子不联动（checkStrictly） -->
+		<text class="demo-ts-title">{{ dt('父子不联动（checkStrictly）', 'Check Strictly (Independent Nodes)') }}</text>
+		<view class="demo-ts-block">
+			<vp-tree-select
+				v-model="strictVal"
+				:data="strictTree"
+				title="独立勾选任意节点"
+				placeholder="父子节点互不关联"
+				multiple
+				check-strictly
+				clearable
+				default-expand-all
+			/>
+			<text class="demo-ts-desc">不联动已选：{{ strictVal.length == 0 ? '[]' : strictVal.join('、') }}</text>
+		</view>
+
+		<!-- 5. 受控弹窗模式（搭配 vp-cell）与右侧抽屉 -->
+		<text class="demo-ts-title">{{ dt('受控弹窗（搭配 vp-cell）与右侧抽屉', 'Controlled Popup & Right Drawer') }}</text>
+		<view class="demo-ts-block">
+			<vp-cell-group>
+				<vp-cell
+					title="底部受控弹窗"
+					:value="cellDisplayText"
+					is-link
+					hover
+					@click="cellShow = true"
+				/>
+				<vp-cell
+					title="右侧抽屉树选择"
+					:value="drawerDisplayText"
+					is-link
+					hover
+					@click="drawerShow = true"
+				/>
+			</vp-cell-group>
+
+			<vp-tree-select
+				ref="cellSelectRef"
+				v-model="cellVal"
+				v-model:show="cellShow"
+				:show-trigger="false"
+				:data="orgTree"
+				title="选择审批部门"
+				searchable
+				clearable
+				show-path
+				@confirm="onCellConfirm"
+			/>
+
+			<vp-tree-select
+				ref="drawerSelectRef"
+				v-model="drawerVal"
+				v-model:show="drawerShow"
+				:show-trigger="false"
+				:data="orgTree"
+				title="右侧抽屉筛选"
+				popup-position="right"
+				multiple
+				searchable
+				clearable
+				show-expand-actions
+				show-checked-strategy="parent"
+				@confirm="onDrawerConfirm"
+			/>
+		</view>
+
+		<!-- 6. 尺寸、外观变体与自定义主题色 / 字段映射 -->
+		<text class="demo-ts-title">{{ dt('外观变体、主题色与状态', 'Variants, Theme Color & States') }}</text>
+		<view class="demo-ts-block">
+			<view class="demo-ts-gap">
+				<vp-tree-select
+					v-model="variantFilledVal"
+					:data="customFieldTree"
+					:tree-props="customTreeProps"
+					variant="filled"
+					size="small"
+					theme-color="#107a45"
+					title="自定义字段与绿色主题"
+					placeholder="filled + small + 自定义字段映射"
+					clearable
+					default-expand-all
+				/>
+			</view>
+			<view class="demo-ts-gap">
+				<vp-tree-select
+					v-model="variantUnderlineVal"
+					:data="orgTree"
+					variant="underline"
+					placeholder="underline 下划线风格"
+					clearable
+				/>
+			</view>
+			<view class="demo-ts-gap">
+				<vp-tree-select
+					model-value="1-1-1"
+					:data="orgTree"
+					disabled
+					placeholder="禁用态"
+				/>
+			</view>
+			<vp-tree-select
+				model-value="1-2-1"
+				:data="orgTree"
+				readonly
+				show-path
+				placeholder="只读态"
+			/>
+		</view>
+
+		<!-- 7. 表单校验联动（async-validator） -->
+		<text class="demo-ts-title">{{ dt('表单校验联动（vp-form）', 'Form Validation (vp-form)') }}</text>
+		<view class="demo-ts-card">
+			<vp-form ref="formRef" v-model="formModel" :rules="formRules" label-width="82px">
+				<vp-form-item label="主责部门" prop="deptId" required>
+					<vp-tree-select
+						v-model="formModel.deptId"
+						:data="orgTree"
+						title="选择主责部门"
+						placeholder="请选择末级部门"
+						selectable-type="leaf"
+						clearable
+						searchable
+					/>
+				</vp-form-item>
+				<vp-form-item label="抄送团队" prop="ccIds" required>
+					<vp-tree-select
+						v-model="formModel.ccIds"
+						:data="orgTree"
+						title="选择抄送团队"
+						placeholder="请至少选择 2 个节点"
+						multiple
+						clearable
+						show-checked-strategy="leaf"
+						:collapse-count="2"
+					/>
+				</vp-form-item>
+			</vp-form>
+			<view class="demo-ts-form-actions">
+				<view class="demo-ts-btn-gap">
+					<vp-button size="small" @click="onValidateForm">校验表单</vp-button>
+				</view>
+				<vp-button size="small" variant="plain" @click="onResetForm">重置</vp-button>
+			</view>
+		</view>
+
+		<text v-if="lastLog != ''" class="demo-ts-log">最近事件：{{ lastLog }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { dt } from '../../utils/demo-locale'
+	import type { FormRules } from '../../uni_modules/vapor-ui/utils/form'
+	import type {
+		TreeSelectCheckedStrategy,
+		TreeSelectKey,
+		TreeSelectNodeInfo,
+		TreeSelectPayload,
+		TreeSelectPropsConfig
+	} from '../../uni_modules/vapor-ui/components/vp-tree-select/types'
+
+	const orgTree = [
+		{
+			id: '1',
+			label: '总部',
+			children: [
+				{
+					id: '1-1',
+					label: '技术中心',
+					children: [
+						{ id: '1-1-1', label: '前端组' },
+						{ id: '1-1-2', label: '后端组' },
+						{ id: '1-1-3', label: '客户端组' },
+						{ id: '1-1-4', label: '已冻结小组', disabled: true }
+					]
+				},
+				{
+					id: '1-2',
+					label: '产品与设计',
+					children: [
+						{ id: '1-2-1', label: '产品组' },
+						{ id: '1-2-2', label: '交互设计组' }
+					]
+				},
+				{ id: '1-3', label: '行政财务部' }
+			]
+		},
+		{
+			id: '2',
+			label: '华东分公司',
+			children: [
+				{ id: '2-1', label: '解决方案部' },
+				{ id: '2-2', label: '客户成功部' }
+			]
+		}
+	]
+
+	const strictTree = [
+		{
+			id: 's1',
+			label: '集团总部',
+			children: [
+				{
+					id: 's1-1',
+					label: '禁用父节点（子节点仍可选）',
+					disabled: true,
+					children: [
+						{ id: 's1-1-1', label: '独立子项 A' },
+						{ id: 's1-1-2', label: '独立子项 B' }
+					]
+				},
+				{
+					id: 's1-2',
+					label: '市场运营中心',
+					children: [
+						{ id: 's1-2-1', label: '品牌公关' },
+						{ id: 's1-2-2', label: '渠道增长' }
+					]
+				}
+			]
+		}
+	]
+
+	const customFieldTree = [
+		{
+			code: 100,
+			title: '商品类目',
+			items: [
+				{ code: 101, title: '数码家电' },
+				{ code: 102, title: '办公文具' },
+				{ code: 103, title: '已下架类目', locked: true }
+			]
+		}
+	]
+
+	const customTreeProps : TreeSelectPropsConfig = {
+		key: 'code',
+		label: 'title',
+		children: 'items',
+		disabled: (node : any) => node.locked === true
+	}
+
+	const strategyOptions = [
+		{ label: 'all 全部', value: 'all' },
+		{ label: 'parent 合并', value: 'parent' },
+		{ label: 'leaf 仅叶子', value: 'leaf' }
+	]
+
+	const singleVal = ref<TreeSelectKey | null>('1-1-1')
+	const leafVal = ref<TreeSelectKey | null>(null)
+	const checkedStrategy = ref<TreeSelectCheckedStrategy>('parent')
+	const multiVal = ref<TreeSelectKey[]>(['1-1-1', '1-1-2', '1-1-3', '1-2-1'])
+	const strictVal = ref<TreeSelectKey[]>(['s1', 's1-1-1'])
+
+	const cellShow = ref<boolean>(false)
+	const cellVal = ref<TreeSelectKey | null>('1-2-2')
+	const cellDisplayText = ref<string>('总部 / 产品与设计 / 交互设计组')
+	const cellSelectRef = ref<any>(null)
+
+	const drawerShow = ref<boolean>(false)
+	const drawerVal = ref<TreeSelectKey[]>(['2-1', '2-2'])
+	const drawerDisplayText = ref<string>('华东分公司（2项）')
+	const drawerSelectRef = ref<any>(null)
+
+	const variantFilledVal = ref<TreeSelectKey | null>(101)
+	const variantUnderlineVal = ref<TreeSelectKey | null>(null)
+
+	const formRef = ref<any>(null)
+	const formModel = reactive<{
+		deptId : TreeSelectKey | null
+		ccIds : TreeSelectKey[]
+	}>({
+		deptId: null,
+		ccIds: []
+	})
+
+	const formRules : FormRules = {
+		deptId: [
+			{ required: true, message: '请选择主责部门', trigger: ['change', 'blur'] }
+		],
+		ccIds: [
+			{ required: true, type: 'array', min: 2, message: '请至少选择 {min} 个抄送团队', trigger: ['change', 'blur'] }
+		]
+	}
+
+	const lastLog = ref<string>('')
+
+	function onSingleConfirm(payload : TreeSelectPayload) : void {
+		lastLog.value = `单选 confirm：${payload.paths.join('、') || '已清空'}`
+	}
+
+	function onLeafConfirm(payload : TreeSelectPayload) : void {
+		lastLog.value = `末级 confirm：${payload.labels.join('、') || '已清空'}`
+	}
+
+	function onMultiConfirm(payload : TreeSelectPayload) : void {
+		lastLog.value = `多选 confirm：已选 ${payload.keys.length} 项，半选 ${payload.indeterminateKeys.length} 项`
+	}
+
+	function onCellConfirm(payload : TreeSelectPayload) : void {
+		cellDisplayText.value = payload.paths.length > 0 ? payload.paths[0] : '请选择'
+		lastLog.value = `受控弹窗 confirm：${cellDisplayText.value}`
+	}
+
+	function onDrawerConfirm(payload : TreeSelectPayload) : void {
+		drawerDisplayText.value = payload.labels.length > 0 ? `已选 ${payload.keys.length} 项` : '请选择'
+		lastLog.value = `右侧抽屉 confirm：${payload.labels.join('、') || '已清空'}`
+	}
+
+	function onRemoveTagLog(key : TreeSelectKey, node : TreeSelectNodeInfo | null) : void {
+		lastLog.value = `移除标签：${node != null ? node.label : key}`
+	}
+
+	function onClearLog(scene : string) : void {
+		lastLog.value = `${scene} 已清空`
+	}
+
+	async function onValidateForm() : Promise<void> {
+		if (formRef.value == null) return
+		try {
+			await formRef.value.validate()
+			lastLog.value = '表单校验通过'
+		} catch (errors : any) {
+			const msg = Array.isArray(errors) && errors.length > 0 ? errors[0].message : '请完善表单项'
+			lastLog.value = `表单校验失败：${msg}`
+		}
+	}
+
+	function onResetForm() : void {
+		formModel.deptId = null
+		formModel.ccIds = []
+		if (formRef.value != null && typeof formRef.value.clearValidate == 'function') {
+			formRef.value.clearValidate()
+		}
+		lastLog.value = '表单已重置'
+	}
+</script>
+
+<style lang="scss">
+	.demo-tree-select {
+		display: flex;
+		flex-direction: column;
+		padding-top: 0px;
+		padding-right: 16px;
+		padding-bottom: 32px;
+		padding-left: 16px;
+	}
+
+	.demo-ts-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 22px;
+		color: #303133;
+	}
+
+	.demo-ts-block {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.demo-ts-strategy-row {
+		margin-bottom: 10px;
+	}
+
+	.demo-ts-gap {
+		margin-bottom: 10px;
+	}
+
+	.demo-ts-desc {
+		margin-top: 6px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #64748b;
+	}
+
+	.demo-ts-card {
+		padding-top: 12px;
+		padding-right: 14px;
+		padding-bottom: 14px;
+		padding-left: 14px;
+		border-radius: 12px;
+		background-color: #ffffff;
+	}
+
+	.demo-ts-form-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.demo-ts-btn-gap {
+		margin-right: 10px;
+	}
+
+	.demo-ts-log {
+		margin-top: 14px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #1d4ed8;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.demo-ts-title {
+			color: #f1f5f9;
+		}
+
+		.demo-ts-desc {
+			color: #94a3b8;
+		}
+
+		.demo-ts-card {
+			background-color: #161b22;
+		}
+
+		.demo-ts-log {
+			color: #5b9bff;
+		}
+	}
+</style>

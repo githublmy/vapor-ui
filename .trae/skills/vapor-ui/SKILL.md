@@ -1,6 +1,6 @@
 ---
 name: vapor-ui
-description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/transition/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/plate-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/cascader/picker/datetime-picker/calendar/calendar-datetime/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/signature/image-cropper/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/watermark/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
+description: vapor-ui uni-app x 蒸汽模式组件库速查。当用户在 uni-app x / uvue 项目中使用 vp-* 组件（button/fab/text/read-more/tag/card/descriptions/descriptions-item/cell/cell-group/drag-cell/swipe-action/swipe-action-group/collapse/collapse-item/steps/step/row/col/space/space-item/sidebar/sidebar-item/transition/grid/grid-item/segmented/pagination/safe-area/navbar/tabbar/sticky/back-top/index-bar/index-anchor/form/form-item/input/code-input/number-keyboard/plate-keyboard/number-box/textarea/checkbox/checkbox-group/radio/radio-group/switch/slider/rate/search/select/tree-select/cascader/picker/datetime-picker/calendar/calendar-datetime/tree/table/icon/toast/notify/modal/overlay/popup/popover/dropdown-menu/dropdown-item/action-sheet/share-sheet/loading/load-more/notice-bar/alert/empty/skeleton/skeleton-item/tabs/circle-progress/line-progress/upload/signature/image-cropper/image/swiper/image-preview/avatar/avatar-group/divider/badge/count-down/count-to/qrcode/barcode/watermark/page-list），编写或审查蒸汽模式页面，调整主题 CSS 变量，配置多语言国际化（locale），使用全局轻提示 toast / 消息通知 notify / 图片预览 imagePreview、日期 / 防抖 / 节流 / 随机 ID 工具、Pinia 状态持久化插件，或用 request 发请求、写拦截器、中断请求、上传 / 下载文件、封装 request 时使用。
 license: MIT
 ---
 
@@ -38,7 +38,7 @@ license: MIT
 - App 端不支持 `:active` 伪类，点击态用 `hover-class`。
 - 组件根节点定制用 `custom-class` 或组件提供的 `customXxxClass`，也可以直接写内联 `style`。
 - 图标统一用 `vp-icon`，不要混用其他图标库。
-- 输入类组件（`vp-input` / `vp-code-input` / `vp-textarea` / `vp-number-box` / `vp-search` / `vp-tree` 搜索框）在 App 端依赖 `uni-form` 模块。
+- 输入类组件（`vp-input` / `vp-code-input` / `vp-textarea` / `vp-number-box` / `vp-search` / `vp-tree` / `vp-tree-select` 搜索框）在 App 端依赖 `uni-form` 模块。
 
 ## 组件速查
 
@@ -112,6 +112,7 @@ license: MIT
 | `vp-descriptions` / `vp-descriptions-item` | 描述列表：键值对结构化详情展示，支持组合式与 `items` 双模式、`1~4` 列网格、`span` 跨列合并、水平/垂直方向、表格式 `border`、`size` 三档密度与严格空值留空 |
 | `vp-search` | 搜索框：胶囊 / 方形搜索栏、清除按钮、只读跳转（`click-input`）、右侧操作按钮与前后插槽 |
 | `vp-select` | 下拉选择：跟随表单控件展开的浮层选择器，支持单选 / 多选折叠、本地与远程搜索分页重试、自动翻转并联动表单校验 |
+| `vp-tree-select` | 树形选择器：由 `vp-tree` + `vp-popup` 组合，支持内置表单触发框与受控弹窗（`showTrigger="false"`）、单选与多选半选、父子不联动、仅选叶子、标签联动移除、路径展示、关键字搜索与侧边抽屉 |
 | `vp-cascader` | 级联选择器：多级步进树形选择、弹窗与内嵌双形态、末级值或完整路径数组（`emitPath`）、任意级确认（`checkStrictly`）与异步懒加载（`lazy` + `load`） |
 | `vp-picker` | 滚轮选择器：`v-model` 绑定值、`v-model:show` 控显隐，自动识别单列/多列/级联，支持 `inline` 内嵌 |
 | `vp-datetime-picker` | 日期时间选择器：`date` / `datetime` / `time` / `year-month` / `year` 五种模式、范围限制与 `minuteStep` 步长 |

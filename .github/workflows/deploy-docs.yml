@@ -142,6 +142,7 @@ jobs:
           node tools/verify-action-sheet.mjs
           node tools/verify-read-more.mjs
           node tools/verify-tree.mjs
+          node tools/verify-tree-select.mjs
           node tools/verify-upload.mjs
           node tools/verify-circle-progress.mjs
           node tools/verify-avatar.mjs
