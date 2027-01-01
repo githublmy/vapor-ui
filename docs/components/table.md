@@ -93,7 +93,7 @@ pageClass: has-phone-preview
 />
 ```
 
-> 启用任一侧冻结列时，各区会自动采用统一显式行高与单行省略，保障三端逐行严格对齐；未启用冻结列时可在指定列上设置 `ellipsis: false` 允许自动折行撑高。
+> 启用任一侧冻结列时，若存在多行换行单元格，会自动批量测量左固定、中间滚动与右固定三区行高并按最大值逐行齐平；若希望紧凑单行展示，可设置 `ellipsis`（`true`）开启全表单行省略。
 
 ## 表头合并（`colSpan`）
 
@@ -272,6 +272,30 @@ const mergeColumns : TableColumn[] = [
 />
 ```
 
+## 多行自动换行（冻结列自动对齐）
+
+表格默认允许单元格多行自动换行（`ellipsis` 默认为 `false`），按内容长短自然撑开行高：
+
+- **默认全表自动换行**：无需额外配置即自动换行；个别列如需单行截断，可在列配置上单独设置 `columns[i].ellipsis = true`。
+- **切换全表单行省略**：在 `<vp-table>` 上设置 `ellipsis`（即 `:ellipsis="true"`）可开启全表单行省略，个别列仍可通过 `columns[i].ellipsis = false` 单独允许换行。
+- **长串断行与显式换行符**：自动支持无空格长单号 / URL 断行以及文案中的 `\n` 显式换行。
+- **左右冻结列动态行高同步**：普通表、吸顶限高表（`max-height`）与树形表在启用左/右 `fixed` 冻结列时，会自动测量左固定区、中间滚动区与右固定区的每行自然高度并按最大值逐行齐平；排序、展开树节点、数据更新或容器宽度变化时自动重算（若在隐藏标签页内首次渲染，切换显示后可调用 `refreshLayout()` 触发重算）。
+- **单行限制场景**：开启 `virtual` 虚拟滚动或 `spanMethod` 表体合并层时，为保证固定偏移定位与合并网格对齐，仍强制单行省略。
+
+```html
+<vp-table
+  :columns="[
+    { field: 'orderNo', title: '单号', width: 98, fixed: 'left' },
+    { field: 'desc', title: '变更说明', width: 156 },
+    { field: 'tag', title: '备注(单行)', width: 92, ellipsis: true },
+    { field: 'review', title: '审批意见', width: 96, fixed: 'right' }
+  ]"
+  :data="rows"
+  row-key="id"
+  border
+/>
+```
+
 ## 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
@@ -284,6 +308,7 @@ const mergeColumns : TableColumn[] = [
 | `border` | `boolean` | `false` | 完整网格边框与外框线 |
 | `round` | `boolean` | `true` | 外框圆角 |
 | `showHeader` | `boolean` | `true` | 是否显示表头 |
+| `ellipsis` | `boolean` | `false` | 全表默认是否单行超长省略；默认 `false` 允许自动换行，设为 `true` 开启单行省略（单列可通过 `columns[i].ellipsis` 单独覆盖；冻结列自动同步行高；虚拟滚动与 `spanMethod` 合并层强制单行） |
 | `showIndex` | `boolean` | `false` | 是否显示自动序号列（有左固定列时自动冻结在最左） |
 | `indexTitle` | `string` | `'#'` | 序号列表头标题 |
 | `indexWidth` | `number` | `48` | 序号列宽度（px） |
@@ -345,7 +370,7 @@ const mergeColumns : TableColumn[] = [
 | `fixed` | `boolean \| 'left' \| 'right'` | `false` | 冻结位置（`true` / `'left'` 冻结左侧，`'right'` 冻结右侧） |
 | `sortable` | `boolean` | `false` | 是否支持点击表头排序 |
 | `sortMethod` | `(a, b) => number` | — | 本地排序自定义比较函数 |
-| `ellipsis` | `boolean` | `true` | 是否单行省略（无固定列时可设为 `false` 允许自动折行） |
+| `ellipsis` | `boolean` | 继承表格 `ellipsis`（默认 `false`） | 是否单行省略；设为 `true` 开启单行截断，默认自动换行（支持左右冻结列自动行高对齐；虚拟滚动与 `spanMethod` 合并层强制单行） |
 | `formatter` | `(row, column, value, rowIndex) => string \| number \| null \| undefined` | — | 纯文本格式化函数（保持 `flatten` 拍平渲染） |
 | `customCell` | `boolean` | `false` | 标记该列使用 `#cell` 插槽渲染，未标记列继续 `flatten` 拍平 |
 | `customHeader` | `boolean` | `false` | 标记该列表头使用 `#header` 插槽渲染 |
@@ -431,7 +456,7 @@ function spanMethod({ row, rowIndex, column } : TableSpanPayload) : [number, num
 | `scrollToRow` | `(rowIndex: number)` | 纵向滚动定位至指定下标行（兼容虚拟滚动与展开行） |
 | `scrollToTop` | — | 表体纵向滚动回顶部（`maxHeight` / `virtual` 模式下生效） |
 | `scrollToLeft` | — | 表体横向滚动回最左侧 |
-| `refreshLayout` | — | 重新测量容器宽度并刷新列宽分配 |
+| `refreshLayout` | — | 重新测量容器宽度、刷新列宽分配并重算冻结列换行行高 |
 
 ## 样式定制
 

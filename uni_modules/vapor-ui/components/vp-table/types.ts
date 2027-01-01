@@ -41,7 +41,7 @@ export type TableColumn = {
 	sortable? : boolean
 	/** 自定义本地排序比较函数（sortable=true 且 remoteSort=false 时生效） */
 	sortMethod? : (a : TableRow, b : TableRow) => number
-	/** 是否启用单行超长省略，默认 true（无固定列时可设为 false 允许自动折行） */
+	/** 是否启用单行超长省略；未传时继承表格 ellipsis（默认 false 允许自动换行，冻结列自动同步行高；虚拟滚动与 spanMethod 合并层强制单行） */
 	ellipsis? : boolean
 	/** 纯文本格式化函数（保留 flatten 拍平性能；空值返回 ''） */
 	formatter? : (row : TableRow, column : TableColumn, value : any, rowIndex : number) => string | number | null | undefined

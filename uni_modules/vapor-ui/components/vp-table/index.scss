@@ -255,6 +255,7 @@
 	display: flex;
 	flex-direction: row;
 	align-items: stretch;
+	box-sizing: border-box;
 	background-color: var(--vp-table-bg, #{$vp-bg});
 	border-top-width: 1px;
 	border-top-style: solid;
@@ -499,7 +500,7 @@
 .vp-table__tree-toggle {
 	flex-shrink: 0;
 	width: 22px;
-	height: 32px;
+	height: 24px;
 	margin-right: 4px;
 	display: flex;
 	flex-direction: row;
@@ -557,6 +558,15 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+.vp-table__text--wrap {
+	flex: 1;
+	min-width: 0;
+	/* #ifdef WEB || MP */
+	overflow-wrap: break-word;
+	word-break: break-word;
+	/* #endif */
 }
 
 /* ==================== 底部汇总行 ==================== */

@@ -329,6 +329,39 @@
 			show-summary
 		/>
 
+		<!-- 12. 多行自动换行（默认 ellipsis=false + 左右冻结列动态行高同步） -->
+		<text class="db-tbl-title">{{ dt('多行自动换行（冻结列自动对齐）', 'Multi-line Wrap (Fixed Column Row Sync)') }}</text>
+		<text class="db-tbl-sub">{{ dt('默认开启自动换行（ellipsis 默认为 false），支持长串单号断行、显式换行符与单列 ellipsis: true 覆盖，左右冻结列自动按三区最大行高逐行齐平；可切换为单行省略。', 'Auto-wrap is enabled by default (ellipsis=false) with break-word, explicit newlines, per-column ellipsis override, and 3-zone row-height sync.') }}</text>
+		<view class="db-tbl-toolbar">
+			<view class="db-tbl-toggles">
+				<vp-button
+					size="mini"
+					:variant="wrapEllipsis ? 'soft' : 'solid'"
+					type="primary"
+					@click="wrapEllipsis = !wrapEllipsis"
+				>{{ wrapEllipsis ? dt('单行省略', 'Single-line') : dt('自动换行', 'Auto-wrap') }}</vp-button>
+				<view class="db-tbl-gap"></view>
+				<vp-button
+					size="mini"
+					:variant="wrapSticky ? 'solid' : 'soft'"
+					type="primary"
+					@click="wrapSticky = !wrapSticky"
+				>{{ wrapSticky ? dt('吸顶限高', 'Sticky 200px') : dt('自然高度', 'Auto Height') }}</vp-button>
+			</view>
+			<text class="db-tbl-hint-right">{{ dt('点击金额排序可验证行高重算', 'Sort Amount to verify resync') }}</text>
+		</view>
+
+		<vp-table
+			ref="wrapTableRef"
+			:columns="wrapColumns"
+			:data="wrapRows"
+			row-key="id"
+			:ellipsis="wrapEllipsis"
+			:max-height="wrapSticky ? 200 : ''"
+			border
+			stripe
+		/>
+
 		<vp-toast />
 	</view>
 </template>
@@ -352,10 +385,10 @@
 
 	// 1. 基础表格（含 0 值与空值演示：空值留空，0 正常显示）
 	const basicColumns = computed<TableColumn[]>(() => [
-		{ field: 'dept', title: dt('部门', 'Dept'), minWidth: 88 },
-		{ field: 'owner', title: dt('负责人', 'Owner'), width: 76, align: 'center' },
-		{ field: 'revenue', title: dt('营收(万)', 'Rev'), width: 84, align: 'right' },
-		{ field: 'rate', title: dt('达成率', 'Rate'), width: 78, align: 'right' }
+		{ field: 'dept', title: dt('部门', 'Dept'), minWidth: 94 },
+		{ field: 'owner', title: dt('负责人', 'Owner'), width: 74, align: 'center' },
+		{ field: 'revenue', title: dt('营收(万)', 'Rev'), width: 82, align: 'right' },
+		{ field: 'rate', title: dt('达成率', 'Rate'), width: 76, align: 'right' }
 	])
 
 	const basicRows : TableRow[] = [
@@ -837,6 +870,54 @@
 	function onCollapseAllTree() : void {
 		treeTableRef.value?.collapseAllTree()
 	}
+
+	// 12. 多行自动换行（左右冻结列动态行高同步）
+	const wrapTableRef = ref<any>(null)
+	const wrapEllipsis = ref<boolean>(false)
+	const wrapSticky = ref<boolean>(false)
+
+	const wrapColumns = computed<TableColumn[]>(() => [
+		{ field: 'orderNo', title: dt('单号', 'Order'), width: 98, fixed: 'left' },
+		{ field: 'desc', title: dt('变更说明', 'Details'), width: 156 },
+		{ field: 'amount', title: dt('金额(元)', 'Amount'), width: 88, align: 'right', sortable: true },
+		{ field: 'tag', title: dt('备注(单行)', 'Note(1L)'), width: 92, ellipsis: true },
+		{ field: 'review', title: dt('审批意见', 'Review'), width: 96, fixed: 'right' }
+	])
+
+	const wrapRows : TableRow[] = [
+		{
+			id: 'wr-1',
+			orderNo: 'ORD-1001',
+			desc: '常规巡检完成',
+			amount: 1200,
+			tag: '常规单据无额外备注',
+			review: '已通过'
+		},
+		{
+			id: 'wr-2',
+			orderNo: 'ORD-20260418-88421001',
+			desc: '跨端支付网关超时熔断策略升级，新增失败自动降级与告警推送链路。',
+			amount: 8650,
+			tag: '该列显式开启 ellipsis: true 保持单行省略',
+			review: '同意上线'
+		},
+		{
+			id: 'wr-3',
+			orderNo: 'ORD-1003',
+			desc: '1. 完成华东节点灰度\n2. 验证弱网重试幂等性',
+			amount: 3420,
+			tag: '含显式换行符与超长单行截断对比展示',
+			review: '复核无误'
+		},
+		{
+			id: 'wr-4',
+			orderNo: 'ORD-1004',
+			desc: '账务对账脚本',
+			amount: 5900,
+			tag: '右侧冻结列多行反推整行高度',
+			review: '请补充财务终审附件并在本周五前完成归档确认'
+		}
+	]
 </script>
 
 <style lang="scss">

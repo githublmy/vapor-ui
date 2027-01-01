@@ -119,8 +119,9 @@ await test('左侧冻结列分区、隐藏列过滤与序号列归属', () => {
 	assertEq(layout.fixedColumns.map((c) => c.field), ['name'])
 	assertEq(layout.scrollColumns.map((c) => c.field), ['dept', 'sales'])
 	assertEq(layout.fixedTotalWidth, 158) // 48 + 110
-	// 左固定列开启时强制单行省略以保障左右行高 1:1 对齐
-	assertEq(layout.scrollColumns[1].resolvedEllipsis, true)
+	// 默认不开启单行省略（defaultEllipsis 默认 false），左固定与滚动列均允许自动换行（由三区行高同步保障齐平）
+	assertEq(layout.scrollColumns[1].resolvedEllipsis, false)
+	assertEq(layout.fixedColumns[0].resolvedEllipsis, false)
 	// 坐标偏移校验：左固定 name 位于序号列 48 之后
 	assertEq(layout.fixedColumns[0].zoneOffsetLeft, 48)
 	assertEq(layout.scrollColumns[0].zoneOffsetLeft, 0)
@@ -297,7 +298,7 @@ await test('右侧冻结与左右同冻三区布局、边界防护与全冻结�
 	assertEq(rightOnly.scrollColumns[0].zoneOffsetLeft, 48)
 	assertEq(rightOnly.fixedRightColumns[0].zoneOffsetLeft, 0)
 	assertEq(rightOnly.fixedRightColumns[0].isFixedRight, true)
-	assertEq(rightOnly.scrollColumns[0].resolvedEllipsis, true)
+	assertEq(rightOnly.scrollColumns[0].resolvedEllipsis, false)
 	// 右区点击坐标反算同样精准命中
 	assertEq(tl.resolveClickedColumnByOffsetX(rightOnly.fixedRightColumns, 89)?.field, 'op')
 	assertEq(tl.resolveClickedColumnByOffsetX(rightOnly.fixedRightColumns, 91), null)
@@ -900,6 +901,82 @@ await test('表体合并矩阵：spanMethod 行列合并、截断与默认值', 
 	assertEq(tl.normalizeTableBodySpan(null), { rowSpan: 1, colSpan: 1 })
 	assertEq(tl.normalizeTableBodySpan(0), { rowSpan: 1, colSpan: 1 })
 	assertEq(tl.normalizeTableBodySpan([NaN, -1]), { rowSpan: 1, colSpan: 1 })
+})
+
+await test('多行自动换行配置优先级、样式类与冻结列三区行高合并', () => {
+	// 1. 默认（未传 defaultEllipsis）全列自动换行，单列 ellipsis: true 可单独覆盖；左右冻结列均放行换行
+	const wrapLayout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'id', title: '单号', width: 96, fixed: 'left' },
+			{ field: 'desc', title: '说明', width: 150 },
+			{ field: 'tag', title: '单行备注', width: 90, ellipsis: true },
+			{ field: 'review', title: '审批', width: 96, fixed: 'right' }
+		],
+		containerWidth: 360
+	})
+	assertEq(wrapLayout.fixedColumns[0].resolvedEllipsis, false)
+	assertEq(wrapLayout.scrollColumns[0].resolvedEllipsis, false)
+	assertEq(wrapLayout.scrollColumns[1].resolvedEllipsis, true)
+	assertEq(wrapLayout.fixedRightColumns[0].resolvedEllipsis, false)
+
+	// 1b. 表级 defaultEllipsis: true 开启全表单行省略，单列 ellipsis: false 可单独开启换行
+	const singleDefaultLayout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'id', title: '单号', width: 96, fixed: 'left' },
+			{ field: 'desc', title: '说明', width: 150, ellipsis: false },
+			{ field: 'review', title: '审批', width: 96, fixed: 'right' }
+		],
+		containerWidth: 360,
+		defaultEllipsis: true
+	})
+	assertEq(singleDefaultLayout.fixedColumns[0].resolvedEllipsis, true)
+	assertEq(singleDefaultLayout.scrollColumns[0].resolvedEllipsis, false)
+	assertEq(singleDefaultLayout.fixedRightColumns[0].resolvedEllipsis, true)
+
+	// 2. 单元格文本样式类：换行态带 vp-table__text--wrap，单行态带 vp-table__text--ellipsis
+	const wrapCls = ts.resolveTableCellTextClass(wrapLayout.scrollColumns[0], 'medium')
+	assert(wrapCls.includes('vp-table__text--wrap'), `expected wrap class, got ${wrapCls}`)
+	assert(!wrapCls.includes('vp-table__text--ellipsis'), `unexpected ellipsis class in ${wrapCls}`)
+	const singleCls = ts.resolveTableCellTextClass(wrapLayout.scrollColumns[1], 'medium')
+	assert(singleCls.includes('vp-table__text--ellipsis'), `expected ellipsis class, got ${singleCls}`)
+	assert(!singleCls.includes('vp-table__text--wrap'), `unexpected wrap class in ${singleCls}`)
+
+	// 3. 虚拟滚动 / 表体合并层（forceSingleLine: true）始终强制单行省略
+	const forcedLayout = tl.computeTableColumnLayout({
+		columns: [
+			{ field: 'id', title: '单号', width: 96, fixed: 'left', ellipsis: false },
+			{ field: 'desc', title: '说明', width: 150, ellipsis: false }
+		],
+		containerWidth: 360,
+		defaultEllipsis: false,
+		forceSingleLine: true
+	})
+	assertEq(forcedLayout.fixedColumns[0].resolvedEllipsis, true)
+	assertEq(forcedLayout.scrollColumns[0].resolvedEllipsis, true)
+
+	// 4. 三区实测行高合并：逐行取 max 并保底 minRowHeight，向上取整防止亚像素裁切
+	assertEq(
+		tl.mergeTableSyncedRowHeights({
+			rowCount: 4,
+			minRowHeight: 44,
+			leftHeights: [44, 62.2, 44, 44],
+			scrollHeights: [40, 81.4, 63, 44],
+			rightHeights: [44, 44, 44, 96.1]
+		}),
+		[44, 82, 63, 97]
+	)
+	// 空行 / 部分区缺失 / 非法数值兜底
+	assertEq(tl.mergeTableSyncedRowHeights({ rowCount: 0, minRowHeight: 44 }), [])
+	assertEq(
+		tl.mergeTableSyncedRowHeights({
+			rowCount: 2,
+			minRowHeight: 44,
+			leftHeights: [NaN],
+			scrollHeights: [50.2, 30],
+			rightHeights: null
+		}),
+		[51, 44]
+	)
 })
 
 console.log(`\n通过 ${passed} 项，失败 ${failed} 项\n`)

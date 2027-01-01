@@ -1,3 +1,5 @@
+## 1.53.0 (2027-01-01)
+- 增强 `vp-table` 单元格多行自动换行与冻结列动态行高对齐：新增表级 `ellipsis` 属性（默认 `false`，默认允许单元格多行自动换行；设为 `true` 可开启全表单行省略），并支持通过单列 `columns[i].ellipsis` 独立覆写；换行单元格自动支持无空格长单号/URL 断行与显式 `\n` 换行符；解除左右冻结列（`fixed: 'left' | 'right'`）的强制单行限制，在普通表、吸顶限高表（`maxHeight`）与树形表下自动批量测量左固定、中间滚动与右固定三区的每行自然高度并按最大值逐行齐平，排序、树节点展开/收起、数据变更与容器尺寸变化时自动重算（虚拟滚动与 `spanMethod` 表体合并层仍保持单行定高），`scrollToRow` 与 `refreshLayout` 同步适配动态行高。
 ## 1.52.0 (2027-01-01)
 - 新增 `vp-tree-select` 树形选择器组件：由 `vp-tree` 与 `vp-popup` 组合封装，支持内置表单触发框（四档尺寸与四种外观）与受控弹窗（`showTrigger="false"` + `v-model:show`）双形态、底部/侧边抽屉/居中弹层及 `#trigger` / `#header` / `#footer` 插槽；支持单选与多选半选、父子不联动（`checkStrictly`）、仅选叶子（`selectableType="leaf"`）、单选点击即关（`closeOnSelect`）、多选标签联动移除与 `collapseCount` 折叠、`showCheckedStrategy`（`all` / `parent` / `leaf`）回显策略、`showPath` 完整层级路径展示、关键字搜索高亮、自动展开已选祖先分支及 `vp-form-item` 表单校验联动；提供 `open` / `close` / `clear` / `expandAll` / `collapseAll` / `getSelectedNode` / `getSelectedNodes` / `getIndeterminateKeys` / `getIndeterminateNodes` 实例方法，并新增 `treeSelect` 中英文语言包词条与 `--vp-tree-select-*`（含 `-dark`）主题变量。
 - 统一 `vp-input`、`vp-search`、`vp-select`（触发框与搜索栏）与 `vp-tree-select` 的清除图标为线框圆形 `close-circle`。

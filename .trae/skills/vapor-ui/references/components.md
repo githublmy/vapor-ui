@@ -1531,7 +1531,7 @@ async function requestPage(page : number, size : number) {
 | `columns` / `data` | `TableColumn[]` / `TableRow[]` | `[]` / `[]` | 扁平列配置（`field`/`title`/`width`/`minWidth`/`align`/`headerAlign`/`fixed`/`sortable`/`sortMethod`/`ellipsis`/`formatter`/`customCell`/`customHeader`/`summable`/`cellClass`/`hidden`/`colSpan`）与数据数组；`colSpan` 合并其后相邻表头（仅在所属分区内生效，跨区自动截断，表体仍按原列渲染） |
 | `rowKey` | `string \| ((row, idx) => string \| number)` | `''` | 行键字段名或函数（默认 `row.id` / `row.key` / 索引） |
 | `size` / `stripe` / `border` / `round` | — | `'medium'` / `false` / `false` / `true` | 密度档位（`small`/`medium`/`large`）、斑马纹、完整网格边框、外框圆角 |
-| `showHeader` / `showIndex` / `indexTitle` / `indexWidth` | — | `true` / `false` / `'#'` / `48` | 表头、自动序号列（有左固定列时随左固定） |
+| `showHeader` / `ellipsis` / `showIndex` / `indexTitle` / `indexWidth` | — | `true` / `false` / `false` / `'#'` / `48` | 表头、全表默认单行省略（默认 `false` 允许自动换行并支持左右冻结列三区行高自动对齐，设为 `true` 开启全表单行省略，单列 `col.ellipsis` 可单独覆盖；虚拟滚动与 `spanMethod` 强制单行）、自动序号列（有左固定列时随左固定） |
 | `selectable` / `selectionType` / `v-model:selectedRowKeys` / `selectionWidth` / `rowSelectable` | — | `false` / `'checkbox'` / `[]` / `44` / `null` | 行选择列（多选复选框含半选全选 / 单选）与行级禁用 |
 | `expandable` / `v-model:expandedRowKeys` / `expandWidth` / `expandHeight` / `accordion` / `rowExpandable` / `expandRowByClick` | — | `false` / `[]` / `40` / `0` / `false` / `null` / `false` | 展开行（`#expand` 插槽）、手风琴与行级控制 |
 | `tree` / `treeProps` / `treeField` / `treeIndent` / `v-model:treeExpandedKeys` / `defaultExpandAll` / `checkStrictly` / `lazy` / `loadChildren` | — | `false` / `{ children, hasChildren }` / `''` / `16` / `[]` / `false` / `false` / `false` / `null` | 树形表格（嵌套缩进展开、父子联动勾选与行级半选态、独立勾选切换、树内同级排序与异步懒加载） |

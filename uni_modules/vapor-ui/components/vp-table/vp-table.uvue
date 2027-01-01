@@ -216,9 +216,9 @@
 							<!-- #ifdef MP -->
 							:id="rowDomId('fa', item.rowIndex)"
 							<!-- #endif -->
-							class="vp-table__row"
+							class="vp-table__row vp-table__row--z-left"
 							:class="getRowClass(item.rowIndex, item.rowKey)"
-							:style="fixedBodyRowStyle"
+							:style="getBodyRowStyle(item.rowIndex)"
 							:hover-class="rowHoverClass"
 							:hover-stay-time="60"
 							<!-- #ifdef WEB -->
@@ -634,9 +634,9 @@
 								<!-- #ifdef MP -->
 								:id="rowDomId('sa', item.rowIndex)"
 								<!-- #endif -->
-								class="vp-table__row"
+								class="vp-table__row vp-table__row--z-scroll"
 								:class="getRowClass(item.rowIndex, item.rowKey)"
-								:style="scrollBodyRowStyle"
+								:style="getBodyRowStyle(item.rowIndex)"
 								:hover-class="rowHoverClass"
 								:hover-stay-time="60"
 								<!-- #ifdef WEB -->
@@ -800,7 +800,7 @@
 					<view
 						v-if="props.showSummary && displayRows.length > 0"
 						class="vp-table__summary"
-						:style="scrollBodyRowStyle"
+						:style="fixedBodyRowStyle"
 						<!-- #ifdef WEB -->
 						role="row"
 						<!-- #endif -->
@@ -981,9 +981,9 @@
 							<!-- #ifdef MP -->
 							:id="rowDomId('ra', item.rowIndex)"
 							<!-- #endif -->
-							class="vp-table__row"
+							class="vp-table__row vp-table__row--z-right"
 							:class="getRowClass(item.rowIndex, item.rowKey)"
-							:style="fixedBodyRowStyle"
+							:style="getBodyRowStyle(item.rowIndex)"
 							:hover-class="rowHoverClass"
 							:hover-stay-time="60"
 							<!-- #ifdef WEB -->
@@ -1433,9 +1433,9 @@
 									<!-- #ifdef MP -->
 									:id="rowDomId('fb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 									<!-- #endif -->
-									class="vp-table__row"
+									class="vp-table__row vp-table__row--z-left"
 									:class="getRowClass(item.rowIndex, item.rowKey)"
-									:style="fixedBodyRowStyle"
+									:style="getBodyRowStyle(item.rowIndex)"
 									:hover-class="rowHoverClass"
 									:hover-stay-time="60"
 									<!-- #ifdef WEB -->
@@ -1675,9 +1675,9 @@
 										<!-- #ifdef MP -->
 										:id="rowDomId('sb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 										<!-- #endif -->
-										class="vp-table__row"
+										class="vp-table__row vp-table__row--z-scroll"
 										:class="getRowClass(item.rowIndex, item.rowKey)"
-										:style="scrollBodyRowStyle"
+										:style="getBodyRowStyle(item.rowIndex)"
 										:hover-class="rowHoverClass"
 										:hover-stay-time="60"
 										<!-- #ifdef WEB -->
@@ -1893,9 +1893,9 @@
 									<!-- #ifdef MP -->
 									:id="rowDomId('rb', isVirtualActive ? item.visibleIdx : item.rowIndex)"
 									<!-- #endif -->
-									class="vp-table__row"
+									class="vp-table__row vp-table__row--z-right"
 									:class="getRowClass(item.rowIndex, item.rowKey)"
-									:style="fixedBodyRowStyle"
+									:style="getBodyRowStyle(item.rowIndex)"
 									:hover-class="rowHoverClass"
 									:hover-stay-time="60"
 									<!-- #ifdef WEB -->
@@ -2126,7 +2126,7 @@
 	import VpLoading from '../vp-loading/vp-loading.uvue'
 	import { useLocale } from '../../locale'
 	import { joinClasses, normalizeSize, roundPx } from '../../utils/style'
-	import { measureElementRect, useWindowResize } from '../../utils/rect'
+	import { afterNextTick, measureElementRect, useWindowResize } from '../../utils/rect'
 	import { useDarkMode } from '../../utils/theme-state'
 	import {
 		buildTableBodyScrollStyle,
@@ -2159,6 +2159,7 @@
 		getTableTreeChildren,
 		isTableRowExpandable,
 		isTableRowSelectable,
+		mergeTableSyncedRowHeights,
 		normalizeTableKeyList,
 		resolveClickedColumnByOffsetX,
 		resolveCustomSlotUsage,
@@ -2273,6 +2274,11 @@
 		 * @default true
 		 */
 		showHeader? : boolean
+		/**
+		 * @description 全表默认是否单行超长省略；默认 false 允许单元格多行自动换行（单列可通过 columns[i].ellipsis 单独覆盖；虚拟滚动与 spanMethod 合并层强制单行）
+		 * @default false
+		 */
+		ellipsis? : boolean
 		/**
 		 * @description 是否显示序号列（存在左固定列时自动冻结在最左）
 		 * @default false
@@ -2519,6 +2525,7 @@
 		border: false,
 		round: true,
 		showHeader: true,
+		ellipsis: false,
 		showIndex: false,
 		indexTitle: '#',
 		indexWidth: 48,
@@ -2616,6 +2623,8 @@
 
 	let mountMeasureTimer : ReturnType<typeof setTimeout> | null = null
 	let scrollSettleTimer : ReturnType<typeof setTimeout> | null = null
+	let rowHeightSyncTimer : ReturnType<typeof setTimeout> | null = null
+	let rowHeightSyncSeq = 0
 	let isUnmounted = false
 	let lastScrollTop = 0
 	let lastScrollTs = 0
@@ -2713,6 +2722,8 @@
 	const loadingTreeKeySet = computed<Set<TableRowKey>>(() => new Set<TableRowKey>(loadingTreeKeys.value))
 	const treeFieldNames = computed(() => resolveTableTreeFieldNames(props.treeProps))
 
+	const hasBodySpan = computed<boolean>(() => typeof props.spanMethod == 'function' && !props.tree && !props.expandable)
+
 	const layout = computed<TableColumnLayout>(() => {
 		const innerW = Math.max(120, roundPx(containerWidth.value - (props.border ? 2 : 0)))
 		return computeTableColumnLayout({
@@ -2725,15 +2736,14 @@
 			selectionWidth: props.selectionWidth,
 			showExpand: props.expandable,
 			expandWidth: props.expandWidth,
-			forceSingleLine: props.virtual
+			defaultEllipsis: props.ellipsis,
+			forceSingleLine: props.virtual || hasBodySpan.value
 		})
 	})
 
 	const headerFixedCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedColumns))
 	const headerScrollCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.scrollColumns))
 	const headerRightCells = computed<TableHeaderCell[]>(() => buildTableHeaderCells(layout.value.fixedRightColumns))
-
-	const hasBodySpan = computed<boolean>(() => typeof props.spanMethod == 'function' && !props.tree && !props.expandable)
 
 	const customCellMap = computed<Record<string, boolean>>(() => {
 		return resolveCustomSlotUsage(layout.value.allColumns, slots['cell'] != null, 'customCell')
@@ -3424,24 +3434,238 @@
 
 	const fixedBodyRowStyle = computed<string>(() => `height:${resolvedRowHeight.value}px;`)
 
-	const scrollBodyRowStyle = computed<string>(() => {
-		// 有冻结列或开启虚拟滚动时统一精确行高确保各区与偏移量 1:1 对齐；其余场景允许折行列自然撑开
-		if (layout.value.hasFixedLeft || layout.value.hasFixedRight || isVirtualActive.value) {
+	const hasWrapColumns = computed<boolean>(() => {
+		if (props.virtual || hasBodySpan.value) return false
+		const cols = layout.value.allColumns
+		for (let i = 0; i < cols.length; i++) {
+			if (!cols[i].resolvedEllipsis) return true
+		}
+		return false
+	})
+
+	const needsRowHeightSync = computed<boolean>(() => {
+		return (
+			hasWrapColumns.value &&
+			(layout.value.hasFixedLeft || layout.value.hasFixedRight) &&
+			displayRows.value.length > 0
+		)
+	})
+
+	const syncedRowHeights = ref<number[]>([])
+
+	function getBodyRowStyle(rowIndex : number) : string {
+		if (isVirtualActive.value || hasBodySpan.value) {
+			return `height:${resolvedRowHeight.value}px;`
+		}
+		if (needsRowHeightSync.value) {
+			const hs = syncedRowHeights.value
+			if (hs.length == displayRows.value.length && rowIndex >= 0 && rowIndex < hs.length && hs[rowIndex] > 0) {
+				return `height:${hs[rowIndex]}px;`
+			}
+			return `min-height:${resolvedRowHeight.value}px;`
+		}
+		if (layout.value.hasFixedLeft || layout.value.hasFixedRight) {
 			return `height:${resolvedRowHeight.value}px;`
 		}
 		return `min-height:${resolvedRowHeight.value}px;`
+	}
+
+	const syncedTotalRowHeight = computed<number>(() => {
+		const hs = syncedRowHeights.value
+		if (!needsRowHeightSync.value || hs.length != displayRows.value.length || hs.length == 0) {
+			return 0
+		}
+		let sum = 0
+		for (let i = 0; i < hs.length; i++) {
+			sum += hs[i]
+		}
+		return roundPx(sum)
 	})
 
 	const bodyScrollStyle = computed<string>(() => {
+		const hasExpanded = props.expandable && expandedKeySet.value.size > 0
+		const hasValidSynced = syncedTotalRowHeight.value > 0 && !hasExpanded
 		return buildTableBodyScrollStyle({
 			maxHeightPx: maxHeightPx.value,
 			normalizedMaxHeight: normalizedMaxHeight.value,
 			rowCount: displayRows.value.length,
 			rowHeight: resolvedRowHeight.value,
-			allSingleLine: layout.value.allColumns.every((c) => c.resolvedEllipsis) && !(props.expandable && expandedKeySet.value.size > 0),
-			totalHeight: virtualWindow.value.totalHeight
+			allSingleLine: hasValidSynced || (layout.value.allColumns.every((c) => c.resolvedEllipsis) && !hasExpanded),
+			totalHeight: hasValidSynced ? syncedTotalRowHeight.value : virtualWindow.value.totalHeight
 		})
 	})
+
+	function extractRectHeights(rects : any) : number[] {
+		if (!Array.isArray(rects)) return []
+		const out : number[] = []
+		for (let i = 0; i < rects.length; i++) {
+			const r = rects[i]
+			const h = r != null && typeof r.height == 'number' && isFinite(r.height) ? r.height : 0
+			out.push(h)
+		}
+		return out
+	}
+
+	function measureZoneRowHeights() : Promise<{ left : number[]; scroll : number[]; right : number[] } | null> {
+		// #ifdef WEB
+		try {
+			const host = rootRef.value != null ? (rootRef.value.$el ?? rootRef.value) : null
+			if (host != null && typeof host.querySelectorAll == 'function') {
+				const readZone = (cls : string) : number[] => {
+					const nodes = host.querySelectorAll(cls)
+					const heights : number[] = []
+					for (let i = 0; i < nodes.length; i++) {
+						const el = nodes[i]
+						if (el == null || typeof el.getBoundingClientRect != 'function') continue
+						if (typeof el.closest == 'function' && el.closest('.vp-table') !== host) continue
+						const rect = el.getBoundingClientRect()
+						heights.push(rect != null && typeof rect.height == 'number' && isFinite(rect.height) ? rect.height : 0)
+					}
+					return heights
+				}
+				return Promise.resolve({
+					left: layout.value.hasFixedLeft ? readZone('.vp-table__row--z-left') : [],
+					scroll: readZone('.vp-table__row--z-scroll'),
+					right: layout.value.hasFixedRight ? readZone('.vp-table__row--z-right') : []
+				})
+			}
+		} catch {}
+		// #endif
+
+		if (typeof uni == 'undefined' || typeof uni.createSelectorQuery != 'function') {
+			return Promise.resolve(null)
+		}
+
+		return new Promise<{ left : number[]; scroll : number[]; right : number[] } | null>((resolve) => {
+			try {
+				const query = proxy != null ? uni.createSelectorQuery().in(proxy) : uni.createSelectorQuery()
+				const needLeft = layout.value.hasFixedLeft
+				const needRight = layout.value.hasFixedRight
+				let leftHeights : number[] = []
+				let scrollHeights : number[] = []
+				let rightHeights : number[] = []
+				let leftSlot = -1
+				let scrollSlot = -1
+				let rightSlot = -1
+				let slotIdx = 0
+				if (needLeft) {
+					leftSlot = slotIdx++
+					query.selectAll('.vp-table__row--z-left').boundingClientRect((rects : any) => {
+						leftHeights = extractRectHeights(rects)
+					})
+				}
+				scrollSlot = slotIdx++
+				query.selectAll('.vp-table__row--z-scroll').boundingClientRect((rects : any) => {
+					scrollHeights = extractRectHeights(rects)
+				})
+				if (needRight) {
+					rightSlot = slotIdx++
+					query.selectAll('.vp-table__row--z-right').boundingClientRect((rects : any) => {
+						rightHeights = extractRectHeights(rects)
+					})
+				}
+				query.exec((results : any) => {
+					if (Array.isArray(results)) {
+						if (leftSlot >= 0 && leftHeights.length == 0) leftHeights = extractRectHeights(results[leftSlot])
+						if (scrollSlot >= 0 && scrollHeights.length == 0) scrollHeights = extractRectHeights(results[scrollSlot])
+						if (rightSlot >= 0 && rightHeights.length == 0) rightHeights = extractRectHeights(results[rightSlot])
+					}
+					resolve({
+						left: leftHeights,
+						scroll: scrollHeights,
+						right: rightHeights
+					})
+				})
+			} catch {
+				resolve(null)
+			}
+		})
+	}
+
+	async function measureAndSyncRowHeights(resetFirst : boolean = true) : Promise<void> {
+		if (isUnmounted) return
+		if (!needsRowHeightSync.value) {
+			if (syncedRowHeights.value.length > 0) {
+				syncedRowHeights.value = []
+			}
+			return
+		}
+		const seq = ++rowHeightSyncSeq
+		if (resetFirst && syncedRowHeights.value.length > 0) {
+			syncedRowHeights.value = []
+		}
+		await afterNextTick()
+		if (isUnmounted || seq != rowHeightSyncSeq || !needsRowHeightSync.value) return
+		const measured = await measureZoneRowHeights()
+		if (isUnmounted || seq != rowHeightSyncSeq || !needsRowHeightSync.value || measured == null) return
+		const count = displayRows.value.length
+		if (count == 0) return
+		const hasValidMeasurement =
+			measured.scroll.some((h) => h > 0) ||
+			measured.left.some((h) => h > 0) ||
+			measured.right.some((h) => h > 0)
+		if (!hasValidMeasurement) {
+			return
+		}
+		const nextHeights = mergeTableSyncedRowHeights({
+			rowCount: count,
+			minRowHeight: resolvedRowHeight.value,
+			leftHeights: measured.left,
+			scrollHeights: measured.scroll,
+			rightHeights: measured.right
+		})
+		const prev = syncedRowHeights.value
+		if (prev.length == nextHeights.length) {
+			let same = true
+			for (let i = 0; i < prev.length; i++) {
+				if (prev[i] != nextHeights[i]) {
+					same = false
+					break
+				}
+			}
+			if (same) return
+		}
+		syncedRowHeights.value = nextHeights
+	}
+
+	function scheduleRowHeightSync(resetFirst : boolean = true) : void {
+		if (isUnmounted) return
+		if (rowHeightSyncTimer != null) {
+			clearTimeout(rowHeightSyncTimer)
+			rowHeightSyncTimer = null
+		}
+		if (!needsRowHeightSync.value) {
+			if (syncedRowHeights.value.length > 0) {
+				syncedRowHeights.value = []
+			}
+			return
+		}
+		rowHeightSyncTimer = setTimeout(() => {
+			rowHeightSyncTimer = null
+			measureAndSyncRowHeights(resetFirst)
+		}, 16)
+	}
+
+	watch(
+		() => [
+			needsRowHeightSync.value,
+			props.ellipsis,
+			displayRows.value.length,
+			rowKeyList.value,
+			formattedMatrix.value,
+			containerWidth.value,
+			layout.value.totalWidth,
+			layout.value.fixedTotalWidth,
+			layout.value.fixedRightTotalWidth,
+			resolvedRowHeight.value,
+			resolvedSize.value,
+			hasMaxHeight.value,
+			props.border
+		],
+		() => {
+			scheduleRowHeightSync(true)
+		}
+	)
 
 	const selectionColStyle = computed<string>(() => `width:${layout.value.selectionColWidth}px;`)
 	const expandColStyle = computed<string>(() => `width:${layout.value.expandColWidth}px;`)
@@ -3960,13 +4184,29 @@
 		}
 	)
 
-	async function refreshLayout() : Promise<void> {
+	async function refreshLayoutInternal(forceRowSync : boolean) : Promise<void> {
 		if (isUnmounted) return
 		windowWidth.value = readWindowWidth()
+		const prevWidth = containerWidth.value
 		const rect = await measureElementRect(rootRef, rootDomId, proxy)
-		if (!isUnmounted && rect != null && rect.width > 0) {
-			containerWidth.value = roundPx(rect.width)
+		if (isUnmounted) return
+		let widthChanged = false
+		if (rect != null && rect.width > 0) {
+			const nextWidth = roundPx(rect.width)
+			if (nextWidth != prevWidth) {
+				containerWidth.value = nextWidth
+				widthChanged = true
+			}
 		}
+		if (needsRowHeightSync.value && !widthChanged) {
+			if (forceRowSync || syncedRowHeights.value.length != displayRows.value.length) {
+				scheduleRowHeightSync(forceRowSync)
+			}
+		}
+	}
+
+	function refreshLayout() : Promise<void> {
+		return refreshLayoutInternal(true)
 	}
 
 	function clearSort() : void {
@@ -4084,16 +4324,38 @@
 		emit('update:expandedRowKeys', [])
 	}
 
+	function computeSyncedRowScrollTop(rowIndex : number) : number {
+		const hs = syncedRowHeights.value
+		const count = displayRows.value.length
+		if (count == 0) return 0
+		const idx = Math.max(0, Math.min(count - 1, Math.floor(rowIndex)))
+		let top = 0
+		for (let i = 0; i < idx; i++) {
+			top += hs[i] > 0 ? hs[i] : resolvedRowHeight.value
+			if (props.expandable && expandedKeySet.value.has(rowKeyList.value[i])) {
+				top += resolvedExpandHeight.value
+			}
+		}
+		return roundPx(top)
+	}
+
 	function scrollToRow(rowIndex : number) : void {
-		const rawTop = resolveTableRowScrollTop({
-			rowIndex,
-			rowCount: displayRows.value.length,
-			rowHeight: resolvedRowHeight.value,
-			offsets: rowOffsets.value
-		})
-		const totalH = virtualWindow.value.totalHeight > 0
+		const useSynced = needsRowHeightSync.value && syncedRowHeights.value.length == displayRows.value.length
+		const rawTop = useSynced
+			? computeSyncedRowScrollTop(rowIndex)
+			: resolveTableRowScrollTop({
+				rowIndex,
+				rowCount: displayRows.value.length,
+				rowHeight: resolvedRowHeight.value,
+				offsets: rowOffsets.value
+			})
+		let totalH = virtualWindow.value.totalHeight > 0
 			? virtualWindow.value.totalHeight
 			: roundPx(displayRows.value.length * resolvedRowHeight.value)
+		if (useSynced && syncedTotalRowHeight.value > 0) {
+			const expandExtra = props.expandable ? expandedKeySet.value.size * resolvedExpandHeight.value : 0
+			totalH = roundPx(syncedTotalRowHeight.value + expandExtra)
+		}
 		const maxTop = hasMaxHeight.value ? Math.max(0, roundPx(totalH - viewportHeightPx.value)) : rawTop
 		const targetTop = Math.min(maxTop, rawTop)
 		lastScrollTop = targetTop
@@ -4126,7 +4388,7 @@
 	}
 
 	onMounted(() => {
-		refreshLayout()
+		refreshLayoutInternal(true)
 		// #ifdef WEB
 		nextTick(() => {
 			bindNativeWebScroll()
@@ -4134,7 +4396,7 @@
 		// #endif
 		mountMeasureTimer = setTimeout(() => {
 			mountMeasureTimer = null
-			refreshLayout()
+			refreshLayoutInternal(false)
 			// #ifdef WEB
 			if (webScrollTargetEl == null) {
 				bindNativeWebScroll()
@@ -4152,6 +4414,10 @@
 		if (scrollSettleTimer != null) {
 			clearTimeout(scrollSettleTimer)
 			scrollSettleTimer = null
+		}
+		if (rowHeightSyncTimer != null) {
+			clearTimeout(rowHeightSyncTimer)
+			rowHeightSyncTimer = null
 		}
 		// #ifdef WEB
 		unbindNativeWebScroll()

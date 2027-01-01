@@ -144,6 +144,8 @@ export function resolveTableCellTextClass(col : ResolvedTableColumn, size : Tabl
 	const classes : string[] = [`vp-table__cell-text--${size}`, `vp-table__text--${col.resolvedAlign}`]
 	if (col.resolvedEllipsis) {
 		classes.push('vp-table__text--ellipsis')
+	} else {
+		classes.push('vp-table__text--wrap')
 	}
 	if (col.cellClass != null && col.cellClass != '') {
 		classes.push(col.cellClass)

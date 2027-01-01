@@ -169,6 +169,7 @@ export function computeTableColumnLayout(options : {
 	selectionWidth? : number
 	showExpand? : boolean
 	expandWidth? : number
+	defaultEllipsis? : boolean
 	forceSingleLine? : boolean
 }) : TableColumnLayout {
 	const rawCols = Array.isArray(options.columns) ? options.columns : []
@@ -325,13 +326,16 @@ export function computeTableColumnLayout(options : {
 	let scrollCursor = !hasFixedLeft ? leadingTotalWidth : 0
 	let fixedRightCursor = 0
 
+	const fallbackEllipsis = options.defaultEllipsis === true
 	for (let i = 0; i < ordered.length; i++) {
 		const d = ordered[i]
 		const width = finalWidths[i]
 		const align = resolveTableAlign(d.col.align)
 		const headerAlign = d.col.headerAlign != null ? resolveTableAlign(d.col.headerAlign) : align
-		// 存在冻结列或开启虚拟滚动时强制单行省略以保障精确行高对齐；其余模式默认 true 且允许显式设为 false 折行
-		const resolvedEllipsis = (hasFixedLeft || hasFixedRight || options.forceSingleLine === true) ? true : (d.col.ellipsis !== false)
+		// 仅虚拟滚动 / 合并单元格层强制单行省略以保障精确偏移；默认允许自动换行，支持表级/列级 ellipsis 按需切换单行省略（冻结列由三区行高同步保持齐平）
+		const resolvedEllipsis = options.forceSingleLine === true
+			? true
+			: (d.col.ellipsis !== undefined ? d.col.ellipsis !== false : fallbackEllipsis)
 		const zoneOffsetLeft = d.isFixedLeft ? fixedCursor : (d.isFixedRight ? fixedRightCursor : scrollCursor)
 		const resolved : ResolvedTableColumn = {
 			...d.col,
@@ -502,6 +506,41 @@ export function buildTableBodyCellMatrix(options : {
 		}
 	}
 	return matrix
+}
+
+/**
+ * 合并左固定 / 中间滚动 / 右固定三区实测行高：
+ * 逐行取三区最大值并与基础 minRowHeight 取上限，用于冻结列动态换行时保证三区逐行严格齐平。
+ */
+export function mergeTableSyncedRowHeights(options : {
+	rowCount : number
+	minRowHeight : number
+	leftHeights? : number[] | null
+	scrollHeights? : number[] | null
+	rightHeights? : number[] | null
+}) : number[] {
+	const count = Math.max(0, Math.floor(options.rowCount))
+	if (count == 0) return []
+	const baseH = Math.max(1, roundPx(options.minRowHeight))
+	const left = Array.isArray(options.leftHeights) ? options.leftHeights : null
+	const scroll = Array.isArray(options.scrollHeights) ? options.scrollHeights : null
+	const right = Array.isArray(options.rightHeights) ? options.rightHeights : null
+	const out : number[] = new Array(count)
+	for (let i = 0; i < count; i++) {
+		let maxH = baseH
+		if (left != null && i < left.length && typeof left[i] == 'number' && isFinite(left[i]) && left[i] > maxH) {
+			maxH = left[i]
+		}
+		if (scroll != null && i < scroll.length && typeof scroll[i] == 'number' && isFinite(scroll[i]) && scroll[i] > maxH) {
+			maxH = scroll[i]
+		}
+		if (right != null && i < right.length && typeof right[i] == 'number' && isFinite(right[i]) && right[i] > maxH) {
+			maxH = right[i]
+		}
+		// 向上取整 1px，避免亚像素舍入裁切末行文字或造成跨区累计误差
+		out[i] = Math.ceil(maxH)
+	}
+	return out
 }
 
 /**
