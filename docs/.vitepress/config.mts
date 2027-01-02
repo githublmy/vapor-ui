@@ -3,11 +3,14 @@ import { defineConfig } from 'vitepress'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 
+// 部署路径：GitHub Pages 用子路径 /vapor-ui/，Cloudflare / EdgeOne 等根域名部署设置 DOCS_BASE=/
+const base = process.env.DOCS_BASE || '/vapor-ui/'
+
 // GitHub Pages 项目站点挂在仓库子路径下（https://<user>.github.io/vapor-ui/）
 export default defineConfig({
   title: 'vapor-ui',
   description: '面向 uni-app x 蒸汽（Vapor）模式的组件库',
-  base: '/vapor-ui/',
+  base,
   lang: 'zh-CN',
   vite: {
     server: {
@@ -17,7 +20,7 @@ export default defineConfig({
       }
     }
   },
-  head: [['link', { rel: 'icon', href: '/vapor-ui/favicon.svg', type: 'image/svg+xml' }]],
+  head: [['link', { rel: 'icon', href: `${base}favicon.svg`, type: 'image/svg+xml' }]],
   themeConfig: {
     nav: [
       { text: '指南', link: '/guide/getting-started', activeMatch: '/guide/' },
