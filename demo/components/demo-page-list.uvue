@@ -6,7 +6,7 @@
 		-->
 
 		<!-- 案例一：最小用法 -->
-		<text class="db-page-list-title">{{ dt('基础用法', 'Basic Usage') }}</text>
+		<text class="db-page-list-title">{{ dt('1. 基础用法', '1. Basic Usage') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -33,7 +33,7 @@
 		</view>
 
 		<!-- 案例二：页面顶部 tab + 分页列表 -->
-		<text class="db-page-list-title">{{ dt('顶部 tab 切换后重新分页', 'Tabs + Paginated Reload') }}</text>
+		<text class="db-page-list-title">{{ dt('2. 顶部 tab 切换后重新分页', '2. Tabs + Paginated Reload') }}</text>
 
 		<view class="db-page-list-box">
 			<vp-tabs v-model="activeTab" :items="TABS" @change="onTabChange"></vp-tabs>
@@ -57,7 +57,7 @@
 		</view>
 
 		<!-- 案例三：自定义下拉刷新插槽 -->
-		<text class="db-page-list-title">{{ dt('自定义下拉刷新插槽', 'Custom Refresher Slot') }}</text>
+		<text class="db-page-list-title">{{ dt('3. 自定义下拉刷新插槽', '3. Custom Refresher Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -87,7 +87,7 @@
 		</view>
 
 		<!-- 案例四：自定义空态插槽 -->
-		<text class="db-page-list-title">{{ dt('自定义空态插槽', 'Custom Empty Slot') }}</text>
+		<text class="db-page-list-title">{{ dt('4. 自定义空态插槽', '4. Custom Empty Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!-- 接口返回空列表（type=empty）时，优先渲染 empty 插槽，未传插槽才显示 empty-text -->
@@ -112,7 +112,7 @@
 		</view>
 
 		<!-- 案例五：自定义回到顶部插槽 -->
-		<text class="db-page-list-title">{{ dt('自定义回到顶部插槽', 'Custom Back-to-Top Slot') }}</text>
+		<text class="db-page-list-title">{{ dt('5. 自定义回到顶部插槽', '5. Custom Back-to-Top Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<!-- back-top 插槽替换默认图标；把显示阈值调小，滚一点就出现，方便验证 -->
@@ -136,7 +136,7 @@
 		</view>
 
 		<!-- 案例六：自定义文案 + 关闭自动加载 -->
-		<text class="db-page-list-title">{{ dt('自定义文案与手动加载', 'Custom Copy & Manual Trigger') }}</text>
+		<text class="db-page-list-title">{{ dt('6. 自定义文案与手动加载', '6. Custom Copy & Manual Trigger') }}</text>
 
 		<view class="db-page-list-box">
 			<view class="db-page-list-actions">
@@ -160,7 +160,7 @@
 		</view>
 
 		<!-- 案例七：首屏加载失败 -->
-		<text class="db-page-list-title">{{ dt('首屏加载失败', 'Initial Load Error & Retry') }}</text>
+		<text class="db-page-list-title">{{ dt('7. 首屏加载失败', '7. Initial Load Error & Retry') }}</text>
 
 		<view class="db-page-list-box">
 			<!--
@@ -181,7 +181,7 @@
 		</view>
 
 		<!-- 案例八：自定义首屏加载插槽（#loading） -->
-		<text class="db-page-list-title">{{ dt('自定义首屏加载插槽', 'Custom Initial Loading Slot') }}</text>
+		<text class="db-page-list-title">{{ dt('8. 自定义首屏加载插槽', '8. Custom Initial Loading Slot') }}</text>
 
 		<view class="db-page-list-box">
 			<view class="db-page-list-actions">
@@ -218,14 +218,14 @@
 		</view>
 
 		<!-- 案例九：综合演练（Tab 切换 + 全场景失败重试 + 全部对外方法与事件） -->
-		<text class="db-page-list-title">{{ dt('综合演练（Tab / 失败场景 / 完整方法）', 'Full Playground (Tabs, Errors & Methods)') }}</text>
+		<text class="db-page-list-title">{{ dt('9. 综合演练（Tab / 失败场景 / 完整方法）', '9. Full Playground (Tabs, Errors & Methods)') }}</text>
 
 		<view class="db-page-list-box db-page-list-box--tall">
 			<vp-tabs v-model="fullTab" :items="FULL_TABS" scrollable @change="onFullTabChange"></vp-tabs>
 
 			<!-- 实时状态与事件回显：读取 getPageNo / getList / getTotal / getStatus / isRefreshing -->
 			<view class="db-page-list-full-status">
-				<text class="db-page-list-full-status-text">页:{{ fullStatePage }} · 条:{{ fullStateCount }}/{{ fullStateTotal }} · 态:{{ fullStateStatus }} · 刷:{{ fullStateRefreshing ? '是' : '否' }} · Y:{{ fullScrollY }}</text>
+				<text class="db-page-list-full-status-text">页:{{ fullStatePage }} · 条:{{ fullStateCount }}/{{ fullStateTotal }} · 态:{{ fullStateStatus }} · 刷:{{ fullStateRefreshing ? '是' : '否' }} · Y:{{ fullScrollY }} · 底:{{ fullLowerCount }}</text>
 				<text class="db-page-list-full-event-text">{{ fullLastEvent }}</text>
 			</view>
 
@@ -263,7 +263,7 @@
 			<vp-page-list ref="fullListRef" :request="requestFullDemo" :page-size="10" :back-top-show-distance="160"
 				:show-scrollbar="true" refresh-error-text="刷新失败，点击重试" @refresher-refresh="onFullRefresherRefresh"
 				@load-more="onFullLoadMore" @success="onFullSuccess" @error="onFullError" @to-top="onFullToTop"
-				@scroll="onFullScroll">
+				@scroll="onFullScroll" @scrolltolower="onFullScrollToLower">
 				<template #default="{ item }">
 					<view class="db-page-list-item">
 						<view class="db-page-list-item-top">
@@ -289,7 +289,7 @@
 		</view>
 
 		<!-- 案例十：纯列表模式（list-only + 直接传 list，100 条原生回收复用对照） -->
-		<text class="db-page-list-title">{{ dt('纯列表模式（list-only，100 条复用对照）', 'List-Only Mode (100 Items Reuse)') }}</text>
+		<text class="db-page-list-title">{{ dt('10. 纯列表模式（list-only，100 条复用对照）', '10. List-Only Mode (100 Items Reuse)') }}</text>
 
 		<view class="db-page-list-box db-page-list-box--tall">
 			<vp-tabs v-model="reuseMode" :items="REUSE_TABS" @change="onReuseModeChange"></vp-tabs>
@@ -329,6 +329,36 @@
 					</view>
 				</list-item>
 			</list-view>
+		</view>
+
+		<!-- 案例十一：触底事件（@scrolltolower，list-only 自管数据增量加载） -->
+		<text class="db-page-list-title">{{ dt('11. 触底事件（@scrolltolower）', '11. Scroll To Lower (@scrolltolower)') }}</text>
+
+		<view class="db-page-list-box">
+			<view class="db-page-list-full-status">
+				<view class="db-page-list-reuse-stat-row">
+					<text class="db-page-list-full-status-text">已加载 {{ lowerItems.length }}/{{ LOWER_MAX }} 条 · 触底 {{ lowerHitCount }} 次</text>
+					<vp-button size="mini" @click="resetLowerDemo">重置</vp-button>
+				</view>
+				<text class="db-page-list-full-event-text">{{ lowerEventText }}</text>
+			</view>
+
+			<!--
+				list-only + 受控 :list 模式下不会走内部 loadMore，
+				直接监听 @scrolltolower（受 lower-threshold 控制）自行处理触底加载或埋点。
+			-->
+			<vp-page-list ref="lowerListRef" list-only :list="lowerItems" item-key="id" :lower-threshold="80"
+				:show-scrollbar="true" @scrolltolower="onLowerReachBottom">
+				<template #default="{ item }">
+					<view class="db-page-list-item">
+						<view class="db-page-list-item-top">
+							<text class="db-page-list-item-title" flatten>{{ item.title }}</text>
+							<text class="db-page-list-item-time" flatten>{{ item.time }}</text>
+						</view>
+						<text class="db-page-list-item-desc">{{ item.desc }}</text>
+					</view>
+				</template>
+			</vp-page-list>
 		</view>
 	</view>
 </template>
@@ -406,6 +436,7 @@
 	const fullStateStatus = ref<string>('idle')
 	const fullStateRefreshing = ref<boolean>(false)
 	const fullScrollY = ref<number>(0)
+	const fullLowerCount = ref<number>(0)
 	const fullLastEvent = ref<string>('事件：等待首次加载…')
 
 	/** 案例九失败状态开关（触发一次后自动放行，便于演示失败 → 重试成功；切回对应 Tab 时重新武装） */
@@ -643,6 +674,7 @@
 	}
 
 	function onFullLoadMore(page : number) : void {
+		console.log('[vp-page-list][案例九] @load-more 触发', { page })
 		fullLastEvent.value = '事件：load-more（请求第 ' + page + ' 页）'
 		syncFullState()
 	}
@@ -665,6 +697,19 @@
 
 	function onFullScroll(e : UniScrollEvent) : void {
 		fullScrollY.value = Math.round(e.detail.scrollTop)
+	}
+
+	function onFullScrollToLower(e : UniScrollToLowerEvent) : void {
+		fullLowerCount.value = fullLowerCount.value + 1
+		const dir = e.detail != null && e.detail.direction != '' ? e.detail.direction : 'bottom'
+		console.log('[vp-page-list][案例九] @scrolltolower 触发', {
+			direction: dir,
+			count: fullLowerCount.value,
+			status: fullListRef.value != null ? fullListRef.value.getStatus() : '',
+			event: e
+		})
+		fullLastEvent.value = '事件：scrolltolower（direction=' + dir + '，第 ' + fullLowerCount.value + ' 次）'
+		syncFullState()
 	}
 
 	function callFullReload() : void {
@@ -782,6 +827,87 @@
 	function resetReuseDemo() : void {
 		reuseRenderKey.value = reuseRenderKey.value + 1
 	}
+
+	/** 案例十一：@scrolltolower 触底事件示例（list-only 自管数据分批追加） */
+	const LOWER_BATCH : number = 10
+	const LOWER_MAX : number = 30
+
+	function buildLowerBatch(startIndex : number, count : number) : PageItem[] {
+		const rows : PageItem[] = []
+		for (let i = 0; i < count; i++) {
+			const seq = startIndex + i + 1
+			const day = (seq % 28) + 1
+			rows.push({
+				id: 'lower-' + seq,
+				title: '触底示例 #' + seq + ' · ' + PAGE_TITLES[(seq - 1) % PAGE_TITLES.length],
+				desc: 'list-only 模式下通过 @scrolltolower 自行触发增量加载，与内部 loadMore 互不冲突。',
+				time: '2026-12-' + (day < 10 ? '0' : '') + day
+			} as PageItem)
+		}
+		return rows
+	}
+
+	const lowerListRef = ref<PageListInstance | null>(null)
+	const lowerItems = ref<PageItem[]>(buildLowerBatch(0, LOWER_BATCH))
+	const lowerHitCount = ref<number>(0)
+	const lowerEventText = ref<string>('滑到底部触发 @scrolltolower（每批 +10 条，上限 30 条）')
+	let lowerLoading : boolean = false
+	let lowerTimer : number = 0
+
+	function clearLowerTimer() : void {
+		if (lowerTimer != 0) {
+			clearTimeout(lowerTimer)
+			lowerTimer = 0
+		}
+	}
+
+	function onLowerReachBottom(e : UniScrollToLowerEvent) : void {
+		lowerHitCount.value = lowerHitCount.value + 1
+		const dir = e.detail != null && e.detail.direction != '' ? e.detail.direction : 'bottom'
+		console.log('[vp-page-list][案例十一] @scrolltolower 触发', {
+			direction: dir,
+			count: lowerHitCount.value,
+			loaded: lowerItems.value.length,
+			loading: lowerLoading,
+			event: e
+		})
+		if (lowerItems.value.length >= LOWER_MAX) {
+			lowerEventText.value = '事件：scrolltolower（direction=' + dir + '，第 ' + lowerHitCount.value + ' 次；已满 ' + LOWER_MAX + ' 条）'
+			return
+		}
+		if (lowerLoading) {
+			lowerEventText.value = '事件：scrolltolower（第 ' + lowerHitCount.value + ' 次；加载中已防重）'
+			return
+		}
+		lowerLoading = true
+		lowerEventText.value = '事件：scrolltolower（direction=' + dir + '），正在追加下一批…'
+		clearLowerTimer()
+		lowerTimer = setTimeout(() => {
+			lowerTimer = 0
+			lowerLoading = false
+			const remain = LOWER_MAX - lowerItems.value.length
+			const count = Math.min(LOWER_BATCH, remain)
+			if (count > 0) {
+				lowerItems.value = lowerItems.value.concat(buildLowerBatch(lowerItems.value.length, count))
+			}
+			lowerEventText.value = lowerItems.value.length >= LOWER_MAX
+				? '追加完成（共 ' + lowerItems.value.length + ' 条，已达上限；继续触底仍会触发事件）'
+				: '追加成功（共 ' + lowerItems.value.length + ' 条），继续下滑可再次触底'
+		}, 400)
+	}
+
+	function resetLowerDemo() : void {
+		clearLowerTimer()
+		lowerLoading = false
+		lowerHitCount.value = 0
+		lowerItems.value = buildLowerBatch(0, LOWER_BATCH)
+		lowerListRef.value?.scrollToTop()
+		lowerEventText.value = '已重置，滑到底部触发 @scrolltolower'
+	}
+
+	onUnmounted(() => {
+		clearLowerTimer()
+	})
 </script>
 
 <style lang="scss">

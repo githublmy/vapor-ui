@@ -139,6 +139,97 @@ function loadFirstPage() : void {
 </vp-page-list>
 ```
 
+## 触底事件（`@scrolltolower`）与加载更多（`@load-more`）
+
+组件同时提供 `@scrolltolower` 和 `@load-more` 两个事件，二者处于不同语义层级，互不冲突：
+
+- **`@scrolltolower(event)`**：透传底层 `list-view` 的物理滚动触底事件（参数 `UniScrollToLowerEvent`，距离由 `lower-threshold` 控制），**所有模式与状态下滚动到底部都会触发**。适合游标分页、外部 Store / `:list` 自管加载、完读埋点、阅读解锁按钮、触底切换分类等场景。
+- **`@load-more(page)`**：组件内部的分页业务事件（参数为即将请求的页码 `page`），仅在**常规 `:request` 分页模式**下触发加载第 2 页及以上时派发，且内置状态门控与防重入（`loading` / `noMore` / 刷新中不会重复触发）。
+
+### 触发时机对比
+
+| 交互场景 | `@scrolltolower` | `@load-more` | 说明 |
+| --- | :---: | :---: | --- |
+| `:request` 模式，`status === 'more'` 且未在刷新/下拉中滚动触底 | 触发（先） | 触发（后） | 物理触底后自动进入内部 `loadMore()`，两者顺序触发 |
+| `:request` 模式，`noMore` / `loading` / `error` / `idle` 或刷新中滚动触底 | 触发 | 不触发 | 物理触底照常上报，但不触发翻页请求 |
+| `list-only` 或受控 `:list` 模式滚动触底 | 触发 | 不触发 | 内部不接管分页，交由业务自行处理 |
+| 点击底部「上滑加载更多」或主动调用 `ref.loadMore()` | 不触发 | 触发 | 非滚动触底，仅派发分页业务事件 |
+| 第 2 页及以后加载失败后点击重试或调用 `ref.retry()` | 不触发 | 触发 | 重试对应失败页码 |
+
+::: tip 使用建议
+- 组件托管标准 `page / size` 分页（传 `:request`）时，监听 `@load-more` / `@success` 即可；如需顺带统计触底次数或做埋点，可同时监听 `@scrolltolower`，但**不要**在 `@scrolltolower` 中再手动发一遍分页请求。
+- 自管数据或使用游标分页时，传 `list-only :list="items"`（不传 `:request`）并监听 `@scrolltolower`，可完全自主控制追加时机与防重逻辑。
+:::
+
+### 示例：常规分页同时监听 `@scrolltolower` 与 `@load-more`（对应演示示例 9）
+
+在常规 `:request` 分页模式下，可同时监听 `@scrolltolower`（如计数/埋点）与 `@load-more`（感知翻页请求）：滚动到第 1 页底部时，先触发 `@scrolltolower`，再由组件自动触发 `@load-more(2)` 并请求第 2 页；当数据全部加载完进入 `noMore` 后再次触底，仍会触发 `@scrolltolower` 而不会再触发 `@load-more`。
+
+```html
+<vp-page-list
+	ref="fullListRef"
+	:request="requestPage"
+	:page-size="10"
+	@scrolltolower="onScrollToLower"
+	@load-more="onLoadMore"
+	@success="onSuccess"
+>
+	<template #default="{ item }">
+		<view class="row"><text>{{ item.title }}</text></view>
+	</template>
+</vp-page-list>
+```
+
+```ts
+const lowerCount = ref<number>(0)
+
+function onScrollToLower(e : UniScrollToLowerEvent) : void {
+	lowerCount.value = lowerCount.value + 1
+	// 仅做埋点或状态记录，不重复发起分页请求
+}
+
+function onLoadMore(page : number) : void {
+	console.log('开始请求第', page, '页')
+}
+```
+
+### 示例：`list-only` 自管数据触底增量加载（对应演示示例 11）
+
+在 `list-only` + 受控 `:list` 模式下，组件关闭内置分页交互，直接通过 `@scrolltolower` 自行拉取下一批数据并追加到数组；达到数据上限后，继续滚动到底部仍会持续派发 `@scrolltolower`：
+
+```html
+<vp-page-list
+	ref="lowerListRef"
+	list-only
+	:list="items"
+	item-key="id"
+	:lower-threshold="80"
+	@scrolltolower="onReachBottom"
+>
+	<template #default="{ item }">
+		<view class="row"><text>{{ item.title }}</text></view>
+	</template>
+</vp-page-list>
+```
+
+```ts
+const items = ref<any[]>(initialItems)
+const hitCount = ref<number>(0)
+let loading = false
+
+async function onReachBottom(e : UniScrollToLowerEvent) : Promise<void> {
+	hitCount.value = hitCount.value + 1
+	if (loading || items.value.length >= 30) return
+	loading = true
+	try {
+		const more = await fetchNextBatch(items.value.length)
+		items.value = items.value.concat(more)
+	} finally {
+		loading = false
+	}
+}
+```
+
 ## 属性
 
 | 属性 | 类型 | 默认值 | 说明 |
@@ -154,7 +245,7 @@ function loadFirstPage() : void {
 | `refresherThreshold` | `number` | `50` | 下拉刷新触发阈值（px），刷新区高度与之一致 |
 | `refresherMaxDragDistance` | `number` | `0`（自动取阈值 × 1.5，即 `75`） | 下拉刷新最大拖拽距离（px，不小于 `refresherThreshold`）；App / 小程序透传至 `list-view`，Web 端作为指数阻尼下拉的渐近上限 |
 | `refresherBackground` | `string` | `'transparent'` | 刷新区背景色 |
-| `lowerThreshold` | `number` | `100` | 距底部多少 px 触发加载更多 |
+| `lowerThreshold` | `number` | `100` | 距底部多少 px 触发 `scrolltolower` 及加载更多 |
 | `showScrollbar` | `boolean` | `false` | 是否显示滚动条 |
 | `scrollWithAnimation` | `boolean` | `true` | 滚动定位（如回到顶部）是否使用过渡动画 |
 | `showBackTop` | `boolean` | `true`（`listOnly` 时默认 `false`） | 是否启用回到顶部按钮（两种模式均支持显式传入 `true` / `false` 覆盖） |
@@ -190,6 +281,7 @@ function loadFirstPage() : void {
 | `error` | 一次请求失败 | `{ page, error }` |
 | `to-top` | 点击回到顶部 | - |
 | `scroll` | 列表滚动时触发 | `UniScrollEvent` |
+| `scrolltolower` | 列表滚动到底部时触发（受 `lowerThreshold` 控制，分页与 `listOnly` / `:list` 模式均透传） | `UniScrollToLowerEvent` |
 
 ## 插槽
 

@@ -345,7 +345,7 @@
 		 */
 		refresherBackground? : string,
 		/**
-		 * @description 触底触发加载的距离（像素），值越大越早触发；默认值为 100
+		 * @description 触底触发 scrolltolower 及加载更多的距离（像素），值越大越早触发；默认值为 100
 		 */
 		lowerThreshold? : number,
 		/**
@@ -488,6 +488,8 @@
 		'to-top': []
 		/** 列表滚动事件 */
 		scroll: [event : UniScrollEvent]
+		/** 列表滚动到底部事件（受 lowerThreshold 控制，分页与 listOnly / :list 模式均透传） */
+		scrolltolower: [event : UniScrollToLowerEvent]
 	}>()
 
 	defineSlots<{
@@ -1172,8 +1174,9 @@
 	}
 	// #endif
 
-	/** 触底事件回调：仅已有数据且可继续加载时触发，避免 autoLoad=false 的 idle 态被空态滚动误触发 */
-	function onScrollToLower() : void {
+	/** 触底事件回调：透传 scrolltolower；仅在常规分页、已有数据且可继续加载时自动触发加载更多，避免 autoLoad=false 的 idle 态被空态滚动误触发 */
+	function onScrollToLower(e : UniScrollToLowerEvent) : void {
+		emit('scrolltolower', e)
 		if (props.listOnly || Array.isArray(props.list) || typeof props.request != 'function' || list.value.length == 0 || status.value !== 'more') {
 			return
 		}

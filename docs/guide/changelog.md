@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.55.1 (2027-01-02)
+
+- **增强 `vp-page-list` 触底事件能力**：
+  - 对外暴露 `@scrolltolower`（`UniScrollToLowerEvent`）事件，受 `lowerThreshold` 阈值控制，在常规 `:request` 分页、`list-only` 纯列表与受控 `:list` 模式及任意加载状态下滚动触底均原样透传。
+  - 常规分页处于可加载状态（`more`）且未在刷新中滚动触底时，先派发 `@scrolltolower` 再执行内部自动翻页与 `@load-more`，支持游标分页、外部自管数据增量加载、完读埋点与触底交互联动等场景。
+
 ## 1.55.0 (2027-01-01)
 
 - **新增 `vp-code` 验证码倒计时组件**：

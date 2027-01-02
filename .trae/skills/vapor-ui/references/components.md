@@ -1048,7 +1048,7 @@ async function requestPage(page : number, size : number) {
 | `refresherThreshold` | number | `50` | 下拉触发阈值（px），刷新区高度同值 |
 | `refresherMaxDragDistance` | number | `0`（默认阈值 × 1.5） | 下拉最大拖拽距离（px）；App / 小程序透传原生属性，Web 端作为指数阻尼下拉的渐近上限 |
 | `refresherBackground` | string | `'transparent'` | 刷新区背景色 |
-| `lowerThreshold` | number | `100` | 距底部多少 px 触发加载更多 |
+| `lowerThreshold` | number | `100` | 距底部多少 px 触发 `scrolltolower` 及加载更多 |
 | `showScrollbar` | boolean | `false` | 是否显示滚动条 |
 | `scrollWithAnimation` | boolean | `true` | 滚动定位是否使用过渡动画 |
 | `showBackTop` | boolean | `true`（`listOnly` 时默认 `false`） | 是否启用回到顶部（两种模式均支持显式传 `true` / `false` 覆盖） |
@@ -1059,7 +1059,7 @@ async function requestPage(page : number, size : number) {
 | `safeAreaInsetBottom` | boolean | `false` | 是否适配底部安全区（全屏无 tabBar 页面建议开启） |
 | `customClass` / `customListClass` / `customStatusClass` / `customEmptyClass` / `customBackTopClass` / `customRefreshErrorClass` | string | `''` | 根节点 / `list-view` / 状态条 / 空态 / 回到顶部 / 顶部刷新失败提示条样式类 |
 
-事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`、`scroll(event)`。
+事件：`refresher-refresh`、`load-more(page)`、`success({ page, list, hasMore, total })`（`total` 为 -1 表示未提供）、`error({ page, error })`、`to-top`、`scroll(event)`、`scrolltolower(event)`。
 插槽：`default`（作用域 `{ item, index }`，组件内部已同文件包裹 `list-item v-for` 触发蒸汽模式回收复用）、`empty`、`loading`（首屏加载骨架屏/动效，顶部对齐 + `min-height`）、`error`（`{ retry }`）、`refresh-error`（`{ retry }`）、`status`（`{ status, retry, loadMore }`）、`refresher`（`{ text, refreshing, distance }`）、`back-top`。
 方法：`refresh()`、`silentRefresh()`、`loadMore()`、`retry()`、`reload()`、`scrollToTop()`、`setList(nextList, options?)`、`measure()`、`getList()`（返回浅拷贝）、`getPageNo()`、`getTotal()`、`getStatus()`、`isRefreshing()`；组件目录 `types.ts` 导出 `PageListInstance` 等类型。
 
@@ -1072,6 +1072,7 @@ async function requestPage(page : number, size : number) {
 - `list-view` 在 App 端不支持 `padding`，留白写在默认插槽内的行容器元素上。
 - 同一组件既有默认插槽又有具名插槽时，全部写成 `<template>` 形式，否则编译报 `Mixed v-slot usage`。
 - 请求 reject 或同步抛错进入失败态：列表为空时整块空态显示 `errorText` 并可点击重试；列表非空时下拉刷新第 1 页失败在顶部展示轻提示条重试（保留旧列表与原底部状态），加载更多（第 2 页及以后）失败在底部状态条显示重试；静默刷新（`silentRefresh()`）失败时保留旧数据与原状态，仅派发 `@error`。同时存在顶部刷新失败与底部翻页失败时，`retry()` 优先重试顶部刷新。
+- `@scrolltolower(event)` 与 `@load-more(page)` 区别：`@scrolltolower` 透传底层 `list-view` 物理触底事件（受 `lowerThreshold` 控制），常规分页、`list-only`、受控 `:list` 及任意状态滚动到底部均触发；`@load-more` 仅在 `:request` 分页触发第 2+ 页加载（含触底自动翻页、点击底部加载更多、调 `loadMore()` 或重试第 2+ 页）时派发。`:request` 模式下 `status === 'more'` 触底会先后触发 `@scrolltolower` 与 `@load-more`，请勿在传 `:request` 时于 `@scrolltolower` 中重复发分页请求。
 
 
 ## vp-overlay
