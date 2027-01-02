@@ -2,7 +2,11 @@
 
 面向 uni-app x **蒸汽（Vapor）模式**的轻量级跨端组件库，支持 App（Android / iOS / HarmonyOS）、Web 与微信小程序，内置深色模式自适应与 easycom 自动注册。
 
-📖 **完整文档与在线预览**：<https://githublmy.github.io/vapor-ui/>
+## 📖 完整文档与在线预览
+
+### 🚀 国内访问（推荐）：<https://vapor-ui-k27btwzo.edgeone.dev/>
+
+### 🌐 GitHub Pages（备用）：<https://githublmy.github.io/vapor-ui/>
 
 ## 核心内容
 

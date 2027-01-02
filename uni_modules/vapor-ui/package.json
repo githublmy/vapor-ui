@@ -1,7 +1,7 @@
 {
 	"id": "vapor-ui",
 	"displayName": "vapor-ui 蒸汽模式组件库",
-	"version": "1.55.1",
+	"version": "1.55.2",
 	"sideEffects": [
 		"*.css",
 		"*.scss",
