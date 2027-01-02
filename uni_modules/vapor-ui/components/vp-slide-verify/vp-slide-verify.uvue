@@ -1,0 +1,1764 @@
+<template>
+	<!-- 弹窗模式：基于 vp-popup 居中弹出，关闭后懒回收 -->
+	<vp-popup
+		v-if="props.popup"
+		:model-value="props.show"
+		position="center"
+		:mask-closable="props.overlayClosable"
+		:closeable="false"
+		round
+		@update:model-value="onPopupVisibleChange"
+		@closed="onPopupClosed"
+	>
+		<view class="vp-slide-verify__modal" :class="modalClass" :style="modalStyle">
+			<view class="vp-slide-verify__header">
+				<view class="vp-slide-verify__title-row">
+					<vp-icon name="safetycertificate" :size="16" type="primary"></vp-icon>
+					<text class="vp-slide-verify__title">{{ resolvedTitle }}</text>
+				</view>
+				<view class="vp-slide-verify__header-actions">
+					<view
+						v-if="resolvedMode == 'puzzle' && props.showRefresh"
+						class="vp-slide-verify__icon-btn"
+						:hover-class="isAppDark ? 'vp-slide-verify__icon-btn--hover-dark' : 'vp-slide-verify__icon-btn--hover'"
+						:hover-stay-time="80"
+						@click="onRefreshClick"
+					>
+						<vp-icon name="reload" :size="16" type="info"></vp-icon>
+					</view>
+					<view
+						class="vp-slide-verify__icon-btn"
+						:hover-class="isAppDark ? 'vp-slide-verify__icon-btn--hover-dark' : 'vp-slide-verify__icon-btn--hover'"
+						:hover-stay-time="80"
+						@click="close"
+					>
+						<vp-icon name="close" :size="16" type="info"></vp-icon>
+					</view>
+				</view>
+			</view>
+
+			<!-- 内联主体内容 -->
+			<view v-if="popupBodyMounted" class="vp-slide-verify__body">
+				<!-- 拼图舞台区 -->
+				<view
+					v-if="resolvedMode == 'puzzle'"
+					ref="stageRef"
+					:id="stageDomId"
+					class="vp-slide-verify__stage"
+					:class="stageClass"
+					:style="stageStyle"
+				>
+					<!-- 服务端双图模式 -->
+					<template v-if="isServerMode">
+						<image
+							class="vp-slide-verify__bg-img"
+							:src="props.serverBgImage"
+							mode="scaleToFill"
+							@load="onServerBgLoad"
+							@error="onServerBgError"
+						></image>
+						<image
+							v-if="props.serverPuzzleImage != '' && !stageError"
+							class="vp-slide-verify__server-piece"
+							:style="serverPieceStyle"
+							:src="props.serverPuzzleImage"
+							mode="aspectFit"
+						></image>
+					</template>
+
+					<!-- 本地零依赖 Canvas 2D 拼图模式 -->
+					<template v-else>
+						<!-- #ifdef MP-ALIPAY -->
+						<canvas
+							v-if="!canvasFailed"
+							:id="bgCanvasId"
+							type="2d"
+							class="vp-slide-verify__canvas"
+							:style="bgCanvasStyle"
+							@ready="onAlipayBgReady"
+						></canvas>
+						<canvas
+							v-if="!canvasFailed"
+							:id="pieceCanvasId"
+							type="2d"
+							class="vp-slide-verify__piece-canvas"
+							:style="pieceCanvasStyle"
+							@ready="onAlipayPieceReady"
+						></canvas>
+						<!-- #endif -->
+						<!-- #ifdef MP-WEIXIN -->
+						<image
+							v-if="!canvasFailed && mpBgImageSrc != ''"
+							class="vp-slide-verify__bg-img"
+							:src="mpBgImageSrc"
+							mode="scaleToFill"
+						></image>
+						<image
+							v-if="!canvasFailed && mpPieceImageSrc != ''"
+							class="vp-slide-verify__piece-img"
+							:style="pieceTransformStyle"
+							:src="mpPieceImageSrc"
+							mode="scaleToFill"
+						></image>
+						<canvas
+							v-if="!canvasFailed"
+							:id="bgCanvasId"
+							type="2d"
+							class="vp-slide-verify__canvas-offscreen"
+							:style="bgCanvasStyle"
+						></canvas>
+						<canvas
+							v-if="!canvasFailed"
+							:id="pieceCanvasId"
+							type="2d"
+							class="vp-slide-verify__canvas-offscreen"
+							:style="pieceOffscreenStyle"
+						></canvas>
+						<!-- #endif -->
+						<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+						<canvas
+							v-if="!canvasFailed"
+							:id="bgCanvasId"
+							class="vp-slide-verify__canvas"
+							:style="bgCanvasStyle"
+						></canvas>
+						<canvas
+							v-if="!canvasFailed"
+							:id="pieceCanvasId"
+							class="vp-slide-verify__piece-canvas"
+							:style="pieceCanvasStyle"
+						></canvas>
+						<!-- #endif -->
+
+						<!-- 无 Canvas 模块时的优雅纯视图拼图降级层 -->
+						<view v-if="canvasFailed" class="vp-slide-verify__fallback-stage">
+							<view class="vp-slide-verify__fallback-hole" :style="fallbackHoleStyle"></view>
+							<view class="vp-slide-verify__fallback-piece" :style="fallbackPieceStyle">
+								<vp-icon name="safetycertificate" :size="18" color="#ffffff"></vp-icon>
+							</view>
+						</view>
+					</template>
+
+					<!-- 舞台加载态 -->
+					<view v-if="stageLoading" class="vp-slide-verify__stage-mask">
+						<vp-loading size="small"></vp-loading>
+						<text class="vp-slide-verify__stage-mask-text">{{ t('slideVerify.loading') }}</text>
+					</view>
+
+					<!-- 舞台图片加载失败态 -->
+					<view v-else-if="stageError" class="vp-slide-verify__stage-mask" @click="onRefreshClick">
+						<vp-icon name="warning-circle" :size="22" type="warning"></vp-icon>
+						<text class="vp-slide-verify__stage-mask-text">{{ t('slideVerify.loadError') }}</text>
+					</view>
+
+					<!-- 舞台底部验证结果浮条（成功/失败） -->
+					<view v-if="stageBannerText != ''" class="vp-slide-verify__banner" :class="stageBannerClass">
+						<text class="vp-slide-verify__banner-text">{{ stageBannerText }}</text>
+					</view>
+				</view>
+
+				<!-- 底部滑动轨道 -->
+				<view
+					ref="trackRef"
+					:id="trackDomId"
+					class="vp-slide-verify__track"
+					:class="trackClass"
+					:style="trackStyle"
+				>
+					<!-- 左侧已滑过填充条 -->
+					<view class="vp-slide-verify__fill" :class="fillClass" :style="fillStyle"></view>
+
+					<!-- 居中提示文案 -->
+					<view class="vp-slide-verify__hint-wrap" :class="hintWrapClass">
+						<text class="vp-slide-verify__hint" :class="hintClass">{{ trackDisplayText }}</text>
+					</view>
+
+					<!-- 可拖拽滑块手柄 -->
+					<view
+						class="vp-slide-verify__thumb"
+						:class="thumbClass"
+						:style="thumbStyle"
+						@touchstart="onThumbTouchStart"
+						<!-- #ifdef MP -->
+						@touchmove.stop.prevent="onThumbTouchMove"
+						<!-- #endif -->
+						<!-- #ifndef MP -->
+						@touchmove="onThumbTouchMove"
+						<!-- #endif -->
+						@touchend="onThumbTouchEnd"
+						@touchcancel="onThumbTouchCancel"
+						<!-- #ifdef WEB -->
+						@mousedown.prevent="onThumbMouseDown"
+						<!-- #endif -->
+					>
+						<vp-loading v-if="status == 'verifying'" size="mini"></vp-loading>
+						<vp-icon
+							v-else
+							:name="thumbIconName"
+							:size="18"
+							:type="thumbIconType"
+							:on-bg="thumbIconOnBg"
+						></vp-icon>
+					</view>
+				</view>
+			</view>
+		</view>
+	</vp-popup>
+
+	<!-- 内嵌模式 -->
+	<view v-else class="vp-slide-verify" :class="rootClass" :style="inlineRootStyle">
+		<!-- 拼图舞台区 -->
+		<view
+			v-if="resolvedMode == 'puzzle'"
+			ref="stageRef"
+			:id="stageDomId"
+			class="vp-slide-verify__stage"
+			:class="stageClass"
+			:style="stageStyle"
+		>
+			<!-- 服务端双图模式 -->
+			<template v-if="isServerMode">
+				<image
+					class="vp-slide-verify__bg-img"
+					:src="props.serverBgImage"
+					mode="scaleToFill"
+					@load="onServerBgLoad"
+					@error="onServerBgError"
+				></image>
+				<image
+					v-if="props.serverPuzzleImage != '' && !stageError"
+					class="vp-slide-verify__server-piece"
+					:style="serverPieceStyle"
+					:src="props.serverPuzzleImage"
+					mode="aspectFit"
+				></image>
+			</template>
+
+			<!-- 本地零依赖 Canvas 2D 拼图模式 -->
+			<template v-else>
+				<!-- #ifdef MP-ALIPAY -->
+				<canvas
+					v-if="!canvasFailed"
+					:id="bgCanvasId"
+					type="2d"
+					class="vp-slide-verify__canvas"
+					:style="bgCanvasStyle"
+					@ready="onAlipayBgReady"
+				></canvas>
+				<canvas
+					v-if="!canvasFailed"
+					:id="pieceCanvasId"
+					type="2d"
+					class="vp-slide-verify__piece-canvas"
+					:style="pieceCanvasStyle"
+					@ready="onAlipayPieceReady"
+				></canvas>
+				<!-- #endif -->
+				<!-- #ifdef MP-WEIXIN -->
+				<image
+					v-if="!canvasFailed && mpBgImageSrc != ''"
+					class="vp-slide-verify__bg-img"
+					:src="mpBgImageSrc"
+					mode="scaleToFill"
+				></image>
+				<image
+					v-if="!canvasFailed && mpPieceImageSrc != ''"
+					class="vp-slide-verify__piece-img"
+					:style="pieceTransformStyle"
+					:src="mpPieceImageSrc"
+					mode="scaleToFill"
+				></image>
+				<canvas
+					v-if="!canvasFailed"
+					:id="bgCanvasId"
+					type="2d"
+					class="vp-slide-verify__canvas-offscreen"
+					:style="bgCanvasStyle"
+				></canvas>
+				<canvas
+					v-if="!canvasFailed"
+					:id="pieceCanvasId"
+					type="2d"
+					class="vp-slide-verify__canvas-offscreen"
+					:style="pieceOffscreenStyle"
+				></canvas>
+				<!-- #endif -->
+				<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+				<canvas
+					v-if="!canvasFailed"
+					:id="bgCanvasId"
+					class="vp-slide-verify__canvas"
+					:style="bgCanvasStyle"
+				></canvas>
+				<canvas
+					v-if="!canvasFailed"
+					:id="pieceCanvasId"
+					class="vp-slide-verify__piece-canvas"
+					:style="pieceCanvasStyle"
+				></canvas>
+				<!-- #endif -->
+
+				<!-- 无 Canvas 模块时的纯视图拼图降级层 -->
+				<view v-if="canvasFailed" class="vp-slide-verify__fallback-stage">
+					<view class="vp-slide-verify__fallback-hole" :style="fallbackHoleStyle"></view>
+					<view class="vp-slide-verify__fallback-piece" :style="fallbackPieceStyle">
+						<vp-icon name="safetycertificate" :size="18" color="#ffffff"></vp-icon>
+					</view>
+				</view>
+			</template>
+
+			<!-- 内嵌模式右上角悬浮刷新按钮 -->
+			<view
+				v-if="props.showRefresh && status != 'success'"
+				class="vp-slide-verify__stage-refresh"
+				hover-class="vp-slide-verify__stage-refresh--hover"
+				:hover-stay-time="80"
+				@click.stop="onRefreshClick"
+			>
+				<vp-icon name="reload" :size="15" color="#ffffff"></vp-icon>
+			</view>
+
+			<!-- 舞台加载态 -->
+			<view v-if="stageLoading" class="vp-slide-verify__stage-mask">
+				<vp-loading size="small"></vp-loading>
+				<text class="vp-slide-verify__stage-mask-text">{{ t('slideVerify.loading') }}</text>
+			</view>
+
+			<!-- 舞台图片加载失败态 -->
+			<view v-else-if="stageError" class="vp-slide-verify__stage-mask" @click="onRefreshClick">
+				<vp-icon name="warning-circle" :size="22" type="warning"></vp-icon>
+				<text class="vp-slide-verify__stage-mask-text">{{ t('slideVerify.loadError') }}</text>
+			</view>
+
+			<!-- 舞台底部验证结果浮条（成功/失败） -->
+			<view v-if="stageBannerText != ''" class="vp-slide-verify__banner" :class="stageBannerClass">
+				<text class="vp-slide-verify__banner-text">{{ stageBannerText }}</text>
+			</view>
+		</view>
+
+		<!-- 底部滑动轨道 -->
+		<view
+			ref="trackRef"
+			:id="trackDomId"
+			class="vp-slide-verify__track"
+			:class="trackClass"
+			:style="trackStyle"
+		>
+			<!-- 左侧已滑过填充条 -->
+			<view class="vp-slide-verify__fill" :class="fillClass" :style="fillStyle"></view>
+
+			<!-- 居中提示文案 -->
+			<view class="vp-slide-verify__hint-wrap" :class="hintWrapClass">
+				<text class="vp-slide-verify__hint" :class="hintClass">{{ trackDisplayText }}</text>
+			</view>
+
+			<!-- 可拖拽滑块手柄 -->
+			<view
+				class="vp-slide-verify__thumb"
+				:class="thumbClass"
+				:style="thumbStyle"
+				@touchstart="onThumbTouchStart"
+				<!-- #ifdef MP -->
+				@touchmove.stop.prevent="onThumbTouchMove"
+				<!-- #endif -->
+				<!-- #ifndef MP -->
+				@touchmove="onThumbTouchMove"
+				<!-- #endif -->
+				@touchend="onThumbTouchEnd"
+				@touchcancel="onThumbTouchCancel"
+				<!-- #ifdef WEB -->
+				@mousedown.prevent="onThumbMouseDown"
+				<!-- #endif -->
+			>
+				<vp-loading v-if="status == 'verifying'" size="mini"></vp-loading>
+				<vp-icon
+					v-else
+					:name="thumbIconName"
+					:size="18"
+					:type="thumbIconType"
+					:on-bg="thumbIconOnBg"
+				></vp-icon>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-slide-verify 滑动与拼图验证
+	 * @description 跨端人机行为滑块验证组件，提供拼图滑块（mode="puzzle"）与滑动解锁条（mode="bar"）双模式，
+	 * 支持内嵌与居中弹窗（popup="true"）双形态、6 套零依赖内置 Canvas 2D 矢量场景底图、自定义业务图片与服务端双图接入、
+	 * 拖拽耗时与行为轨迹采集、同步/异步 verify 后端校验回调、失败抖动回弹自动刷新及无 Canvas 视图兜底。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import VpPopup from '../vp-popup/vp-popup.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses, normalizeLength, parseLengthToPx, roundPx } from '../../utils/style'
+	import { afterNextTick, measureElementRect, readElementRectSync, useWindowResize } from '../../utils/rect'
+	import { createTouchMouseGuard, findTouchById, readPointerPoint, useWebMouseDrag } from '../../utils/pointer-drag'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import { syncCanvasHiDpi, type CanvasHiDpiState } from '../../utils/canvas-export'
+	import { useLocale } from '../../locale'
+	import {
+		DEFAULT_BAR_HEIGHT,
+		DEFAULT_MIN_DURATION,
+		DEFAULT_PIECE_SIZE,
+		DEFAULT_STAGE_HEIGHT,
+		DEFAULT_STAGE_WIDTH,
+		DEFAULT_TOLERANCE,
+		appendTrailPoint,
+		computeDragProgress,
+		computePuzzleTravel,
+		computeTrailYVariance,
+		evaluateLocalVerify,
+		formatVerifySeconds,
+		generatePuzzleSpec,
+		normalizeBarHeight,
+		normalizePieceSize,
+		normalizeStageHeight,
+		normalizeTolerance,
+		renderPuzzleBgToCanvas,
+		renderPuzzlePieceToCanvas,
+		resolveSlideVerifyMode,
+		runCustomVerify
+	} from './slide-verify-logic'
+	import type {
+		PuzzleShapeSpec,
+		SlideVerifyHandler,
+		SlideVerifyInstance,
+		SlideVerifyMode,
+		SlideVerifyResultPayload,
+		SlideVerifyStatus,
+		SlideVerifyTrailPoint
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 是否已验证通过（v-model 双向绑定）
+		 * @default false
+		 */
+		modelValue? : boolean
+		/**
+		 * @description 验证模式：puzzle 拼图滑块 / bar 滑动解锁条
+		 * @default "puzzle"
+		 */
+		mode? : SlideVerifyMode
+		/**
+		 * @description 是否使用居中弹窗形态唤起
+		 * @default false
+		 */
+		popup? : boolean
+		/**
+		 * @description 弹窗显隐状态（popup="true" 时配合 v-model:show 使用）
+		 * @default false
+		 */
+		show? : boolean
+		/**
+		 * @description 弹窗标题，留空取国际化词条
+		 * @default ""
+		 */
+		title? : string
+		/**
+		 * @description 点击遮罩层是否关闭弹窗
+		 * @default true
+		 */
+		overlayClosable? : boolean
+		/**
+		 * @description 弹窗模式下验证通过后是否自动关闭
+		 * @default true
+		 */
+		closeOnSuccess? : boolean
+		/**
+		 * @description 弹窗模式下验证通过后的自动关闭延迟（ms）
+		 * @default 550
+		 */
+		closeDelay? : number
+		/**
+		 * @description 组件宽度（留空自适应父容器，弹窗模式默认 316px）
+		 * @default ""
+		 */
+		width? : number | string
+		/**
+		 * @description 拼图舞台高度（px，110 ~ 300）
+		 * @default 156
+		 */
+		stageHeight? : number
+		/**
+		 * @description 拼图块主体边长（px）
+		 * @default 44
+		 */
+		pieceSize? : number
+		/**
+		 * @description 底部滑块轨道高度（px，34 ~ 64）
+		 * @default 44
+		 */
+		barHeight? : number
+		/**
+		 * @description 圆角大小（px 或带单位字符串）
+		 * @default 8
+		 */
+		radius? : number | string
+		/**
+		 * @description 自定义单张拼图背景图地址（优先于内置矢量场景）
+		 * @default ""
+		 */
+		image? : string
+		/**
+		 * @description 自定义多张拼图背景图池（刷新时随机轮换）
+		 * @default []
+		 */
+		images? : string[]
+		/**
+		 * @description 服务端下发的带缺口背景图地址（设置后自动切换为服务端双图模式）
+		 * @default ""
+		 */
+		serverBgImage? : string
+		/**
+		 * @description 服务端下发的透明底拼图块图片地址
+		 * @default ""
+		 */
+		serverPuzzleImage? : string
+		/**
+		 * @description 服务端拼图块的纵坐标 Y（px）
+		 * @default 0
+		 */
+		puzzleY? : number
+		/**
+		 * @description 服务端拼图块显示宽度（px，留空按 pieceSize）
+		 * @default 0
+		 */
+		serverPieceWidth? : number
+		/**
+		 * @description 服务端拼图块显示高度（px，留空按 pieceSize）
+		 * @default 0
+		 */
+		serverPieceHeight? : number
+		/**
+		 * @description 本地拼图/滑块允许的像素误差容限（px）
+		 * @default 6
+		 */
+		tolerance? : number
+		/**
+		 * @description 是否启用基础防瞬移轨迹检查（校验耗时 >= minDuration 且采样点数 >= 3）
+		 * @default false
+		 */
+		checkTrail? : boolean
+		/**
+		 * @description 启用 checkTrail 时的最短合理滑动耗时（ms）
+		 * @default 120
+		 */
+		minDuration? : number
+		/**
+		 * @description 轨道待拖动提示文案，留空取国际化词条
+		 * @default ""
+		 */
+		hintText? : string
+		/**
+		 * @description 验证通过文案，留空取国际化词条
+		 * @default ""
+		 */
+		successText? : string
+		/**
+		 * @description 验证失败文案，留空取国际化词条
+		 * @default ""
+		 */
+		failText? : string
+		/**
+		 * @description 校验中文案，留空取国际化词条
+		 * @default ""
+		 */
+		verifyingText? : string
+		/**
+		 * @description 成功文案是否附带滑动耗时（如「验证通过 · 用时 0.8s」）
+		 * @default true
+		 */
+		showDuration? : boolean
+		/**
+		 * @description 是否显示刷新拼图按钮
+		 * @default true
+		 */
+		showRefresh? : boolean
+		/**
+		 * @description 拼图验证失败后是否自动刷新图案与缺口位置
+		 * @default true
+		 */
+		autoRefreshOnFail? : boolean
+		/**
+		 * @description 失败后滑块回弹复位延迟（ms）
+		 * @default 580
+		 */
+		failResetDelay? : number
+		/**
+		 * @description 是否禁用交互
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 自定义同步或异步校验回调（对接服务端风控接口时使用）
+		 * @default null
+		 */
+		verify? : SlideVerifyHandler | null
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		modelValue: false,
+		mode: 'puzzle',
+		popup: false,
+		show: false,
+		title: '',
+		overlayClosable: true,
+		closeOnSuccess: true,
+		closeDelay: 550,
+		width: '',
+		stageHeight: DEFAULT_STAGE_HEIGHT,
+		pieceSize: DEFAULT_PIECE_SIZE,
+		barHeight: DEFAULT_BAR_HEIGHT,
+		radius: 8,
+		image: '',
+		images: () => [],
+		serverBgImage: '',
+		serverPuzzleImage: '',
+		puzzleY: 0,
+		serverPieceWidth: 0,
+		serverPieceHeight: 0,
+		tolerance: DEFAULT_TOLERANCE,
+		checkTrail: false,
+		minDuration: DEFAULT_MIN_DURATION,
+		hintText: '',
+		successText: '',
+		failText: '',
+		verifyingText: '',
+		showDuration: true,
+		showRefresh: true,
+		autoRefreshOnFail: true,
+		failResetDelay: 580,
+		disabled: false,
+		verify: null,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		'update:modelValue': [verified: boolean]
+		'update:show': [visible: boolean]
+		success: [payload: SlideVerifyResultPayload]
+		fail: [payload: SlideVerifyResultPayload]
+		refresh: []
+		'drag-start': []
+		'drag-move': [payload: { offsetX : number; ratio : number }]
+		'drag-end': [payload: { offsetX : number; ratio : number; duration : number }]
+		close: []
+	}>()
+
+	defineOptions({
+		name: 'VpSlideVerify',
+		externalClasses: ['custom-class']
+	})
+
+	const { t } = useLocale()
+	const isAppDark = useAppDarkMode()
+	const instance = getCurrentInstance()
+
+	const stageDomId = createId('vp-sv-stage-')
+	const trackDomId = createId('vp-sv-track-')
+	const bgCanvasId = createId('vp-sv-bg-')
+	const pieceCanvasId = createId('vp-sv-piece-')
+
+	const stageRef = ref<any>(null)
+	const trackRef = ref<any>(null)
+
+	const resolvedMode = computed<SlideVerifyMode>(() => resolveSlideVerifyMode(props.mode))
+	const resolvedBarHeight = computed<number>(() => normalizeBarHeight(props.barHeight))
+	const resolvedStageHeight = computed<number>(() => normalizeStageHeight(props.stageHeight))
+	const resolvedTolerance = computed<number>(() => normalizeTolerance(props.tolerance))
+	const thumbWidth = computed<number>(() => Math.max(40, resolvedBarHeight.value + 4))
+	const radiusCss = computed<string>(() => {
+		const normalized = normalizeLength(props.radius, { allowZero: true, allowPercent: false })
+		return normalized != '' ? normalized : '8px'
+	})
+
+	const isServerMode = computed<boolean>(() => {
+		return resolvedMode.value == 'puzzle' && props.serverBgImage != ''
+	})
+
+	const resolvedTitle = computed<string>(() => {
+		const custom = props.title != null ? String(props.title).trim() : ''
+		return custom != '' ? custom : t('slideVerify.title')
+	})
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	const measuredWidth = ref<number>(0)
+
+	const resolvedStageWidth = computed<number>(() => {
+		const sw = readScreenWidth()
+		const explicit = parseLengthToPx(props.width, sw, false, true)
+		if (explicit != null && explicit >= 180) {
+			return Math.round(explicit)
+		}
+		if (props.popup) {
+			return Math.min(316, Math.max(240, sw - 56))
+		}
+		if (measuredWidth.value >= 180) {
+			return Math.round(measuredWidth.value)
+		}
+		return DEFAULT_STAGE_WIDTH
+	})
+
+	const resolvedPieceSize = computed<number>(() => {
+		return normalizePieceSize(props.pieceSize, resolvedStageWidth.value, resolvedStageHeight.value)
+	})
+
+	// ==================== 核心状态 ====================
+
+	const popupBodyMounted = ref<boolean>(!props.popup || props.show)
+	const status = ref<SlideVerifyStatus>(props.modelValue ? 'success' : 'idle')
+	const isDragging = ref<boolean>(false)
+	const dragX = ref<number>(0)
+	const lastDurationMs = ref<number>(0)
+	const customFeedbackMsg = ref<string>('')
+	const stageLoading = ref<boolean>(false)
+	const stageError = ref<boolean>(false)
+	const canvasFailed = ref<boolean>(false)
+	const mpBgImageSrc = ref<string>('')
+	const mpPieceImageSrc = ref<string>('')
+	const shakeActive = ref<boolean>(false)
+
+	const puzzleSpec = ref<PuzzleShapeSpec>(
+		generatePuzzleSpec(DEFAULT_STAGE_WIDTH, DEFAULT_STAGE_HEIGHT, DEFAULT_PIECE_SIZE, -1)
+	)
+
+	const maxTrackMove = computed<number>(() => {
+		const w = measuredWidth.value > 0 ? measuredWidth.value : resolvedStageWidth.value
+		return Math.max(1, roundPx(w - thumbWidth.value - 4))
+	})
+
+	const puzzleTravel = computed(() => {
+		if (isServerMode.value) {
+			const pw = props.serverPieceWidth > 0 ? props.serverPieceWidth : resolvedPieceSize.value
+			const travel = Math.max(1, resolvedStageWidth.value - pw)
+			return { startX: 0, maxX: travel, travel }
+		}
+		return computePuzzleTravel(resolvedStageWidth.value, puzzleSpec.value)
+	})
+
+	const currentRatio = computed<number>(() => {
+		return computeDragProgress(dragX.value, maxTrackMove.value).ratio
+	})
+
+	/** 拼图块主体当前的水平坐标 X（相对舞台左侧） */
+	const currentPieceX = computed<number>(() => {
+		const tInfo = puzzleTravel.value
+		return roundPx(tInfo.startX + currentRatio.value * tInfo.travel)
+	})
+
+	// ==================== Canvas 2D 双画布生命周期 ====================
+
+	let unmounted = false
+	let bgCanvasCtx : any = null
+	let bgRenderingCtx : any = null
+	let bgCanvasEl : any = null
+	let pieceCanvasCtx : any = null
+	let pieceRenderingCtx : any = null
+	let pieceCanvasEl : any = null
+	let bgHiDpi : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+	let pieceHiDpi : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+	let initInFlight = false
+	let initTimer : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let failResetTimer : any = 0
+	let autoCloseTimer : any = 0
+	let shakeTimer : any = 0
+	let verifySeq = 0
+	let imageLoadSeq = 0
+	let loadedCustomImg : any = null
+	let loadedCustomImgUrl = ''
+	let lastImagePoolIndex = -1
+
+	function clearActionTimers() : void {
+		if (failResetTimer != 0) {
+			clearTimeout(failResetTimer)
+			failResetTimer = 0
+		}
+		if (autoCloseTimer != 0) {
+			clearTimeout(autoCloseTimer)
+			autoCloseTimer = 0
+		}
+		if (shakeTimer != 0) {
+			clearTimeout(shakeTimer)
+			shakeTimer = 0
+		}
+	}
+
+	function clearLayoutVerifyTimers() : void {
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function scheduleLayoutVerify() : void {
+		clearLayoutVerifyTimers()
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || bgRenderingCtx == null || pieceRenderingCtx == null) return
+			drawPuzzleBoth(loadedCustomImgUrl != '' ? loadedCustomImg : null)
+		}, 80)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || bgRenderingCtx == null || pieceRenderingCtx == null) return
+			drawPuzzleBoth(loadedCustomImgUrl != '' ? loadedCustomImg : null)
+		}, 380)
+	}
+
+	function clearCanvasRefs() : void {
+		if (initTimer != 0) {
+			clearTimeout(initTimer)
+			initTimer = 0
+		}
+		clearLayoutVerifyTimers()
+		initInFlight = false
+		bgCanvasCtx = null
+		bgRenderingCtx = null
+		bgCanvasEl = null
+		pieceCanvasCtx = null
+		pieceRenderingCtx = null
+		pieceCanvasEl = null
+		bgHiDpi = { width: 0, height: 0, dpr: 0 }
+		pieceHiDpi = { width: 0, height: 0, dpr: 0 }
+		mpBgImageSrc.value = ''
+		mpPieceImageSrc.value = ''
+	}
+
+	function pickCustomImageUrl() : string {
+		if (Array.isArray(props.images) && props.images.length > 0) {
+			const valid : string[] = []
+			for (let i = 0; i < props.images.length; i++) {
+				const item = props.images[i]
+				if (typeof item == 'string' && item.trim() != '') {
+					valid.push(item.trim())
+				}
+			}
+			if (valid.length > 0) {
+				let idx = Math.floor(Math.random() * valid.length)
+				if (valid.length > 1 && idx == lastImagePoolIndex) {
+					idx = (idx + 1) % valid.length
+				}
+				lastImagePoolIndex = idx
+				return valid[idx]
+			}
+		}
+		const single = props.image != null ? String(props.image).trim() : ''
+		return single
+	}
+
+	function syncMpCanvasImages() : void {
+		// #ifdef MP-WEIXIN
+		if (unmounted) return
+		let bgDone = false
+		try {
+			if (bgCanvasEl != null && typeof bgCanvasEl.toDataURL == 'function') {
+				const url = bgCanvasEl.toDataURL('image/png')
+				if (typeof url == 'string' && url.startsWith('data:image')) {
+					mpBgImageSrc.value = url
+					bgDone = true
+				}
+			}
+		} catch {}
+		if (!bgDone && bgCanvasEl != null && typeof uni != 'undefined' && typeof uni.canvasToTempFilePath == 'function') {
+			try {
+				uni.canvasToTempFilePath({
+					canvas: bgCanvasEl,
+					fileType: 'png',
+					quality: 1,
+					success: (res : any) => {
+						if (!unmounted && res != null && typeof res.tempFilePath == 'string' && res.tempFilePath != '') {
+							mpBgImageSrc.value = res.tempFilePath
+						}
+					}
+				})
+			} catch {}
+		}
+		let pieceDone = false
+		try {
+			if (pieceCanvasEl != null && typeof pieceCanvasEl.toDataURL == 'function') {
+				const url = pieceCanvasEl.toDataURL('image/png')
+				if (typeof url == 'string' && url.startsWith('data:image')) {
+					mpPieceImageSrc.value = url
+					pieceDone = true
+				}
+			}
+		} catch {}
+		if (!pieceDone && pieceCanvasEl != null && typeof uni != 'undefined' && typeof uni.canvasToTempFilePath == 'function') {
+			try {
+				uni.canvasToTempFilePath({
+					canvas: pieceCanvasEl,
+					fileType: 'png',
+					quality: 1,
+					success: (res : any) => {
+						if (!unmounted && res != null && typeof res.tempFilePath == 'string' && res.tempFilePath != '') {
+							mpPieceImageSrc.value = res.tempFilePath
+						}
+					}
+				})
+			} catch {}
+		}
+		// #endif
+	}
+
+	function drawPuzzleBoth(img : any = null) : void {
+		if (unmounted || resolvedMode.value != 'puzzle' || isServerMode.value || canvasFailed.value) {
+			return
+		}
+		if (bgRenderingCtx == null || bgCanvasEl == null || pieceRenderingCtx == null || pieceCanvasEl == null) {
+			return
+		}
+		const sw = resolvedStageWidth.value
+		const sh = resolvedStageHeight.value
+		const spec = puzzleSpec.value
+
+		bgHiDpi = syncCanvasHiDpi(bgCanvasEl, bgRenderingCtx, sw, sh, bgHiDpi)
+		pieceHiDpi = syncCanvasHiDpi(
+			pieceCanvasEl,
+			pieceRenderingCtx,
+			spec.pieceCanvasWidth,
+			spec.pieceCanvasHeight,
+			pieceHiDpi
+		)
+
+		renderPuzzleBgToCanvas(bgRenderingCtx, sw, sh, spec, img)
+		renderPuzzlePieceToCanvas(pieceRenderingCtx, sw, sh, spec, img)
+		syncMpCanvasImages()
+	}
+
+	function renderCurrentPuzzle() : void {
+		if (unmounted || resolvedMode.value != 'puzzle' || isServerMode.value || canvasFailed.value) {
+			return
+		}
+		const imgUrl = pickCustomImageUrl()
+		if (imgUrl == '') {
+			stageLoading.value = false
+			stageError.value = false
+			drawPuzzleBoth(null)
+			return
+		}
+
+		if (loadedCustomImgUrl == imgUrl && loadedCustomImg != null) {
+			stageLoading.value = false
+			stageError.value = false
+			drawPuzzleBoth(loadedCustomImg)
+			return
+		}
+
+		if (bgCanvasCtx == null || typeof bgCanvasCtx.createImage != 'function') {
+			stageLoading.value = false
+			stageError.value = false
+			drawPuzzleBoth(null)
+			return
+		}
+
+		const seq = ++imageLoadSeq
+		stageLoading.value = true
+		stageError.value = false
+
+		const attempt = (useCors : boolean) : void => {
+			if (unmounted || seq != imageLoadSeq || bgCanvasCtx == null) return
+			let img : any = null
+			try {
+				img = bgCanvasCtx.createImage()
+			} catch {
+				stageLoading.value = false
+				drawPuzzleBoth(null)
+				return
+			}
+			if (img == null) {
+				stageLoading.value = false
+				drawPuzzleBoth(null)
+				return
+			}
+			// #ifdef WEB
+			if (useCors && /^https?:\/\//i.test(imgUrl)) {
+				try {
+					img.crossOrigin = 'anonymous'
+				} catch {}
+			}
+			// #endif
+			img.onload = () => {
+				if (unmounted || seq != imageLoadSeq) return
+				loadedCustomImgUrl = imgUrl
+				loadedCustomImg = img
+				stageLoading.value = false
+				stageError.value = false
+				drawPuzzleBoth(img)
+			}
+			img.onerror = () => {
+				if (unmounted || seq != imageLoadSeq) return
+				// #ifdef WEB
+				if (useCors && /^https?:\/\//i.test(imgUrl)) {
+					attempt(false)
+					return
+				}
+				// #endif
+				stageLoading.value = false
+				// 图片加载失败时优雅回退内置矢量场景，保证用户仍可完成验证
+				drawPuzzleBoth(null)
+			}
+			img.src = imgUrl
+		}
+		attempt(true)
+	}
+
+	function createSingleCanvasContext(id : string, withComponent : boolean) : Promise<any> {
+		return new Promise((resolve, reject) => {
+			if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+				reject(new Error('createCanvasContextAsync unavailable'))
+				return
+			}
+			const proxy = withComponent && instance != null ? instance.proxy : null
+			const opts : any = {
+				id,
+				success: (context : any) => resolve(context),
+				fail: (err : any) => reject(err || new Error('canvas init failed'))
+			}
+			// #ifdef MP-WEIXIN
+			if (proxy != null) {
+				const scope : any = (proxy as any).$scope
+				opts.component = scope != null ? scope : proxy
+			}
+			// #endif
+			// #ifndef MP-ALIPAY || MP-WEIXIN
+			if (proxy != null) {
+				opts.component = proxy
+			}
+			// #endif
+			try {
+				uni.createCanvasContextAsync(opts)
+			} catch (e) {
+				reject(e)
+			}
+		})
+	}
+
+	function initPuzzleCanvases(isRetry : boolean = false) : void {
+		if (unmounted || resolvedMode.value != 'puzzle' || isServerMode.value || canvasFailed.value) {
+			return
+		}
+		if (props.popup && !popupBodyMounted.value) {
+			return
+		}
+		if (initInFlight || (bgRenderingCtx != null && pieceRenderingCtx != null)) {
+			return
+		}
+		initInFlight = true
+		if (initTimer != 0) {
+			clearTimeout(initTimer)
+		}
+		initTimer = setTimeout(() => {
+			initTimer = 0
+			if (unmounted || (bgRenderingCtx != null && pieceRenderingCtx != null)) return
+			initInFlight = false
+			if (!isRetry) {
+				initPuzzleCanvases(true)
+			} else {
+				canvasFailed.value = true
+			}
+		}, 900)
+
+		// #ifdef MP-WEIXIN
+		const withComp = true
+		// #endif
+		// #ifndef MP-WEIXIN
+		const withComp = !isRetry
+		// #endif
+		Promise.all([
+			createSingleCanvasContext(bgCanvasId, withComp),
+			createSingleCanvasContext(pieceCanvasId, withComp)
+		])
+			.then(([bgCtx, pCtx]) => {
+				if (initTimer != 0) {
+					clearTimeout(initTimer)
+					initTimer = 0
+				}
+				initInFlight = false
+				if (unmounted) return
+				const bg2d = bgCtx != null ? bgCtx.getContext('2d') : null
+				const p2d = pCtx != null ? pCtx.getContext('2d') : null
+				if (bg2d == null || bg2d.canvas == null || p2d == null || p2d.canvas == null) {
+					canvasFailed.value = true
+					return
+				}
+				bgCanvasCtx = bgCtx
+				bgRenderingCtx = bg2d
+				bgCanvasEl = bg2d.canvas
+				pieceCanvasCtx = pCtx
+				pieceRenderingCtx = p2d
+				pieceCanvasEl = p2d.canvas
+				canvasFailed.value = false
+				bgHiDpi = { width: 0, height: 0, dpr: 0 }
+				pieceHiDpi = { width: 0, height: 0, dpr: 0 }
+				renderCurrentPuzzle()
+				scheduleLayoutVerify()
+			})
+			.catch(() => {
+				if (initTimer != 0) {
+					clearTimeout(initTimer)
+					initTimer = 0
+				}
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					setTimeout(() => {
+						if (!unmounted) initPuzzleCanvases(true)
+					}, 80)
+				} else {
+					canvasFailed.value = true
+				}
+			})
+	}
+
+	let alipayBgReady = false
+	let alipayPieceReady = false
+	function onAlipayBgReady() : void {
+		// #ifdef MP-ALIPAY
+		alipayBgReady = true
+		if (alipayBgReady && alipayPieceReady) initPuzzleCanvases(false)
+		// #endif
+	}
+	function onAlipayPieceReady() : void {
+		// #ifdef MP-ALIPAY
+		alipayPieceReady = true
+		if (alipayBgReady && alipayPieceReady) initPuzzleCanvases(false)
+		// #endif
+	}
+
+	function onServerBgLoad() : void {
+		stageLoading.value = false
+		stageError.value = false
+	}
+
+	function onServerBgError() : void {
+		stageLoading.value = false
+		stageError.value = true
+	}
+
+	// ==================== 几何测量与规格刷新 ====================
+
+	async function measureTrackWidth() : Promise<number> {
+		const syncRect = readElementRectSync(trackRef)
+		if (syncRect != null && syncRect.width > 0) {
+			measuredWidth.value = syncRect.width
+			return syncRect.width
+		}
+		const proxy = instance != null ? instance.proxy : null
+		const rect = await measureElementRect(trackRef, trackDomId, proxy)
+		if (!unmounted && rect != null && rect.width > 0) {
+			measuredWidth.value = rect.width
+			return rect.width
+		}
+		return resolvedStageWidth.value
+	}
+
+	function rebuildPuzzleSpec() : void {
+		puzzleSpec.value = generatePuzzleSpec(
+			resolvedStageWidth.value,
+			resolvedStageHeight.value,
+			resolvedPieceSize.value,
+			puzzleSpec.value.sceneIndex
+		)
+	}
+
+	// ==================== 跨端拖拽交互引擎 ====================
+
+	const touchGuard = createTouchMouseGuard(500)
+	let activeTouchId : number | null = null
+	let dragStartClientX = 0
+	let dragStartClientY = 0
+	let dragStartTime = 0
+	let dragTrail : SlideVerifyTrailPoint[] = []
+
+	const canInteract = computed<boolean>(() => {
+		return !props.disabled && status.value != 'success' && status.value != 'verifying' && !stageLoading.value
+	})
+
+	function beginDrag(clientX : number, clientY : number) : void {
+		if (!canInteract.value) return
+		clearActionTimers()
+		shakeActive.value = false
+		customFeedbackMsg.value = ''
+		isDragging.value = true
+		status.value = 'dragging'
+		dragStartClientX = clientX
+		dragStartClientY = clientY
+		dragStartTime = Date.now()
+		dragTrail = [{ x: 0, y: 0, t: 0 }]
+		dragX.value = 0
+		emit('drag-start')
+		measureTrackWidth()
+	}
+
+	function moveDrag(clientX : number, clientY : number) : void {
+		if (!isDragging.value) return
+		const dx = clientX - dragStartClientX
+		const dy = clientY - dragStartClientY
+		const { clampedDragX, ratio } = computeDragProgress(dx, maxTrackMove.value)
+		dragX.value = clampedDragX
+		appendTrailPoint(dragTrail, clampedDragX, dy, Date.now() - dragStartTime)
+		emit('drag-move', {
+			offsetX: resolvedMode.value == 'puzzle' ? currentPieceX.value : clampedDragX,
+			ratio
+		})
+	}
+
+	async function endDrag() : Promise<void> {
+		if (!isDragging.value) return
+		isDragging.value = false
+		webMouse.unbind()
+
+		const duration = Math.max(1, Date.now() - dragStartTime)
+		const finalRatio = currentRatio.value
+		const finalOffset = resolvedMode.value == 'puzzle' ? currentPieceX.value : dragX.value
+		const targetX = resolvedMode.value == 'puzzle'
+			? (isServerMode.value ? 0 : puzzleSpec.value.targetX)
+			: maxTrackMove.value
+		const yVariance = computeTrailYVariance(dragTrail)
+
+		emit('drag-end', {
+			offsetX: finalOffset,
+			ratio: finalRatio,
+			duration
+		})
+
+		// 极小误触（未拖动超过 3px）直接静默复位，不计为失败
+		if (dragX.value <= 3) {
+			dragX.value = 0
+			status.value = 'idle'
+			return
+		}
+
+		const payload : SlideVerifyResultPayload = {
+			mode: resolvedMode.value,
+			offsetX: finalOffset,
+			targetX,
+			diff: isServerMode.value ? 0 : roundPx(Math.abs(finalOffset - targetX)),
+			ratio: finalRatio,
+			duration,
+			trail: dragTrail.slice(),
+			yVariance,
+			message: ''
+		}
+
+		if (typeof props.verify == 'function') {
+			const seq = ++verifySeq
+			status.value = 'verifying'
+			const result = await runCustomVerify(props.verify, payload)
+			if (unmounted || seq != verifySeq) return
+			payload.message = result.message
+			if (result.pass) {
+				handleVerifyPass(payload)
+			} else {
+				handleVerifyFail(payload)
+			}
+			return
+		}
+
+		const local = evaluateLocalVerify({
+			mode: resolvedMode.value,
+			offsetX: finalOffset,
+			targetX,
+			maxTrackMove: maxTrackMove.value,
+			tolerance: resolvedTolerance.value,
+			duration,
+			trail: dragTrail,
+			checkTrail: props.checkTrail,
+			minDuration: props.minDuration
+		})
+		payload.diff = local.diff
+		if (local.pass) {
+			handleVerifyPass(payload)
+		} else {
+			handleVerifyFail(payload)
+		}
+	}
+
+	function handleVerifyPass(payload : SlideVerifyResultPayload) : void {
+		lastDurationMs.value = payload.duration
+		customFeedbackMsg.value = payload.message
+		status.value = 'success'
+		if (resolvedMode.value == 'bar') {
+			dragX.value = maxTrackMove.value
+		}
+		emit('update:modelValue', true)
+		emit('success', payload)
+
+		if (props.popup && props.closeOnSuccess) {
+			const delay = Math.max(0, isFinite(props.closeDelay) ? props.closeDelay : 550)
+			autoCloseTimer = setTimeout(() => {
+				autoCloseTimer = 0
+				if (!unmounted && props.show) {
+					close()
+				}
+			}, delay)
+		}
+	}
+
+	function handleVerifyFail(payload : SlideVerifyResultPayload) : void {
+		customFeedbackMsg.value = payload.message
+		status.value = 'fail'
+		shakeActive.value = true
+		emit('fail', payload)
+
+		shakeTimer = setTimeout(() => {
+			shakeTimer = 0
+			shakeActive.value = false
+		}, 380)
+
+		const resetDelay = Math.max(200, isFinite(props.failResetDelay) ? props.failResetDelay : 580)
+		failResetTimer = setTimeout(() => {
+			failResetTimer = 0
+			if (unmounted || status.value != 'fail') return
+			dragX.value = 0
+			status.value = 'idle'
+			customFeedbackMsg.value = ''
+			if (resolvedMode.value == 'puzzle' && props.autoRefreshOnFail) {
+				if (isServerMode.value) {
+					emit('refresh')
+				} else {
+					rebuildPuzzleSpec()
+					nextTick(() => {
+						renderCurrentPuzzle()
+					})
+				}
+			}
+		}, resetDelay)
+	}
+
+	function onThumbTouchStart(e : any) : void {
+		touchGuard.markTouch()
+		if (!canInteract.value) return
+		const touch = findTouchById(e != null ? e.touches : null, null)
+		const pt = readPointerPoint(touch)
+		if (pt == null) return
+		activeTouchId = typeof touch.identifier == 'number' ? touch.identifier : null
+		beginDrag(pt.clientX, pt.clientY)
+	}
+
+	function onThumbTouchMove(e : any) : void {
+		if (!isDragging.value) return
+		if (e != null && typeof e.preventDefault == 'function') {
+			e.preventDefault()
+		}
+		if (e != null && typeof e.stopPropagation == 'function') {
+			e.stopPropagation()
+		}
+		const touch = findTouchById(e != null ? e.touches : null, activeTouchId)
+		const pt = readPointerPoint(touch)
+		if (pt == null) return
+		moveDrag(pt.clientX, pt.clientY)
+	}
+
+	function onThumbTouchEnd() : void {
+		activeTouchId = null
+		endDrag()
+	}
+
+	function onThumbTouchCancel() : void {
+		activeTouchId = null
+		endDrag()
+	}
+
+	const webMouse = useWebMouseDrag(
+		(e : any) => {
+			const pt = readPointerPoint(e)
+			if (pt != null) {
+				moveDrag(pt.clientX, pt.clientY)
+			}
+		},
+		() => {
+			endDrag()
+		}
+	)
+
+	function onThumbMouseDown(e : any) : void {
+		if (touchGuard.shouldIgnoreMouse()) return
+		if (!canInteract.value) return
+		const pt = readPointerPoint(e)
+		if (pt == null) return
+		beginDrag(pt.clientX, pt.clientY)
+		webMouse.bind()
+	}
+
+	// ==================== 对外控制方法 ====================
+
+	function reset() : void {
+		verifySeq += 1
+		clearActionTimers()
+		isDragging.value = false
+		webMouse.unbind()
+		dragX.value = 0
+		lastDurationMs.value = 0
+		customFeedbackMsg.value = ''
+		shakeActive.value = false
+		status.value = 'idle'
+		if (props.modelValue) {
+			emit('update:modelValue', false)
+		}
+	}
+
+	function refresh() : void {
+		reset()
+		emit('refresh')
+		if (resolvedMode.value == 'puzzle' && !isServerMode.value) {
+			rebuildPuzzleSpec()
+			nextTick(() => {
+				if (bgRenderingCtx == null || pieceRenderingCtx == null) {
+					initPuzzleCanvases(false)
+				} else {
+					renderCurrentPuzzle()
+				}
+			})
+		}
+	}
+
+	function onRefreshClick() : void {
+		if (props.disabled || status.value == 'verifying') return
+		refresh()
+	}
+
+	function open() : void {
+		if (!props.popup) return
+		popupBodyMounted.value = true
+		emit('update:show', true)
+	}
+
+	function close() : void {
+		if (!props.popup) return
+		emit('update:show', false)
+		emit('close')
+	}
+
+	function onPopupVisibleChange(val : boolean) : void {
+		emit('update:show', val)
+		if (!val) {
+			emit('close')
+		}
+	}
+
+	function onPopupClosed() : void {
+		clearCanvasRefs()
+		popupBodyMounted.value = false
+	}
+
+	function getVerified() : boolean {
+		return status.value == 'success'
+	}
+
+	function getStatus() : SlideVerifyStatus {
+		return status.value
+	}
+
+	defineExpose<SlideVerifyInstance>({
+		reset,
+		refresh,
+		open,
+		close,
+		getVerified,
+		getStatus
+	})
+
+	// ==================== 样式与展示文案派生 ====================
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = [`vp-slide-verify--${resolvedMode.value}`]
+		if (props.disabled) list.push('vp-slide-verify--disabled')
+		if (shakeActive.value) list.push('vp-slide-verify--shake')
+		return joinClasses(list, props.customClass)
+	})
+
+	const modalClass = computed<string>(() => {
+		const list : string[] = []
+		if (shakeActive.value) list.push('vp-slide-verify--shake')
+		return joinClasses(list, props.customClass)
+	})
+
+	const modalStyle = computed<string>(() => {
+		return `width:${resolvedStageWidth.value + 32}px;`
+	})
+
+	const inlineRootStyle = computed<string>(() => {
+		const wCss = normalizeLength(props.width, { allowZero: false, allowPercent: true })
+		return wCss != '' ? `width:${wCss};` : 'width:100%;'
+	})
+
+	const stageClass = computed<string>(() => {
+		const list : string[] = []
+		if (status.value == 'success') list.push('vp-slide-verify__stage--success')
+		else if (status.value == 'fail') list.push('vp-slide-verify__stage--fail')
+		return list.join(' ')
+	})
+
+	const stageStyle = computed<string>(() => {
+		return `width:${resolvedStageWidth.value}px;height:${resolvedStageHeight.value}px;border-radius:${radiusCss.value};`
+	})
+
+	const bgCanvasStyle = computed<string>(() => {
+		return `width:${resolvedStageWidth.value}px;height:${resolvedStageHeight.value}px;`
+	})
+
+	const pieceOffscreenStyle = computed<string>(() => {
+		const spec = puzzleSpec.value
+		return `width:${spec.pieceCanvasWidth}px;height:${spec.pieceCanvasHeight}px;`
+	})
+
+	const pieceTransformStyle = computed<string>(() => {
+		const spec = puzzleSpec.value
+		const x = roundPx(currentPieceX.value - spec.padLeft)
+		const y = roundPx(spec.targetY - spec.padTop)
+		const transition = isDragging.value ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+		return `width:${spec.pieceCanvasWidth}px;height:${spec.pieceCanvasHeight}px;top:${y}px;left:0px;transform:translateX(${x}px);transition:${transition};`
+	})
+
+	const pieceCanvasStyle = computed<string>(() => {
+		return pieceTransformStyle.value
+	})
+
+	const serverPieceStyle = computed<string>(() => {
+		const pw = props.serverPieceWidth > 0 ? props.serverPieceWidth : resolvedPieceSize.value
+		const ph = props.serverPieceHeight > 0 ? props.serverPieceHeight : resolvedPieceSize.value
+		const py = isFinite(props.puzzleY) ? props.puzzleY : 0
+		const x = currentPieceX.value
+		const transition = isDragging.value ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+		return `width:${pw}px;height:${ph}px;top:${py}px;left:0px;transform:translateX(${x}px);transition:${transition};`
+	})
+
+	const fallbackHoleStyle = computed<string>(() => {
+		const spec = puzzleSpec.value
+		return `width:${spec.size}px;height:${spec.size}px;left:${spec.targetX}px;top:${spec.targetY}px;`
+	})
+
+	const fallbackPieceStyle = computed<string>(() => {
+		const spec = puzzleSpec.value
+		const transition = isDragging.value ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+		return `width:${spec.size}px;height:${spec.size}px;top:${spec.targetY}px;left:0px;transform:translateX(${currentPieceX.value}px);transition:${transition};`
+	})
+
+	const trackClass = computed<string>(() => {
+		const list : string[] = [`vp-slide-verify__track--${status.value}`]
+		if (resolvedMode.value == 'puzzle') list.push('vp-slide-verify__track--with-stage')
+		return list.join(' ')
+	})
+
+	const trackStyle = computed<string>(() => {
+		const wStyle = resolvedMode.value == 'puzzle' ? `width:${resolvedStageWidth.value}px;` : 'width:100%;'
+		return `${wStyle}height:${resolvedBarHeight.value}px;border-radius:${radiusCss.value};`
+	})
+
+	const fillClass = computed<string>(() => {
+		return `vp-slide-verify__fill--${status.value}`
+	})
+
+	const fillStyle = computed<string>(() => {
+		const fillW = dragX.value > 0 ? roundPx(dragX.value + thumbWidth.value / 2) : 0
+		const transition = isDragging.value ? 'none' : 'width 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+		return `width:${fillW}px;border-radius:${radiusCss.value};transition:${transition};`
+	})
+
+	const thumbClass = computed<string>(() => {
+		return `vp-slide-verify__thumb--${status.value}`
+	})
+
+	const thumbStyle = computed<string>(() => {
+		const innerH = Math.max(28, resolvedBarHeight.value - 4)
+		const transition = isDragging.value ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+		return `width:${thumbWidth.value}px;height:${innerH}px;transform:translateX(${dragX.value}px);transition:${transition};`
+	})
+
+	const thumbIconName = computed<string>(() => {
+		if (status.value == 'success') return 'check'
+		if (status.value == 'fail') return 'close'
+		return 'doubleright'
+	})
+
+	const thumbIconType = computed<'default' | 'primary' | 'success' | 'danger' | 'info'>(() => {
+		if (status.value == 'dragging') return 'primary'
+		if (status.value == 'idle') return 'info'
+		return 'default'
+	})
+
+	const thumbIconOnBg = computed<boolean>(() => {
+		return status.value == 'success' || status.value == 'fail'
+	})
+
+	const successDisplayText = computed<string>(() => {
+		const custom = props.successText != null ? String(props.successText).trim() : ''
+		if (custom != '') return custom
+		if (customFeedbackMsg.value != '') return customFeedbackMsg.value
+		if (props.showDuration && lastDurationMs.value > 0) {
+			return t('slideVerify.successTime', { seconds: formatVerifySeconds(lastDurationMs.value) })
+		}
+		return t('slideVerify.success')
+	})
+
+	const failDisplayText = computed<string>(() => {
+		if (customFeedbackMsg.value != '') return customFeedbackMsg.value
+		const custom = props.failText != null ? String(props.failText).trim() : ''
+		return custom != '' ? custom : t('slideVerify.fail')
+	})
+
+	const trackDisplayText = computed<string>(() => {
+		if (status.value == 'verifying') {
+			const custom = props.verifyingText != null ? String(props.verifyingText).trim() : ''
+			return custom != '' ? custom : t('slideVerify.verifying')
+		}
+		if (status.value == 'success') {
+			return successDisplayText.value
+		}
+		if (status.value == 'fail') {
+			return failDisplayText.value
+		}
+		if (status.value == 'dragging') {
+			return ''
+		}
+		const custom = props.hintText != null ? String(props.hintText).trim() : ''
+		if (custom != '') return custom
+		return resolvedMode.value == 'puzzle' ? t('slideVerify.puzzleHint') : t('slideVerify.hint')
+	})
+
+	const hintWrapClass = computed<string>(() => {
+		if (resolvedMode.value == 'bar' && status.value == 'success') {
+			return 'vp-slide-verify__hint-wrap--end'
+		}
+		return ''
+	})
+
+	const hintClass = computed<string>(() => {
+		return `vp-slide-verify__hint--${status.value}`
+	})
+
+	const stageBannerText = computed<string>(() => {
+		if (resolvedMode.value != 'puzzle') return ''
+		if (status.value == 'success') return successDisplayText.value
+		if (status.value == 'fail') return failDisplayText.value
+		return ''
+	})
+
+	const stageBannerClass = computed<string>(() => {
+		if (status.value == 'success') return 'vp-slide-verify__banner--success'
+		if (status.value == 'fail') return 'vp-slide-verify__banner--fail'
+		return ''
+	})
+
+	// ==================== 生命周期与响应式联动 ====================
+
+	function bootstrapStage() : void {
+		afterNextTick(async () => {
+			if (unmounted) return
+			await measureTrackWidth()
+			if (unmounted) return
+			if (resolvedMode.value == 'puzzle' && !isServerMode.value) {
+				rebuildPuzzleSpec()
+				await afterNextTick()
+				if (unmounted) return
+				// #ifndef MP-ALIPAY
+				initPuzzleCanvases(false)
+				// #endif
+			} else if (isServerMode.value) {
+				stageLoading.value = false
+				stageError.value = false
+			}
+			if (props.modelValue && status.value == 'success' && resolvedMode.value == 'bar') {
+				dragX.value = maxTrackMove.value
+			}
+		})
+	}
+
+	watch(
+		() => props.modelValue,
+		(val) => {
+			if (!val && status.value == 'success') {
+				reset()
+			} else if (val && status.value != 'success') {
+				status.value = 'success'
+				if (resolvedMode.value == 'bar') {
+					dragX.value = maxTrackMove.value
+				}
+			}
+		}
+	)
+
+	watch(
+		() => props.show,
+		(visible) => {
+			if (!props.popup) return
+			if (visible) {
+				popupBodyMounted.value = true
+				clearCanvasRefs()
+				reset()
+				bootstrapStage()
+			}
+		}
+	)
+
+	watch(
+		() => [props.mode, props.image, props.serverBgImage, props.stageHeight, props.pieceSize],
+		() => {
+			if (props.popup && !popupBodyMounted.value) return
+			clearCanvasRefs()
+			reset()
+			bootstrapStage()
+		}
+	)
+
+	useWindowResize(() => {
+		if (unmounted || (props.popup && !popupBodyMounted.value)) return
+		measureTrackWidth().then(() => {
+			if (!unmounted && resolvedMode.value == 'puzzle' && !isServerMode.value && bgRenderingCtx != null) {
+				rebuildPuzzleSpec()
+				nextTick(() => renderCurrentPuzzle())
+			}
+		})
+	})
+
+	onMounted(() => {
+		if (!props.popup || props.show) {
+			bootstrapStage()
+		}
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		verifySeq += 1
+		imageLoadSeq += 1
+		clearActionTimers()
+		clearCanvasRefs()
+		webMouse.unbind()
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

@@ -32,7 +32,7 @@
 </template>
 ```
 
-## 组件清单（共 98 个）
+## 组件清单（共 101 个）
 
 | 组件 | 说明 |
 | --- | --- |
@@ -98,6 +98,9 @@
 | [vp-form / vp-form-item](/components/form) | 表单容器与表单项：字段收集 / 规则校验 / 错误提示 / 标签布局 |
 | [vp-input](/components/input) | 输入框，标签 / 前后缀 / 密码切换 / 清除 / 4 外观 × 4 尺寸 |
 | [vp-code-input](/components/code-input) | 验证码输入，方框 / 底线 / 浅底、连体支付密码掩码、字符过滤与自动大写、闪烁光标及自定义键盘联动 |
+| [vp-code](/components/code) | 验证码倒计时，获取验证码按钮与倒计时状态机、异步前置拦截、切页持久化与四种外观 |
+| [vp-slide-verify](/components/slide-verify) | 滑动验证，拼图滑块与滑动解锁条、内嵌与弹窗双形态、服务端双图接入与轨迹采集 |
+| [vp-captcha](/components/captcha) | 图形验证码，字符与算术题 Canvas 绘制、服务端图片模式、自动过期与一键校验 |
 | [vp-number-keyboard](/components/number-keyboard) | 安全数字键盘，3 列经典与 4 列右侧确认双主题、打开随机乱序、小数位控制与验证码联动 |
 | [vp-plate-keyboard](/components/plate-keyboard) | 车牌号键盘，31 省简称对称键位、普通 7 位与新能源 8 位切换、实时槽位预览栏、按位防误触（屏蔽 `I`/`O`）、特种尾字与合规校验 |
 | [vp-number-box](/components/number-box) | 数字输入框，加减步进 / 范围 / 小数步长 / 精度显示 |

@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"name": "vapor-ui 组件总览",
-			"description": "98 个组件分类入口，支持筛选与中英、深浅色切换"
+			"description": "101 个组件分类入口，支持筛选与中英、深浅色切换"
 		},
 		{
 			"path": "pages/tool/index",
@@ -339,6 +339,21 @@
 			"path": "pages/component/code-input/code-input",
 			"name": "vp-code-input 验证码输入",
 			"description": "方框/底线/浅底、连体模式、支付密码掩码、字符过滤与自动完成"
+		},
+		{
+			"path": "pages/component/code/code",
+			"name": "vp-code 验证码倒计时",
+			"description": "获取验证码按钮与倒计时状态机、异步前置拦截、切页持久化与四种外观"
+		},
+		{
+			"path": "pages/component/slide-verify/slide-verify",
+			"name": "vp-slide-verify 滑动验证",
+			"description": "拼图滑块与滑动解锁条、内嵌与弹窗、服务端双图与异步校验"
+		},
+		{
+			"path": "pages/component/captcha/captcha",
+			"name": "vp-captcha 图形验证码",
+			"description": "字符与算术题图形验证码、服务端图片模式、自动过期与校验"
 		},
 		{
 			"path": "pages/component/sticky/sticky",

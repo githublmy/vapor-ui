@@ -119,6 +119,32 @@ export const zhHans : LocaleMessages = {
 	codeInput: {
 		ariaLabel: '验证码输入'
 	},
+	code: {
+		startText: '获取验证码',
+		changeText: '{seconds}s 后重新获取',
+		endText: '重新获取',
+		loadingText: '发送中...'
+	},
+	slideVerify: {
+		title: '安全验证',
+		hint: '向右拖动滑块完成验证',
+		puzzleHint: '向右拖动滑块填充拼图',
+		verifying: '正在校验...',
+		success: '验证通过',
+		successTime: '验证通过 · 用时 {seconds}s',
+		fail: '验证失败，请重试',
+		refresh: '刷新',
+		close: '关闭',
+		loading: '拼图加载中...',
+		loadError: '图片加载失败，点击刷新'
+	},
+	captcha: {
+		ariaLabel: '图形验证码，点击刷新',
+		loading: '加载中...',
+		expired: '已过期，点击刷新',
+		error: '加载失败，点击重试',
+		refresh: '换一张'
+	},
 	popup: {
 		close: '关闭弹窗'
 	},

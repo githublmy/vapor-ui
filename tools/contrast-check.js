@@ -72,6 +72,7 @@ function isBrandFillRule(rule) {
 		rule.sel === '.vp-step__node--error' ||
 		rule.sel === '.vp-signature__confirm-btn' ||
 		rule.sel === '.vp-image-cropper__confirm-btn' ||
+		/\.vp-slide-verify__banner--/.test(rule.sel) ||
 		/\.vp-swipe-action__btn--/.test(rule.sel)
 	);
 }
@@ -269,6 +270,21 @@ function explicitHostSelector(sel) {
 	// vp-code-input：格内字符位于方框 .vp-code-input__cell--box 上，禁用文字位于禁用格上
 	if (sel === '.vp-code-input__text--disabled') return '.vp-code-input__cell--disabled';
 	if (sel === '.vp-code-input__text') return '.vp-code-input__cell--box';
+
+	// vp-code：基础默认文字透出页面底色（变体与语义色组合规则走通用同修饰符匹配）
+	if (sel === '.vp-code__text') return null;
+
+	// vp-slide-verify：轨道提示文字位于同状态 __track 上，舞台底部结果条白字位于 __banner--success，遮罩文案位于 __stage-mask
+	if (sel === '.vp-slide-verify__hint--success') return '.vp-slide-verify__track--success';
+	if (sel === '.vp-slide-verify__hint--fail') return '.vp-slide-verify__track--fail';
+	if (sel === '.vp-slide-verify__hint' || sel === '.vp-slide-verify__hint--verifying') return '.vp-slide-verify__track';
+	if (sel === '.vp-slide-verify__banner-text') return '.vp-slide-verify__banner--success';
+	if (sel === '.vp-slide-verify__stage-mask-text') return '.vp-slide-verify__stage-mask';
+	if (sel === '.vp-slide-verify__title') return null;
+
+	// vp-captcha：状态遮罩文字位于 __overlay，纯视图兜底字符位于 __fallback
+	if (sel === '.vp-captcha__overlay-text') return '.vp-captcha__overlay';
+	if (sel === '.vp-captcha__fallback-char') return '.vp-captcha__fallback';
 
 	// vp-waterfall：默认卡片标题/说明位于 .vp-waterfall__card 上，空态文案直接透出页面底色
 	if (sel === '.vp-waterfall__card-title' || sel === '.vp-waterfall__card-desc') return '.vp-waterfall__card';

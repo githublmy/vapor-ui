@@ -127,6 +127,32 @@ export type LocaleMessages = {
 	codeInput : {
 		ariaLabel : string
 	}
+	code : {
+		startText : string
+		changeText : string
+		endText : string
+		loadingText : string
+	}
+	slideVerify : {
+		title : string
+		hint : string
+		puzzleHint : string
+		verifying : string
+		success : string
+		successTime : string
+		fail : string
+		refresh : string
+		close : string
+		loading : string
+		loadError : string
+	}
+	captcha : {
+		ariaLabel : string
+		loading : string
+		expired : string
+		error : string
+		refresh : string
+	}
 	popup : {
 		close : string
 	}

@@ -1,0 +1,584 @@
+<template>
+	<view class="vp-code__wrap" :class="wrapClass">
+		<view v-if="props.showDivider" class="vp-code__divider"></view>
+		<view
+			class="vp-code"
+			:class="rootClass"
+			:hover-class="hoverClass"
+			:hover-stop-propagation="true"
+			:hover-stay-time="safeStayTime"
+			<!-- #ifdef WEB -->
+			role="button"
+			:tabindex="isInteractive ? 0 : -1"
+			:aria-disabled="!isInteractive"
+			:aria-busy="isLoading"
+			<!-- #endif -->
+			@click="onClick"
+		>
+			<slot
+				:status="effectiveStatus"
+				:seconds="remainingSeconds"
+				:text="displayText"
+				:can-get-code="canGetCode"
+				:disabled="isDisabled"
+				:loading="isLoading"
+			>
+				<view v-if="isLoading" class="vp-code__loading-wrap">
+					<loading class="vp-code__loading" :class="loadingClass" :style="loadingStyle"></loading>
+				</view>
+				<text class="vp-code__text" :class="textClass">{{ displayText }}</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-code 验证码倒计时
+	 * @description 面向短信与邮箱验证码场景的获取按钮与倒计时状态机，支持待获取/发送中/倒计时/重新获取四态自动流转、
+	 * 异步 beforeSend 前置拦截、keepRunning + uniqueKey 切页刷新防绕过持久化、共享秒级时钟防漂移、
+	 * 四种按钮外观变体、vp-input 右侧内置分隔线形态及默认作用域插槽完全自定义 UI。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+	import { joinClasses, safeHoverStayTime } from '../../utils/style'
+	import { useAppDarkMode } from '../../utils/theme-state'
+	import { useLocale } from '../../locale'
+	import { sharedCountDownTicker, type CountDownTickTask } from '../vp-count-down/count-down-ticker'
+	import {
+		DEFAULT_CODE_SECONDS,
+		clearPersistedEndAt,
+		computeRemainingSeconds,
+		normalizeCodeSeconds,
+		readPersistedEndAt,
+		resolveCodeDisplayText,
+		resolveCodeSize,
+		resolveCodeType,
+		resolveCodeVariant,
+		runCodeBeforeSend,
+		writePersistedEndAt
+	} from './code-logic'
+	import type {
+		CodeBeforeSend,
+		CodeInstance,
+		CodeSize,
+		CodeSlotProps,
+		CodeStatus,
+		CodeType,
+		CodeVariant
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 倒计时总秒数（1 ~ 86400）
+		 * @default 60
+		 */
+		seconds? : number
+		/**
+		 * @description 初始待获取文案，留空取国际化词条
+		 * @default ""
+		 */
+		startText? : string
+		/**
+		 * @description 倒计时中文案模板（支持 {seconds} 或 X 占位符），留空取国际化词条
+		 * @default ""
+		 */
+		changeText? : string
+		/**
+		 * @description 倒计时结束后的重新获取文案，留空取国际化词条
+		 * @default ""
+		 */
+		endText? : string
+		/**
+		 * @description 异步发送中文案，留空取国际化词条
+		 * @default ""
+		 */
+		loadingText? : string
+		/**
+		 * @description 按钮外观变体：text 纯文字 / plain 描边 / soft 浅底 / solid 实心
+		 * @default "text"
+		 */
+		variant? : CodeVariant
+		/**
+		 * @description 语义配色：primary / success / warning / danger / info
+		 * @default "primary"
+		 */
+		type? : CodeType
+		/**
+		 * @description 尺寸档位：mini / small / medium / large
+		 * @default "medium"
+		 */
+		size? : CodeSize
+		/**
+		 * @description 是否胶囊圆角（text 变体无边框时忽略）
+		 * @default false
+		 */
+		round? : boolean
+		/**
+		 * @description 是否撑满父容器宽度
+		 * @default false
+		 */
+		block? : boolean
+		/**
+		 * @description 是否在左侧显示竖向分隔线（嵌入 vp-input #suffix 时实用）
+		 * @default false
+		 */
+		showDivider? : boolean
+		/**
+		 * @description 是否禁用
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 外部受控加载态
+		 * @default false
+		 */
+		loading? : boolean
+		/**
+		 * @description 点击且通过 beforeSend 后是否自动开始倒计时；为 false 时需在 @click 回调中手动调用 ref.start()
+		 * @default true
+		 */
+		autoStart? : boolean
+		/**
+		 * @description 是否持久化倒计时截止时间，防止切页或刷新绕过冷却限制
+		 * @default false
+		 */
+		keepRunning? : boolean
+		/**
+		 * @description 持久化唯一标识键，用于区分登录、找回密码、换绑等不同业务场景
+		 * @default "default"
+		 */
+		uniqueKey? : string
+		/**
+		 * @description 发送前同步或异步校验/请求钩子，返回 false 或 reject 时取消本次倒计时
+		 * @default null
+		 */
+		beforeSend? : CodeBeforeSend | null
+		/**
+		 * @description 是否启用点击按压态
+		 * @default true
+		 */
+		hover? : boolean
+		/**
+		 * @description 松手后按压态保持时长（ms）
+		 * @default 60
+		 */
+		hoverStayTime? : number
+		/**
+		 * @description 按钮根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+		/**
+		 * @description 文案外部样式类
+		 * @default ""
+		 */
+		customTextClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		seconds: DEFAULT_CODE_SECONDS,
+		startText: '',
+		changeText: '',
+		endText: '',
+		loadingText: '',
+		variant: 'text',
+		type: 'primary',
+		size: 'medium',
+		round: false,
+		block: false,
+		showDivider: false,
+		disabled: false,
+		loading: false,
+		autoStart: true,
+		keepRunning: false,
+		uniqueKey: 'default',
+		beforeSend: null,
+		hover: true,
+		hoverStayTime: 60,
+		customClass: '',
+		customTextClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 可获取状态下被点击时触发 */
+		click: [event: UniPointerEvent]
+		/** 倒计时启动时触发 */
+		start: []
+		/** 剩余秒数变化时触发 */
+		change: [seconds: number]
+		/** 倒计时自然结束时触发 */
+		end: []
+		/** 内部状态流转时触发 */
+		'status-change': [status: CodeStatus]
+	}>()
+
+	defineOptions({
+		name: 'VpCode',
+		externalClasses: ['custom-class', 'custom-text-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 自定义触发器与倒计时展示内容
+		 */
+		default(props : CodeSlotProps) : void
+	}>()
+
+	const { t } = useLocale()
+	const isAppDark = useAppDarkMode()
+
+	const resolvedVariant = computed<CodeVariant>(() => resolveCodeVariant(props.variant))
+	const resolvedType = computed<CodeType>(() => resolveCodeType(props.type))
+	const resolvedSize = computed<CodeSize>(() => resolveCodeSize(props.size))
+	const totalSeconds = computed<number>(() => normalizeCodeSeconds(props.seconds, DEFAULT_CODE_SECONDS))
+	const safeStayTime = computed<number>(() => safeHoverStayTime(props.hoverStayTime, 60))
+
+	const status = ref<CodeStatus>('idle')
+	const remainingSeconds = ref<number>(0)
+	const internalLoading = ref<boolean>(false)
+
+	let endAtMs = 0
+	let pausedRemainMs = 0
+	let isPaused = false
+	let sendSeq = 0
+	let unmounted = false
+
+	const isLoading = computed<boolean>(() => props.loading || internalLoading.value)
+
+	const effectiveStatus = computed<CodeStatus>(() => {
+		if (isLoading.value && status.value != 'counting') {
+			return 'loading'
+		}
+		return status.value
+	})
+
+	const canGetCode = computed<boolean>(() => {
+		return !props.disabled && !isLoading.value && status.value != 'counting'
+	})
+
+	const isDisabled = computed<boolean>(() => {
+		return props.disabled || status.value == 'counting'
+	})
+
+	const isInteractive = computed<boolean>(() => {
+		return canGetCode.value
+	})
+
+	const displayText = computed<string>(() => {
+		return resolveCodeDisplayText({
+			status: effectiveStatus.value,
+			seconds: remainingSeconds.value,
+			startText: props.startText,
+			changeText: props.changeText,
+			endText: props.endText,
+			loadingText: props.loadingText,
+			fallbackStart: t('code.startText'),
+			fallbackChange: t('code.changeText'),
+			fallbackEnd: t('code.endText'),
+			fallbackLoading: t('code.loadingText')
+		})
+	})
+
+	function setStatus(next : CodeStatus) : void {
+		if (status.value != next) {
+			status.value = next
+			emit('status-change', next)
+		}
+	}
+
+	function setRemain(nextSec : number, emitChange : boolean = true) : void {
+		const safe = Math.max(0, Math.floor(nextSec))
+		if (remainingSeconds.value != safe) {
+			remainingSeconds.value = safe
+			if (emitChange) {
+				emit('change', safe)
+			}
+		}
+	}
+
+	function finishCounting() : void {
+		sharedCountDownTicker.unsubscribe(tickTask)
+		endAtMs = 0
+		pausedRemainMs = 0
+		isPaused = false
+		if (props.keepRunning) {
+			clearPersistedEndAt(props.uniqueKey)
+		}
+		setRemain(0, true)
+		setStatus('reacquire')
+		emit('end')
+	}
+
+	const tickTask : CountDownTickTask = {
+		getEndAt: () => endAtMs,
+		onTick: (now : number) => {
+			if (unmounted || status.value != 'counting' || isPaused) {
+				return
+			}
+			const nextSec = computeRemainingSeconds(endAtMs, now)
+			if (nextSec <= 0) {
+				finishCounting()
+			} else {
+				setRemain(nextSec, true)
+			}
+		}
+	}
+
+	function startWithEndAt(targetEndAt : number, now : number, emitStart : boolean) : boolean {
+		const sec = computeRemainingSeconds(targetEndAt, now)
+		if (sec <= 0) {
+			return false
+		}
+		sendSeq += 1
+		internalLoading.value = false
+		isPaused = false
+		pausedRemainMs = 0
+		endAtMs = targetEndAt
+		if (props.keepRunning) {
+			writePersistedEndAt(props.uniqueKey, endAtMs)
+		}
+		setStatus('counting')
+		setRemain(sec, true)
+		sharedCountDownTicker.subscribe(tickTask, false)
+		if (emitStart) {
+			emit('start')
+		}
+		return true
+	}
+
+	function start(customSeconds? : number) : boolean {
+		if (status.value == 'counting' && !isPaused) {
+			return false
+		}
+		const sec = customSeconds != null
+			? normalizeCodeSeconds(customSeconds, totalSeconds.value)
+			: totalSeconds.value
+		const now = Date.now()
+		return startWithEndAt(now + sec * 1000, now, true)
+	}
+
+	function reset() : void {
+		sendSeq += 1
+		internalLoading.value = false
+		sharedCountDownTicker.unsubscribe(tickTask)
+		endAtMs = 0
+		pausedRemainMs = 0
+		isPaused = false
+		if (props.keepRunning) {
+			clearPersistedEndAt(props.uniqueKey)
+		}
+		setRemain(0, true)
+		setStatus('idle')
+	}
+
+	function pause() : void {
+		if (status.value != 'counting' || isPaused) {
+			return
+		}
+		const remain = Math.max(0, endAtMs - Date.now())
+		sharedCountDownTicker.unsubscribe(tickTask)
+		if (remain <= 0) {
+			finishCounting()
+			return
+		}
+		isPaused = true
+		pausedRemainMs = remain
+		endAtMs = 0
+		if (props.keepRunning) {
+			clearPersistedEndAt(props.uniqueKey)
+		}
+	}
+
+	function resume() : void {
+		if (status.value != 'counting' || !isPaused) {
+			return
+		}
+		if (pausedRemainMs <= 0) {
+			finishCounting()
+			return
+		}
+		const now = Date.now()
+		endAtMs = now + pausedRemainMs
+		pausedRemainMs = 0
+		isPaused = false
+		if (props.keepRunning) {
+			writePersistedEndAt(props.uniqueKey, endAtMs)
+		}
+		setRemain(computeRemainingSeconds(endAtMs, now), true)
+		sharedCountDownTicker.subscribe(tickTask, false)
+	}
+
+	function getRemain() : number {
+		if (status.value != 'counting') {
+			return 0
+		}
+		if (isPaused) {
+			return Math.ceil(pausedRemainMs / 1000)
+		}
+		return computeRemainingSeconds(endAtMs, Date.now())
+	}
+
+	function getCanGetCode() : boolean {
+		return canGetCode.value
+	}
+
+	function getStatus() : CodeStatus {
+		return effectiveStatus.value
+	}
+
+	function restoreFromStorage() : void {
+		if (!props.keepRunning) {
+			return
+		}
+		const now = Date.now()
+		const savedEnd = readPersistedEndAt(props.uniqueKey, now)
+		if (savedEnd > now) {
+			startWithEndAt(savedEnd, now, false)
+		}
+	}
+
+	async function onClick(event : UniPointerEvent) : Promise<void> {
+		if (!canGetCode.value) {
+			if (event != null && typeof event.stopPropagation == 'function') {
+				event.stopPropagation()
+			}
+			return
+		}
+
+		emit('click', event)
+
+		if (typeof props.beforeSend == 'function') {
+			const prevStatus = status.value
+			const seq = ++sendSeq
+			internalLoading.value = true
+			setStatus('loading')
+			const passed = await runCodeBeforeSend(props.beforeSend)
+			if (unmounted || seq != sendSeq) {
+				return
+			}
+			internalLoading.value = false
+			if (!passed) {
+				setStatus(prevStatus)
+				return
+			}
+			if (props.autoStart) {
+				start()
+			} else {
+				setStatus(prevStatus)
+			}
+			return
+		}
+
+		if (props.autoStart) {
+			start()
+		}
+	}
+
+	// ==================== 样式派生 ====================
+
+	const wrapClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.block) {
+			list.push('vp-code__wrap--block')
+		}
+		return list.join(' ')
+	})
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = [
+			`vp-code--${resolvedVariant.value}`,
+			`vp-code--${resolvedType.value}`,
+			`vp-code--${resolvedSize.value}`
+		]
+		if (props.round && resolvedVariant.value != 'text') {
+			list.push('vp-code--round')
+		}
+		if (props.block) {
+			list.push('vp-code--block')
+		}
+		if (!canGetCode.value) {
+			list.push('vp-code--disabled')
+		}
+		if (status.value == 'counting') {
+			list.push('vp-code--counting')
+		}
+		return joinClasses(list, props.customClass)
+	})
+
+	const textClass = computed<string>(() => {
+		const list : string[] = [
+			`vp-code__text--${resolvedVariant.value}`,
+			`vp-code__text--${resolvedType.value}`,
+			`vp-code__text--${resolvedSize.value}`
+		]
+		if (!canGetCode.value) {
+			list.push('vp-code__text--disabled')
+		}
+		return joinClasses(list, props.customTextClass)
+	})
+
+	const loadingClass = computed<string>(() => {
+		return [
+			`vp-code__loading--${resolvedVariant.value}`,
+			`vp-code__loading--${resolvedType.value}`
+		].join(' ')
+	})
+
+	const loadingStyle = computed<string>(() => {
+		let px = 14
+		if (resolvedSize.value == 'mini') px = 11
+		else if (resolvedSize.value == 'small') px = 12
+		else if (resolvedSize.value == 'large') px = 16
+		return `width:${px}px;height:${px}px;`
+	})
+
+	const hoverClass = computed<string>(() => {
+		if (!props.hover || !canGetCode.value) {
+			return 'none'
+		}
+		return isAppDark.value ? 'vp-code--pressing-dark' : 'vp-code--pressing'
+	})
+
+	watch(
+		() => [props.keepRunning, props.uniqueKey],
+		() => {
+			if (props.keepRunning && status.value != 'counting') {
+				restoreFromStorage()
+			}
+		}
+	)
+
+	onMounted(() => {
+		restoreFromStorage()
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		sendSeq += 1
+		sharedCountDownTicker.unsubscribe(tickTask)
+	})
+
+	defineExpose<CodeInstance>({
+		start,
+		reset,
+		pause,
+		resume,
+		getRemain,
+		getCanGetCode,
+		getStatus
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>

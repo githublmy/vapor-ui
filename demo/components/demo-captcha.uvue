@@ -1,0 +1,296 @@
+<template>
+	<view class="demo-captcha">
+		<text class="db-cp-title">{{ dt('基础字符验证码 + 输入校验', 'Basic captcha with validation') }}</text>
+		<view class="db-cp-box db-cp-col">
+			<view class="db-cp-row">
+				<view class="db-cp-flex">
+					<vp-input v-model="input1" :placeholder="dt('请输入图形验证码', 'Enter captcha')" :maxlength="4" />
+				</view>
+				<view class="db-cp-ml8">
+					<vp-captcha ref="cap1" @change="onChange" />
+				</view>
+			</view>
+			<view class="db-cp-actions">
+				<vp-button size="small" @click="check1">{{ dt('校验', 'Validate') }}</vp-button>
+				<text v-if="result1 != ''" class="db-cp-result">{{ result1 }}</text>
+			</view>
+		</view>
+
+		<text class="db-cp-title">{{ dt('嵌入 vp-input 后缀插槽', 'Inside vp-input suffix') }}</text>
+		<view class="db-cp-box">
+			<vp-input v-model="input2" :placeholder="dt('验证码', 'Captcha')" :maxlength="5">
+				<template #suffix>
+					<vp-captcha size="small" :length="5" char-type="upper" />
+				</template>
+			</vp-input>
+		</view>
+
+		<text class="db-cp-title">{{ dt('算术题验证码 mode="math"', 'Math captcha') }}</text>
+		<view class="db-cp-box db-cp-col">
+			<view class="db-cp-row">
+				<view class="db-cp-flex">
+					<vp-input v-model="input3" type="number" :placeholder="dt('请输入计算结果', 'Enter result')" :maxlength="3" />
+				</view>
+				<view class="db-cp-ml8">
+					<vp-captcha ref="cap3" mode="math" size="large" />
+				</view>
+			</view>
+			<view class="db-cp-actions">
+				<vp-button size="small" @click="check3">{{ dt('校验', 'Validate') }}</vp-button>
+				<text v-if="result3 != ''" class="db-cp-result">{{ result3 }}</text>
+			</view>
+		</view>
+
+		<text class="db-cp-title">{{ dt('难度与字符集 difficulty / charType', 'Difficulty & charset') }}</text>
+		<view class="db-cp-box db-cp-wrap">
+			<view class="db-cp-chip"><vp-captcha difficulty="easy" char-type="number" /></view>
+			<view class="db-cp-chip"><vp-captcha difficulty="medium" /></view>
+			<view class="db-cp-chip"><vp-captcha difficulty="hard" :length="5" show-refresh-icon /></view>
+			<view class="db-cp-chip"><vp-captcha char-type="lower" :bordered="false" :radius="18" /></view>
+		</view>
+
+		<text class="db-cp-title">{{ dt('自动过期 expireSeconds=6', 'Auto expire (6s)') }}</text>
+		<view class="db-cp-box">
+			<vp-captcha :expire-seconds="6" @expire="onExpire" />
+		</view>
+
+		<text class="db-cp-title">{{ dt('服务端图片模式 src（点击触发 refresh 事件）', 'Server image mode') }}</text>
+		<view class="db-cp-box">
+			<vp-captcha :src="serverSrc" :width="132" :height="44" @refresh="onServerRefresh" />
+		</view>
+
+		<text v-if="tip != ''" class="db-cp-tip">{{ tip }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type { CaptchaChangePayload, CaptchaInstance } from '../../uni_modules/vapor-ui/components/vp-captcha/types'
+
+	const input1 = ref<string>('')
+	const input2 = ref<string>('')
+	const input3 = ref<string>('')
+	const result1 = ref<string>('')
+	const result3 = ref<string>('')
+	const tip = ref<string>('')
+	const cap1 = ref<CaptchaInstance | null>(null)
+	const cap3 = ref<CaptchaInstance | null>(null)
+
+	// 演示用零依赖 24-bit BMP Base64 生成器（App / 小程序 / Web 全端 <image> 原生兼容，避免 Android 不支持 SVG DataURL）
+	const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+	function encodeBytesBase64(bytes : Uint8Array) : string {
+		let out = ''
+		for (let i = 0; i < bytes.length; i += 3) {
+			const b0 = bytes[i]
+			const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0
+			const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0
+			out += B64[b0 >> 2]
+			out += B64[((b0 & 3) << 4) | (b1 >> 4)]
+			out += i + 1 < bytes.length ? B64[((b1 & 15) << 2) | (b2 >> 6)] : '='
+			out += i + 2 < bytes.length ? B64[b2 & 63] : '='
+		}
+		return out
+	}
+
+	const DIGITS_3X5 : Record<string, string[]> = {
+		'0': ['111', '101', '101', '101', '111'],
+		'1': ['010', '110', '010', '010', '111'],
+		'2': ['111', '001', '111', '100', '111'],
+		'3': ['111', '001', '111', '001', '111'],
+		'4': ['101', '101', '111', '001', '001'],
+		'5': ['111', '100', '111', '001', '111'],
+		'6': ['111', '100', '111', '101', '111'],
+		'7': ['111', '001', '001', '010', '010'],
+		'8': ['111', '101', '111', '101', '111'],
+		'9': ['111', '101', '111', '001', '111']
+	}
+
+	function buildServerBmp(seed : number) : string {
+		const w = 132
+		const h = 44
+		const rowBytes = w * 3
+		const pixelSize = rowBytes * h
+		const fileSize = 54 + pixelSize
+		const buf = new Uint8Array(fileSize)
+		const put16 = (off : number, v : number) : void => { buf[off] = v & 255; buf[off + 1] = (v >> 8) & 255 }
+		const put32 = (off : number, v : number) : void => {
+			buf[off] = v & 255
+			buf[off + 1] = (v >> 8) & 255
+			buf[off + 2] = (v >> 16) & 255
+			buf[off + 3] = (v >> 24) & 255
+		}
+		buf[0] = 66; buf[1] = 77
+		put32(2, fileSize); put32(10, 54); put32(14, 40)
+		put32(18, w); put32(22, h); put16(26, 1); put16(28, 24); put32(34, pixelSize)
+
+		const palettes : number[][] = [
+			[236, 245, 255, 29, 78, 216],
+			[226, 245, 233, 15, 112, 63],
+			[254, 245, 231, 165, 72, 6]
+		]
+		const pal = palettes[seed % palettes.length]
+		const setPx = (x : number, y : number, r : number, g : number, b : number) : void => {
+			if (x < 0 || x >= w || y < 0 || y >= h) return
+			const off = 54 + (h - 1 - y) * rowBytes + x * 3
+			buf[off] = b; buf[off + 1] = g; buf[off + 2] = r
+		}
+		for (let y = 0; y < h; y++) {
+			for (let x = 0; x < w; x++) {
+				const stripe = ((x + y + seed * 5) % 16) == 0
+				setPx(x, y, stripe ? pal[0] - 18 : pal[0], stripe ? pal[1] - 16 : pal[1], stripe ? pal[2] - 12 : pal[2])
+			}
+		}
+		const code = String(1000 + (seed * 7919) % 9000)
+		for (let ci = 0; ci < 4; ci++) {
+			const glyph = DIGITS_3X5[code[ci]] || DIGITS_3X5['0']
+			const ox = 22 + ci * 24
+			const oy = 11 + ((ci + seed) % 3) * 2
+			for (let gy = 0; gy < 5; gy++) {
+				for (let gx = 0; gx < 3; gx++) {
+					if (glyph[gy][gx] != '1') continue
+					for (let sy = 0; sy < 4; sy++) {
+						for (let sx = 0; sx < 4; sx++) {
+							setPx(ox + gx * 4 + sx, oy + gy * 4 + sy, pal[3], pal[4], pal[5])
+						}
+					}
+				}
+			}
+		}
+		return 'data:image/bmp;base64,' + encodeBytesBase64(buf)
+	}
+
+	const serverSeq = ref<number>(1)
+	const serverSrc = ref<string>(buildServerBmp(1))
+
+	function onChange(payload : CaptchaChangePayload) : void {
+		tip.value = dt(`当前答案（仅演示）：${payload.code}`, `Current answer (demo): ${payload.code}`)
+	}
+
+	function check1() : void {
+		const ok = cap1.value?.validate(input1.value) ?? false
+		result1.value = ok ? dt('校验通过', 'Passed') : dt('验证码错误', 'Wrong code')
+		if (!ok) {
+			cap1.value?.refresh()
+			input1.value = ''
+		}
+	}
+
+	function check3() : void {
+		const ok = cap3.value?.validate(input3.value) ?? false
+		result3.value = ok ? dt('校验通过', 'Passed') : dt('结果错误', 'Wrong result')
+		if (!ok) {
+			cap3.value?.refresh()
+			input3.value = ''
+		}
+	}
+
+	function onExpire() : void {
+		tip.value = dt('验证码已过期，点击刷新', 'Expired, tap to refresh')
+	}
+
+	function onServerRefresh() : void {
+		serverSeq.value += 1
+		serverSrc.value = buildServerBmp(serverSeq.value)
+	}
+</script>
+
+<style lang="scss">
+	.demo-captcha {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-cp-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-cp-box {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-cp-col {
+		flex-direction: column;
+	}
+
+	.db-cp-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.db-cp-flex {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		width: 0px;
+		min-width: 0px;
+	}
+
+	.db-cp-wrap {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.db-cp-chip {
+		display: flex;
+		flex-direction: row;
+		margin-right: 10px;
+		margin-bottom: 8px;
+	}
+
+	.db-cp-ml8 {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+		margin-left: 8px;
+	}
+
+	.db-cp-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.db-cp-result {
+		margin-left: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	.db-cp-tip {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-cp-title {
+			color: #f1f5f9;
+		}
+
+		.db-cp-box {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-cp-result,
+		.db-cp-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

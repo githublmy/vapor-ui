@@ -404,6 +404,24 @@
 			}
 		},
 		{
+			"path": "pages/component/code/code",
+			"style": {
+				"navigationBarTitleText": "vp-code"
+			}
+		},
+		{
+			"path": "pages/component/slide-verify/slide-verify",
+			"style": {
+				"navigationBarTitleText": "vp-slide-verify"
+			}
+		},
+		{
+			"path": "pages/component/captcha/captcha",
+			"style": {
+				"navigationBarTitleText": "vp-captcha"
+			}
+		},
+		{
 			"path": "pages/component/sticky/sticky",
 			"style": {
 				"navigationBarTitleText": "vp-sticky"

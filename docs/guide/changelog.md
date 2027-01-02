@@ -1,5 +1,21 @@
 # 更新日志
 
+## 1.55.0 (2027-01-01)
+
+- **新增 `vp-code` 验证码倒计时组件**：
+  - 内置待获取 / 发送中 / 倒计时 / 重新获取四态自动流转，支持 `text` / `plain` / `soft` / `solid` 四种外观、五档语义色、四档尺寸、胶囊圆角与撑满宽度，`showDivider` 可直接嵌入 `vp-input` 后缀。
+  - 支持同步 / 异步 `beforeSend` 前置拦截（返回 `false` 或 reject 取消倒计时，执行期间展示发送中并锁定重复点击）、`keepRunning` + `uniqueKey` 切页与刷新后恢复倒计时、`autoStart=false` 手动启动，以及 `{seconds}` / `X` 文案占位符与默认作用域插槽。
+  - 提供 `start()` / `pause()` / `resume()` / `reset()` / `getRemain()` / `getCanGetCode()` / `getStatus()` 实例方法，新增 `code` 中英文词条与 `--vp-code-*`（含 `-dark`）主题变量。
+- **新增 `vp-slide-verify` 滑动验证组件**：
+  - 提供拼图滑块（`puzzle`）与滑动解锁条（`bar`）双模式，支持内嵌与居中弹窗（`popup` + `v-model:show`）双形态，弹窗通过后可自动关闭。
+  - 内置 6 套零依赖 Canvas 2D 矢量场景底图，支持 `image` / `images` 业务图片与服务端「带缺口底图 + 拼图块」双图接入；拖拽期间采集耗时、轨迹与 Y 轴方差。
+  - 支持 `tolerance` 像素容差、`checkTrail` 防瞬移检查、同步 / 异步 `verify` 服务端校验、失败抖动回弹与自动刷新，环境缺少 `canvas` 模块时降级为纯视图拼图。
+  - 提供 `reset()` / `refresh()` / `open()` / `close()` / `getVerified()` / `getStatus()` 实例方法，新增 `slideVerify` 中英文词条与 `--vp-slide-verify-*`（含 `-dark`）主题变量。
+- **新增 `vp-captcha` 图形验证码组件**：
+  - 基于 Canvas 2D 本地生成字母数字字符与加 / 减 / 乘算术题验证码，默认剔除 `0/O/o/1/I/l` 易混淆字符，字符带随机旋转、贝塞尔干扰线与噪点，浅深色自动重绘。
+  - 支持 `length` / `charType` / `charset` 字符集、`easy` / `medium` / `hard` 干扰难度、三档尺寸（高度对齐 `vp-input`）、点击防抖刷新、`expireSeconds` 自动过期遮罩与服务端图片模式（`src`）。
+  - 提供 `refresh()` / `validate()` / `getCode()` / `getDisplayText()` / `toDataURL()` 实例方法，新增 `captcha` 中英文词条与 `--vp-captcha-*`（含 `-dark`）主题变量。
+
 ## 1.54.0 (2027-01-01)
 
 - **新增 `vp-waterfall` 瀑布流组件**：

@@ -1,0 +1,157 @@
+<template>
+	<view class="demo-slide-verify">
+		<text class="db-sv-title">{{ dt('拼图滑块（内嵌）', 'Puzzle slider (inline)') }}</text>
+		<view class="db-sv-box">
+			<vp-slide-verify
+				v-model="puzzleDone"
+				@success="onSuccess('puzzle', $event)"
+				@fail="onFail('puzzle')"
+			/>
+		</view>
+
+		<text class="db-sv-title">{{ dt('滑动解锁条 mode="bar"', 'Slide-to-unlock bar') }}</text>
+		<view class="db-sv-box">
+			<vp-slide-verify v-model="barDone" mode="bar" @success="onSuccess('bar', $event)" />
+		</view>
+
+		<text class="db-sv-title">{{ dt('居中弹窗 popup（登录前人机验证）', 'Popup verification') }}</text>
+		<view class="db-sv-box db-sv-col">
+			<vp-button @click="popupShow = true">{{ dt('点击唤起验证', 'Open verification') }}</vp-button>
+			<text v-if="popupDone" class="db-sv-ok">{{ dt('弹窗验证已通过', 'Popup verified') }}</text>
+			<vp-slide-verify
+				ref="popupRef"
+				v-model:show="popupShow"
+				v-model="popupDone"
+				popup
+				@success="onSuccess('popup', $event)"
+			/>
+		</view>
+
+		<text class="db-sv-title">{{ dt('异步服务端校验 verify（模拟后端风控）', 'Async server verify') }}</text>
+		<view class="db-sv-box">
+			<vp-slide-verify mode="bar" :verify="serverVerify" :hint-text="dt('拖动滑块提交服务端校验', 'Drag to verify on server')" />
+		</view>
+
+		<text class="db-sv-title">{{ dt('轨迹防瞬移 check-trail 与自定义容差', 'Trail guard & tolerance') }}</text>
+		<view class="db-sv-box">
+			<vp-slide-verify check-trail :tolerance="10" :stage-height="132" :piece-size="38" />
+		</view>
+
+		<view class="db-sv-actions">
+			<vp-button size="small" variant="plain" @click="resetAll">{{ dt('重置全部', 'Reset all') }}</vp-button>
+		</view>
+
+		<text v-if="tip != ''" class="db-sv-tip">{{ tip }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type {
+		SlideVerifyInstance,
+		SlideVerifyResultPayload
+	} from '../../uni_modules/vapor-ui/components/vp-slide-verify/types'
+
+	const puzzleDone = ref<boolean>(false)
+	const barDone = ref<boolean>(false)
+	const popupDone = ref<boolean>(false)
+	const popupShow = ref<boolean>(false)
+	const popupRef = ref<SlideVerifyInstance | null>(null)
+	const tip = ref<string>('')
+
+	function onSuccess(kind : string, payload : SlideVerifyResultPayload) : void {
+		tip.value = dt(
+			`[${kind}] 验证通过，耗时 ${payload.duration}ms，误差 ${payload.diff}px`,
+			`[${kind}] Verified in ${payload.duration}ms, diff ${payload.diff}px`
+		)
+	}
+
+	function onFail(kind : string) : void {
+		tip.value = dt(`[${kind}] 验证失败，已自动刷新拼图`, `[${kind}] Failed, puzzle refreshed`)
+	}
+
+	function serverVerify(payload : SlideVerifyResultPayload) : Promise<boolean> {
+		return new Promise<boolean>((resolve) => {
+			setTimeout(() => {
+				resolve(payload.ratio > 0.96)
+			}, 700)
+		})
+	}
+
+	function resetAll() : void {
+		puzzleDone.value = false
+		barDone.value = false
+		popupDone.value = false
+		tip.value = ''
+	}
+</script>
+
+<style lang="scss">
+	.demo-slide-verify {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-sv-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-sv-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 14px 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-sv-col {
+		align-items: flex-start;
+	}
+
+	.db-sv-ok {
+		margin-top: 10px;
+		font-size: 13px;
+		color: #0f703f;
+	}
+
+	.db-sv-actions {
+		display: flex;
+		flex-direction: row;
+		margin-top: 16px;
+	}
+
+	.db-sv-tip {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-sv-title {
+			color: #f1f5f9;
+		}
+
+		.db-sv-box {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-sv-ok {
+			color: #4ade80;
+		}
+
+		.db-sv-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

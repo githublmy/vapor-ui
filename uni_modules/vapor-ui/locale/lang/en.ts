@@ -124,6 +124,32 @@ export const en : LocaleMessages = {
 	codeInput: {
 		ariaLabel: 'Verification code input'
 	},
+	code: {
+		startText: 'Get Code',
+		changeText: 'Resend in {seconds}s',
+		endText: 'Resend Code',
+		loadingText: 'Sending...'
+	},
+	slideVerify: {
+		title: 'Security Verification',
+		hint: 'Slide right to verify',
+		puzzleHint: 'Drag slider to complete the puzzle',
+		verifying: 'Verifying...',
+		success: 'Verified',
+		successTime: 'Verified in {seconds}s',
+		fail: 'Verification failed, try again',
+		refresh: 'Refresh',
+		close: 'Close',
+		loading: 'Loading puzzle...',
+		loadError: 'Failed to load image, tap to refresh'
+	},
+	captcha: {
+		ariaLabel: 'Graphic captcha, tap to refresh',
+		loading: 'Loading...',
+		expired: 'Expired, tap to refresh',
+		error: 'Load failed, tap to retry',
+		refresh: 'Refresh'
+	},
 	popup: {
 		close: 'Close popup'
 	},

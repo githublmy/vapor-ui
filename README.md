@@ -7,7 +7,7 @@
 
 📖 **在线文档**：<https://githublmy.github.io/vapor-ui/>
 
-共 98 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
+共 101 个组件（含 `vp-form-item`、`vp-cell-group`、`vp-collapse-item`、`vp-step`、`vp-avatar-group`、`vp-skeleton-item`、`vp-swipe-action-group`、`vp-dropdown-item`、`vp-grid-item`、`vp-index-anchor`、`vp-space-item`、`vp-sidebar-item`、`vp-descriptions-item`、`vp-checkbox-group`、`vp-radio-group`、`vp-col` 等配套子组件）：
 
 | 组件 | 说明 |
 | --- | --- |
@@ -40,6 +40,9 @@
 | `vp-form` + `vp-form-item` | 表单：`v-model` 绑定整份表单数据，表单项 `prop` 对应字段路径（支持嵌套对象与数组下标）；规则校验、标签布局、错误提示与 `validate` / `resetFields` 等方法 |
 | `vp-input` | 输入框：`v-model` / `label` / `prefix` / `suffix` / `clearable` / `disabled` / `readonly` / `variant` / `size` |
 | `vp-code-input` | 验证码输入：`v-model` / `length` / `mode`（box / underline / filled）/ `gap="0"` 连体 / `mask` 密码掩码 / 字符过滤与自动大写 / `customKeyboard` 联动 / `finish` 事件 |
+| `vp-code` | 验证码倒计时：`seconds` / `variant` / `type` / `size` / `beforeSend` 异步前置拦截 / `keepRunning` + `uniqueKey` 切页持久化 / 默认插槽自定义，支持 `start` / `pause` / `resume` / `reset` 实例方法
+| `vp-slide-verify` | 滑动验证：拼图滑块（`puzzle`）与滑动解锁条（`bar`）双模式、内嵌与弹窗双形态、6 套零依赖内置场景底图、服务端双图接入、轨迹采集与异步 `verify` 校验
+| `vp-captcha` | 图形验证码：本地字符与算术题 Canvas 绘制、干扰难度档位、服务端图片模式、自动过期与 `validate()` 校验
 | `vp-number-keyboard` | 安全数字键盘：经典 3 列与支付 4 列双主题、金额小数/身份证模式、随机防窥乱序、长按连续退格与 `vp-code-input` 无缝联动 |
 | `vp-plate-keyboard` | 车牌号键盘：31 省简称对称键位、普通 7 位与新能源 8 位切换、内置可点选改字实时槽位栏、国标按位防误触禁用（屏蔽 `I`/`O`）、特种尾字与合规校验 |
 | `vp-number-box` | 数字输入框：`v-model` / `min` / `max` / `step` / `precision` / `size`，带加减按钮 |
@@ -153,7 +156,7 @@ import { createDate, solarToLunar, debounce, throttle, createId, createPersisted
 │   ├── verify-locale.mjs    # 国际化与系统语言跟随回归测试
 │   └── verify-utils.mjs     # 通用工具函数回归测试
 └── uni_modules/vapor-ui/  # 组件库本体
-    ├── components/          # 97 个组件
+    ├── components/          # 101 个组件
     ├── locale/              # 内置轻量国际化（core / system / zh-Hans / en）
     ├── utils/               # 日期 / 防抖 / 节流 / 随机 ID / Pinia 持久化 / 网络请求 / 轻提示 / 上传辅助
     ├── theme.scss           # 唯一色源与尺寸 token

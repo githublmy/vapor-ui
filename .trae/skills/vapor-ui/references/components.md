@@ -1490,6 +1490,80 @@ async function requestPage(page : number, size : number) {
 
 事件：`change(page)`、`update:modelValue(page)`。插槽：`prev({ disabled })`、`next({ disabled })`、`page({ page, active })`、`info({ current, pageCount })`。方法：`goTo(page)`、`prev()`、`next()`。
 
+## vp-code
+
+验证码倒计时：获取验证码按钮与「待获取 → 发送中 → 倒计时 → 重新获取」状态机。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `seconds` | number | `60` | 倒计时总秒数（1 ~ 86400） |
+| `startText` / `changeText` / `endText` / `loadingText` | string | `''` | 各状态文案，留空取国际化词条；`changeText` 支持 `{seconds}` 或 `X` 占位符 |
+| `variant` | `text \| plain \| soft \| solid` | `text` | 外观 |
+| `type` | `primary \| success \| warning \| danger \| info` | `primary` | 语义配色 |
+| `size` | `mini \| small \| medium \| large` | `medium` | 尺寸 |
+| `round` / `block` / `showDivider` | boolean | `false` | 胶囊圆角 / 撑满 / 左侧分隔线（嵌入 `vp-input` 后缀） |
+| `disabled` / `loading` | boolean | `false` | 禁用 / 外部受控加载态 |
+| `autoStart` | boolean | `true` | 通过 `beforeSend` 后是否自动开始倒计时 |
+| `keepRunning` / `uniqueKey` | boolean / string | `false` / `'default'` | 持久化截止时间，切页与刷新后恢复；`uniqueKey` 区分业务场景 |
+| `beforeSend` | `() => boolean \| void \| Promise<boolean \| void>` | `null` | 返回 `false` 或 reject 取消本次倒计时 |
+| `hover` / `hoverStayTime` | boolean / number | `true` / `60` | 按压态 |
+| `customClass` / `customTextClass` | string | `''` | 根节点 / 文案样式类 |
+
+事件：`click(event)`、`start()`、`change(seconds)`、`end()`、`status-change(status)`。
+方法（ref `CodeInstance`）：`start(seconds?)`、`reset()`、`pause()`、`resume()`、`getRemain()`、`getCanGetCode()`、`getStatus()`。
+插槽：`default`，作用域 `status/seconds/text/canGetCode/disabled/loading`。
+主题变量：`--vp-code-{type}-text` / `-bg` / `-soft-bg` / `-border`、`--vp-code-divider-color`，及对应 `-dark` 版本。
+
+## vp-slide-verify
+
+滑动验证：拼图滑块（`puzzle`）与滑动解锁条（`bar`）双模式，内嵌与居中弹窗双形态。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `v-model` | boolean | `false` | 是否已验证通过 |
+| `mode` | `puzzle \| bar` | `puzzle` | 验证模式 |
+| `popup` / `show` (`v-model:show`) | boolean | `false` | 弹窗形态 / 弹窗显隐 |
+| `title` | string | `''` | 弹窗标题 |
+| `overlayClosable` / `closeOnSuccess` / `closeDelay` | boolean / boolean / number | `true` / `true` / `550` | 点遮罩关闭 / 通过后自动关闭 / 延迟 ms |
+| `width` / `stageHeight` / `pieceSize` / `barHeight` / `radius` | number \| string | `''` / `156` / `44` / `44` / `8` | 尺寸与圆角 |
+| `image` / `images` | string / string[] | `''` / `[]` | 自定义背景图 / 图片池（加载失败回退内置场景） |
+| `serverBgImage` / `serverPuzzleImage` / `puzzleY` / `serverPieceWidth` / `serverPieceHeight` | string / number | `''` / `0` | 服务端双图模式 |
+| `tolerance` | number | `6` | 本地判定像素容差（1 ~ 30） |
+| `checkTrail` / `minDuration` | boolean / number | `false` / `120` | 防瞬移轨迹检查与最短耗时 |
+| `hintText` / `successText` / `failText` / `verifyingText` | string | `''` | 各状态文案 |
+| `showDuration` / `showRefresh` / `autoRefreshOnFail` / `failResetDelay` | boolean / number | `true` / `true` / `true` / `580` | 成功附耗时 / 刷新按钮 / 失败自动刷新 / 回弹延迟 |
+| `disabled` | boolean | `false` | 禁用 |
+| `verify` | `(payload) => boolean \| { pass, message? } \| Promise<...>` | `null` | 自定义同步 / 异步校验，设置后不再做本地判定 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+事件：`update:modelValue`、`update:show`、`success(payload)`、`fail(payload)`、`refresh()`、`drag-start()`、`drag-move({ offsetX, ratio })`、`drag-end({ offsetX, ratio, duration })`、`close()`。
+`payload`：`{ mode, offsetX, targetX, diff, ratio, duration, trail, yVariance, message }`。
+方法（ref `SlideVerifyInstance`）：`reset()`、`refresh()`、`open()`、`close()`、`getVerified()`、`getStatus()`。
+主题变量：`--vp-slide-verify-{track-bg,active-color,success-color,fail-color,thumb-bg,hint-color}`，及对应 `-dark` 版本。
+
+## vp-captcha
+
+图形验证码：Canvas 2D 本地字符 / 算术题验证码与服务端图片模式。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `mode` | `alphanumeric \| math \| image` | `alphanumeric` | 模式，传入 `src` 自动切 `image` |
+| `value` / `src` | string | `''` | 固定文本 / 服务端图片地址或 Base64 |
+| `length` | number | `4` | 字符长度（2 ~ 8） |
+| `charType` / `charset` | `mixed \| number \| letter \| upper \| lower` / string | `mixed` / `''` | 字符类型 / 自定义字符集 |
+| `difficulty` | `easy \| medium \| hard` | `medium` | 干扰难度 |
+| `interferenceLines` / `interferenceDots` | number | `-1` | 显式干扰线 / 噪点数量，`-1` 跟随 `difficulty` |
+| `size` / `width` / `height` | `small \| medium \| large` / number \| string | `medium` / `''` | 尺寸（92×32 / 112×36 / 132×44） |
+| `bgColor` / `radius` / `bordered` | string / number \| string / boolean | `''` / `6` / `true` | 背景 / 圆角 / 边框 |
+| `ignoreCase` / `clickToRefresh` / `cooldown` | boolean / boolean / number | `true` / `true` / `300` | 忽略大小写 / 点击刷新 / 防抖 ms |
+| `showRefreshIcon` / `expireSeconds` | boolean / number | `false` / `0` | 刷新角标 / 自动过期秒数 |
+| `status` / `disabled` | `active \| loading \| expired \| error` / boolean | `active` / `false` | 外部受控状态 / 禁用 |
+| `customClass` | string | `''` | 根节点样式类 |
+
+事件：`change/refresh({ code, displayText, mode })`、`expire()`、`error(event)`、`click(event)`。
+方法（ref `CaptchaInstance`）：`refresh()`、`validate(input)`、`getCode()`、`getDisplayText()`、`toDataURL(type?, quality?)`。
+插槽：`status`，作用域 `status`。
+主题变量：`--vp-captcha-{bg,border,overlay-bg,overlay-text}`，及对应 `-dark` 版本。注意本地验证码答案保存在前端，涉及安全的场景请用服务端图片模式。
 ## vp-number-keyboard
 
 安全数字键盘：支持 3 列经典（`default`）与 4 列右侧大确认键（`custom`）双主题、随机防窥乱序、小数位限制与 `vp-code-input` 无缝联动。

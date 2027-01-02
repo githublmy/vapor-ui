@@ -45,7 +45,7 @@ export type DemoToolMeta = {
 	url : string
 }
 
-export const DEMO_VERSION = '1.54.0'
+export const DEMO_VERSION = '1.55.0'
 export const DEMO_ICON_TOTAL = 601
 
 export const DEMO_GROUPS : DemoGroupMeta[] = [
@@ -852,6 +852,42 @@ export const DEMO_COMPONENTS : DemoComponentMeta[] = [
 		group: 'form',
 		url: '/pages/component/code-input/code-input',
 		keywords: 'code otp sms pin password verify input'
+	},
+	{
+		key: 'code',
+		codeName: 'vp-code',
+		zhName: '验证码倒计时',
+		enName: 'Code',
+		zhDesc: '获取验证码按钮与倒计时状态机，支持异步前置拦截、切页持久化与四种外观',
+		enDesc: 'SMS code button with countdown state machine, async guard & persistence',
+		icon: 'mobile',
+		group: 'form',
+		url: '/pages/component/code/code',
+		keywords: 'code sms verify send countdown otp resend captcha button phone email'
+	},
+	{
+		key: 'slide-verify',
+		codeName: 'vp-slide-verify',
+		zhName: '滑动验证',
+		enName: 'SlideVerify',
+		zhDesc: '拼图滑块与滑动解锁条、内嵌与弹窗双形态、服务端双图接入与轨迹采集',
+		enDesc: 'Puzzle slider & slide-to-unlock with popup mode, server images & trail capture',
+		icon: 'safetycertificate',
+		group: 'form',
+		url: '/pages/component/slide-verify/slide-verify',
+		keywords: 'slide verify puzzle slider captcha human robot drag unlock security'
+	},
+	{
+		key: 'captcha',
+		codeName: 'vp-captcha',
+		zhName: '图形验证码',
+		enName: 'Captcha',
+		zhDesc: '本地字符与算术题图形验证码、服务端图片模式、自动过期与一键校验',
+		enDesc: 'Canvas graphic captcha with alphanumeric, math & server image modes',
+		icon: 'verified',
+		group: 'form',
+		url: '/pages/component/captcha/captcha',
+		keywords: 'captcha graphic image code verify math canvas refresh login'
 	},
 	{
 		key: 'number-keyboard',

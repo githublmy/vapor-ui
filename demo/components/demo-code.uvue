@@ -1,0 +1,217 @@
+<template>
+	<view class="demo-code">
+		<text class="db-cd-title">{{ dt('基础用法（点击获取，60s 倒计时）', 'Basic (60s countdown)') }}</text>
+		<view class="db-cd-box">
+			<vp-code :seconds="60" />
+		</view>
+
+		<text class="db-cd-title">{{ dt('四种外观变体 variant', 'Variants') }}</text>
+		<view class="db-cd-box db-cd-row">
+			<view class="db-cd-chip"><vp-code variant="text" :seconds="8" /></view>
+			<view class="db-cd-chip"><vp-code variant="plain" :seconds="8" /></view>
+			<view class="db-cd-chip"><vp-code variant="soft" :seconds="8" /></view>
+			<view class="db-cd-chip"><vp-code variant="solid" :seconds="8" /></view>
+		</view>
+
+		<text class="db-cd-title">{{ dt('尺寸与语义色 size / type', 'Sizes & Types') }}</text>
+		<view class="db-cd-box db-cd-row">
+			<view class="db-cd-chip"><vp-code variant="soft" size="mini" :seconds="5" /></view>
+			<view class="db-cd-chip"><vp-code variant="soft" size="small" type="success" :seconds="5" /></view>
+			<view class="db-cd-chip"><vp-code variant="solid" size="large" type="warning" round :seconds="5" /></view>
+		</view>
+
+		<text class="db-cd-title">{{ dt('异步 beforeSend 校验（手机号为空则拦截）', 'Async beforeSend guard') }}</text>
+		<view class="db-cd-box">
+			<vp-input v-model="phone" :placeholder="dt('请输入手机号', 'Enter phone number')" type="number" :maxlength="11">
+				<template #suffix>
+					<vp-code
+						show-divider
+						:seconds="30"
+						:before-send="beforeSend"
+						@start="onStart"
+						@end="onEnd"
+					/>
+				</template>
+			</vp-input>
+		</view>
+
+		<text class="db-cd-title">{{ dt('切页保留倒计时 keepRunning + uniqueKey', 'Persist across reloads') }}</text>
+		<view class="db-cd-box">
+			<vp-code variant="solid" keep-running unique-key="demo-login" :seconds="45" />
+		</view>
+
+		<text class="db-cd-title">{{ dt('手动控制（不自动启动）', 'Manual control') }}</text>
+		<view class="db-cd-box db-cd-col">
+			<vp-code ref="manualRef" variant="plain" :auto-start="false" :seconds="20" @click="onManualClick" />
+			<view class="db-cd-actions">
+				<vp-button size="small" variant="soft" @click="manualRef?.start()">{{ dt('开始', 'Start') }}</vp-button>
+				<view class="db-cd-ml8">
+					<vp-button size="small" variant="plain" @click="manualRef?.pause()">{{ dt('暂停', 'Pause') }}</vp-button>
+				</view>
+				<view class="db-cd-ml8">
+					<vp-button size="small" variant="plain" @click="manualRef?.resume()">{{ dt('继续', 'Resume') }}</vp-button>
+				</view>
+				<view class="db-cd-ml8">
+					<vp-button size="small" variant="plain" type="danger" @click="manualRef?.reset()">{{ dt('重置', 'Reset') }}</vp-button>
+				</view>
+			</view>
+		</view>
+
+		<text class="db-cd-title">{{ dt('自定义文案与插槽', 'Custom text & slot') }}</text>
+		<view class="db-cd-box db-cd-row">
+			<view class="db-cd-chip">
+				<vp-code
+					variant="soft"
+					:seconds="6"
+					start-text="发送邮件验证码"
+					change-text="X 秒后可重发"
+					end-text="再次发送"
+				/>
+			</view>
+			<view class="db-cd-chip">
+				<vp-code variant="plain" :seconds="6">
+					<template #default="{ text, canGetCode }">
+						<text class="db-cd-custom" :class="canGetCode ? '' : 'db-cd-custom--off'">{{ text }}</text>
+					</template>
+				</vp-code>
+			</view>
+		</view>
+
+		<text v-if="tip != ''" class="db-cd-tip">{{ tip }}</text>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { ref } from 'vue'
+	import { dt } from '../../utils/demo-locale'
+	import type { CodeInstance } from '../../uni_modules/vapor-ui/components/vp-code/types'
+
+	const phone = ref<string>('')
+	const tip = ref<string>('')
+	const manualRef = ref<CodeInstance | null>(null)
+
+	function beforeSend() : Promise<boolean> {
+		return new Promise<boolean>((resolve) => {
+			if (!/^1\d{10}$/.test(phone.value)) {
+				tip.value = dt('请输入 11 位手机号后再获取验证码', 'Enter a valid 11-digit phone number first')
+				resolve(false)
+				return
+			}
+			tip.value = dt('正在请求发送短信...', 'Requesting SMS...')
+			setTimeout(() => {
+				tip.value = dt('短信已发送', 'SMS sent')
+				resolve(true)
+			}, 800)
+		})
+	}
+
+	function onStart() : void {
+		tip.value = dt('倒计时已开始', 'Countdown started')
+	}
+
+	function onEnd() : void {
+		tip.value = dt('倒计时结束，可重新获取', 'Countdown finished')
+	}
+
+	function onManualClick() : void {
+		manualRef.value?.start()
+	}
+</script>
+
+<style lang="scss">
+	.demo-code {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 24px;
+	}
+
+	.db-cd-title {
+		margin-top: 16px;
+		margin-bottom: 10px;
+		font-size: 15px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	.db-cd-box {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 12px;
+		border-radius: 12px;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #e2e8f0;
+		background-color: #ffffff;
+	}
+
+	.db-cd-row {
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.db-cd-chip {
+		display: flex;
+		flex-direction: row;
+		margin-right: 10px;
+		margin-top: 4px;
+		margin-bottom: 4px;
+	}
+
+	.db-cd-col {
+		flex-direction: column;
+	}
+
+	.db-cd-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+	}
+
+	.db-cd-ml8 {
+		display: flex;
+		flex-direction: row;
+		margin-left: 8px;
+	}
+
+	.db-cd-custom {
+		font-size: 13px;
+		line-height: 20px;
+		font-weight: 600;
+		color: #1d4ed8;
+	}
+
+	.db-cd-custom--off {
+		color: #5f6b7c;
+	}
+
+	.db-cd-tip {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #5f6b7c;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.db-cd-title {
+			color: #f1f5f9;
+		}
+
+		.db-cd-box {
+			border-color: #2b323b;
+			background-color: #161b22;
+		}
+
+		.db-cd-custom {
+			color: #5b9bff;
+		}
+
+		.db-cd-custom--off {
+			color: #94a3b8;
+		}
+
+		.db-cd-tip {
+			color: #94a3b8;
+		}
+	}
+</style>

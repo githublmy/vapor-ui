@@ -1,0 +1,136 @@
+/**
+ * vp-captcha 图形字符验证码样式
+ * 说明：遵循蒸汽模式 class-only 规范，开放 --vp-captcha-*（含 -dark）主题变量。
+ */
+@import '../../theme.scss';
+
+.vp-captcha {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	background-color: var(--vp-captcha-bg, $vp-fill);
+	flex-shrink: 0;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	/* #endif */
+}
+
+.vp-captcha--bordered {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-captcha-border, $vp-border);
+}
+
+.vp-captcha--disabled {
+	opacity: 0.55;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-captcha__canvas {
+	display: flex;
+}
+
+.vp-captcha__canvas-offscreen {
+	position: fixed;
+	left: -9999px;
+	top: -9999px;
+	opacity: 0;
+}
+
+.vp-captcha__img {
+	width: 100%;
+	height: 100%;
+}
+
+.vp-captcha__fallback {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-around;
+	width: 100%;
+	height: 100%;
+	padding-left: 6px;
+	padding-right: 6px;
+	background-color: var(--vp-captcha-bg, $vp-fill);
+}
+
+.vp-captcha__fallback-char {
+	font-weight: 700;
+	line-height: 24px;
+	color: $vp-text-primary;
+}
+
+.vp-captcha__refresh-badge {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	border-radius: $vp-radius-full;
+	background-color: rgba(15, 23, 42, 0.54);
+}
+
+.vp-captcha__overlay {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 3;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-left: 4px;
+	padding-right: 4px;
+	background-color: var(--vp-captcha-overlay-bg, rgba(248, 250, 252, 0.90));
+}
+
+.vp-captcha__overlay-text {
+	font-size: 11px;
+	line-height: 15px;
+	font-weight: 500;
+	color: var(--vp-captcha-overlay-text, $vp-text-primary);
+	text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-captcha {
+		background-color: var(--vp-captcha-bg-dark, $vp-fill-2-dark);
+	}
+
+	.vp-captcha--bordered {
+		border-color: var(--vp-captcha-border-dark, $vp-border-dark);
+	}
+
+	.vp-captcha__fallback {
+		background-color: var(--vp-captcha-bg-dark, $vp-fill-2-dark);
+	}
+
+	.vp-captcha__fallback-char {
+		color: $vp-text-primary-dark;
+	}
+
+	.vp-captcha__overlay {
+		background-color: var(--vp-captcha-overlay-bg-dark, rgba(15, 18, 22, 0.88));
+	}
+
+	.vp-captcha__overlay-text {
+		color: var(--vp-captcha-overlay-text-dark, $vp-text-primary-dark);
+	}
+}
+
+.vp-captcha--pressing {
+	opacity: 0.82;
+}

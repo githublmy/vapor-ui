@@ -1,0 +1,10 @@
+<template>
+	<demo-page-shell demo-key="slide-verify">
+		<demo-slide-verify></demo-slide-verify>
+	</demo-page-shell>
+</template>
+
+<script setup lang="ts">
+	import DemoPageShell from '../../../demo/components/demo-page-shell.uvue'
+	import DemoSlideVerify from '../../../demo/components/demo-slide-verify.uvue'
+</script>

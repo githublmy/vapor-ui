@@ -1,0 +1,539 @@
+/**
+ * vp-slide-verify 滑动与拼图验证样式
+ * 说明：严格遵循蒸汽模式 class-only 规范，所有文字与底色均满足 WCAG AA（≥ 4.5:1）对比度，
+ * 开放 --vp-slide-verify-*（含 -dark）主题变量。
+ */
+@import '../../theme.scss';
+
+@keyframes vp-slide-verify-shake {
+	0% {
+		transform: translateX(0px);
+	}
+	20% {
+		transform: translateX(-7px);
+	}
+	40% {
+		transform: translateX(7px);
+	}
+	60% {
+		transform: translateX(-5px);
+	}
+	80% {
+		transform: translateX(5px);
+	}
+	100% {
+		transform: translateX(0px);
+	}
+}
+
+.vp-slide-verify {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	position: relative;
+}
+
+.vp-slide-verify--disabled {
+	opacity: 0.6;
+}
+
+.vp-slide-verify--shake {
+	animation-name: vp-slide-verify-shake;
+	animation-duration: 360ms;
+	animation-timing-function: ease-in-out;
+}
+
+/* ==================== 居中弹窗容器 ==================== */
+/* 弹窗表面（底色 / 圆角 / 阴影）由 vp-popup 居中面板提供，这里仅负责内边距 */
+.vp-slide-verify__modal {
+	display: flex;
+	flex-direction: column;
+	padding: 16px;
+}
+
+.vp-slide-verify__header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
+.vp-slide-verify__title-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-slide-verify__title {
+	margin-left: 6px;
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	color: var(--vp-slide-verify-title-color, $vp-text-primary);
+}
+
+.vp-slide-verify__header-actions {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.vp-slide-verify__icon-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin-left: 4px;
+	border-radius: $vp-radius-sm;
+	background-color: transparent;
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-slide-verify__body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+/* ==================== 拼图舞台 ==================== */
+.vp-slide-verify__stage {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background-color: var(--vp-slide-verify-stage-bg, $vp-fill);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-slide-verify-border, $vp-border);
+}
+
+.vp-slide-verify__stage--success {
+	border-color: var(--vp-slide-verify-success-color, $vp-color-success);
+}
+
+.vp-slide-verify__stage--fail {
+	border-color: var(--vp-slide-verify-fail-color, $vp-color-danger);
+}
+
+.vp-slide-verify__canvas {
+	position: relative;
+	display: flex;
+}
+
+.vp-slide-verify__piece-canvas {
+	position: absolute;
+	z-index: 2;
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-slide-verify__bg-img {
+	width: 100%;
+	height: 100%;
+}
+
+.vp-slide-verify__piece-img {
+	position: absolute;
+	z-index: 2;
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-slide-verify__server-piece {
+	position: absolute;
+	z-index: 2;
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-slide-verify__canvas-offscreen {
+	position: fixed;
+	left: -9999px;
+	top: -9999px;
+	opacity: 0;
+}
+
+/* 无 Canvas 模块兜底视图层 */
+.vp-slide-verify__fallback-stage {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	background-image: linear-gradient(to right, #dbeafe, #e2e8f0);
+}
+
+.vp-slide-verify__fallback-hole {
+	position: absolute;
+	border-radius: $vp-radius-sm;
+	background-color: rgba(15, 23, 42, 0.45);
+	border-width: 1px;
+	border-style: dashed;
+	border-color: rgba(255, 255, 255, 0.85);
+}
+
+.vp-slide-verify__fallback-piece {
+	position: absolute;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	border-radius: $vp-radius-sm;
+	background-color: $vp-color-primary;
+	border-width: 1px;
+	border-style: solid;
+	border-color: #ffffff;
+	box-shadow: $vp-shadow-sm;
+}
+
+/* 右上角悬浮刷新按钮 */
+.vp-slide-verify__stage-refresh {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 4;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: $vp-radius-full;
+	background-color: rgba(15, 23, 42, 0.56);
+	/* #ifdef WEB */
+	cursor: pointer;
+	/* #endif */
+}
+
+.vp-slide-verify__stage-refresh--hover {
+	opacity: 0.78;
+}
+
+/* 舞台遮罩（加载 / 错误） */
+.vp-slide-verify__stage-mask {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(248, 250, 252, 0.92);
+}
+
+.vp-slide-verify__stage-mask-text {
+	margin-top: 8px;
+	font-size: 12px;
+	line-height: 18px;
+	color: $vp-text-regular;
+}
+
+/* 舞台底部验证状态条 */
+.vp-slide-verify__banner {
+	position: absolute;
+	left: 0px;
+	right: 0px;
+	bottom: 0px;
+	z-index: 4;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: 26px;
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+.vp-slide-verify__banner--success {
+	background-color: $vp-color-success;
+}
+
+.vp-slide-verify__banner--fail {
+	background-color: $vp-color-danger;
+}
+
+.vp-slide-verify__banner-text {
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: #ffffff;
+}
+
+/* ==================== 底部滑动轨道 ==================== */
+.vp-slide-verify__track {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	overflow: hidden;
+	background-color: var(--vp-slide-verify-track-bg, $vp-fill);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-slide-verify-border, $vp-border);
+	/* #ifdef WEB */
+	user-select: none;
+	touch-action: none;
+	/* #endif */
+}
+
+.vp-slide-verify__track--with-stage {
+	margin-top: 12px;
+}
+
+.vp-slide-verify__track--dragging {
+	border-color: var(--vp-slide-verify-active-color, $vp-color-primary);
+}
+
+.vp-slide-verify__track--verifying {
+	border-color: var(--vp-slide-verify-active-color, $vp-color-primary);
+}
+
+.vp-slide-verify__track--success {
+	border-color: var(--vp-slide-verify-success-color, $vp-color-success);
+	background-color: var(--vp-slide-verify-success-bg, $vp-color-success-light);
+}
+
+.vp-slide-verify__track--fail {
+	border-color: var(--vp-slide-verify-fail-color, $vp-color-danger);
+	background-color: var(--vp-slide-verify-fail-bg, $vp-color-danger-light);
+}
+
+.vp-slide-verify__fill {
+	position: absolute;
+	top: 0px;
+	bottom: 0px;
+	left: 0px;
+	background-color: var(--vp-slide-verify-active-bg, $vp-color-primary-light);
+}
+
+.vp-slide-verify__fill--dragging {
+	background-color: var(--vp-slide-verify-active-bg, $vp-color-primary-light);
+}
+
+.vp-slide-verify__fill--verifying {
+	background-color: var(--vp-slide-verify-active-bg, $vp-color-primary-light);
+}
+
+.vp-slide-verify__fill--success {
+	background-color: var(--vp-slide-verify-success-bg, $vp-color-success-light);
+}
+
+.vp-slide-verify__fill--fail {
+	background-color: var(--vp-slide-verify-fail-bg, $vp-color-danger-light);
+}
+
+.vp-slide-verify__hint-wrap {
+	position: absolute;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	left: 0px;
+	z-index: 1;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-left: 48px;
+	padding-right: 16px;
+	/* #ifdef WEB */
+	pointer-events: none;
+	/* #endif */
+}
+
+.vp-slide-verify__hint-wrap--end {
+	padding-left: 14px;
+	padding-right: 52px;
+}
+
+.vp-slide-verify__hint {
+	font-size: 13px;
+	line-height: 20px;
+	font-weight: 400;
+	color: var(--vp-slide-verify-hint-color, $vp-text-secondary);
+	text-align: center;
+}
+
+.vp-slide-verify__hint--verifying {
+	color: var(--vp-slide-verify-active-text, $vp-color-primary-text);
+	font-weight: 500;
+}
+
+.vp-slide-verify__hint--success {
+	color: var(--vp-slide-verify-success-text, $vp-color-success-text);
+	font-weight: 500;
+}
+
+.vp-slide-verify__hint--fail {
+	color: var(--vp-slide-verify-fail-text, $vp-color-danger-text);
+	font-weight: 500;
+}
+
+.vp-slide-verify__thumb {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-left: 1px;
+	border-radius: $vp-radius-sm;
+	background-color: var(--vp-slide-verify-thumb-bg, $vp-bg);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--vp-slide-verify-thumb-border, $vp-border);
+	box-shadow: $vp-shadow-xs;
+	/* #ifdef WEB */
+	cursor: grab;
+	/* #endif */
+}
+
+.vp-slide-verify__thumb--dragging {
+	border-color: var(--vp-slide-verify-active-color, $vp-color-primary);
+	box-shadow: $vp-shadow-sm;
+	/* #ifdef WEB */
+	cursor: grabbing;
+	/* #endif */
+}
+
+.vp-slide-verify__thumb--verifying {
+	border-color: var(--vp-slide-verify-active-color, $vp-color-primary);
+}
+
+.vp-slide-verify__thumb--success {
+	background-color: var(--vp-slide-verify-success-color, $vp-color-success);
+	border-color: var(--vp-slide-verify-success-color, $vp-color-success);
+	/* #ifdef WEB */
+	cursor: default;
+	/* #endif */
+}
+
+.vp-slide-verify__thumb--fail {
+	background-color: var(--vp-slide-verify-fail-color, $vp-color-danger);
+	border-color: var(--vp-slide-verify-fail-color, $vp-color-danger);
+}
+
+/* ==================== 深色模式 ==================== */
+@media (prefers-color-scheme: dark) {
+	.vp-slide-verify__title {
+		color: var(--vp-slide-verify-title-color-dark, $vp-text-primary-dark);
+	}
+
+	.vp-slide-verify__stage {
+		background-color: var(--vp-slide-verify-stage-bg-dark, $vp-fill-2-dark);
+		border-color: var(--vp-slide-verify-border-dark, $vp-border-dark);
+	}
+
+	.vp-slide-verify__stage--success {
+		border-color: var(--vp-slide-verify-success-color-dark, $vp-color-success-dark);
+	}
+
+	.vp-slide-verify__stage--fail {
+		border-color: var(--vp-slide-verify-fail-color-dark, $vp-color-danger-dark);
+	}
+
+	.vp-slide-verify__stage-mask {
+		background-color: rgba(15, 18, 22, 0.90);
+	}
+
+	.vp-slide-verify__stage-mask-text {
+		color: $vp-text-regular-dark;
+	}
+
+	.vp-slide-verify__banner--success {
+		background-color: $vp-color-success;
+	}
+
+	.vp-slide-verify__banner--fail {
+		background-color: $vp-color-danger;
+	}
+
+	.vp-slide-verify__track {
+		background-color: var(--vp-slide-verify-track-bg-dark, $vp-fill-2-dark);
+		border-color: var(--vp-slide-verify-border-dark, $vp-border-dark);
+	}
+
+	.vp-slide-verify__track--dragging,
+	.vp-slide-verify__track--verifying {
+		border-color: var(--vp-slide-verify-active-color-dark, $vp-color-primary-dark);
+	}
+
+	.vp-slide-verify__track--success {
+		border-color: var(--vp-slide-verify-success-color-dark, $vp-color-success-dark);
+		background-color: var(--vp-slide-verify-success-bg-dark, #122a20);
+	}
+
+	.vp-slide-verify__track--fail {
+		border-color: var(--vp-slide-verify-fail-color-dark, $vp-color-danger-dark);
+		background-color: var(--vp-slide-verify-fail-bg-dark, #2e1718);
+	}
+
+	.vp-slide-verify__fill,
+	.vp-slide-verify__fill--dragging,
+	.vp-slide-verify__fill--verifying {
+		background-color: var(--vp-slide-verify-active-bg-dark, $vp-color-primary-soft-dark);
+	}
+
+	.vp-slide-verify__fill--success {
+		background-color: var(--vp-slide-verify-success-bg-dark, #122a20);
+	}
+
+	.vp-slide-verify__fill--fail {
+		background-color: var(--vp-slide-verify-fail-bg-dark, #2e1718);
+	}
+
+	.vp-slide-verify__hint {
+		color: var(--vp-slide-verify-hint-color-dark, $vp-text-secondary-dark);
+	}
+
+	.vp-slide-verify__hint--verifying {
+		color: var(--vp-slide-verify-active-text-dark, $vp-color-primary-dark);
+	}
+
+	.vp-slide-verify__hint--success {
+		color: var(--vp-slide-verify-success-text-dark, $vp-color-success-dark);
+	}
+
+	.vp-slide-verify__hint--fail {
+		color: var(--vp-slide-verify-fail-text-dark, $vp-color-danger-dark);
+	}
+
+	.vp-slide-verify__thumb {
+		background-color: var(--vp-slide-verify-thumb-bg-dark, $vp-fill-3-dark);
+		border-color: var(--vp-slide-verify-thumb-border-dark, $vp-border-dark);
+		box-shadow: $vp-shadow-xs-dark;
+	}
+
+	.vp-slide-verify__thumb--dragging,
+	.vp-slide-verify__thumb--verifying {
+		border-color: var(--vp-slide-verify-active-color-dark, $vp-color-primary-dark);
+	}
+
+	.vp-slide-verify__thumb--success {
+		background-color: var(--vp-slide-verify-success-color-dark, $vp-color-success-dark);
+		border-color: var(--vp-slide-verify-success-color-dark, $vp-color-success-dark);
+	}
+
+	.vp-slide-verify__thumb--fail {
+		background-color: var(--vp-slide-verify-fail-color-dark, $vp-color-danger-dark);
+		border-color: var(--vp-slide-verify-fail-color-dark, $vp-color-danger-dark);
+	}
+}
+
+/* 顶层按压态置于 @media 之后，防止 App 蒸汽模式深色闪浅底 */
+.vp-slide-verify__icon-btn--hover {
+	background-color: $vp-fill;
+}
+
+.vp-slide-verify__icon-btn--hover-dark {
+	background-color: $vp-fill-3-dark;
+}

@@ -1,0 +1,290 @@
+/**
+ * vp-code 验证码倒计时样式
+ * 说明：遵循蒸汽模式 class-only 约束，所有颜色同源 theme.scss（通过 WCAG AA 4.5:1 对比度检查），
+ * 开放 --vp-code-* 主题变量。
+ */
+@import '../../theme.scss';
+
+$vp-code-colors: (
+	primary: ($vp-color-primary, $vp-color-primary-light, $vp-color-primary-text),
+	success: ($vp-color-success, $vp-color-success-light, $vp-color-success-text),
+	warning: ($vp-color-warning, $vp-color-warning-light, $vp-color-warning-text),
+	danger: ($vp-color-danger, $vp-color-danger-light, $vp-color-danger-text),
+	info: ($vp-color-info, $vp-color-info-light, $vp-color-info-text)
+);
+
+$vp-code-colors-dark: (
+	primary: ($vp-color-primary-dark, mix($vp-color-primary-dark, $vp-bg-dark, 18%), $vp-color-primary-dark),
+	success: ($vp-color-success-dark, mix($vp-color-success-dark, $vp-bg-dark, 18%), $vp-color-success-dark),
+	warning: ($vp-color-warning-dark, mix($vp-color-warning-dark, $vp-bg-dark, 18%), $vp-color-warning-dark),
+	danger: ($vp-color-danger-dark, mix($vp-color-danger-dark, $vp-bg-dark, 18%), $vp-color-danger-dark),
+	info: ($vp-color-info-dark, mix($vp-color-info-dark, $vp-bg-dark, 18%), $vp-color-info-dark)
+);
+
+$vp-code-sizes: (
+	mini: (map-get($vp-size-height, mini), map-get($vp-size-font, mini), map-get($vp-size-line-height, mini), 8px, map-get($vp-size-radius, mini)),
+	small: (map-get($vp-size-height, small), map-get($vp-size-font, small), map-get($vp-size-line-height, small), 10px, map-get($vp-size-radius, small)),
+	medium: (map-get($vp-size-height, medium), map-get($vp-size-font, base), map-get($vp-size-line-height, base), 12px, map-get($vp-size-radius, medium)),
+	large: (map-get($vp-size-height, large), map-get($vp-size-font, medium), map-get($vp-size-line-height, medium), 16px, map-get($vp-size-radius, large))
+);
+
+.vp-code__wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.vp-code__wrap--block {
+	width: 100%;
+	flex-shrink: 1;
+}
+
+.vp-code__divider {
+	width: 1px;
+	height: 16px;
+	margin-right: 10px;
+	background-color: var(--vp-code-divider-color, $vp-divider);
+	flex-shrink: 0;
+}
+
+.vp-code {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	height: map-get($vp-size-height, medium);
+	padding-left: 12px;
+	padding-right: 12px;
+	border-width: 1px;
+	border-style: solid;
+	border-color: transparent;
+	border-radius: map-get($vp-size-radius, medium);
+	background-color: transparent;
+	flex-shrink: 0;
+	/* #ifdef WEB */
+	cursor: pointer;
+	user-select: none;
+	/* #endif */
+}
+
+.vp-code--text {
+	height: auto;
+	padding-left: 2px;
+	padding-right: 2px;
+	padding-top: 2px;
+	padding-bottom: 2px;
+	border-width: 0px;
+	border-radius: 0px;
+	background-color: transparent;
+}
+
+.vp-code--block {
+	width: 100%;
+	flex: 1;
+}
+
+.vp-code--disabled {
+	opacity: 0.55;
+	/* #ifdef WEB */
+	cursor: not-allowed;
+	/* #endif */
+}
+
+.vp-code__loading-wrap {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-right: 6px;
+}
+
+.vp-code__loading {
+	width: 14px;
+	height: 14px;
+}
+
+.vp-code__text {
+	font-size: map-get($vp-size-font, base);
+	line-height: map-get($vp-size-line-height, base);
+	font-weight: 500;
+	color: var(--vp-code-primary-text, $vp-color-primary-text);
+	text-align: center;
+	white-space: nowrap;
+	/* #ifdef WEB */
+	font-variant-numeric: tabular-nums;
+	/* #endif */
+}
+
+@each $size, $cfg in $vp-code-sizes {
+	$height: nth($cfg, 1);
+	$font-size: nth($cfg, 2);
+	$line-height: nth($cfg, 3);
+	$padding-x: nth($cfg, 4);
+	$radius: nth($cfg, 5);
+
+	.vp-code--#{$size} {
+		height: $height;
+		padding-left: $padding-x;
+		padding-right: $padding-x;
+		border-radius: $radius;
+	}
+
+	.vp-code--text.vp-code--#{$size} {
+		height: auto;
+		padding-left: 2px;
+		padding-right: 2px;
+		border-radius: 0px;
+	}
+
+	.vp-code__text--#{$size} {
+		font-size: $font-size;
+		line-height: $line-height;
+	}
+}
+
+.vp-code--round {
+	border-radius: $vp-radius-full;
+}
+
+@each $name, $cfg in $vp-code-colors {
+	$brand: nth($cfg, 1);
+	$soft-bg: nth($cfg, 2);
+	$text-color: nth($cfg, 3);
+
+	.vp-code--solid.vp-code--#{$name} {
+		background-color: var(--vp-code-#{$name}-bg, $brand);
+		border-color: var(--vp-code-#{$name}-bg, $brand);
+	}
+
+	.vp-code__text--solid.vp-code__text--#{$name} {
+		color: #ffffff;
+	}
+
+	.vp-code__loading--solid.vp-code__loading--#{$name} {
+		border-color: #ffffff;
+		color: #ffffff;
+	}
+
+	.vp-code--plain.vp-code--#{$name} {
+		background-color: var(--vp-code-plain-bg, $vp-bg);
+		border-color: var(--vp-code-#{$name}-border, $brand);
+	}
+
+	.vp-code__text--plain.vp-code__text--#{$name} {
+		color: var(--vp-code-#{$name}-text, $text-color);
+	}
+
+	.vp-code__loading--plain.vp-code__loading--#{$name} {
+		border-color: $text-color;
+		color: $text-color;
+	}
+
+	.vp-code--soft.vp-code--#{$name} {
+		background-color: var(--vp-code-#{$name}-soft-bg, $soft-bg);
+		border-color: transparent;
+	}
+
+	.vp-code__text--soft.vp-code__text--#{$name} {
+		color: var(--vp-code-#{$name}-text, $text-color);
+	}
+
+	.vp-code__loading--soft.vp-code__loading--#{$name} {
+		border-color: $text-color;
+		color: $text-color;
+	}
+
+	.vp-code--text.vp-code--#{$name} {
+		background-color: transparent;
+		border-color: transparent;
+	}
+
+	.vp-code__text--text.vp-code__text--#{$name} {
+		color: var(--vp-code-#{$name}-text, $text-color);
+	}
+
+	.vp-code__loading--text.vp-code__loading--#{$name} {
+		border-color: $text-color;
+		color: $text-color;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	.vp-code__divider {
+		background-color: var(--vp-code-divider-color-dark, $vp-divider-dark);
+	}
+
+	.vp-code__text {
+		color: var(--vp-code-primary-text-dark, $vp-color-primary-dark);
+	}
+
+	@each $name, $cfg in $vp-code-colors-dark {
+		$brand-dark: nth($cfg, 1);
+		$soft-dark: nth($cfg, 2);
+		$text-dark: nth($cfg, 3);
+
+		.vp-code--solid.vp-code--#{$name} {
+			background-color: var(--vp-code-#{$name}-bg-dark, $brand-dark);
+			border-color: var(--vp-code-#{$name}-bg-dark, $brand-dark);
+		}
+
+		.vp-code__text--solid.vp-code__text--#{$name} {
+			color: $vp-bg-dark;
+		}
+
+		.vp-code__loading--solid.vp-code__loading--#{$name} {
+			border-color: $vp-bg-dark;
+			color: $vp-bg-dark;
+		}
+
+		.vp-code--plain.vp-code--#{$name} {
+			background-color: transparent;
+			border-color: var(--vp-code-#{$name}-border-dark, $brand-dark);
+		}
+
+		.vp-code__text--plain.vp-code__text--#{$name} {
+			color: var(--vp-code-#{$name}-text-dark, $text-dark);
+		}
+
+		.vp-code__loading--plain.vp-code__loading--#{$name} {
+			border-color: $brand-dark;
+			color: $brand-dark;
+		}
+
+		.vp-code--soft.vp-code--#{$name} {
+			background-color: var(--vp-code-#{$name}-soft-bg-dark, $soft-dark);
+			border-color: transparent;
+		}
+
+		.vp-code__text--soft.vp-code__text--#{$name} {
+			color: var(--vp-code-#{$name}-text-dark, $text-dark);
+		}
+
+		.vp-code__loading--soft.vp-code__loading--#{$name} {
+			border-color: $brand-dark;
+			color: $brand-dark;
+		}
+
+		.vp-code--text.vp-code--#{$name} {
+			background-color: transparent;
+			border-color: transparent;
+		}
+
+		.vp-code__text--text.vp-code__text--#{$name} {
+			color: var(--vp-code-#{$name}-text-dark, $text-dark);
+		}
+
+		.vp-code__loading--text.vp-code__loading--#{$name} {
+			border-color: $brand-dark;
+			color: $brand-dark;
+		}
+	}
+}
+
+/* 顶层按压态置于 @media 之后，保证 App 蒸汽模式深色下动态挂载不闪浅底 */
+.vp-code--pressing {
+	opacity: 0.72;
+}
+
+.vp-code--pressing-dark {
+	opacity: 0.72;
+}

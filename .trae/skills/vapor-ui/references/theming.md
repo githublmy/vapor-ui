@@ -272,6 +272,18 @@
 
 `--vp-waterfall-card-bg`、`-card-border`、`-card-hover-bg`、`-card-radius`、`-media-bg`、`-title-color`、`-desc-color`、`-empty-color`、`-skeleton-card-bg`、`-skeleton-bg`，以及对应 `-dark` 版本。
 
+## 验证码倒计时
+
+`--vp-code-{type}-text`、`--vp-code-{type}-bg`、`--vp-code-{type}-soft-bg`、`--vp-code-{type}-border`（`type` 为 `primary` / `success` / `warning` / `danger` / `info`）、`--vp-code-divider-color`，以及对应 `-dark` 版本。
+
+## 滑动验证
+
+`--vp-slide-verify-track-bg`、`-active-bg`、`-active-color`、`-active-text`、`-success-bg`、`-success-color`、`-success-text`、`-fail-bg`、`-fail-color`、`-fail-text`、`-thumb-bg`、`-thumb-border`、`-hint-color`、`-title-color`、`-border`、`-stage-bg`，以及对应 `-dark` 版本。
+
+## 图形验证码
+
+`--vp-captcha-bg`、`-border`、`-overlay-bg`、`-overlay-text`，以及对应 `-dark` 版本。
+
 ## 宿主深色模式配置
 
 组件内置 `@media (prefers-color-scheme: dark)`，宿主需完成配置才会协同生效：

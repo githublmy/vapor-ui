@@ -1,0 +1,839 @@
+<template>
+	<view
+		class="vp-captcha"
+		:class="rootClass"
+		:style="rootStyle"
+		:hover-class="hoverClass"
+		:hover-stay-time="80"
+		<!-- #ifdef WEB -->
+		role="button"
+		:tabindex="canClickRefresh ? 0 : -1"
+		:aria-label="t('captcha.ariaLabel')"
+		<!-- #endif -->
+		@click="onClick"
+	>
+		<!-- 服务端图片模式 -->
+		<template v-if="resolvedMode == 'image'">
+			<image
+				v-if="props.src != ''"
+				class="vp-captcha__img"
+				:src="props.src"
+				mode="scaleToFill"
+				@load="onImageLoad"
+				@error="onImageError"
+			></image>
+		</template>
+
+		<!-- 本地 Canvas 2D 绘制模式 -->
+		<template v-else>
+			<!-- #ifdef MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-captcha__canvas"
+				:style="canvasStyle"
+				@ready="onAlipayReady"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifdef MP-WEIXIN -->
+			<image
+				v-if="!canvasFailed && mpImageSrc != ''"
+				class="vp-captcha__img"
+				:src="mpImageSrc"
+				mode="scaleToFill"
+			></image>
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				type="2d"
+				class="vp-captcha__canvas-offscreen"
+				:style="canvasStyle"
+			></canvas>
+			<!-- #endif -->
+			<!-- #ifndef MP-WEIXIN || MP-ALIPAY -->
+			<canvas
+				v-if="!canvasFailed"
+				:id="canvasId"
+				class="vp-captcha__canvas"
+				:style="canvasStyle"
+			></canvas>
+			<!-- #endif -->
+
+			<!-- 无 Canvas 模块时的纯视图旋转字符兜底 -->
+			<view v-if="canvasFailed" class="vp-captcha__fallback" :style="fallbackBgStyle">
+				<text
+					v-for="(g, idx) in fallbackGlyphs"
+					:key="'fc-' + idx"
+					class="vp-captcha__fallback-char"
+					:style="fallbackCharStyle(g)"
+				>{{ g.char }}</text>
+			</view>
+		</template>
+
+		<!-- 可选右下角刷新提示角标 -->
+		<view
+			v-if="props.showRefreshIcon && effectiveStatus == 'active'"
+			class="vp-captcha__refresh-badge"
+		>
+			<vp-icon name="reload" :size="10" color="#ffffff"></vp-icon>
+		</view>
+
+		<!-- 非 active 状态遮罩层（loading / expired / error） -->
+		<view v-if="effectiveStatus != 'active'" class="vp-captcha__overlay">
+			<slot name="status" :status="effectiveStatus">
+				<template v-if="effectiveStatus == 'loading'">
+					<vp-loading size="mini"></vp-loading>
+				</template>
+				<template v-else-if="effectiveStatus == 'expired'">
+					<text class="vp-captcha__overlay-text">{{ t('captcha.expired') }}</text>
+				</template>
+				<template v-else>
+					<text class="vp-captcha__overlay-text">{{ t('captcha.error') }}</text>
+				</template>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	/**
+	 * vp-captcha 图形字符验证码
+	 * @description 跨端图形验证码组件，内置字母数字随机字符（自动剔除易混淆字符 0/O/o/1/I/l）、
+	 * 算术题验证码（加/减/乘自动出题与答案核验）及服务端图片验证码三种模式；基于 Canvas 2D 高清绘制
+	 * 随机旋转字符、贝塞尔干扰线与噪点，支持浅深色自动重绘、点击防抖刷新、过期自动遮罩、
+	 * 一键 validate() 校验与无 Canvas 环境纯视图兜底，尺寸档位直接对齐 vp-input 方便嵌入后缀插槽。
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": { "unixVpVer": "5.38" },
+	 *     "ios": { "unixVpVer": "5.38" },
+	 *     "harmony": { "unixVpVer": "5.38" }
+	 *   },
+	 *   "mp": { "weixin": { "unixVer": "5.38" } },
+	 *   "web": { "unixVer": "5.38" }
+	 * }
+	 */
+
+	import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue'
+	import VpIcon from '../vp-icon/vp-icon.uvue'
+	import VpLoading from '../vp-loading/vp-loading.uvue'
+	import { createId } from '../../utils/id'
+	import { joinClasses, normalizeLength } from '../../utils/style'
+	import { afterNextTick, measureElementRect } from '../../utils/rect'
+	import { readWindowInfoSafe } from '../../utils/viewport'
+	import { useDarkMode } from '../../utils/theme-state'
+	import {
+		exportCanvasToDataURL,
+		syncCanvasHiDpi,
+		type CanvasHiDpiState
+	} from '../../utils/canvas-export'
+	import { useLocale } from '../../locale'
+	import {
+		DEFAULT_CAPTCHA_LENGTH,
+		buildCaptchaGlyphs,
+		generateCaptchaChallenge,
+		normalizeCaptchaLength,
+		renderCaptchaToCanvas,
+		resolveCaptchaCharType,
+		resolveCaptchaDifficulty,
+		resolveCaptchaDimensions,
+		resolveCaptchaMode,
+		resolveCaptchaSize,
+		resolveCaptchaStatus,
+		resolveDifficultySpec,
+		validateCaptchaAnswer
+	} from './captcha-logic'
+	import type {
+		CaptchaChallenge,
+		CaptchaChangePayload,
+		CaptchaCharType,
+		CaptchaDifficulty,
+		CaptchaGlyphLayout,
+		CaptchaInstance,
+		CaptchaMode,
+		CaptchaSize,
+		CaptchaStatus
+	} from './types'
+
+	type Props = {
+		/**
+		 * @description 验证码模式：alphanumeric 字符 / math 算术题 / image 服务端图片（传入 src 时自动切换为 image）
+		 * @default "alphanumeric"
+		 */
+		mode? : CaptchaMode
+		/**
+		 * @description 字符模式受控固定值（传值后固定绘制该文本，留空则自动随机生成）
+		 * @default ""
+		 */
+		value? : string
+		/**
+		 * @description 服务端图片验证码 URL 或 Base64 DataURL
+		 * @default ""
+		 */
+		src? : string
+		/**
+		 * @description 字符长度（2 ~ 8，仅 alphanumeric 随机模式有效）
+		 * @default 4
+		 */
+		length? : number
+		/**
+		 * @description 字符类型：mixed 混合 / number 纯数字 / letter 大小写字母 / upper 大写 / lower 小写
+		 * @default "mixed"
+		 */
+		charType? : CaptchaCharType
+		/**
+		 * @description 自定义候选字符集（非空时优先于 charType）
+		 * @default ""
+		 */
+		charset? : string
+		/**
+		 * @description 干扰难度档位：easy / medium / hard
+		 * @default "medium"
+		 */
+		difficulty? : CaptchaDifficulty
+		/**
+		 * @description 显式指定干扰线数量（传 >= 0 覆盖 difficulty 默认值，-1 跟随 difficulty）
+		 * @default -1
+		 */
+		interferenceLines? : number
+		/**
+		 * @description 显式指定干扰噪点数量（传 >= 0 覆盖 difficulty 默认值，-1 跟随 difficulty）
+		 * @default -1
+		 */
+		interferenceDots? : number
+		/**
+		 * @description 预设尺寸档位：small(92x32) / medium(112x36) / large(132x44)，高度对齐 vp-input
+		 * @default "medium"
+		 */
+		size? : CaptchaSize
+		/**
+		 * @description 自定义宽度（px 或 rpx，留空跟随 size）
+		 * @default ""
+		 */
+		width? : number | string
+		/**
+		 * @description 自定义高度（px 或 rpx，留空跟随 size）
+		 * @default ""
+		 */
+		height? : number | string
+		/**
+		 * @description 自定义画布背景色，留空随浅/深色主题自适应
+		 * @default ""
+		 */
+		bgColor? : string
+		/**
+		 * @description 圆角半径
+		 * @default 6
+		 */
+		radius? : number | string
+		/**
+		 * @description 是否展示外边框
+		 * @default true
+		 */
+		bordered? : boolean
+		/**
+		 * @description 校验时是否忽略字母大小写（仅 alphanumeric 模式有效）
+		 * @default true
+		 */
+		ignoreCase? : boolean
+		/**
+		 * @description 点击验证码是否自动刷新
+		 * @default true
+		 */
+		clickToRefresh? : boolean
+		/**
+		 * @description 点击刷新防抖冷却间隔（ms）
+		 * @default 300
+		 */
+		cooldown? : number
+		/**
+		 * @description 是否在右下角显示迷你刷新角标
+		 * @default false
+		 */
+		showRefreshIcon? : boolean
+		/**
+		 * @description 自动过期时长（秒，0 表示不自动过期；超时自动展示过期遮罩并派发 expire 事件）
+		 * @default 0
+		 */
+		expireSeconds? : number
+		/**
+		 * @description 外部受控状态：active / loading / expired / error
+		 * @default "active"
+		 */
+		status? : CaptchaStatus
+		/**
+		 * @description 是否禁用点击刷新
+		 * @default false
+		 */
+		disabled? : boolean
+		/**
+		 * @description 根节点外部样式类
+		 * @default ""
+		 */
+		customClass? : string.ClassString
+	}
+
+	const props = withDefaults(defineProps<Props>(), {
+		mode: 'alphanumeric',
+		value: '',
+		src: '',
+		length: DEFAULT_CAPTCHA_LENGTH,
+		charType: 'mixed',
+		charset: '',
+		difficulty: 'medium',
+		interferenceLines: -1,
+		interferenceDots: -1,
+		size: 'medium',
+		width: '',
+		height: '',
+		bgColor: '',
+		radius: 6,
+		bordered: true,
+		ignoreCase: true,
+		clickToRefresh: true,
+		cooldown: 300,
+		showRefreshIcon: false,
+		expireSeconds: 0,
+		status: 'active',
+		disabled: false,
+		customClass: ''
+	})
+
+	const emit = defineEmits<{
+		/** 验证码生成或变更时触发 */
+		change: [payload: CaptchaChangePayload]
+		/** 点击刷新或调用 refresh() 时触发 */
+		refresh: [payload: CaptchaChangePayload]
+		/** 到达 expireSeconds 自动过期时触发 */
+		expire: []
+		/** 服务端图片加载失败时触发 */
+		error: [event: any]
+		/** 点击容器时触发 */
+		click: [event: UniPointerEvent]
+	}>()
+
+	defineOptions({
+		name: 'VpCaptcha',
+		externalClasses: ['custom-class']
+	})
+
+	defineSlots<{
+		/**
+		 * @description 自定义非 active 状态覆盖层内容
+		 */
+		status(props : { status : CaptchaStatus }) : void
+	}>()
+
+	const { t } = useLocale()
+	const isDark = useDarkMode()
+	const instance = getCurrentInstance()
+	const canvasId = createId('vp-captcha-')
+
+	const resolvedMode = computed<CaptchaMode>(() => {
+		// 受控固定文本优先走本地字符绘制，即使同时传了 src
+		if (props.value != '' && props.mode == 'alphanumeric') {
+			return 'alphanumeric'
+		}
+		return resolveCaptchaMode(props.mode, props.src)
+	})
+
+	const resolvedSize = computed<CaptchaSize>(() => resolveCaptchaSize(props.size))
+	const resolvedCharType = computed<CaptchaCharType>(() => resolveCaptchaCharType(props.charType))
+	const resolvedDifficulty = computed<CaptchaDifficulty>(() => resolveCaptchaDifficulty(props.difficulty))
+	const resolvedLength = computed<number>(() => normalizeCaptchaLength(props.length))
+	const resolvedStatusProp = computed<CaptchaStatus>(() => resolveCaptchaStatus(props.status))
+
+	function readScreenWidth() : number {
+		const win = readWindowInfoSafe()
+		return win != null && typeof win.windowWidth == 'number' && win.windowWidth > 0 ? win.windowWidth : 375
+	}
+
+	const dims = computed(() => {
+		return resolveCaptchaDimensions(resolvedSize.value, props.width, props.height, readScreenWidth())
+	})
+
+	const radiusCss = computed<string>(() => {
+		const normalized = normalizeLength(props.radius, { allowZero: true, allowPercent: false })
+		return normalized != '' ? normalized : '6px'
+	})
+
+	function isRemoteImageSrc(src : string) : boolean {
+		const clean = typeof src == 'string' ? src.trim() : ''
+		return clean != '' && !/^data:/i.test(clean)
+	}
+
+	const challenge = ref<CaptchaChallenge>({
+		mode: 'alphanumeric',
+		displayText: '',
+		answer: '',
+		chars: []
+	})
+	const fallbackGlyphs = ref<CaptchaGlyphLayout[]>([])
+	const internalExpired = ref<boolean>(false)
+	let loadedImageSrc = ''
+	const imageLoading = ref<boolean>(resolvedMode.value == 'image' && isRemoteImageSrc(props.src))
+	const imageError = ref<boolean>(false)
+	const canvasFailed = ref<boolean>(false)
+	const mpImageSrc = ref<string>('')
+
+	const effectiveStatus = computed<CaptchaStatus>(() => {
+		if (resolvedStatusProp.value != 'active') {
+			return resolvedStatusProp.value
+		}
+		if (resolvedMode.value == 'image') {
+			if (imageError.value) return 'error'
+			if (imageLoading.value) return 'loading'
+		}
+		if (internalExpired.value) {
+			return 'expired'
+		}
+		return 'active'
+	})
+
+	const canClickRefresh = computed<boolean>(() => {
+		if (props.disabled) return false
+		if (effectiveStatus.value == 'loading') return false
+		return props.clickToRefresh || effectiveStatus.value == 'expired' || effectiveStatus.value == 'error'
+	})
+
+	// ==================== Canvas 2D 与过期定时器管理 ====================
+
+	let unmounted = false
+	let canvasMountReady = false
+	let canvasCtx : any = null
+	let renderingCtx : any = null
+	let canvasEl : any = null
+	let initInFlight = false
+	let initTimer : any = 0
+	let layoutVerifyTimer1 : any = 0
+	let layoutVerifyTimer2 : any = 0
+	let expireTimer : any = 0
+	let lastRefreshAt = 0
+	let hiDpiState : CanvasHiDpiState = { width: 0, height: 0, dpr: 0 }
+
+	function clearLayoutVerifyTimers() : void {
+		if (layoutVerifyTimer1 != 0) {
+			clearTimeout(layoutVerifyTimer1)
+			layoutVerifyTimer1 = 0
+		}
+		if (layoutVerifyTimer2 != 0) {
+			clearTimeout(layoutVerifyTimer2)
+			layoutVerifyTimer2 = 0
+		}
+	}
+
+	function scheduleLayoutVerify() : void {
+		clearLayoutVerifyTimers()
+		layoutVerifyTimer1 = setTimeout(() => {
+			layoutVerifyTimer1 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawLocalCaptcha(true)
+		}, 80)
+		layoutVerifyTimer2 = setTimeout(() => {
+			layoutVerifyTimer2 = 0
+			if (unmounted || canvasFailed.value || renderingCtx == null) return
+			drawLocalCaptcha(true)
+		}, 380)
+	}
+
+	function clearExpireTimer() : void {
+		if (expireTimer != 0) {
+			clearTimeout(expireTimer)
+			expireTimer = 0
+		}
+	}
+
+	function scheduleExpireTimer() : void {
+		clearExpireTimer()
+		internalExpired.value = false
+		const sec = typeof props.expireSeconds == 'number' && isFinite(props.expireSeconds) ? props.expireSeconds : 0
+		if (sec > 0) {
+			expireTimer = setTimeout(() => {
+				expireTimer = 0
+				if (unmounted) return
+				internalExpired.value = true
+				emit('expire')
+			}, Math.round(sec * 1000))
+		}
+	}
+
+	function syncMpImage() : void {
+		// #ifdef MP-WEIXIN
+		if (unmounted || canvasEl == null) return
+		try {
+			if (typeof canvasEl.toDataURL == 'function') {
+				const url = canvasEl.toDataURL('image/png')
+				if (typeof url == 'string' && url.startsWith('data:image')) {
+					mpImageSrc.value = url
+					return
+				}
+			}
+		} catch {}
+		if (typeof uni != 'undefined' && typeof uni.canvasToTempFilePath == 'function') {
+			try {
+				uni.canvasToTempFilePath({
+					canvas: canvasEl,
+					fileType: 'png',
+					quality: 1,
+					success: (res : any) => {
+						if (!unmounted && res != null && typeof res.tempFilePath == 'string' && res.tempFilePath != '') {
+							mpImageSrc.value = res.tempFilePath
+						}
+					}
+				})
+			} catch {}
+		}
+		// #endif
+	}
+
+	function drawLocalCaptcha(reuseGlyphs : boolean = false) : void {
+		if (unmounted || resolvedMode.value == 'image') return
+		const { width, height } = dims.value
+		const diffSpec = resolveDifficultySpec(
+			resolvedDifficulty.value,
+			props.interferenceLines >= 0 ? props.interferenceLines : null,
+			props.interferenceDots >= 0 ? props.interferenceDots : null
+		)
+		const glyphs = reuseGlyphs && fallbackGlyphs.value.length == challenge.value.chars.length
+			? fallbackGlyphs.value
+			: buildCaptchaGlyphs(
+				challenge.value.chars,
+				width,
+				height,
+				isDark.value,
+				diffSpec.maxAngle
+			)
+		fallbackGlyphs.value = glyphs
+
+		if (canvasFailed.value) return
+		if (renderingCtx == null || canvasEl == null) {
+			if (canvasMountReady && !initInFlight) {
+				initCanvas(true, false)
+			}
+			return
+		}
+
+		hiDpiState = syncCanvasHiDpi(canvasEl, renderingCtx, width, height, hiDpiState)
+		renderCaptchaToCanvas(renderingCtx, {
+			width,
+			height,
+			glyphs,
+			isDark: isDark.value,
+			bgColor: props.bgColor != null ? String(props.bgColor).trim() : '',
+			lines: diffSpec.lines,
+			dots: diffSpec.dots
+		})
+		syncMpImage()
+	}
+
+	function initCanvas(withComponent : boolean, isRetry : boolean) : void {
+		if (unmounted || resolvedMode.value == 'image' || initInFlight || renderingCtx != null || canvasFailed.value) {
+			return
+		}
+		if (typeof uni == 'undefined' || typeof uni.createCanvasContextAsync != 'function') {
+			canvasFailed.value = true
+			return
+		}
+		initInFlight = true
+		if (initTimer != 0) clearTimeout(initTimer)
+		initTimer = setTimeout(() => {
+			initTimer = 0
+			if (unmounted || renderingCtx != null) return
+			initInFlight = false
+			if (!isRetry) {
+				// #ifdef MP-WEIXIN
+				initCanvas(true, true)
+				// #endif
+				// #ifndef MP-WEIXIN
+				initCanvas(false, true)
+				// #endif
+			} else {
+				canvasFailed.value = true
+			}
+		}, 600)
+
+		const proxy = withComponent && instance != null ? instance.proxy : null
+		const opts : any = {
+			id: canvasId,
+			success: (context : any) => {
+				if (initTimer != 0) {
+					clearTimeout(initTimer)
+					initTimer = 0
+				}
+				initInFlight = false
+				if (unmounted) return
+				let ctx2d : any = null
+				try {
+					ctx2d = context != null ? context.getContext('2d') : null
+				} catch {}
+				if (ctx2d == null || ctx2d.canvas == null) {
+					canvasFailed.value = true
+					return
+				}
+				canvasCtx = context
+				renderingCtx = ctx2d
+				canvasEl = ctx2d.canvas
+				canvasFailed.value = false
+				hiDpiState = { width: 0, height: 0, dpr: 0 }
+				drawLocalCaptcha(true)
+				scheduleLayoutVerify()
+			},
+			fail: () => {
+				if (initTimer != 0) {
+					clearTimeout(initTimer)
+					initTimer = 0
+				}
+				initInFlight = false
+				if (unmounted) return
+				if (!isRetry) {
+					setTimeout(() => {
+						if (unmounted) return
+						// #ifdef MP-WEIXIN
+						initCanvas(true, true)
+						// #endif
+						// #ifndef MP-WEIXIN
+						initCanvas(false, true)
+						// #endif
+					}, 80)
+				} else {
+					canvasFailed.value = true
+				}
+			}
+		}
+		// #ifdef MP-WEIXIN
+		if (proxy != null) {
+			const scope : any = (proxy as any).$scope
+			opts.component = scope != null ? scope : proxy
+		}
+		// #endif
+		// #ifndef MP-ALIPAY || MP-WEIXIN
+		if (proxy != null) {
+			opts.component = proxy
+		}
+		// #endif
+
+		try {
+			uni.createCanvasContextAsync(opts)
+		} catch {
+			if (initTimer != 0) {
+				clearTimeout(initTimer)
+				initTimer = 0
+			}
+			initInFlight = false
+			if (!isRetry) {
+				initCanvas(false, true)
+			} else {
+				canvasFailed.value = true
+			}
+		}
+	}
+
+	function onAlipayReady() : void {
+		// #ifdef MP-ALIPAY
+		initCanvas(false, false)
+		// #endif
+	}
+
+	function regenerate(emitRefreshEvent : boolean) : string {
+		scheduleExpireTimer()
+		if (resolvedMode.value == 'image') {
+			imageError.value = false
+			const payload : CaptchaChangePayload = {
+				code: '',
+				displayText: '',
+				mode: 'image'
+			}
+			if (emitRefreshEvent) {
+				emit('refresh', payload)
+			}
+			return ''
+		}
+
+		const next = generateCaptchaChallenge({
+			mode: resolvedMode.value == 'math' ? 'math' : 'alphanumeric',
+			length: resolvedLength.value,
+			charType: resolvedCharType.value,
+			charset: props.charset,
+			value: resolvedMode.value == 'alphanumeric' ? props.value : ''
+		})
+		challenge.value = next
+		drawLocalCaptcha()
+
+		const payload : CaptchaChangePayload = {
+			code: next.answer,
+			displayText: next.displayText,
+			mode: resolvedMode.value
+		}
+		emit('change', payload)
+		if (emitRefreshEvent) {
+			emit('refresh', payload)
+		}
+		return next.answer
+	}
+
+	function refresh() : string {
+		return regenerate(true)
+	}
+
+	function validate(input : string) : boolean {
+		if (effectiveStatus.value == 'expired') {
+			return false
+		}
+		return validateCaptchaAnswer(input, challenge.value.answer, {
+			mode: resolvedMode.value,
+			ignoreCase: props.ignoreCase
+		})
+	}
+
+	function getCode() : string {
+		return resolvedMode.value == 'image' ? '' : challenge.value.answer
+	}
+
+	function getDisplayText() : string {
+		return resolvedMode.value == 'image' ? '' : challenge.value.displayText
+	}
+
+	function toDataURL(type : string = 'image/png', quality : number = 1) : Promise<string> {
+		if (resolvedMode.value == 'image') {
+			return Promise.resolve(props.src)
+		}
+		if (canvasFailed.value || canvasCtx == null) {
+			return Promise.reject(new Error('Captcha canvas is not ready'))
+		}
+		return exportCanvasToDataURL(canvasCtx, canvasEl, type, quality)
+	}
+
+	defineExpose<CaptchaInstance>({
+		refresh,
+		validate,
+		getCode,
+		getDisplayText,
+		toDataURL
+	})
+
+	function onClick(event : UniPointerEvent) : void {
+		emit('click', event)
+		if (!canClickRefresh.value) return
+		const now = Date.now()
+		const cd = typeof props.cooldown == 'number' && isFinite(props.cooldown) && props.cooldown >= 0 ? props.cooldown : 300
+		if (cd > 0 && now - lastRefreshAt < cd) {
+			return
+		}
+		lastRefreshAt = now
+		regenerate(true)
+	}
+
+	function onImageLoad() : void {
+		loadedImageSrc = props.src
+		imageLoading.value = false
+		imageError.value = false
+		scheduleExpireTimer()
+	}
+
+	function onImageError(e : any) : void {
+		loadedImageSrc = ''
+		imageLoading.value = false
+		imageError.value = true
+		emit('error', e)
+	}
+
+	// ==================== 样式派生 ====================
+
+	const rootClass = computed<string>(() => {
+		const list : string[] = []
+		if (props.bordered) list.push('vp-captcha--bordered')
+		if (props.disabled) list.push('vp-captcha--disabled')
+		return joinClasses(list, props.customClass)
+	})
+
+	const rootStyle = computed<string>(() => {
+		return `width:${dims.value.width}px;height:${dims.value.height}px;border-radius:${radiusCss.value};`
+	})
+
+	const canvasStyle = computed<string>(() => {
+		return `width:${dims.value.width}px;height:${dims.value.height}px;`
+	})
+
+	const fallbackBgStyle = computed<string>(() => {
+		const bg = props.bgColor != null ? String(props.bgColor).trim() : ''
+		return bg != '' ? `background-color:${bg};` : ''
+	})
+
+	function fallbackCharStyle(g : CaptchaGlyphLayout) : string {
+		const deg = Math.round((g.angle * 180) / Math.PI)
+		return `color:${g.color};font-size:${g.fontSize}px;transform:rotate(${deg}deg);`
+	}
+
+	const hoverClass = computed<string>(() => {
+		if (!canClickRefresh.value) return 'none'
+		return 'vp-captcha--pressing'
+	})
+
+	// ==================== 响应式与生命周期 ====================
+
+	watch(
+		() => props.src,
+		(nextSrc) => {
+			if (resolvedMode.value == 'image') {
+				imageError.value = false
+				imageLoading.value = isRemoteImageSrc(nextSrc) && nextSrc != loadedImageSrc
+			}
+		}
+	)
+
+	watch(
+		() => [props.mode, props.value, resolvedLength.value, resolvedCharType.value, props.charset],
+		() => {
+			if (resolvedMode.value != 'image') {
+				regenerate(false)
+			}
+		}
+	)
+
+	watch(
+		() => [
+			dims.value.width,
+			dims.value.height,
+			isDark.value,
+			props.bgColor,
+			resolvedDifficulty.value,
+			props.interferenceLines,
+			props.interferenceDots
+		],
+		() => {
+			if (resolvedMode.value != 'image') {
+				drawLocalCaptcha()
+			}
+		}
+	)
+
+	onMounted(() => {
+		if (resolvedMode.value == 'image') {
+			return
+		}
+		regenerate(false)
+		afterNextTick(async () => {
+			if (unmounted) return
+			await measureElementRect(`#${canvasId}`, instance)
+			if (unmounted) return
+			canvasMountReady = true
+			// #ifndef MP-ALIPAY
+			initCanvas(true, false)
+			// #endif
+		})
+	})
+
+	onUnmounted(() => {
+		unmounted = true
+		clearExpireTimer()
+		clearLayoutVerifyTimers()
+		if (initTimer != 0) {
+			clearTimeout(initTimer)
+			initTimer = 0
+		}
+	})
+</script>
+
+<style lang="scss">
+	@import './index.scss';
+</style>
