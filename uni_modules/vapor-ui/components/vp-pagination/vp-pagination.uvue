@@ -33,7 +33,7 @@
 		<view v-else class="vp-pagination__list">
 			<view
 				v-for="(item, index) in items"
-				:key="index"
+				:key="item.key"
 				class="vp-pagination__item"
 				:class="itemClass(item)"
 				:hover-class="itemHover(item)"
@@ -238,6 +238,17 @@
 	const maxButtons = computed<number>(() => resolveMaxButtons(props.maxButtons))
 	const items = computed<PaginationItem[]>(() =>
 		isSimple.value ? [] : buildPaginationItems(currentPage.value, pageCount.value, maxButtons.value)
+	)
+
+	// 总页数变化导致当前页越界时，把钳制后的页码回写给父组件，避免 v-model 与显示不一致
+	watch(
+		() => pageCount.value,
+		() => {
+			if (props.modelValue != currentPage.value) {
+				innerPage.value = currentPage.value
+				emit('update:modelValue', currentPage.value)
+			}
+		}
 	)
 
 	const visible = computed<boolean>(() => !(props.hideOnSinglePage && pageCount.value <= 1))
