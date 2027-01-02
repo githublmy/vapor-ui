@@ -1,5 +1,5 @@
 ## 1.55.2 (2027-01-02)
-- 文档站新增国内访问地址 `https://vapor-ui-k27btwzo.edgeone.dev/`，国内网络访问更快；原 GitHub Pages 地址保留作为备用。同步更新插件说明中的文档入口并放大显示。
+- 文档站新增国内访问地址 `https://vaporui.top/`，国内网络访问更快；原 GitHub Pages 地址保留作为备用。同步更新插件说明中的文档入口并放大显示。
 ## 1.55.1 (2027-01-02)
 - 增强 `vp-page-list` 触底事件能力：对外暴露 `@scrolltolower`（`UniScrollToLowerEvent`）事件，受 `lowerThreshold` 控制，在常规分页、`list-only` 纯列表与受控 `:list` 模式下滚动触底均原样透传；常规分页在可加载状态下触底时先派发 `@scrolltolower` 再执行内部加载更多与 `@load-more`，便于自管数据增量加载、游标分页、完读埋点及触底联动等场景使用。
 ## 1.55.0 (2027-01-01)

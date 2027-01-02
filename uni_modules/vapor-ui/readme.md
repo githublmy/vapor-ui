@@ -4,7 +4,7 @@
 
 ## 📖 完整文档与在线预览
 
-### 🚀 国内访问（推荐）：<https://vapor-ui-k27btwzo.edgeone.dev/>
+### 🚀 国内访问（推荐）：<https://vaporui.top/>
 
 ### 🌐 GitHub Pages（备用）：<https://githublmy.github.io/vapor-ui/>
 
